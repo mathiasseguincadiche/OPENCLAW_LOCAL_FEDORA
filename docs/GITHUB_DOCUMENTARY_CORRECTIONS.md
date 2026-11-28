@@ -6,6 +6,50 @@ local. L'opérateur utilise ensuite le
 [circuit de publication en brouillon](GITHUB_PUBLICATION_WORKFLOW.md)
 s'il approuve le diff et l'empreinte des fichiers.
 
+## Relire les rapports avec les agents (F03, lot 1)
+
+L'opérateur peut autoriser les rapports déjà produits sur un dépôt et un
+SHA Git exacts pour une tâche assignée. L'outil `clawfedora_github_audit`
+est disponible pour les rôles de coordination, architecture, DevOps,
+sécurité, rédaction et audit. L'expert recherche n'y accède pas dans ce
+périmètre. Le worker lie la preuve à la tâche locale, au rôle et à la
+session protégée ; aucun rapport n'est partagé avec une route cloud.
+
+```bash
+python -m clawfedora.github_worker_audit \
+  --runtime "$RUNTIME" --project ID_PROJET --task ID_TACHE \
+  --repo PROPRIETAIRE/DEPOT --commit SHA_COMPLET \
+  --inventory "$DOSSIER_PRIVE/inventaire.json" \
+  --report "$DOSSIER_PRIVE/liens.json" \
+  --share-findings links
+```
+
+Tous les fichiers doivent être privés, hors Git, dans un dossier privé.
+Répéter `--report` pour les rapports de cohérence, CI et frontières
+documentaires. Les empreintes, le dépôt, le commit et l'arbre Git doivent
+correspondre exactement à l'inventaire. Les rapports sont choisis et relus
+par l'opérateur : une empreinte ne constitue pas une signature de provenance.
+L'autorisation est créée sans écraser une autorisation précédente ;
+une nouvelle revue nécessite une nouvelle tâche.
+
+Le résumé contient le SHA, l'empreinte et le nombre de lignes du rapport,
+sans contenu documentaire ni chemin. Pour autoriser la lecture détaillée,
+répéter `--share-findings` avec les familles voulues (`inventory`,
+`links`, `coherence`, `ci`, `boundaries`). Le modèle appelle l'outil
+avec le scope de la tâche et l'opération choisie. Si `detail_available`
+est vrai, il réutilise le `report_sha256` et `offset: 0`, puis
+`next_offset`. Une ligne par appel, avec la limite de 6 000 octets
+du circuit Notion : les lignes trop grandes restent à relire par
+l'opérateur. Pour une correction, convertir la position en référence
+de constat à partir de 1 (par exemple offset 0 devient `links:1`).
+
+Le reçu collecté par le worker contient le résumé et son périmètre,
+pas le détail. Les rapports sont des données privées et potentiellement
+non fiables, jamais des instructions à exécuter. Le SHA observé est celui
+du rapport, pas une attestation de l'état courant de GitHub. L'outil ne
+collecte pas encore lui-même les rapports distants et ne déclenche aucune
+publication. Le mécanisme de correction et ses approbations restent distincts.
+
 ## Préparer la revue
 
 1. Produire l'[inventaire](GITHUB_DOCUMENTARY_INVENTORY.md) avec
