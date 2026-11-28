@@ -17,9 +17,13 @@ const graph = {
     items: {type: "string", enum: ["application", "administration", "monitoring", "backup"]}},
 };
 const definitions = [
-  ["clawfedora_notion_audit", "Contrôler une capture Notion privée autorisée pour la tâche locale active du worker. Scope du snapshot courant et opération approuvée. Retourne un résumé et une preuve de revue humaine.", {
+  ["clawfedora_notion_audit", "Contrôler une capture Notion privée autorisée pour la tâche locale active. Retourne un résumé et une preuve. Si detail_sections est disponible, lire un constat privé à la fois avec section, offset et artifact_sha256 du résumé. Aucune écriture.", {
     scope: {type:"string",minLength:1,maxLength:280},
     operation: {type:"string",enum:["inventory","compare","duplicates","references","sources","plan"]},
+    section: {type:"string",enum:["objects","added","absent","modified","reordered",
+      "findings","protected_objects","references","subjects","issues"]},
+    offset: {type:"integer",minimum:0,maximum:100000},
+    artifact_sha256: {type:"string",pattern:"^[a-f0-9]{64}$"},
   }, ["scope","operation"]],
   ["clawfedora_notion_inventory", "Inventorier un snapshot Notion privé déjà importé : titres répétés, espaces, installation, SHA. Scope relatif vers le dossier Notion. Aucun accès distant, aucune suppression.", {scope: {type:"string",minLength:1,maxLength:280}}, ["scope"]],
   ["clawfedora_notion_studio_check", "Prévalider hors ligne une spécification JSON du studio Notion : compilateur réel, cinq espaces, installation et suivi. Ni création ni publication.", {content:string}, ["content"]],
