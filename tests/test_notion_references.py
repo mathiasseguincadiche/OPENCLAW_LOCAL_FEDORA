@@ -7,6 +7,7 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 
@@ -320,3 +321,32 @@ def test_redirect_is_reported_without_following(
     assert len(calls) == 1
     report = refs.audit(bundle, root_page=ROOT, as_of=datetime.now(UTC), observations=observed)
     assert report["counts_by_status"]["http_redirect_unverified"] == 1
+
+
+def test_head_enforces_tls_and_uses_only_the_pinned_address(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    context = probe.ssl.create_default_context()
+    raw, secured, response, connection = (MagicMock() for _ in range(4))
+    response.status = 302
+    connection.getresponse.return_value = response
+    raw.__enter__.return_value = raw
+    secured.__enter__.return_value = secured
+    dial = MagicMock(return_value=raw)
+    wrap = MagicMock(return_value=secured)
+    monkeypatch.setattr(probe.ssl, "create_default_context", lambda: context)
+    monkeypatch.setattr(context, "wrap_socket", wrap)
+    monkeypatch.setattr(probe.socket, "create_connection", dial)
+    constructor = MagicMock(return_value=connection)
+    monkeypatch.setattr(probe, "HTTPSConnection", constructor)
+    assert probe._head("docs.github.com", "/en/actions", "93.184.216.34") == 302
+    assert context.minimum_version == probe.ssl.TLSVersion.TLSv1_2
+    assert context.check_hostname and context.verify_mode == probe.ssl.CERT_REQUIRED
+    dial.assert_called_once_with(("93.184.216.34", 443), timeout=probe.TIMEOUT)
+    wrap.assert_called_once_with(raw, server_hostname="docs.github.com")
+    constructor.assert_called_once_with("docs.github.com", timeout=probe.TIMEOUT, context=context)
+    connection.request.assert_called_once_with(
+        "HEAD", "/en/actions", headers={"User-Agent": "ClawFedora-Link-Audit/1"},
+    )
+    response.close.assert_called_once()
+    connection.close.assert_called_once()
