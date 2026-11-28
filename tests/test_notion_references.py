@@ -7,9 +7,11 @@ from copy import deepcopy
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
+from unittest.mock import MagicMock
 
 import pytest
 
+from clawfedora import notion_link_check as probe
 from clawfedora import notion_native_inventory as ni
 from clawfedora import notion_references as refs
 from clawfedora import notion_write as nw
@@ -194,3 +196,157 @@ def test_audit_cli_keeps_report_private(
     assert json.loads(output.read_text())["remote_write"] is False
     assert refs.main(args) == 2
     assert ROOT not in capsys.readouterr().out
+
+
+def _approved_links(bundle: dict[str, Any]) -> dict[str, Any]:
+    urls = [
+        ("https://docs.github.com/en/actions", "public"),
+        ("https://github.com/example/wiki", "unknown"),
+        ("https://example.invalid/bookmark", "unknown"),
+    ]
+    entries = []
+    for url, visibility in urls:
+        target = refs._url(url)
+        reference = next(row for row in bundle["references"]
+                         if row["url_sha256"] == target.url_sha256)
+        entries.append({"reference_id": reference["reference_id"], "url": url,
+                        "visibility": visibility})
+    return {"schema": 1, "capture_sha256": bundle["capture_sha256"], "entries": entries}
+
+
+def test_approved_external_checks_are_bound_and_redacted(
+    reference_capture: tuple[dict[str, Any], datetime], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bundle, _ = reference_capture
+    selection = _approved_links(bundle)
+    calls = []
+    monkeypatch.setattr(probe, "_public_ip", lambda _: "93.184.216.34")
+
+    def head(host: str, path: str, address: str) -> int:
+        calls.append((host, path, address))
+        if host == "example.invalid":
+            raise OSError("sensitive network error")
+        return 410 if host == "docs.github.com" else 404
+
+    monkeypatch.setattr(probe, "_head", head)
+    with pytest.raises(ValueError, match="non approuvée"):
+        probe.check(bundle, ROOT, selection, approval="f" * 64)
+    assert calls == []
+    observed = probe.check(bundle, ROOT, selection, approval=nw._digest(selection))
+    assert len(calls) == 3
+    assert calls[0] == ("docs.github.com", "/en/actions", "93.184.216.34")
+    report = refs.audit(bundle, root_page=ROOT, as_of=datetime.now(UTC), observations=observed)
+    statuses = {row["reference_id"]: row["status"] for row in report["references"]}
+    assert [statuses[row["reference_id"]] for row in selection["entries"]] == [
+        "broken_confirmed_public", "absence_unconfirmed", "network_or_server_limited",
+    ]
+    rendered = json.dumps(observed)
+    assert "https://" not in rendered and "93.184.216.34" not in rendered
+    assert "sensitive network error" not in rendered
+
+
+def test_link_selection_rejects_tampering_before_any_network(
+    reference_capture: tuple[dict[str, Any], datetime], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bundle, _ = reference_capture
+    original = _approved_links(bundle)
+
+    def forbidden(*args: Any) -> str:
+        raise AssertionError("unapproved DNS request")
+
+    monkeypatch.setattr(probe, "_public_ip", forbidden)
+    for change in ("different", "query", "duplicate", "other_capture"):
+        selected = deepcopy(original)
+        if change == "different":
+            selected["entries"][0]["url"] = "https://docs.github.com/en/other"
+        elif change == "query":
+            selected["entries"][0]["url"] += "?token=secret"
+        elif change == "duplicate":
+            selected["entries"].append(selected["entries"][0])
+        else:
+            selected["capture_sha256"] = "f" * 64
+        with pytest.raises(ValueError):
+            probe.check(bundle, ROOT, selected, approval=nw._digest(selected))
+
+
+@pytest.mark.parametrize("url", [
+    "http://docs.github.com/en/actions", "https://127.0.0.1/",
+    "https://[::1]/", "https://user:pass@example.org/", "https://example.org:444/",
+    "https://example.org/a?token=secret", "https://example.org/a#secret",
+    "https://host.internal/", "https://example.org/a\\\\b",
+])
+def test_unsafe_external_destinations_refused(url: str) -> None:
+    with pytest.raises(ValueError):
+        probe._destination(url)
+
+
+@pytest.mark.parametrize("address", [
+    "127.0.0.1", "10.0.0.1", "169.254.169.254", "100.64.0.1",
+    "192.168.1.1", "224.0.0.1", "::1", "fc00::1", "::ffff:127.0.0.1",
+    "64:ff9b::a00:1", "64:ff9b:1::a00:1",
+])
+def test_dns_mixed_public_private_answers_are_refused(
+    monkeypatch: pytest.MonkeyPatch, address: str,
+) -> None:
+    monkeypatch.setattr(probe.socket, "getaddrinfo", lambda *_, **__: [
+        (2, 1, 6, "", ("93.184.216.34", 443)),
+        (2, 1, 6, "", (address, 443)),
+    ])
+    with pytest.raises(ValueError, match="adresse non publique"):
+        probe._public_ip("example.org")
+
+
+def test_public_dns_returns_numeric_address(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(probe.socket, "getaddrinfo", lambda *_, **__: [
+        (2, 1, 6, "", ("93.184.216.34", 443)),
+    ])
+    assert probe._public_ip("example.org") == "93.184.216.34"
+
+
+def test_redirect_is_reported_without_following(
+    reference_capture: tuple[dict[str, Any], datetime], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bundle, _ = reference_capture
+    selection = _approved_links(bundle)
+    selection["entries"] = selection["entries"][:1]
+    calls = []
+    monkeypatch.setattr(probe, "_public_ip", lambda _: "93.184.216.34")
+
+    def head(host: str, path: str, address: str) -> int:
+        calls.append((host, path, address))
+        return 302
+
+    monkeypatch.setattr(probe, "_head", head)
+    observed = probe.check(bundle, ROOT, selection, approval=nw._digest(selection))
+    assert len(calls) == 1
+    report = refs.audit(bundle, root_page=ROOT, as_of=datetime.now(UTC), observations=observed)
+    assert report["counts_by_status"]["http_redirect_unverified"] == 1
+
+
+def test_head_enforces_tls_and_uses_only_the_pinned_address(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    context = probe.ssl.create_default_context()
+    raw, secured, response, connection = (MagicMock() for _ in range(4))
+    response.status = 302
+    connection.getresponse.return_value = response
+    raw.__enter__.return_value = raw
+    secured.__enter__.return_value = secured
+    dial = MagicMock(return_value=raw)
+    wrap = MagicMock(return_value=secured)
+    monkeypatch.setattr(probe.ssl, "create_default_context", lambda: context)
+    monkeypatch.setattr(context, "wrap_socket", wrap)
+    monkeypatch.setattr(probe.socket, "create_connection", dial)
+    constructor = MagicMock(return_value=connection)
+    monkeypatch.setattr(probe, "HTTPSConnection", constructor)
+    assert probe._head("docs.github.com", "/en/actions", "93.184.216.34") == 302
+    assert context.minimum_version == probe.ssl.TLSVersion.TLSv1_2
+    assert context.check_hostname and context.verify_mode == probe.ssl.CERT_REQUIRED
+    dial.assert_called_once_with(("93.184.216.34", 443), timeout=probe.TIMEOUT)
+    wrap.assert_called_once_with(raw, server_hostname="docs.github.com")
+    constructor.assert_called_once_with("docs.github.com", timeout=probe.TIMEOUT, context=context)
+    connection.request.assert_called_once_with(
+        "HEAD", "/en/actions", headers={"User-Agent": "ClawFedora-Link-Audit/1"},
+    )
+    response.close.assert_called_once()
+    connection.close.assert_called_once()
