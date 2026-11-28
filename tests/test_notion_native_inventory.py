@@ -565,11 +565,13 @@ def test_semantic_response_is_strict(response: str, monkeypatch: pytest.MonkeyPa
         semantic._verdict("local", "A", "B", 8192)
 
 
-def test_semantic_refuses_truncated_or_other_model(monkeypatch: pytest.MonkeyPatch) -> None:
-    for model, reason in (("other", "stop"), ("local", "length")):
-        monkeypatch.setattr(semantic.ollama_api, "request_json", lambda *_, **__: {
-            "model": model, "done": True, "done_reason": reason,
-            "response": '{"verdict":"equivalent"}',
-        })
-        with pytest.raises(ValueError, match="incomplète"):
-            semantic._verdict("local", "A", "B", 8192)
+@pytest.mark.parametrize(("model", "reason"), [("other", "stop"), ("local", "length")])
+def test_semantic_refuses_truncated_or_other_model(
+    model: str, reason: str, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(semantic.ollama_api, "request_json", lambda *_, **__: {
+        "model": model, "done": True, "done_reason": reason,
+        "response": '{"verdict":"equivalent"}',
+    })
+    with pytest.raises(ValueError, match="incomplète"):
+        semantic._verdict("local", "A", "B", 8192)
