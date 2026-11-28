@@ -21,6 +21,7 @@ agents:
   chef-operations:
     profile: minimal
     also_allow:
+    - clawfedora_github_audit
     - read
     - web_search
     - web_fetch
@@ -76,6 +77,7 @@ agents:
   architecte-solutions:
     profile: minimal
     also_allow:
+    - clawfedora_github_audit
     - read
     - web_search
     - web_fetch
@@ -106,6 +108,7 @@ agents:
   ingenieur-devops:
     profile: minimal
     also_allow:
+    - clawfedora_github_audit
     - read
     - web_search
     - web_fetch
@@ -139,6 +142,7 @@ agents:
   ingenieur-securite:
     profile: minimal
     also_allow:
+    - clawfedora_github_audit
     - read
     - web_search
     - web_fetch
@@ -167,6 +171,7 @@ agents:
   auditeur-qualite:
     profile: minimal
     also_allow:
+    - clawfedora_github_audit
     - read
     - web_search
     - web_fetch
@@ -201,6 +206,7 @@ agents:
   redacteur-pedagogique:
     profile: minimal
     also_allow:
+    - clawfedora_github_audit
     - read
     - web_search
     - web_fetch

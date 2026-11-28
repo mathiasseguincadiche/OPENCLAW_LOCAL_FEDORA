@@ -54,6 +54,9 @@
     "clawfedora_notion_studio_check": {
       "optional": true
     },
+    "clawfedora_github_audit": {
+      "optional": true
+    },
     "clawfedora_notion_audit": {
       "optional": true
     },
@@ -85,6 +88,7 @@
       "clawfedora_notion_inventory",
       "clawfedora_notion_studio_check",
       "clawfedora_notion_audit",
+      "clawfedora_github_audit",
       "clawfedora_browser_proposal"
     ]
   }

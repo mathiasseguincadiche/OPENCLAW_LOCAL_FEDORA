@@ -10,6 +10,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from clawfedora.agent_tools import TOOL_ROLES
 from clawfedora.agents import deploy_workspaces
 from clawfedora.core_config import root_contract
 from clawfedora.openclaw_config import build_openclaw_patch
@@ -41,11 +42,15 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-tools-") as temporary
         + json.dumps(config)
         + ";\nconst runtime="
         + json.dumps(str(runtime))
+        + ";\nconst expectedTools="
+        + json.dumps(sorted(TOOL_ROLES))
         + ";\n"
         + """
 const registry=await loadOpenClawPlugins({config,onlyPluginIds:['clawfedora-toolkit'],
  activate:false,cache:false,throwOnLoadError:true});
-if(registry.tools.length!==18) throw new Error('Native tool registration incomplete');
+const registered=registry.tools.flatMap(tool=>tool.names).sort();
+if(JSON.stringify(registered)!==JSON.stringify(expectedTools))
+ throw new Error('Native tool registration differs from Python contract');
 for (const [name,role,params] of [
  ['clawfedora_artifact','redacteur-pedagogique',{format:'markdown',
   content:'# Guide\\n\\nUne étape.\\n',
@@ -128,6 +133,19 @@ for (const [operation,expected] of [['plan','Plan réservé'],['inventory','loca
  } catch(error) {
   if(!String(error).includes(expected)) throw error;
  }
+}
+const githubAudit=registry.tools.find(x=>x.names.includes('clawfedora_github_audit'));
+const githubTool=githubAudit?.factory({agentId:auditRole,
+ workspaceDir:runtime+'/workspaces/'+auditRole});
+if(!githubTool || githubAudit.factory({agentId:'expert-recherche',
+ workspaceDir:runtime+'/workspaces/expert-recherche'})!==null)
+ throw new Error('GitHub audit role isolation failed');
+try {
+ await githubTool.execute('verification',{
+  scope:'projects/example/task/session',operation:'inventory'});
+ throw new Error('GitHub audit accepted an unauthorized call');
+} catch(error) {
+ if(!String(error).includes('locale active')) throw error;
 }
 const iterator=registry.tools.find(x=>x.names.includes('clawfedora_sandbox_iterate'));
 if(!iterator || !iterator.factory({agentId:'ingenieur-devops',
