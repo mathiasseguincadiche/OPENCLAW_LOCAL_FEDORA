@@ -50,6 +50,84 @@ du rapport, pas une attestation de l'état courant de GitHub. L'outil ne
 collecte pas encore lui-même les rapports distants et ne déclenche aucune
 publication. Le mécanisme de correction et ses approbations restent distincts.
 
+## Collecter puis préparer une correction liée à la tâche (F03, lot 2)
+
+La commande `github_audit_campaign` regroupe les quatre audits existants,
+sans ouvrir de nouvel accès réseau aux agents. Préparer un fichier JSON
+privé, hors Git (répertoire 0700, fichier 0600) :
+
+```json
+{
+  "schema": 1,
+  "repository": "PROPRIETAIRE/DEPOT",
+  "commit": "SHA_COMPLET",
+  "operations": ["boundaries", "ci", "coherence", "links"],
+  "link_scopes": ["README.md", "docs"],
+  "ci_documents": ["README.md"],
+  "public_scopes": ["README.md", "docs"],
+  "contract": ".github/clawfedora-doc-contract.json",
+  "private_policy": {"schema": 1, "private_paths": [], "literals": []}
+}
+```
+
+Remplacer le dépôt, le SHA et les périmètres par ceux réellement approuvés.
+La liste des opérations doit être triée et sans doublon. Les listes de
+périmètres non sélectionnées doivent être vides ; le contrat et la politique
+non utilisés doivent être nuls. Une politique privée est lue localement :
+ses littéraux ne sont pas recopiés dans le paquet. Les limites de chaque
+auditeur et ses exclusions restent applicables.
+
+```bash
+python -m clawfedora.github_audit_campaign preview \
+  --request "$DOSSIER_PRIVE/demande.json"
+
+python -m clawfedora.github_audit_campaign collect \
+  --request "$DOSSIER_PRIVE/demande.json" \
+  --approve-sha256 EMPREINTE_DE_L_APERCU \
+  --output "$DOSSIER_PRIVE/campagne.json"
+```
+
+L'aperçu ne contacte pas GitHub. La collecte utilise les lecteurs GitHub
+existants, au SHA exact ; l'empreinte de l'inventaire est contrôlée pour
+chaque rapport. Aucun paquet n'est écrit si une collecte obligatoire
+échoue. Un rapport peut toutefois constater des limites de couverture
+ou des preuves inaccessibles : il faut les examiner avant de l'approuver.
+La CI reste une observation datée, même pour un commit immuable.
+
+Après revue du paquet, autoriser distinctement son partage avec une tâche :
+
+```bash
+python -m clawfedora.github_audit_campaign approve \
+  --runtime "$RUNTIME" --project ID_PROJET --task ID_TACHE \
+  --bundle "$DOSSIER_PRIVE/campagne.json" \
+  --approve-sha256 EMPREINTE_DU_PAQUET \
+  --share-findings links
+```
+
+Le rôle assigné consulte les constats via `clawfedora_github_audit`.
+L'opérateur prépare ou relit les fichiers Markdown complets proposés dans
+un dossier dédié et désigne les constats partagés à traiter :
+
+```bash
+python -m clawfedora.github_audit_campaign prepare \
+  --runtime "$RUNTIME" --project ID_PROJET --task ID_TACHE \
+  --approve-sha256 EMPREINTE_AUTORISATION_TACHE \
+  --base main --branch atelier/correction-doc \
+  --changes "$PROPOSITIONS" --finding links:1 \
+  --output "$DOSSIER_PRIVE/revue.json"
+```
+
+La commande reprend les rapports approuvés de la tâche, refuse les
+constats non partagés et les documents hors périmètre, puis produit le
+rapport de correction existant, enrichi de la référence d'autorisation.
+L'auditeur qualité reste indépendant et ne prépare pas cette correction.
+Cette référence ne prouve pas qu'un modèle a effectivement lu les constats.
+Aucune commande de ce module ne publie de PR. Le diff, l'approbation du
+manifeste, le contrôle du SHA courant et la vérification après fusion
+restent ceux du circuit de publication existant. Le déclenchement de la
+collecte et l'autorisation de partage restent opérateur ; la qualification
+sur Fedora et GitHub réel est reportée.
+
 ## Préparer la revue
 
 1. Produire l'[inventaire](GITHUB_DOCUMENTARY_INVENTORY.md) avec
