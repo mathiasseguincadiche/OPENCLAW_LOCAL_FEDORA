@@ -212,6 +212,29 @@ contrôles exécutés sur Atlas et les autres fixtures synthétiques.
 JUnit du job qualité. Le job Chromium et les autres contrôles de la CI
 complètent la preuve sur la même révision.
 
+### Consolidation fonctionnelle complémentaire — programme v1.1
+
+Les recettes C01–C10 établissent les capacités synthétiques livrées, pas une
+autonomie complète sur les services réels. Après la PR #340, l'audit de reprise
+retient les écarts suivants. Les lots complémentaires ne remplacent pas les
+preuves précédentes et ne changent ni le routage des modèles ni les permissions
+sensibles. Chaque clôture exige une PR, des tests et une preuve liée au SHA.
+
+| Lot | Critère de clôture |
+| --- | --- |
+| F01 | Preuves CI historiques distinctes des preuves courantes ; SHA et état vérifiés. |
+| F02 | Constats Notion détaillés accessibles dans un périmètre approuvé ; liens externes contrôlés sans fuite ; analyse sémantique assistée ; plan relié au circuit de correction. |
+| F03 | Audits GitHub utilisables par les rôles autorisés avec rapports et approbations scellés. |
+| F04 | Navigateur générique isolé, observation et actions bornées, sessions de test authentifiées et preuves ; pas de certification des comptes réels. |
+| F05 | Adaptateur Wayland natif préparé et testé sur interfaces simulées ; consentement, révocation, capture et actions ; essais GNOME/B580 reportés. |
+| F06 | Vision locale et pilotage des nouvelles capacités depuis l'interface, avec contrôle humain. |
+| F07 | Désaccords entre rôles, erreurs réutilisables et réconciliation des opérations interrompues, dans les mécanismes existants. |
+| F08 | Documentation active alignée, recette logicielle complète et limites consignées. |
+
+**Reprise :** F01, puis F02 et F03. Vérifier la CI et la fusion du lot courant
+avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
+comme une réception native.
+
 ### Programme restant
 
 | Chantier | Critère de clôture |
