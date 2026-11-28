@@ -101,17 +101,20 @@ def _public_ip(host: str) -> str:
 
 def _head(host: str, path: str, address: str) -> int:
     context = ssl.create_default_context()
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     connection = HTTPSConnection(host, timeout=TIMEOUT, context=context)
     try:
-        with socket.create_connection((address, 443), timeout=TIMEOUT) as raw:
-            with context.wrap_socket(raw, server_hostname=host) as secured:
-                connection.sock = secured
-                connection.request("HEAD", path, headers={"User-Agent": "ClawFedora-Link-Audit/1"})
-                response = connection.getresponse()
-                try:
-                    return response.status
-                finally:
-                    response.close()
+        with (
+            socket.create_connection((address, 443), timeout=TIMEOUT) as raw,
+            context.wrap_socket(raw, server_hostname=host) as secured,
+        ):
+            connection.sock = secured
+            connection.request("HEAD", path, headers={"User-Agent": "ClawFedora-Link-Audit/1"})
+            response = connection.getresponse()
+            try:
+                return response.status
+            finally:
+                response.close()
     finally:
         connection.close()
 
