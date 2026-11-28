@@ -115,7 +115,10 @@ class AuthFixture:
             self._respond(route, "login")
         elif method == "POST" and path == "/login":
             data = request.post_data or ""
-            fields = parse_qs(data, max_num_fields=2) if len(data) <= 512 else {}
+            try:
+                fields = parse_qs(data, max_num_fields=2) if len(data) <= 512 else {}
+            except ValueError:
+                fields = {}
             if self.active or fields != {"account": [ACCOUNT], "code": [self.code]}:
                 self._respond(route, "denied", 403)
                 return
