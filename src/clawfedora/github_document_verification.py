@@ -103,7 +103,8 @@ def _effect(
         inspected, blocking, accepted = "markdown_inspected", corrections.LINK_FINDINGS, set()
     else:
         inspected = "documents_inspected"
-        blocking, accepted = {"different_revision", "observed_non_success"}, {"observed_success"}
+        blocking = {"different_revision", "observed_non_success", "historical_revision_mismatch", "claim_invalid"}
+        accepted = {"observed_success", "historical_success"}
     if not paths <= _strings(new.get(inspected)):
         return UNCERTAIN
     statuses = {row["status"] for row in rows if row.get("path") in paths
