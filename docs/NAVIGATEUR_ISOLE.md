@@ -286,6 +286,42 @@ Les essais Chromium portent sur les trois types de champs et les
 refus associés. La simulation ne constitue pas une session persistante
 ni une authentification réelle ; ces capacités restent à développer.
 
+## Recette de session authentifiée synthétique (F04, lot 3)
+
+Le module `browser_auth_rehearsal` utilise un service de test intégré,
+entièrement fourni en mémoire par le gestionnaire de routes Chromium.
+Il ne contacte aucun serveur et ne permet pas de choisir un domaine
+réel. Le compte est fictif ; le code et le jeton de session sont générés
+pour chaque exécution et ne sont pas sauvegardés.
+
+~~~bash
+python -m clawfedora.browser_auth_rehearsal preview \
+  --output-dir "$DOSSIER_PRIVE"
+
+python -m clawfedora.browser_auth_rehearsal apply \
+  --session "$SESSION" --approve-sha256 EMPREINTE_ACTION
+~~~
+
+L'approbation couvre une séquence de recette fixe, à usage unique,
+valable 15 minutes. Chromium utilise un nouveau contexte hors réseau,
+sans JavaScript ni service workers, et effectue les interactions
+natives du formulaire synthétique. Le gestionnaire n'autorise que les
+requêtes de navigation attendues, au cadre principal choisi.
+
+La recette vérifie le POST de connexion simulé, les attributs Secure,
+HttpOnly et SameSite=Strict du cookie, l'accès à l'espace protégé,
+le refus d'un deuxième contexte sans cookie, la déconnexion et le
+refus du rejeu du jeton révoqué. Le reçu conserve les états, les codes
+HTTP simulés et les empreintes des trois captures : avant saisie,
+espace protégé, puis accès refusé. Aucun cookie, code ou corps de
+requête de connexion n'est inclus. Aucune session n'est exportée.
+
+La CI Chromium exerce cette séquence et ses refus. Ce test constitue
+une preuve logicielle synthétique de l'isolation et de la révocation,
+pas une validation d'un fournisseur d'identité, d'un compte GitHub ou
+Notion, ni d'une connexion réelle. Le mode générique de navigation et
+de saisie conserve l'interdiction des mots de passe et des soumissions.
+
 ## Rapport de recette C05
 
 Le job Chromium publie l'artefact `browser-c05-synthetic` avec un rapport
