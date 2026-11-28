@@ -23,10 +23,38 @@ dans un fichier neuf en mode `0600`, hors Git.
 
 Par défaut, l'audit lit `README.md` et `STATUS.md`. Pour sélectionner
 d'autres fichiers, répéter `--document CHEMIN_MARKDOWN`. Un succès sur
-un autre SHA est indiqué par `different_revision`. Un run inaccessible
+un autre SHA sans déclaration historique est indiqué par `different_revision`. Un run inaccessible
 reste `run_not_verified`, et les références à d'autres dépôts ne sont
 pas interrogées. Pour un lien qui pointe vers un job ou un artefact,
 la vérification porte sur le run parent.
+
+## Distinguer une preuve historique de l'état courant
+
+Déclarer une preuve historique avec un titre Markdown attaché au lien lui-même :
+
+```markdown
+[CI historique du 22 novembre](https://github.com/example/atlas/actions/runs/123 "clawfedora-ci:historical:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+```
+
+Remplacer le SHA d'exemple par les 40 caractères du commit effectivement testé.
+La date et le contexte doivent rester lisibles dans le document. Le titre est
+une déclaration à vérifier, pas une attestation. Un lien sans déclaration
+historique, ou avec le titre `clawfedora-ci:current`, reste comparé au SHA audité.
+
+| Statut | Interprétation |
+| --- | --- |
+| `historical_success` | Run réussi, SHA déclaré et SHA observé identiques ; ne qualifie pas le SHA courant. |
+| `historical_non_success` / `historical_pending` | Run historique observé en échec, autre conclusion ou en cours ; revue nécessaire. |
+| `historical_revision_mismatch` | Le SHA déclaré diffère du SHA du run. |
+| `claim_invalid` | Déclaration réservée mal formée. |
+| `different_revision` | Référence à un autre SHA sans déclaration historique valide ; vérifier son intention. |
+
+Une référence inaccessible ou vers un autre dépôt ne devient pas vérifiée
+par la présence d'un titre. Le rapport conserve la portée de la déclaration,
+le SHA déclaré, le SHA observé et le statut du run, sans recopier le titre.
+La vérification concerne uniquement le run parent, non le job ou l'artefact.
+Les rapports antérieurs restent lisibles ; relancer l'audit pour bénéficier
+de cette distinction.
 
 Le rapport constate une absence de run observé sans en déduire un échec.
 La lecture du YAML couvre sa structure principale. Elle n'évalue
