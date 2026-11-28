@@ -77,6 +77,8 @@ def _outcome(inputs: dict[str, Any], family: str, row: dict[str, Any]) -> dict[s
                    "authority": {"path": "config.yml"},
                    "declarations": [{"comparison": "version_drift", "path": "README.md"}]}),
     ("ci", {"status": "different_revision", "path": "README.md"}),
+    ("ci", {"status": "historical_revision_mismatch", "path": "README.md"}),
+    ("ci", {"status": "claim_invalid", "path": "README.md"}),
     ("boundaries", {"code": "identical_documents",
                     "locations": [{"path": "README.md"}, {"path": "guide.md"}]}),
     ("boundaries", {"code": "private_literal_in_public_document",

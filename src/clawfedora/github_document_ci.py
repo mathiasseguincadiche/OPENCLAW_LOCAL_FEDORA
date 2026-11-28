@@ -30,6 +30,7 @@ MAX_READ_BYTES = 10_000_000
 WORKFLOW = re.compile(r"\.github/workflows/[^/\\\x00-\x1f]{1,180}\.ya?ml")
 SAFE_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_-]{0,99}")
 RUN_LINK = re.compile(r"/([^/]+/[^/]+)/actions/runs/([1-9][0-9]{0,18})(?:/[^/]*)*/?")
+HISTORICAL_CLAIM = re.compile(r"clawfedora-ci:historical:([0-9a-f]{40})")
 PENDING = {"queued", "in_progress", "waiting", "pending", "requested"}
 CONCLUSIONS = {
     "success", "failure", "cancelled", "timed_out", "action_required", "neutral", "skipped",
@@ -174,6 +175,17 @@ def _reference(href: str, repository: str) -> tuple[int, bool] | None:
     return int(match[2]), match[1].casefold() == repository.casefold()
 
 
+def _claim(title: str | None) -> tuple[str, str | None]:
+    """An explicit, per-link historical SHA never comes from nearby prose."""
+    if title is None or not title.startswith("clawfedora-ci:"):
+        return "current_or_unspecified", None
+    match = HISTORICAL_CLAIM.fullmatch(title)
+    if match is not None:
+        return "historical", match[1]
+    if title == "clawfedora-ci:current":
+        return "current", None
+    return "invalid", None
+
 
 class Audit:
     def __init__(self, inventory: dict[str, Any], repository: str) -> None:
@@ -236,13 +248,14 @@ class Audit:
                 omitted.append(path)
                 continue
             read_documents.append(path)
-            for line, href in links._document(source).links:
+            for line, href, title in links._document(source).link_details:
                 ref = _reference(href, self.repository)
                 if ref is None:
                     continue
                 if len(rows) >= MAX_REFERENCES:
                     raise inv.InventoryError("trop de références de runs dans les documents")
                 run_id, in_repository = ref
+                claim_scope, claimed_sha = _claim(title)
                 run = runs.get(run_id)
                 if not in_repository:
                     state, run = "other_repository_not_checked", None
@@ -263,14 +276,23 @@ class Audit:
                         run = additional[run_id]
                     if run is None:
                         state = "run_not_verified"
+                    elif claim_scope == "historical":
+                        if run["head_sha"] != claimed_sha:
+                            state = "historical_revision_mismatch"
+                        else:
+                            state = "historical_" + run["observation"].removeprefix("observed_")
                     elif run["head_sha"] != self.commit:
                         state = "different_revision"
                     elif run_id not in runs:
                         state = "run_list_changed"
                     else:
                         state = run["observation"]
+                if claim_scope == "invalid":
+                    state = "claim_invalid"
                 rows.append({"path": path, "line": line, "run_id": run_id, "status": state,
-                             "head_sha": run["head_sha"] if run is not None else None})
+                             "claim_scope": claim_scope, "claimed_sha": claimed_sha,
+                             "head_sha": run["head_sha"] if run is not None else None,
+                             "run_observation": run["observation"] if run is not None else None})
         return rows, read_documents, omitted
 
     def report(self, documents: list[str]) -> dict[str, Any]:
@@ -295,6 +317,7 @@ class Audit:
                 "workflow_yaml_top_level_only", "triggers_not_evaluated",
                 "run_metadata_only_no_job_log_or_artifact_inspection",
                 "absence_of_run_is_not_a_failure", "service_and_deployment_not_verified",
+                "historical_claim_requires_exact_sha_and_does_not_qualify_current_revision",
             ],
         }
         return {**report, "report_sha256": _digest(report)}

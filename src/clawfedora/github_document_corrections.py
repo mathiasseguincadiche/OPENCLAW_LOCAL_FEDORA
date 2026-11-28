@@ -82,7 +82,9 @@ def _paths(family: str, row: dict[str, Any]) -> list[object]:
     status = row.get("status")
     if family == "links" and isinstance(status, str) and status in LINK_FINDINGS:
         return [row.get("path")]
-    if family == "ci" and status == "different_revision":
+    if family == "ci" and status in (
+        "different_revision", "historical_revision_mismatch", "claim_invalid",
+    ):
         return [row.get("path")]
     if family == "boundaries":
         code, locations = row.get("code"), row.get("locations")

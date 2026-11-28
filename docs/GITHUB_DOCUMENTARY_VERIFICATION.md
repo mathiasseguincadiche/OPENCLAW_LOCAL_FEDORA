@@ -29,7 +29,7 @@ avec le SHA complet et l'empreinte d'inventaire de sa révision.
 | Fichiers | Chaque chemin contient le blob approuvé sur le SHA contrôlé. |
 | Liens | Les documents concernés ont été lus sur le même périmètre. Leur audit ne relève plus de lien en écart ou non vérifié. |
 | Cohérence | Le blob du contrat est identique et la règle concernée est conforme. |
-| Références CI | Les documents concernés ont été lus. Les références GitHub Actions relevées pointent vers des runs réussis sur le SHA contrôlé. Le retrait d'une référence non étayée peut aussi faire disparaître le constat. |
+| Références CI | Les documents concernés ont été lus. Les preuves courantes pointent vers des runs réussis sur le SHA contrôlé ; les preuves historiques déclarées sont vérifiées sur leur SHA exact et ne qualifient pas la révision courante. Les références non vérifiées demandent une revue. |
 | Frontières | Les documents concernés ont été lus et aucun signal de diffusion n'y est relevé. Pour un passage dupliqué, les autres documents concernés doivent aussi avoir été lus. |
 
 Pour un constat de frontière, utiliser les mêmes valeurs

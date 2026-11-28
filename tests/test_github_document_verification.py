@@ -157,6 +157,9 @@ def test_same_coherence_rule_and_contract_required(
 @pytest.mark.parametrize(("state", "expected"), [
     (None, "confirmed"), ("observed_success", "confirmed"),
     ("different_revision", "still_open"), ("observed_pending", "not_verified"),
+    ("historical_success", "confirmed"), ("historical_revision_mismatch", "still_open"),
+    ("claim_invalid", "still_open"), ("historical_non_success", "not_verified"),
+    ("historical_pending", "not_verified"),
 ])
 def test_ci_references_on_new_snapshot(
     inputs: dict[str, Any], tmp_path: Path, state: str | None, expected: str,
