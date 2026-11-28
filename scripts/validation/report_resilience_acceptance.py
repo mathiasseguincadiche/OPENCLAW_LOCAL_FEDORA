@@ -60,11 +60,17 @@ GLOBAL_CONTROLS = {
             "test_archive_tampering_is_rejected",
             "test_backup_verifier_refuses_links",
         ),
-        "test_runtime_maintenance_restore": ("test_restore_keeps_native_chat_and_gpu_report_usable",),
+        "test_runtime_maintenance_restore": (
+            "test_restore_keeps_native_chat_and_gpu_report_usable",
+        ),
     },
     "project_isolation_and_consent": {
-        "test_project_resume": ("test_no_project_data_crosses_boundaries_or_uses_other_chat_history",),
-        "test_desktop_rehearsal": ("test_wayland_acceptance_binds_modes_and_invalidates_an_active_session",),
+        "test_project_resume": (
+            "test_no_project_data_crosses_boundaries_or_uses_other_chat_history",
+        ),
+        "test_desktop_rehearsal": (
+            "test_wayland_acceptance_binds_modes_and_invalidates_an_active_session",
+        ),
         "test_browser_rehearsal": ("test_approval_is_used_only_once_even_with_concurrent_calls",),
     },
     "javascript_and_documentation": {
