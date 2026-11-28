@@ -102,6 +102,43 @@ blocs. Consigner séparément :
 | Installation / exploitation Fedora-Rocky | **Non exécutée par le programme** |
 | Avancement personnel des exercices | **Jamais attribué automatiquement** |
 
+## Relier un constat à une correction textuelle (F02, lot 4)
+
+Après revue du plan de rationalisation, choisir un constat et un bloc simple
+qui se trouve parmi ses emplacements. Générer le manifeste avec la commande
+`plan` existante et conserver une capture de non-régression compatible.
+Relire et approuver distinctement les deux empreintes. Le contrôle suivant
+est hors ligne ; il ne déclenche aucun PATCH.
+
+```bash
+python -m clawfedora.notion_correction_bridge \
+  --page ID_WIKI --edit-page ID_PAGE \
+  --before "$DOSSIER_PRIVE/avant.json" \
+  --rationalization "$DOSSIER_PRIVE/rationalisation.json" \
+  --approve-plan EMPREINTE_PLAN --issue ID_CONSTAT \
+  --manifest "$DOSSIER_PRIVE/proposition-notion.json" \
+  --approve-manifest EMPREINTE_MANIFESTE \
+  --annotations "$DOSSIER_PRIVE/annotations.json" \
+  --output "$DOSSIER_PRIVE/correction-revue.json"
+```
+
+Omettre `--annotations` seulement si le plan initial n'en utilisait pas.
+Le reçu associe le constat, les deux empreintes approuvées, la capture
+et les attendus de non-régression. Il refuse un état divergent, une
+modification hors des emplacements du constat, un contexte protégé et les
+signaux qui ne relèvent pas d'une correction de texte. La portée reste
+celle des blocs simples existants ; un constat de lien riche ou de source
+de vérité manquante nécessite une autre revue. Le reçu ne certifie pas
+le sens du nouveau texte ni la version distante au moment de l'écriture.
+
+Après revue humaine, utiliser l'application existante, avec sa propre
+approbation, sa relecture de version et son mécanisme anti-rejeu.
+Le champ `expectation` du reçu peut être extrait dans un fichier JSON privé
+pour la commande de non-régression existante ; vérifier son empreinte.
+Le contrôle ne remplace pas les sauvegardes ni la relecture après PATCH.
+Le reçu n'est pas une autorisation de mutation et ne rend pas obligatoire
+son usage pour les workflows historiques.
+
 ## Suite technique à prévoir
 
 Pour passer à un véritable éditeur de pages Notion, concevoir d'abord une
