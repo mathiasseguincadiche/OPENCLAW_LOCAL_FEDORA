@@ -240,8 +240,10 @@ sensibles. Chaque clôture exige une PR, des tests et une preuve liée au SHA.
 Les revues sémantiques et externes restent déclenchées par l'opérateur.
 **F03, lot 1** — [rapports GitHub accessibles aux agents](GITHUB_DOCUMENTARY_CORRECTIONS.md#relire-les-rapports-avec-les-agents-f03-lot-1).
 **F03, lot 2** — [collecte contrôlée et liaison des corrections](GITHUB_DOCUMENTARY_CORRECTIONS.md#collecter-puis-préparer-une-correction-liée-à-la-tâche-f03-lot-2).
-**Reprise :** vérifier la fusion et la CI du lot 2, puis F04 (Browser Use générique).
-La collecte demeure déclenchée par l'opérateur, sans écriture distante.
+**F03 livré** — PR #346 et #347 fusionnées. Collecte déclenchée par l'opérateur.
+**F04, lot 1** — [observation et navigation statique générique](NAVIGATEUR_ISOLE.md#observer-et-naviguer-dans-un-paquet-de-pages-statiques-f04-lot-1).
+**Reprise :** vérifier la CI et la fusion du lot 1, puis développer les actions
+dynamiques bornées, les sessions de test authentifiées et les propositions agent.
 Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
 comme une réception native.
