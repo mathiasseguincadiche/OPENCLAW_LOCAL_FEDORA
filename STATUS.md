@@ -11,7 +11,7 @@ routage actif.
 | --- | --- | --- |
 | C01 à C08 | Implémentation et recettes synthétiques par chantier | [Rapports et captures de CI](docs/RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) |
 | C09 | Guides actifs alignés sur le code et les preuves | [Feuille de route](docs/NOTION_PREMIUM_AGENT_TOOLS.md#feuille-de-route-et-reprise) |
-| C10 | Recette globale synthétique à exécuter | [Plan de recette](docs/RECETTE_GLOBALE.md) |
+| C10 | Campagne globale synthétique intégrée à la CI | [Contrôles et preuves de clôture](docs/RECETTE_GLOBALE.md#campagne-globale-c10) |
 | C11 et C12 | Installation et qualification sur le PC Fedora à réaliser | [Installation simple](docs/INSTALLATION_SIMPLE_FEDORA45.md) et [réception globale](docs/RECETTE_GLOBALE.md) |
 
 Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures

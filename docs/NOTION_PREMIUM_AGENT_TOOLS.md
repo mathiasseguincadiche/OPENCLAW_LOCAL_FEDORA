@@ -204,11 +204,18 @@ Les [preuves de CI par chantier](RECETTE_GLOBALE.md#preuves-logicielles-par-chan
 donnent les jobs et artefacts à consulter. Les [archives 2026](archives/2026/README.md)
 conservent les étapes précédentes, dont le parcours Open WebUI et OpenRouter.
 
+### C10 — Recette logicielle globale
+
+La [campagne C10](RECETTE_GLOBALE.md#campagne-globale-c10) rassemble les
+contrôles exécutés sur Atlas et les autres fixtures synthétiques.
+`global-c10-synthetic` vérifie le passage des scénarios attendus à partir du
+JUnit du job qualité. Le job Chromium et les autres contrôles de la CI
+complètent la preuve sur la même révision.
+
 ### Programme restant
 
 | Chantier | Critère de clôture |
 | --- | --- |
-| C10 — Recette logicielle | Exécuter la [recette globale](RECETTE_GLOBALE.md) avec des données synthétiques avant installation. |
 | C11 — Installation | Préparer et installer Fedora et ClawFedora après décision explicite de l'opérateur. |
 | C12 — Qualification réelle | Mesurer le matériel et vérifier les sept agents, les outils, les intégrations et la restauration sur le poste cible. |
 
