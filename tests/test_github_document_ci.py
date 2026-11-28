@@ -138,3 +138,50 @@ def test_cli_saves_only_to_a_new_private_file(
     assert audit.main(args) == 0
     assert output.stat().st_mode & 0o777 == 0o600
     assert audit.main(args) == 2
+
+
+@pytest.mark.parametrize(("title", "sha", "status", "conclusion", "expected"), [
+    (f"clawfedora-ci:historical:{OLDER}", OLDER, "completed", "success", "historical_success"),
+    (f"clawfedora-ci:historical:{COMMIT}", OLDER, "completed", "success", "historical_revision_mismatch"),
+    (f"clawfedora-ci:historical:{OLDER}", OLDER, "completed", "failure", "historical_non_success"),
+    (f"clawfedora-ci:historical:{OLDER}", OLDER, "in_progress", None, "historical_pending"),
+    ("clawfedora-ci:historical:short", OLDER, "completed", "success", "claim_invalid"),
+    ("clawfedora-ci:current", OLDER, "completed", "success", "different_revision"),
+    ("normal title", OLDER, "completed", "success", "different_revision"),
+])
+def test_historical_claim_is_bound_to_exact_link_and_run(
+    monkeypatch: pytest.MonkeyPatch, title: str, sha: str, status: str,
+    conclusion: str | None, expected: str,
+) -> None:
+    inspector = audit.Audit({"commit": COMMIT, "files": []}, REPO)
+    url = f"https://github.com/{REPO}/actions/runs/9"
+    source = f'[Historic]({url} "{title}") [Unmarked]({url})'
+    monkeypatch.setattr(inspector, "_read", lambda _: source)
+    monkeypatch.setattr(
+        sources, "_github", lambda _: _run(9, sha=sha, status=status, conclusion=conclusion),
+    )
+    rows, inspected, omitted = inspector._references(["README.md"], {})
+    assert inspected == ["README.md"] and omitted == []
+    assert [row["status"] for row in rows] == [expected, "different_revision"]
+    assert rows[0]["head_sha"] == sha
+    assert rows[1]["claim_scope"] == "current_or_unspecified"
+    assert rows[1]["claimed_sha"] is None
+
+
+def test_historical_claim_does_not_certify_an_inaccessible_or_foreign_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    inspector = audit.Audit({"commit": COMMIT, "files": []}, REPO)
+    source = (
+        f'[Unavailable](https://github.com/{REPO}/actions/runs/8 "clawfedora-ci:historical:{OLDER}")\n\n'
+        f'[Foreign](https://github.com/foreign/atlas/actions/runs/8 "clawfedora-ci:historical:{OLDER}")'
+    )
+    monkeypatch.setattr(inspector, "_read", lambda _: source)
+
+    def unavailable(_: str) -> dict[str, Any]:
+        raise sources.SourceImportError("indisponible")
+
+    monkeypatch.setattr(sources, "_github", unavailable)
+    rows, _, _ = inspector._references(["README.md"], {})
+    assert [row["status"] for row in rows] == ["run_not_verified", "other_repository_not_checked"]
+    assert all(row["run_observation"] is None for row in rows)
