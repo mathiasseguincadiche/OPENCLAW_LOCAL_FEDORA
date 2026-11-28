@@ -13,6 +13,7 @@ import pytest
 from clawfedora import notion_duplicates as duplicates
 from clawfedora import notion_inventory_diff as nd
 from clawfedora import notion_native_inventory as ni
+from clawfedora import notion_rationalization as rational
 from clawfedora import notion_semantic_review as semantic
 from clawfedora import notion_write as nw
 
@@ -546,6 +547,23 @@ def test_local_semantic_review_preserves_context_and_rejects_unapproved_input(
     assert report["report_sha256"] == nw._digest(
         {key: value for key, value in report.items() if key != "report_sha256"}
     )
+    assert semantic.validate_report(report, snapshot, evidence, ROOT) == report
+    rationalized = rational.plan(snapshot, root_page=ROOT, annotations=evidence,
+                                 semantic_report=report)
+    issue = next(row for row in rationalized["issues"]
+                 if row["signal"] == "semantic_contradiction")
+    assert issue["proof"]["report_sha256"] == report["report_sha256"]
+    assert issue["proof"]["observation"]["status"] == "protected_context"
+    assert rationalized["executable"] is False
+    for altered in ({"verdict": "delete"}, {"status": "review_required"}):
+        tampered = deepcopy(report)
+        tampered["observations"][0].update(altered)
+        tampered["report_sha256"] = nw._digest(
+            {key: value for key, value in tampered.items() if key != "report_sha256"}
+        )
+        with pytest.raises(ValueError, match="constat sémantique"):
+            rational.plan(snapshot, root_page=ROOT, annotations=evidence,
+                          semantic_report=tampered)
     changed = deepcopy(evidence)
     changed["entries"][1]["text"] = "Texte différent"
     with pytest.raises(ValueError, match="empreinte"):
