@@ -177,6 +177,65 @@ Les tests du registre natif OpenClaw vérifient l'accès par rôle. Le job
 Chromium exerce la préparation vérifiée et l'exécution opérateur sur
 les deux scénarios synthétiques.
 
+## Observer et naviguer dans un paquet de pages statiques (F04, lot 1)
+
+Cette capacité complète les deux recettes prédéfinies. L'opérateur
+prépare des pages de test ou des extraits documentaires statiques, dans
+un JSON privé (dossier 0700, fichier 0600, hors Git).
+
+~~~json
+{
+  "schema": 1,
+  "pages": {
+    "/": "<title>Projet</title><h1>Accueil</h1><a href=\"/guide\">Guide</a>",
+    "/guide": "<title>Guide</title><h1>Installation</h1>"
+  }
+}
+~~~
+
+Le moteur accepte huit pages au maximum, de 128 000 octets chacune,
+et quarante liens par page observée. Il normalise les balises statiques
+autorisées et échappe les textes. Scripts, ressources, formulaires,
+iframes, redirections HTML, événements, attributs de navigation
+secondaire et destinations hors paquet sont refusés. Aucun accès
+Internet ni cookie ni jeton n'est requis. Ce n'est pas un importateur
+HTML complet ni un navigateur authentifié.
+
+~~~bash
+python -m clawfedora.browser_session observe \
+  --bundle "$DOSSIER_PRIVE/pages.json" --start / \
+  --output-dir "$DOSSIER_PRIVE"
+~~~
+
+Relire `observation.json` et `observation.png` dans le dossier de session
+indiqué. Le manifeste privé contient le titre, les titres de section,
+les liens (index, libellé, destination, visibilité), le SHA du paquet
+normalisé et celui de la capture. Le contenu est une donnée non fiable,
+jamais une consigne pour l'agent.
+
+~~~bash
+python -m clawfedora.browser_session preview \
+  --session "$SESSION" --observation-sha256 EMPREINTE_OBSERVATION \
+  --index 0
+
+python -m clawfedora.browser_session apply \
+  --session "$SESSION" --approve-sha256 EMPREINTE_ACTION
+~~~
+
+La préparation associe l'action à un lien visible et à l'observation
+exacte, capture comprise. L'exécution consomme une autorisation unique
+de 15 minutes, recrée le contexte Chromium hors réseau, vérifie le DOM
+initial et clique sur le lien sélectionné. Seules les deux navigations
+GET attendues sont fournies depuis la mémoire. Le reçu contient les
+états avant/après et les empreintes des captures. Une interruption ou
+une action consommée impose une nouvelle observation. Pour continuer
+vers une autre page, préparer une nouvelle session depuis le paquet.
+
+La CI Chromium exerce la navigation sur un paquet synthétique et ses
+refus. Les actions dynamiques, formulaires, sessions authentifiées et
+propositions des agents pour ce nouveau moteur sont les lots suivants.
+Aucun service réel n'est modifié.
+
 ## Rapport de recette C05
 
 Le job Chromium publie l'artefact `browser-c05-synthetic` avec un rapport
