@@ -116,8 +116,10 @@ protections héritées et les empreintes ; ni le texte brut ni la réponse
 libre du modèle ne sont reproduits. Une réponse mal formée ou interrompue
 fait échouer la revue. Aucun verdict n'autorise une modification.
 Les résultats complètent, sans remplacer, le rapport déterministe.
-L'opérateur doit les relire avant de préparer une correction ; leur
-intégration au circuit du worker et des corrections reste à réaliser.
+L'opérateur doit les relire avant de préparer une correction. Le rapport
+peut être fourni à la rationalisation et au worker via `--semantic-report`.
+Les annotations et la capture doivent être identiques à celles de la revue.
+Les verdicts restent des hypothèses, pas des preuves de correction.
 La CI simule les réponses Ollama ; la qualité sémantique réelle du modèle
 sera mesurée sur Fedora.
 
