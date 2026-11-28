@@ -13,6 +13,7 @@ import pytest
 from clawfedora import notion_duplicates as duplicates
 from clawfedora import notion_inventory_diff as nd
 from clawfedora import notion_native_inventory as ni
+from clawfedora import notion_semantic_review as semantic
 from clawfedora import notion_write as nw
 
 ROOT = "a" * 32
@@ -487,3 +488,88 @@ def test_duplicate_cli_private_report(
     assert duplicates.main(args) == 2
     assert output.read_bytes() == original
     assert ROOT not in capsys.readouterr().out
+
+
+def _semantic_selection(snapshot: dict[str, Any]) -> dict[str, Any]:
+    return _annotations(
+        snapshot, {"category": "page", "id": PAGE, "context": ["installation"]},
+        {"category": "block", "id": BLOCK,
+         "text": "Préparer le serveur et vérifier les sauvegardes avant le déploiement"},
+        {"category": "block", "id": "4" * 32,
+         "text": "Préparer le serveur et vérifier les sauvegardes après le déploiement"},
+    )
+
+
+def test_local_semantic_review_preserves_context_and_rejects_unapproved_input(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    snapshot = _duplicate_snapshot(monkeypatch)
+    evidence = _semantic_selection(snapshot)
+    (tmp_path / ".openclaw-fedora-runtime").touch()
+    repo_root = Path(__file__).resolve().parents[1]
+    plan = semantic.preview(snapshot, evidence, ROOT)
+    assert len(plan["pairs"]) == 1
+    assert "Préparer" not in json.dumps(plan, ensure_ascii=False)
+    calls = []
+    model = "gemma4:12b-it-q4_K_M"
+
+    def local_request(url: str, **kwargs: Any) -> dict[str, Any]:
+        calls.append((url, kwargs))
+        if url.endswith("/api/version"):
+            return {"version": semantic.root_contract(repo_root, "runtime_versions.yaml")[
+                "ollama"]["version"]}
+        if url.endswith("/api/tags"):
+            return {"models": [{"name": model, "digest": "a" * 64, "size": 100,
+                                "details": {"quantization_level": "Q4_K_M"}}]}
+        assert url == semantic.ollama_api.ENDPOINT + "/api/generate"
+        assert kwargs["payload"]["model"] == model
+        assert kwargs["payload"]["format"] == semantic.SCHEMA
+        return {"model": model, "done": True, "done_reason": "stop",
+                "response": '{"verdict":"contradiction"}'}
+
+    monkeypatch.setattr(semantic.ollama_api, "request_json", local_request)
+    with pytest.raises(ValueError, match="non approuvée"):
+        semantic.review(repo_root, tmp_path, snapshot, evidence, ROOT, approval="f" * 64)
+    assert calls == []
+    state = tmp_path / "state"
+    state.mkdir()
+    (state / "model-identities.json").write_text(json.dumps({
+        "models": {model: {"digest": "a" * 64, "quantization_level": "Q4_K_M"}},
+    }))
+    report = semantic.review(repo_root, tmp_path, snapshot, evidence, ROOT,
+                             approval=plan["approval_sha256"])
+    assert report["pairs_examined"] == 1
+    row = report["observations"][0]
+    assert row["verdict"] == "contradiction" and row["status"] == "protected_context"
+    assert report["remote_write"] is False and report["qualified_as_exhaustive"] is False
+    assert "Préparer" not in json.dumps(report, ensure_ascii=False)
+    assert report["report_sha256"] == nw._digest(
+        {key: value for key, value in report.items() if key != "report_sha256"}
+    )
+    changed = deepcopy(evidence)
+    changed["entries"][1]["text"] = "Texte différent"
+    with pytest.raises(ValueError, match="empreinte"):
+        semantic.preview(snapshot, changed, ROOT)
+
+
+@pytest.mark.parametrize("response", [
+    '{"verdict":"delete"}', '{"verdict":"equivalent","action":"delete"}',
+    '{"verdict":"equivalent","verdict":"different"}', '{"verdict":[]}',
+    'not json',
+])
+def test_semantic_response_is_strict(response: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(semantic.ollama_api, "request_json", lambda *_, **__: {
+        "model": "local", "done": True, "done_reason": "stop", "response": response,
+    })
+    with pytest.raises(ValueError):
+        semantic._verdict("local", "A", "B", 8192)
+
+
+def test_semantic_refuses_truncated_or_other_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    for model, reason in (("other", "stop"), ("local", "length")):
+        monkeypatch.setattr(semantic.ollama_api, "request_json", lambda *_, **__: {
+            "model": model, "done": True, "done_reason": reason,
+            "response": '{"verdict":"equivalent"}',
+        })
+        with pytest.raises(ValueError, match="incomplète"):
+            semantic._verdict("local", "A", "B", 8192)
