@@ -12,6 +12,7 @@ from typing import Any
 from clawfedora import notion_duplicates as dup
 from clawfedora import notion_inventory_diff as nd
 from clawfedora import notion_references as refs
+from clawfedora import notion_semantic_review as semantic
 from clawfedora import notion_source_truth as truth
 from clawfedora import notion_write as nw
 
@@ -237,6 +238,7 @@ def plan(
     snapshot: object, *, root_page: str, before: object = None, annotations: object = None,
     registry: object = None, reference_capture: dict[str, Any] | None = None,
     observations: object = None, as_of: datetime | None = None,
+    semantic_report: object = None,
 ) -> dict[str, Any]:
     root = nw._id(root_page)
     inventory, rows = nd._validated(snapshot, root)
@@ -247,6 +249,24 @@ def plan(
     evidence_reports["duplicates"] = {"report_sha256": duplicates["report_sha256"],
                                       "coverage": duplicates["coverage"]}
     protected = {_key(row): row["context"] for row in duplicates["protected_objects"]}
+    if semantic_report is not None:
+        reviewed = semantic.validate_report(semantic_report, snapshot, annotations, root)
+        for entry in reviewed["observations"]:
+            verdict = entry["verdict"]
+            if verdict not in ("equivalent", "contradiction", "uncertain"):
+                continue
+            rule = PROTECTED if entry["status"] == "protected_context" else CANDIDATE
+            detail = {key: value for key, value in entry.items() if key != "objects"}
+            drafts.append(_issue(root, reviewed, f"semantic_{verdict}", rule,
+                                 entry["objects"], detail))
+        evidence_reports["semantic"] = {
+            "report_sha256": reviewed["report_sha256"],
+            "pairs_examined": reviewed["pairs_examined"],
+            "counts_by_verdict": dict(sorted(Counter(
+                entry["verdict"] for entry in reviewed["observations"]
+            ).items())),
+            "qualified_as_exhaustive": False,
+        }
     if reference_capture is not None:
         links = _audit_links(reference_capture, inventory, root, observations, as_of)
         drafts.extend(_reference_issues(root, links, rows))
@@ -298,6 +318,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--registry", type=Path)
     parser.add_argument("--reference-capture", type=Path)
     parser.add_argument("--observations", type=Path)
+    parser.add_argument("--semantic-report", type=Path)
     parser.add_argument("--as-of")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -316,6 +337,7 @@ def main(argv: list[str] | None = None) -> int:
             annotations=truth._optional_json(args.annotations),
             registry=truth._optional_json(args.registry), reference_capture=capture,
             observations=truth._optional_json(args.observations),
+            semantic_report=truth._optional_json(args.semantic_report),
             as_of=refs._utc(args.as_of) if args.as_of is not None else None,
         )
         nd._write_private_report(output, report)
