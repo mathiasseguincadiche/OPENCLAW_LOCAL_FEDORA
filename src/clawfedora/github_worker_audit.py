@@ -100,13 +100,14 @@ def approve(
             "share_findings": sorted(set(share_findings or [])),
         }
         _reports(body)
-        record = {**body, "approval_sha256": _digest(body)}
+        digest = _digest(body)
+        record = {**body, "approval_sha256": digest}
         if transport._json_size(record) > nd.MAX_BYTES:
             raise ValueError("autorisation GitHub trop volumineuse")
         path = _path(runtime, project_id, task_id)
         transport._private_dir(path.parent)
         nd._write_private_report(path, record)
-        return record["approval_sha256"]
+        return digest
 
 
 def _binding(record: dict[str, Any]) -> dict[str, Any]:
@@ -230,7 +231,8 @@ def validate_receipt(
     operation = proof.get("operation")
     if (
         record["project_id"] != parts[1] or record["task_id"] != parts[2]
-        or binding != _binding(record) or operation not in binding["operations"]
+        or binding != _binding(record) or not isinstance(operation, str)
+        or operation not in binding["operations"]
     ):
         raise ValueError("preuve GitHub hors autorisation")
     expected = _summary(record, scope, operation)
