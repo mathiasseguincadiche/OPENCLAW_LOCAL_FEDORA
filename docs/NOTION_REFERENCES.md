@@ -92,6 +92,7 @@ L'aperçu ne contacte aucune destination. L'exécution vérifie toutes les
 entrées avant les appels réseau. Le contrôle utilise HEAD, une résolution
 DNS dont toutes les adresses doivent être publiques, une connexion à
 l'adresse numérique retenue et une vérification TLS du nom d'origine.
+TLS 1.2 minimum est imposé explicitement ; les certificats restent vérifiés.
 Les redirections ne sont jamais suivies, aucun proxy, cookie ou jeton
 Notion/GitHub n'est transmis. Les URL, IP et messages d'erreur bruts ne
 figurent pas dans les observations. Les opérations socket ont un timeout
