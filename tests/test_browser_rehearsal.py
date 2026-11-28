@@ -360,3 +360,62 @@ def test_real_chromium_generic_browser_observes_and_navigates_once(output: Path)
     assert len(result["screenshots"]) == 2
     with pytest.raises(ValueError, match="consommée"):
         generic.apply(directory, plan["approval_sha256"])
+
+
+def _field_bundle() -> dict[str, Any]:
+    return {"schema": 1, "pages": {
+        "/": '<h1>Paramètres de recette</h1>'
+             '<label for="title">Titre</label><input id="title" type="text">'
+             '<input id="enabled" type="checkbox">'
+             '<select id="mode"><option value="dev">Dev</option>'
+             '<option value="prod">Prod</option></select>'
+             '<input id="locked" type="text" disabled>'
+             '<details><summary>Avancé</summary><input id="hidden" type="text"></details>',
+    }}
+
+
+@pytest.mark.parametrize("html", [
+    '<input id="password" type="password">',
+    '<input id="file" type="file">',
+    '<input id="name" type="text" value="secret">',
+    '<input id="name" type="text" oninput="alert(1)">',
+    '<input id="name" type="text" formaction="/guide">',
+    '<form action="/"><input id="name" type="text"></form>',
+    '<button type="submit">Envoyer</button>',
+])
+def test_control_mode_refuses_active_or_sensitive_markup(html: str) -> None:
+    with pytest.raises(ValueError):
+        generic._bundle({"schema": 1, "pages": {"/": html}}, controls=True)
+
+
+def test_control_mode_requires_explicit_opt_in() -> None:
+    with pytest.raises(ValueError):
+        generic._bundle(_field_bundle())
+    normalized = generic._bundle(_field_bundle(), controls=True)
+    assert generic._bundle({"schema": 1, "pages": normalized}, controls=True) == normalized
+
+
+@pytest.mark.parametrize(("ident", "value"), [
+    ("title", "Recette Atlas"), ("enabled", True), ("mode", "prod"),
+])
+def test_real_chromium_simulates_one_approved_field(
+    output: Path, ident: str, value: object,
+) -> None:
+    if os.getenv("CLAWFEDORA_REQUIRE_BROWSER_REHEARSAL") != "1":
+        pytest.skip("Exécuté dans le job Chromium de la CI")
+    observation = generic.observe(_field_bundle(), "/", output, controls=True)
+    directory = Path(observation["session"])
+    digest = observation["observation_sha256"]
+    for field, rejected in (("locked", "x"), ("hidden", "x"), ("enabled", "true"),
+                            ("mode", "absent"), ("title", "x" * 121)):
+        with pytest.raises(ValueError):
+            generic.preview_field(directory, digest, field, rejected)
+    plan = generic.preview_field(directory, digest, ident, value)
+    with pytest.raises(ValueError, match="non approuvée"):
+        generic.apply(directory, "f" * 64)
+    result = generic.apply(directory, plan["approval_sha256"])
+    assert result["after"] == plan["expected_after"]
+    assert result["served"] == ["/"] and result["remote_write"] is False
+    assert len(result["screenshots"]) == 2
+    with pytest.raises(ValueError, match="consommée"):
+        generic.apply(directory, plan["approval_sha256"])

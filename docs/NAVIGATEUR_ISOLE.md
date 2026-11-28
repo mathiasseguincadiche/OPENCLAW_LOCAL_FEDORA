@@ -232,9 +232,59 @@ une action consommée impose une nouvelle observation. Pour continuer
 vers une autre page, préparer une nouvelle session depuis le paquet.
 
 La CI Chromium exerce la navigation sur un paquet synthétique et ses
-refus. Les actions dynamiques, formulaires, sessions authentifiées et
-propositions des agents pour ce nouveau moteur sont les lots suivants.
-Aucun service réel n'est modifié.
+refus. Les interactions locales sont étendues dans le lot suivant. Aucun service
+réel n'est modifié.
+
+## Simuler des champs avec approbation (F04, lot 2)
+
+Le mode explicite `--simulate-controls` accepte également les champs de
+texte, cases à cocher et listes simples, avec un identifiant unique.
+Exemple de page dans le paquet privé :
+
+~~~html
+<h1>Paramètres de recette</h1>
+<label for="title">Titre</label>
+<input id="title" type="text">
+<input id="enabled" type="checkbox">
+<select id="mode">
+  <option value="dev">Dev</option>
+  <option value="prod">Prod</option>
+</select>
+~~~
+
+Utiliser uniquement des valeurs synthétiques, sans secret ni donnée
+d'authentification. Les mots de passe, fichiers, valeurs initiales de
+texte, événements, scripts, formulaires et boutons de soumission
+restent interdits. Le mode statique par défaut refuse toujours les champs.
+
+~~~bash
+python -m clawfedora.browser_session observe \
+  --bundle "$DOSSIER_PRIVE/pages.json" --start / \
+  --output-dir "$DOSSIER_PRIVE" --simulate-controls
+
+python -m clawfedora.browser_session preview-field \
+  --session "$SESSION" --observation-sha256 EMPREINTE_OBSERVATION \
+  --id title --value-json "$DOSSIER_PRIVE/valeur.json"
+
+python -m clawfedora.browser_session apply \
+  --session "$SESSION" --approve-sha256 EMPREINTE_ACTION
+~~~
+
+Le fichier privé de valeur contient une chaîne JSON (120 caractères
+imprimables au maximum), un booléen pour une case, ou une valeur
+observée pour une liste. L'observation inventorie les champs, leurs
+états et choix. Les champs masqués, désactivés, ambigus et changements
+hors contrat sont refusés. Le plan fixe la valeur et l'état final
+attendu de tous les champs observés.
+
+Chromium recrée la page hors réseau, vérifie l'état initial, effectue
+une interaction native, puis compare les états observables avant/après.
+L'autorisation est unique, expire après 15 minutes et ne permet aucune
+soumission. Le reçu et les captures restent privés ; le texte de test
+peut y apparaître. Chaque action nécessite sa propre observation.
+Les essais Chromium portent sur les trois types de champs et les
+refus associés. La simulation ne constitue pas une session persistante
+ni une authentification réelle ; ces capacités restent à développer.
 
 ## Rapport de recette C05
 
