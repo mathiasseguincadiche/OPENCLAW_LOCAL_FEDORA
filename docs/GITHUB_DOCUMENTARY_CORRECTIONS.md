@@ -25,7 +25,7 @@ s'il approuve le diff et l'empreinte des fichiers.
 | --- | --- | --- |
 | [`links`](GITHUB_DOCUMENTARY_LINKS.md) | `findings` | Chemin ou ancre manquante, différence de casse, lien sortant de l'arbre. |
 | [`coherence`](GITHUB_DOCUMENTARY_COHERENCE.md) | `checks` | Mention absente, cible technique absente, version divergente dans une déclaration. |
-| [`ci`](GITHUB_DOCUMENTARY_CI.md) | `document_references` | Référence à un run rattaché à un autre SHA. Examiner si la référence est volontairement historique. |
+| [`ci`](GITHUB_DOCUMENTARY_CI.md) | `document_references` | Référence à un autre SHA sans déclaration historique, déclaration invalide ou SHA historique divergent. Préserver les preuves historiques exactes ; ne pas les substituer à une preuve courante. |
 | [`boundaries`](GITHUB_DOCUMENTARY_BOUNDARIES.md) | `findings` | Doublon, passage répété ou signal de diffusion localisé dans un document. |
 
 ```bash
