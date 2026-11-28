@@ -235,7 +235,9 @@ sensibles. Chaque clôture exige une PR, des tests et une preuve liée au SHA.
 **F02, lot 1** — [lecture détaillée des constats autorisés](NOTION_WORKER_AUDIT.md#autoriser-la-lecture-détaillée-des-constats-f02-lot-1).
 **F02, lot 2** — [contrôle externe HTTPS sur sélection approuvée](NOTION_REFERENCES.md#vérifier-automatiquement-une-sélection-externe-approuvée-f02-lot-2).
 **F02, lot 3** — [revue sémantique locale complémentaire](NOTION_DUPLICATES.md#revue-sémantique-locale-complémentaire-f02-lot-3).
-**Reprise :** poursuivre F02 (intégration des résultats et circuit des corrections), puis F03.
+**F02, lot 4** — intégration des verdicts au plan et [liaison contrôlée des corrections](NOTION_CONTROLLED_WRITES.md#relier-un-constat-à-une-correction-textuelle-f02-lot-4).
+**Reprise :** vérifier la fusion et la CI du lot 4, puis F03. Les revues sémantiques
+et externes restent déclenchées par l'opérateur ; qualification native reportée.
 Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
 comme une réception native.

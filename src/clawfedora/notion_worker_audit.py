@@ -29,7 +29,10 @@ ROLES = frozenset({
     "chef-operations", "architecte-solutions", "redacteur-pedagogique", "auditeur-qualite",
 })
 OPERATIONS = frozenset({"inventory", "compare", "duplicates", "references", "sources", "plan"})
-INPUT_NAMES = ("inventory", "before", "annotations", "registry", "reference_capture", "observations")
+INPUT_NAMES = (
+    "inventory", "before", "annotations", "registry", "reference_capture", "observations",
+    "semantic_report",
+)
 DETAIL_SECTIONS = {
     "inventory": ("objects",), "compare": ("added", "absent", "modified", "reordered"),
     "duplicates": ("findings", "protected_objects"), "references": ("references",),
@@ -160,6 +163,7 @@ def _compute(record: dict[str, Any], operation: str) -> tuple[dict[str, Any], di
     report = rational.plan(
         inventory, root_page=root, before=inputs.get("before"), annotations=annotations,
         registry=registry, reference_capture=capture, observations=observations, as_of=when,
+        semantic_report=inputs.get("semantic_report"),
     )
     return report, {"issues": len(report["issues"])}
 

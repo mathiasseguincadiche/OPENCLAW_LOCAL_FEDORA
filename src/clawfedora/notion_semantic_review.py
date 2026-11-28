@@ -14,7 +14,6 @@ from clawfedora import notion_write as nw
 from clawfedora import ollama_api
 from clawfedora.core_config import core_contract, daily_limits, root_contract
 from clawfedora.model_identity import verify_model_lock
-from clawfedora.project_worker import worker_lock
 
 MAX_PASSAGES = 6
 MAX_REPLY = 1024
@@ -123,6 +122,8 @@ def review(
     repo_root: Path, runtime: Path, snapshot: object, evidence: object,
     root: str, *, approval: str,
 ) -> dict[str, Any]:
+    from clawfedora.project_worker import worker_lock
+
     plan = preview(snapshot, evidence, root)
     if approval != plan["approval_sha256"]:
         raise nw.NotionWriteError("empreinte de sélection sémantique non approuvée")
@@ -157,6 +158,57 @@ def review(
                    "human_review_required", "no_deletion_or_edit_authorized"],
     }
     return {**body, "report_sha256": nw._digest(body)}
+
+
+def validate_report(
+    report: object, snapshot: object, evidence: object, root: str,
+) -> dict[str, Any]:
+    """Revalidate a private model receipt offline; never certify its judgments."""
+    plan = preview(snapshot, evidence, root)
+    inventory, rows, annotations, pairs = _pairs(snapshot, evidence, root)
+    base = dup.analyze(snapshot, root_page=root, evidence=evidence)
+    fixed = {
+        "schema": 1, "classification": "private_local_only",
+        "assessment": "LOCAL_SEMANTIC_REVIEW_REQUIRED",
+        "root_page": inventory["root_page"], "structure_sha256": inventory["structure_sha256"],
+        "evidence_sha256": plan["evidence_sha256"], "approval_sha256": plan["approval_sha256"],
+        "base_report_sha256": base["report_sha256"],
+        "pairs_examined": len(pairs), "qualified_as_exhaustive": False, "remote_write": False,
+        "limits": ["selected_passages_only", "model_judgments_unverified",
+                   "human_review_required", "no_deletion_or_edit_authorized"],
+    }
+    if (
+        not isinstance(report, dict)
+        or set(report) != set(fixed) | {"model", "observations", "report_sha256"}
+        or any(report[key] != value for key, value in fixed.items())
+        or report["report_sha256"] != nw._digest({
+            key: value for key, value in report.items() if key != "report_sha256"
+        })
+    ):
+        raise nw.NotionWriteError("rapport sémantique incompatible avec les entrées")
+    identity = report["model"]
+    if (
+        not isinstance(identity, dict) or identity.get("alias") != "gemma-expert"
+        or not isinstance(identity.get("runtime_id"), str)
+        or not re.fullmatch(r"[A-Za-z0-9_.:-]+", identity["runtime_id"])
+        or identity["runtime_id"].endswith(":cloud")
+        or not isinstance(identity.get("digest"), str)
+        or not re.fullmatch(r"(?:sha256:)?[a-f0-9]{64}", identity["digest"])
+    ):
+        raise nw.NotionWriteError("identité sémantique invalide")
+    observations = report["observations"]
+    if not isinstance(observations, list) or len(observations) != len(pairs):
+        raise nw.NotionWriteError("couverture sémantique incomplète")
+    contexts = {key: dup._context(key, rows, annotations) for key in rows}
+    for entry, (left, right) in zip(observations, pairs, strict=True):
+        expected = dup._finding("semantic", "local_model_candidate", [left, right], rows, contexts)
+        if (
+            not isinstance(entry, dict) or set(entry) != set(expected) | {"verdict"}
+            or any(entry[key] != value for key, value in expected.items())
+            or entry["verdict"] not in VERDICTS
+        ):
+            raise nw.NotionWriteError("constat sémantique hors périmètre ou altéré")
+    return report
 
 
 def main(argv: list[str] | None = None) -> int:
