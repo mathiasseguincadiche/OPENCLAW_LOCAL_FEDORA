@@ -243,8 +243,9 @@ Les revues sémantiques et externes restent déclenchées par l'opérateur.
 **F03 livré** — PR #346 et #347 fusionnées. Collecte déclenchée par l'opérateur.
 **F04, lot 1** — [observation et navigation statique générique](NAVIGATEUR_ISOLE.md#observer-et-naviguer-dans-un-paquet-de-pages-statiques-f04-lot-1).
 **F04, lot 2** — [simulation contrôlée des champs](NAVIGATEUR_ISOLE.md#simuler-des-champs-avec-approbation-f04-lot-2).
-**Reprise :** vérifier la CI et la fusion du lot 2, puis les sessions de test
-authentifiées et les propositions agent. Pas de soumission distante.
+**F04, lot 3** — [recette de session authentifiée synthétique](NAVIGATEUR_ISOLE.md#recette-de-session-authentifiée-synthétique-f04-lot-3).
+**Reprise :** vérifier la CI et la fusion du lot 3, puis les propositions agent
+et leurs preuves. Pas de connexion ni de soumission sur un service réel.
 Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
 comme une réception native.
