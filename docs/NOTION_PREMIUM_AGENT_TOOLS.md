@@ -194,19 +194,25 @@ Le lot 3 signale les erreurs de transmission des livrables et publie
 Git testé les régressions de préparation, d'interruption et de rejeu,
 de concurrence et de réponses invalides, de protection locale et de
 limites sur les intégrations distantes simulées. Cette recette clôt C08
-côté logiciel. Les vérifications sur la cible Fedora relèvent de C12.
-C09 poursuit la mise en cohérence de la documentation.
+côté logiciel. [PR #338](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/338)
+
+### C09 — Cohérence documentaire
+
+[STATUS](../STATUS.md), le [sommaire](README.md) et les guides de premier
+démarrage indiquent les trois modèles actifs et le parcours natif.
+Les [preuves de CI par chantier](RECETTE_GLOBALE.md#preuves-logicielles-par-chantier)
+donnent les jobs et artefacts à consulter. Les [archives 2026](archives/2026/README.md)
+conservent les étapes précédentes, dont le parcours Open WebUI et OpenRouter.
 
 ### Programme restant
 
 | Chantier | Critère de clôture |
 | --- | --- |
-| C09 — Documentation | Réconcilier l'état actif, le code, les preuves et les guides historiques. |
 | C10 — Recette logicielle | Exécuter la [recette globale](RECETTE_GLOBALE.md) avec des données synthétiques avant installation. |
 | C11 — Installation | Préparer et installer Fedora et ClawFedora après décision explicite de l'opérateur. |
 | C12 — Qualification réelle | Mesurer le matériel et vérifier les sept agents, les outils, les intégrations et la restauration sur le poste cible. |
 
-**Blocages et limites** — C11 et C12 sont reportés. Les limites de lecture du
-wiki figurent dans le [guide d'inventaire](NOTION_NATIVE_INVENTORY.md).
-Les tests du lot 3 utilisent des données synthétiques. Les opérations
-sensibles et les fusions passent par l'opérateur.
+C11 et C12 sont reportés jusqu’à la préparation du poste Fedora.
+Les limites de lecture du wiki figurent dans le
+[guide d’inventaire](NOTION_NATIVE_INVENTORY.md). L’opérateur valide
+les opérations sensibles et les fusions.

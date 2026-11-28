@@ -9,8 +9,9 @@ Le mode plan ne déclenche aucune installation, inférence ou opération distant
 
 ## Choisir les modèles selon le travail
 
-[Architecture locale Qwen et Ornith](ARCHITECTURE_LOCALE_QWEN_ORNITH.md) :
-six rôles Qwen, DevOps Ornith et inférence exclusivement locale.
+[Architecture locale Qwen, Ornith et Gemma](ARCHITECTURE_LOCALE_QWEN_ORNITH.md)
+décrit les sept rôles. Qwen sert le mentor et la vision, Ornith sert l’ingénieur
+DevOps et Gemma est affecté aux cinq autres rôles.
 La [boucle Ornith](BOUCLE_ORNITH_EDIT_TEST.md) nécessite une image
 de validation locale approuvée ; aucune publication automatique.
 
@@ -63,9 +64,11 @@ installé ; la validation sur Fedora reste une étape séparée.
 [L'Atelier natif avec Ollama / OpenClaw](ATELIER_UNIQUE_CHAT_OLLAMA.md)
 réunit les conversations, les sept agents, les projets et les espaces
 GitHub/Notion dans une seule application sur `127.0.0.1:18890`.
-Le diagnostic Fedora et l'inventaire Flatpak sont en lecture seule ;
-les actions d'administration ou de contrôle GNOME ne sont pas encore
-autorisées. L'ancien conteneur WebUI est facultatif pour la migration.
+Le diagnostic Fedora et l’inventaire Flatpak s’effectuent en lecture seule.
+Le dossier de projet présente la mission et les contrôles de la
+[reprise `!continuer`](validation/CONTINUITY_ACCEPTANCE.md).
+Le tableau de bord présente les **Autorisations visuelles**.
+[Observation dans Chromium](NAVIGATEUR_ISOLE.md) · [Portail et simulation de bureau](BUREAU_WAYLAND.md)
 
 ## Interface moderne de l'atelier local
 
@@ -76,7 +79,7 @@ Le rendu sur Fedora doit encore être réceptionné réellement.
 
 ## GitHub dans le tableau de bord et le chat
 
-[Guide de l'intégration GitHub dans l'atelier](GITHUB_CHAT_DASHBOARD.md) : panneau local, commandes explicites Open WebUI, manifestes approuvés, captures réelles et contrôle Fedora. Aucun mot de passe n'est demandé dans le navigateur.
+[Guide de l'intégration GitHub dans l'atelier](GITHUB_CHAT_DASHBOARD.md) : panneau local et manifestes approuvés. Les commandes Open WebUI y sont conservées pour la compatibilité. Aucun mot de passe n'est demandé dans le navigateur.
 
 ## Réception graphique réelle : navigateur Fedora, Notion et GitHub
 
@@ -164,7 +167,7 @@ Les pages ci-dessous sont classées par **ce que tu cherches à faire**.
 
 ### Comprendre pourquoi c’est construit ainsi
 
-- [Architecture actuelle Qwen / Ornith](ARCHITECTURE_LOCALE_QWEN_ORNITH.md) : deux modèles locaux, sept rôles et un seul modèle résident.
+- [Architecture de l’inférence locale](ARCHITECTURE_LOCALE_QWEN_ORNITH.md) avec trois modèles, sept rôles et un modèle résident à la fois.
 - Archives de conception : [ancienne architecture hybride](ARCHITECTURE_HYBRIDE.md), [ancienne décision](DECISION_MODELE.md) et [ancienne passerelle](PASSERELLE_CLOUD.md). Ces documents ne décrivent pas les routes actives.
 - [Schémas éditables](diagrams/) : les fichiers `.drawio` sont la source, les `.svg` des aperçus.
 
@@ -183,12 +186,15 @@ Les pages ci-dessous sont classées par **ce que tu cherches à faire**.
 
 ### Vérifier et prouver
 
-- [Réception et tests avancés facultatifs](validation/README.md) : GPU, WebUI, voix, sauvegardes, qualité des agents.
+- [Réception native et diagnostics facultatifs](validation/README.md) pour le GPU, la voix, les sauvegardes et la qualité des agents.
+- [Rapports et captures des chantiers C01 à C08](RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) et [feuille de route de consolidation](NOTION_PREMIUM_AGENT_TOOLS.md#feuille-de-route-et-reprise).
 - [Audit du code source — 27 octobre 2026](AUDIT_SOURCE_2026_10_27.md) : maturité, anomalies reproduites, priorités et périmètre du test Live.
 - [Qualification pédagogique et comparaison des conversations](EVALUATION_PEDAGOGIE.md) : score humain /20, sans validation d’un modèle par la CI.
 - [Preuves de CI GitHub et GitLab](PREUVES_CI_GITHUB_GITLAB.md) et [audits des dépendances](audits/2026-11-02/README.md).
 
 ### Expérimental ou historique
+
+- [Ancienne liste de contrôle WebUI/OpenRouter](RECEPTION_ETAPE3.md) pour les installations historiques.
 
 - Canaries facultatifs : [streaming SSE](STREAMING_SSE_PREPARATION.md), [vision locale](VISION_LOCALE_CANARY.md), [laboratoire DevOps isolé](LABORATOIRE_DEVOPS.md).
 - [Plans, audits et décisions historiques de 2026](archives/2026/README.md), dont la [revue documentaire du 20 octobre 2026](archives/2026/AUDIT_DOCUMENTATION_2026_10.md) : un instantané des 43 pages alors présentes ; l’état courant est dans `STATUS.md`.

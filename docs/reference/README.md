@@ -5,7 +5,7 @@ Cette section s’adresse à une personne souhaitant vérifier **pourquoi** l’
 | Sujet | Document et source de vérité |
 | --- | --- |
 | Architecture des deux moteurs | [Architecture hybride](../ARCHITECTURE_HYBRIDE.md) · [Politique de routage](../../config/core/model_routing.yaml) |
-| OpenClaw, Ollama, WebUI | [Intégrité de l’installation](../INSTALLATION_INTEGRITE.md) · [Versions déclarées](../../config/runtime_versions.yaml) |
+| OpenClaw et Ollama | [Intégrité de l’installation](../INSTALLATION_INTEGRITE.md) · [Versions déclarées](../../config/runtime_versions.yaml) |
 | Dépendances Python | [Verrou des versions de production](../PYTHON_RUNTIME_LOCK.md) |
 | Passerelle DeepSeek et budget | [Passerelle cloud](../PASSERELLE_CLOUD.md) · [Contrat cloud](../../config/core/cloud_policy.yaml) |
 | Recherche Web privée | [Mode Web privé](../WEB_ACCESS_PRIVATE_MODE.md) |

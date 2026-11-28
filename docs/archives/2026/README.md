@@ -9,6 +9,8 @@ Ces documents décrivent la **construction historique** du projet. Ils restent a
 | [Plan de migration hybride](PLAN_MIGRATION_HYBRIDE.md) | Décisions à l’origine de la route Qwen / DeepSeek |
 | [Migration OpenClaw d’octobre](MIGRATION_OPENCLAW_2026_10_2.md) | Contexte des anciennes versions |
 | [Plan d’intégration WebUI](PLAN_INTEGRATION_WEBUI.md) | Lots de conception de l’interface |
+| [Liste de contrôle WebUI et OpenRouter](../../RECEPTION_ETAPE3.md) | Procédure de réception du profil historique |
+| [Recette FinOps](../../validation/FINOPS.md) | Mesures et scénarios du profil cloud d’origine |
 | [Audit complémentaire d’octobre](AUDIT_COMPLEMENTAIRE_2026_10.md) | Anomalies antérieures et correctifs correspondants |
 | [Revue documentaire du 20 octobre](AUDIT_DOCUMENTATION_2026_10.md) | Instantané des 43 pages alors présentes |
 
