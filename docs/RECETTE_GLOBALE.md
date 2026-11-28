@@ -13,6 +13,30 @@ de l'Atelier natif.
 Le dépôt peut être développé, audité et testé en CI avant installation.
 Cette recette ne prétend pas que le PC a déjà été testé.
 
+## Preuves logicielles par chantier
+
+Dans le [workflow CI](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/workflows/ci.yml),
+ouvrir l’exécution qui correspond à la révision évaluée. Vérifier les jobs
+et joindre le lien de l’exécution. Lorsque le rapport contient un SHA,
+le rapprocher de la révision réellement exécutée par le job. Les artefacts
+sont conservés pour une durée limitée.
+
+| Chantier | Ce que la CI exerce | Job et preuve |
+| --- | --- | --- |
+| C01 — Notion Atlas | Production et contrôles éditoriaux à partir de pages fictives | `quality` · `notion-atlas-c01-synthetic` |
+| C02 — GitHub | Structure documentaire, inventaire et cohérence sur un dépôt de test | `quality` · `github-documentary-c02-synthetic` |
+| C03 — Orchestration | Routage, coopération des rôles et contrôles des livrables | `quality` · `orchestration-c03-synthetic` |
+| C04 — Continuité | Lecture de l’état, reprise et blocages de `!continuer` | `quality` · `continuity-c04-synthetic` |
+| C05 — Navigateur | Observation Chromium, panneaux locaux et interactions approuvées sur des fixtures | `workbench-browser` · `browser-c05-synthetic` |
+| C06 — Bureau | Lecture simulée des capacités du portail et consentement sur une fenêtre fictive | `quality` · `desktop-c06-synthetic` |
+| C07 — Interface | Parcours des panneaux, dont les autorisations visuelles sur mobile | `workbench-browser` · `panels.xml` dans `browser-c05-synthetic` et `workbench-browser-synthetic-screenshots` |
+| C08 — Résilience | Reprise, concurrence, refus locaux et erreurs d’intégrations simulées | `quality` · `resilience-c08-synthetic` |
+
+C10 doit encore réunir les scénarios en une campagne synthétique complète.
+C11 couvre l’installation de Fedora et de l’Atelier. C12 recueille les
+preuves sur le poste cible, dont les mesures Ollama/B580, le rendu GNOME,
+les intégrations sur des comptes de test et la restauration.
+
 ## 1. Trois modes sans inférence
 
 Depuis le dépôt, avec le venv du projet disponible :

@@ -3,13 +3,16 @@
 ## Premier essai : Live USB sur la machine
 
 Suivre la [préqualification Live Fedora 45 / GNOME 51](../LIVE_USB_FEDORA45_PREQUALIFICATION.md).
-Le script observe le matériel, sans installer OpenClaw, Qwen ou WebUI. Un essai complet
+Le script observe le matériel, sans installer l’Atelier ni télécharger les modèles. Un essai complet
 de l'atelier demande une installation et des données persistantes ; il ne découle pas
 d'un résultat vert du contrôle Live. Voir l'[audit et ses priorités](../AUDIT_SOURCE_2026_10_27.md).
 
-## Réception complète : liste de contrôle
+## Recette globale de l’Atelier natif
 
-Pour la campagne sur le PC (Fedora, `/data`, installation, chat, premier projet, sauvegarde, redémarrage, cloud borné), suivre la [liste de contrôle de réception](../RECEPTION_ETAPE3.md) : chaque phase indique le résultat attendu et quoi faire en cas d'échec.
+Suivre la [recette globale](../RECETTE_GLOBALE.md) pour les preuves de CI,
+l’installation et les contrôles sur le poste Fedora. La
+[liste WebUI et OpenRouter d’origine](../RECEPTION_ETAPE3.md) est conservée
+dans les [archives](../archives/2026/README.md).
 
 ## Réception minimale : une fois Fedora installé
 
@@ -19,7 +22,10 @@ Utiliser la procédure [Installation simple](../INSTALLATION_SIMPLE_FEDORA45.md)
 ./menu.sh --action quick-check
 ```
 
-Elle vérifie les composants essentiels (montage `/data`, courte génération Qwen locale, carte B580 utilisée, Gateway, WebUI et projets). En cas de `READY_FOR_FIRST_PROJECT`, **poser une vraie question dans WebUI et créer un premier projet**. Pas de benchmark ni de cloud nécessaires pour commencer.
+Ce contrôle vérifie notamment le montage `/data`, les services locaux, la
+B580 et une courte génération par modèle. Si le verdict est
+`READY_FOR_FIRST_PROJECT`, ouvrir **Discussions** dans l’Atelier natif
+(`http://127.0.0.1:18890`), poser une question et créer un premier projet.
 
 ## Captures réelles de Notion, GitHub et des panneaux
 
@@ -33,8 +39,7 @@ des résultats de CI. Ces étapes restent à exécuter sur le Fedora cible.
 | Besoin réel | Contrôle spécialisé |
 | --- | --- |
 | La B580 chauffe, le contexte semble trop grand, la veille échoue | [Qualification Fedora 45 et GPU](../QUALIFICATION_FINALE_FEDORA.md) |
-| WebUI, voix, boutons, streaming ou import de fichiers posent problème | [Réception WebUI avancée](../SMOKE_TEST_WEBUI.md) |
-| Qualifier le duo cloud et mesurer le coût par tâche acceptée | [Recette FinOps](FINOPS.md) : comparaison hors ligne, essais réels facultatifs et consentis |
+| Vérifier le navigateur, le bureau et les autorisations | [Navigateur isolé](../NAVIGATEUR_ISOLE.md) · [Bureau Wayland](../BUREAU_WAYLAND.md) |
 | Mesurer les réponses des sept agents | [Grille d’évaluation technique /4](../EVALUATION_AGENTS.md) |
 | Mesurer clarté, profondeur, interactivité et exactitude sur plusieurs échanges | [Qualification pédagogique sur 20](../EVALUATION_PEDAGOGIE.md) : `clawfedora-pedagogy --plan` (hors ligne, aucune requête payante) |
 | Vérifier la vision locale après activation volontaire | [Canary vision](../VISION_LOCALE_CANARY.md) |
@@ -43,6 +48,6 @@ des résultats de CI. Ces étapes restent à exécuter sur le Fedora cible.
 | Vérifier les versions Python épinglées | [Verrou Python](../PYTHON_RUNTIME_LOCK.md) |
 | Préqualification matérielle avant installation | [Live USB](../LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
 
-**Ne pas confondre** : scripts simulés en CI, réception d’un logiciel sur le PC, conformité de l’infrastructure externe générée et coût réel OpenRouter. Seule une mesure sur la machine ou chez le fournisseur peut confirmer ces derniers points.
+Les rapports de CI établissent les résultats des scénarios synthétiques. La réception sur le PC et celle des infrastructures générées demandent des mesures sur leurs cibles respectives.
 
 [← Sommaire de la documentation](../README.md)

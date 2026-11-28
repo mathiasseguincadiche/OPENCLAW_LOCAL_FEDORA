@@ -11,7 +11,7 @@
 
 [Découvrir](docs/GUIDE.md) · [Tester en Live USB](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) · [Installer](docs/INSTALLATION_SIMPLE_FEDORA45.md) · [Documentation](docs/README.md) · [État du projet](STATUS.md)
 
-> **En qualification : le PC cible reste à valider.** Les défauts relevés par l'audit du 27 octobre sont corrigés et testés en CI ([audit et corrections](docs/AUDIT_SOURCE_2026_10_27.md)). Le projet n'a pas encore tourné sur le PC : la [liste de contrôle de réception](docs/RECEPTION_ETAPE3.md) décrit cette campagne.
+> **En qualification : le PC cible reste à valider.** Les défauts relevés par l'audit du 27 octobre sont corrigés et testés en CI ([audit et corrections](docs/AUDIT_SOURCE_2026_10_27.md)). Le projet n'a pas encore tourné sur le PC : la [recette globale de réception](docs/RECETTE_GLOBALE.md) décrit cette campagne.
 
 ## État en un coup d'œil
 
@@ -19,10 +19,10 @@
 
 | Élément | Avancement | Contrôle | Preuve et portée |
 | --- | --- | --- | --- |
-| Code, règles et tests automatisés | Implémenté | Vérifié en CI (instantané du 3 novembre) et en local (9 novembre) | [STATUS](STATUS.md) ; un test réussi n'est pas un essai sur Fedora |
-| Installation et réception sur le PC (Fedora 45, Intel Arc B580) | À faire | Non vérifié | [Liste de contrôle de réception](docs/RECEPTION_ETAPE3.md) |
-| Qwen, Ornith et Gemma locaux : débit, VRAM, contexte 32K | Migration en PR | À mesurer sur la B580 | [Architecture locale](docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md) |
-| OpenRouter / passerelle cloud | Retiré des routes actives | Contrats et CI de migration en vérification | [Retrait et reprise](docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md) |
+| Code et parcours des agents | C01 à C08 implémentés | Recettes synthétiques par chantier | [Rapports et captures de CI](docs/RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) |
+| Recette logicielle globale C10 | À faire | Données synthétiques | [Feuille de route](docs/NOTION_PREMIUM_AGENT_TOOLS.md#feuille-de-route-et-reprise) |
+| Installation C11 et qualification C12 | À faire | Fedora 45, GNOME 51 et Intel Arc B580 | [Recette globale](docs/RECETTE_GLOBALE.md) |
+| Qwen, Ornith et Gemma | Affectations actives | Débit, VRAM et contexte à mesurer | [Architecture locale](docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md) |
 
 ## Ce que tu peux faire
 
@@ -41,7 +41,7 @@ et **Notion**. Les conversations utilisent les sept rôles OpenClaw et
 les trois modèles locaux fournis par Ollama. `./menu.sh` reste l'outil de maintenance
 en terminal, et non une seconde interface graphique.
 
-Le conteneur **Open WebUI** n'est conservé que pour la transition et
+Le conteneur **Open WebUI 0.12.3** n'est conservé que pour la transition et
 la récupération de ses anciens chats ; il n'est plus requis pour créer
 une discussion dans l'Atelier. Aucune suppression automatique de données.
 [Architecture, installation et limites du chat natif](docs/ATELIER_UNIQUE_CHAT_OLLAMA.md).
@@ -86,7 +86,7 @@ Un essai préalable possible utilise **Fedora 45 Workstation / GNOME 51 / Waylan
 bash scripts/linux/16_live_usb_preflight.sh
 ```
 
-Suivre le [guide Live USB](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) pour préparer le média et conserver le rapport. **Un résultat favorable préqualifie le matériel ; il ne valide pas encore OpenClaw, Qwen ou WebUI.** La date de publication de Fedora doit être vérifiée sur le site officiel avant de choisir l'ISO.
+Suivre le [guide Live USB](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) pour préparer le média et conserver le rapport. **Un résultat favorable préqualifie le matériel avant installation.** La date de publication de Fedora doit être vérifiée sur le site officiel avant de choisir l'ISO.
 
 ### 2. Installer l'atelier
 
@@ -143,13 +143,15 @@ peuvent aussi recevoir des modifications textuelles ciblées (cellule ou légend
 sans redimensionner les tableaux ni remplacer les fichiers image. Ni synchronisation du suivi ni écriture autonome
 du modèle n'est autorisée.
 
-## Mes projets dans Open WebUI
+## Reprendre un projet
 
-La [gestion des dossiers de projets natifs](docs/OPENWEBUI_NATIVE_PROJECT_FOLDERS.md)
-permet d'afficher les projets du registre ClawFedora dans la barre latérale
-Open WebUI et de classer explicitement une conversation dans son dossier.
-L'historique du chat demeure dans Open WebUI ; les sessions terminal natives
-OpenClaw ne sont **pas** fusionnées ou importées automatiquement.
+Dans **Projets**, ouvrir un dossier pour voir la mission, les tâches et les
+rapports de contrôle. Depuis une discussion native liée au projet,
+`!continuer` consulte son état et indique l’action suivante.
+[Recette de continuité](docs/validation/CONTINUITY_ACCEPTANCE.md)
+
+Les [dossiers d’anciens fils Open WebUI](docs/OPENWEBUI_NATIVE_PROJECT_FOLDERS.md)
+restent documentés pour la migration.
 
 ## Interface locale modernisée
 
@@ -157,13 +159,14 @@ Les trois espaces **Projets, GitHub et Notion** partagent une
 [navigation, des onglets et un design system responsive](docs/WORKBENCH_UI_DESIGN.md).
 La présentation claire/sombre, les cartes et les états de revue sont
 modernisés sans changer les permissions ni les règles d'approbation.
-L'application Open WebUI de discussion sur le port 3000 est distincte.
+Le tableau de bord présente les **Autorisations visuelles**, les capacités
+annoncées par le portail Wayland et les limites des essais. [Navigateur isolé](docs/NAVIGATEUR_ISOLE.md) · [Bureau Wayland](docs/BUREAU_WAYLAND.md)
 La [recette visuelle réelle](docs/validation/VISUAL_RECEPTION_NATIVE.md)
 sur Fedora reste nécessaire.
 
 ## GitHub depuis l'atelier et les discussions
 
-Le [panneau GitHub local et ses commandes de discussion](docs/GITHUB_CHAT_DASHBOARD.md) permettent de préparer un dépôt, lire ses réglages, auditer des livrables et proposer une PR en brouillon après approbation du SHA exact du plan. Les opérations de publication depuis Open WebUI sont **des commandes que l'utilisateur tape**, pas des décisions autonomes du modèle.
+Le [panneau GitHub local et ses commandes de discussion](docs/GITHUB_CHAT_DASHBOARD.md) permettent de préparer un dépôt, lire ses réglages, auditer des livrables et proposer une PR en brouillon après approbation du SHA exact du plan. Les anciennes commandes Open WebUI restent documentées dans le guide de compatibilité.
 
 ### Préparer la réception graphique réelle
 
@@ -220,14 +223,14 @@ L'atelier assemble des composants tiers et y ajoute son propre code. La distinct
 
 | Origine | Éléments | Rôle dans l'atelier |
 | --- | --- | --- |
-| **Composants tiers**, versions épinglées | OpenClaw 2026.10.5, Ollama 0.40.6, Open WebUI 0.12.3 facultatif, modèles Qwen 3.5 9B, Ornith 1.5 9B et Gemma 4 12B | Agents, inférence locale, interface de chat, modèles |
+| **Composants tiers**, versions épinglées | OpenClaw 2026.10.5, Ollama 0.40.6 et modèles Qwen 3.5 9B, Ornith 1.5 9B et Gemma 4 12B | Moteur d’agents et inférence locale |
 | **Ce dépôt** | Paquet Python `clawfedora` (`src/`), scripts d'installation et de maintenance (`scripts/`), consignes des sept rôles (`agents/`), politiques (`config/`), plugins (`plugins/`), tests (`tests/`), documentation (`docs/`) | Moteur de projets, contrôles locaux, installation, pédagogie et retrait de l'ancienne passerelle |
 
 Les versions exactes sont dans [`config/runtime_versions.yaml`](config/runtime_versions.yaml) et expliquées dans [les références techniques](docs/reference/README.md).
 
 ## Limites connues
 
-- **Pas encore essayé sur le PC cible** : toutes les mesures réelles (GPU, WebUI dans le navigateur, voix, restauration) restent à faire.
+- **Pas encore essayé sur le PC cible** : toutes les mesures réelles (GPU, Atelier natif dans le navigateur, voix, restauration) restent à faire.
 - **Pas de déploiement autonome** : les fichiers proposés par les agents ne prouvent pas qu'un Terraform ou un Ansible a réussi.
 - **Usage prévu : une personne, sur son propre PC.** L'atelier n'est pas conçu pour être exposé sur un réseau ; les sauvegardes locales ne sont pas chiffrées ([Sécurité](SECURITY.md)).
 - **Qualité des réponses non mesurée** : la qualité de Qwen, Ornith et Gemma sur OpsDesk reste à qualifier avec des preuves réelles ([Évaluation pédagogique](docs/EVALUATION_PEDAGOGIE.md)), sans note automatique.

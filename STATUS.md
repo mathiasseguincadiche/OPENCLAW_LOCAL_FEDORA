@@ -1,18 +1,24 @@
 # État du projet — Atelier IA local Fedora
 
-**Version 0.2.0 du 3 novembre 2026** ([notes de version](CHANGELOG.md)). **Cycle d'optimisation FinOps #196–#201 intégré au dépôt.** Les PR Notion #213, #215, #216, #217 et #218 (blocs simples, lots, panneau local, texte enrichi, cellules et légendes) sont fusionnées dans `main`. La campagne de réception visuelle native est préparée dans une PR dédiée, mais **les captures de compte Notion/GitHub et les tests sur le PC Fedora restent à effectuer**. Vérifier la CI et la réception du SHA effectivement déployé. L’état ci-dessous distingue ce qui est dans le code, ce que GitHub Actions vérifie et ce qui dépend encore du PC et des fournisseurs réels. **Une CI verte n’est pas une preuve d’exploitation sur Fedora.**
+**État actuel** — L’Atelier natif réunit sept rôles et trois modèles locaux.
+Qwen 3.5 9B sert le mentor et la vision, Ornith 1.5 9B l’ingénieur DevOps
+et Gemma 4 12B les cinq autres rôles. Ollama exécute les modèles localement.
+Open WebUI (`v0.12.3`, [politique de compatibilité](config/webui_policy.yaml))
+reste disponible pour la reprise d’anciens fils. OpenRouter a été retiré du
+routage actif.
 
-**Migration locale Qwen + Ornith intégrée depuis la PR #240 (22 novembre 2026).** Qwen 3.5 9B est conservé pour six agents ; Ornith 1.5 9B est ajouté pour l'ingénieur DevOps. Les routes cloud OpenRouter sont retirées de la configuration active et une procédure explicite permet de supprimer les anciennes clés locales. **La réception Fedora et l'autonomie agentique restent à réaliser.** Voir [l'architecture locale](docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
+| Étape | État | Où vérifier |
+| --- | --- | --- |
+| C01 à C08 | Implémentation et recettes synthétiques par chantier | [Rapports et captures de CI](docs/RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) |
+| C09 | Guides actifs alignés sur le code et les preuves | [Feuille de route](docs/NOTION_PREMIUM_AGENT_TOOLS.md#feuille-de-route-et-reprise) |
+| C10 | Recette globale synthétique à exécuter | [Plan de recette](docs/RECETTE_GLOBALE.md) |
+| C11 et C12 | Installation et qualification sur le PC Fedora à réaliser | [Installation simple](docs/INSTALLATION_SIMPLE_FEDORA45.md) et [réception globale](docs/RECETTE_GLOBALE.md) |
 
-## Programme de consolidation
+Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures
+B580, la qualité des réponses, la restauration et les essais avec les
+comptes réels GitHub et Notion relèvent de C12.
 
-La [feuille de route de l'Atelier Premium](docs/NOTION_PREMIUM_AGENT_TOOLS.md#feuille-de-route-et-reprise)
-relie les lots aux preuves et indique le point de reprise.
-La [recette globale](docs/RECETTE_GLOBALE.md) décrit les trois modèles actifs
-pour la première installation. Les sections du cycle Qwen–Ornith ci-dessous
-documentent les étapes précédentes.
-
-## Référence du cycle InfraOps du 24 novembre 2026
+## Référence historique du cycle InfraOps du 24 novembre 2026
 
 Les PR #264 à #269 sont fusionnées. Le commit testé de la
 [PR #269](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/269)
@@ -42,7 +48,7 @@ Aucun résultat matériel réel. Les optimisations #250–#262, les discussions
 natives, la maintenance et la recette consolidée sont intégrées. Voir
 [RECETTE_GLOBALE](docs/RECETTE_GLOBALE.md).
 
-## Résumé vérifiable
+## État vérifiable et références datées
 
 | Dimension | Statut | Preuve ou limite |
 | --- | --- | --- |
@@ -52,15 +58,12 @@ natives, la maintenance et la recette consolidée sont intégrées. Voir
 | **Analyse statique** | Succès sur cette référence | [CodeQL après fusion](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/41573194538) ; chaque nouvelle PR repasse ce contrôle |
 | **Audit du 27 octobre** | 12 défauts sur 13 corrigés, avec tests de régression | A01–A12 corrigés par les PR #157 à #163. Reste A13 (installation lancée depuis une session Live), sans effet sur une installation Fedora normale. Des tests verts ne couvrent pas tous les scénarios de panne réels. |
 | **Dépendances npm** | Revues le 2 novembre ; 1 alerte élevée résiduelle | OpenClaw 2026.10.5 et 3 correctifs imposés : 6 alertes élevées → 1 (`undici` embarqué dans `npm`, sans correctif publié). [Analyse et résidus](docs/audits/2026-11-02/README.md). Audit hebdomadaire automatique des verrous npm et Python, avec exceptions revues et datées ; Dependabot propose les mises à jour. |
-| **Réception sur le PC** | **À faire** | Suivre la [liste de contrôle de réception](docs/RECEPTION_ETAPE3.md) ; le [Live USB](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) reste facultatif |
-| **Dossiers de projets dans Open WebUI** | Fonction native sous approbation sur branche d'intégration : dossiers de projets, classement du fil courant ; sessions terminal séparées | [Documentation](docs/OPENWEBUI_NATIVE_PROJECT_FOLDERS.md) ; réception sur vrai WebUI/Fedora **à faire**. |
-| **Interface moderne Projets/GitHub/Notion** | PR #220 et tests navigateur #221 fusionnés ; corrections mobiles d'accessibilité en PR distincte | [Design system](docs/WORKBENCH_UI_DESIGN.md) ; [audit des captures](docs/validation/WORKBENCH_BROWSER_VISUAL_FINDINGS_20261121.md). Recette sur Fedora **à effectuer**. |
-| **Recette graphique Notion/GitHub** | Capture Chromium synthétique automatisée (#221) et protocole privé de réception humaine (#219) fusionnés | [Protocole visuel](docs/validation/VISUAL_RECEPTION_NATIVE.md). Aucun verdict natif Fedora ou compte Notion n'est encore acquis. |
+| **Réception sur le PC** | **À faire** | [Recette globale native](docs/RECETTE_GLOBALE.md) et [préqualification Live USB facultative](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
+| **Interface de l’Atelier** | Discussions, Projets, GitHub, Notion et diagnostic de performance. Suivi de mission et autorisations visuelles intégrés. | [CI navigateur sur données synthétiques](docs/RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) et [protocole de réception visuelle sur Fedora](docs/validation/VISUAL_RECEPTION_NATIVE.md) |
 | **Montage et stockage `/data/IA/Openclaw/`** | Configuration commune Bash/Python/services, à qualifier sur le poste | EXT4 distinct du système, absence du disque refusée, UUID optionnel, liens interdits, stockage Podman dédié ; [procédure](docs/STOCKAGE_DATA.md) |
 | **Fedora 45 / GNOME 51 / B580** | **À faire** | Installation, pilote `xe`, Vulkan, affichage et veille sur le PC réel. Node.js : le paquet `nodejs24` (24.18.0) est installé, car le `nodejs` par défaut de Fedora 45 (Node 22) est refusé par OpenClaw (vérifié en CI dans le conteneur Fedora 45). |
-| **Qwen + Ornith locaux et contexte 8K–32K** | Intégré | Débit, VRAM et contexte optimal des deux modèles **À mesurer** sur Fedora |
-| **Open WebUI 0.12.3** | Facultatif, compatibilité historique | Ne constitue pas une dépendance de réception native. |
-| **Sept rôles et projets multiples** | Contrats et tests automatisés ; livrables scellés par les audits | Qualité comparative Qwen/Ornith sur OpsDesk **À mesurer**, sans note automatique |
+| **Qwen, Ornith et Gemma** | Affectations et versions intégrées | À mesurer sur la B580 : débit, VRAM, contexte et qualité par rôle. [Qualification des modèles](docs/EXCELLENCE_NATIVE_QUALIFICATION.md) |
+| **Sept rôles et projets multiples** | Contrats et reprises testés sur des dossiers synthétiques | [Recette de continuité](docs/validation/CONTINUITY_ACCEPTANCE.md) |
 | **Retrait OpenRouter** | Route cloud retirée du catalogue et du worker ; ancienne clé supprimable explicitement | Réception Fedora à vérifier. |
 | **Maintenance** | Désinstallation, purge, sauvegarde et réparation protégées | Arrêt vérifié avant suppression, purge sans perte partielle, maintenance refusée pendant une génération. Restauration du vrai état de l’installation **À faire**. |
 | **Parcours natif simplifié** | PR #268 fusionnée ; navigateur synthétique réussi | Mentor par défaut et aide par rôle ; voir [la prise en main](docs/fiches/03-discuter.md). Rendu réel Fedora à qualifier. |
@@ -78,20 +81,19 @@ Ces tests du dépôt **ne sont pas des essais sur le PC cible**. Le projet **n�
 | OpenClaw + plugin Parallel | `2026.10.5` (+ 3 correctifs npm imposés) |
 | Node.js | Fedora `nodejs24` (24.18.0) ; le `nodejs` par défaut (22) est refusé par OpenClaw |
 | Ollama | `0.40.6` |
-| Open WebUI | `v0.12.3-slim`, image résolue par digest à l’installation |
-| Modèles locaux obligatoires | `qwen3.5:9b-q4_K_M` et `ornith-1.5:9b` |
+| Modèles locaux | `qwen3.5:9b-q4_K_M`, `ornith-1.5:9b` et `gemma4:12b-it-q4_K_M` |
 | Route de modèles externe | Retirée du profil actif ; ancien fonctionnement conservé uniquement dans l'historique Git |
 | Contexte et cache | Historique JSON compact, extraits vérifiés SHA-256 et ratio de cache documenté ; gain réel à mesurer. |
 | Coût API de l'inférence locale | 0 € ; énergie et stockage à charge |
 | Racine des données | `/data/IA/Openclaw/` sur le deuxième disque monté sous `/data` |
 
-**Sources canoniques :** [versions](config/runtime_versions.yaml), [modèles](config/model_catalog.yaml), [plateforme](config/platform.yaml), [stockage](config/storage.json), [politique WebUI](config/webui_policy.yaml) et [politique cloud](config/core/cloud_policy.yaml). Le verrou des versions de production Python est décrit [ici](docs/PYTHON_RUNTIME_LOCK.md). **Une version déclarée n’est pas la preuve de sa présence sur le PC.**
+**Sources canoniques :** [versions](config/runtime_versions.yaml), [modèles](config/model_catalog.yaml), [plateforme](config/platform.yaml), [stockage](config/storage.json) et [politique d’inférence](config/core/cloud_policy.yaml). Le verrou des versions de production Python est décrit [ici](docs/PYTHON_RUNTIME_LOCK.md). **Une version déclarée n’est pas la preuve de sa présence sur le PC.**
 
 **Qualification pédagogique :** `clawfedora-pedagogy --plan` produit quatre scénarios de trois tours et une grille humaine clarté/profondeur/interactivité/exactitude (/5 chacun). La commande ne lance aucun modèle et ne dépense aucun crédit. Les préférences de style et un résumé d’acquis ne sont enregistrés qu’après validation humaine depuis le tableau de bord ; ce n’est pas une mémoire automatique. Voir [le protocole](docs/EVALUATION_PEDAGOGIE.md).
 
 Audit de cohérence préinstallation : [constats et corrections du 20 novembre 2026](docs/audits/2026-11-20/README.md). Il ne remplace pas la réception réelle sur Fedora.
 
-## Cycle FinOps et qualification
+## Cycle FinOps historique
 
 | Lot | PR | Résultat intégré |
 | --- | --- | --- |
@@ -102,13 +104,13 @@ Audit de cohérence préinstallation : [constats et corrections du 20 novembre 2
 | 5 | [#200](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/200) | Prompts et guide d'outils dédupliqués |
 | 6 | [#201](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/201) | Prévalidation des audits et intégrité |
 
-La [recette finale FinOps](docs/validation/FINOPS.md) définit les vérifications hors ligne déjà automatisées et les mesures réelles à recueillir. La réception Fedora, la qualité des modèles, les prix facturés et les gains de cache restent non démontrés.
+La [recette FinOps historique](docs/validation/FINOPS.md) conserve les vérifications du profil cloud de l’époque. La migration [#240](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/240) a retiré OpenRouter et introduit le duo local Qwen–Ornith. L’adoption de Gemma a suivi dans la [#297](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/297). Les [guides de compatibilité WebUI](docs/OPENWEBUI_NATIVE_PROJECT_FOLDERS.md) et les [anciennes listes de contrôle](docs/RECEPTION_ETAPE3.md) restent consultables.
 
 ## Parcours de qualification retenu
 
 1. Installer Fedora 45 Workstation stable et monter le deuxième disque sur `/data`.
 2. Installer l’Atelier natif selon [la procédure simple](docs/INSTALLATION_SIMPLE_FEDORA45.md).
-3. Utiliser **`./menu.sh --action acceptance-inspect`**, puis **`quick-check`** pour les courtes inférences des deux modèles.
+3. Utiliser **`./menu.sh --action acceptance-inspect`**, puis **`quick-check`** pour les courtes inférences des trois modèles.
 4. Dérouler la [recette globale native](docs/RECETTE_GLOBALE.md), sans fournisseur de modèles cloud.
 
 **Fedora 45 :** d’après la presse spécialisée, la version finale a été déclarée « GO » le 29 octobre (RC 1.4), pour une sortie le 3 novembre ([Phoronix](https://phoronix.com/news/Fedora-45-Ships-Next-Week)). Vérifier l’annonce officielle sur [fedoraproject.org](https://fedoraproject.org/) avant de choisir l’ISO.
@@ -130,10 +132,10 @@ Les benchmarks poussés, les cycles de veille et reprise et les canaries (voix, 
 
 | Suivi | Pourquoi c’est encore ouvert |
 | --- | --- |
-| Réception sur le PC | Toutes les mesures réelles : [liste de contrôle](docs/RECEPTION_ETAPE3.md) |
+| Réception sur le PC | Mesures et essais réels selon la [recette globale](docs/RECETTE_GLOBALE.md) |
 | A13 | L’installateur ne refuse pas explicitement une session Live ; sans effet sur une installation normale |
 | [#122](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/122) | Qualification réelle Fedora 45 / B580 |
-| [#123](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/123) | Réception WebUI, fournisseur OpenRouter, voix et restauration réelle |
+| [#123](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/123) | Périmètre historique WebUI/OpenRouter. Voix et restauration à vérifier dans la recette native. |
 | [#126](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/126) | Intégrité réseau et verrouillage transitif complet |
 | [#124](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/124) | File persistante multi-projets facultative |
 
