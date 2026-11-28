@@ -8,8 +8,10 @@ from typing import Any
 
 import pytest
 
+from clawfedora import notion_correction_bridge as bridge
 from clawfedora import notion_native_inventory as ni
 from clawfedora import notion_non_regression as nr
+from clawfedora import notion_rationalization as rational
 from clawfedora import notion_write as nw
 
 ROOT = "a" * 32
@@ -165,3 +167,44 @@ def test_audit_cli_writes_private_report_on_regression(
     assert paths[3].stat().st_mode & 0o777 == 0o600
     assert json.loads(paths[3].read_text())["verdict"] == "NON_CONFORME"
     assert nr.main(args) == 2
+
+
+def test_correction_bridge_links_approved_issue_to_regression_contract(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    before = _capture(monkeypatch)
+    snapshot = before["references"]["inventory"]
+    registry = {
+        "schema": 1, "root_page": ROOT, "structure_sha256": snapshot["structure_sha256"],
+        "topics": [{"key": "version", "comparison": "normalized_text",
+                    "canonical": [{"category": "block", "id": ARCHIVE}],
+                    "copies": [{"category": "block", "id": TARGET}]}],
+    }
+    plan = rational.plan(snapshot, root_page=ROOT, registry=registry)
+    issue = next(row for row in plan["issues"]
+                 if row["signal"] == "divergent_observable_evidence")
+    manifest = _plan()
+    args = {
+        "root_page": ROOT, "page": ROOT, "rationalization": plan,
+        "approved_plan": plan["plan_sha256"], "issue_id": issue["issue_id"],
+        "manifest": manifest, "approved_manifest": manifest["manifest_sha256"],
+    }
+    result = bridge.prepare(before, **args)
+    assert result["executable"] is False and result["remote_write"] is False
+    assert result["issue_id"] == issue["issue_id"]
+    assert result["expectation"]["edits"][0]["id"] == TARGET
+    assert "Version 2" not in json.dumps(result)
+    after = _capture(monkeypatch, changed=True)
+    report = nr.audit(before, after, result["expectation"], root_page=ROOT)
+    assert report["verdict"] == "CONFORME_OBSERVABLE"
+    with pytest.raises(ValueError, match="non approuvé"):
+        bridge.prepare(before, **(args | {"approved_plan": "f" * 64}))
+    with pytest.raises(ValueError, match="constat absent"):
+        bridge.prepare(before, **(args | {"issue_id": "f" * 64}))
+    unrelated = _plan(ident=ARCHIVE)
+    with pytest.raises(ValueError, match="hors du constat"):
+        bridge.prepare(before, **(args | {
+            "manifest": unrelated, "approved_manifest": unrelated["manifest_sha256"],
+        }))
+    with pytest.raises(ValueError, match="état divergent"):
+        bridge.prepare(after, **args)
