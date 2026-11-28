@@ -7,6 +7,9 @@ from typing import Any
 
 import pytest
 
+from clawfedora import github_document_inventory as github_inventory
+from clawfedora import github_document_links as github_links
+from clawfedora import github_worker_audit as github_audit
 from clawfedora import notion_native_inventory as ni
 from clawfedora import notion_worker_audit as notion
 from clawfedora import notion_write as nw
@@ -807,3 +810,92 @@ def test_worker_reads_only_explicitly_shared_notion_findings(
     receipts = list((project / "evidence/design-choice").glob("tool-*.json"))
     assert len(receipts) == 1
     assert root not in json.dumps(read_json(receipts[0]))
+
+
+def _github_audit_inputs() -> tuple[dict[str, Any], dict[str, Any]]:
+    import hashlib
+
+    data = b"[Guide](missing.md)\n"
+    blob = hashlib.sha1(f"blob {len(data)}\0".encode() + data, usedforsecurity=False).hexdigest()
+    entries = [{"path": "README.md", "type": "blob", "mode": "100644", "sha": blob}]
+    inventory = github_inventory._inventory("a" * 40, "b" * 40, entries, "example/atlas")
+    audit = github_links.LinkAudit(
+        inventory, entries, {blob: data}.get, "example/atlas",
+    ).report(["README.md"])
+    return inventory, audit
+
+
+def test_github_worker_approval_is_local_scoped_and_revision_bound(
+    planned: tuple[Path, Path],
+) -> None:
+    runtime, project = planned
+    inventory, report = _github_audit_inputs()
+    args = (runtime, project.name, "design-choice", "example/atlas", "a" * 40)
+    with pytest.raises(ValueError, match="révision"):
+        github_audit.approve(*args[:4], "f" * 40, inventory, [report])
+    with pytest.raises(ValueError, match="rôle interdit"):
+        github_audit.approve(runtime, project.name, "research-check", *args[3:],
+                             inventory, [report])
+    with pytest.raises(ValueError, match="empreinte"):
+        github_audit.approve(*args, inventory, [{**report, "findings": []}])
+    other = {**report, "commit": "f" * 40}
+    other["report_sha256"] = nw._digest({k: v for k, v in other.items() if k != "report_sha256"})
+    with pytest.raises(ValueError, match="autre révision"):
+        github_audit.approve(*args, inventory, [other])
+    with pytest.raises(ValueError, match="partage GitHub"):
+        github_audit.approve(*args, inventory, [report], share_findings=["ci"])
+    digest = github_audit.approve(*args, inventory, [report], share_findings=["links"])
+    task = read_json(project / "context/tasks/design-choice.json")["task"]
+    snapshot = runtime / "workspaces/architecte-solutions/projects/temporary"
+    assert github_audit.bind_snapshot(runtime, project.name, task, snapshot, local=False) is None
+    assert not (snapshot / github_audit.MARKER).exists()
+    marker = github_audit.bind_snapshot(runtime, project.name, task, snapshot, local=True)
+    assert marker is not None and marker["approval_sha256"] == digest
+    with pytest.raises(ValueError, match="périmée"):
+        github_audit.bind_snapshot(
+            runtime, project.name, {**task, "objective": "Autre"}, snapshot, local=True,
+        )
+
+
+def test_github_worker_reads_approved_reports_and_collects_proofs(
+    planned: tuple[Path, Path],
+) -> None:
+    runtime, project = planned
+    inventory, report = _github_audit_inputs()
+    digest = github_audit.approve(
+        runtime, project.name, "design-choice", "example/atlas", "a" * 40,
+        inventory, [report], share_findings=["links"],
+    )
+
+    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+        task = json.loads(prompt.split("\n", 1)[1])
+        if task["id"] == "design-choice":
+            scope = f"projects/{project.name}/{task['id']}/{session}"
+            workspace = runtime / "workspaces" / role
+            assert github_audit.TOOL in prompt
+            args = {"scope": scope, "operation": "links"}
+            summary = invoke(runtime, role, workspace, github_audit.TOOL, args)
+            assert summary["approval_sha256"] == digest and summary["detail_available"] is True
+            assert summary["count"] == 1 and "README.md" not in json.dumps(summary)
+            detail = {**args, "offset": 0, "report_sha256": summary["report_sha256"]}
+            result = invoke(runtime, role, workspace, github_audit.TOOL, detail)
+            assert result["row"] == report["findings"][0] and "receipt" not in result
+            assert result["remote_write"] is False
+            for changes in ({"offset": True}, {"offset": -1}, {"offset": 2},
+                            {"report_sha256": "f" * 64}, {"operation": "inventory"}):
+                with pytest.raises(ValueError):
+                    invoke(runtime, role, workspace, github_audit.TOOL, detail | changes)
+            with pytest.raises(ValueError, match="hors du snapshot"):
+                invoke(runtime, role, workspace, github_audit.TOOL, {
+                    **args, "scope": scope.replace(project.name, "other-project"),
+                })
+        return {"files": {task["expected_outputs"][0]: "# Résultat\n"}, "summary": "Vérification"}
+
+    results = run_project_tasks(ROOT, runtime, project, runner=runner)
+    assert results[0]["status"] == "PASS"
+    receipts = list((project / "evidence/design-choice").glob("tool-*.json"))
+    assert len(receipts) == 1
+    proof = read_json(receipts[0])
+    assert proof["tool"] == github_audit.TOOL and proof["commit"] == "a" * 40
+    assert proof["report_sha256"] == report["report_sha256"]
+    assert "README.md" not in json.dumps(proof)
