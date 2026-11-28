@@ -153,7 +153,8 @@ def _state(page: Any, context: Any, path: str, pages: dict[str, str]) -> dict[st
             raise CaptureError("destination hors paquet")
         controls.append({
             "index": index, "target": target, "visible": bool(link.is_visible()),
-            "label": link.inner_text(timeout=rehearsal.TIMEOUT_MS)[:160],
+            # text_content also describes links inside closed details; visibility stays separate.
+            "label": (link.text_content(timeout=rehearsal.TIMEOUT_MS) or "")[:160],
         })
     return {
         "path": path, "title": page.title()[:160], "links": controls,
