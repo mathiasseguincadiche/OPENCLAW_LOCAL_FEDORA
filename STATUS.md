@@ -3,8 +3,9 @@
 **État actuel** — L’Atelier natif réunit sept rôles et trois modèles locaux.
 Qwen 3.5 9B sert le mentor et la vision, Ornith 1.5 9B l’ingénieur DevOps
 et Gemma 4 12B les cinq autres rôles. Ollama exécute les modèles localement.
-Open WebUI reste disponible pour la reprise d’anciens fils. OpenRouter
-a été retiré du routage actif.
+Open WebUI (`v0.12.3`, [politique de compatibilité](config/webui_policy.yaml))
+reste disponible pour la reprise d’anciens fils. OpenRouter a été retiré du
+routage actif.
 
 | Étape | État | Où vérifier |
 | --- | --- | --- |
