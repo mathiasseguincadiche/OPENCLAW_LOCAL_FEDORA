@@ -7,6 +7,7 @@ from typing import Any
 
 import pytest
 
+from clawfedora import github_audit_campaign as github_campaign
 from clawfedora import github_document_inventory as github_inventory
 from clawfedora import github_document_links as github_links
 from clawfedora import github_worker_audit as github_audit
@@ -899,3 +900,40 @@ def test_github_worker_reads_approved_reports_and_collects_proofs(
     assert proof["tool"] == github_audit.TOOL and proof["commit"] == "a" * 40
     assert proof["report_sha256"] == report["report_sha256"]
     assert "README.md" not in json.dumps(proof)
+
+
+def test_campaign_approval_and_correction_reuse_task_reports(
+    planned: tuple[Path, Path], tmp_path: Path,
+) -> None:
+    runtime, project = planned
+    inventory, report = _github_audit_inputs()
+    body = {
+        "schema": 1, "assessment": "GITHUB_AUDIT_CAMPAIGN_REVIEW_REQUIRED",
+        "classification": "private_local_only", "repository": "example/atlas",
+        "commit": "a" * 40, "inventory": inventory, "reports": [report], "remote_write": False,
+    }
+    bundle = {**body, "bundle_sha256": nw._digest(body)}
+    args = (runtime, project.name, "design-choice")
+    with pytest.raises(ValueError, match="non approuvée"):
+        github_campaign.approve_bundle(*args, bundle, approval="f" * 64)
+    approval = github_campaign.approve_bundle(
+        *args, bundle, approval=bundle["bundle_sha256"], share_findings=["links"],
+    )
+    stage = tmp_path / "github-proposal"
+    stage.mkdir()
+    (stage / "README.md").write_text("# Guide corrigé\n")
+    options = {"approval": approval, "base": "main", "branch": "atelier/correction",
+               "changes": stage, "selections": ["links:1"]}
+    review = github_campaign.prepare_correction(*args, **options)
+    assert review["publication_preview"]["draft_only"] is True
+    assert review["publication_preview"]["expected_base_sha"] == "a" * 40
+    assert review["worker_review"]["approval_sha256"] == approval
+    assert review["worker_review"]["remote_write"] is False
+    assert review["findings"][0]["report_sha256"] == report["report_sha256"]
+    with pytest.raises(ValueError, match="divergente"):
+        github_campaign.prepare_correction(*args, **(options | {"approval": "f" * 64}))
+    with pytest.raises(ValueError, match="hors partage"):
+        github_campaign.prepare_correction(*args, **(options | {"selections": ["ci:1"]}))
+    (stage / "other.md").write_text("# Hors périmètre\n")
+    with pytest.raises(ValueError, match="documents Markdown existants"):
+        github_campaign.prepare_correction(*args, **options)
