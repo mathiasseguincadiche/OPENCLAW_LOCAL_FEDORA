@@ -58,7 +58,7 @@ def preview(snapshot: object, evidence: object, root: str) -> dict[str, Any]:
     inventory, _, _, pairs = _pairs(snapshot, evidence, root)
     body = {
         "schema": 1, "root_page": inventory["root_page"],
-        "inventory_sha256": inventory["inventory_sha256"],
+        "inventory_sha256": nw._digest(inventory),
         "evidence_sha256": nw._digest(evidence), "role": ROLE,
         "system_sha256": nw._digest(SYSTEM), "response_schema_sha256": nw._digest(SCHEMA),
         "pairs": [[list(left), list(right)] for left, right in pairs],
@@ -99,7 +99,7 @@ def _verdict(model: str, left: str, right: str, context: int) -> str:
             "prompt": json.dumps({"passage_a": left, "passage_b": right}, ensure_ascii=False),
             "stream": False, "format": SCHEMA,
             "options": {"temperature": 0, "num_ctx": context, "num_predict": 128},
-            "keep_alive": "0",
+            "keep_alive": "5m",
         },
         timeout=120,
     )
