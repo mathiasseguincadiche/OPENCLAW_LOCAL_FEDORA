@@ -35,12 +35,38 @@ remplacer cette autorisation, fournir `--replace-sha256` avec l'empreinte
 actuelle. L'opération se fait sous le verrou du worker. Si la définition de
 la tâche a changé, revoir les entrées et renouveler l'autorisation.
 
-Le worker inscrit uniquement l'empreinte et les opérations approuvées
+Le worker inscrit uniquement l'empreinte, les opérations approuvées et,
+le cas échéant, la liste des opérations dont les constats sont partageables
 dans le snapshot de la tâche locale. L'appel utilise le rôle assigné et
 le périmètre de la session active. Les fichiers de preuve complets restent
 dans l'état privé du runtime. Le modèle reçoit un résumé limité à des
 comptages et des empreintes. Le collecteur vérifie le rapport avant
 de ranger le reçu de l'outil dans les preuves de la tâche.
+
+## Autoriser la lecture détaillée des constats (F02, lot 1)
+
+Par défaut, le résumé reste inchangé. Pour permettre au rôle assigné de
+lire les constats d'une opération approuvée, ajouter par exemple
+`--share-findings plan` à la commande `approve` (répétable). Cette option
+est liée à l'empreinte de l'autorisation et ne donne aucun accès réseau
+ni droit de modification. Le worker indique au modèle les opérations
+concernées dans le contexte de la tâche locale.
+
+Après le premier appel de l'outil `clawfedora_notion_audit`, reprendre
+son `scope`, son `operation`, son `artifact_sha256`, une valeur de
+`detail_sections` et `offset: 0`. Utiliser `next_offset` pour poursuivre.
+Une seule ligne structurée du rapport est renvoyée par appel, dans une
+limite de 6 000 octets sérialisés. Une ligne trop grande est signalée
+`OVERSIZE_REVIEW_REQUIRED` et reste à examiner par l'opérateur ; elle
+n'est pas tronquée silencieusement. La lecture est réservée à la même
+tâche, au même rôle et à la même session active. L'auditeur n'obtient
+pas l'opération `plan`. Le reçu collecté demeure le résumé initial.
+
+Les constats contiennent des identifiants privés, des empreintes et des
+observations structurées, pas le texte brut des pages ni les URL signées.
+Ils doivent rester dans le projet privé. Ils n'autorisent aucune correction
+ni publication ; les textes à modifier doivent être relus sur une source
+autorisée. La recette Atlas est synthétique ; la réception Fedora reste à faire.
 
 ## Relire le rapport
 
@@ -60,7 +86,7 @@ du calcul pour la tâche. La validation humaine du constat et l'approbation
 d'une éventuelle édition passent par le
 [workflow Notion contrôlé](NOTION_CONTROLLED_WRITES.md). Les préconditions
 de ce workflow s'appliquent à toute écriture. Les tests du worker utilisent
-des captures synthétiques. La recette Atlas et les essais natifs sur Fedora
-restent à effectuer.
+des captures synthétiques. La recette Atlas synthétique est intégrée à la CI depuis la PR #307.
+Les essais natifs sur Fedora restent à effectuer.
 
 [Contrôler l’état relu après une édition autorisée](NOTION_NON_REGRESSION.md).
