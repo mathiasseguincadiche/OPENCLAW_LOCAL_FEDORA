@@ -36,6 +36,11 @@ BROKEN = {"missing_path", "missing_anchor", "path_case_mismatch", "outside_repos
 class Document:
     anchors: set[str] = field(default_factory=set)
     links: list[tuple[int, str]] = field(default_factory=list)
+    link_details: list[tuple[int, str, str | None]] = field(default_factory=list)
+
+    def record_link(self, line: int, href: str, title: str | None = None) -> None:
+        self.links.append((line, href))
+        self.link_details.append((line, href, title))
 
 
 class Markup(HTMLParser):
@@ -50,7 +55,7 @@ class Markup(HTMLParser):
             self.document.anchors.add(fields["name"] or "")
         link = fields.get({"a": "href", "img": "src"}.get(tag, ""))
         if link:
-            self.document.links.append((self.line + self.getpos()[0] - 1, link))
+            self.document.record_link(self.line + self.getpos()[0] - 1, link, fields.get("title"))
 
 
 def _markup(content: str, document: Document, line: int) -> None:
@@ -86,7 +91,7 @@ def _document(text: str) -> Document:
             elif child.type in {"link_open", "image"}:
                 href = child.attrGet("href" if child.type == "link_open" else "src")
                 if href:
-                    document.links.append((line, str(href)))
+                    document.record_link(line, str(href), child.attrGet("title"))
     document.anchors.update(headings)
     return document
 
