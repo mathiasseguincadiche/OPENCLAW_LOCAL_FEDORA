@@ -48,6 +48,63 @@ de connexion sont masquées, y compris dans les preuves. Les captures des
 lots précédents contiennent des empreintes de structure et doivent être
 renouvelées pour contrôler les destinations.
 
+## Vérifier automatiquement une sélection externe approuvée (F02, lot 2)
+
+La commande complémentaire ne retrouve pas une URL à partir de son empreinte.
+L'opérateur sélectionne les liens effectivement visibles dans son wiki et
+prépare un JSON privé `selection.json` :
+
+```json
+{
+  "schema": 1,
+  "capture_sha256": "EMPREINTE_DE_LA_CAPTURE",
+  "entries": [
+    {
+      "reference_id": "IDENTIFIANT_DE_LA_REFERENCE",
+      "url": "https://docs.github.com/en/actions",
+      "visibility": "public"
+    }
+  ]
+}
+```
+
+Utiliser `unknown` lorsque la visibilité publique n'est pas établie,
+notamment pour GitHub privé. Le fichier doit être en mode `0600`, hors
+Git, dans un dossier privé. Chaque URL doit correspondre exactement à
+l'empreinte capturée ; les URL avec paramètres, ancres, identifiants,
+ports personnalisés ou non HTTPS sont exclues. Maximum 20 références
+par sélection. Relire les URL et leur visibilité avant d'approuver.
+
+```bash
+python -m clawfedora.notion_link_check --page ID_WIKI \
+  --capture-file "$DOSSIER_PRIVE/references.json" \
+  --selection "$DOSSIER_PRIVE/selection.json"
+
+# Après revue humaine de la sélection et de son empreinte :
+python -m clawfedora.notion_link_check --page ID_WIKI \
+  --capture-file "$DOSSIER_PRIVE/references.json" \
+  --selection "$DOSSIER_PRIVE/selection.json" \
+  --approve-sha256 EMPREINTE_APPROUVEE \
+  --output "$DOSSIER_PRIVE/observations.json"
+```
+
+L'aperçu ne contacte aucune destination. L'exécution vérifie toutes les
+entrées avant les appels réseau. Le contrôle utilise HEAD, une résolution
+DNS dont toutes les adresses doivent être publiques, une connexion à
+l'adresse numérique retenue et une vérification TLS du nom d'origine.
+Les redirections ne sont jamais suivies, aucun proxy, cookie ou jeton
+Notion/GitHub n'est transmis. Les URL, IP et messages d'erreur bruts ne
+figurent pas dans les observations. Les opérations socket ont un timeout
+de 4 secondes ; le délai de résolution DNS dépend du système.
+
+Réutiliser `observations.json` avec la commande `audit --observations`
+existante. Une réponse 404/410 ne confirme un lien cassé que si sa
+visibilité publique a été établie par l'opérateur ; un 405, une
+redirection, un échec réseau ou un accès restreint reste à vérifier.
+Un HEAD réussi ne certifie ni le contenu ni un résultat CI/CD. Cette
+commande est opérateur, en lecture seule, et non un accès réseau direct
+des agents. Les tests simulent les destinations et la résolution DNS.
+
 ## Interpréter les résultats
 
 | Signal | Interprétation |
@@ -80,8 +137,9 @@ l'audit. Pour reproduire le résultat à une date fixe, fournir `--as-of`
 au format UTC ISO 8601. Les empreintes vérifient la cohérence des fichiers.
 Les observations restent des déclarations opérateur.
 
-La recette utilise une API synthétique. Les essais sur Atlas et le poste
-Fedora restent à réaliser.
+La recette Atlas synthétique est intégrée à la CI depuis la PR #307.
+Les nouveaux contrôles de liens utilisent des réponses réseau simulées ;
+les essais avec les comptes réels et le poste Fedora restent à réaliser.
 
 [Rich text Notion](https://developers.notion.com/reference/rich-text) ·
 [Fichiers Notion](https://developers.notion.com/reference/file-object) ·
