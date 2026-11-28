@@ -17,6 +17,7 @@ from clawfedora.visual_capture import (
     CaptureError,
     _playwright_api,
     _private_destination,
+    _shot,
     _validate_private_directory,
 )
 
@@ -98,7 +99,10 @@ def _bundle(value: object) -> dict[str, str]:
         parser = StaticHTML(set(pages))
         parser.feed(html)
         parser.close()
-        result[path] = "<!doctype html>" + "".join(parser.parts)
+        sanitized = "<!doctype html>" + "".join(parser.parts)
+        if len(sanitized.encode()) > MAX_HTML:
+            raise CaptureError("page normalisée trop volumineuse")
+        result[path] = sanitized
     return result
 
 
@@ -243,6 +247,7 @@ def _observation(directory: Path, digest: str) -> tuple[dict[str, Any], dict[str
                               if key != "observation_sha256"})
         or record.get("session") != str(directory)
         or record.get("bundle_sha256") != _digest(pages)
+        or record.get("screenshot") != _shot(directory / "observation.png")
     ):
         raise CaptureError("observation ou paquet divergent")
     return record, pages
