@@ -87,7 +87,8 @@ def _public_ip(host: str) -> str:
             not address.is_global or address.is_multicast or address.is_reserved
             or address.is_loopback or address.is_link_local or address.is_unspecified
             or (isinstance(address, ipaddress.IPv6Address) and (
-                address.ipv4_mapped is not None or address.sixtofour is not None
+                address not in ipaddress.IPv6Network("2000::/3")
+                or address.ipv4_mapped is not None or address.sixtofour is not None
                 or address.teredo is not None or address.scope_id is not None
             ))
         ):
