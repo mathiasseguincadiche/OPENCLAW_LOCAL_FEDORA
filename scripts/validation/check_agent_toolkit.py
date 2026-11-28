@@ -129,6 +129,19 @@ for (const [operation,expected] of [['plan','Plan réservé'],['inventory','loca
   if(!String(error).includes(expected)) throw error;
  }
 }
+const githubAudit=registry.tools.find(x=>x.names.includes('clawfedora_github_audit'));
+const githubTool=githubAudit?.factory({agentId:auditRole,
+ workspaceDir:runtime+'/workspaces/'+auditRole});
+if(!githubTool || githubAudit.factory({agentId:'expert-recherche',
+ workspaceDir:runtime+'/workspaces/expert-recherche'})!==null)
+ throw new Error('GitHub audit role isolation failed');
+try {
+ await githubTool.execute('verification',{
+  scope:'projects/example/task/session',operation:'inventory'});
+ throw new Error('GitHub audit accepted an unauthorized call');
+} catch(error) {
+ if(!String(error).includes('locale active')) throw error;
+}
 const iterator=registry.tools.find(x=>x.names.includes('clawfedora_sandbox_iterate'));
 if(!iterator || !iterator.factory({agentId:'ingenieur-devops',
  workspaceDir:runtime+'/workspaces/ingenieur-devops'}))
