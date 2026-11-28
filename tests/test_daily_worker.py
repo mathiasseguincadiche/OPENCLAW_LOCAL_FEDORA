@@ -666,6 +666,12 @@ def test_worker_runs_approved_notion_tool_and_collects_only_summary(
             value = invoke(runtime, role, workspace, notion.TOOL, args)
             assert value["status"] == "REVIEW_REQUIRED" and value["counts"] == {"issues": 0}
             assert root not in json.dumps(value)
+            assert "detail_sections" not in value
+            with pytest.raises(ValueError, match="lecture détaillée Notion non approuvée"):
+                invoke(runtime, role, workspace, notion.TOOL, {
+                    **args, "section": "issues", "offset": 0,
+                    "artifact_sha256": value["artifact_sha256"],
+                })
             report = notion.verify(
                 runtime, project.name, task["id"], session, "plan", value["artifact_sha256"],
             )
@@ -750,3 +756,54 @@ def test_notion_approval_is_bound_to_worker_task_and_role(planned: tuple[Path, P
         notion.bind_snapshot(
             runtime, project.name, {**original, "objective": "Autre"}, snapshot, local=True,
         )
+
+
+def test_worker_reads_only_explicitly_shared_notion_findings(
+    planned: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = planned
+    root, inventory = _notion_inventory()
+    with pytest.raises(ValueError, match="partage des constats"):
+        notion.approve(runtime, project.name, "design-choice", root, ["inventory"],
+                       {"inventory": inventory, "share_findings": ["plan"]})
+    notion.approve(runtime, project.name, "design-choice", root, ["inventory"],
+                   {"inventory": inventory, "share_findings": ["inventory"]})
+
+    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+        task = json.loads(prompt.split("\n", 1)[1])
+        if task["id"] == "design-choice":
+            scope = f"projects/{project.name}/{task['id']}/{session}"
+            workspace = runtime / "workspaces" / role
+            assert "detail_sections" in prompt
+            args = {"scope": scope, "operation": "inventory"}
+            value = invoke(runtime, role, workspace, notion.TOOL, args)
+            assert value["detail_sections"] == ["objects"]
+            assert root not in json.dumps(value)
+            detail = {**args, "section": "objects", "offset": 0,
+                      "artifact_sha256": value["artifact_sha256"]}
+            actual = invoke(runtime, role, workspace, notion.TOOL, detail)
+            assert actual["row"] == inventory["objects"][0]
+            assert actual["total"] == 1 and actual["next_offset"] is None
+            assert actual["remote_write"] is False and "receipt" not in actual
+            for changes in ({"section": "inputs"}, {"offset": True}, {"offset": -1},
+                            {"offset": 2}, {"artifact_sha256": "f" * 64}):
+                with pytest.raises(ValueError):
+                    invoke(runtime, role, workspace, notion.TOOL, detail | changes)
+            with pytest.raises(ValueError, match="hors du snapshot"):
+                invoke(runtime, role, workspace, notion.TOOL, detail | {
+                    "scope": scope.replace(project.name, "other-project"),
+                })
+            end = invoke(runtime, role, workspace, notion.TOOL, detail | {"offset": 1})
+            assert end["row"] is None and end["next_offset"] is None
+            with monkeypatch.context() as patch:
+                patch.setattr(notion, "MAX_DETAIL_BYTES", 1)
+                oversized = invoke(runtime, role, workspace, notion.TOOL, detail)
+                assert oversized["status"] == "OVERSIZE_REVIEW_REQUIRED"
+                assert oversized["row"] is None and oversized["total"] == 1
+        return {"files": {task["expected_outputs"][0]: "# Résultat\n"}, "summary": "Vérification"}
+
+    results = run_project_tasks(ROOT, runtime, project, runner=runner)
+    assert results[0]["status"] == "PASS"
+    receipts = list((project / "evidence/design-choice").glob("tool-*.json"))
+    assert len(receipts) == 1
+    assert root not in json.dumps(read_json(receipts[0]))
