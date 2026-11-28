@@ -142,7 +142,8 @@ def test_cli_saves_only_to_a_new_private_file(
 
 @pytest.mark.parametrize(("title", "sha", "status", "conclusion", "expected"), [
     (f"clawfedora-ci:historical:{OLDER}", OLDER, "completed", "success", "historical_success"),
-    (f"clawfedora-ci:historical:{COMMIT}", OLDER, "completed", "success", "historical_revision_mismatch"),
+    (f"clawfedora-ci:historical:{COMMIT}", OLDER, "completed", "success",
+     "historical_revision_mismatch"),
     (f"clawfedora-ci:historical:{OLDER}", OLDER, "completed", "failure", "historical_non_success"),
     (f"clawfedora-ci:historical:{OLDER}", OLDER, "in_progress", None, "historical_pending"),
     ("clawfedora-ci:historical:short", OLDER, "completed", "success", "claim_invalid"),
@@ -173,8 +174,10 @@ def test_historical_claim_does_not_certify_an_inaccessible_or_foreign_run(
 ) -> None:
     inspector = audit.Audit({"commit": COMMIT, "files": []}, REPO)
     source = (
-        f'[Unavailable](https://github.com/{REPO}/actions/runs/8 "clawfedora-ci:historical:{OLDER}")\n\n'
-        f'[Foreign](https://github.com/foreign/atlas/actions/runs/8 "clawfedora-ci:historical:{OLDER}")'
+        f'[Unavailable](https://github.com/{REPO}/actions/runs/8 '
+        f'"clawfedora-ci:historical:{OLDER}")\n\n'
+        '[Foreign](https://github.com/foreign/atlas/actions/runs/8 '
+        f'"clawfedora-ci:historical:{OLDER}")'
     )
     monkeypatch.setattr(inspector, "_read", lambda _: source)
 
