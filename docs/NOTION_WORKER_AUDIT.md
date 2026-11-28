@@ -68,6 +68,16 @@ Ils doivent rester dans le projet privé. Ils n'autorisent aucune correction
 ni publication ; les textes à modifier doivent être relus sur une source
 autorisée. La recette Atlas est synthétique ; la réception Fedora reste à faire.
 
+## Intégrer une revue sémantique (F02, lot 4)
+
+Ajouter `--semantic-report /chemin/prive/semantique.json` à `approve` avec
+`--operation plan` et les mêmes annotations et capture que la revue.
+Le worker vérifie hors ligne les empreintes, les paires, les verdicts et les
+protections héritées. Il ne relance pas Ollama. Les signaux d'équivalence,
+contradiction et incertitude entrent dans le plan de revue ; les autres
+verdicts sont comptabilisés. Le rapport ne certifie pas le jugement du modèle.
+Les permissions et le partage explicite des constats restent inchangés.
+
 ## Relire le rapport
 
 Le reçu collecté contient le périmètre `projects/ID_PROJET/ID_TACHE/SESSION`,
