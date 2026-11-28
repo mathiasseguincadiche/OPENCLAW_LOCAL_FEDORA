@@ -233,7 +233,8 @@ sensibles. Chaque clôture exige une PR, des tests et une preuve liée au SHA.
 
 **F01 livré** — [PR #341](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/341).
 **F02, lot 1** — [lecture détaillée des constats autorisés](NOTION_WORKER_AUDIT.md#autoriser-la-lecture-détaillée-des-constats-f02-lot-1).
-**Reprise :** poursuivre F02 (liens externes, sémantique, corrections), puis F03.
+**F02, lot 2** — [contrôle externe HTTPS sur sélection approuvée](NOTION_REFERENCES.md#vérifier-automatiquement-une-sélection-externe-approuvée-f02-lot-2).
+**Reprise :** poursuivre F02 (sémantique et circuit des corrections), puis F03.
 Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
 comme une réception native.
