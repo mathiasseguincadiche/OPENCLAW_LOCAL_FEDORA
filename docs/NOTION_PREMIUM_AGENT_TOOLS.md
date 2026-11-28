@@ -231,7 +231,10 @@ sensibles. Chaque clôture exige une PR, des tests et une preuve liée au SHA.
 | F07 | Désaccords entre rôles, erreurs réutilisables et réconciliation des opérations interrompues, dans les mécanismes existants. |
 | F08 | Documentation active alignée, recette logicielle complète et limites consignées. |
 
-**Reprise :** F01, puis F02 et F03. Vérifier la CI et la fusion du lot courant
+**F01 livré** — [PR #341](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/341).
+**F02, lot 1** — [lecture détaillée des constats autorisés](NOTION_WORKER_AUDIT.md#autoriser-la-lecture-détaillée-des-constats-f02-lot-1).
+**Reprise :** poursuivre F02 (liens externes, sémantique, corrections), puis F03.
+Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
 comme une réception native.
 
