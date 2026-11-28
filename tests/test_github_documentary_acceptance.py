@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from clawfedora import github_audit_campaign as campaign
 from clawfedora import github_document_boundaries as boundaries
 from clawfedora import github_document_ci as ci
 from clawfedora import github_document_coherence as coherence
@@ -295,3 +296,39 @@ def test_github_documentary_acceptance_campaign(
     assert all(value not in serialized for value in (MARKER, PRIVATE, TOKEN, "https://"))
     if output := os.environ.get("GITHUB_DOCUMENTARY_ACCEPTANCE_EVIDENCE"):
         Path(output).write_text(serialized, encoding="utf-8")
+
+
+def test_approved_campaign_collects_all_families_without_writes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    forge = Forge(tmp_path / "atlas")
+    forge.init_scenario()
+    monkeypatch.setattr(sources, "_github", forge.get)
+    request = {
+        "schema": 1, "repository": REPO, "commit": forge.base,
+        "operations": ["boundaries", "ci", "coherence", "links"],
+        "link_scopes": SCOPES, "ci_documents": ["README.md"], "public_scopes": SCOPES,
+        "contract": coherence.DEFAULT_CONTRACT, "private_policy": POLICY,
+    }
+    plan = campaign.preview(request)
+    assert forge.reads == []
+    assert MARKER not in json.dumps(plan)
+    for changed in ({"commit": forge.fixed}, {"link_scopes": ["README.md"]}):
+        with pytest.raises(ValueError, match="non approuvée"):
+            campaign.collect(request | changed, approval=plan["approval_sha256"])
+    with pytest.raises(ValueError, match="périmètre explicite"):
+        campaign.preview(request | {"link_scopes": []})
+    assert not forge.reads
+    bundle = campaign.collect(request, approval=plan["approval_sha256"])
+    assert bundle["inventory"]["commit"] == forge.base
+    assert bundle["remote_write"] is False and not forge.writes
+    assert len(bundle["reports"]) == 4
+    assert all(item["commit"] == forge.base for item in bundle["reports"])
+    assert all(item["inventory_sha256"] == bundle["inventory"]["inventory_sha256"]
+               for item in bundle["reports"])
+    assert bundle["bundle_sha256"] == _digest(
+        {key: value for key, value in bundle.items() if key != "bundle_sha256"}
+    )
+    assert f"{API}/git/blobs/{forge.private_blob}" not in forge.reads
+    assert MARKER not in json.dumps(bundle)
+    assert PRIVATE not in json.dumps(bundle)
