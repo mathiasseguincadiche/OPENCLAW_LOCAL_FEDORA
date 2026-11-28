@@ -91,7 +91,8 @@ def _document(text: str) -> Document:
             elif child.type in {"link_open", "image"}:
                 href = child.attrGet("href" if child.type == "link_open" else "src")
                 if href:
-                    document.record_link(line, str(href), child.attrGet("title"))
+                    title = child.attrGet("title")
+                    document.record_link(line, str(href), str(title) if title is not None else None)
     document.anchors.update(headings)
     return document
 
