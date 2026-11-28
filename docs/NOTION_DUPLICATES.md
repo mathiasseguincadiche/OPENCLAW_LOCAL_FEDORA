@@ -3,7 +3,8 @@
 Le rapport aide l'opérateur à relire les redondances d'un inventaire privé.
 Il réutilise les [contrôles de l'inventaire](NOTION_NATIVE_INVENTORY.md) et
 accepte les schémas 1 et 2. La commande travaille sur des fichiers locaux.
-Aucun appel à Notion, à un modèle ou au worker.
+La commande de base ne contacte ni Notion ni un modèle. La revue sémantique
+locale complémentaire est décrite ci-dessous.
 
 ## Produire le rapport
 
@@ -67,6 +68,57 @@ des fonctions différentes. Les annotations d'équivalence, d'usage et de
 destination reflètent la revue opérateur. Les faux positifs et les ruptures
 de couverture doivent être examinés avant toute décision. Le rapport demande
 une revue et ne déclenche aucune suppression. Les tests utilisent des
-réponses API synthétiques, avec recette Atlas et validation Fedora à réaliser.
+réponses API synthétiques. La recette Atlas est intégrée à la CI depuis #307 ;
+la validation native sur Fedora reste à réaliser.
+
+## Revue sémantique locale complémentaire (F02, lot 3)
+
+Sélectionner de deux à six passages complets dans les annotations privées.
+Chaque texte doit correspondre à l'empreinte normalisée du bloc inventorié.
+Les annotations de contexte sur les parents restent applicables. Les
+paires exactes sont laissées au contrôle déterministe ; les autres sont
+comparées, dans la limite de 15 paires par sélection. Ce périmètre peut
+inclure des paraphrases sous le seuil lexical de 65 %.
+
+```bash
+python -m clawfedora.notion_semantic_review \
+  --repo-root "$REPO" --runtime "$RUNTIME" --page ID_WIKI \
+  --inventory "$DOSSIER_PRIVE/inventaire.json" \
+  --evidence "$DOSSIER_PRIVE/annotations.json"
+
+# Après revue de la sélection privée :
+python -m clawfedora.notion_semantic_review \
+  --repo-root "$REPO" --runtime "$RUNTIME" --page ID_WIKI \
+  --inventory "$DOSSIER_PRIVE/inventaire.json" \
+  --evidence "$DOSSIER_PRIVE/annotations.json" \
+  --approve-sha256 EMPREINTE_APPROUVEE \
+  --output "$DOSSIER_PRIVE/semantique.json"
+```
+
+L'aperçu n'appelle pas Ollama. La sélection est liée au contenu exact des
+annotations, à la capture et au contrat de réponse. L'exécution utilise
+le verrou partagé du worker et le modèle éditorial Gemma déclaré dans le
+routage actif, avec contrôle de la version Ollama et de l'identité adoptée
+avant et après la revue. Aucun téléchargement ou fallback cloud implicite.
+Le texte sélectionné est envoyé uniquement au serveur Ollama en loopback.
+Les passages sont traités comme des données non fiables.
+
+| Verdict | Signification à vérifier |
+| --- | --- |
+| `equivalent` | Sens, conditions et portée équivalents. |
+| `contradiction` | Prescriptions ou faits incompatibles. |
+| `complementary` | Informations distinctes et utiles. |
+| `different` | Sujets distincts. |
+| `uncertain` | Informations insuffisantes pour trancher. |
+
+Le rapport privé contient les verdicts structurés, les emplacements, les
+protections héritées et les empreintes ; ni le texte brut ni la réponse
+libre du modèle ne sont reproduits. Une réponse mal formée ou interrompue
+fait échouer la revue. Aucun verdict n'autorise une modification.
+Les résultats complètent, sans remplacer, le rapport déterministe.
+L'opérateur doit les relire avant de préparer une correction ; leur
+intégration au circuit du worker et des corrections reste à réaliser.
+La CI simule les réponses Ollama ; la qualité sémantique réelle du modèle
+sera mesurée sur Fedora.
 
 [Examiner les sources de vérité déclarées pour ces groupes](NOTION_SOURCE_TRUTH.md).
