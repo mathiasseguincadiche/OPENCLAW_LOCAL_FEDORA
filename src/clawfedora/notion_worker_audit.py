@@ -30,6 +30,12 @@ ROLES = frozenset({
 })
 OPERATIONS = frozenset({"inventory", "compare", "duplicates", "references", "sources", "plan"})
 INPUT_NAMES = ("inventory", "before", "annotations", "registry", "reference_capture", "observations")
+DETAIL_SECTIONS = {
+    "inventory": ("objects",), "compare": ("added", "absent", "modified", "reordered"),
+    "duplicates": ("findings", "protected_objects"), "references": ("references",),
+    "sources": ("subjects",), "plan": ("issues", "protected_objects"),
+}
+MAX_DETAIL_BYTES = 6000
 MARKER = "context/notion-audit-tool.json"
 SESSION = re.compile(r"[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}")
 
@@ -77,6 +83,17 @@ ARTIFACT_FIELDS = {
 }
 
 
+def _sharing(inputs: dict[str, Any], operations: list[str]) -> list[str]:
+    selected = inputs.get("share_findings", [])
+    if (
+        not isinstance(selected, list)
+        or not all(isinstance(op, str) and op in operations for op in selected)
+        or selected != sorted(set(selected))
+    ):
+        raise nw.NotionWriteError("partage des constats hors des opérations approuvées")
+    return selected
+
+
 def _approval(path: Path) -> dict[str, Any]:
     record = _sealed(nd._load_snapshot(path), "approval_sha256", APPROVAL_FIELDS)
     role, operations = record["role"], record["operations"]
@@ -88,6 +105,7 @@ def _approval(path: Path) -> dict[str, Any]:
         or operations != sorted(set(operations))
     ):
         raise nw.NotionWriteError("autorisation Notion incompatible")
+    _sharing(record["inputs"], operations)
     return record
 
 
@@ -173,8 +191,9 @@ def approve(
             or not set(selected) <= _approved_operations(role)
         ):
             raise nw.NotionWriteError("opération Notion non autorisée pour le rôle de la tâche")
-        if set(inputs) - (set(INPUT_NAMES) | {"as_of"}):
+        if set(inputs) - (set(INPUT_NAMES) | {"as_of", "share_findings"}):
             raise nw.NotionWriteError("entrée Notion non reconnue")
+        _sharing(inputs, selected)
         record = {
             "schema": 1, "project_id": project_id, "task_id": task_id, "role": role,
             "task_sha256": nw._digest(task), "root_page": root, "operations": selected,
@@ -223,6 +242,9 @@ def bind_snapshot(
         raise nw.NotionWriteError("autorisation Notion périmée pour cette tâche")
     binding = {"approval_sha256": record["approval_sha256"], "operations": record["operations"],
                "role": role}
+    sharing = _sharing(record["inputs"], record["operations"])
+    if sharing:
+        binding["share_findings"] = sharing
     write_json(snapshot / MARKER, binding)
     return binding
 
@@ -258,6 +280,7 @@ def _active(
     if (
         binding.get("approval_sha256") != record["approval_sha256"]
         or binding.get("role") != role or binding.get("operations") != record["operations"]
+        or binding.get("share_findings", []) != _sharing(record["inputs"], record["operations"])
         or record["role"] != role or record["project_id"] != project_id
         or record["task_id"] != task_id or operation not in record["operations"]
     ):
@@ -295,6 +318,43 @@ def verify(
     return path
 
 
+def _detail(
+    runtime: Path, workspace: Path, role: str, scope: str, operation: str,
+    data: dict[str, Any],
+) -> dict[str, Any]:
+    approval, (project_id, task_id, session) = _active(runtime, workspace, role, scope, operation)
+    if operation not in _sharing(approval["inputs"], approval["operations"]):
+        raise nw.NotionWriteError("lecture détaillée Notion non approuvée")
+    section, offset, digest = (data["section"], data["offset"], data["artifact_sha256"])
+    if (
+        not isinstance(section, str) or section not in DETAIL_SECTIONS[operation]
+        or type(offset) is not int or offset < 0
+        or not isinstance(digest, str) or re.fullmatch(r"[a-f0-9]{64}", digest) is None
+    ):
+        raise nw.NotionWriteError("section, position ou empreinte Notion invalide")
+    _, envelope = _verified_report(runtime, project_id, task_id, session, operation, digest)
+    if envelope["role"] != role or envelope["approval_sha256"] != approval["approval_sha256"]:
+        raise nw.NotionWriteError("rapport Notion lié à une autre autorisation")
+    rows = envelope["report"][section]
+    if not isinstance(rows, list) or offset > len(rows):
+        raise nw.NotionWriteError("position de constat Notion hors rapport")
+    result = {
+        "scope": scope, "role": role, "operation": operation, "section": section,
+        "offset": offset, "total": len(rows), "artifact_sha256": digest,
+        "approval_sha256": approval["approval_sha256"], "remote_write": False,
+        "status": "REVIEW_REQUIRED", "classification": "private_local_only",
+        "next_offset": offset + 1 if offset + 1 < len(rows) else None,
+        "row": rows[offset] if offset < len(rows) else None,
+    }
+    if len(json.dumps(result, ensure_ascii=True).encode("utf-8")) > MAX_DETAIL_BYTES:
+        result["row"] = None
+        result["status"] = "OVERSIZE_REVIEW_REQUIRED"
+    current, current_scope = _active(runtime, workspace, role, scope, operation)
+    if current != approval or current_scope != (project_id, task_id, session):
+        raise nw.NotionWriteError("autorisation Notion modifiée pendant la lecture")
+    return result
+
+
 def run(
     runtime: Path, workspace: Path, role: str, data: dict[str, Any],
 ) -> dict[str, Any]:
@@ -302,10 +362,13 @@ def run(
 
     scope, operation = data.get("scope"), data.get("operation")
     if (
-        set(data) != {"scope", "operation"}
+        set(data) not in ({"scope", "operation"},
+                          {"scope", "operation", "section", "offset", "artifact_sha256"})
         or not isinstance(scope, str) or not isinstance(operation, str)
     ):
         raise nw.NotionWriteError("scope courant et opération Notion requis")
+    if "section" in data:
+        return _detail(runtime, workspace, role, scope, operation, data)
     approval, (project_id, task_id, session) = _active(runtime, workspace, role, scope, operation)
     report, counts = _compute(approval, operation)
     current, current_scope = _active(runtime, workspace, role, scope, operation)
@@ -331,7 +394,10 @@ def run(
         "operation": operation, "counts": counts, "approval_sha256": approval["approval_sha256"],
         "artifact_sha256": fingerprint, "remote_write": False,
     }
-    return {**result, "receipt": receipt(workspace, TOOL, result)}
+    response = {**result, "receipt": receipt(workspace, TOOL, result)}
+    if operation in _sharing(approval["inputs"], approval["operations"]):
+        response["detail_sections"] = list(DETAIL_SECTIONS[operation])
+    return response
 
 
 def validate_receipt(
@@ -373,6 +439,7 @@ def main(argv: list[str] | None = None) -> int:
             for item in INPUT_NAMES:
                 cmd.add_argument("--" + item.replace("_", "-"), type=Path)
             cmd.add_argument("--as-of")
+            cmd.add_argument("--share-findings", action="append", choices=sorted(OPERATIONS))
             cmd.add_argument("--replace-sha256")
         else:
             cmd.add_argument("--session", required=True)
@@ -383,6 +450,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "approve":
             inputs: dict[str, Any] = {key: truth._optional_json(path) for key in INPUT_NAMES
                       if (path := getattr(args, key)) is not None}
+            if args.share_findings is not None:
+                inputs["share_findings"] = sorted(set(args.share_findings))
             if args.as_of is not None:
                 inputs["as_of"] = refs._utc(args.as_of).isoformat()
             digest = approve(args.runtime, args.project, args.task, args.page, args.operation,
