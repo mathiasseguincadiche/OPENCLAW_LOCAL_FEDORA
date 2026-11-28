@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 
 from clawfedora import browser_rehearsal as rehearsal
+from clawfedora import browser_session as generic
 from clawfedora.cli import main
 
 
@@ -287,3 +288,75 @@ def test_role_proposal_fingerprint_binds_the_scenario_but_cannot_approve_it(
     with pytest.raises(rehearsal.CaptureError, match="empreinte divergente"):
         rehearsal.apply(session, digest)
     assert not (session / "attempt.json").exists()
+
+
+def _generic_bundle() -> dict[str, Any]:
+    return {"schema": 1, "pages": {
+        "/": '<title>Accueil</title><main><h1>Projet</h1>'
+             '<a href="/guide">Guide technique</a>'
+             '<details><summary>Archives</summary><a href="/archive">Archive</a></details>'
+             '</main>',
+        "/guide": '<title>Guide</title><h1>Déploiement</h1><a href="/">Retour</a>',
+        "/archive": "<title>Archive</title><h1>Historique</h1>",
+    }}
+
+
+@pytest.mark.parametrize("html", [
+    '<script>alert(1)</script>',
+    '<meta http-equiv="refresh" content="0;url=https://example.org/">',
+    '<a href="https://example.org/">Sortir</a>',
+    '<a href="/guide" target="_blank">Nouvel onglet</a>',
+    '<a href="/guide" onclick="alert(1)">Action</a>',
+    '<img src="https://example.org/image.png">',
+    '<iframe src="/guide"></iframe>',
+    '<form action="/guide"><input name="secret"></form>',
+    '<a href="/absent">Inconnu</a>',
+    '<svg><a href="/guide">SVG</a></svg>',
+])
+def test_generic_browser_refuses_active_markup_before_browser(
+    html: str, output: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(generic, "_playwright_api", _no_browser)
+    bundle = _generic_bundle()
+    bundle["pages"]["/"] = html
+    with pytest.raises(ValueError):
+        generic.observe(bundle, "/", output)
+    assert not list(output.iterdir())
+
+
+def test_generic_bundle_is_normalized_and_bounded() -> None:
+    bundle = _generic_bundle()
+    bundle["pages"]["/guide"] += "<p>A &amp; B &lt; C</p>"
+    normalized = generic._bundle(bundle)
+    assert generic._bundle({"schema": 1, "pages": normalized}) == normalized
+    bundle["pages"]["/guide"] = "<p>" + "x" * generic.MAX_HTML + "</p>"
+    with pytest.raises(ValueError, match="volumineuse"):
+        generic._bundle(bundle)
+
+
+def test_real_chromium_generic_browser_observes_and_navigates_once(output: Path) -> None:
+    if os.getenv("CLAWFEDORA_REQUIRE_BROWSER_REHEARSAL") != "1":
+        pytest.skip("Exécuté dans le job Chromium de la CI")
+    observed = generic.observe(_generic_bundle(), "/", output)
+    directory = Path(observed["session"])
+    assert observed["state"]["title"] == "Accueil"
+    assert observed["state"]["links"] == [
+        {"index": 0, "target": "/guide", "visible": True, "label": "Guide technique"},
+        {"index": 1, "target": "/archive", "visible": False, "label": "Archive"},
+    ]
+    digest = observed["observation_sha256"]
+    with pytest.raises(ValueError, match="non visible"):
+        generic.preview(directory, digest, 1)
+    with pytest.raises(ValueError, match="divergent"):
+        generic.preview(directory, "f" * 64, 0)
+    plan = generic.preview(directory, digest, 0)
+    with pytest.raises(ValueError, match="non approuvée"):
+        generic.apply(directory, "f" * 64)
+    assert not (directory / "attempt.json").exists()
+    result = generic.apply(directory, plan["approval_sha256"])
+    assert result["status"] == "PASS" and result["remote_write"] is False
+    assert result["served"] == ["/", "/guide"]
+    assert result["after"]["headings"] == ["Déploiement"]
+    assert len(result["screenshots"]) == 2
+    with pytest.raises(ValueError, match="consommée"):
+        generic.apply(directory, plan["approval_sha256"])
