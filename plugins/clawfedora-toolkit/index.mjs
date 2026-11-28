@@ -17,6 +17,12 @@ const graph = {
     items: {type: "string", enum: ["application", "administration", "monitoring", "backup"]}},
 };
 const definitions = [
+  ["clawfedora_github_audit", "Relire les rapports GitHub approuvés pour la tâche locale active, au SHA exact. Résumé puis constat privé si detail_available, avec offset et report_sha256. Aucune requête distante ni écriture.", {
+    scope: {type:"string",minLength:1,maxLength:280},
+    operation: {type:"string",enum:["inventory","links","coherence","ci","boundaries"]},
+    offset: {type:"integer",minimum:0,maximum:100000},
+    report_sha256: {type:"string",pattern:"^[a-f0-9]{64}$"},
+  }, ["scope","operation"]],
   ["clawfedora_notion_audit", "Contrôler une capture Notion privée autorisée pour la tâche locale active. Retourne un résumé et une preuve. Si detail_sections est disponible, lire un constat privé à la fois avec section, offset et artifact_sha256 du résumé. Aucune écriture.", {
     scope: {type:"string",minLength:1,maxLength:280},
     operation: {type:"string",enum:["inventory","compare","duplicates","references","sources","plan"]},
@@ -67,6 +73,8 @@ definitions.push(
   ["clawfedora_tool_status", "Vérifier les outils métier disponibles pour ton rôle; ne lance aucun modèle.", {}, []],
 );
 const specialists = {
+  clawfedora_github_audit: ["chef-operations", "architecte-solutions", "ingenieur-devops",
+    "ingenieur-securite", "redacteur-pedagogique", "auditeur-qualite"],
   clawfedora_notion_audit: ["chef-operations", "architecte-solutions",
     "redacteur-pedagogique", "auditeur-qualite"],
   clawfedora_notion_studio_check: ["architecte-solutions", "redacteur-pedagogique", "auditeur-qualite"],
