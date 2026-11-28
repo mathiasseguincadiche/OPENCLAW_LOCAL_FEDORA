@@ -32,7 +32,25 @@ sont conservés pour une durée limitée.
 | C07 — Interface | Parcours des panneaux, dont les autorisations visuelles sur mobile | `workbench-browser` · `panels.xml` dans `browser-c05-synthetic` et `workbench-browser-synthetic-screenshots` |
 | C08 — Résilience | Reprise, concurrence, refus locaux et erreurs d’intégrations simulées | `quality` · `resilience-c08-synthetic` |
 
-C10 doit encore réunir les scénarios en une campagne synthétique complète.
+### Campagne globale C10
+
+Atlas sert de projet fictif pour l’inventaire Notion, les contrôles de
+dépôt GitHub et la chaîne des agents. Les tests utilisent des données
+synthétiques, des réponses de modèle préparées et des API simulées.
+
+| Contrôles de clôture | Preuve à consulter pour la révision évaluée |
+| --- | --- |
+| Tests unitaires et d’intégration Python, non-régression, Atlas, reprises, sauvegarde et restauration, cloisonnement et consentement | Job `quality` et artefact `global-c10-synthetic`. Le rapport exige neuf groupes de contrôles réussis dans le JUnit, dont les cinq groupes de résilience C08. |
+| JavaScript, cohérence documentaire et analyse statique | `quality` exécute la vérification de syntaxe avec Node, les contrats documentaires, Ruff et Mypy. |
+| Parcours visuels et interactions Chromium | `workbench-browser` et `browser-c05-synthetic`. Les résultats de parcours de l’interface figurent dans `panels.xml`. |
+| Scripts et contrats d’installation | `shellcheck`, `native-openclaw` et les jobs de contrats Fedora. |
+| Dépendances et sécurité du code | Contrôles de verrous et d’inventaire dans `quality` et `runtime-lock`, CodeQL et Dependency Review sur la PR. L’audit périodique des avis est suivi dans le [workflow Dependency Audit](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/workflows/dependency-audit.yml). |
+
+Pour clôturer C10, vérifier la réussite de la CI et des contrôles de PR
+sur la révision soumise. Les rapports C05 et C10 doivent désigner le SHA
+exécuté par les jobs. Le rapport C10 donne le nombre de cas par contrôle
+et le SHA-256 du JUnit qui a servi à la vérification.
+
 C11 couvre l’installation de Fedora et de l’Atelier. C12 recueille les
 preuves sur le poste cible, dont les mesures Ollama/B580, le rendu GNOME,
 les intégrations sur des comptes de test et la restauration.

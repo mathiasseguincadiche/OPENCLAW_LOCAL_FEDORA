@@ -1,4 +1,4 @@
-"""Summarize C08 regressions already executed by the quality job."""
+"""Produce the C08 and C10 reports from the existing quality job."""
 
 from __future__ import annotations
 
@@ -48,7 +48,52 @@ CONTROLS = {
 }
 
 
-def report(junit: Path, output: Path, commit: str) -> None:
+GLOBAL_CONTROLS = {
+    "atlas_end_to_end": {
+        "test_notion_atlas_acceptance": ("test_atlas_notion_acceptance_campaign",),
+        "test_github_documentary_acceptance": ("test_github_documentary_acceptance_campaign",),
+        "test_orchestration_acceptance": ("test_atlas_orchestration_acceptance",),
+    },
+    "backup_restore": {
+        "test_backup_acceptance": (
+            "test_real_archive_can_restore_sqlite_wal_and_sources_into_temporary_directory",
+            "test_archive_tampering_is_rejected",
+            "test_backup_verifier_refuses_links",
+        ),
+        "test_runtime_maintenance_restore": ("test_restore_keeps_native_chat_and_gpu_report_usable",),
+    },
+    "project_isolation_and_consent": {
+        "test_project_resume": ("test_no_project_data_crosses_boundaries_or_uses_other_chat_history",),
+        "test_desktop_rehearsal": ("test_wayland_acceptance_binds_modes_and_invalidates_an_active_session",),
+        "test_browser_rehearsal": ("test_approval_is_used_only_once_even_with_concurrent_calls",),
+    },
+    "javascript_and_documentation": {
+        "test_workbench_ui": ("test_shared_frontend_javascript_syntax_when_node_is_available",),
+        "test_documentation_accuracy": ("test_public_navigation_and_quick_check_match_runtime",),
+    },
+}
+
+
+def checked_controls(
+    cases: dict[tuple[str, str], list[bool]],
+    groups: dict[str, dict[str, tuple[str, ...]]],
+) -> dict[str, dict[str, object]]:
+    controls = {}
+    for label, modules in groups.items():
+        tests = {}
+        for module, names in modules.items():
+            for name in names:
+                instances = cases.get((module, name), [])
+                if not instances or not all(instances):
+                    raise ValueError(f"{label} : contrôle manquant ou en échec ({name})")
+                tests[f"{module}.{name}"] = len(instances)
+        controls[label] = {"verdict": "PASS", "tests": tests}
+    return controls
+
+
+def report(
+    junit: Path, output: Path, commit: str, *, global_output: Path | None = None,
+) -> None:
     if re.fullmatch(r"[a-f0-9]{40}", commit) is None:
         raise ValueError("SHA Git testé invalide")
     data = junit.read_bytes()
@@ -60,23 +105,21 @@ def report(junit: Path, output: Path, commit: str) -> None:
         passed = all(child.tag not in {"failure", "error", "skipped"} for child in case)
         cases.setdefault((module, name), []).append(passed)
 
-    controls = {}
-    for label, modules in CONTROLS.items():
-        tests = {}
-        for module, names in modules.items():
-            for name in names:
-                instances = cases.get((module, name), [])
-                if not instances or not all(instances):
-                    raise ValueError(f"{label} : contrôle manquant ou en échec ({name})")
-                tests[f"{module}.{name}"] = len(instances)
-        controls[label] = {"verdict": "PASS", "tests": tests}
-    result = {
-        "schema": 1, "campaign": "C08_RESILIENCE_SYNTHETIC", "verdict": "PASS",
-        "tested_commit": commit, "junit_sha256": hashlib.sha256(data).hexdigest(),
-        "controls": controls,
-    }
-    output.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"ATLAS_C08=PASS commit={commit} controls={len(controls)}")
+    controls = checked_controls(cases, CONTROLS)
+    reports = [(output, "C08_RESILIENCE_SYNTHETIC", "ATLAS_C08", controls)]
+    if global_output is not None:
+        global_controls = controls | checked_controls(cases, GLOBAL_CONTROLS)
+        reports.append((global_output, "C10_QUALITY_SYNTHETIC", "ATLAS_C10_QUALITY", global_controls))
+
+    junit_sha256 = hashlib.sha256(data).hexdigest()
+    for path, campaign, label, evidence in reports:
+        result = {
+            "schema": 1, "campaign": campaign, "verdict": "PASS",
+            "tested_commit": commit, "junit_sha256": junit_sha256,
+            "controls": evidence,
+        }
+        path.write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        print(f"{label}=PASS commit={commit} controls={len(evidence)}")
 
 
 if __name__ == "__main__":
@@ -84,5 +127,6 @@ if __name__ == "__main__":
     parser.add_argument("junit", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("commit")
+    parser.add_argument("--global-output", type=Path)
     args = parser.parse_args()
-    report(args.junit, args.output, args.commit)
+    report(args.junit, args.output, args.commit, global_output=args.global_output)
