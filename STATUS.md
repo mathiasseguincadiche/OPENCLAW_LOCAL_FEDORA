@@ -18,6 +18,25 @@ Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures
 B580, la qualité des réponses, la restauration et les essais avec les
 comptes réels GitHub et Notion relèvent de C12.
 
+## Référence logicielle du 29 novembre 2026 — consolidation fonctionnelle
+
+La [PR #360](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/360)
+est fusionnée dans `main` à `8635379d0ccfbd560bc1ff7aa84fda9da4da3b6b`.
+Les 15 contrôles de PR sont réussis. Dans la
+[CI de la PR](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/46229444253),
+les rapports désignent le SHA réellement exécuté
+`c3c62ad45dd5d73243fa12162deea937be2062d4` (distinct du SHA de tête).
+Le job qualité compte 2 119 tests réussis, 10 ignorés et une couverture
+de 80 %. C05 : 8 groupes, C08 : 6 groupes, C10 : 10 groupes, tous PASS.
+Ces chiffres sont propres à cette exécution ; ils ne qualifient pas
+les révisions ultérieures ni le poste Fedora.
+
+Les lots F01 à F07 sont intégrés. La documentation et le plan de recette
+F08 doivent rester alignés sur la [feuille de route](docs/NOTION_PREMIUM_AGENT_TOOLS.md#feuille-de-route-et-reprise).
+Les scénarios Chromium utilisent des données fictives ; les sessions
+Wayland réelles, les inférences visuelles, la qualité des agents et les
+opérations sur comptes de test restent à recevoir en C12.
+
 ## Référence historique du cycle InfraOps du 24 novembre 2026
 
 Les PR #264 à #269 sont fusionnées. Le commit testé de la
