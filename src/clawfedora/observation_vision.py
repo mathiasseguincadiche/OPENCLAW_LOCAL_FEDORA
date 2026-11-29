@@ -16,6 +16,7 @@ from PIL import Image
 
 from clawfedora import browser_session, desktop_native_capture, local_vision, ollama_api
 from clawfedora import notion_inventory_diff as nd
+from clawfedora.chat_document_preview import MAX_INPUT, _image as _validate_image
 from clawfedora.core_config import root_contract
 from clawfedora.model_identity import verify_model_lock
 from clawfedora.notion_write import _digest
@@ -69,8 +70,8 @@ def _image(directory: Path, name: str, metadata: object) -> tuple[dict[str, Any]
         output = io.BytesIO()
         clean.save(output, format="PNG")
     reduced = output.getvalue()
-    local_vision._image(reduced, ".png")
-    if len(reduced) > local_vision.MAX_INPUT:
+    _validate_image(reduced, ".png")
+    if len(reduced) > MAX_INPUT:
         raise ValueError("image réduite trop volumineuse")
     return {**actual, "inference_sha256": hashlib.sha256(reduced).hexdigest(),
             "inference_bytes": len(reduced)}, reduced
@@ -84,8 +85,11 @@ def _inputs(
         record, _ = browser_session._observation(directory, digest)
         selected = [("observation.png", record["screenshot"])]
     elif kind in {"wayland", "wayland-click"}:
-        record = nd._load_snapshot(directory / "receipt.json")
-        if (not isinstance(record, dict) or record.get("receipt_sha256") != digest
+        loaded = nd._load_snapshot(directory / "receipt.json")
+        if not isinstance(loaded, dict):
+            raise ValueError("reçu Wayland divergent")
+        record = loaded
+        if (record.get("receipt_sha256") != digest
                 or digest != _digest({k: v for k, v in record.items() if k != "receipt_sha256"})
                 or record.get("schema") != 1 or record.get("remote_write") is not False
                 or record.get("classification") != "private_local_only"
