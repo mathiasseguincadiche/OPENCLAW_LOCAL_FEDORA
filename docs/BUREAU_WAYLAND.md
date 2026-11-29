@@ -43,7 +43,7 @@ Gio dans l'interpréteur avant la recette.
 Depuis un terminal de la session GNOME Wayland, sans privilège root :
 
 ~~~bash
-python -m clawfedora.desktop_native_session --mode observe --request-consent
+bash scripts/linux/23_wayland_run.sh session --mode observe --request-consent
 ~~~
 
 Le mode `pointer` demande en plus uniquement le périphérique pointeur,
@@ -79,7 +79,7 @@ accordé par le portail est utilisé.
 
 ~~~bash
 install -d -m 700 "$HOME/clawfedora-observations"
-python -m clawfedora.desktop_native_capture --request-consent \
+bash scripts/linux/23_wayland_run.sh capture --request-consent \
   --output-dir "$HOME/clawfedora-observations"
 ~~~
 
@@ -135,7 +135,7 @@ Le compilateur et les en-têtes libei (paquet Fedora libei-devel),
 Gio/PyGObject et le portail compatible doivent être disponibles.
 
 ~~~bash
-python -m clawfedora.desktop_native_motion \
+bash scripts/linux/23_wayland_run.sh motion \
   --request-consent --x 100 --y 100
 ~~~
 
@@ -175,7 +175,7 @@ ne sait pas certifier l'identité de l'application ni garantir
 l'absence d'occlusion : cette vérification incombe à l'opérateur.
 
 ~~~bash
-python -m clawfedora.desktop_native_click --request-consent \
+bash scripts/linux/23_wayland_run.sh click --request-consent \
   --test-window-only --x 100 --y 100 \
   --output-dir "$HOME/clawfedora-observations"
 ~~~
@@ -202,6 +202,38 @@ Ne pas rejouer automatiquement. Les tests injectent des captures
 et des événements simulés. Aucun outil agent ne déclenche ce clic.
 La compilation et les essais Wayland natifs restent à effectuer en C12 ;
 la recette ne certifie pas encore les effets dans une application réelle.
+
+## Installer et vérifier les dépendances natives (F05, lot 5)
+
+Le bootstrap Fedora installe les RPM Gio, GStreamer, Pillow, PipeWire
+et libei-devel, ainsi que les outils de compilation. Après vérification
+du verrou Python de l'atelier, il compile et installe le pont sous
+le compte utilisateur. Le script `22_wayland.sh --check` compile et
+charge le pont dans un dossier temporaire et vérifie les greffons
+et les refus natifs sans ouvrir de session graphique. Le job
+`fedora-45-contract` exécute ce contrôle.
+
+Le Python système Fedora utilise l'ABI des RPM ; il ne faut pas
+importer ces extensions dans le venv Python 3.13 de l'atelier.
+Le lanceur dédié isole les imports et expose uniquement les quatre
+recettes. Il ne demande aucun consentement par défaut.
+
+~~~bash
+bash scripts/linux/22_wayland.sh --check
+bash scripts/linux/22_wayland.sh --install-adapter
+bash scripts/linux/23_wayland_run.sh session --request-consent
+bash scripts/linux/23_wayland_run.sh capture --request-consent \
+  --output-dir "$HOME/clawfedora-observations"
+bash scripts/linux/23_wayland_run.sh motion --request-consent --x 100 --y 100
+bash scripts/linux/23_wayland_run.sh click --request-consent --test-window-only \
+  --x 100 --y 100 --output-dir "$HOME/clawfedora-observations"
+~~~
+
+Utiliser uniquement une fenêtre de recette sans action sensible.
+Le contrôle de compilation ne constitue pas une qualification du
+dialogue GNOME, du flux PipeWire ni des effets du pointeur.
+Ces essais restent C12. Aucun changement du verrou Python 3.13
+ni ajout de permissions système n'est nécessaire.
 
 ## Lire les capacités du portail
 
