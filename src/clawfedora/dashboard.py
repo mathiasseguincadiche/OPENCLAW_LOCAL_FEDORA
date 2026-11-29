@@ -23,6 +23,7 @@ from clawfedora import (
     github_remote,
     native_stream,
     notion_panel,
+    observation_vision,
     performance_reports,
     project_cloud,
     project_resume,
@@ -411,6 +412,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self._send(200, atelier_chat.send(
                     self.server.repo_root, self.server.runtime, identifier, message,
                 ))
+                return
+            if self.path in {"/api/vision/preview", "/api/vision/review"}:
+                value = observation_vision.dashboard_review(
+                    self.server.repo_root, self.server.runtime, data,
+                    approved=self.path == "/api/vision/review",
+                )
+                self._send(200, value)
                 return
             if self.path.startswith("/api/github/"):
                 status, value = self._github_action(data)
