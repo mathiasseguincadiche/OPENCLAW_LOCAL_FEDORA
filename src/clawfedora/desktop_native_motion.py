@@ -22,14 +22,14 @@ Callback = ctypes.CFUNCTYPE(ctypes.c_int)
 ADAPTER = Path(".local/lib/clawfedora/libclawfedora-eis.so")
 
 
-def _load_sender() -> Sender:
+def _load_sender(*, click: bool = False) -> Sender:
     path = Path.home() / ADAPTER
     if (any(item.is_symlink() for item in (path, *path.parents))
             or not path.is_file() or path.stat().st_uid != os.geteuid()
             or stat.S_IMODE(path.stat().st_mode) & 0o022):
         raise ValueError("adaptateur libei local vérifié requis")
     library = ctypes.CDLL(str(path))
-    function = library.clawfedora_eis_move
+    function = library.clawfedora_eis_click if click else library.clawfedora_eis_move
     function.argtypes = [
         ctypes.c_int, ctypes.c_char_p, ctypes.c_uint32, ctypes.c_uint32,
         ctypes.c_uint32, ctypes.c_uint32, Callback,
