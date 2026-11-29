@@ -254,7 +254,19 @@ Les revues sémantiques et externes restent déclenchées par l'opérateur.
 **F05 livré** — PR #352 à #356 fusionnées ; compilation Fedora validée en CI.
 Les essais Gio, PipeWire et libei avec Mutter restent C12.
 **F06, lot 1** — [revue locale des captures approuvées](OBSERVATION_VISION.md).
-**Reprise :** vérifier la CI et la fusion du lot 1, puis intégrer le pilotage dans l'interface.
+**F06, lot 2** — panneau de revue locale, aperçu et approbation exacte
+dans ClawFedora. [PR #358](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/358).
+**F06 livré** — PR #357 et #358 fusionnées, CI réussie.
+**F07, lot 1** — verrou jusqu'à publication du rapport, tentative persistante
+et récupération hors ligne sans rejeu. [PR #359](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/359).
+**F07, lot 2** — rapports C05, C08 et C10 renforcés.
+[PR #360](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/360).
+**F07 livré** — les désaccords sont traités par les constats d'audit,
+les corrections ciblées et la nouvelle décision humaine du circuit C03 ;
+les erreurs et interruptions restent explicites. Aucun arbitrage autonome
+entre agents n'est revendiqué. Les résultats sont synthétiques.
+**F08** — alignement du statut, des guides actifs et du plan de recette.
+Clôturer seulement après validation de la PR documentaire et de sa CI.
 Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
 comme une réception native.
