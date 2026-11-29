@@ -10,6 +10,7 @@ import pytest
 from PIL import Image
 
 from clawfedora import desktop_native_capture as capture
+from clawfedora import desktop_native_click as click
 from clawfedora import desktop_native_motion as motion
 from clawfedora import desktop_native_session as native
 from clawfedora import desktop_portal as portal
@@ -267,3 +268,62 @@ def test_native_motion_is_single_use_and_requires_exact_approval(defect: str | N
             os.fstat(fd)
     with pytest.raises(ValueError, match="non active"):
         motion.move(session, 200, 100, approve=approve, connect=connect, send=send)
+
+
+@pytest.mark.parametrize("defect", [None, "changed", "refused", "revoked", "interrupted"])
+def test_native_click_requires_stable_approved_frame_and_never_replays(
+    tmp_path: Path, defect: str | None,
+) -> None:
+    root = tmp_path / "private"
+    root.mkdir(mode=0o700)
+    fake = FakePortal()
+    fake.result["devices"] = 2
+    fake.result["streams"][0][1]["mapping_id"] = "atlas-window"
+    session = native.NativeSession(fake, "pointer")
+    session.start()
+    initial = _png_bytes()
+    buffer = io.BytesIO()
+    Image.new("RGB", (640, 480), "black").save(buffer, format="PNG")
+    final = buffer.getvalue()
+    frames = iter([initial, final if defect == "changed" else initial, final])
+    sent: list[tuple[int, int]] = []
+
+    def approve(plan: dict[str, Any]) -> str:
+        assert plan["click"] is True
+        assert (Path(plan["directory"]) / "before.png").read_bytes() == initial
+        if defect == "revoked":
+            fake.revoked = True
+        return "wrong" if defect == "refused" else str(plan["approval_sha256"])
+
+    def connect(handle: str) -> int:
+        assert handle == fake.watched
+        return os.open("/dev/null", os.O_RDONLY)
+
+    def send(_fd: int, stream: dict[str, Any], x: int, y: int, active: Any) -> int:
+        assert stream == active()
+        sent.append((x, y))
+        return 2 if defect == "interrupted" else 0
+
+    options = {"frame": lambda: next(frames), "approve": approve,
+               "connect": connect, "send": send}
+    if defect is None:
+        result = click.click(session, root, 200, 100, **options)
+        assert result["status"] == "REVIEW_REQUIRED" and result["pixels_changed"] is True
+        assert result["visual_outcome_verified"] is False
+        directory = Path(result["directory"])
+        assert (directory / "before.png").read_bytes() == initial
+        assert (directory / "after.png").read_bytes() == final
+        assert (directory / "attempt.json").is_file()
+    else:
+        with pytest.raises(ValueError):
+            click.click(session, root, 200, 100, **options)
+        if defect == "interrupted":
+            directory = next(root.iterdir())
+            assert (directory / "attempt.json").is_file()
+            assert not (directory / "before.png").exists()
+            assert "INDETERMINATE_DO_NOT_REPLAY" in (directory / "receipt.json").read_text()
+        else:
+            assert not list(root.iterdir())
+    assert session.closed and sent == ([(200, 100)] if defect in (None, "interrupted") else [])
+    with pytest.raises(ValueError, match="non active"):
+        click.click(session, root, 200, 100, **options)
