@@ -27,10 +27,10 @@ sont conservés pour une durée limitée.
 | C02 — GitHub | Structure documentaire, inventaire et cohérence sur un dépôt de test | `quality` · `github-documentary-c02-synthetic` |
 | C03 — Orchestration | Routage, coopération des rôles et contrôles des livrables | `quality` · `orchestration-c03-synthetic` |
 | C04 — Continuité | Lecture de l’état, reprise et blocages de `!continuer` | `quality` · `continuity-c04-synthetic` |
-| C05 — Navigateur | Observation Chromium, panneaux locaux et interactions approuvées sur des fixtures | `workbench-browser` · `browser-c05-synthetic` |
+| C05 — Navigateur | Observation Chromium, navigation, champs et session authentifiée fictive isolée | `workbench-browser` · `browser-c05-synthetic` |
 | C06 — Bureau | Lecture simulée des capacités du portail et consentement sur une fenêtre fictive | `quality` · `desktop-c06-synthetic` |
-| C07 — Interface | Parcours des panneaux, dont les autorisations visuelles sur mobile | `workbench-browser` · `panels.xml` dans `browser-c05-synthetic` et `workbench-browser-synthetic-screenshots` |
-| C08 — Résilience | Reprise, concurrence, refus locaux et erreurs d’intégrations simulées | `quality` · `resilience-c08-synthetic` |
+| C07 — Interface | Parcours des panneaux, autorisations et récupération de revue visuelle | `workbench-browser` · `panels.xml` dans `browser-c05-synthetic` et `workbench-browser-synthetic-screenshots` |
+| C08 — Résilience | Reprise, concurrence, refus locaux, erreurs d’intégrations et non-rejeu visuel | `quality` · `resilience-c08-synthetic` |
 
 ### Campagne globale C10
 
@@ -40,7 +40,7 @@ synthétiques, des réponses de modèle préparées et des API simulées.
 
 | Contrôles de clôture | Preuve à consulter pour la révision évaluée |
 | --- | --- |
-| Tests unitaires et d’intégration Python, non-régression, Atlas, reprises, sauvegarde et restauration, cloisonnement et consentement | Job `quality` et artefact `global-c10-synthetic`. Le rapport exige neuf groupes de contrôles réussis dans le JUnit, dont les cinq groupes de résilience C08. |
+| Tests unitaires et d’intégration Python, non-régression, Atlas, reprises, sauvegarde et restauration, cloisonnement et consentement | Job `quality` et artefact `global-c10-synthetic`. Le rapport exige dix groupes de contrôles réussis dans le JUnit, dont les six groupes de résilience C08. |
 | JavaScript, cohérence documentaire et analyse statique | `quality` exécute la vérification de syntaxe avec Node, les contrats documentaires, Ruff et Mypy. |
 | Parcours visuels et interactions Chromium | `workbench-browser` et `browser-c05-synthetic`. Les résultats de parcours de l’interface figurent dans `panels.xml`. |
 | Scripts et contrats d’installation | `shellcheck`, `native-openclaw` et les jobs de contrats Fedora. |
@@ -192,6 +192,11 @@ ni exécuter de changement sur des ressources de production.
 Tester séparément la [vision locale](VISION_LOCALE_CANARY.md) sur
 les images et PDF synthétiques, puis juger humainement les réponses.
 Un résultat syntaxiquement valide ne certifie pas la vision.
+Suivre ensuite la [revue des observations](OBSERVATION_VISION.md) :
+capture Chromium et Wayland, paire avant/après, approbation exacte,
+interruption, récupération du rapport et refus de rejeu. Le contrôle
+C08 utilise des sessions et réponses simulées ; C05 couvre Chromium
+sur fixtures. Aucun de ces rapports ne qualifie le portail GNOME réel.
 
 ## 6. Sauvegarde et restauration
 
