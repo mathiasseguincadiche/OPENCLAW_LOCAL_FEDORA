@@ -156,3 +156,27 @@ def test_vision_click_evidence_is_ordered_and_refuses_indeterminate(tmp_path: Pa
     receipt.write_text(json.dumps({**body, "receipt_sha256": _digest(body)}))
     with pytest.raises(ValueError, match="indéterminé"):
         vision.preview(directory, "wayland-click", _digest(body))
+
+
+def test_dashboard_review_restricts_sessions_and_requires_confirmation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime = tmp_path / "runtime"
+    root = runtime / "state" / "visual-observations"
+    root.mkdir(parents=True, mode=0o700)
+    directory, digest = _fixture(root)
+    session = "wayland-frame-" + "a" * 32
+    directory.rename(root / session)
+    data = {"kind": "wayland", "session": session, "source_sha256": digest}
+    plan = vision.dashboard_review(ROOT, runtime, data, approved=False)
+    assert plan["execution_authorized"] is False
+    with pytest.raises(ValueError):
+        vision.dashboard_review(ROOT, runtime, {**data, "session": "../outside"}, approved=False)
+    with pytest.raises(ValueError):
+        vision.dashboard_review(ROOT, runtime, data, approved=True)
+    monkeypatch.setattr(vision.local_vision, "enabled", lambda _runtime: False)
+    with pytest.raises(ValueError, match="approbation"):
+        vision.dashboard_review(ROOT, runtime, {
+            **data, "approval_sha256": plan["approval_sha256"], "human_approved": True,
+        }, approved=True)
+    assert not (root / session / "vision-review.json").exists()

@@ -61,4 +61,24 @@ fonctionnel n'est déduit des pixels. Le rapport ne contient pas
 les images encodées. La qualité du modèle et la qualification
 native restent à mesurer sur Fedora en C12.
 
-L'intégration du pilotage dans l'interface est le lot suivant.
+## Interface ClawFedora — F06, lot 2
+
+Préparer le répertoire dédié sous le runtime existant :
+
+~~~bash
+install -d -m 700 "$RUNTIME/state/visual-observations"
+~~~
+
+Utiliser ce répertoire comme racine de sortie des recettes de capture,
+sans déplacer les sessions Chromium (le reçu lie leur chemin original).
+Dans le tableau de bord, sélectionner le type, saisir le nom de session
+sans chemin et l'empreinte SHA-256 du reçu. Préparer le plan hors ligne,
+relire les images sur le poste, puis cocher la confirmation et lancer
+l'analyse. Toute modification de la saisie invalide l'aperçu.
+
+Le rapport est affiché comme texte non fiable et enregistré une seule
+fois dans la session sous vision-review.json, sans écrasement.
+Aucun accès à un chemin arbitraire, aucune capture ni action depuis
+ce panneau. La vision reste soumise à l'activation locale, au verrou
+worker, à l'identité du modèle et au contrôle d'intégrité existants.
+La qualification visuelle réelle reste en attente de C12.

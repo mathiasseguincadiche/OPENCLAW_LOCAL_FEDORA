@@ -90,6 +90,69 @@ $("check-desktop-portal").addEventListener("click", async (event) => {
   }
 });
 
+let visualPlan = null;
+let visualPending = false;
+const visualInput = () => ({
+  kind: $("vision-kind").value,
+  session: $("vision-session").value,
+  source_sha256: $("vision-source").value,
+});
+function clearVisualPlan() {
+  visualPlan = null;
+  $("vision-plan").value = "";
+  $("vision-report").value = "";
+  $("vision-confirm").checked = false;
+  $("vision-confirm").disabled = true;
+  $("vision-review").disabled = true;
+}
+function visualControls(pending) {
+  visualPending = pending;
+  for (const control of $("vision-form").elements) control.disabled = pending;
+  $("vision-confirm").disabled = pending || !visualPlan;
+  $("vision-review").disabled = pending || !visualPlan || !$("vision-confirm").checked;
+}
+$("vision-form").addEventListener("input", () => {
+  clearVisualPlan();
+  $("vision-status").textContent = "Préparer un nouvel aperçu.";
+});
+$("vision-confirm").addEventListener("change", () => visualControls(visualPending));
+$("vision-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (visualPending) return;
+  clearVisualPlan();
+  const source = visualInput();
+  visualControls(true);
+  $("vision-status").textContent = "Vérification hors ligne…";
+  try {
+    const plan = await api("/api/vision/preview", source);
+    visualPlan = { source, approval_sha256: plan.approval_sha256 };
+    $("vision-plan").value = JSON.stringify(plan, null, 2);
+    $("vision-status").textContent = "Relisez les images et les empreintes avant approbation.";
+  } catch (error) {
+    $("vision-status").textContent = error.message;
+  } finally {
+    visualControls(false);
+  }
+});
+$("vision-review").addEventListener("click", async () => {
+  if (visualPending || !visualPlan || !$("vision-confirm").checked) return;
+  const approved = visualPlan;
+  clearVisualPlan();
+  visualControls(true);
+  $("vision-status").textContent = "Analyse descriptive locale en cours…";
+  try {
+    const report = await api("/api/vision/review", {
+      ...approved.source, approval_sha256: approved.approval_sha256, human_approved: true,
+    });
+    $("vision-report").value = JSON.stringify(report, null, 2);
+    $("vision-status").textContent = "Rapport privé enregistré : relecture humaine requise.";
+  } catch (error) {
+    $("vision-status").textContent = error.message;
+  } finally {
+    visualControls(false);
+  }
+});
+
 let refreshSequence = 0;
 async function refresh() {
   if (document.hidden) return;

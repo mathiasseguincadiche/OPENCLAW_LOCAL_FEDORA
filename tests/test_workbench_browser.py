@@ -623,3 +623,52 @@ def test_visual_permissions_only_probe_the_portal_on_request(
         assert set(methods) == {"GET"}
     finally:
         context.close()
+
+
+def test_visual_review_requires_preview_and_explicit_confirmation(
+    browser: Any, local_server: DashboardServer, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[tuple[bool, dict[str, Any]]] = []
+
+    def review(
+        _repo: Path, _runtime: Path, data: dict[str, Any], *, approved: bool,
+    ) -> dict[str, Any]:
+        calls.append((approved, data))
+        if approved:
+            assert data["human_approved"] is True
+            assert data["approval_sha256"] == "b" * 64
+            return {"description": "<script>not executable</script>", "execution_authorized": False}
+        return {"approval_sha256": "b" * 64, "execution_authorized": False}
+
+    monkeypatch.setattr(dashboard.observation_vision, "dashboard_review", review)
+    context = browser.new_context()
+    page = context.new_page()
+    try:
+        page.goto(_url(local_server, "/"), wait_until="domcontentloaded")
+        panel = page.get_by_role("region", name="Revue visuelle locale")
+        button = panel.get_by_role("button", name="Analyser avec Qwen local")
+        pw.expect(button).to_be_disabled()
+        assert calls == []
+        panel.locator("#vision-session").fill("browser-session-" + "a" * 32)
+        panel.locator("#vision-source").fill("a" * 64)
+        panel.get_by_role("button", name="Préparer la revue hors ligne").click()
+        pw.expect(panel.locator("#vision-confirm")).to_be_enabled()
+        pw.expect(button).to_be_disabled()
+        panel.locator("#vision-confirm").check()
+        pw.expect(button).to_be_enabled()
+        panel.locator("#vision-source").fill("c" * 64)
+        pw.expect(button).to_be_disabled()
+        panel.get_by_role("button", name="Préparer la revue hors ligne").click()
+        pw.expect(panel.locator("#vision-confirm")).to_be_enabled()
+        panel.locator("#vision-confirm").check()
+        button.click()
+        pw.expect(panel.get_by_role("status")).to_contain_text("Rapport privé enregistré")
+        pw.expect(panel.locator("#vision-report")).to_have_value(
+            '{\n  "description": "<script>not executable</script>",\n'
+            '  "execution_authorized": false\n}',
+        )
+        pw.expect(button).to_be_disabled()
+        assert [approved for approved, _ in calls] == [False, False, True]
+        assert calls[-1][1]["source_sha256"] == "c" * 64
+    finally:
+        context.close()
