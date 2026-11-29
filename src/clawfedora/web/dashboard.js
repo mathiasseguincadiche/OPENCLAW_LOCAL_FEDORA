@@ -134,6 +134,28 @@ $("vision-form").addEventListener("submit", async (event) => {
     visualControls(false);
   }
 });
+$("vision-recover").addEventListener("click", async () => {
+  if (visualPending || !$("vision-form").reportValidity()) return;
+  clearVisualPlan();
+  const source = visualInput();
+  visualControls(true);
+  $("vision-status").textContent = "Recherche locale du rapport…";
+  try {
+    const result = await api("/api/vision/recover", source);
+    if (result.status === "REPORT_AVAILABLE") {
+      $("vision-report").value = JSON.stringify(result.report, null, 2);
+      $("vision-status").textContent = "Rapport privé retrouvé : relecture humaine requise.";
+    } else if (result.status === "STARTED_DO_NOT_REPLAY") {
+      $("vision-status").textContent = "Tentative engagée sans rapport. Ne pas relancer ; vérifier son état.";
+    } else {
+      $("vision-status").textContent = "Aucune tentative enregistrée.";
+    }
+  } catch (error) {
+    $("vision-status").textContent = error.message;
+  } finally {
+    visualControls(false);
+  }
+});
 $("vision-review").addEventListener("click", async () => {
   if (visualPending || !visualPlan || !$("vision-confirm").checked) return;
   const approved = visualPlan;
