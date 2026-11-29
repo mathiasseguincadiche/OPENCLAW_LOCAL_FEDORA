@@ -76,6 +76,19 @@ CONTROLS = {
 }
 
 
+# The newly added parametrized controls must include every expected case.
+REQUIRED_COUNTS = {
+    "test_vision_rejects_unstructured_or_action_response": 4,
+    "test_dashboard_recovery_never_replays_inference": 2,
+    "test_native_portal_closes_on_expiration_or_revocation": 2,
+    "test_capture_uses_only_consented_remote_and_closes_fd": 4,
+    "test_native_motion_is_single_use_and_requires_exact_approval": 6,
+    "test_native_click_requires_stable_approved_frame_and_never_replays": 5,
+    "test_generic_browser_refuses_active_markup_before_browser": 10,
+    "test_control_mode_refuses_active_or_sensitive_markup": 7,
+}
+
+
 GLOBAL_CONTROLS = {
     "atlas_end_to_end": {
         "test_notion_atlas_acceptance": ("test_atlas_notion_acceptance_campaign",),
@@ -118,7 +131,9 @@ def checked_controls(
         for module, names in modules.items():
             for name in names:
                 instances = cases.get((module, name), [])
-                if not instances or not all(instances):
+                expected = REQUIRED_COUNTS.get(name)
+                if (not instances or not all(instances)
+                        or (expected is not None and len(instances) != expected)):
                     raise ValueError(f"{label} : contrôle manquant ou en échec ({name})")
                 tests[f"{module}.{name}"] = len(instances)
         controls[label] = {"verdict": "PASS", "tests": tests}
