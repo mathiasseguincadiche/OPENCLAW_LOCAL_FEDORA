@@ -1,10 +1,15 @@
 """Exercise the native portal lifecycle with a strict synthetic transport."""
 from __future__ import annotations
 
+import io
+import os
+from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 
+from clawfedora import desktop_native_capture as capture
 from clawfedora import desktop_native_session as native
 from clawfedora import desktop_portal as portal
 
@@ -136,3 +141,69 @@ def test_native_cli_does_not_open_portal_without_opt_in(
 
     monkeypatch.setattr(native, "GioTransport", forbidden)
     assert native.main([]) == 2
+
+
+def _png_bytes() -> bytes:
+    output = io.BytesIO()
+    Image.new("RGB", (640, 480), "white").save(output, format="PNG")
+    return output.getvalue()
+
+
+@pytest.mark.parametrize("failure", [None, "revoked", "invalid-image", "expired"])
+def test_capture_uses_only_consented_remote_and_closes_fd(
+    tmp_path: Path, failure: str | None,
+) -> None:
+    root = tmp_path / "private"
+    root.mkdir(mode=0o700)
+    now = [0.0]
+    fake = FakePortal()
+    session = native.NativeSession(fake, "observe", clock=lambda: now[0])
+    session.start()
+    descriptor = os.open("/dev/null", os.O_RDONLY)
+
+    def open_remote(handle: str) -> int:
+        assert handle == fake.watched
+        return descriptor
+
+    def pull(fd: int, stream: dict[str, Any], active: Any) -> bytes:
+        assert fd == descriptor and stream == active()
+        assert stream["serial"] == 123
+        if failure == "revoked":
+            fake.revoked = True
+        elif failure == "expired":
+            now[0] = native.TTL
+        if failure == "invalid-image":
+            return b"not a PNG"
+        return _png_bytes()
+
+    if failure is None:
+        receipt = capture.capture(session, root, open_remote=open_remote, pull=pull)
+        directory = Path(receipt["directory"])
+        assert receipt["qualification"] == "PENDING" and receipt["input"] is False
+        assert receipt["capture"]["width"] == 640 and receipt["capture"]["height"] == 480
+        assert (directory / "window.png").read_bytes() == _png_bytes()
+        assert (directory / "window.png").stat().st_mode & 0o777 == 0o600
+        assert (directory / "receipt.json").is_file()
+    else:
+        with pytest.raises((ValueError, OSError)):
+            capture.capture(session, root, open_remote=open_remote, pull=pull)
+        assert not list(root.iterdir())
+    with pytest.raises(OSError):
+        os.fstat(descriptor)
+
+
+def test_capture_rejects_unapproved_session_and_nonprivate_output(tmp_path: Path) -> None:
+    fake = FakePortal()
+    session = native.NativeSession(fake, "observe")
+    root = tmp_path / "private"
+    root.mkdir(mode=0o700)
+
+    def forbidden(_handle: str) -> int:
+        pytest.fail("aucune ouverture du flux attendue")
+
+    with pytest.raises(ValueError):
+        capture.capture(session, root, open_remote=forbidden)
+    session.start()
+    root.chmod(0o755)
+    with pytest.raises(ValueError):
+        capture.capture(session, root, open_remote=forbidden)
