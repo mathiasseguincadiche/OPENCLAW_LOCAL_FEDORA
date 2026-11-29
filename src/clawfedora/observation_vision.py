@@ -203,6 +203,42 @@ def review(
     return {**body, "report_sha256": _digest(body)}
 
 
+def dashboard_review(
+    repo_root: Path, runtime: Path, data: dict[str, Any], *, approved: bool,
+) -> dict[str, Any]:
+    """Only named observation directories in the dedicated private runtime root."""
+    fields = {"kind", "session", "source_sha256"}
+    if approved:
+        fields |= {"approval_sha256", "human_approved"}
+    if set(data) != fields or (approved and data.get("human_approved") is not True):
+        raise ValueError("requête de revue exacte requise")
+    kind, session, digest = (data[key] for key in ("kind", "session", "source_sha256"))
+    prefixes = {"browser": "browser-session-", "wayland": "wayland-frame-",
+                "wayland-click": "wayland-click-"}
+    if (not isinstance(kind, str) or kind not in prefixes
+            or not isinstance(session, str)
+            or not re.fullmatch(prefixes[kind] + r"[a-f0-9]{32}", session)
+            or not isinstance(digest, str) or not re.fullmatch(r"[a-f0-9]{64}", digest)):
+        raise ValueError("identifiant ou empreinte d'observation invalide")
+    root = runtime / "state" / "visual-observations"
+    _validate_private_directory(root)
+    directory = root / session
+    _validate_private_directory(directory)
+    if root.stat().st_uid != os.getuid() or directory.stat().st_uid != os.getuid():
+        raise ValueError("dossier d'observation appartenant à l'opérateur requis")
+    if not approved:
+        return preview(directory, kind, digest)
+    approval = data["approval_sha256"]
+    if not isinstance(approval, str) or not re.fullmatch(r"[a-f0-9]{64}", approval):
+        raise ValueError("empreinte d'approbation invalide")
+    output = nd._private_path(directory / "vision-review.json")
+    if output.exists():
+        raise ValueError("rapport de vision déjà présent")
+    report = review(repo_root, runtime, directory, kind, digest, approval=approval)
+    nd._write_private_report(output, report)
+    return report
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Revue locale des observations visuelles")
     parser.add_argument("--repo-root", type=Path, required=True)
