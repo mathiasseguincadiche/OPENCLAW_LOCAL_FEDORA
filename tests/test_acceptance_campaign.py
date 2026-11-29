@@ -35,6 +35,9 @@ def test_plan_never_invokes_checks_or_requires_installed_fedora(
     assert len(result["outstanding"]) >= 17
     stages = [row["id"] for row in result["outstanding"]]
     assert stages.index("validator-image") < stages.index("ornith-work-loop")
+    assert stages.index("browser-use") < stages.index("visual-observation-review")
+    assert stages.index("wayland-use") < stages.index("visual-observation-review")
+    assert stages.index("visual-observation-review") < stages.index("host-stability")
     assert stages[-1] == "first-infraops-project"
     assert all(row["status"] == "NOT_RUN" for row in result["outstanding"])
     assert all((ROOT / "docs" / row["guide"]).is_file() for row in result["outstanding"])
