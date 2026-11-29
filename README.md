@@ -20,7 +20,7 @@
 | Élément | Avancement | Contrôle | Preuve et portée |
 | --- | --- | --- | --- |
 | Code et parcours des agents | C01 à C08 implémentés | Recettes synthétiques par chantier | [Rapports et captures de CI](docs/RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) |
-| Recette logicielle globale C10 | À faire | Données synthétiques | [Feuille de route](docs/NOTION_PREMIUM_AGENT_TOOLS.md#feuille-de-route-et-reprise) |
+| Recette logicielle globale C10 | Validée sur la référence #360 | Données synthétiques ; à reconfirmer pour chaque révision | [Preuves et limites](STATUS.md) |
 | Installation C11 et qualification C12 | À faire | Fedora 45, GNOME 51 et Intel Arc B580 | [Recette globale](docs/RECETTE_GLOBALE.md) |
 | Qwen, Ornith et Gemma | Affectations actives | Débit, VRAM et contexte à mesurer | [Architecture locale](docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md) |
 
@@ -160,7 +160,7 @@ Les trois espaces **Projets, GitHub et Notion** partagent une
 La présentation claire/sombre, les cartes et les états de revue sont
 modernisés sans changer les permissions ni les règles d'approbation.
 Le tableau de bord présente les **Autorisations visuelles**, les capacités
-annoncées par le portail Wayland et les limites des essais. [Navigateur isolé](docs/NAVIGATEUR_ISOLE.md) · [Bureau Wayland](docs/BUREAU_WAYLAND.md)
+annoncées par le portail Wayland et les limites des essais. [Navigateur isolé](docs/NAVIGATEUR_ISOLE.md) · [Bureau Wayland](docs/BUREAU_WAYLAND.md) · [Revue visuelle locale](docs/OBSERVATION_VISION.md)
 La [recette visuelle réelle](docs/validation/VISUAL_RECEPTION_NATIVE.md)
 sur Fedora reste nécessaire.
 
