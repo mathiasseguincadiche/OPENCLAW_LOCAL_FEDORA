@@ -631,9 +631,15 @@ def test_visual_review_requires_preview_and_explicit_confirmation(
     calls: list[tuple[bool, dict[str, Any]]] = []
 
     def review(
-        _repo: Path, _runtime: Path, data: dict[str, Any], *, approved: bool,
+        _repo: Path, _runtime: Path, data: dict[str, Any], *,
+        approved: bool, recover: bool = False,
     ) -> dict[str, Any]:
         calls.append((approved, data))
+        if recover:
+            return {
+                "status": "REPORT_AVAILABLE",
+                "report": {"description": "Rapport conservé", "execution_authorized": False},
+            }
         if approved:
             assert data["human_approved"] is True
             assert data["approval_sha256"] == "b" * 64
@@ -670,5 +676,12 @@ def test_visual_review_requires_preview_and_explicit_confirmation(
         pw.expect(button).to_be_disabled()
         assert [approved for approved, _ in calls] == [False, False, True]
         assert calls[-1][1]["source_sha256"] == "c" * 64
+        panel.get_by_role("button", name="Retrouver le rapport").click()
+        pw.expect(panel.get_by_role("status")).to_contain_text("Rapport privé retrouvé")
+        pw.expect(panel.locator("#vision-report")).to_have_value(
+            '{\n  "description": "Rapport conservé",\n  "execution_authorized": false\n}',
+        )
+        pw.expect(button).to_be_disabled()
+        assert [approved for approved, _ in calls] == [False, False, True, False]
     finally:
         context.close()
