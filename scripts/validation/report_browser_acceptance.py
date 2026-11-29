@@ -34,6 +34,19 @@ GROUPS = {
             "test_navigation_refuses_a_different_link_before_click": 5,
         },
     ),
+    "extended_browser_sessions": (
+        "rehearsal.xml", {
+            "test_real_chromium_generic_browser_observes_and_navigates_once": 1,
+            "test_real_chromium_simulates_one_approved_field": 3,
+            "test_real_chromium_auth_session_is_isolated_and_revoked": 1,
+        },
+    ),
+    "visual_review_interface": (
+        "panels.xml", {
+            "test_visual_permissions_only_probe_the_portal_on_request": 1,
+            "test_visual_review_requires_preview_and_explicit_confirmation": 1,
+        },
+    ),
     "role_handoff": (
         "rehearsal.xml", {
             "test_browser_proposals_are_read_only_and_restricted_by_role_and_scenario": 1,
