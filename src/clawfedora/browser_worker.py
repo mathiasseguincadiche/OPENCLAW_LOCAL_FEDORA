@@ -252,8 +252,10 @@ def main(argv: list[str] | None = None) -> int:
                              args.session, args.observation_sha256)
             result = {"status": "APPROVED", "approval_sha256": digest}
         else:
-            plan = prepare(args.runtime, args.project, args.task,
-                           nd._load_snapshot(args.action), args.proposal_sha256)
+            action = nd._load_snapshot(args.action)
+            if not isinstance(action, dict):
+                raise ValueError("action structurée requise")
+            plan = prepare(args.runtime, args.project, args.task, action, args.proposal_sha256)
             result = {"session": plan["session"], "approval_sha256": plan["approval_sha256"]}
     except (OSError, ValueError, KeyError, TypeError, RecursionError):
         print("BROWSER_WORKER=REFUSED_OR_INCOMPLETE")
