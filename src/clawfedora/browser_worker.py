@@ -191,7 +191,8 @@ def validate_receipt(
     if binding is None or len(parts) != 4 or parts[0] != "projects":
         raise ValueError("preuve navigateur hors snapshot")
     record = _approval(_path(runtime, parts[1], parts[2]))
-    if binding != _binding(record) or proof.get("scope") != scope:
+    if (binding != _binding(record) or proof.get("scope") != scope
+            or proof.get("operation") != "propose"):
         raise ValueError("preuve navigateur hors autorisation")
     expected = _proposal(record, proof["action"])
     if any(proof.get(key) != value for key, value in expected.items()):
@@ -208,6 +209,17 @@ def prepare(
         record = _approval(_path(runtime, project, task))
         if record["project_id"] != project or record["task_id"] != task:
             raise ValueError("proposition hors tâche")
+        project_dir = project_path(runtime, project)
+        current = read_json(project_dir / "context/tasks" / f"{task}.json")["task"]
+        assignment = next((item for item in read_json(
+            project_dir / "context/task_assignments.json",
+        )["tasks"] if item.get("task_id") == task), None)
+        if assignment is None:
+            raise ValueError("tâche non assignée")
+        if assignment.get("revision_reason"):
+            current = {**current, "approved_revision": assignment["revision_reason"]}
+        if _digest(current) != record["task_sha256"]:
+            raise ValueError("autorisation navigateur périmée")
         proposal = _proposal(record, action)
         if proposal["proposal_sha256"] != proposal_sha256:
             raise ValueError("empreinte de proposition divergente")
