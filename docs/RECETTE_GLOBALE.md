@@ -198,6 +198,24 @@ interruption, récupération du rapport et refus de rejeu. Le contrôle
 C08 utilise des sessions et réponses simulées ; C05 couvre Chromium
 sur fixtures. Aucun de ces rapports ne qualifie le portail GNOME réel.
 
+### Séquence de réception Browser Use, Wayland et vision
+
+Utiliser seulement les fixtures et les fenêtres de test, sans compte réel
+ni donnée sensible. Les guides suivants donnent les commandes exactes ;
+le plan de réception ne les exécute pas.
+
+| Étape | Preuve attendue sur Fedora |
+| --- | --- |
+| [Navigateur isolé](NAVIGATEUR_ISOLE.md) | Observation, navigation et champ approuvés, refus d'une autre destination et isolation de la session fictive. |
+| [Bureau Wayland](BUREAU_WAYLAND.md) | Consentement par fenêtre, refus et révocation, capture réelle, mouvement puis clic de recette explicitement approuvés. |
+| [Vision locale](OBSERVATION_VISION.md) | Revue des trois sources, identité Qwen, rapport privé, récupération sans inférence et refus de rejeu. |
+
+Consigner pour chaque étape le commit, les conditions d'essai, le résultat
+observé et le chemin privé de la preuve. Contrôler humainement les images
+et descriptions ; un retour de protocole ou un rapport JSON ne suffit pas.
+En cas de refus ou d'interruption, ne pas rejouer une action incertaine ;
+vérifier l'état et demander une nouvelle approbation si nécessaire.
+
 ## 6. Sauvegarde et restauration
 
 Créer une archive privée uniquement après accord de l'opérateur,
