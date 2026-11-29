@@ -6,7 +6,10 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from PIL import Image
 
+from clawfedora import browser_session as browser
+from clawfedora import browser_worker
 from clawfedora import github_audit_campaign as github_campaign
 from clawfedora import github_document_inventory as github_inventory
 from clawfedora import github_document_links as github_links
@@ -937,3 +940,82 @@ def test_campaign_approval_and_correction_reuse_task_reports(
     (stage / "other.md").write_text("# Hors périmètre\n")
     with pytest.raises(ValueError, match="documents Markdown existants"):
         github_campaign.prepare_correction(*args, **options)
+
+
+@pytest.mark.parametrize("planned", [[{
+    "id": "browser-review", "role": "ingenieur-devops", "title": "Vérifier la navigation",
+    "objective": "Proposer une action de recette", "depends_on": [],
+    "expected_outputs": ["deliverables/browser-review/report.md"],
+    "acceptance_criteria": ["Proposition sans exécution"],
+}]], indirect=True)
+def test_browser_worker_shares_observation_and_collects_non_executable_proposal(
+    planned: tuple[Path, Path], tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = planned
+    output = tmp_path / "browser-proofs"
+    output.mkdir(mode=0o700)
+
+    def observation(directory: Path, *_args: Any, **_kwargs: Any) -> dict[str, Any]:
+        picture = directory / "observation.png"
+        Image.new("RGB", (640, 480), "white").save(picture)
+        return {
+            "screenshot": browser._shot(picture),
+            "state": {"path": "/", "title": "Recette", "headings": ["Recette"], "links": [
+                {"index": 0, "target": "/guide", "visible": True, "label": "Guide"},
+                {"index": 1, "target": "/guide", "visible": False, "label": "Masqué"},
+            ]},
+        }
+
+    monkeypatch.setattr(browser, "_exercise", observation)
+    observed = browser.observe(
+        {"schema": 1, "pages": {"/": '<a href="/guide">Guide</a>', "/guide": "<h1>Guide</h1>"}},
+        "/", output,
+    )
+    directory = Path(observed["session"])
+    args = (runtime, project.name, "browser-review")
+    digest = browser_worker.approve(*args, directory, observed["observation_sha256"])
+    task = read_json(project / "context/tasks/browser-review.json")["task"]
+    assert browser_worker.bind_snapshot(
+        runtime, project.name, task, output / "unused", local=False,
+    ) is None
+    with pytest.raises(ValueError, match="périmée"):
+        browser_worker.bind_snapshot(
+            runtime, project.name, {**task, "objective": "Autre"}, output / "unused", local=True,
+        )
+    proposals = []
+
+    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+        packet = json.loads(prompt.split("\n", 1)[1])
+        scope = f"projects/{project.name}/{packet['id']}/{session}"
+        workspace = runtime / "workspaces" / role
+        tool = browser_worker.TOOL
+        assert "operation=observe" in prompt
+        request = {"scope": scope, "operation": "observe"}
+        result = invoke(runtime, role, workspace, tool, request)
+        assert result["state"] == observed["state"]
+        assert str(directory) not in json.dumps(result)
+        with pytest.raises(ValueError, match="hors snapshot"):
+            invoke(runtime, role, workspace, tool, {**request, "scope": "projects/other/x/y"})
+        for action in ({"index": 1}, {"index": True}, {"url": "https://outside.invalid"}):
+            with pytest.raises(ValueError):
+                invoke(runtime, role, workspace, tool,
+                       {**request, "operation": "propose", "action": action})
+        proposal = invoke(runtime, role, workspace, tool,
+                          {**request, "operation": "propose", "action": {"index": 0}})
+        assert proposal["approval_sha256"] == digest
+        assert proposal["execution_authorized"] is False
+        assert not (directory / "action.json").exists()
+        proposals.append(proposal)
+        return {"files": {packet["expected_outputs"][0]: "# Proposition\n"}, "summary": "Revue"}
+
+    results = run_project_tasks(ROOT, runtime, project, runner=runner)
+    assert results[0]["status"] == "PASS"
+    proof = read_json(next((project / "evidence/browser-review").glob("tool-*.json")))
+    assert proof["proposal_sha256"] == proposals[0]["proposal_sha256"]
+    assert proof["status"] == "PROPOSED"
+    with pytest.raises(ValueError, match="divergente"):
+        browser_worker.prepare(*args, {"index": 0}, "f" * 64)
+    plan = browser_worker.prepare(*args, {"index": 0}, proof["proposal_sha256"])
+    assert plan["approval_sha256"] != proof["proposal_sha256"]
+    assert (directory / "action.json").is_file()
+    assert not (directory / "attempt.json").exists()
