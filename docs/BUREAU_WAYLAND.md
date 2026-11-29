@@ -31,6 +31,42 @@ feront partie de la qualification sur le poste Fedora dans C12.
 - [Portail RemoteDesktop](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html)
 
 
+## Ouvrir une session native temporaire (F05, lot 1)
+
+Le module `desktop_native_session` utilise Gio sur une connexion D-Bus
+dédiée au bus utilisateur. Il nécessite PyGObject disponible dans
+l'interpréteur utilisé (sur Fedora, paquet système `python3-gobject`).
+Ce premier lot ne modifie pas automatiquement l'installation ni les
+dépendances de l'environnement virtuel. Vérifier la disponibilité de
+Gio dans l'interpréteur avant la recette.
+
+Depuis un terminal de la session GNOME Wayland, sans privilège root :
+
+~~~bash
+python -m clawfedora.desktop_native_session --mode observe --request-consent
+~~~
+
+Le mode `pointer` demande en plus uniquement le périphérique pointeur,
+sans clavier ni presse-papiers. Il ne transmet encore aucun événement
+d'entrée. Le portail présente son propre dialogue de consentement.
+La sélection demande une seule fenêtre, sans restauration ni
+permission persistante. Le programme refuse un flux dont le type ou
+les dimensions logiques ne sont pas vérifiables.
+
+Les requêtes D-Bus sont liées à l'identité unique de la connexion et
+au propriétaire actif du portail. Le transport écoute la réponse
+avant l'appel et observe la fermeture de la session. Chaque requête
+expire après 60 secondes d'attente de réponse ; le consentement local
+est limité à cinq minutes et revérifié avant toute utilisation future.
+L'opérateur peut annuler le dialogue ou interrompre la commande.
+
+La recette ouvre, contrôle puis ferme la session immédiatement. Elle
+ne lit aucun pixel, ne récupère aucun descripteur PipeWire/EIS et ne
+pilote pas le bureau. Le résultat conserve `qualification: PENDING`.
+Les tests utilisent un transport simulé ; l'intégration Gio réelle
+et les permissions GNOME seront vérifiées sur le poste cible.
+La capture et le contrôle d'entrée constituent les lots suivants.
+
 ## Lire les capacités du portail
 
 Dans une session Wayland, exécutez la sonde depuis un terminal de cette
