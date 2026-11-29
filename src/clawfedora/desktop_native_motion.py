@@ -95,7 +95,7 @@ def move(
 
 def _confirm(plan: dict[str, Any], session: native.NativeSession) -> str:
     print(json.dumps(plan, ensure_ascii=False, indent=2), flush=True)
-    print("Relire la fenêtre et les coordonnées. Saisir l'empreinte exacte pour déplacer :",
+    print("Relire la fenêtre, les coordonnées et l'action. Saisir l'empreinte exacte :",
           flush=True)
     while True:
         session.require_active()
