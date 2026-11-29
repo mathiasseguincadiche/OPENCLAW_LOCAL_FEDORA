@@ -413,6 +413,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     self.server.repo_root, self.server.runtime, identifier, message,
                 ))
                 return
+            if self.path == "/api/vision/recover":
+                self._send(200, observation_vision.dashboard_review(
+                    self.server.repo_root, self.server.runtime, data,
+                    approved=False, recover=True,
+                ))
+                return
             if self.path in {"/api/vision/preview", "/api/vision/review"}:
                 value = observation_vision.dashboard_review(
                     self.server.repo_root, self.server.runtime, data,
