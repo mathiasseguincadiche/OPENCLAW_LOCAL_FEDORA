@@ -67,6 +67,46 @@ Les tests utilisent un transport simulé ; l'intégration Gio réelle
 et les permissions GNOME seront vérifiées sur le poste cible.
 La capture et le contrôle d'entrée constituent les lots suivants.
 
+## Capturer une fenêtre consentie via PipeWire (F05, lot 2)
+
+Cette recette demande une session ScreenCast d'observation uniquement.
+Elle ouvre le descripteur restreint du portail avec
+`OpenPipeWireRemote` ; elle ne se connecte pas au serveur PipeWire
+général de l'utilisateur. La chaîne GStreamer utilise `pipewiresrc`,
+`capsfilter`, `videoconvert`, `pngenc` et `appsink`. Le numéro de
+série du flux est préféré lorsqu'il est fourni ; sinon le nœud
+accordé par le portail est utilisé.
+
+~~~bash
+install -d -m 700 "$HOME/clawfedora-observations"
+python -m clawfedora.desktop_native_capture --request-consent \
+  --output-dir "$HOME/clawfedora-observations"
+~~~
+
+PyGObject, les introspections GStreamer et les greffons nécessaires
+doivent être disponibles dans l'interpréteur et sur le système.
+Leur intégration au runtime Fedora reste à qualifier. Les liens
+[ScreenCast](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html)
+et [GStreamer appsink](https://gstreamer.freedesktop.org/documentation/app/appsink.html)
+décrivent les interfaces utilisées.
+
+Une seule image PNG est conservée (16 Mio au maximum, dimensions
+jusqu'à 4096 par 4096 pixels). La boucle de lecture attend au plus
+10 secondes après le démarrage du pipeline et vérifie la session
+entre les lectures. Les appels natifs de démarrage et d'arrêt du
+pipeline restent dépendants de GStreamer. Le flux et son descripteur
+sont fermés après acquisition ; toute révocation constatée avant
+la fin de l'écriture invalide la capture et supprime les sorties
+partielles. Le PNG est vérifié, conservé hors Git dans un dossier
+privé et associé à un reçu avec dimensions logiques, dimensions
+de l'image et SHA-256. Les deux dimensions peuvent différer.
+
+La CI utilise des descripteurs et images de test, pas un vrai flux
+Wayland. La recette opérateur ne transmet aucune image à un agent
+ou service distant. Elle n'autorise pas les entrées et conserve
+`qualification: PENDING`. Le dialogue et le pipeline natifs seront
+testés en C12.
+
 ## Lire les capacités du portail
 
 Dans une session Wayland, exécutez la sonde depuis un terminal de cette

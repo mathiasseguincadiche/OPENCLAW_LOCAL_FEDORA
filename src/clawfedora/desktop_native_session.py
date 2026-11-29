@@ -157,6 +157,31 @@ class GioTransport:
                 with suppress(Exception):
                     self._call(actual or expected, REQUEST, "Close", "()", ())
 
+    def open_pipewire(self, session: str) -> int:
+        if self.is_closed():
+            raise ValueError("session du portail fermée")
+        result, fd_list = self.connection.call_with_unix_fd_list_sync(
+            self.owner, portal.DESKTOP_PATH, portal.SOURCES, "OpenPipeWireRemote",
+            self.glib.Variant("(oa{sv})", (session, {})),
+            self.glib.VariantType.new("(h)"), self.gio.DBusCallFlags.NO_AUTO_START,
+            3000, None, None,
+        )
+        handles = result.unpack()
+        if (fd_list is None or fd_list.get_length() != 1 or len(handles) != 1
+                or type(handles[0]) is not int or handles[0] != 0):
+            raise ValueError("descripteur PipeWire divergent")
+        fd = fd_list.get(handles[0])
+        if type(fd) is not int or fd < 0:
+            raise ValueError("descripteur PipeWire invalide")
+        try:
+            os.set_inheritable(fd, False)
+            if self.is_closed():
+                raise ValueError("portail fermé")
+        except BaseException:
+            os.close(fd)
+            raise
+        return fd
+
     def close(self, session: str) -> None:
         try:
             if not self.is_closed():
