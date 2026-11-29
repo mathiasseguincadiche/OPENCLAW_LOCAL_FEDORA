@@ -245,8 +245,10 @@ Les revues sémantiques et externes restent déclenchées par l'opérateur.
 **F04, lot 2** — [simulation contrôlée des champs](NAVIGATEUR_ISOLE.md#simuler-des-champs-avec-approbation-f04-lot-2).
 **F04, lot 3** — [recette de session authentifiée synthétique](NAVIGATEUR_ISOLE.md#recette-de-session-authentifiée-synthétique-f04-lot-3).
 **F04, lot 4** — [propositions des agents liées à une observation approuvée](NAVIGATEUR_ISOLE.md#partager-une-observation-avec-un-agent-f04-lot-4).
-**Reprise :** vérifier la CI et la fusion du lot 4, puis F05 (adaptateur Wayland).
-Le navigateur générique et la recette de connexion restent hors réseau.
+**F04 livré** — PR #348 à #351 fusionnées ; navigateur et recette de connexion isolés.
+**F05, lot 1** — [cycle de consentement natif Wayland](BUREAU_WAYLAND.md#ouvrir-une-session-native-temporaire-f05-lot-1).
+**Reprise :** vérifier la CI et la fusion du lot 1, puis préparer la capture PipeWire.
+Les essais de la connexion Gio, du dialogue GNOME et du flux réel restent C12.
 Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
 comme une réception native.
