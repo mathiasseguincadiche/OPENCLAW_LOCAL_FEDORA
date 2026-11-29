@@ -664,7 +664,8 @@ def test_visual_review_requires_preview_and_explicit_confirmation(
         button.click()
         pw.expect(panel.get_by_role("status")).to_contain_text("Rapport privé enregistré")
         pw.expect(panel.locator("#vision-report")).to_have_value(
-            '{\n  "description": "<script>not executable</script>",\n  "execution_authorized": false\n}',
+            '{\n  "description": "<script>not executable</script>",\n'
+            '  "execution_authorized": false\n}',
         )
         pw.expect(button).to_be_disabled()
         assert [approved for approved, _ in calls] == [False, False, True]
