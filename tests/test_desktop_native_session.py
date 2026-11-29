@@ -207,3 +207,14 @@ def test_capture_rejects_unapproved_session_and_nonprivate_output(tmp_path: Path
     root.chmod(0o755)
     with pytest.raises(ValueError):
         capture.capture(session, root, open_remote=forbidden)
+
+
+def test_capture_refuses_animated_png() -> None:
+    output = io.BytesIO()
+    first = Image.new("RGB", (640, 480), "white")
+    second = Image.new("RGB", (640, 480), "black")
+    first.save(output, format="PNG", save_all=True, append_images=[second], duration=100)
+    with Image.open(io.BytesIO(output.getvalue())) as image:
+        assert getattr(image, "n_frames", None) == 2
+    with pytest.raises(ValueError, match="format ou dimensions"):
+        capture._validate_png(output.getvalue())
