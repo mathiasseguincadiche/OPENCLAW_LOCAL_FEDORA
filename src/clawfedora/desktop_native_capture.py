@@ -91,7 +91,7 @@ def _validate_png(data: bytes) -> dict[str, Any]:
         raise ValueError("image hors limites")
     with Image.open(io.BytesIO(data)) as image:
         width, height = image.size
-        if (image.format != "PNG" or image.n_frames != 1
+        if (image.format != "PNG" or getattr(image, "n_frames", None) != 1
                 or not 1 <= width <= MAX_DIMENSION or not 1 <= height <= MAX_DIMENSION):
             raise ValueError("format ou dimensions de capture invalides")
         image.verify()
