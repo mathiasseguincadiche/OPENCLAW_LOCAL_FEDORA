@@ -180,3 +180,47 @@ def test_dashboard_review_restricts_sessions_and_requires_confirmation(
             **data, "approval_sha256": plan["approval_sha256"], "human_approved": True,
         }, approved=True)
     assert not (root / session / "vision-review.json").exists()
+
+
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_dashboard_recovery_never_replays_inference(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, interrupted: bool,
+) -> None:
+    runtime = tmp_path / "runtime"
+    root = runtime / "state" / "visual-observations"
+    root.mkdir(parents=True, mode=0o700)
+    directory, digest = _fixture(root)
+    session = "wayland-frame-" + "b" * 32
+    directory.rename(root / session)
+    data = {"kind": "wayland", "session": session, "source_sha256": digest}
+    plan = vision.dashboard_review(ROOT, runtime, data, approved=False)
+    approved = {**data, "approval_sha256": plan["approval_sha256"], "human_approved": True}
+    identity = {"runtime_id": "local", "digest": "a" * 64}
+    calls: list[bytes] = []
+    monkeypatch.setattr(vision.local_vision, "enabled", lambda _runtime: True)
+    monkeypatch.setattr(vision, "_identity", lambda *_args: identity)
+    monkeypatch.setattr(vision.local_vision, "_local_json",
+                        lambda *_args: {"capabilities": ["vision"]})
+
+    def describe(_model: str, raw: bytes) -> dict[str, Any]:
+        calls.append(raw)
+        if interrupted:
+            raise OSError("interruption simulée")
+        return {"description": "Fenêtre.", "uncertainties": []}
+
+    monkeypatch.setattr(vision, "_describe", describe)
+    assert vision.dashboard_review(ROOT, runtime, data, approved=False, recover=True) == {
+        "status": "NOT_STARTED",
+    }
+    if interrupted:
+        with pytest.raises(OSError, match="interruption"):
+            vision.dashboard_review(ROOT, runtime, approved, approved=True)
+    else:
+        vision.dashboard_review(ROOT, runtime, approved, approved=True)
+    recovered = vision.dashboard_review(ROOT, runtime, data, approved=False, recover=True)
+    assert recovered["status"] == ("STARTED_DO_NOT_REPLAY" if interrupted else "REPORT_AVAILABLE")
+    if not interrupted:
+        assert recovered["report"]["execution_authorized"] is False
+    with pytest.raises(ValueError, match="déjà tentée"):
+        vision.dashboard_review(ROOT, runtime, approved, approved=True)
+    assert len(calls) == 1

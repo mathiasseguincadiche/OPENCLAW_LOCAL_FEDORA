@@ -174,12 +174,18 @@ def _describe(model: str, data: bytes) -> dict[str, Any]:
 
 def review(
     repo_root: Path, runtime: Path, directory: Path, kind: str, digest: str, *,
-    approval: str,
+    approval: str, output: Path | None = None,
 ) -> dict[str, Any]:
     plan, images = _inputs(directory, kind, digest)
     if approval != plan["approval_sha256"] or not local_vision.enabled(runtime):
         raise ValueError("approbation vision locale requise")
     with worker_lock(runtime):
+        attempt = None
+        if output is not None:
+            output = nd._private_path(output)
+            attempt = nd._private_path(output.with_name(output.name + ".attempt.json"))
+            if output.exists() or attempt.exists():
+                raise ValueError("revue déjà tentée : consulter le rapport ou créer une observation")
         if not local_vision.enabled(runtime):
             raise ValueError("vision locale révoquée")
         identity = _identity(repo_root, runtime)
@@ -187,6 +193,11 @@ def review(
         capabilities = local_vision._local_json("/api/show", {"model": model}).get("capabilities")
         if not isinstance(capabilities, list) or "vision" not in capabilities:
             raise ValueError("capacité vision non annoncée")
+        if attempt is not None:
+            nd._write_private_report(attempt, {
+                "schema": 1, "approval_sha256": approval,
+                "status": "STARTED_DO_NOT_REPLAY", "execution_authorized": False,
+            })
         descriptions = []
         for metadata, data in zip(plan["frames"], images, strict=True):
             if not local_vision.enabled(runtime):
@@ -195,16 +206,19 @@ def review(
         if (not local_vision.enabled(runtime) or _identity(repo_root, runtime) != identity
                 or preview(directory, kind, digest) != plan):
             raise ValueError("observation ou autorisation modifiée")
-    body = {
-        **plan, "model": identity, "assessment": "LOCAL_VISUAL_REVIEW_REQUIRED",
-        "observations": descriptions, "visual_outcome_verified": False,
-        "qualification": "PENDING",
-    }
-    return {**body, "report_sha256": _digest(body)}
+        body = {
+            **plan, "model": identity, "assessment": "LOCAL_VISUAL_REVIEW_REQUIRED",
+            "observations": descriptions, "visual_outcome_verified": False,
+            "qualification": "PENDING",
+        }
+        report = {**body, "report_sha256": _digest(body)}
+        if output is not None:
+            nd._write_private_report(output, report)
+        return report
 
 
 def dashboard_review(
-    repo_root: Path, runtime: Path, data: dict[str, Any], *, approved: bool,
+    repo_root: Path, runtime: Path, data: dict[str, Any], *, approved: bool, recover: bool = False,
 ) -> dict[str, Any]:
     """Only named observation directories in the dedicated private runtime root."""
     fields = {"kind", "session", "source_sha256"}
@@ -226,17 +240,38 @@ def dashboard_review(
     _validate_private_directory(directory)
     if root.stat().st_uid != os.getuid() or directory.stat().st_uid != os.getuid():
         raise ValueError("dossier d'observation appartenant à l'opérateur requis")
+    output = nd._private_path(directory / "vision-review.json")
+    if recover:
+        if approved:
+            raise ValueError("récupération sans exécution requise")
+        plan = preview(directory, kind, digest)
+        if output.exists():
+            report = nd._load_snapshot(output)
+            if (not isinstance(report, dict)
+                    or report.get("report_sha256") != _digest({
+                        k: v for k, v in report.items() if k != "report_sha256"
+                    })
+                    or any(report.get(k) != v for k, v in plan.items())
+                    or report.get("assessment") != "LOCAL_VISUAL_REVIEW_REQUIRED"
+                    or report.get("visual_outcome_verified") is not False):
+                raise ValueError("rapport de vision divergent")
+            return {"status": "REPORT_AVAILABLE", "report": report}
+        attempt = output.with_name(output.name + ".attempt.json")
+        if attempt.exists():
+            record = nd._load_snapshot(attempt)
+            if record != {
+                "schema": 1, "approval_sha256": plan["approval_sha256"],
+                "status": "STARTED_DO_NOT_REPLAY", "execution_authorized": False,
+            }:
+                raise ValueError("tentative de vision divergente")
+            return {"status": "STARTED_DO_NOT_REPLAY"}
+        return {"status": "NOT_STARTED"}
     if not approved:
         return preview(directory, kind, digest)
     approval = data["approval_sha256"]
     if not isinstance(approval, str) or not re.fullmatch(r"[a-f0-9]{64}", approval):
         raise ValueError("empreinte d'approbation invalide")
-    output = nd._private_path(directory / "vision-review.json")
-    if output.exists():
-        raise ValueError("rapport de vision déjà présent")
-    report = review(repo_root, runtime, directory, kind, digest, approval=approval)
-    nd._write_private_report(output, report)
-    return report
+    return review(repo_root, runtime, directory, kind, digest, approval=approval, output=output)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -260,11 +295,10 @@ def main(argv: list[str] | None = None) -> int:
         output = nd._private_path(args.output)
         if output.exists():
             raise ValueError("sortie déjà présente")
-        report = review(
+        review(
             args.repo_root, args.runtime, args.directory, args.kind, args.source_sha256,
-            approval=args.approve_sha256,
+            approval=args.approve_sha256, output=output,
         )
-        nd._write_private_report(output, report)
     except (OSError, ValueError, KeyError, TypeError, RecursionError):
         print("OBSERVATION_VISION=REFUSED_OR_INCOMPLETE")
         return 2

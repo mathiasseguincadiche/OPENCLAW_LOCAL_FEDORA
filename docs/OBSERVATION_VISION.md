@@ -82,3 +82,22 @@ Aucun accès à un chemin arbitraire, aucune capture ni action depuis
 ce panneau. La vision reste soumise à l'activation locale, au verrou
 worker, à l'identité du modèle et au contrôle d'intégrité existants.
 La qualification visuelle réelle reste en attente de C12.
+
+
+## Résilience — F07
+
+Le verrou worker couvre désormais l'inférence et la publication du
+rapport. Avant la première inférence, un marqueur privé d'intention
+est enregistré à côté du rapport (suffixe .attempt.json). Le marqueur
+interdit une seconde tentative sur cette même destination, y compris
+après interruption. Un refus avant ce marqueur ne consomme pas la
+tentative. Une nouvelle observation et une nouvelle approbation sont
+requises pour une nouvelle analyse après un échec engagé.
+
+Le bouton « Retrouver le rapport » effectue une lecture hors ligne
+des empreintes et du rapport, sans démarrer de modèle. Un marqueur
+sans rapport signifie que la tentative est engagée ou interrompue ;
+il ne prouve pas que l'inférence est terminée. Ne pas le supprimer
+pour relancer. Si le rapport existe, vérifier sa cohérence avec le
+plan et le reçu avant de l'afficher. Les anciens rapports restent
+lisibles s'ils satisfont ces contrôles.
