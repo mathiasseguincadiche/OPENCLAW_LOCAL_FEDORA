@@ -48,6 +48,28 @@
         <button type="button" class="secondary" id="check-desktop-portal">Vérifier le portail Wayland</button>
         <p id="desktop-portal-status" role="status">Capacités du portail à vérifier.</p>
       </section>
+      <section aria-labelledby="vision-heading">
+        <h2 id="vision-heading">Revue visuelle locale</h2>
+        <p>Qwen local uniquement. Préparez les captures dans le dossier privé
+          state/visual-observations du runtime. Relisez les images localement avant approbation.</p>
+        <form id="vision-form">
+          <label for="vision-kind">Type d’observation</label>
+          <select id="vision-kind"><option value="browser">Navigateur</option><option value="wayland">Fenêtre Wayland</option><option value="wayland-click">Avant / après Wayland</option></select>
+          <label for="vision-session">Nom du dossier de session (sans chemin)</label>
+          <input id="vision-session" required maxlength="64" autocomplete="off">
+          <label for="vision-source">Empreinte SHA-256 du reçu</label>
+          <input id="vision-source" required pattern="[a-f0-9]{64}" maxlength="64" autocomplete="off">
+          <button type="submit">Préparer la revue hors ligne</button>
+        </form>
+        <label for="vision-plan">Plan et empreintes à relire</label>
+        <textarea id="vision-plan" rows="7" readonly></textarea>
+        <label><input id="vision-confirm" type="checkbox" disabled> J’ai relu les captures et j’approuve exactement cette analyse descriptive locale.</label>
+        <button type="button" id="vision-review" disabled>Analyser avec Qwen local</button>
+        <p id="vision-status" role="status">Aucune analyse lancée.</p>
+        <label for="vision-report">Rapport non certifiant</label>
+        <textarea id="vision-report" rows="8" readonly></textarea>
+        <p>Une description ne valide pas une action et ne peut en déclencher aucune.</p>
+      </section>
       <section aria-labelledby="create-heading">
         <details id="create-panel"><summary id="create-heading">Créer un projet</summary>
         <form id="create-form">
