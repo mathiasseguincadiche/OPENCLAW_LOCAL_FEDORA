@@ -103,6 +103,12 @@ for (const role of ['ingenieur-devops','auditeur-qualite']) {
  } catch(error) {
   if(!String(error).includes('seul le nom')) throw error;
  }
+ try {
+  await tool.execute('verification',{scope:'projects/example/task/session',operation:'observe'});
+  throw new Error('Browser observation accepted without local task approval');
+ } catch(error) {
+  if(!String(error).includes('locale active')) throw error;
+ }
  console.log('NATIVE_BROWSER_PROPOSAL=PASS role='+role);
 }
 if(browserProposal.factory({agentId:'chef-operations',
