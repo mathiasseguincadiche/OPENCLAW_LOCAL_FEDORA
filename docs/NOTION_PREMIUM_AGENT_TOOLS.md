@@ -249,8 +249,9 @@ Les revues sémantiques et externes restent déclenchées par l'opérateur.
 **F05, lot 1** — [cycle de consentement natif Wayland](BUREAU_WAYLAND.md#ouvrir-une-session-native-temporaire-f05-lot-1).
 **F05, lot 2** — [capture de fenêtre via PipeWire](BUREAU_WAYLAND.md#capturer-une-fenêtre-consentie-via-pipewire-f05-lot-2).
 **F05, lot 3** — [déplacement absolu EIS approuvé](BUREAU_WAYLAND.md#déplacer-le-pointeur-via-eis-f05-lot-3).
-**Reprise :** vérifier la CI et la fusion du lot 3, puis intégrer le clic de recette
-et les preuves avant/après ; vérifier la préparation des dépendances natives.
+**F05, lot 4** — [clic de recette et preuves avant/après](BUREAU_WAYLAND.md#clic-contrôlé-avec-preuves-avantaprès-f05-lot-4).
+**Reprise :** vérifier la CI et la fusion du lot 4, puis intégrer et contrôler
+les dépendances natives, la compilation libei et les refus d'exécution.
 Les essais Gio, PipeWire et libei avec Mutter restent C12.
 Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
