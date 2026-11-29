@@ -421,6 +421,10 @@ def invoke(
             runtime, root, scope, operation, revision, validator, files, validators=validators,
         )
     if tool == browser_rehearsal.PROPOSAL_TOOL:
+        if "operation" in data:
+            from clawfedora import browser_worker
+
+            return browser_worker.run(runtime, root, role, data)
         scenario = data.get("scenario")
         if set(data) != {"scenario"} or not isinstance(scenario, str):
             raise ValueError("seul le nom du scénario de recette est accepté")
