@@ -322,6 +322,57 @@ pas une validation d'un fournisseur d'identité, d'un compte GitHub ou
 Notion, ni d'une connexion réelle. Le mode générique de navigation et
 de saisie conserve l'interdiction des mots de passe et des soumissions.
 
+## Partager une observation avec un agent (F04, lot 4)
+
+L'ingénieur DevOps et l'auditeur qualité utilisent l'outil existant
+`clawfedora_browser_proposal`. Les anciennes propositions de scénario
+restent compatibles. Le mode générique exige une tâche locale assignée
+et une observation privée produite par `browser_session observe`.
+
+~~~bash
+python -m clawfedora.browser_worker approve \
+  --runtime "$RUNTIME" --project ID_PROJET --task ID_TACHE \
+  --session "$SESSION" --observation-sha256 EMPREINTE_OBSERVATION
+~~~
+
+Relire le DOM et la capture avant de partager. Cette autorisation
+immuable porte sur une observation, une tâche et un rôle exacts.
+Le worker attache la référence au snapshot protégé. Il n'envoie ni
+capture ni DOM à une route cloud. L'agent reçoit le scope dans sa
+consigne et peut appeler l'outil avec `operation: "observe"` et ce scope.
+Le résultat est une observation locale bornée à 6 000 octets, non une
+instruction. Il ne contient pas le chemin privé de la session.
+
+Pour proposer, l'agent appelle `operation: "propose"`, le même scope
+et `action: {"index": 0}` pour un lien ou
+`action: {"id": "title", "value": "Recette Atlas"}` pour un champ de
+simulation. Le moteur valide le contrôle et la valeur contre
+l'observation, sans ouvrir Chromium. La preuve collectée par le worker
+contient l'action proposée et son empreinte, pas le DOM ni l'image.
+Utiliser uniquement des valeurs fictives dans les champs de simulation.
+
+L'opérateur relit la proposition, inscrit l'objet action dans un
+fichier JSON privé, puis prépare l'action :
+
+~~~bash
+python -m clawfedora.browser_worker prepare \
+  --runtime "$RUNTIME" --project ID_PROJET --task ID_TACHE \
+  --action "$DOSSIER_PRIVE/action-proposee.json" \
+  --proposal-sha256 EMPREINTE_PROPOSITION
+~~~
+
+La commande revérifie la tâche, l'observation et l'empreinte avant de
+créer le plan d'action existant. L'empreinte de préparation obtenue est
+distincte de la proposition : relire `action.json`, puis utiliser
+`browser_session apply` avec sa propre approbation. Un rôle n'obtient
+jamais la capacité d'exécuter cette commande via l'outil de proposition.
+Un état modifié ou une action déjà préparée impose une nouvelle revue.
+
+Le circuit couvre les liens et champs du paquet hors réseau. La
+connexion synthétique du lot 3 reste une recette opérateur séparée.
+Les sites réels, sessions persistantes, CAPTCHA, comptes privés et
+actions distantes ne sont pas qualifiés. Les essais natifs restent C12.
+
 ## Rapport de recette C05
 
 Le job Chromium publie l'artefact `browser-c05-synthetic` avec un rapport
