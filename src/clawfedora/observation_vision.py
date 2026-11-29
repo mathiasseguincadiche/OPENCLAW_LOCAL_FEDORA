@@ -16,7 +16,8 @@ from PIL import Image
 
 from clawfedora import browser_session, desktop_native_capture, local_vision, ollama_api
 from clawfedora import notion_inventory_diff as nd
-from clawfedora.chat_document_preview import MAX_INPUT, _image as _validate_image
+from clawfedora.chat_document_preview import MAX_INPUT
+from clawfedora.chat_document_preview import _image as _validate_image
 from clawfedora.core_config import root_contract
 from clawfedora.model_identity import verify_model_lock
 from clawfedora.notion_write import _digest
