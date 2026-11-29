@@ -106,3 +106,53 @@ def test_vision_rejects_unstructured_or_action_response(
     })
     with pytest.raises(ValueError):
         vision._describe("local", b"data")
+
+
+def test_vision_accepts_sealed_browser_observation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root = tmp_path / "private"
+    root.mkdir(mode=0o700)
+
+    def observe(directory: Path, *_args: Any, **_kwargs: Any) -> dict[str, Any]:
+        picture = directory / "observation.png"
+        Image.new("RGB", (640, 480), "white").save(picture)
+        return {
+            "screenshot": vision.browser_session._shot(picture),
+            "state": {"path": "/", "title": "Recette", "headings": [], "links": []},
+        }
+
+    monkeypatch.setattr(vision.browser_session, "_exercise", observe)
+    result = vision.browser_session.observe(
+        {"schema": 1, "pages": {"/": "<h1>Recette</h1>"}}, "/", root,
+    )
+    directory = Path(result["session"])
+    plan = vision.preview(directory, "browser", result["observation_sha256"])
+    assert plan["frames"][0]["filename"] == "observation.png"
+    Image.new("RGB", (640, 480), "black").save(directory / "observation.png")
+    with pytest.raises(ValueError):
+        vision.preview(directory, "browser", result["observation_sha256"])
+
+
+def test_vision_click_evidence_is_ordered_and_refuses_indeterminate(tmp_path: Path) -> None:
+    directory, _ = _fixture(tmp_path)
+    raw = (directory / "window.png").read_bytes()
+    for name in ("before.png", "after.png"):
+        path = directory / name
+        path.write_bytes(raw)
+        path.chmod(0o600)
+    body = {
+        "schema": 1, "scope": "NATIVE_WAYLAND_POINTER", "status": "REVIEW_REQUIRED",
+        "qualification": "PENDING", "classification": "private_local_only",
+        "action": "left_click_rehearsal", "remote_write": False,
+        "before": {**capture._validate_png(raw), "filename": "before.png"},
+        "after": {**capture._validate_png(raw), "filename": "after.png"},
+    }
+    receipt = directory / "receipt.json"
+    receipt.write_text(json.dumps({**body, "receipt_sha256": _digest(body)}))
+    plan = vision.preview(directory, "wayland-click", _digest(body))
+    assert [frame["filename"] for frame in plan["frames"]] == ["before.png", "after.png"]
+    body["status"] = "INDETERMINATE_DO_NOT_REPLAY"
+    receipt.write_text(json.dumps({**body, "receipt_sha256": _digest(body)}))
+    with pytest.raises(ValueError, match="indéterminé"):
+        vision.preview(directory, "wayland-click", _digest(body))
