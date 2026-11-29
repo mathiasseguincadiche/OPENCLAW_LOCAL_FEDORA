@@ -1015,6 +1015,15 @@ def test_browser_worker_shares_observation_and_collects_non_executable_proposal(
     assert proof["status"] == "PROPOSED"
     with pytest.raises(ValueError, match="divergente"):
         browser_worker.prepare(*args, {"index": 0}, "f" * 64)
+    invalid_action = output / "invalid-action.json"
+    invalid_action.write_text("[]")
+    invalid_action.chmod(0o600)
+    assert browser_worker.main([
+        "prepare", "--runtime", str(runtime), "--project", project.name,
+        "--task", "browser-review", "--action", str(invalid_action),
+        "--proposal-sha256", proof["proposal_sha256"],
+    ]) == 2
+    assert not (directory / "action.json").exists()
     plan = browser_worker.prepare(*args, {"index": 0}, proof["proposal_sha256"])
     assert plan["approval_sha256"] != proof["proposal_sha256"]
     assert (directory / "action.json").is_file()
