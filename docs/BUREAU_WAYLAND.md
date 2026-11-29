@@ -107,6 +107,65 @@ ou service distant. Elle n'autorise pas les entrées et conserve
 `qualification: PENDING`. Le dialogue et le pipeline natifs seront
 testés en C12.
 
+## Déplacer le pointeur via EIS (F05, lot 3)
+
+La recette demande une session RemoteDesktop avec ScreenCast, limitée
+à une fenêtre et au pointeur. Elle exige le `mapping_id` de la source
+pour sélectionner une région EIS de mêmes dimensions logiques. Aucun
+repli vers un écran complet, une région ambiguë ou des coordonnées
+relatives n'est autorisé.
+
+Le pont C utilise libei (API de synchronisation disponible à partir
+de 1.4). Sur le poste cible, depuis le dépôt relu, compiler le pont
+dans le dossier local de l'utilisateur :
+
+~~~bash
+pkg-config --exists 'libei-1.0 >= 1.4'
+install -d -m 700 "$HOME/.local/lib/clawfedora"
+cc -std=c11 -Wall -Wextra -Werror -fPIC -shared \
+  $(pkg-config --cflags libei-1.0) native/wayland_eis_motion.c \
+  -o "$HOME/.local/lib/clawfedora/libclawfedora-eis.so" \
+  $(pkg-config --libs libei-1.0)
+chmod 600 "$HOME/.local/lib/clawfedora/libclawfedora-eis.so"
+~~~
+
+Le chargement refuse les liens symboliques, un propriétaire différent
+de l'utilisateur et les bibliothèques modifiables par autrui.
+Le compilateur et les en-têtes libei (paquet Fedora libei-devel),
+Gio/PyGObject et le portail compatible doivent être disponibles.
+
+~~~bash
+python -m clawfedora.desktop_native_motion \
+  --request-consent --x 100 --y 100
+~~~
+
+Les coordonnées sont exprimées en pixels **logiques** relatifs à la
+fenêtre sélectionnée par l'opérateur, pas en pixels de la capture.
+Relire la sélection et le plan, puis saisir l'empreinte affichée.
+La session expire après cinq minutes ; l'attente de confirmation
+contrôle la révocation. Le portail fournit le descripteur EIS seulement
+après accord. Le pont duplique le descripteur, limite la négociation
+et l'envoi à dix secondes et vérifie le consentement entre les
+événements. Une région unique et un périphérique virtuel absolu
+compatibles sont exigés. Une pause, suppression ou déconnexion
+du périphérique sélectionné interrompt la recette.
+
+Une seule motion absolue est autorisée, sans clic ni clavier.
+Le résultat `SUBMITTED_PROTOCOL_ROUNDTRIP` signifie que le protocole
+a répondu, pas que la position du curseur a été vérifiée visuellement.
+La session est fermée après la tentative, même en cas d'interruption.
+Ne pas rejouer une action dont le résultat est indéterminé.
+Aucun agent n'a accès à cet adaptateur.
+
+Les tests Python injectent un transport et un émetteur simulés.
+La compilation contre libei, la négociation avec Mutter, les
+correspondances de région et le résultat visuel restent à qualifier
+sur Fedora. La recette conserve `qualification: PENDING`.
+
+Références : [RemoteDesktop](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.RemoteDesktop.html),
+[ScreenCast](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html),
+[libei](https://libinput.pages.freedesktop.org/libei/api/).
+
 ## Lire les capacités du portail
 
 Dans une session Wayland, exécutez la sonde depuis un terminal de cette

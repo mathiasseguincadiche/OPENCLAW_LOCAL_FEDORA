@@ -10,6 +10,7 @@ import pytest
 from PIL import Image
 
 from clawfedora import desktop_native_capture as capture
+from clawfedora import desktop_native_motion as motion
 from clawfedora import desktop_native_session as native
 from clawfedora import desktop_portal as portal
 
@@ -218,3 +219,51 @@ def test_capture_refuses_animated_png() -> None:
         assert getattr(image, "n_frames", None) == 2
     with pytest.raises(ValueError, match="format ou dimensions"):
         capture._validate_png(output.getvalue())
+
+
+@pytest.mark.parametrize("defect", [
+    None, "missing-mapping", "coordinates", "refused", "revoked", "interrupted",
+])
+def test_native_motion_is_single_use_and_requires_exact_approval(defect: str | None) -> None:
+    fake = FakePortal()
+    fake.result["devices"] = 2
+    if defect != "missing-mapping":
+        fake.result["streams"][0][1]["mapping_id"] = "atlas-window"
+    session = native.NativeSession(fake, "pointer")
+    session.start()
+    opened: list[int] = []
+    sent: list[tuple[int, int]] = []
+
+    def approve(plan: dict[str, Any]) -> str:
+        assert plan["action"] == "absolute_motion" and plan["click"] is False
+        if defect == "revoked":
+            fake.revoked = True
+        return "wrong" if defect == "refused" else str(plan["approval_sha256"])
+
+    def connect(handle: str) -> int:
+        assert handle == fake.watched
+        fd = os.open("/dev/null", os.O_RDONLY)
+        opened.append(fd)
+        return fd
+
+    def send(fd: int, stream: dict[str, Any], x: int, y: int, active: Any) -> int:
+        assert fd == opened[0] and stream == active()
+        assert stream["mapping_id"] == "atlas-window"
+        sent.append((x, y))
+        return 2 if defect == "interrupted" else 0
+
+    x = 800 if defect == "coordinates" else 200
+    if defect is None:
+        result = motion.move(session, x, 100, approve=approve, connect=connect, send=send)
+        assert result["status"] == "SUBMITTED_PROTOCOL_ROUNDTRIP"
+        assert result["visual_outcome_verified"] is False
+    else:
+        with pytest.raises(ValueError):
+            motion.move(session, x, 100, approve=approve, connect=connect, send=send)
+    assert session.closed and fake.closed == [fake.watched]
+    assert sent == ([(200, 100)] if defect in (None, "interrupted") else [])
+    for fd in opened:
+        with pytest.raises(OSError):
+            os.fstat(fd)
+    with pytest.raises(ValueError, match="non active"):
+        motion.move(session, 200, 100, approve=approve, connect=connect, send=send)
