@@ -1070,10 +1070,9 @@ def run_project_tasks(
             write_json(snapshot / "context/source-revision.json", {
                 "project_id": project_meta["project_id"], "revision": project_meta.get("revision", 0),
             })
-            from clawfedora import browser_worker
+            from clawfedora import browser_worker, github_worker_audit, notion_worker_audit
             from clawfedora import editorial_cycle as ec
             from clawfedora import editorial_notion as en
-            from clawfedora import github_worker_audit, notion_worker_audit
 
             browser_binding = browser_worker.bind_snapshot(
                 runtime, str(project_meta["project_id"]), task, snapshot,
