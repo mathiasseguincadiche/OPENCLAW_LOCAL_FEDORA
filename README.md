@@ -1,6 +1,6 @@
 # Atelier IA local — Infrastructure & OPS
 
-<p align="center"><img src=".github/social-preview.svg" alt="Atelier IA Fedora : Qwen, Ornith et Gemma locaux, sept rôles OpenClaw" width="100%"></p>
+<p align="center"><img src=".github/social-preview.svg" alt="ClawFedora : sept rôles OpenClaw, Qwen 3.5, Ornith 1.5 et Gemma 4 via Ollama local ; qualification Fedora et Arc B580 à faire" width="100%"></p>
 
 [![CI](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/workflows/codeql.yml)
