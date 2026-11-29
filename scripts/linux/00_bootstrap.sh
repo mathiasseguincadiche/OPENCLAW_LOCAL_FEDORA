@@ -96,6 +96,7 @@ PACKAGES=(
   git curl wget rsync jq tar zstd unzip "${CLAW_NODE_PACKAGES[@]}" pciutils usbutils lm_sensors poppler-utils shellcheck gitleaks
   python3 python3-pip python3-virtualenv python3.13 python3.13-devel
   vulkan-tools mesa-vulkan-drivers
+  gcc pkgconf-pkg-config libei-devel kernel-headers python3-gobject python3-gstreamer1 python3-pillow pipewire-gstreamer gstreamer1-plugins-base gstreamer1-plugins-good
   firewalld policycoreutils-python-utils acl openssl lsof procps-ng util-linux
 )
 
@@ -220,6 +221,9 @@ fi
 as_target "$VENV/bin/python" -m pip check
 # Report any drift in the reviewed production Python dependency pins.
 as_target "$VENV/bin/python" "$REPO_ROOT/scripts/validation/check_python_lock.py" --root "$REPO_ROOT"
+
+# Native desktop code uses the Fedora system ABI, not the pinned atelier venv.
+as_target bash "$REPO_ROOT/scripts/linux/22_wayland.sh" --install-adapter
 
 as_root systemctl enable --now firewalld.service
 if ! as_root systemctl is-active --quiet firewalld.service; then
