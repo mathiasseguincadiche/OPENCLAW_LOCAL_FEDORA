@@ -294,7 +294,7 @@ def _stream(result: dict[str, Any]) -> dict[str, Any]:
     serial = props.get("pipewire-serial")
     if serial is not None and (type(serial) is not int or not 0 < serial < 2**64):
         raise ValueError("identité PipeWire invalide")
-    stream_info = {"node": node, "serial": serial, "size": list(size)}
+    stream_info: dict[str, Any] = {"node": node, "serial": serial, "size": list(size)}
     mapping = props.get("mapping_id")
     if mapping is not None:
         if (not isinstance(mapping, str) or not 1 <= len(mapping.encode()) <= 256
