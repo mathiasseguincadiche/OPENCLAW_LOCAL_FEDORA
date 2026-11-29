@@ -158,10 +158,16 @@ class GioTransport:
                     self._call(actual or expected, REQUEST, "Close", "()", ())
 
     def open_pipewire(self, session: str) -> int:
+        return self._open_remote(session, portal.SOURCES, "OpenPipeWireRemote")
+
+    def connect_eis(self, session: str) -> int:
+        return self._open_remote(session, portal.DEVICES, "ConnectToEIS")
+
+    def _open_remote(self, session: str, interface: str, method: str) -> int:
         if self.is_closed():
             raise ValueError("session du portail fermée")
         result, fd_list = self.connection.call_with_unix_fd_list_sync(
-            self.owner, portal.DESKTOP_PATH, portal.SOURCES, "OpenPipeWireRemote",
+            self.owner, portal.DESKTOP_PATH, interface, method,
             self.glib.Variant("(oa{sv})", (session, {})),
             self.glib.VariantType.new("(h)"), self.gio.DBusCallFlags.NO_AUTO_START,
             3000, None, None,
@@ -169,10 +175,10 @@ class GioTransport:
         handles = result.unpack()
         if (fd_list is None or fd_list.get_length() != 1 or len(handles) != 1
                 or type(handles[0]) is not int or handles[0] != 0):
-            raise ValueError("descripteur PipeWire divergent")
+            raise ValueError("descripteur du portail divergent")
         fd = fd_list.get(handles[0])
         if type(fd) is not int or fd < 0:
-            raise ValueError("descripteur PipeWire invalide")
+            raise ValueError("descripteur du portail invalide")
         try:
             os.set_inheritable(fd, False)
             if self.is_closed():
@@ -288,7 +294,14 @@ def _stream(result: dict[str, Any]) -> dict[str, Any]:
     serial = props.get("pipewire-serial")
     if serial is not None and (type(serial) is not int or not 0 < serial < 2**64):
         raise ValueError("identité PipeWire invalide")
-    return {"node": node, "serial": serial, "size": list(size)}
+    stream_info = {"node": node, "serial": serial, "size": list(size)}
+    mapping = props.get("mapping_id")
+    if mapping is not None:
+        if (not isinstance(mapping, str) or not 1 <= len(mapping.encode()) <= 256
+                or any(not char.isprintable() for char in mapping)):
+            raise ValueError("identité de région EIS invalide")
+        stream_info["mapping_id"] = mapping
+    return stream_info
 
 
 def main(argv: list[str] | None = None) -> int:
