@@ -1,6 +1,7 @@
-/* Single absolute motion, using only a portal-provided EIS file descriptor. */
+/* Single approved motion or left click, only on a portal-provided EIS descriptor. */
 #define _POSIX_C_SOURCE 200809L
 #include <libei.h>
+#include <linux/input-event-codes.h>
 #include <poll.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -19,10 +20,11 @@ static uint64_t now_ms(void)
 }
 
 static struct ei_region *matching_region(struct ei_device *device, const char *mapping,
-                                         uint32_t width, uint32_t height)
+                                         uint32_t width, uint32_t height, bool click)
 {
     if (!device || ei_device_get_type(device) != EI_DEVICE_TYPE_VIRTUAL ||
-        !ei_device_has_capability(device, EI_DEVICE_CAP_POINTER_ABSOLUTE))
+        !ei_device_has_capability(device, EI_DEVICE_CAP_POINTER_ABSOLUTE) ||
+        (click && !ei_device_has_capability(device, EI_DEVICE_CAP_BUTTON)))
         return NULL;
     /* A multi-region device cannot provide this deliberately narrow guarantee. */
     struct ei_region *region = ei_device_get_region(device, 0);
@@ -36,10 +38,10 @@ static struct ei_region *matching_region(struct ei_device *device, const char *m
 }
 
 /* Return 0 only after a protocol roundtrip, not as proof of a visual outcome.
- * The caller owns fd; libei owns a duplicate. No click or keyboard API is used.
+ * The caller owns fd; libei owns a duplicate. No keyboard API is used.
  */
-int clawfedora_eis_move(int fd, const char *mapping, uint32_t width, uint32_t height,
-                        uint32_t x, uint32_t y, active_fn active)
+static int perform(int fd, const char *mapping, uint32_t width, uint32_t height,
+                   uint32_t x, uint32_t y, active_fn active, bool click)
 {
     if (!mapping || !*mapping || !width || !height || x >= width || y >= height ||
         !active || !active())
@@ -75,13 +77,18 @@ int clawfedora_eis_move(int fd, const char *mapping, uint32_t width, uint32_t he
             switch (ei_event_get_type(event)) {
             case EI_EVENT_SEAT_ADDED: {
                 struct ei_seat *seat = ei_event_get_seat(event);
-                if (seat && ei_seat_has_capability(seat, EI_DEVICE_CAP_POINTER_ABSOLUTE))
-                    ei_seat_bind_capabilities(seat, EI_DEVICE_CAP_POINTER_ABSOLUTE, NULL);
+                if (seat && ei_seat_has_capability(seat, EI_DEVICE_CAP_POINTER_ABSOLUTE)) {
+                    if (!click)
+                        ei_seat_bind_capabilities(seat, EI_DEVICE_CAP_POINTER_ABSOLUTE, NULL);
+                    else if (ei_seat_has_capability(seat, EI_DEVICE_CAP_BUTTON))
+                        ei_seat_bind_capabilities(seat, EI_DEVICE_CAP_POINTER_ABSOLUTE,
+                                                  EI_DEVICE_CAP_BUTTON, NULL);
+                }
                 break;
             }
             case EI_EVENT_DEVICE_RESUMED: {
                 struct ei_device *candidate = ei_event_get_device(event);
-                if (matching_region(candidate, mapping, width, height)) {
+                if (matching_region(candidate, mapping, width, height, click)) {
                     if (device && candidate != device)
                         disconnected = true;
                     else if (!device)
@@ -117,7 +124,7 @@ int clawfedora_eis_move(int fd, const char *mapping, uint32_t width, uint32_t he
                 goto done;
             ei_ping(ping);
         } else if (pong && !sent) {
-            struct ei_region *region = matching_region(device, mapping, width, height);
+            struct ei_region *region = matching_region(device, mapping, width, height, click);
             if (!region || !active())
                 goto done;
             double px = (double)ei_region_get_x(region) + x;
@@ -127,6 +134,17 @@ int clawfedora_eis_move(int fd, const char *mapping, uint32_t width, uint32_t he
             ei_device_start_emulating(device, 1);
             ei_device_pointer_motion_absolute(device, px, py);
             ei_device_frame(device, ei_now(context));
+            if (click) {
+                if (!active()) {
+                    ei_device_stop_emulating(device);
+                    goto done;
+                }
+                /* Submit a complete press/release pair, with no held-button state. */
+                ei_device_button_button(device, BTN_LEFT, true);
+                ei_device_frame(device, ei_now(context));
+                ei_device_button_button(device, BTN_LEFT, false);
+                ei_device_frame(device, ei_now(context));
+            }
             ei_device_stop_emulating(device);
             sent = true;
             pong = false;
@@ -148,4 +166,16 @@ done:
         ei_device_unref(device);
     ei_unref(context);
     return result;
+}
+
+int clawfedora_eis_move(int fd, const char *mapping, uint32_t width, uint32_t height,
+                        uint32_t x, uint32_t y, active_fn active)
+{
+    return perform(fd, mapping, width, height, x, y, active, false);
+}
+
+int clawfedora_eis_click(int fd, const char *mapping, uint32_t width, uint32_t height,
+                         uint32_t x, uint32_t y, active_fn active)
+{
+    return perform(fd, mapping, width, height, x, y, active, true);
 }
