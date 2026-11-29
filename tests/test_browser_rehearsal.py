@@ -12,6 +12,7 @@ from typing import Any
 
 import pytest
 
+from clawfedora import browser_auth_rehearsal as auth
 from clawfedora import browser_rehearsal as rehearsal
 from clawfedora import browser_session as generic
 from clawfedora.cli import main
@@ -419,3 +420,36 @@ def test_real_chromium_simulates_one_approved_field(
     assert len(result["screenshots"]) == 2
     with pytest.raises(ValueError, match="consommée"):
         generic.apply(directory, plan["approval_sha256"])
+
+
+def test_auth_preview_refuses_wrong_approval_and_expiration(
+    output: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(auth, "_playwright_api", _no_browser)
+    prepared = auth.preview(output)
+    directory = Path(prepared["session"])
+    assert prepared["real_credentials"] is False and prepared["remote_write"] is False
+    with pytest.raises(ValueError, match="divergente"):
+        auth.apply(directory, "f" * 64)
+    monkeypatch.setattr(auth.time, "time", lambda: prepared["expires_at_unix"])
+    with pytest.raises(ValueError, match="périmé"):
+        auth.apply(directory, prepared["approval_sha256"])
+    assert not (directory / "attempt.json").exists()
+
+
+def test_real_chromium_auth_session_is_isolated_and_revoked(output: Path) -> None:
+    if os.getenv("CLAWFEDORA_REQUIRE_BROWSER_REHEARSAL") != "1":
+        pytest.skip("Exécuté dans le job Chromium de la CI")
+    plan = auth.preview(output)
+    directory = Path(plan["session"])
+    result = auth.apply(directory, plan["approval_sha256"])
+    assert result["status"] == "PASS" and result["remote_write"] is False
+    assert result["cookie_flags_verified"] and result["cookie_cleared"]
+    assert result["isolated_context_denied"] and result["revoked_token_denied"]
+    assert [row["status"] for row in result["events"]] == [200, 200, 200, 200, 403]
+    assert len(result["screenshots"]) == 3
+    for file in directory.glob("*.json"):
+        assert auth.ACCOUNT not in file.read_text()
+        assert auth.COOKIE not in file.read_text()
+    with pytest.raises(ValueError, match="consommée"):
+        auth.apply(directory, plan["approval_sha256"])
