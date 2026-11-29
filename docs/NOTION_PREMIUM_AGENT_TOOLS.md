@@ -244,8 +244,9 @@ Les revues sémantiques et externes restent déclenchées par l'opérateur.
 **F04, lot 1** — [observation et navigation statique générique](NAVIGATEUR_ISOLE.md#observer-et-naviguer-dans-un-paquet-de-pages-statiques-f04-lot-1).
 **F04, lot 2** — [simulation contrôlée des champs](NAVIGATEUR_ISOLE.md#simuler-des-champs-avec-approbation-f04-lot-2).
 **F04, lot 3** — [recette de session authentifiée synthétique](NAVIGATEUR_ISOLE.md#recette-de-session-authentifiée-synthétique-f04-lot-3).
-**Reprise :** vérifier la CI et la fusion du lot 3, puis les propositions agent
-et leurs preuves. Pas de connexion ni de soumission sur un service réel.
+**F04, lot 4** — [propositions des agents liées à une observation approuvée](NAVIGATEUR_ISOLE.md#partager-une-observation-avec-un-agent-f04-lot-4).
+**Reprise :** vérifier la CI et la fusion du lot 4, puis F05 (adaptateur Wayland).
+Le navigateur générique et la recette de connexion restent hors réseau.
 Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
 comme une réception native.
