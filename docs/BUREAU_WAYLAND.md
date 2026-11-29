@@ -166,6 +166,43 @@ Références : [RemoteDesktop](https://flatpak.github.io/xdg-desktop-portal/docs
 [ScreenCast](https://flatpak.github.io/xdg-desktop-portal/docs/doc-org.freedesktop.portal.ScreenCast.html),
 [libei](https://libinput.pages.freedesktop.org/libei/api/).
 
+## Clic contrôlé avec preuves avant/après (F05, lot 4)
+
+Recompiler le pont C du lot précédent pour disposer de la nouvelle
+fonction de clic. Choisir exclusivement une fenêtre de recette dédiée,
+sans action sensible, sans autre fenêtre superposée. Le programme
+ne sait pas certifier l'identité de l'application ni garantir
+l'absence d'occlusion : cette vérification incombe à l'opérateur.
+
+~~~bash
+python -m clawfedora.desktop_native_click --request-consent \
+  --test-window-only --x 100 --y 100 \
+  --output-dir "$HOME/clawfedora-observations"
+~~~
+
+L'opérateur sélectionne la fenêtre, consulte `before.png` dans le
+dossier privé affiché par la commande, vérifie la cible en coordonnées
+logiques et approuve l'empreinte exacte. Le programme compare ensuite
+les pixels d'une nouvelle capture avec l'image initiale. Toute
+différence refuse l'action. Cette comparaison ne garantit pas
+l'absence d'un changement entre la dernière capture et l'envoi.
+
+Le pont exige les capacités absolues et bouton sur le même périphérique
+et une seule région mappée à la fenêtre. Il envoie un mouvement puis
+une paire appui/relâchement gauche, jamais de clavier ni de double clic.
+Le plan fixe la capture initiale et l'action ; le marqueur de tentative
+est écrit avant la connexion EIS. Après le roundtrip, une capture est
+effectuée et un reçu privé associe les deux empreintes et indique si
+les pixels diffèrent. Le résultat `REVIEW_REQUIRED` requiert la lecture
+des captures : une différence ne démontre pas la réussite fonctionnelle.
+
+En cas d'interruption après le marqueur, le résultat est indéterminé,
+les images partielles sont supprimées et la session est fermée.
+Ne pas rejouer automatiquement. Les tests injectent des captures
+et des événements simulés. Aucun outil agent ne déclenche ce clic.
+La compilation et les essais Wayland natifs restent à effectuer en C12 ;
+la recette ne certifie pas encore les effets dans une application réelle.
+
 ## Lire les capacités du portail
 
 Dans une session Wayland, exécutez la sonde depuis un terminal de cette
