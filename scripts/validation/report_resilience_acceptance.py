@@ -40,11 +40,52 @@ CONTROLS = {
         "test_daily_worker": ("test_guard_rejects_protected_snapshot_modification",),
         "test_project_resume": ("test_continuity_distinguishes_current_audit_and_stale_deliverable",),
     },
+    "visual_resilience": {
+        "test_observation_vision": (
+            "test_vision_preview_is_offline_and_rejects_tampering",
+            "test_vision_requires_exact_approval_and_stays_local",
+            "test_vision_rejects_unstructured_or_action_response",
+            "test_vision_click_evidence_is_ordered_and_refuses_indeterminate",
+            "test_dashboard_review_restricts_sessions_and_requires_confirmation",
+            "test_dashboard_recovery_never_replays_inference",
+        ),
+        "test_desktop_native_session": (
+            "test_native_portal_closes_on_expiration_or_revocation",
+            "test_capture_uses_only_consented_remote_and_closes_fd",
+            "test_native_motion_is_single_use_and_requires_exact_approval",
+            "test_native_click_requires_stable_approved_frame_and_never_replays",
+        ),
+        "test_browser_rehearsal": (
+            "test_interrupted_attempt_cannot_reuse_approval",
+            "test_generic_browser_refuses_active_markup_before_browser",
+            "test_control_mode_refuses_active_or_sensitive_markup",
+            "test_auth_preview_refuses_wrong_approval_and_expiration",
+        ),
+    },
     "remote_boundaries": {
         "test_github_remote": ("test_read_only_settings_audit_distinguishes_unavailable",),
+        "test_github_document_verification": (
+            "test_refuses_wrong_approval_old_audit_and_another_revision",
+        ),
+        "test_notion_non_regression": (
+            "test_audit_refuses_protected_target_tampered_and_replayed_proofs",
+        ),
         "test_notion_write": ("test_exact_approval_and_single_use", "test_remote_drift_refuses_write",
                              "test_no_redirect_and_no_unscoped_http"),
     },
+}
+
+
+# The newly added parametrized controls must include every expected case.
+REQUIRED_COUNTS = {
+    "test_vision_rejects_unstructured_or_action_response": 4,
+    "test_dashboard_recovery_never_replays_inference": 2,
+    "test_native_portal_closes_on_expiration_or_revocation": 2,
+    "test_capture_uses_only_consented_remote_and_closes_fd": 4,
+    "test_native_motion_is_single_use_and_requires_exact_approval": 6,
+    "test_native_click_requires_stable_approved_frame_and_never_replays": 5,
+    "test_generic_browser_refuses_active_markup_before_browser": 10,
+    "test_control_mode_refuses_active_or_sensitive_markup": 7,
 }
 
 
@@ -90,7 +131,9 @@ def checked_controls(
         for module, names in modules.items():
             for name in names:
                 instances = cases.get((module, name), [])
-                if not instances or not all(instances):
+                expected = REQUIRED_COUNTS.get(name)
+                if (not instances or not all(instances)
+                        or (expected is not None and len(instances) != expected)):
                     raise ValueError(f"{label} : contrôle manquant ou en échec ({name})")
                 tests[f"{module}.{name}"] = len(instances)
         controls[label] = {"verdict": "PASS", "tests": tests}
