@@ -4,6 +4,19 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Consolidation fonctionnelle avant réception Fedora
+
+- Audits documentaires Notion et GitHub liés aux preuves et corrections
+  approuvées.
+- Navigateur isolé : observation, navigation, champs et authentification
+  fictive, sans action sur un compte réel.
+- Wayland : consentement natif, capture, mouvement et clic de recette ;
+  compilation libei contrôlée en CI.
+- Vision locale Qwen dans ClawFedora : aperçu, approbation, rapport privé,
+  récupération et refus de rejeu.
+- Rapports de CI C05, C08 et C10 étendus ; recette matérielle C12 à faire.
+  Aucun changement des modèles retenus.
+
 ### Provenance des validations DevOps
 
 - Outils exécutables réservés au snapshot de la tâche DevOps active.
