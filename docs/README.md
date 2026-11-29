@@ -68,7 +68,8 @@ Le diagnostic Fedora et l’inventaire Flatpak s’effectuent en lecture seule.
 Le dossier de projet présente la mission et les contrôles de la
 [reprise `!continuer`](validation/CONTINUITY_ACCEPTANCE.md).
 Le tableau de bord présente les **Autorisations visuelles**.
-[Observation dans Chromium](NAVIGATEUR_ISOLE.md) · [Portail et simulation de bureau](BUREAU_WAYLAND.md)
+[Observation dans Chromium](NAVIGATEUR_ISOLE.md) · [Bureau Wayland](BUREAU_WAYLAND.md) · [Revue visuelle locale et récupération](OBSERVATION_VISION.md).
+Les actions restent approuvées individuellement ; les essais natifs restent C12.
 
 ## Interface moderne de l'atelier local
 

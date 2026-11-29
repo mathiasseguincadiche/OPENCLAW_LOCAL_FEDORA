@@ -38,11 +38,11 @@ des résultats de CI. Ces étapes restent à exécuter sur le Fedora cible.
 
 | Besoin réel | Contrôle spécialisé |
 | --- | --- |
-| La B580 chauffe, le contexte semble trop grand, la veille échoue | [Qualification Fedora 45 et GPU](../QUALIFICATION_FINALE_FEDORA.md) |
+| La B580 chauffe, le contexte semble trop grand, la veille échoue | [Recette globale native — performances et stabilité](../RECETTE_GLOBALE.md#7-performances-et-stabilité) |
 | Vérifier le navigateur, le bureau et les autorisations | [Navigateur isolé](../NAVIGATEUR_ISOLE.md) · [Bureau Wayland](../BUREAU_WAYLAND.md) |
 | Mesurer les réponses des sept agents | [Grille d’évaluation technique /4](../EVALUATION_AGENTS.md) |
 | Mesurer clarté, profondeur, interactivité et exactitude sur plusieurs échanges | [Qualification pédagogique sur 20](../EVALUATION_PEDAGOGIE.md) : `clawfedora-pedagogy --plan` (hors ligne, aucune requête payante) |
-| Vérifier la vision locale après activation volontaire | [Canary vision](../VISION_LOCALE_CANARY.md) |
+| Vérifier la vision locale après activation volontaire | [Canary vision](../VISION_LOCALE_CANARY.md) · [Revue des observations](../OBSERVATION_VISION.md) |
 | Comparer une CI à une preuve officielle | [Provenance GitHub/GitLab](../PREUVES_CI_GITHUB_GITLAB.md) |
 | Exécuter des validateurs DevOps isolés (optionnel) | [Laboratoire DevOps](../LABORATOIRE_DEVOPS.md) |
 | Vérifier les versions Python épinglées | [Verrou Python](../PYTHON_RUNTIME_LOCK.md) |
