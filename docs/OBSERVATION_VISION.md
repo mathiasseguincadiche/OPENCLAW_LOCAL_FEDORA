@@ -1,0 +1,64 @@
+# Revue locale des observations visuelles — F06, lot 1
+
+La revue utilise exclusivement le modèle Qwen local déjà adopté,
+via Ollama sur 127.0.0.1. Elle est indépendante de l'exécution des
+actions Browser Use et Computer Use.
+
+## Périmètre
+
+| Type | Source | Images |
+| --- | --- | --- |
+| browser | observation.json et paquet statique isolé | observation.png |
+| wayland | receipt.json de capture consentie | window.png |
+| wayland-click | receipt.json de clic à relire | before.png, after.png |
+
+Un reçu indéterminé ne constitue pas une preuve à analyser par ce
+circuit. Les captures et reçus doivent rester privés hors Git.
+Le contrôle d'empreinte vérifie la cohérence des fichiers fournis,
+pas leur provenance historique ni une attestation du compositeur.
+
+## Préparer la revue
+
+Activer préalablement la vision locale selon la configuration
+existante, puis utiliser le Python géré de l'atelier. L'aperçu
+vérifie le reçu et les images sans contacter Ollama.
+
+~~~bash
+python -m clawfedora.observation_vision \
+  --repo-root "$REPO_ROOT" --runtime "$RUNTIME" \
+  --directory "$SESSION" --kind browser \
+  --source-sha256 EMPREINTE_OBSERVATION
+~~~
+
+Pour Wayland, remplacer le type et utiliser l'empreinte du reçu.
+Relire les images et les empreintes de l'aperçu avant approbation.
+Le modèle reçoit une version RGB limitée à 1280 pixels par côté,
+sans métadonnées d'image, d'au plus 2 Mio. Le plan scelle l'image
+originale et les octets réellement préparés pour l'inférence.
+
+## Exécuter la revue approuvée
+
+~~~bash
+python -m clawfedora.observation_vision \
+  --repo-root "$REPO_ROOT" --runtime "$RUNTIME" \
+  --directory "$SESSION" --kind browser \
+  --source-sha256 EMPREINTE_OBSERVATION \
+  --approve-sha256 EMPREINTE_APPROUVEE \
+  --output "$SESSION/vision-review.json"
+~~~
+
+Le verrou worker est partagé avec les autres inférences locales.
+La version Ollama, le digest adopté et la capacité vision du modèle
+sont vérifiés ; aucun téléchargement ni fallback cloud n'est
+demandé. La révocation et l'intégrité des sources sont revérifiées
+avant de restituer le rapport.
+
+Le résultat contient une description et les incertitudes pour chaque
+image, l'identité du modèle, les empreintes et le statut
+LOCAL_VISUAL_REVIEW_REQUIRED. Les descriptions sont des données
+non fiables : aucune action n'est autorisée et aucun verdict
+fonctionnel n'est déduit des pixels. Le rapport ne contient pas
+les images encodées. La qualité du modèle et la qualification
+native restent à mesurer sur Fedora en C12.
+
+L'intégration du pilotage dans l'interface est le lot suivant.

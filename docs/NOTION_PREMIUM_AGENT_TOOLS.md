@@ -251,8 +251,10 @@ Les revues sémantiques et externes restent déclenchées par l'opérateur.
 **F05, lot 3** — [déplacement absolu EIS approuvé](BUREAU_WAYLAND.md#déplacer-le-pointeur-via-eis-f05-lot-3).
 **F05, lot 4** — [clic de recette et preuves avant/après](BUREAU_WAYLAND.md#clic-contrôlé-avec-preuves-avantaprès-f05-lot-4).
 **F05, lot 5** — [dépendances et compilation natives Fedora](BUREAU_WAYLAND.md#installer-et-vérifier-les-dépendances-natives-f05-lot-5).
-**Reprise :** vérifier la CI et la fusion du lot 5, puis F06 (vision locale et interface).
+**F05 livré** — PR #352 à #356 fusionnées ; compilation Fedora validée en CI.
 Les essais Gio, PipeWire et libei avec Mutter restent C12.
+**F06, lot 1** — [revue locale des captures approuvées](OBSERVATION_VISION.md).
+**Reprise :** vérifier la CI et la fusion du lot 1, puis intégrer le pilotage dans l'interface.
 Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
 comme une réception native.
