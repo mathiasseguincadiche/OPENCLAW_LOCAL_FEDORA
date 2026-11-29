@@ -370,6 +370,11 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund --engine-strict --prefix "$NPM_ROOT"
           npm ls --all --prefix "$NPM_ROOT" >/dev/null
           "$NPM_ROOT/node_modules/.bin/openclaw" --version
+      - name: Compile and verify native Wayland adapter without opening a portal
+        shell: bash
+        run: |
+          dnf install -y gcc pkgconf-pkg-config libei-devel kernel-headers python3-gobject python3-gstreamer1 python3-pillow pipewire-gstreamer gstreamer1-plugins-base gstreamer1-plugins-good
+          bash scripts/linux/22_wayland.sh --check
       - name: Test Fedora 45 Python source and contracts in container
         run: |
           python3 -m venv /tmp/clawfedora45-venv

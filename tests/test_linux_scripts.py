@@ -362,3 +362,20 @@ def test_every_fedora_shell_entrypoint_has_executable_bit() -> None:
     # Some formerly 0644 scripts are invoked directly by menu.sh and installer.
     for path in (ROOT / "scripts/linux").glob("*.sh"):
         assert os.access(path, os.X_OK), f"Permission denied on fresh clone: {path}"
+
+
+def test_native_wayland_build_is_separate_from_locked_runtime() -> None:
+    bootstrap = _read("scripts/linux/00_bootstrap.sh")
+    ci = _read(".github/workflows/ci.yml")
+    build = _read("scripts/linux/22_wayland.sh")
+    launcher = _read("scripts/linux/23_wayland_run.sh")
+    for package in ("libei-devel", "python3-gobject", "pipewire-gstreamer",
+                    "python3-gstreamer1", "python3-pillow"):
+        assert package in bootstrap and package in ci
+    assert 'as_target bash "$REPO_ROOT/scripts/linux/22_wayland.sh" --install-adapter' in bootstrap
+    assert "bash scripts/linux/22_wayland.sh --check" in ci
+    assert "/usr/bin/python3 -I" in build and "/usr/bin/python3 -I" in launcher
+    assert "qualification=PENDING portal=NOT_RUN" in build
+    assert "-Wl,-z,defs" in build
+    assert 'MODE=install' in build and '&& "$EUID" == 0' in build
+    assert "clawfedora_eis_click" in build and "clawfedora_eis_move" in build

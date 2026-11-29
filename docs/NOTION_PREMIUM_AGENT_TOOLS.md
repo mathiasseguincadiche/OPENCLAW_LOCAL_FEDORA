@@ -250,8 +250,8 @@ Les revues sémantiques et externes restent déclenchées par l'opérateur.
 **F05, lot 2** — [capture de fenêtre via PipeWire](BUREAU_WAYLAND.md#capturer-une-fenêtre-consentie-via-pipewire-f05-lot-2).
 **F05, lot 3** — [déplacement absolu EIS approuvé](BUREAU_WAYLAND.md#déplacer-le-pointeur-via-eis-f05-lot-3).
 **F05, lot 4** — [clic de recette et preuves avant/après](BUREAU_WAYLAND.md#clic-contrôlé-avec-preuves-avantaprès-f05-lot-4).
-**Reprise :** vérifier la CI et la fusion du lot 4, puis intégrer et contrôler
-les dépendances natives, la compilation libei et les refus d'exécution.
+**F05, lot 5** — [dépendances et compilation natives Fedora](BUREAU_WAYLAND.md#installer-et-vérifier-les-dépendances-natives-f05-lot-5).
+**Reprise :** vérifier la CI et la fusion du lot 5, puis F06 (vision locale et interface).
 Les essais Gio, PipeWire et libei avec Mutter restent C12.
 Vérifier la CI et la fusion du lot courant
 avant de démarrer le suivant. Ne pas présenter les résultats synthétiques
