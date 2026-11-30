@@ -26,6 +26,8 @@ pas encore les API directement.
 
 ## Standard éditorial transversal
 
+[Programme de consolidation documentaire multiformat](DOCUMENTARY_CONSOLIDATION.md) : périmètre, priorités et critères de réception des prochains lots. Les capacités cibles ne sont pas des fonctions livrées.
+
 Le [standard d'excellence éditoriale V2](EXCELLENCE_EDITORIALE.md) réunit la grille pondérée, les critères bloquants, la séparation GitHub/Notion et les [démonstrations](editorial-demo/README.md). La [direction artistique Premium V2](EDITORIAL_PREMIUM_V2.md) ajoute un moteur d'identité graphique et de nouveaux blocs Notion. Le rendu natif reste une réception distincte.
 
 ## Construire un wiki Notion premium

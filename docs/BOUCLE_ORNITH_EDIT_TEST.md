@@ -1,6 +1,6 @@
 # Ornith — boucle réelle édition → tests → correction
 
-Cette fonction couvre le rôle `ingenieur-devops` et les tâches **déjà approuvées** par le worker. Les six agents Qwen restent inchangés. Elle conserve les recherches Internet, GitHub et Notion, sans laisser les conteneurs de validation contacter le réseau.
+Cette fonction couvre le rôle `ingenieur-devops` et les tâches **déjà approuvées** par le worker. Les six autres rôles restent inchangés : Qwen pour le mentor, Gemma pour les cinq spécialistes restants, conformément à la [politique de routage](../config/core/model_routing.yaml). Elle conserve les recherches Internet, GitHub et Notion, sans laisser les conteneurs de validation contacter le réseau.
 
 ## Préparation unique de l'opérateur
 
