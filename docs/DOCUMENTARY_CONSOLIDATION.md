@@ -1,0 +1,31 @@
+# Consolidation et excellence documentaire multiformat
+
+**Statut : programme approuvé, réalisation progressive.** Les critères ci-dessous sont des objectifs de livraison, pas des preuves de fonctionnement. La référence opérationnelle reste [STATUS](../STATUS.md). Les qualifications C11/C12 restent obligatoires.
+
+## Invariants
+
+Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbations humaines et séparation GitHub public / Notion privé. Aucun shell libre, aucun modèle distant, aucune publication automatique. Conserver les procédures d'installation et les sources Draw.io/SVG.
+
+## Lots et critères de clôture
+
+| Lot | Périmètre | Critère |
+| --- | --- | --- |
+| A01 | Cohérence sécurité et routage | Guides actifs alignés et test de non-régression |
+| A02 | Dette, confidentialité, sauvegardes | Inventaire des composants historiques, tests adversariaux, stratégie de chiffrement et restauration sans perte |
+| B | Contrat documentaire commun | Spécification versionnée, validation stricte, sources et identité propres au projet |
+| C | DOCX/PDF/ODT | Hiérarchie, images locales, liens, listes, tableaux, pagination, sources éditables |
+| D | PPTX | Diapositives éditables, notes, mises en page, graphiques et export PDF |
+| E | XLSX | Feuilles, formules contrôlées, tableaux, styles, graphiques et vérification des calculs |
+| F | Médias | Draw.io/SVG et images locales, légendes, alt et références |
+| G | Recette visuelle | Contrôles déterministes, rendu local, revue Qwen bornée, corrections et revue humaine |
+| H | Intégration | Worker, chat, collecte, empreintes, cohérence GitHub/Notion/Office |
+| I | Non-régression | Fixtures synthétiques, tests négatifs, preuves liées au SHA |
+| J | Réception native | C11/C12, mission Atlas réelle, contrôle humain des livrables |
+
+## Règles de livraison
+
+Le moteur doit distinguer spécification, artefact éditable et rendu. Ne pas annoncer la production PPTX ou XLSX tant que leurs générateurs ne sont pas intégrés et testés. Ne pas confondre lecture textuelle et lecture visuelle. Aucun téléchargement implicite de ressources, aucun macro-code, aucun lien externe actif non approuvé, aucun écrasement des sources. Les dépendances doivent être verrouillées et auditées selon le contrat existant.
+
+Pour le DOCX/PPTX, comparer le rendu local au document source ; pour XLSX, vérifier aussi les calculs avec un moteur approprié. Les alertes de vision restent consultatives. Les captures et preuves privées restent hors Git. Un contrôle structurel ou une CI verte ne certifie pas la qualité graphique.
+
+La [campagne Atlas](validation/EDITORIAL_ACCEPTANCE.md) sert de base à la réception. Ne pas utiliser OpsDesk réel comme banc d'essai. Les notes de qualité cibles ne sont pas des résultats mesurés.
