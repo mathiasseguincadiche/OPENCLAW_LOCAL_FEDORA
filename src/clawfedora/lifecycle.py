@@ -341,38 +341,41 @@ def create_backup(runtime_root: Path, output_dir: Path | None = None) -> Path:
     manifest: dict[str, str] = {}
     pending = archive.with_suffix(archive.suffix + ".partial")
     pending.touch(mode=0o600, exist_ok=False)
-    with tarfile.open(pending, "w:gz") as tar:
-        marker = runtime / RUNTIME_MARKER
-        if marker.is_file():
-            manifest[RUNTIME_MARKER] = _sha256(marker)
-            tar.add(marker, arcname=RUNTIME_MARKER, recursive=False)
-        for source in _backup_sources(runtime):
-            for path in sorted(source.rglob("*")):
-                if path.is_symlink():
-                    raise ValueError(f"backup: symlink interdit: {path}")
-                if not path.is_file():
-                    continue
-                relative = path.relative_to(runtime)
-                if _is_backup_secret(relative):
-                    continue
-                digest = _add_backup_file(tar, path, relative.as_posix())
-                if digest is not None:
-                    manifest[relative.as_posix()] = digest
-        data = json.dumps(
-            {
-                "schema_version": "1.0.0",
-                "created_at": datetime.now(UTC).isoformat(),
-                "files": manifest,
-            },
-            ensure_ascii=False,
-            sort_keys=True,
-            indent=2,
-        ).encode("utf-8")
-        info = tarfile.TarInfo("BACKUP_MANIFEST.json")
-        info.size = len(data)
-        info.mtime = int(datetime.now(UTC).timestamp())
-        tar.addfile(info, io.BytesIO(data))
-    pending.replace(archive)
+    try:
+        with tarfile.open(pending, "w:gz") as tar:
+            marker = runtime / RUNTIME_MARKER
+            if marker.is_file():
+                manifest[RUNTIME_MARKER] = _sha256(marker)
+                tar.add(marker, arcname=RUNTIME_MARKER, recursive=False)
+            for source in _backup_sources(runtime):
+                for path in sorted(source.rglob("*")):
+                    if path.is_symlink():
+                        raise ValueError(f"backup: symlink interdit: {path}")
+                    if not path.is_file():
+                        continue
+                    relative = path.relative_to(runtime)
+                    if _is_backup_secret(relative):
+                        continue
+                    digest = _add_backup_file(tar, path, relative.as_posix())
+                    if digest is not None:
+                        manifest[relative.as_posix()] = digest
+            data = json.dumps(
+                {
+                    "schema_version": "1.0.0",
+                    "created_at": datetime.now(UTC).isoformat(),
+                    "files": manifest,
+                },
+                ensure_ascii=False,
+                sort_keys=True,
+                indent=2,
+            ).encode("utf-8")
+            info = tarfile.TarInfo("BACKUP_MANIFEST.json")
+            info.size = len(data)
+            info.mtime = int(datetime.now(UTC).timestamp())
+            tar.addfile(info, io.BytesIO(data))
+        pending.replace(archive)
+    finally:
+        pending.unlink(missing_ok=True)
     return archive
 
 
@@ -399,23 +402,31 @@ def _manifest_from_archive(tar: tarfile.TarFile) -> dict[str, Any]:
     return value
 
 
-def restore_backup(archive: Path, destination: Path) -> Path:
-    target = destination.resolve()
-    if target.exists() and any(target.iterdir()):
-        raise ValueError("restore: destination doit être vide")
-    target.mkdir(parents=True, exist_ok=True, mode=0o700)
-    target.chmod(0o700)
+def _extract_verified_backup(archive: Path, target: Path) -> None:
     with tarfile.open(archive.resolve(), "r:gz") as tar:
         members = tar.getmembers()
+        names: set[str] = set()
         for member in members:
-            _safe_member(member.name)
+            name = _safe_member(member.name)
+            if name.as_posix() != member.name or member.name in names:
+                raise ValueError(f"restore: chemin non canonique ou dupliqué: {member.name}")
+            names.add(member.name)
             if not (member.isfile() or member.isdir()):
                 raise ValueError(f"restore: type archive interdit: {member.name}")
         manifest = _manifest_from_archive(tar)
         files = manifest.get("files", {})
-        if not isinstance(files, dict):
+        if manifest.get("schema_version") != "1.0.0" or not isinstance(files, dict):
             raise ValueError("restore: manifest invalide")
-        expected_files = {str(name) for name in files} | {"BACKUP_MANIFEST.json"}
+        for name, digest in files.items():
+            if (
+                not isinstance(name, str)
+                or _safe_member(name).as_posix() != name
+                or name == "BACKUP_MANIFEST.json"
+                or not isinstance(digest, str)
+                or re.fullmatch(r"[0-9a-f]{64}", digest) is None
+            ):
+                raise ValueError("restore: entrée manifest invalide")
+        expected_files = set(files) | {"BACKUP_MANIFEST.json"}
         archive_files = {member.name for member in members if member.isfile()}
         if archive_files != expected_files:
             extras = sorted(archive_files - expected_files)
@@ -430,10 +441,34 @@ def restore_backup(archive: Path, destination: Path) -> Path:
     for directory in target.rglob("*"):
         if directory.is_dir():
             directory.chmod(0o700)
+        elif directory.is_file():
+            directory.chmod(0o600 | (directory.stat().st_mode & 0o100))
     for relative, expected in files.items():
         path = target / _safe_member(str(relative))
         if not path.is_file() or _sha256(path) != str(expected):
             raise ValueError(f"restore: intégrité invalide: {relative}")
+
+
+def restore_backup(archive: Path, destination: Path) -> Path:
+    if archive.is_symlink() or not archive.is_file():
+        raise ValueError("restore: archive absente ou liée")
+    if destination.is_symlink():
+        raise ValueError("restore: destination liée")
+    target = destination.resolve()
+    if target.exists() and (not target.is_dir() or any(target.iterdir())):
+        raise ValueError("restore: destination doit être vide")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    # Stage on the same filesystem; no partially verified tree becomes a restore.
+    with tempfile.TemporaryDirectory(prefix=".clawfedora-restore-", dir=target.parent) as tmp:
+        staging = Path(tmp) / "verified"
+        staging.mkdir(mode=0o700)
+        _extract_verified_backup(archive, staging)
+        if target.is_symlink() or (
+            target.exists() and (not target.is_dir() or any(target.iterdir()))
+        ):
+            raise ValueError("restore: destination doit être vide et non liée")
+        # POSIX rename refuses a nonempty directory even if it appeared after the check.
+        staging.rename(target)
     return target
 
 

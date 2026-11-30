@@ -1,21 +1,17 @@
 # Recherche Web privée ou connectée
 
-Les sept agents utilisent **Qwen local** pour le raisonnement, mais la recherche
+Les sept agents utilisent **Qwen, Ornith et Gemma en local** pour le raisonnement, mais la recherche
 \`web_search\` (fournisseur Parallel) et la consultation \`web_fetch\`
 peuvent envoyer des requêtes et des URLs à des services externes.
 
 Deux états de configuration sont disponibles :
 
-| État | Accès Web natif des agents | Inférence Qwen locale |
+| État | Accès Web natif des agents | Inférence locale |
 | --- | --- | --- |
 | \`connected\` (état historique) | Autorisé selon la politique versionnée | Oui |
 | \`private\` (activation explicite) | Refusé pour les sept agents, globalement ET individuellement | Oui |
 
-Le mode privé **désactive uniquement les outils Web d'OpenClaw**. Il ne constitue
-pas une coupure réseau système et **ne désactive pas à lui seul la route DeepSeek
-cloud**, laquelle reste soumise à l'activation de la passerelle et au consentement
-spécifique du projet. Pour empêcher toute sortie Internet, utiliser en complément
-des règles réseau système adaptées et révoquer les accords cloud concernés.
+Le mode privé **désactive uniquement les outils Web d'OpenClaw**. Il ne constitue pas une coupure réseau système et ne bloque pas les opérations GitHub ou Notion explicitement autorisées. Le routage d'inférence distant est interdit indépendamment de ce mode. Pour empêcher toute sortie Internet, utiliser des règles réseau système adaptées.
 
 ## Passer en mode privé : une commande contrôlée
 
@@ -29,7 +25,7 @@ Sur Fedora 45 installé, avec le disque secondaire **monté sur `/data`** et auc
 
 **Le basculement avec `--apply` est fail-closed** : le script refuse un runtime non géré, verrouille le worker, arrête le Gateway **avant** de changer le mode voulu, réapplique le contrat natif, vérifie le fichier `openclaw.json` (outils Web désactivés globalement et pour les sept rôles), puis redémarre et confirme que le Gateway est actif. Un échec intermédiaire **laisse le Gateway arrêté** ; consulter les journaux, corriger le problème, puis relancer la commande. Seul `WEB_ACCESS_RESULT=PASS` confirme la réussite de cette procédure.
 
-`web-status` retourne toujours l'état **souhaité**, pas une certification du service actif ni du trafic. Le contrôle de fichier est une preuve de **configuration enregistrée**, pas une preuve d'absence d'egress réseau. Le cloud DeepSeek demeure un réglage distinct ; révoquer les accords cloud si une absence totale de sortie est nécessaire.
+`web-status` retourne toujours l'état **souhaité**, pas une certification du service actif ni du trafic. Le contrôle de fichier est une preuve de **configuration enregistrée**, pas une preuve d'absence d'egress réseau. Les accès GitHub et Notion et les autres processus du système restent distincts de ce mode.
 
 ## Repasser explicitement au mode connecté
 
@@ -38,7 +34,7 @@ Sur Fedora 45 installé, avec le disque secondaire **monté sur `/data`** et auc
 ./menu.sh --action web-connected --apply     # réactivation volontaire vérifiée
 ```
 
-La même séquence de sécurité s'applique. Le retour au mode Web connecté n'est **jamais automatique** lors d'une mise à jour ou d'un redémarrage. Des recherches peuvent alors quitter le PC même lorsque le modèle d'inférence choisi est Qwen local.
+La même séquence de sécurité s'applique. Le retour au mode Web connecté n'est **jamais automatique** lors d'une mise à jour ou d'un redémarrage. Des recherches peuvent alors quitter le PC même lorsque le modèle d'inférence choisi est local.
 
 ## Procédure avancée en cas de panne
 
