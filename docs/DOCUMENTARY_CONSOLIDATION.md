@@ -11,7 +11,8 @@ Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbat
 | Lot | Périmètre | Critère |
 | --- | --- | --- |
 | A01 | Cohérence sécurité et routage | Guides actifs alignés et test de non-régression |
-| A02 | Dette, confidentialité, sauvegardes | Inventaire des composants historiques, tests adversariaux, stratégie de chiffrement et restauration sans perte |
+| A02a | Intégrité des sauvegardes et accès Web | Restauration en zone privée avant publication, refus des archives ambiguës, tests négatifs |
+| A02b | Dette, confidentialité, chiffrement | Inventaire historique, tests adversariaux et copie chiffrée avec restauration qualifiée |
 | B | Contrat documentaire commun | Spécification versionnée, validation stricte, sources et identité propres au projet |
 | C | DOCX/PDF/ODT | Hiérarchie, images locales, liens, listes, tableaux, pagination, sources éditables |
 | D | PPTX | Diapositives éditables, notes, mises en page, graphiques et export PDF |
