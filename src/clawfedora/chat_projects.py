@@ -34,6 +34,7 @@ PROJECT_MARKER = "📁 Projet : "
 NO_PROJECT = "📁 Aucun projet"
 BRIDGE_SUFFIX = " · pont"
 BRIDGE_PLACEHOLDER = "(réponse du pont, non transmise au modèle)"
+APPROVAL_PLACEHOLDER = "(approbation opérateur, non transmise au modèle)"
 MAX_CONTEXT_BYTES = 7000
 MAX_LISTED = 50
 FLOW_COMMANDS = ("creer", "analyser", "planifier", "valider", "questions", "repondre")
@@ -138,7 +139,7 @@ def is_bridge_reply(content: str) -> bool:
 
 
 def sanitize_history(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Replies the bridge wrote itself (project lists, summaries) are never sent to a model."""
+    """Hide bridge replies and historical operator approval codes from inference."""
     cleaned: list[dict[str, Any]] = []
     for item in messages:
         if (
@@ -148,6 +149,13 @@ def sanitize_history(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
             and is_bridge_reply(item["content"])
         ):
             cleaned.append({**item, "content": BRIDGE_PLACEHOLDER})
+        elif (
+            isinstance(item, dict)
+            and item.get("role") == "user"
+            and isinstance(item.get("content"), str)
+            and chat_approvals.parse_phrase(item["content"]) is not None
+        ):
+            cleaned.append({**item, "content": APPROVAL_PLACEHOLDER})
         else:
             cleaned.append(item)
     return cleaned
