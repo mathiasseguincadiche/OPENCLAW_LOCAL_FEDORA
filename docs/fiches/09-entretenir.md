@@ -4,7 +4,7 @@
 
 Le projet conserve tes sources et tes décisions : **sauvegarder** ne signifie pas encore **avoir testé une restauration**. Toute preuve de restauration doit venir d'un essai réel.
 
-Avant toute opération de cette fiche, attends la fin effective d'une génération et ferme les interfaces. La pause de projet est coopérative : elle n'interrompt pas immédiatement une génération. L'[audit du 27 octobre](../AUDIT_SOURCE_2026_10_27.md) relève que la sauvegarde et la réparation n'acquièrent pas toutes le verrou du worker ; leur refus automatique pendant une génération n'est donc pas garanti. La réparation, la désinstallation et la purge présentent aussi des défauts ouverts : traiter ces points avant de les qualifier sur des données utiles.
+Avant toute opération de cette fiche, attends la fin effective d'une génération et ferme les interfaces. La pause de projet est coopérative : elle n'interrompt pas immédiatement une génération. Les chemins gérés de sauvegarde et de réparation acquièrent désormais le verrou du worker. Les constats de l'[audit du 27 octobre](../AUDIT_SOURCE_2026_10_27.md) sont historiques ; consulter [STATUS](../../STATUS.md) pour les corrections et les limites encore ouvertes. La réception native reste nécessaire.
 
 ## Sauvegarder
 
@@ -42,10 +42,10 @@ La destination doit être un dossier vide : la restauration n'écrase jamais des
 
 ## Vérification isolée facultative d'Open WebUI 0.12.3
 
-La première installation choisit **Open WebUI 0.12.3** directement et
-épingle par digest l'image téléchargée dans le service. Sur une machine
-vierge, **aucune migration de 0.11.4 n'est nécessaire** et il n'est pas
-obligatoire d'exécuter le canary avant l'installation.
+Open WebUI 0.12.3 est facultatif pour la reprise des anciens fils. Le
+parcours natif n'en dépend pas. Si l'installation optionnelle est choisie,
+l'image est épinglée par digest ; aucune migration de 0.11.4 ni canary
+n'est nécessaire sur une machine vierge.
 
 Pour examiner la version en conteneur jetable et hors réseau :
 

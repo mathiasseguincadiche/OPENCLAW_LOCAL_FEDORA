@@ -17,6 +17,8 @@ de validation locale approuvée ; aucune publication automatique.
 
 ## Sources de projets : GitHub et Notion
 
+Les [frontières de confiance et composants historiques](TRUST_BOUNDARIES.md) distinguent données, propositions, preuves et autorisations. La recette adversariale native reste requise.
+
 [Importer un commit GitHub ou des pages Notion en lecture seule](INTEGRATION_GITHUB_NOTION.md)
 explique comment créer des snapshots vérifiables, conserver la séparation
 code/portfolio et formation personnelle, et protéger les notes Notion

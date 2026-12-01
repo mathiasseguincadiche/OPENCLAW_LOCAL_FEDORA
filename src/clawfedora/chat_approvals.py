@@ -1,7 +1,8 @@
 """Approvals typed in the chat: a single-use phrase that the model can neither write nor see.
 
 The bridge generates a short code and shows it in a reply of its own, which is never sent to a
-model (see ``chat_projects.sanitize_history``). The phrase ``approuver <action> <CODE>`` counts
+model (see ``chat_projects.sanitize_history``), which also masks historical user approval
+phrases. The phrase ``approuver <action> <CODE>`` counts
 only if it is the whole last message of the user, the code matches a record kept on disk, it is
 not expired, it has not been used, and what is approved still has the same SHA-256 as when the
 code was issued. The record lives in ``state/chat-approvals`` and is removed on first use.
