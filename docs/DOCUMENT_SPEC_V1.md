@@ -1,0 +1,53 @@
+# Contrat documentaire universel V1
+
+Ce socle local complète le [standard Premium V2](EDITORIAL_PREMIUM_V2.md).
+Il ne remplace pas encore le moteur Markdown ni les studios GitHub/Notion.
+Il ne génère pas de fichiers Office et n'accorde aucune permission de publication.
+
+## Source structurée
+
+Un document JSON UTF-8 de 60 000 octets au maximum comprend exactement :
+
+| Champ | Règle |
+| --- | --- |
+| schema_version | 1.0.0 |
+| document_id | Identifiant stable |
+| title, language | Titre, fr ou en |
+| visibility | public ou private |
+| identity | Contrat graphique existant, palette et contraste validés |
+| sources | Registre de 0 à 40 références locales avec SHA-256 déclaré |
+| blocks | 1 à 200 blocs identifiés, dans l'ordre de lecture |
+
+Chaque bloc possède un identifiant unique, un type, une visibilité et
+une liste de références au registre. Les types initiaux sont titre
+hiérarchique, paragraphe, liste ordonnée ou non, tableau rectangulaire
+et code littéral. Les types spécialisés seront ajoutés par lots.
+
+Le module `clawfedora.document_spec` normalise les données et calcule une
+empreinte SHA-256 du JSON canonique, commune aux sept supports. Le moteur
+graphique existant normalise l'identité ; la composition reste propre à
+chaque support. Exemple synthétique :
+[Atlas](editorial-demo/atlas-document-spec.json), avec une référence et
+une empreinte fictives destinées aux tests de structure uniquement.
+
+## Frontières et intégration
+
+Un document public ne peut contenir de bloc ou référence classé privé.
+Un bloc public ne référence pas une source privée. Un document privé est
+refusé pour la destination GitHub. Ces contrôles portent sur les
+classifications déclarées, pas sur la détection exhaustive de secrets.
+Aucun fichier n'est lu, aucun lien externe n'est suivi, aucune formule
+ni commande n'est exécutée, aucun contenu n'est publié. La vérification
+des octets des sources, les approbations et la recette sont distinctes.
+
+Les futurs moteurs C à E consommeront ce contrat et déclareront leurs
+capacités propres. DOCX, PDF et ODT doivent préserver la structure ;
+PowerPoint devra adapter la narration aux diapositives et Excel
+utiliser des données typées et des formules contrôlées. GitHub et
+Notion gardent leurs propres règles de publication. Les blocs de
+médias, notes de diapositives et tableaux de données typées ne sont pas
+encore livrés. Une identité et une empreinte communes ne garantissent
+pas un rendu identique ni la justesse technique.
+
+L'inspection retourne `STRUCTURE_VALID`, jamais un PASS graphique ou
+une autorisation. La qualification native reste C12.
