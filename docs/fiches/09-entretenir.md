@@ -28,7 +28,9 @@ Vers un autre disque :
 scripts/linux/08_backup_restore.sh backup --output-dir /chemin/vers/le/disque
 ```
 
-Les sauvegardes **ne sont pas chiffrées** : elles peuvent contenir tes conversations et les documents du projet. Protège l'archive comme des données confidentielles. Elles excluent la clé OpenRouter, le jeton de passerelle cloud, les jetons et la clé de session WebUI, le fichier `webui.env` ainsi que les codes d'approbation encore en attente. Après restauration, reconfigure l'Atelier natif et vérifie les modèles Ollama Qwen et Ornith. La route OpenRouter ne doit pas être réactivée ; les anciens journaux de facturation restent des archives.
+Les sauvegardes locales habituelles **ne sont pas chiffrées** : elles peuvent contenir tes conversations et les documents du projet. Protège l'archive comme des données confidentielles. Elles excluent la clé OpenRouter, le jeton de passerelle cloud, les jetons et la clé de session WebUI, le fichier `webui.env` ainsi que les codes d'approbation encore en attente. Après restauration, reconfigure l'Atelier natif et vérifie les trois modèles Ollama Qwen, Ornith et Gemma. La route OpenRouter ne doit pas être réactivée ; les anciens journaux de facturation restent des archives.
+
+Pour une copie externe chiffrée, suivre la [procédure age](../ENCRYPTED_BACKUPS.md). Le chiffrement est facultatif et ne remplace pas les sauvegardes locales.
 
 ## Restaurer
 
