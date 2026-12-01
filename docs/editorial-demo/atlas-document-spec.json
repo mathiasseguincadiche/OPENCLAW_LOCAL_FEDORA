@@ -1,0 +1,77 @@
+{
+  "schema_version": "1.0.0",
+  "document_id": "atlas-guide",
+  "title": "Atlas — Guide de découverte",
+  "language": "fr",
+  "visibility": "public",
+  "identity": {
+    "project": "Atlas",
+    "tagline": "Construire et exploiter",
+    "variant": "hero",
+    "motif": "network",
+    "palette": "ocean",
+    "section": "Guide"
+  },
+  "sources": [
+    {
+      "id": "adr",
+      "path": "docs/adr.md",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "visibility": "public"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "intro",
+      "kind": "heading",
+      "level": 1,
+      "text": "Découvrir Atlas",
+      "visibility": "public",
+      "sources": [
+        "adr"
+      ]
+    },
+    {
+      "id": "summary",
+      "kind": "paragraph",
+      "text": "Exemple fictif, pas une preuve.",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "steps",
+      "kind": "list",
+      "ordered": true,
+      "items": [
+        "Préparer",
+        "Vérifier"
+      ],
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "status",
+      "kind": "table",
+      "headers": [
+        "Étape",
+        "État"
+      ],
+      "rows": [
+        [
+          "Installation",
+          "À tester"
+        ]
+      ],
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "code",
+      "kind": "code",
+      "language": "bash",
+      "text": "echo atlas\n",
+      "visibility": "public",
+      "sources": []
+    }
+  ]
+}

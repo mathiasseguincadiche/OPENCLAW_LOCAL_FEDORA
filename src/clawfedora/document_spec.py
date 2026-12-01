@@ -1,0 +1,182 @@
+"""Versioned, offline source contract for documentary renderers."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from typing import Any
+
+from clawfedora.editorial_identity import render
+from clawfedora.structured_response import parse_response
+
+MAX_BYTES = 60_000
+SUPPORTS = frozenset({"github", "notion", "docx", "pdf", "odt", "pptx", "xlsx"})
+KEY = re.compile(r"[a-z][a-z0-9_-]{0,63}")
+SHA = re.compile(r"[0-9a-f]{64}")
+PATH = re.compile(r"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
+
+
+def _object(value: object, fields: set[str]) -> dict[str, Any]:
+    if not isinstance(value, dict) or set(value) != fields:
+        raise ValueError("contrat documentaire : champs divergents")
+    return value
+
+
+def _text(value: object, limit: int, *, multiline: bool = False) -> str:
+    if (
+        not isinstance(value, str) or not value.strip() or len(value) > limit
+        or any(not c.isprintable() and not (multiline and c == "\n") for c in value)
+    ):
+        raise ValueError("contrat documentaire : texte invalide ou hors limites")
+    return value
+
+
+def _key(value: object) -> str:
+    result = _text(value, 64)
+    if KEY.fullmatch(result) is None:
+        raise ValueError("contrat documentaire : identifiant invalide")
+    return result
+
+
+def _choice(value: object, allowed: set[str] | frozenset[str]) -> str:
+    if not isinstance(value, str) or value not in allowed:
+        raise ValueError("contrat documentaire : valeur inconnue")
+    return value
+
+
+def _list(value: object, low: int, high: int) -> list[Any]:
+    if not isinstance(value, list) or not low <= len(value) <= high:
+        raise ValueError("contrat documentaire : liste hors limites")
+    return value
+
+
+def _relative(value: object) -> str:
+    path = _text(value, 240)
+    if PATH.fullmatch(path) is None or any(
+        part in {".", ".."} for part in path.split("/")
+    ):
+        raise ValueError("contrat documentaire : chemin local non canonique")
+    return path
+
+
+def _references(values: object, known: dict[str, str], visibility: str) -> list[str]:
+    refs = [_key(value) for value in _list(values, 0, 12)]
+    if len(set(refs)) != len(refs) or any(ref not in known for ref in refs):
+        raise ValueError("contrat documentaire : référence inconnue ou dupliquée")
+    if visibility == "public" and any(known[ref] == "private" for ref in refs):
+        raise ValueError("contrat documentaire : référence privée dans contenu public")
+    return refs
+
+
+def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise ValueError("contrat documentaire : bloc invalide")
+    kind = _choice(value.get("kind"), {"heading", "paragraph", "list", "table", "code"})
+    common = {"id", "kind", "visibility", "sources"}
+    specific = {
+        "heading": {"level", "text"}, "paragraph": {"text"},
+        "list": {"ordered", "items"}, "table": {"headers", "rows"},
+        "code": {"language", "text"},
+    }
+    block = _object(value, common | specific[kind])
+    visibility = _choice(block["visibility"], {"public", "private"})
+    result: dict[str, Any] = {
+        "id": _key(block["id"]), "kind": kind, "visibility": visibility,
+        "sources": _references(block["sources"], sources, visibility),
+    }
+    if kind == "heading":
+        level = block["level"]
+        if type(level) is not int or not 1 <= level <= 4:
+            raise ValueError("contrat documentaire : niveau de titre invalide")
+        result.update(level=level, text=_text(block["text"], 150))
+    elif kind == "paragraph":
+        result["text"] = _text(block["text"], 4000, multiline=True)
+    elif kind == "list":
+        if type(block["ordered"]) is not bool:
+            raise ValueError("contrat documentaire : type de liste invalide")
+        result.update(ordered=block["ordered"], items=[
+            _text(item, 1000) for item in _list(block["items"], 1, 30)
+        ])
+    elif kind == "table":
+        headers = [_text(item, 120) for item in _list(block["headers"], 1, 6)]
+        rows = [
+            [_text(item, 1000) for item in _list(row, len(headers), len(headers))]
+            for row in _list(block["rows"], 1, 100)
+        ]
+        result.update(headers=headers, rows=rows)
+    else:
+        result.update(
+            language=_key(block["language"]),
+            text=_text(block["text"], 8000, multiline=True),
+        )
+    return result
+
+
+def canonical_bytes(spec: dict[str, Any]) -> bytes:
+    return json.dumps(
+        spec, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")
+
+
+def normalize(content: str) -> dict[str, Any]:
+    """Validate syntax, structure, palette and declared data classification."""
+    if not isinstance(content, str) or not 0 < len(content.encode()) <= MAX_BYTES:
+        raise ValueError("contrat documentaire : budget source dépassé")
+    raw = _object(parse_response(content, {"type": "object"}), {
+        "schema_version", "document_id", "title", "language", "visibility",
+        "identity", "sources", "blocks",
+    })
+    if raw["schema_version"] != "1.0.0":
+        raise ValueError("contrat documentaire : version inconnue")
+    visibility = _choice(raw["visibility"], {"public", "private"})
+    identity, _svg = render(raw["identity"])
+    sources: list[dict[str, str]] = []
+    known: dict[str, str] = {}
+    paths: set[str] = set()
+    for item in _list(raw["sources"], 0, 40):
+        source = _object(item, {"id", "path", "sha256", "visibility"})
+        ident = _key(source["id"])
+        path = _relative(source["path"])
+        digest = _text(source["sha256"], 64)
+        scope = _choice(source["visibility"], {"public", "private"})
+        if ident in known or path in paths or SHA.fullmatch(digest) is None:
+            raise ValueError("contrat documentaire : source dupliquée ou empreinte invalide")
+        if visibility == "public" and scope == "private":
+            raise ValueError("contrat documentaire : source privée dans document public")
+        known[ident] = scope
+        paths.add(path)
+        sources.append({"id": ident, "path": path, "sha256": digest, "visibility": scope})
+    blocks = [_block(item, known) for item in _list(raw["blocks"], 1, 200)]
+    if len({item["id"] for item in blocks}) != len(blocks):
+        raise ValueError("contrat documentaire : bloc dupliqué")
+    if visibility == "public" and any(item["visibility"] == "private" for item in blocks):
+        raise ValueError("contrat documentaire : bloc privé dans document public")
+    result: dict[str, Any] = {
+        "schema_version": "1.0.0", "document_id": _key(raw["document_id"]),
+        "title": _text(raw["title"], 180), "language": _choice(raw["language"], {"fr", "en"}),
+        "visibility": visibility, "identity": identity, "sources": sources, "blocks": blocks,
+    }
+    if len(canonical_bytes(result)) > MAX_BYTES:
+        raise ValueError("contrat documentaire : source normalisée hors limites")
+    return result
+
+
+def inspect(content: str, support: str) -> dict[str, Any]:
+    """Check declared eligibility only; never resolve paths, publish or verify facts."""
+    target = _choice(support, SUPPORTS)
+    spec = normalize(content)
+    if target == "github" and spec["visibility"] != "public":
+        raise ValueError("contrat documentaire : publication GitHub privée interdite")
+    return {
+        "schema_version": spec["schema_version"],
+        "document_id": spec["document_id"],
+        "support": target,
+        "source_sha256": hashlib.sha256(canonical_bytes(spec)).hexdigest(),
+        "blocks": len(spec["blocks"]),
+        "sources": len(spec["sources"]),
+        "verdict": "STRUCTURE_VALID",
+        "source_bytes_verified": False,
+        "publication_approved": False,
+        "rendered": False,
+    }
