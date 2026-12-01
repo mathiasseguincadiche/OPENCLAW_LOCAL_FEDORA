@@ -2,7 +2,8 @@
 
 Ce socle local complète le [standard Premium V2](EDITORIAL_PREMIUM_V2.md).
 Il ne remplace pas encore le moteur Markdown ni les studios GitHub/Notion.
-Il ne génère pas de fichiers Office et n'accorde aucune permission de publication.
+Le [moteur imprimé C1](PRINT_DOCUMENTS.md) consomme ce contrat pour DOCX/PDF/ODT.
+Le contrat seul n'accorde aucune permission de publication.
 
 ## Source structurée
 

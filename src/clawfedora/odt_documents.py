@@ -17,6 +17,8 @@ from xml.etree import ElementTree as ET
 
 from defusedxml.ElementTree import fromstring
 
+from clawfedora.document_theme import DocumentTheme
+
 MIME = "application/vnd.oasis.opendocument.text"
 MAX_INPUT = 8 * 1024 * 1024
 MAX_MEMBERS = 100
@@ -62,7 +64,7 @@ def _literal(parent: ET.Element, value: str) -> None:
             previous.tail = (previous.tail or "") + token
 
 
-def _styles() -> bytes:
+def _styles(theme: DocumentTheme | None = None) -> bytes:
     root = _root("office:document-styles")
     fonts = _node(root, "office:font-face-decls")
     for name in ("DejaVu Sans", "DejaVu Sans Mono"):
@@ -96,7 +98,7 @@ def _styles() -> bytes:
             {
                 "fo:font-weight": "bold",
                 "fo:font-size": f"{19 if level == 1 else 15 if level == 2 else 12}pt",
-                "fo:color": "#126b74",
+                "fo:color": theme.secondary if theme else "#126b74",
             },
         )
     for name, font, size in (("Code", "DejaVu Sans Mono", "8pt"), ("Quote", "DejaVu Sans", "10.5pt")):
@@ -116,6 +118,29 @@ def _styles() -> bytes:
         "style:list-level-properties",
         {"text:space-before": "0.2cm", "text:min-label-width": "0.4cm"},
     )
+    if theme:
+        number = _node(styles, "text:list-style", {"style:name": "Numbered"})
+        level_node = _node(number, "text:list-level-style-number", {
+            "text:level": "1", "style:num-format": "1", "style:num-suffix": ".",
+            "text:start-value": "1",
+        })
+        _node(level_node, "style:list-level-properties", {
+            "text:space-before": "0.2cm", "text:min-label-width": "0.5cm",
+        })
+        for name, size, color in (
+            ("Title", "26pt", theme.primary), ("Subtitle", "12pt", theme.secondary),
+            ("Reference", "8pt", theme.secondary),
+        ):
+            style = _node(styles, "style:style", {
+                "style:name": name, "style:family": "paragraph",
+                "style:parent-style-name": "Standard",
+            })
+            if name != "Reference":
+                _node(style, "style:paragraph-properties", {"fo:keep-with-next": "always"})
+            _node(style, "style:text-properties", {
+                "fo:font-size": size, "fo:color": color,
+                "fo:font-weight": "bold" if name == "Title" else "normal",
+            })
     auto = _node(root, "office:automatic-styles")
     page = _node(auto, "style:page-layout", {"style:name": "A4"})
     _node(
@@ -132,13 +157,19 @@ def _styles() -> bytes:
     master = _node(
         masters, "style:master-page", {"style:name": "Standard", "style:page-layout-name": "A4"}
     )
+    if theme:
+        _literal(_node(_node(master, "style:header"), "text:p"), theme.project)
     footer = _node(master, "style:footer")
-    _literal(_node(footer, "text:p"), "Atelier IA local · Infrastructure & OPS")
+    paragraph = _node(footer, "text:p")
+    footer_text = theme.footer + "  ·  " if theme else "Atelier IA local · Infrastructure & OPS"
+    _literal(paragraph, footer_text)
+    if theme:
+        _node(paragraph, "text:page-number", {"text:select-page": "current"}).text = "1"
     serialized: bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     return serialized
 
 
-def render(parts: list[tuple[str, Any]]) -> bytes:
+def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> bytes:
     """Render the existing Markdown block model; ODT is an export, never model text."""
     root = _root("office:document-content")
     auto = _node(root, "office:automatic-styles")
@@ -152,11 +183,16 @@ def render(parts: list[tuple[str, Any]]) -> bytes:
             {
                 "fo:border": "0.5pt solid #8497a0",
                 "fo:padding": "0.15cm",
-                "fo:background-color": "#e4eef2" if header else "#ffffff",
+                "fo:background-color": (
+                    (theme.secondary if theme else "#e4eef2") if header else "#ffffff"
+                ),
             },
         )
         if header:
-            _node(cell, "style:text-properties", {"fo:font-weight": "bold"})
+            text_attrs = {"fo:font-weight": "bold"}
+            if theme:
+                text_attrs["fo:color"] = "#ffffff"
+            _node(cell, "style:text-properties", text_attrs)
     body = _node(_node(root, "office:body"), "office:text")
     listing: ET.Element | None = None
     tables = 0
@@ -167,7 +203,16 @@ def render(parts: list[tuple[str, Any]]) -> bytes:
             _literal(_node(_node(listing, "text:list-item"), "text:p"), value)
             continue
         listing = None
-        if kind == "table":
+        if kind in {"numbered-group", "bullet-group"}:
+            group = _node(body, "text:list", {
+                "text:style-name": "Numbered" if kind == "numbered-group" else "Bullet",
+                "text:continue-numbering": "false",
+            })
+            for item in value:
+                _literal(_node(_node(group, "text:list-item"), "text:p"), item)
+        elif kind in {"title", "subtitle", "reference"}:
+            _literal(_node(body, "text:p", {"text:style-name": kind.title()}), value)
+        elif kind == "table":
             tables += 1
             columns = max(map(len, value))
             column = _node(
@@ -228,7 +273,7 @@ def render(parts: list[tuple[str, Any]]) -> bytes:
     files = {
         "mimetype": MIME.encode(),
         "content.xml": ET.tostring(root, encoding="utf-8", xml_declaration=True),
-        "styles.xml": _styles(),
+        "styles.xml": _styles(theme),
         "META-INF/manifest.xml": ET.tostring(manifest, encoding="utf-8", xml_declaration=True),
     }
     out = io.BytesIO()
