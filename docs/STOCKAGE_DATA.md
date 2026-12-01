@@ -105,6 +105,8 @@ Références : [configuration de stockage officielle](https://github.com/contain
 
 ## Sauvegarde et restauration
 
+Pour une copie externe chiffrée, suivre la [procédure age](ENCRYPTED_BACKUPS.md), distincte de la sauvegarde locale habituelle.
+
 Une restauration est préparée dans un dossier temporaire privé sur le même volume que la destination. Le manifeste et les empreintes sont vérifiés avant publication dans la destination vide. Une archive invalide ne doit pas laisser de restauration partielle. Les fichiers restaurés sont privés, avec le droit d'exécution propriétaire conservé si présent. Les archives locales restent non chiffrées : conserver une copie sur un volume externe chiffré, distinct du SSD, et vérifier la restauration avant de considérer la copie comme exploitable.
 
 La commande de sauvegarde habituelle utilise `backups/`, sur le même SSD. Elle

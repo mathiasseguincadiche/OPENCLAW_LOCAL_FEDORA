@@ -21,7 +21,7 @@ couverts ; elles ne constituent pas une certification de l'installation réelle.
 
 ## Ce qu'il ne garantit pas
 
-L'atelier est prévu pour une seule personne sur son propre PC. Il n'est pas conçu pour être exposé sur un réseau ni partagé entre plusieurs utilisateurs. Les sauvegardes locales ne sont pas chiffrées ; leur stockage et leur accès doivent être protégés. La qualification de la restauration sur le poste reste à faire.
+L'atelier est prévu pour une seule personne sur son propre PC. Il n'est pas conçu pour être exposé sur un réseau ni partagé entre plusieurs utilisateurs. Les sauvegardes locales ne sont pas chiffrées ; leur stockage et leur accès doivent être protégés. Une [copie chiffrée facultative avec age](docs/ENCRYPTED_BACKUPS.md) peut être créée par l'opérateur, sans modifier l'archive d'origine. La qualification de la restauration sur le poste reste à faire.
 
 L'inférence locale ne garantit pas l'absence de flux réseau : les requêtes Web, les accès aux API GitHub et Notion et les publications approuvées peuvent transmettre des données. Ne pas inclure de secrets dans les requêtes ou les livrables ; vérifier la portée de chaque publication.
 
