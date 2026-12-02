@@ -78,3 +78,5 @@ G et C12 qualifieront le rendu natif, l'absence de notes visibles,
 les débordements, la pagination et l'ouverture dans la suite
 bureautique. Aucune note graphique automatique. La présence d'un titre
 dans le texte extrait ne prouve pas sa visibilité intégrale.
+
+La [recette Atlas G2](validation/ATLAS_OFFICE_G2.md) contrôle séparément le rendu réel dans Impress.
