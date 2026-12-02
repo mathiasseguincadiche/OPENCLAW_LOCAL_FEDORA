@@ -21,6 +21,7 @@ from clawfedora.document_media import load_figures, source_archive
 from clawfedora.document_premium import PRINT_FORMATS, render_validated
 from clawfedora.document_spec import canonical_bytes, normalize
 from clawfedora.presentation_documents import MAX_DECK_BYTES, normalize_deck, render_validated_deck
+from clawfedora.presentation_pdf import convert_generated_deck
 
 MAX_PARTS = 16
 MAX_PART_BYTES = 12_000
@@ -142,7 +143,7 @@ def build_spec_bundle(
 
 def build_deck_bundle(
     source: Path, dest: Path, name: str, *, apply: bool = False,
-    media_dir: Path | None = None,
+    media_dir: Path | None = None, include_pdf: bool = False,
 ) -> dict[str, Any]:
     destination = _destination(dest, name)
     if source.suffix.lower() != ".json" or not source.is_file() or any(
@@ -162,6 +163,10 @@ def build_deck_bundle(
         f"{name}.json": canonical,
         f"{name}.pptx": render_validated_deck(deck, figures),
     }
+    pdf_receipt = None
+    if include_pdf:
+        pdf_data, pdf_receipt = convert_generated_deck(result[f"{name}.pptx"], deck)
+        result[f"{name}.pdf"] = pdf_data
     if originals:
         result[f"{name}.media.zip"] = source_archive(originals)
     manifest: dict[str, Any] = {
@@ -177,6 +182,8 @@ def build_deck_bundle(
         "visual_qualification": False,
         "publication_approved": False,
     }
+    if pdf_receipt is not None:
+        manifest["pdf_conversion"] = pdf_receipt
     return _publish_bundle(destination, name, result, manifest, apply=apply)
 
 
@@ -231,12 +238,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--media-dir", type=Path)
+    parser.add_argument("--pdf", action="store_true", help="convertir le PPTX localement")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     try:
+        if args.pdf and args.deck is None:
+            raise ValueError("--pdf nécessite --deck")
         if args.deck is not None:
             report = build_deck_bundle(
-                args.deck, args.output_dir, args.name, apply=args.apply, media_dir=args.media_dir,
+                args.deck, args.output_dir, args.name, apply=args.apply,
+                media_dir=args.media_dir, include_pdf=args.pdf,
             )
         elif args.spec is not None:
             report = build_spec_bundle(

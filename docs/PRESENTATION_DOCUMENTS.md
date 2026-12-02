@@ -1,4 +1,4 @@
-# Présentations PowerPoint Premium — D1 et D2a
+# Présentations PowerPoint Premium — D1, D2a et D2b
 
 Le moteur D1 produit des fichiers PPTX natifs et éditables, localement.
 Il réutilise le contrat documentaire V1, son identité graphique et sa
@@ -44,6 +44,34 @@ les graphiques en colonnes éditables (2 à 8 catégories, nombres décimaux
 non négatifs, classeur incorporé sans formule saisie par le modèle) et
 les images locales avec légende et texte alternatif. Fournir --media-dir
 pour les images ; les originaux sont conservés dans le ZIP du bundle.
-D2b traitera la conversion PDF et les contrôles de rendu.
-G et C12 qualifieront le rendu natif, les débordements, la pagination
-et l'ouverture dans la suite bureautique. Aucune note graphique automatique.
+## Conversion PDF — D2b
+
+L'option --pdf, réservée à --deck, convertit le PPTX réellement généré
+avec LibreOffice Impress headless, s'il est déjà installé sous
+/usr/bin/libreoffice. Dépendance système facultative ; aucune
+installation automatique. Sous Fedora, le paquet libreoffice-impress
+doit être qualifié par l'opérateur. Aucun document Office externe
+n'est accepté par cette voie.
+
+~~~bash
+python -m clawfedora.document_bundle --deck docs/editorial-demo/atlas-deck.json \
+  --output-dir /chemin/prive/exports --name atlas --pdf --apply
+~~~
+
+Profil et répertoire temporaires privés, arguments fixes sans shell,
+environnement limité, délai maximum de 90 secondes pour la conversion.
+Les notes ne sont pas demandées dans le PDF. Le convertisseur n'est pas
+un sandbox réseau ou système ; il s'agit d'une opération locale
+explicite sur le PPTX généré, réservée à l'opérateur. Le mode sans
+--apply réalise aussi la conversion temporaire, mais ne publie aucun
+fichier de destination. Sans --pdf, le bundle initial reste inchangé.
+
+Le manifeste conserve la version du moteur, les SHA-256 du PPTX et
+du PDF, le nombre de pages et le contrôle des titres et du format 16:9.
+Échec de conversion ou contrôle structurel négatif : aucun bundle
+publié. Le PDF natif peut varier entre versions de LibreOffice.
+
+G et C12 qualifieront le rendu natif, l'absence de notes visibles,
+les débordements, la pagination et l'ouverture dans la suite
+bureautique. Aucune note graphique automatique. La présence d'un titre
+dans le texte extrait ne prouve pas sa visibilité intégrale.
