@@ -1,0 +1,99 @@
+{
+  "schema_version": "1.0.0",
+  "document": {
+    "schema_version": "1.0.0",
+    "document_id": "atlas-workbook",
+    "title": "Atlas : suivi du laboratoire",
+    "language": "fr",
+    "visibility": "public",
+    "identity": {
+      "project": "Atlas",
+      "tagline": "Construire et exploiter",
+      "variant": "hero",
+      "motif": "network",
+      "palette": "ocean",
+      "section": "Soutenance"
+    },
+    "sources": [],
+    "blocks": [
+      {
+        "id": "checks",
+        "kind": "table",
+        "visibility": "public",
+        "sources": [],
+        "headers": [
+          "Lot",
+          "Durée (min)",
+          "Observation"
+        ],
+        "rows": [
+          [
+            "Provisionnement",
+            "12.5",
+            "Plan revu"
+          ],
+          [
+            "Déploiement",
+            "8.25",
+            "Installation"
+          ],
+          [
+            "Restauration",
+            "16",
+            "Preuve locale"
+          ]
+        ]
+      },
+      {
+        "id": "inventory",
+        "kind": "table",
+        "visibility": "public",
+        "sources": [],
+        "headers": [
+          "Machine",
+          "Rôle"
+        ],
+        "rows": [
+          [
+            "srv-admin",
+            "Administration"
+          ],
+          [
+            "srv-app",
+            "Application"
+          ]
+        ]
+      }
+    ]
+  },
+  "sheets": [
+    {
+      "name": "Recette",
+      "table": "checks",
+      "numeric": [
+        2
+      ],
+      "summary": [
+        {
+          "column": 2,
+          "operation": "sum"
+        },
+        {
+          "column": 2,
+          "operation": "average"
+        }
+      ],
+      "chart": {
+        "categories": 1,
+        "values": 2
+      }
+    },
+    {
+      "name": "Inventaire",
+      "table": "inventory",
+      "numeric": [],
+      "summary": [],
+      "chart": null
+    }
+  ]
+}
