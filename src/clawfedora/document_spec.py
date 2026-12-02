@@ -82,7 +82,10 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
         "code": {"language", "text"}, "image": {"asset", "caption", "alt", "placement"},
         "link": {"text", "target"},
     }
-    block = _object(value, common | specific[kind])
+    fields = common | specific[kind]
+    if kind == "image" and "diagram" in value:
+        fields = fields | {"diagram"}
+    block = _object(value, fields)
     visibility = _choice(block["visibility"], {"public", "private"})
     result: dict[str, Any] = {
         "id": _key(block["id"]), "kind": kind, "visibility": visibility,
@@ -116,6 +119,15 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
             asset=asset, caption=_text(block["caption"], 220), alt=_text(block["alt"], 300),
             placement=_choice(block["placement"], {"cover", "inline"}),
         )
+        if "diagram" in block:
+            diagram = _object(block["diagram"], {"editable", "vector"})
+            editable = _key(diagram["editable"])
+            vector = _key(diagram["vector"])
+            if len({asset, editable, vector}) != 3 or any(
+                ref not in result["sources"] for ref in (editable, vector)
+            ):
+                raise ValueError("image : références Draw.io et SVG distinctes requises")
+            result["diagram"] = {"editable": editable, "vector": vector}
     elif kind == "link":
         result.update(text=_text(block["text"], 150), target=_key(block["target"]))
     else:

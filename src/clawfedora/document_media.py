@@ -13,6 +13,8 @@ from typing import Any
 
 from PIL import Image, ImageOps
 
+from clawfedora.document_diagram_media import verify_diagram_pair
+
 MAX_RAW = 2_000_000
 MAX_PNG = 2_000_000
 MAX_PIXELS = 4_000_000
@@ -31,12 +33,12 @@ class Figure:
         return self.width * scale, self.height * scale
 
 
-def _read(root: Path, relative: str) -> bytes:
+def _read(root: Path, relative: str, extensions: set[str]) -> bytes:
     target = root / relative
     if not root.is_dir() or any(p.is_symlink() for p in (target, *target.parents)):
         raise ValueError("média absent ou lié")
-    if target.suffix.lower() not in {".png", ".jpg", ".jpeg"}:
-        raise ValueError("média PNG ou JPEG requis")
+    if target.suffix.lower() not in extensions:
+        raise ValueError("extension du média non autorisée")
     if not target.is_file() or target.stat().st_size > MAX_RAW:
         raise ValueError("média absent ou hors limites")
     fd = os.open(target, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
@@ -82,17 +84,34 @@ def load_figures(
     figures: dict[str, Figure] = {}
     originals: dict[str, bytes] = {}
     raw_total = png_total = 0
-    for block in blocks:
-        source = sources[block["asset"]]
+
+    def load(ident: str, extensions: set[str]) -> bytes:
+        nonlocal raw_total
+        source = sources[ident]
         relative = source["path"]
+        if Path(relative).suffix.lower() not in extensions:
+            raise ValueError("extension du média non autorisée")
         if relative not in originals:
-            originals[relative] = _read(root, relative)
+            originals[relative] = _read(root, relative, extensions)
             raw_total += len(originals[relative])
             if raw_total > MAX_RAW:
                 raise ValueError("budget total des médias source dépassé")
         data = originals[relative]
         if hashlib.sha256(data).hexdigest() != source["sha256"]:
             raise ValueError("empreinte média divergente")
+        return data
+
+    for block in blocks:
+        ident = block["asset"]
+        relative = sources[ident]["path"]
+        data = load(ident, {".png", ".jpg", ".jpeg"})
+        if "diagram" in block:
+            editable, vector = (block["diagram"][key] for key in ("editable", "vector"))
+            if Path(sources[editable]["path"]).with_suffix("") != (
+                Path(sources[vector]["path"]).with_suffix("")
+            ):
+                raise ValueError("diagramme : un nom de base commun est requis")
+            verify_diagram_pair(load(editable, {".drawio"}), load(vector, {".svg"}))
         png, width, height = _png(data, Path(relative).suffix.lower())
         png_total += len(png)
         if png_total > MAX_PNG:
