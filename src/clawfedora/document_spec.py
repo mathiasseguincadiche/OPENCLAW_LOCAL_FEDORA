@@ -72,12 +72,15 @@ def _references(values: object, known: dict[str, str], visibility: str) -> list[
 def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("contrat documentaire : bloc invalide")
-    kind = _choice(value.get("kind"), {"heading", "paragraph", "list", "table", "code"})
+    kind = _choice(value.get("kind"), {
+        "heading", "paragraph", "list", "table", "code", "image", "link",
+    })
     common = {"id", "kind", "visibility", "sources"}
     specific = {
         "heading": {"level", "text"}, "paragraph": {"text"},
         "list": {"ordered", "items"}, "table": {"headers", "rows"},
-        "code": {"language", "text"},
+        "code": {"language", "text"}, "image": {"asset", "caption", "alt", "placement"},
+        "link": {"text", "target"},
     }
     block = _object(value, common | specific[kind])
     visibility = _choice(block["visibility"], {"public", "private"})
@@ -105,6 +108,16 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
             for row in _list(block["rows"], 1, 100)
         ]
         result.update(headers=headers, rows=rows)
+    elif kind == "image":
+        asset = _key(block["asset"])
+        if asset not in result["sources"]:
+            raise ValueError("image : source déclarée obligatoire")
+        result.update(
+            asset=asset, caption=_text(block["caption"], 220), alt=_text(block["alt"], 300),
+            placement=_choice(block["placement"], {"cover", "inline"}),
+        )
+    elif kind == "link":
+        result.update(text=_text(block["text"], 150), target=_key(block["target"]))
     else:
         result.update(
             language=_key(block["language"]),
@@ -152,6 +165,18 @@ def normalize(content: str) -> dict[str, Any]:
         raise ValueError("contrat documentaire : bloc dupliqué")
     if visibility == "public" and any(item["visibility"] == "private" for item in blocks):
         raise ValueError("contrat documentaire : bloc privé dans document public")
+    headings = {b["id"]: b for b in blocks if b["kind"] == "heading"}
+    images = [b for b in blocks if b["kind"] == "image"]
+    covers = [b for b in images if b["placement"] == "cover"]
+    if len(images) > 8 or len(covers) > 1 or (covers and covers[0] != blocks[0]):
+        raise ValueError("image : huit maximum, couverture en première position uniquement")
+    for block in blocks:
+        if block["kind"] == "link":
+            target = headings.get(block["target"])
+            if target is None or (
+                block["visibility"] == "public" and target["visibility"] != "public"
+            ):
+                raise ValueError("lien interne : cible absente ou privée")
     result: dict[str, Any] = {
         "schema_version": "1.0.0", "document_id": _key(raw["document_id"]),
         "title": _text(raw["title"], 180), "language": _choice(raw["language"], {"fr", "en"}),

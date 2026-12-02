@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import io
 import textwrap
 import zipfile
@@ -125,6 +126,7 @@ def output_bytes(relative: str, files: dict[str, str]) -> bytes:
 
 def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> bytes:
     from docx import Document
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
     from docx.shared import Cm, Pt, RGBColor
@@ -167,8 +169,39 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> b
             style.font.color.rgb = RGBColor.from_string(color[1:])
             style.paragraph_format.keep_with_next = True
 
+    bookmark_id = 0
+    pending_anchor: str | None = None
     for kind, value in parts:
-        if kind in {"title", "subtitle"}:
+        if kind == "anchor":
+            pending_anchor = value
+        elif kind == "figure":
+            paragraph = doc.add_paragraph()
+            paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            paragraph.paragraph_format.keep_with_next = True
+            width, height = value.dimensions_cm()
+            shape = paragraph.add_run().add_picture(
+                io.BytesIO(value.png), width=Cm(width), height=Cm(height),
+            )
+            shape._inline.docPr.set("descr", value.alt)
+            caption = doc.add_paragraph(value.caption, style="Caption")
+            caption.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        elif kind == "internal-link":
+            label, target = value
+            paragraph = doc.add_paragraph()
+            link = OxmlElement("w:hyperlink")
+            link.set(qn("w:anchor"), "doc_" + hashlib.sha256(target.encode()).hexdigest()[:32])
+            run_element = OxmlElement("w:r")
+            properties = OxmlElement("w:rPr")
+            underline = OxmlElement("w:u")
+            underline.set(qn("w:val"), "single")
+            properties.append(underline)
+            run_element.append(properties)
+            text_element = OxmlElement("w:t")
+            text_element.text = label
+            run_element.append(text_element)
+            link.append(run_element)
+            paragraph._p.append(link)
+        elif kind in {"title", "subtitle"}:
             doc.add_paragraph(value, style=kind.title())
         elif kind in {"numbered-group", "bullet-group"}:
             style_name = "List Number" if kind == "numbered-group" else "List Bullet"
@@ -183,7 +216,18 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> b
                 num_pr.get_or_add_ilvl().val = 0
                 num_pr.get_or_add_numId().val = instance.numId
         elif kind.startswith("h") and kind[1:].isdigit():
-            doc.add_heading(value, min(int(kind[1:]), 6))
+            heading_paragraph = doc.add_heading(value, min(int(kind[1:]), 6))
+            if pending_anchor is not None:
+                bookmark_id += 1
+                begin = OxmlElement("w:bookmarkStart")
+                begin.set(qn("w:id"), str(bookmark_id))
+                digest = hashlib.sha256(pending_anchor.encode()).hexdigest()[:32]
+                begin.set(qn("w:name"), "doc_" + digest)
+                end = OxmlElement("w:bookmarkEnd")
+                end.set(qn("w:id"), str(bookmark_id))
+                heading_paragraph._p.insert(1, begin)
+                heading_paragraph._p.append(end)
+                pending_anchor = None
         elif kind == "table":
             table = doc.add_table(rows=0, cols=max(len(r) for r in value))
             table.style = "Light Shading Accent 1"
@@ -244,6 +288,8 @@ def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> by
     from reportlab.pdfbase.ttfonts import TTFont  # type: ignore[import-untyped]
     from reportlab.pdfgen.canvas import Canvas  # type: ignore[import-untyped]
     from reportlab.platypus import (  # type: ignore[import-untyped]
+        Image,
+        KeepTogether,
         Paragraph,
         SimpleDocTemplate,
         Spacer,
@@ -274,6 +320,7 @@ def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> by
             leading=22,
             spaceAfter=10,
             spaceBefore=12,
+            keepWithNext=True,
             textColor=colors.HexColor(heading_color),
         ),
         "h2": ParagraphStyle(
@@ -337,8 +384,22 @@ def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> by
             "group_item", parent=styles["body"], leftIndent=15, firstLineIndent=-12,
         )
     story = []
+    pending_anchor = None
     for kind, value in parts:
-        if kind in {"title", "subtitle", "reference"}:
+        if kind == "anchor":
+            pending_anchor = value
+        elif kind == "figure":
+            width, height = value.dimensions_cm()
+            image = Image(io.BytesIO(value.png), width=width * 10 * mm, height=height * 10 * mm)
+            image.hAlign = "CENTER"
+            caption = Paragraph(escape(value.caption), styles["reference"])
+            alt = Paragraph(escape(value.alt), styles["reference"])
+            story.append(KeepTogether([image, caption, alt]))
+        elif kind == "internal-link":
+            label, target = value
+            markup = f'<link href="#doc_{target}"><u>{escape(label)}</u></link>'
+            story.append(Paragraph(markup, styles["body"]))
+        elif kind in {"title", "subtitle", "reference"}:
             story.append(Paragraph(escape(value), styles[kind]))
         elif kind in {"numbered-group", "bullet-group"}:
             for index, item in enumerate(value, 1):
@@ -389,11 +450,14 @@ def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> by
                 else styles["quote"] if kind == "quote"
                 else styles["body"]
             )
-            story.append(
-                Paragraph(
-                    ("• " if kind == "list" else "") + escape(value).replace("\n", "<br/>"), style
-                )
-            )
+            prefix = ""
+            if pending_anchor is not None:
+                prefix = f'<a name="doc_{pending_anchor}"/>'
+                pending_anchor = None
+            story.append(Paragraph(
+                prefix + ("• " if kind == "list" else "") + escape(value).replace("\n", "<br/>"),
+                style,
+            ))
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,
