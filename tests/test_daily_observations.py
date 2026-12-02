@@ -130,7 +130,7 @@ def test_health_uses_full_json_inventory_and_reports_no_gpu_offload(
 
     def request(url: str, **_kwargs: Any) -> dict[str, Any]:
         if url.endswith("/api/version"):
-            return {"version": "0.40.6"}
+            return {"version": "0.40.19"}
         if url.endswith("/api/tags"):
             inventory = tags()
             inventory["models"].insert(0, {"name": "x" * 1000})

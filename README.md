@@ -223,7 +223,7 @@ L'atelier assemble des composants tiers et y ajoute son propre code. La distinct
 
 | Origine | Éléments | Rôle dans l'atelier |
 | --- | --- | --- |
-| **Composants tiers**, versions épinglées | OpenClaw 2026.10.5, Ollama 0.40.6 et modèles Qwen 3.5 9B, Ornith 1.5 9B et Gemma 4 12B | Moteur d’agents et inférence locale |
+| **Composants tiers**, versions épinglées | OpenClaw 2026.10.5, Ollama 0.40.19 et modèles Qwen 3.5 9B, Ornith 1.5 9B et Gemma 4 12B | Moteur d’agents et inférence locale |
 | **Ce dépôt** | Paquet Python `clawfedora` (`src/`), scripts d'installation et de maintenance (`scripts/`), consignes des sept rôles (`agents/`), politiques (`config/`), plugins (`plugins/`), tests (`tests/`), documentation (`docs/`) | Moteur de projets, contrôles locaux, installation, pédagogie et retrait de l'ancienne passerelle |
 
 Les versions exactes sont dans [`config/runtime_versions.yaml`](config/runtime_versions.yaml) et expliquées dans [les références techniques](docs/reference/README.md).

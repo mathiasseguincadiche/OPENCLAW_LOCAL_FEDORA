@@ -18,7 +18,7 @@ def test_ollama_neighbor_version_stops_before_openclaw_or_inference(
 
     def request(url: str) -> dict[str, Any]:
         calls.append(url)
-        return {"version": "0.40.60"}
+        return {"version": "0.40.190"}
 
     def forbidden(*args: Any, **kwargs: Any) -> None:
         pytest.fail("No process should start with an incompatible Ollama")
@@ -38,7 +38,7 @@ def test_openclaw_neighbor_version_stops_before_loading_model(
 
     def request(url: str) -> dict[str, Any]:
         calls.append(url)
-        return {"version": "0.40.6"}
+        return {"version": "0.40.19"}
 
     def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
         assert command == ["openclaw", "--version"]

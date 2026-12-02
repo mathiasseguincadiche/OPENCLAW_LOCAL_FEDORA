@@ -26,7 +26,7 @@ npm_security_overrides:
   zod: "4.6.7"
 
 ollama:
-  version: "0.40.6"
+  version: "0.40.19"
 
 upgrade_policy:
   openclaw_version_locked: true
