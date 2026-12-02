@@ -16,8 +16,8 @@ def test_repository_python_constraints_are_exact_and_cover_direct_packages() -> 
     entries = lock.constraints(ROOT / "config/python-runtime-constraints.txt")
     assert len(entries) >= 20
     assert entries["pillow"] == "13.0.0"
-    assert entries["pyyaml"] == "6.0.3"
-    assert entries["pypdf"] == "6.21.4"
+    assert entries["pyyaml"] == "6.0.4"
+    assert entries["pypdf"] == "7.2.0"
     assert lock.verify(ROOT)["verdict"] == "PYTHON_RUNTIME_CONSTRAINTS_PASS"
 
 

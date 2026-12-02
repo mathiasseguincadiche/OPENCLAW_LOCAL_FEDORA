@@ -47,3 +47,5 @@ manifeste enregistre les empreintes des fichiers et le nombre d'agrégats vérif
 Ce contrôle n'est ni un recalcul par un tableur Office, ni une recette
 graphique. Vérifier l'ouverture, le recalcul après modification et la lisibilité
 du classeur avec la campagne Atlas en G/C12.
+
+La [recette Atlas G2](validation/ATLAS_OFFICE_G2.md) vérifie séparément le recalcul réel dans Calc.
