@@ -161,7 +161,7 @@ def test_health_reports_all_components(monkeypatch: pytest.MonkeyPatch, tmp_path
 
     def request(url: str, **_kwargs: object) -> dict[str, object]:
         if url.endswith("/api/version"):
-            return {"version": "0.40.6"}
+            return {"version": "0.40.19"}
         return {
             "models": [
                 {"name": model, "digest": chr(97 + i) * 64,

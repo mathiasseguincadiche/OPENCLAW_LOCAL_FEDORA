@@ -45,7 +45,7 @@ def test_dry_run_never_calls_model(tmp_path, monkeypatch, capsys):
 def test_identity_requires_exact_version_quantization_and_digest(monkeypatch):
     def request(url):
         if url.endswith("/version"):
-            return {"version": "0.40.6"}
+            return {"version": "0.40.19"}
         return {"models": [{"name": mc.MODELS["qwen"], "digest": "a" * 64,
                             "size": 6_600_000_000, "details": {"quantization_level": "Q4_K_M"}}]}
     monkeypatch.setattr(mc.ollama_api, "request_json", request)
