@@ -20,7 +20,7 @@ Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbat
 | D1 | PPTX natif | [Moteur de présentation](PRESENTATION_DOCUMENTS.md), compositions et notes éditables |
 | D2a | PPTX enrichi | Tableaux, médias locaux et graphiques natifs |
 | D2b | Rendu PPTX | [Conversion PDF optionnelle](PRESENTATION_DOCUMENTS.md) et contrôles structurels |
-| E | XLSX | Feuilles, formules contrôlées, tableaux, styles, graphiques et vérification des calculs |
+| E | XLSX | [Feuilles, tableaux et graphiques](SPREADSHEET_DOCUMENTS.md), agrégats bornés et contrôle du cache ; recalcul Office à qualifier |
 | F | Médias | Draw.io/SVG et images locales, légendes, alt et références |
 | G | Recette visuelle | Contrôles déterministes, rendu local, revue Qwen bornée, corrections et revue humaine |
 | H | Intégration | Worker, chat, collecte, empreintes, cohérence GitHub/Notion/Office |
