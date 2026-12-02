@@ -314,6 +314,38 @@
         "severity": "high"
       },
       "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-9hmx-4f52-v64x",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-xm6h-2993-3ch9",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
     }
   ]
 }
