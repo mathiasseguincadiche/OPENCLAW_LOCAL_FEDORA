@@ -47,6 +47,10 @@ def load_exceptions(path: Path = EXCEPTIONS) -> dict[tuple[str, str], dict[str, 
                 or bundle["severity"] not in SERIOUS
             ):
                 raise ValueError("périmètre de dérogation npm invalide")
+        if "deployment_blocked" in item and (
+            item["deployment_blocked"] is not True or "npm_bundle" not in item
+        ):
+            raise ValueError("quarantaine : périmètre npm embarqué obligatoire")
         key = (item["ecosystem"], item["id"])
         if key in result:
             raise ValueError(f"exception dupliquée: {item['id']}")
@@ -117,7 +121,7 @@ def _matches_npm_bundle(
 def verdict(
     ecosystem: str, advisories: list[dict[str, str]],
     exceptions: dict[tuple[str, str], dict[str, Any]], today: dt.date,
-    *, npm_report: dict[str, Any] | None = None,
+    *, npm_report: dict[str, Any] | None = None, allow_quarantine: bool = False,
 ) -> tuple[bool, list[str]]:
     lines: list[str] = []
     ok = True
@@ -144,6 +148,10 @@ def verdict(
         ):
             ok = False
             lines.append(f"HORS PÉRIMÈTRE {label} : la dérogation ne couvre pas cette occurrence")
+        elif exception.get("deployment_blocked"):
+            if not allow_quarantine:
+                ok = False
+            lines.append(f"QUARANTAINE {label} jusqu'au {exception['expires']} : runtime interdit")
         elif "npm_bundle" in exception:
             lines.append(f"DÉROGATION {label} jusqu'au {exception['expires']} ({exception['doc']})")
         else:
@@ -160,6 +168,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("report", type=Path)
     parser.add_argument("--exceptions", type=Path, default=EXCEPTIONS)
     parser.add_argument("--today", type=dt.date.fromisoformat, default=dt.date.today())
+    parser.add_argument(
+        "--code-only", action="store_true", help="quarantaine documentée, pas de déploiement",
+    )
     args = parser.parse_args(argv)
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))
@@ -172,13 +183,16 @@ def main(argv: list[str] | None = None) -> int:
             load_exceptions(args.exceptions),
             args.today,
             npm_report=report if args.ecosystem == "npm" else None,
+            allow_quarantine=args.code_only and args.ecosystem == "npm",
         )
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f"DEPENDENCY_AUDIT_RESULT=REFUSED {args.ecosystem}: {exc}")
         return 2
     for line in lines:
         print(line)
-    print(f"DEPENDENCY_AUDIT_RESULT={'PASS' if ok else 'FAIL'} {args.ecosystem} "
+    quarantined = any(line.startswith("QUARANTAINE ") for line in lines)
+    status = ("PASS_WITH_QUARANTINE" if quarantined else "PASS") if ok else "FAIL"
+    print(f"DEPENDENCY_AUDIT_RESULT={status} {args.ecosystem} "
           f"advisories={len(advisories)}")
     return 0 if ok else 1
 

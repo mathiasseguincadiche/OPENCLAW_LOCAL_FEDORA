@@ -1,4 +1,4 @@
-# Présentations PowerPoint Premium — D1
+# Présentations PowerPoint Premium — D1 et D2a
 
 Le moteur D1 produit des fichiers PPTX natifs et éditables, localement.
 Il réutilise le contrat documentaire V1, son identité graphique et sa
@@ -13,7 +13,8 @@ Chaque diapositive possède id, layout, title, blocks (identifiants de
 blocs source) et notes. De deux à vingt diapositives ; la première est
 une couverture, puis des compositions content ou comparison. Tous les
 blocs source doivent être affectés exactement une fois. D1 accepte les
-titres, paragraphes et listes ; les autres types sont refusés explicitement.
+titres, paragraphes et listes. D2a ajoute les compositions table, chart et image,
+avec un seul bloc source par composition. Les autres types restent refusés.
 Les budgets de densité ne remplacent pas une mesure de débordement réelle.
 
 Les textes, formes et notes restent éditables ; format 16:9, palette,
@@ -38,6 +39,11 @@ verrous SHA-256 des wheels universels publiés sur PyPI :
 Les hashes vérifient les octets, pas l'absence de vulnérabilité ; la
 qualification de l'installation verrouillée passe par la CI.
 
-D2 complétera les tableaux, graphiques, médias et la conversion PDF.
+D2a ajoute les tableaux natifs (4 colonnes, 6 lignes de données maximum),
+les graphiques en colonnes éditables (2 à 8 catégories, nombres décimaux
+non négatifs, classeur incorporé sans formule saisie par le modèle) et
+les images locales avec légende et texte alternatif. Fournir --media-dir
+pour les images ; les originaux sont conservés dans le ZIP du bundle.
+D2b traitera la conversion PDF et les contrôles de rendu.
 G et C12 qualifieront le rendu natif, les débordements, la pagination
 et l'ouverture dans la suite bureautique. Aucune note graphique automatique.

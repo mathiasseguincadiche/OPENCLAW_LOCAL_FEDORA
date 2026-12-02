@@ -23,6 +23,7 @@ OPENCLAW_PIN="$(claw_pin openclaw version)"
 echo "NPM_CLOSURE_PLAN version=$OPENCLAW_PIN method=npm-ci integrity=sha512 prefix=$PREFIX"
 
 [[ "${1:-}" == --apply ]] || { echo "NPM_CLOSURE_DRY_RUN=PASS"; exit 0; }
+python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py"
 ((EUID != 0)) || { echo "NPM_CLOSURE_RESULT=REFUSED root interdit" >&2; exit 2; }
 claw_require_storage "$RUNTIME_ROOT"
 command -v npm >/dev/null 2>&1 || { echo "npm requis" >&2; exit 127; }

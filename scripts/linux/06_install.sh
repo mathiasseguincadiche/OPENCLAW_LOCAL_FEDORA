@@ -44,6 +44,7 @@ if ((APPLY == 0)); then
   exit 0
 fi
 
+python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py"
 "$LINUX/19_preinstall_check.sh"
 claw_require_storage "$RUNTIME_ROOT"
 if ((EUID == 0)); then

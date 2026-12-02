@@ -119,10 +119,12 @@ def test_an_unreadable_report_fails_closed(tmp_path: Path, report: Any) -> None:
 
 def test_the_exception_file_is_complete_and_dated() -> None:
     exceptions = audit["load_exceptions"]()
-    assert {key[1] for key in exceptions} == {
+    historical = {
         "GHSA-xjj6-f33q-929c", "GHSA-2m5v-pch6-74hx", "GHSA-qrxm-fqhp-jwvm",
         "GHSA-fc5q-39xc-vjpf",
     }
+    ordinary = {key[1] for key, item in exceptions.items() if not item.get("deployment_blocked")}
+    assert ordinary == historical
     for item in exceptions.values():
         assert (ROOT / item["doc"]).is_file()
         assert dt.date.fromisoformat(item["expires"]) > dt.date.fromisoformat(item["reviewed"])
@@ -134,6 +136,13 @@ def test_the_weekly_audit_and_dependabot_are_configured() -> None:
     )
     triggers = workflow[True] if True in workflow else workflow["on"]  # YAML reads "on" as True
     assert "schedule" in triggers and "workflow_dispatch" in triggers
+    assert triggers["push"] == {"branches": ["main"]}
+    assert triggers["pull_request"] == {"branches": ["main"]}
+    for job in ("npm", "python"):
+        evidence = workflow["jobs"][job]["steps"][-1]
+        assert evidence["if"] == "always()"
+        assert evidence["with"]["retention-days"] == 7
+        assert evidence["uses"].startswith("actions/upload-artifact@")
     assert workflow["permissions"] == {"contents": "read"}
     text = (ROOT / ".github/workflows/dependency-audit.yml").read_text(encoding="utf-8")
     assert "check_dependency_audit.py npm" in text and "check_dependency_audit.py python" in text
@@ -175,3 +184,46 @@ def test_an_artifact_listed_by_several_locks_is_reported_once() -> None:
 def test_the_build_backend_no_longer_carries_the_audited_advisories() -> None:
     constraints = (ROOT / "config/python-build-constraints.txt").read_text(encoding="utf-8")
     assert "setuptools==84.2.1" in constraints and "wheel==" not in constraints
+
+
+QUARANTINED_TAR = "GHSA-25mm-r35j-6hgm"
+TAR_BUNDLE = "node_modules/npm/node_modules/tar"
+
+
+def test_tar_quarantine_is_code_only_and_never_waives_extra_copies(tmp_path: Path) -> None:
+    report = npm_report(via(QUARANTINED_TAR, "high", "tar"))
+    entry = report["vulnerabilities"].pop("pkg")
+    report["vulnerabilities"]["tar"] = entry
+    entry["nodes"] = [TAR_BUNDLE]
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps(report))
+    args = ["npm", str(path), "--today", "2026-12-02"]
+    assert audit["main"](args) == 1
+    assert audit["main"]([*args, "--code-only"]) == 0
+    entry["nodes"].append("node_modules/tar")
+    path.write_text(json.dumps(report))
+    assert audit["main"]([*args, "--code-only"]) == 1
+    entry["nodes"] = [TAR_BUNDLE]
+    entry["via"][0]["severity"] = "critical"
+    path.write_text(json.dumps(report))
+    assert audit["main"]([*args, "--code-only"]) == 1
+    entry["via"][0]["severity"] = "high"
+    path.write_text(json.dumps(report))
+    assert audit["main"]([
+        "npm", str(path), "--today", "2026-12-10", "--code-only",
+    ]) == 1
+
+
+def test_runtime_remains_blocked_until_quarantine_is_removed() -> None:
+    gate = runpy.run_path(str(ROOT / "scripts/validation/check_runtime_quarantine.py"))
+    assert gate["blocked"](ROOT)
+    entries = audit["load_exceptions"]()
+    quarantined = [item for item in entries.values() if item.get("deployment_blocked")]
+    assert len(quarantined) == 17
+    assert all(item["npm_bundle"]["path"] == TAR_BUNDLE for item in quarantined)
+    for name in (
+        "06_install.sh", "18_npm_closure.sh", "15_verified_installer.sh",
+        "03_configure_openclaw.sh", "09_repair.sh", "11_daily_profile.sh",
+    ):
+        text = (ROOT / "scripts/linux" / name).read_text()
+        assert "check_runtime_quarantine.py" in text

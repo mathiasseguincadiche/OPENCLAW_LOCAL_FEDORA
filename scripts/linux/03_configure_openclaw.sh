@@ -81,6 +81,7 @@ if ((APPLY == 0)); then
   exit 0
 fi
 
+python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py"
 claw_lock_worker
 OPENCLAW="$(claw_openclaw_bin || true)"
 [[ -n "$OPENCLAW" ]] || { echo "ERREUR: OpenClaw introuvable (~/.openclaw/bin ou PATH)." >&2; exit 127; }

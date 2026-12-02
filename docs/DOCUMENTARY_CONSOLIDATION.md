@@ -18,7 +18,8 @@ Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbat
 | C1 | DOCX/PDF/ODT structurés | [Moteur imprimé](PRINT_DOCUMENTS.md), identité, listes, tableaux, source et manifeste |
 | C2 | Composition imprimée | [Médias locaux et liens internes](PRINT_DOCUMENTS.md), finitions et pagination à qualifier en G |
 | D1 | PPTX natif | [Moteur de présentation](PRESENTATION_DOCUMENTS.md), compositions et notes éditables |
-| D2 | PPTX enrichi | Tableaux, médias, graphiques, export PDF et contrôles |
+| D2a | PPTX enrichi | Tableaux, médias locaux et graphiques natifs |
+| D2b | Rendu PPTX | Conversion PDF et contrôles |
 | E | XLSX | Feuilles, formules contrôlées, tableaux, styles, graphiques et vérification des calculs |
 | F | Médias | Draw.io/SVG et images locales, légendes, alt et références |
 | G | Recette visuelle | Contrôles déterministes, rendu local, revue Qwen bornée, corrections et revue humaine |

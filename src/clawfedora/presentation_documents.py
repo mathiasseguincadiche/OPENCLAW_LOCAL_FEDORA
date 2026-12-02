@@ -4,18 +4,21 @@ from __future__ import annotations
 
 import io
 import json
+import re
 import textwrap
 import zipfile
 from datetime import datetime
 from importlib import import_module
+from pathlib import Path
 from typing import Any
 
+from clawfedora.document_media import Figure, load_figures
 from clawfedora.document_spec import _choice, _key, _list, _object, _text, canonical_bytes, normalize
 from clawfedora.document_theme import DocumentTheme
 from clawfedora.structured_response import parse_response
 
 MAX_DECK_BYTES = 90_000
-LAYOUTS = {"cover", "content", "comparison"}
+LAYOUTS = {"cover", "content", "comparison", "table", "chart", "image"}
 
 
 def _rows(block: dict[str, Any]) -> list[str]:
@@ -36,6 +39,52 @@ def _budget(rows: list[str], columns: int) -> None:
     lines = sum(max(1, len(textwrap.wrap(row, width))) for row in rows)
     if not rows or len(rows) > 8 or lines > 9:
         raise ValueError("diapositive trop dense : scinder le contenu")
+
+
+def _chart_data(block: dict[str, Any]) -> tuple[list[str], list[float]]:
+    if block["kind"] != "table" or len(block["headers"]) != 2:
+        raise ValueError("graphique : tableau à deux colonnes requis")
+    if not 2 <= len(block["rows"]) <= 8:
+        raise ValueError("graphique : deux à huit catégories requises")
+    labels: list[str] = []
+    values: list[float] = []
+    for label, raw in block["rows"]:
+        # XlsxWriter must not infer formulas or hyperlinks in the embedded workbook.
+        if (
+            len(label) > 24 or label.lstrip().startswith(("=", "+", "-", "@"))
+            or ":" in label or "/" in label or "www." in label.lower()
+        ):
+            raise ValueError("graphique : libellé littéral court requis")
+        if not re.fullmatch(r"[0-9]{1,9}(?:\.[0-9]{1,4})?", raw):
+            raise ValueError("graphique : nombre décimal positif ou nul requis")
+        labels.append(label)
+        values.append(float(raw))
+    if len(set(labels)) != len(labels) or not any(values):
+        raise ValueError("graphique : catégories uniques et au moins une valeur positive requises")
+    series: str = block["headers"][1]
+    if (
+        len(series) > 40 or series.lstrip().startswith(("=", "+", "-", "@"))
+        or ":" in series or "/" in series or "www." in series.lower()
+    ):
+        raise ValueError("graphique : nom de série littéral requis")
+    return labels, values
+
+
+def _visual_budget(layout: str, refs: list[str], known: dict[str, Any]) -> None:
+    if len(refs) != 1:
+        raise ValueError("composition visuelle : un seul bloc requis")
+    block = known[refs[0]]
+    if layout == "chart":
+        _chart_data(block)
+    elif layout == "image":
+        if block["kind"] != "image" or block["placement"] != "inline":
+            raise ValueError("diapositive image : média inline requis")
+    elif (
+        block["kind"] != "table" or len(block["headers"]) > 4
+        or len(block["rows"]) > 6
+        or any(len(cell) > 40 for row in [block["headers"], *block["rows"]] for cell in row)
+    ):
+        raise ValueError("tableau : quatre colonnes, six lignes et cellules courtes au maximum")
 
 
 def normalize_deck(content: str) -> dict[str, Any]:
@@ -72,6 +121,8 @@ def normalize_deck(content: str) -> dict[str, Any]:
                 raise ValueError("comparaison : deux blocs requis")
             for ref in refs:
                 _budget(_rows(known[ref]), 2)
+        elif layout in {"table", "chart", "image"}:
+            _visual_budget(layout, refs, known)
         else:
             _budget([row for ref in refs for row in _rows(known[ref])], 1)
         consumed.update(refs)
@@ -118,8 +169,72 @@ def _bar(slide: Any, x: float, y: float, w: float, h: float, color: str) -> None
     shape.line.fill.background()
 
 
-def render_deck(content: str) -> bytes:
+def _table(slide: Any, block: dict[str, Any], theme: DocumentTheme) -> None:
+    units = import_module("pptx.util")
+    rgb = import_module("pptx.dml.color").RGBColor
+    rows = [block["headers"], *block["rows"]]
+    table = slide.shapes.add_table(
+        len(rows), len(rows[0]), units.Inches(0.95), units.Inches(2.0),
+        units.Inches(11.45), units.Inches(min(4.4, len(rows) * 0.63)),
+    ).table
+    for i, row in enumerate(rows):
+        for j, value in enumerate(row):
+            cell = table.cell(i, j)
+            cell.text = value
+            cell.fill.solid()
+            background = theme.secondary if i == 0 else "#F1F4F7" if i % 2 else "#FFFFFF"
+            cell.fill.fore_color.rgb = rgb.from_string(background[1:])
+            cell.text_frame.word_wrap = True
+            for paragraph in cell.text_frame.paragraphs:
+                paragraph.font.name = "DejaVu Sans"
+                paragraph.font.size = units.Pt(18 if len(row) <= 3 else 15)
+                paragraph.font.bold = i == 0
+                paragraph.font.color.rgb = rgb.from_string(
+                    "FFFFFF" if i == 0 else theme.primary[1:]
+                )
+
+
+def _chart(slide: Any, block: dict[str, Any], theme: DocumentTheme) -> None:
+    labels, values = _chart_data(block)
+    units = import_module("pptx.util")
+    rgb = import_module("pptx.dml.color").RGBColor
+    data = import_module("pptx.chart.data").CategoryChartData()
+    data.categories = labels
+    data.add_series(block["headers"][1], values)
+    enums = import_module("pptx.enum.chart")
+    chart = slide.shapes.add_chart(
+        enums.XL_CHART_TYPE.COLUMN_CLUSTERED, units.Inches(1.0), units.Inches(2.0),
+        units.Inches(11.4), units.Inches(4.65), data,
+    ).chart
+    chart.has_legend = False
+    chart.value_axis.minimum_scale = 0
+    chart.value_axis.tick_labels.font.size = units.Pt(13)
+    chart.category_axis.tick_labels.font.size = units.Pt(13)
+    chart.series[0].format.fill.solid()
+    chart.series[0].format.fill.fore_color.rgb = rgb.from_string(theme.secondary[1:])
+    chart.plots[0].has_data_labels = True
+    chart.plots[0].data_labels.font.size = units.Pt(14)
+
+
+def _figure(slide: Any, figure: Figure, theme: DocumentTheme) -> None:
+    units = import_module("pptx.util")
+    scale = min(11.0 / figure.width, 3.9 / figure.height)
+    width, height = figure.width * scale, figure.height * scale
+    picture = slide.shapes.add_picture(
+        io.BytesIO(figure.png), units.Inches((13.333 - width) / 2),
+        units.Inches(2.0), units.Inches(width), units.Inches(height),
+    )
+    picture._element.nvPicPr.cNvPr.set("descr", figure.alt)
+    _text_box(slide, [figure.caption], 0.95, 6.05, 11.4, 0.65, 14, theme.secondary)
+
+
+def render_deck(content: str, *, media_dir: Path | None = None) -> bytes:
     deck = normalize_deck(content)
+    figures, _originals = load_figures(deck["document"], media_dir)
+    return render_validated_deck(deck, figures)
+
+
+def render_validated_deck(deck: dict[str, Any], figures: dict[str, Figure]) -> bytes:
     spec = deck["document"]
     theme = DocumentTheme.from_spec(spec)
     known = {block["id"]: block for block in spec["blocks"]}
@@ -157,6 +272,12 @@ def render_deck(content: str) -> bytes:
                     _text_box(
                         slide, _rows(known[ref]), left, 2.2, 5.55, 4.3, 22, theme.primary,
                     )
+            elif item["layout"] == "table":
+                _table(slide, known[item["blocks"][0]], theme)
+            elif item["layout"] == "chart":
+                _chart(slide, known[item["blocks"][0]], theme)
+            elif item["layout"] == "image":
+                _figure(slide, figures[item["blocks"][0]], theme)
             else:
                 rows = [row for ref in item["blocks"] for row in _rows(known[ref])]
                 _text_box(slide, rows, 0.95, 2.0, 11.5, 4.5, 24, theme.primary)
@@ -173,10 +294,23 @@ def render_deck(content: str) -> bytes:
         slide.notes_slide.notes_text_frame.text = note
     output = io.BytesIO()
     presentation.save(output)
+    return _stable_package(output.getvalue())
+
+
+def _stable_package(data: bytes) -> bytes:
+    """Normalize our own OOXML packages, including the native chart workbook."""
     stable = io.BytesIO()
-    with zipfile.ZipFile(output) as original, zipfile.ZipFile(stable, "w") as archive:
+    with zipfile.ZipFile(io.BytesIO(data)) as original, zipfile.ZipFile(stable, "w") as archive:
         for name in sorted(original.namelist()):
             entry = zipfile.ZipInfo(name, (2000, 1, 1, 0, 0, 0))
             entry.compress_type = zipfile.ZIP_DEFLATED
-            archive.writestr(entry, original.read(name))
+            payload = original.read(name)
+            if name.startswith("ppt/embeddings/") and name.endswith(".xlsx"):
+                payload = _stable_package(payload)
+            elif name == "docProps/core.xml":
+                payload = re.sub(
+                    rb"(<dcterms:(?:created|modified)[^>]*>)[^<]*(</dcterms:(?:created|modified)>)",
+                    rb"\g<1>2000-01-01T00:00:00Z\g<2>", payload,
+                )
+            archive.writestr(entry, payload)
     return stable.getvalue()

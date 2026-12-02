@@ -1,20 +1,15 @@
 name: Dependency Audit
 
-# Weekly audit of the dependencies already locked in the repository. Dependency Review only
-# inspects what a pull request changes; a lock left untouched would never be re-audited.
-# A scheduled failure is notified by GitHub to the repository owner.
+# Audit the existing locks on every proposed merge, main push and weekly schedule.
+# Dependency Review alone only examines changed dependencies.
 on:
   schedule:
     - cron: "23 5 * * 1"
   workflow_dispatch:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
-    paths:
-      - config/npm-runtime/**
-      - config/python-*-hashes.txt
-      - config/dependency_audit_exceptions.json
-      - scripts/validation/check_dependency_audit.py
-      - .github/workflows/dependency-audit.yml
 
 permissions:
   contents: read
@@ -45,7 +40,18 @@ jobs:
           set +e
           (cd config/npm-runtime && npm audit --package-lock-only --json) > "$RUNNER_TEMP/npm-audit.json"
           set -e
-          python scripts/validation/check_dependency_audit.py npm "$RUNNER_TEMP/npm-audit.json"
+          # Code-only acceptance of exact, unexpired quarantined bundle entries.
+          # The strict default audit and the runtime installation gate remain blocked.
+          python scripts/validation/check_dependency_audit.py npm "$RUNNER_TEMP/npm-audit.json" \
+            --code-only | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Preserve npm audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-audit-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/npm-audit.json
+          if-no-files-found: warn
+          retention-days: 7
 
   python:
     name: pip-audit
@@ -70,3 +76,11 @@ jobs:
             -r config/python-speech-hashes.txt
           set -e
           python scripts/validation/check_dependency_audit.py python "$RUNNER_TEMP/pip-audit.json"
+      - name: Preserve Python audit evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pip-audit-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/pip-audit.json
+          if-no-files-found: warn
+          retention-days: 7

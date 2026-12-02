@@ -31,6 +31,8 @@ if ((APPLY == 0)); then
   exit 0
 fi
 
+python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py"
+
 # No repair while a generation runs: the configuration must not change under it (A04).
 # The lock is held until the end and reused by the backup and configuration steps.
 claw_lock_worker
