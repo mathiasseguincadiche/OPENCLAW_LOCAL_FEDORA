@@ -14,7 +14,7 @@ lock = runpy.run_path(str(ROOT / "scripts/validation/check_dependency_artifact_l
 
 
 def test_production_hashes_exactly_match_pins() -> None:
-    assert lock["check_python"](ROOT) == 23
+    assert lock["check_python"](ROOT) == 25
 
 
 def test_build_backend_is_pinned_and_sha256_verified() -> None:
@@ -128,9 +128,9 @@ def test_reviewed_security_overrides_are_exact_and_applied_in_the_lock() -> None
     versions = (ROOT / "config/runtime_versions.yaml").read_text()
     manifest = json.loads((ROOT / "config/npm-runtime/package.json").read_text())
     assert lock["reviewed_overrides"](versions) == manifest["overrides"]
-    assert set(manifest["overrides"]) == {"npm", "undici", "zod"}
+    assert set(manifest["overrides"]) == {"cross-spawn", "npm", "tar", "undici", "ws", "zod"}
     packages = json.loads((ROOT / "config/npm-runtime/package-lock.json").read_text())["packages"]
-    assert lock["check_overrides"](manifest, packages, versions) == 3
+    assert lock["check_overrides"](manifest, packages, versions) == 6
 
 
 @pytest.mark.parametrize(
@@ -162,3 +162,11 @@ def test_bundled_copies_are_not_counted_as_overridden() -> None:
     bundled = packages["node_modules/npm/node_modules/undici"]
     # The npm tarball ships its own undici: an override cannot reach it, the audit reports it.
     assert bundled.get("inBundle") is True and bundled["version"] != "8.12.3"
+
+
+def test_tar_override_never_claims_to_fix_npm_bundled_copy() -> None:
+    packages = json.loads((ROOT / "config/npm-runtime/package-lock.json").read_text())["packages"]
+    assert packages["node_modules/tar"]["version"] == "8.0.5"
+    bundled = packages["node_modules/npm/node_modules/tar"]
+    assert bundled["inBundle"] is True
+    assert bundled["version"] == "7.5.22"
