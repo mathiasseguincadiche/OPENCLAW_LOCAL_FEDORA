@@ -134,6 +134,13 @@ def test_the_weekly_audit_and_dependabot_are_configured() -> None:
     )
     triggers = workflow[True] if True in workflow else workflow["on"]  # YAML reads "on" as True
     assert "schedule" in triggers and "workflow_dispatch" in triggers
+    assert triggers["push"] == {"branches": ["main"]}
+    assert triggers["pull_request"] == {"branches": ["main"]}
+    for job in ("npm", "python"):
+        evidence = workflow["jobs"][job]["steps"][-1]
+        assert evidence["if"] == "always()"
+        assert evidence["with"]["retention-days"] == 7
+        assert evidence["uses"].startswith("actions/upload-artifact@")
     assert workflow["permissions"] == {"contents": "read"}
     text = (ROOT / ".github/workflows/dependency-audit.yml").read_text(encoding="utf-8")
     assert "check_dependency_audit.py npm" in text and "check_dependency_audit.py python" in text

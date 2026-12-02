@@ -30,3 +30,27 @@ complète par npm. Il ne doit pas être fusionné avant installation,
 audit et tests réussis. Une publication npm contenant une version
 corrigée ou une remédiation alternative dûment qualifiée est nécessaire
 pour lever le blocage de la copie embarquée.
+
+## Suivi et règle de fusion — D2a
+
+La PR D1 a été fusionnée avec les correctifs candidats hors bundle, mais
+aucun résultat de CI n'a été enregistré pour son dernier SHA lors du
+contrôle du 2 décembre. Ne pas considérer cette fusion comme une preuve
+que le verrou npm est valide.
+
+La version npm 12.2.3 consultée le 2 décembre conserve une dépendance
+tar 7.x. Voir [versions npm](https://github.com/npm/cli/releases) et
+[versions node-tar](https://github.com/isaacs/node-tar/releases).
+La copie embarquée dans npm 12.2.1 reste à remédier. Une mise à jour
+hors bundle ne suffit pas ; ne pas inventer d'empreinte ou de dérogation.
+
+Le workflow Dependency Audit est étendu aux PR vers main et aux push
+sur main, même sans changement de verrou. Les rapports bruts sont
+conservés sept jours, y compris si le verdict est négatif. La règle
+fail-closed et les exceptions existantes restent inchangées.
+
+Lancer manuellement Dependency Audit sur main depuis Actions si aucun
+run n'est enregistré. Ne pas fusionner D2a ni installer le runtime
+avant un audit et une CI valides pour les SHA concernés. Si aucune
+version corrigée du bundle n'est disponible, le risque reste bloquant
+et doit être réexaminé lors de la prochaine publication amont.
