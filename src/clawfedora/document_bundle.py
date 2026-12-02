@@ -20,7 +20,7 @@ from clawfedora.document_exports import export
 from clawfedora.document_media import load_figures, source_archive
 from clawfedora.document_premium import PRINT_FORMATS, render_validated
 from clawfedora.document_spec import canonical_bytes, normalize
-from clawfedora.presentation_documents import MAX_DECK_BYTES, normalize_deck, render_deck
+from clawfedora.presentation_documents import MAX_DECK_BYTES, normalize_deck, render_validated_deck
 
 MAX_PARTS = 16
 MAX_PART_BYTES = 12_000
@@ -142,6 +142,7 @@ def build_spec_bundle(
 
 def build_deck_bundle(
     source: Path, dest: Path, name: str, *, apply: bool = False,
+    media_dir: Path | None = None,
 ) -> dict[str, Any]:
     destination = _destination(dest, name)
     if source.suffix.lower() != ".json" or not source.is_file() or any(
@@ -156,10 +157,13 @@ def build_deck_bundle(
         raise ValueError("source présentation hors limites")
     deck = normalize_deck(raw.decode("utf-8"))
     canonical = canonical_bytes(deck)
+    figures, originals = load_figures(deck["document"], media_dir)
     result = {
         f"{name}.json": canonical,
-        f"{name}.pptx": render_deck(canonical.decode("utf-8")),
+        f"{name}.pptx": render_validated_deck(deck, figures),
     }
+    if originals:
+        result[f"{name}.media.zip"] = source_archive(originals)
     manifest: dict[str, Any] = {
         "schema_version": "1.0.0",
         "name": name,
@@ -168,6 +172,8 @@ def build_deck_bundle(
         "exports": {file: hashlib.sha256(data).hexdigest() for file, data in result.items()},
         "provenance": "offline-presentation-v1",
         "source_bytes_verified": False,
+        "media_sha256": {path: hashlib.sha256(data).hexdigest()
+                         for path, data in sorted(originals.items())},
         "visual_qualification": False,
         "publication_approved": False,
     }
@@ -229,16 +235,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.deck is not None:
-            if args.media_dir is not None:
-                raise ValueError("--media-dir non pris en charge pour --deck en D1")
-            report = build_deck_bundle(args.deck, args.output_dir, args.name, apply=args.apply)
+            report = build_deck_bundle(
+                args.deck, args.output_dir, args.name, apply=args.apply, media_dir=args.media_dir,
+            )
         elif args.spec is not None:
             report = build_spec_bundle(
                 args.spec, args.output_dir, args.name, apply=args.apply, media_dir=args.media_dir,
             )
         else:
             if args.media_dir is not None:
-                raise ValueError("--media-dir nécessite --spec")
+                raise ValueError("--media-dir nécessite --spec ou --deck")
             report = build_bundle(args.part, args.output_dir, args.name, apply=args.apply)
     except (ValueError, OSError) as exc:
         parser.exit(2, f"EXPORT_REFUSED: {exc}\n")
