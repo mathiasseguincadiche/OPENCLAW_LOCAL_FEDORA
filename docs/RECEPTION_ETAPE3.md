@@ -114,7 +114,7 @@ La première commande n'affiche que le plan ; la seconde installe. Elle demande 
 | Attendu | Si ça échoue |
 | --- | --- |
 | [ ] Une ligne `NODE_ENGINE_RESULT=PASS node=v24…` | Fedora 45 fournit Node 22 par défaut et le script installe `nodejs24`. Si `dnf` signale un **conflit avec le paquet `nodejs`**, s'arrêter et noter le message exact, sans forcer la suppression |
-| [ ] `INSTALL_RESULT=PASS`, puis `OLLAMA_VERSION=0.40.6` et `OPENCLAW_VERSION=2026.10.5` | Noter la dernière ligne `FAIL` ; relancer seulement après correction de la cause |
+| [ ] `INSTALL_RESULT=PASS`, puis `OLLAMA_VERSION=0.40.19` et `OPENCLAW_VERSION=2026.10.5` | Noter la dernière ligne `FAIL` ; relancer seulement après correction de la cause |
 
 Ensuite, **se déconnecter puis se reconnecter** à la session GNOME, pour les groupes `render`/`video`. Dans un **nouveau terminal** (son PATH ne contient pas `~/.openclaw/bin`) :
 

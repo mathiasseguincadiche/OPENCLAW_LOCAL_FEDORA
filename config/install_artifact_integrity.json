@@ -6,8 +6,8 @@
     "sha512": "43b719a47adcf5ca43968287401312d392e26b423aab76519fc4261723a80e3b3ca0609f6fb6a97857bc6cc891f54f4ac25f881cfe767521fee3d57a42325278"
   },
   "ollama": {
-    "version": "0.40.6",
-    "url": "https://github.com/ollama/ollama/releases/download/v0.40.6/ollama-linux-amd64.tar.zst",
-    "sha256": "c164ab8b1b28e2a247c29719b8e404c423c5b83ae64c3ab4e59d50c7ff7fc5e0"
+    "version": "0.40.19",
+    "url": "https://github.com/ollama/ollama/releases/download/v0.40.19/ollama-linux-amd64.tar.zst",
+    "sha256": "8eb99f9dd91c82f4c51a2c891415bfbdf07bd43f627d82514c47dfd613d2070f"
   }
 }

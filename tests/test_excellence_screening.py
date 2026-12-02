@@ -104,7 +104,7 @@ def test_factual_failure_cannot_be_overridden_by_a_good_score():
 def test_identity_refuses_changed_baseline(tmp_path, monkeypatch):
     def request(url):
         if url.endswith("/version"):
-            return {"version": "0.40.6"}
+            return {"version": "0.40.19"}
         return {"models": [{"name": es.CANDIDATES["qwen"], "digest": "a" * 64,
                             "size": 6_550_000_000, "details": {"quantization_level": "Q4_K_M"}}]}
 
