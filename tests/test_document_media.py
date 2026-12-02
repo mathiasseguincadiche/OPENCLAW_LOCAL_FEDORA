@@ -98,3 +98,19 @@ def test_bundle_preserves_original_media(tmp_path: Path) -> None:
         assert archive.read("figure.png") == (tmp_path / "figure.png").read_bytes()
     assert report["media_sha256"]["figure.png"] == spec["sources"][-1]["sha256"]
     assert report["source_bytes_verified"] is False
+
+
+def test_invalid_raster_with_matching_hash_is_refused(tmp_path: Path) -> None:
+    spec = sample(tmp_path)
+    invalid = b"not a PNG image"
+    (tmp_path / "figure.png").write_bytes(invalid)
+    spec["sources"][-1]["sha256"] = hashlib.sha256(invalid).hexdigest()
+    with pytest.raises(ValueError, match="raster illisible"):
+        export_spec(json.dumps(spec), "pdf", media_dir=tmp_path)
+
+
+def test_private_media_cannot_be_embedded_in_public_document(tmp_path: Path) -> None:
+    spec = sample(tmp_path)
+    spec["sources"][-1]["visibility"] = "private"
+    with pytest.raises(ValueError, match="privée"):
+        export_spec(json.dumps(spec), "docx", media_dir=tmp_path)
