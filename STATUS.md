@@ -76,7 +76,7 @@ natives, la maintenance et la recette consolidée sont intégrées. Voir
 | **Contrôle local du 9 novembre 2026** | Vérifié, portée locale | `pytest -q` : 1 215 réussis, 4 ignorés ; `ruff check src tests scripts/validation plugins`, `mypy src` (78 fichiers), `shellcheck menu.sh scripts/linux/*.sh scripts/linux/lib/*.sh` et `clawfedora validate` sans erreur. Exécutés dans un conteneur Linux (Python 3.13), **pas sur Fedora 45 ni sur le PC cible**. |
 | **Analyse statique** | Succès sur cette référence | [CodeQL après fusion](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/41573194538) ; chaque nouvelle PR repasse ce contrôle |
 | **Audit du 27 octobre** | 12 défauts sur 13 corrigés, avec tests de régression | A01–A12 corrigés par les PR #157 à #163. Reste A13 (installation lancée depuis une session Live), sans effet sur une installation Fedora normale. Des tests verts ne couvrent pas tous les scénarios de panne réels. |
-| **Dépendances npm** | Revues le 2 novembre ; 1 alerte élevée résiduelle | OpenClaw 2026.10.5 et 3 correctifs imposés : 6 alertes élevées → 1 (`undici` embarqué dans `npm`, sans correctif publié). [Analyse et résidus](docs/audits/2026-11-02/README.md). Audit hebdomadaire automatique des verrous npm et Python, avec exceptions revues et datées ; Dependabot propose les mises à jour. |
+| **Dépendances npm** | Audit bloquant après la fusion E/F | La copie `tar` 7.5.22 embarquée dans `npm` 12.2.1 reste vulnérable, y compris avec OpenClaw 2026.12.1. Aucun déploiement ni exception supplémentaire. [Analyse et quarantaine](docs/audits/2026-12-02/README.md). |
 | **Réception sur le PC** | **À faire** | [Recette globale native](docs/RECETTE_GLOBALE.md) et [préqualification Live USB facultative](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
 | **Interface de l’Atelier** | Discussions, Projets, GitHub, Notion et diagnostic de performance. Suivi de mission et autorisations visuelles intégrés. | [CI navigateur sur données synthétiques](docs/RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) et [protocole de réception visuelle sur Fedora](docs/validation/VISUAL_RECEPTION_NATIVE.md) |
 | **Montage et stockage `/data/IA/Openclaw/`** | Configuration commune Bash/Python/services, à qualifier sur le poste | EXT4 distinct du système, absence du disque refusée, UUID optionnel, liens interdits, stockage Podman dédié ; [procédure](docs/STOCKAGE_DATA.md) |
@@ -97,7 +97,7 @@ Ces tests du dépôt **ne sont pas des essais sur le PC cible**. Le projet **n�
 | --- | --- |
 | Hôte | Fedora 45 Workstation, GNOME 51, Wayland ; Python système 3.15 |
 | Runtime Python IA | Venv isolé Python 3.13 fourni par Fedora (compatibilité voix) |
-| OpenClaw + plugin Parallel | `2026.10.5` (+ 3 correctifs npm imposés) |
+| OpenClaw + plugin Parallel | `2026.12.1` (verrou npm exact, runtime en quarantaine) |
 | Node.js | Fedora `nodejs24` (24.18.0) ; le `nodejs` par défaut (22) est refusé par OpenClaw |
 | Ollama | `0.40.6` |
 | Modèles locaux | `qwen3.5:9b-q4_K_M`, `ornith-1.5:9b` et `gemma4:12b-it-q4_K_M` |
