@@ -661,6 +661,8 @@ def _resolve_tool_files(
                 "pdf": {".pdf"},
                 "docx": {".docx"},
                 "odt": {".odt"},
+                "pptx": {".pptx"},
+                "xlsx": {".xlsx"},
                 "yaml": {".yaml", ".yml"},
                 "json": {".json"},
                 "svg": {".svg"},
@@ -681,7 +683,16 @@ def _resolve_tool_files(
                 source = str(Path(output).with_suffix(".json"))
                 if original.get(source) != f"@tool-file:{identifier}:json":
                     raise ValueError("identité : source JSON issue du même outil requise")
-            if extension in {"pdf", "docx", "odt"} or (
+            if extension in {"pptx", "xlsx"}:
+                required = "presentation" if extension == "pptx" else "workbook"
+                source = str(Path(output).with_suffix(".json"))
+                if (
+                    proof.get("format") != required
+                    or original.get(source) != f"@tool-file:{identifier}:json"
+                ):
+                    raise ValueError("export structuré : source JSON du même outil requise")
+                files[output] = EXPORT_PREFIX + source
+            elif extension in {"pdf", "docx", "odt"} or (
                 extension == "txt" and proof["format"] == "markdown"
             ):
                 source = str(Path(output).with_suffix(".md"))
@@ -1151,6 +1162,8 @@ def run_project_tasks(
                 "clawfedora_sandbox_iterate et ses références @tool-sandbox après PASS. "
                 "PDF/DOCX/ODT: inclure la source .md de même nom; "
                 "les exports sont dérivés localement. "
+                "PPTX/XLSX: format presentation/workbook, source JSON de même nom, "
+                "références du même appel outil; aucun média externe. "
                 + instructions(project, task)
                 + notion_hint
                 + github_hint
@@ -1244,7 +1257,7 @@ def run_project_tasks(
                         target.relative_to(project).as_posix(): hashlib.sha256(content).hexdigest()
                         for target, content in validated
                         if target.relative_to(project).parts[0] != "evidence"
-                        and target.suffix.lower() not in {".pdf", ".docx", ".odt"}
+                        and target.suffix.lower() not in {".pdf", ".docx", ".odt", ".pptx", ".xlsx"}
                     }
                     if authored and all(
                         baseline.get(path) == digest for path, digest in authored.items()

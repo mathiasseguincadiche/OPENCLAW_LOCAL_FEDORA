@@ -461,7 +461,8 @@ def invoke(
             "role_tools": sorted(name for name, roles in TOOL_ROLES.items() if role in roles),
             "lint_formats": sorted(FORMATS.get(role, set())),
             "file_formats": formats(role),
-            "document_exports": ["pdf", "docx", "odt", "txt"],
+            "document_exports": ["pdf", "docx", "odt", "txt", "pptx", "xlsx"],
+            "structured_exports": {"presentation": "pptx", "workbook": "xlsx"},
         }
     if tool == "clawfedora_lint":
         result = lint(role, data)

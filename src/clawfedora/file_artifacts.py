@@ -16,11 +16,12 @@ import yaml
 from defusedxml.ElementTree import fromstring
 
 from clawfedora.core_config import AGENT_IDS
-from clawfedora.document_exports import EXPORT_KINDS, export
+from clawfedora.document_exports import EXPORT_KINDS, export, export_structured
 from clawfedora.editorial_identity import IDENTITY_ROLES, from_json
 from clawfedora.project_common import assert_no_symlinks, now, read_json, sha256_file, write_json
 
-DOCUMENT_FORMATS = {"markdown": "md", "text": "txt"}
+DOCUMENT_FORMATS = {"markdown": "md", "text": "txt", "presentation": "json", "workbook": "json"}
+STRUCTURED_FORMATS = {"presentation": "pptx", "workbook": "xlsx"}
 TECHNICAL_FORMATS = {
     "yaml": "yaml",
     "json": "json",
@@ -47,13 +48,16 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("format de fichier interdit pour ce rôle")
     if not isinstance(content, str) or not 0 < len(content.encode()) <= 12000 or "\x00" in content:
         raise ValueError("contenu UTF-8 non vide, sans NUL, limité à 12000 octets")
-    if (
-        not isinstance(exports, list)
-        or len(exports) > len(EXPORT_KINDS)
+    if not isinstance(exports, list) or any(not isinstance(x, str) for x in exports):
+        raise ValueError("liste d'exports invalide")
+    if kind in STRUCTURED_FORMATS:
+        if exports != [STRUCTURED_FORMATS[kind]]:
+            raise ValueError("export structuré unique correspondant au format requis")
+    elif (
+        len(exports) > len(EXPORT_KINDS)
         or any(x not in EXPORT_KINDS for x in exports)
         or len(set(exports)) != len(exports)
-        or exports
-        and kind != "markdown"
+        or (exports and kind != "markdown")
     ):
         raise ValueError("exports pdf/docx/odt/txt uniquement depuis une source Markdown")
     # Jinja/HCL/INI/Dockerfile are preserved, not interpreted as executable configuration.
@@ -95,7 +99,10 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
         generated = {"svg": svg.encode(), "json": source.encode()}
     try:
         for output in exports:
-            generated[output] = export(content, output)
+            generated[output] = (
+                export_structured(content, output) if kind in STRUCTURED_FORMATS
+                else export(content, output)
+            )
     except Exception as exc:
         raise ValueError("export indisponible ou document hors limites; réduire le document") from exc
     if any(len(value) > 2_000_000 for value in generated.values()):
@@ -131,7 +138,9 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
             "runtime_tested": False,
             "renderer_versions": {
                 name: importlib.metadata.version(name)
-                for name in ("reportlab", "python-docx", "markdown-it-py")
+                for name in (
+                    "reportlab", "python-docx", "markdown-it-py", "python-pptx", "XlsxWriter",
+                )
             },
             "source_sha256": hashlib.sha256(content.encode()).hexdigest(),
         },
@@ -143,6 +152,7 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
         "source_format": extension,
         "instruction": "Retourner les références comme contenus JSON des chemins attendus. "
         "Pour PDF/DOCX/ODT/TXT dérivés, prévoir aussi la source .md dans le même dossier. "
+        "Pour presentation/workbook, prévoir JSON et PPTX/XLSX de même nom. "
         "Pour identity, prévoir SVG et JSON de même nom dans le même dossier. "
         "Dans le chat, la passerelle ajoute les liens de téléchargement.",
         "scope": "fichiers produits, code non exécuté, déploiement non testé",
@@ -180,6 +190,8 @@ def read_artifact(
     record = records[extension]
     expected = f"{identifier}.artifact.{extension}.data"
     permitted = {*formats(role).values(), *EXPORT_KINDS}
+    if proof["tool"] == "clawfedora_artifact" and proof.get("format") in STRUCTURED_FORMATS:
+        permitted = {"json", STRUCTURED_FORMATS[proof["format"]]}
     if proof["tool"] == "clawfedora_artifact" and proof.get("format") == "identity":
         if role not in IDENTITY_ROLES:
             raise ValueError("identité graphique interdite pour ce rôle")

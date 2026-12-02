@@ -23,7 +23,8 @@ Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbat
 | E | XLSX | [Feuilles, tableaux et graphiques](SPREADSHEET_DOCUMENTS.md), agrégats bornés et contrôle du cache ; recalcul Office à qualifier |
 | F | Médias | Draw.io/SVG et images locales, légendes, alt et références |
 | G | Recette visuelle | [Contrôles Atlas G1](validation/ATLAS_DOCUMENT_G1.md), rendu local puis revue Qwen bornée, corrections et revue humaine |
-| H | Intégration | Worker, chat, collecte, empreintes, cohérence GitHub/Notion/Office |
+| H1 | Office géré | [PPTX/XLSX et sources JSON](MANAGED_OFFICE_EXPORTS.md), outil, collecte et reçus |
+| H2 | Intégration étendue | Documents imprimés structurés, médias et cohérence GitHub/Notion/Office |
 | I | Non-régression | Fixtures synthétiques, tests négatifs, preuves liées au SHA |
 | J | Réception native | C11/C12, mission Atlas réelle, contrôle humain des livrables |
 
