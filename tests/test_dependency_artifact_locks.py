@@ -14,7 +14,7 @@ lock = runpy.run_path(str(ROOT / "scripts/validation/check_dependency_artifact_l
 
 
 def test_production_hashes_exactly_match_pins() -> None:
-    assert lock["check_python"](ROOT) == 23
+    assert lock["check_python"](ROOT) == 25
 
 
 def test_build_backend_is_pinned_and_sha256_verified() -> None:

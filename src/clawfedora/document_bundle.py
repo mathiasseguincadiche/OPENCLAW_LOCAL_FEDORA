@@ -20,6 +20,7 @@ from clawfedora.document_exports import export
 from clawfedora.document_media import load_figures, source_archive
 from clawfedora.document_premium import PRINT_FORMATS, render_validated
 from clawfedora.document_spec import canonical_bytes, normalize
+from clawfedora.presentation_documents import MAX_DECK_BYTES, normalize_deck, render_deck
 
 MAX_PARTS = 16
 MAX_PART_BYTES = 12_000
@@ -139,6 +140,40 @@ def build_spec_bundle(
     return _publish_bundle(destination, name, result, manifest, apply=apply)
 
 
+def build_deck_bundle(
+    source: Path, dest: Path, name: str, *, apply: bool = False,
+) -> dict[str, Any]:
+    destination = _destination(dest, name)
+    if source.suffix.lower() != ".json" or not source.is_file() or any(
+        p.is_symlink() for p in (source, *source.parents)
+    ):
+        raise ValueError("source présentation JSON régulière non liée requise")
+    if source.stat().st_size > MAX_DECK_BYTES:
+        raise ValueError("source présentation hors limites")
+    with source.open("rb") as handle:
+        raw = handle.read(MAX_DECK_BYTES + 1)
+    if len(raw) > MAX_DECK_BYTES:
+        raise ValueError("source présentation hors limites")
+    deck = normalize_deck(raw.decode("utf-8"))
+    canonical = canonical_bytes(deck)
+    result = {
+        f"{name}.json": canonical,
+        f"{name}.pptx": render_deck(canonical.decode("utf-8")),
+    }
+    manifest: dict[str, Any] = {
+        "schema_version": "1.0.0",
+        "name": name,
+        "document_id": deck["document"]["document_id"],
+        "source_sha256": hashlib.sha256(canonical).hexdigest(),
+        "exports": {file: hashlib.sha256(data).hexdigest() for file, data in result.items()},
+        "provenance": "offline-presentation-v1",
+        "source_bytes_verified": False,
+        "visual_qualification": False,
+        "publication_approved": False,
+    }
+    return _publish_bundle(destination, name, result, manifest, apply=apply)
+
+
 def _publish_bundle(
     destination: Path, name: str, result: dict[str, bytes],
     manifest: dict[str, Any], *, apply: bool,
@@ -186,13 +221,18 @@ def main(argv: list[str] | None = None) -> int:
     inputs = parser.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--part", type=Path, action="append")
     inputs.add_argument("--spec", type=Path)
+    inputs.add_argument("--deck", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--media-dir", type=Path)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     try:
-        if args.spec is not None:
+        if args.deck is not None:
+            if args.media_dir is not None:
+                raise ValueError("--media-dir non pris en charge pour --deck en D1")
+            report = build_deck_bundle(args.deck, args.output_dir, args.name, apply=args.apply)
+        elif args.spec is not None:
             report = build_spec_bundle(
                 args.spec, args.output_dir, args.name, apply=args.apply, media_dir=args.media_dir,
             )

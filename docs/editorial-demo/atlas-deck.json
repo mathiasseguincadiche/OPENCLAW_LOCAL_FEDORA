@@ -1,0 +1,91 @@
+{
+  "schema_version": "1.0.0",
+  "document": {
+    "schema_version": "1.0.0",
+    "document_id": "atlas-deck",
+    "title": "Atlas — Infrastructure et exploitation",
+    "language": "fr",
+    "visibility": "public",
+    "identity": {
+      "project": "Atlas",
+      "tagline": "Construire et exploiter",
+      "variant": "hero",
+      "motif": "network",
+      "palette": "ocean",
+      "section": "Soutenance"
+    },
+    "sources": [],
+    "blocks": [
+      {
+        "id": "goal",
+        "kind": "paragraph",
+        "text": "Automatiser une infrastructure de laboratoire.",
+        "visibility": "public",
+        "sources": []
+      },
+      {
+        "id": "steps",
+        "kind": "list",
+        "ordered": true,
+        "items": [
+          "Préparer",
+          "Déployer",
+          "Vérifier"
+        ],
+        "visibility": "public",
+        "sources": []
+      },
+      {
+        "id": "before",
+        "kind": "list",
+        "ordered": false,
+        "items": [
+          "Avant : tâches manuelles",
+          "Risque de divergence"
+        ],
+        "visibility": "public",
+        "sources": []
+      },
+      {
+        "id": "after",
+        "kind": "list",
+        "ordered": false,
+        "items": [
+          "Cible : procédures versionnées",
+          "Contrôles reproductibles"
+        ],
+        "visibility": "public",
+        "sources": []
+      }
+    ]
+  },
+  "slides": [
+    {
+      "id": "cover",
+      "layout": "cover",
+      "title": "Atlas — Infrastructure et exploitation",
+      "blocks": [],
+      "notes": "Présenter le besoin fictif et le périmètre du laboratoire."
+    },
+    {
+      "id": "objective",
+      "layout": "content",
+      "title": "Objectif et parcours",
+      "blocks": [
+        "goal",
+        "steps"
+      ],
+      "notes": "Expliquer les étapes, sans déclarer un déploiement réel."
+    },
+    {
+      "id": "compare",
+      "layout": "comparison",
+      "title": "Du manuel à la cible",
+      "blocks": [
+        "before",
+        "after"
+      ],
+      "notes": "Comparer les approches et rappeler la qualification à venir."
+    }
+  ]
+}

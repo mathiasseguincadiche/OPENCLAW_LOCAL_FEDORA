@@ -47,7 +47,8 @@ capacités propres. DOCX, PDF et ODT doivent préserver la structure ;
 PowerPoint devra adapter la narration aux diapositives et Excel
 utiliser des données typées et des formules contrôlées. GitHub et
 Notion gardent leurs propres règles de publication. Les blocs de médias raster sont pris en charge par le moteur imprimé.
-Les notes de diapositives et tableaux de données typées ne sont pas encore livrés. Une identité et une empreinte communes ne garantissent
+Le [contrat de présentation D1](PRESENTATION_DOCUMENTS.md) ajoute les notes orateur.
+Les tableaux de données typées ne sont pas encore livrés. Une identité et une empreinte communes ne garantissent
 pas un rendu identique ni la justesse technique.
 
 L'inspection retourne `STRUCTURE_VALID`, jamais un PASS graphique ou
