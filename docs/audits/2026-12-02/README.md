@@ -54,3 +54,29 @@ run n'est enregistré. Ne pas fusionner D2a ni installer le runtime
 avant un audit et une CI valides pour les SHA concernés. Si aucune
 version corrigée du bundle n'est disponible, le risque reste bloquant
 et doit être réexaminé lors de la prochaine publication amont.
+
+## Quarantaine de développement — décision temporaire
+
+Les 17 avis tar de niveau high observés dans le journal npm-audit
+du commit 3dee51d sont inscrits individuellement dans le registre
+avec une date de révision au 9 décembre 2026. La CI code-only ne
+les accepte que si le rapport frais confirme une seule occurrence :
+node_modules/npm/node_modules/tar, inBundle=true, tar 7.5.22 et
+npm 12.2.1. Toute occurrence additionnelle, sévérité critique,
+alerte nouvelle ou échéance dépassée échoue. Les copies hors bundle
+ne sont pas couvertes. Le verdict PASS_WITH_QUARANTINE signifie
+acceptation du code pour intégration, pas sécurité du runtime.
+L'audit sans --code-only demeure strictement bloquant.
+
+La garde de déploiement est indépendante de la date : elle refuse
+les parcours gérés d'installation OpenClaw, de configuration,
+de réparation et de reprise du gateway tant que cette quarantaine
+reste déclarée ou que le verrou contient la copie connue. La CI
+peut tester les paquets verrouillés dans son runner éphémère, mais
+aucun déploiement Fedora n'est validé. Cette garde n'est pas un
+confinement système : elle ne bloque pas une commande manuelle
+exécutée hors des scripts gérés ni un service déjà en cours.
+
+Lever la quarantaine uniquement après une PR de remédiation,
+installation du verrou en CI, audit strict vert sans --code-only
+et revue humaine. Le risque n'est ni corrigé ni accepté en production.

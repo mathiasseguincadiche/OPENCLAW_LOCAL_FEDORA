@@ -25,6 +25,9 @@ if [[ "$ACTION" == "status" ]]; then
 fi
 printf 'DAILY_PROFILE_PLAN action=%s root=%s one_model=1 parallel=1 queue=4 context=contract\n' "$ACTION" "$RUNTIME_ROOT"
 ((APPLY == 1)) || { echo "DRY_RUN=PASS"; exit 0; }
+if [[ "$ACTION" == configure-gateway || "$ACTION" == daily ]]; then
+  python3 -I "$(claw_repo_root)/scripts/validation/check_runtime_quarantine.py"
+fi
 claw_require_storage "$RUNTIME_ROOT"
 [[ -f "$RUNTIME_ROOT/.openclaw-fedora-runtime" ]] || { echo "ERREUR: runtime non géré" >&2; exit 2; }
 claw_lock_worker
