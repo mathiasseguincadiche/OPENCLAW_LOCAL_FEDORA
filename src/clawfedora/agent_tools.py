@@ -463,6 +463,7 @@ def invoke(
             "file_formats": formats(role),
             "document_exports": ["pdf", "docx", "odt", "txt", "pptx", "xlsx"],
             "structured_exports": {"presentation": "pptx", "workbook": "xlsx"},
+            "structured_print_exports": {"document": ["docx", "pdf", "odt"]},
         }
     if tool == "clawfedora_lint":
         result = lint(role, data)

@@ -20,8 +20,15 @@ from clawfedora.document_exports import EXPORT_KINDS, export, export_structured
 from clawfedora.editorial_identity import IDENTITY_ROLES, from_json
 from clawfedora.project_common import assert_no_symlinks, now, read_json, sha256_file, write_json
 
-DOCUMENT_FORMATS = {"markdown": "md", "text": "txt", "presentation": "json", "workbook": "json"}
-STRUCTURED_FORMATS = {"presentation": "pptx", "workbook": "xlsx"}
+DOCUMENT_FORMATS = {
+    "markdown": "md", "text": "txt", "presentation": "json",
+    "workbook": "json", "document": "json",
+}
+STRUCTURED_FORMATS = {
+    "presentation": frozenset({"pptx"}),
+    "workbook": frozenset({"xlsx"}),
+    "document": frozenset({"docx", "pdf", "odt"}),
+}
 TECHNICAL_FORMATS = {
     "yaml": "yaml",
     "json": "json",
@@ -51,8 +58,11 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(exports, list) or any(not isinstance(x, str) for x in exports):
         raise ValueError("liste d'exports invalide")
     if kind in STRUCTURED_FORMATS:
-        if exports != [STRUCTURED_FORMATS[kind]]:
-            raise ValueError("export structuré unique correspondant au format requis")
+        if (
+            not exports or len(set(exports)) != len(exports)
+            or not set(exports).issubset(STRUCTURED_FORMATS[kind])
+        ):
+            raise ValueError("exports structurés correspondant au format requis")
     elif (
         len(exports) > len(EXPORT_KINDS)
         or any(x not in EXPORT_KINDS for x in exports)
@@ -136,6 +146,9 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
             "format": kind,
             "artifacts": records,
             "runtime_tested": False,
+            "visual_qualification": False,
+            "publication_approved": False,
+            "source_bytes_verified": False,
             "renderer_versions": {
                 name: importlib.metadata.version(name)
                 for name in (
@@ -151,7 +164,8 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
         "receipt": proof.relative_to(workspace).as_posix(),
         "source_format": extension,
         "instruction": "Retourner les références comme contenus JSON des chemins attendus. "
-        "Pour PDF/DOCX/ODT/TXT dérivés, prévoir aussi la source .md dans le même dossier. "
+        "Pour les exports Markdown, prévoir la source .md dans le même dossier. "
+        "Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. "
         "Pour presentation/workbook, prévoir JSON et PPTX/XLSX de même nom. "
         "Pour identity, prévoir SVG et JSON de même nom dans le même dossier. "
         "Dans le chat, la passerelle ajoute les liens de téléchargement.",
@@ -191,7 +205,7 @@ def read_artifact(
     expected = f"{identifier}.artifact.{extension}.data"
     permitted = {*formats(role).values(), *EXPORT_KINDS}
     if proof["tool"] == "clawfedora_artifact" and proof.get("format") in STRUCTURED_FORMATS:
-        permitted = {"json", STRUCTURED_FORMATS[proof["format"]]}
+        permitted = {"json", *STRUCTURED_FORMATS[proof["format"]]}
     if proof["tool"] == "clawfedora_artifact" and proof.get("format") == "identity":
         if role not in IDENTITY_ROLES:
             raise ValueError("identité graphique interdite pour ce rôle")
