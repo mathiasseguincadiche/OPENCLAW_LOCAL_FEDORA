@@ -190,8 +190,13 @@ QUARANTINED_TAR = "GHSA-25mm-r35j-6hgm"
 TAR_BUNDLE = "node_modules/npm/node_modules/tar"
 
 
-def test_tar_quarantine_is_code_only_and_never_waives_extra_copies(tmp_path: Path) -> None:
-    report = npm_report(via(QUARANTINED_TAR, "high", "tar"))
+@pytest.mark.parametrize("advisory", [
+    QUARANTINED_TAR, "GHSA-9hmx-4f52-v64x", "GHSA-xm6h-2993-3ch9",
+])
+def test_tar_quarantine_is_code_only_and_never_waives_extra_copies(
+    tmp_path: Path, advisory: str,
+) -> None:
+    report = npm_report(via(advisory, "high", "tar"))
     entry = report["vulnerabilities"].pop("pkg")
     report["vulnerabilities"]["tar"] = entry
     entry["nodes"] = [TAR_BUNDLE]
@@ -219,7 +224,7 @@ def test_runtime_remains_blocked_until_quarantine_is_removed() -> None:
     assert gate["blocked"](ROOT)
     entries = audit["load_exceptions"]()
     quarantined = [item for item in entries.values() if item.get("deployment_blocked")]
-    assert len(quarantined) == 17
+    assert len(quarantined) == 19
     assert all(item["npm_bundle"]["path"] == TAR_BUNDLE for item in quarantined)
     for name in (
         "06_install.sh", "18_npm_closure.sh", "15_verified_installer.sh",
