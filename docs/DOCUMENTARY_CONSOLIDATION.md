@@ -16,7 +16,7 @@ Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbat
 | A02b2 | Dette et confidentialité | [Frontières de confiance](TRUST_BOUNDARIES.md), inventaire historique, tests adversariaux et clarification des guides |
 | B | Contrat documentaire commun | [Contrat V1](DOCUMENT_SPEC_V1.md), validation stricte, sources et identité propres au projet |
 | C1 | DOCX/PDF/ODT structurés | [Moteur imprimé](PRINT_DOCUMENTS.md), identité, listes, tableaux, source et manifeste |
-| C2 | Composition imprimée | Médias locaux, liens contrôlés, finitions et pagination |
+| C2 | Composition imprimée | [Médias locaux et liens internes](PRINT_DOCUMENTS.md), finitions et pagination à qualifier en G |
 | D | PPTX | Diapositives éditables, notes, mises en page, graphiques et export PDF |
 | E | XLSX | Feuilles, formules contrôlées, tableaux, styles, graphiques et vérification des calculs |
 | F | Médias | Draw.io/SVG et images locales, légendes, alt et références |

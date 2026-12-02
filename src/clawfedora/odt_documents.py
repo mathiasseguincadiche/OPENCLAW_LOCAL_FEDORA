@@ -33,6 +33,8 @@ NS = {
     "table": "urn:oasis:names:tc:opendocument:xmlns:table:1.0",
     "svg": "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0",
     "manifest": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
+    "draw": "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0",
+    "xlink": "http://www.w3.org/1999/xlink",
 }
 
 
@@ -196,6 +198,8 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
     body = _node(_node(root, "office:body"), "office:text")
     listing: ET.Element | None = None
     tables = 0
+    pictures: dict[str, bytes] = {}
+    pending_anchor: str | None = None
     for kind, value in parts:
         if kind == "list":
             if listing is None:
@@ -203,7 +207,31 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
             _literal(_node(_node(listing, "text:list-item"), "text:p"), value)
             continue
         listing = None
-        if kind in {"numbered-group", "bullet-group"}:
+        if kind == "anchor":
+            pending_anchor = value
+        elif kind == "figure":
+            path = f"Pictures/figure-{len(pictures) + 1}.png"
+            pictures[path] = value.png
+            width, height = value.dimensions_cm()
+            paragraph = _node(body, "text:p")
+            frame = _node(paragraph, "draw:frame", {
+                "draw:name": f"Figure{len(pictures)}", "text:anchor-type": "as-char",
+                "svg:width": f"{width:.3f}cm", "svg:height": f"{height:.3f}cm",
+            })
+            _node(frame, "svg:title").text = value.alt
+            _node(frame, "svg:desc").text = value.caption
+            _node(frame, "draw:image", {
+                "xlink:href": path, "xlink:type": "simple",
+                "xlink:show": "embed", "xlink:actuate": "onLoad",
+            })
+            _literal(_node(body, "text:p", {"text:style-name": "Reference"}), value.caption)
+        elif kind == "internal-link":
+            label, target = value
+            link = _node(_node(body, "text:p"), "text:a", {
+                "xlink:href": "#doc_" + target, "xlink:type": "simple",
+            })
+            _literal(link, label)
+        elif kind in {"numbered-group", "bullet-group"}:
             group = _node(body, "text:list", {
                 "text:style-name": "Numbered" if kind == "numbered-group" else "Bullet",
                 "text:continue-numbering": "false",
@@ -262,7 +290,15 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
                     else "Standard"
                 }
             )
-            _literal(_node(body, "text:h" if heading else "text:p", attrs), value)
+            paragraph = _node(body, "text:h" if heading else "text:p", attrs)
+            if heading and pending_anchor is not None:
+                bookmark = _node(paragraph, "text:bookmark", {"text:name": "doc_" + pending_anchor})
+                _literal(paragraph, value)
+                paragraph.remove(bookmark)
+                paragraph.insert(0, bookmark)
+                pending_anchor = None
+            else:
+                _literal(paragraph, value)
     manifest = ET.Element(
         "manifest:manifest", {"xmlns:manifest": NS["manifest"], "manifest:version": "1.3"}
     )
@@ -270,11 +306,16 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
         _node(
             manifest, "manifest:file-entry", {"manifest:full-path": path, "manifest:media-type": mime}
         )
+    for path in pictures:
+        _node(manifest, "manifest:file-entry", {
+            "manifest:full-path": path, "manifest:media-type": "image/png",
+        })
     files = {
         "mimetype": MIME.encode(),
         "content.xml": ET.tostring(root, encoding="utf-8", xml_declaration=True),
         "styles.xml": _styles(theme),
         "META-INF/manifest.xml": ET.tostring(manifest, encoding="utf-8", xml_declaration=True),
+        **pictures,
     }
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as archive:

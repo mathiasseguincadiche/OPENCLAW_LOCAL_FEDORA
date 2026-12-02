@@ -17,7 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora.document_exports import export
-from clawfedora.document_premium import PRINT_FORMATS, export_spec
+from clawfedora.document_media import load_figures, source_archive
+from clawfedora.document_premium import PRINT_FORMATS, render_validated
 from clawfedora.document_spec import canonical_bytes, normalize
 
 MAX_PARTS = 16
@@ -101,6 +102,7 @@ def build_bundle(parts: list[Path], dest: Path, name: str, *, apply: bool = Fals
 
 def build_spec_bundle(
     source: Path, dest: Path, name: str, *, apply: bool = False,
+    media_dir: Path | None = None,
 ) -> dict[str, Any]:
     destination = _destination(dest, name)
     if source.suffix.lower() != ".json" or not source.is_file() or any(
@@ -115,9 +117,12 @@ def build_spec_bundle(
         raise ValueError("source JSON hors limites")
     spec = normalize(raw.decode("utf-8"))
     canonical = canonical_bytes(spec)
+    figures, originals = load_figures(spec, media_dir)
     result = {f"{name}.json": canonical}
+    if originals:
+        result[f"{name}.media.zip"] = source_archive(originals)
     for kind in sorted(PRINT_FORMATS):
-        result[f"{name}.{kind}"] = export_spec(canonical.decode("utf-8"), kind)
+        result[f"{name}.{kind}"] = render_validated(spec, kind, figures)
     manifest: dict[str, Any] = {
         "schema_version": "1.0.0",
         "name": name,
@@ -126,6 +131,8 @@ def build_spec_bundle(
         "exports": {file: hashlib.sha256(data).hexdigest() for file, data in result.items()},
         "provenance": "offline-structured-document-v1",
         "source_bytes_verified": False,
+        "media_sha256": {path: hashlib.sha256(data).hexdigest()
+                         for path, data in sorted(originals.items())},
         "visual_qualification": False,
         "publication_approved": False,
     }
@@ -181,12 +188,17 @@ def main(argv: list[str] | None = None) -> int:
     inputs.add_argument("--spec", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--name", required=True)
+    parser.add_argument("--media-dir", type=Path)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     try:
         if args.spec is not None:
-            report = build_spec_bundle(args.spec, args.output_dir, args.name, apply=args.apply)
+            report = build_spec_bundle(
+                args.spec, args.output_dir, args.name, apply=args.apply, media_dir=args.media_dir,
+            )
         else:
+            if args.media_dir is not None:
+                raise ValueError("--media-dir nécessite --spec")
             report = build_bundle(args.part, args.output_dir, args.name, apply=args.apply)
     except (ValueError, OSError) as exc:
         parser.exit(2, f"EXPORT_REFUSED: {exc}\n")

@@ -32,9 +32,21 @@ Les références de l'exemple sont fictives. Les documents privés sont
 destinés au stockage local ; aucun transfert automatique. Les moteurs
 PDF et Office sont distincts et ne garantissent pas la même pagination.
 
+## Médias et navigation C2
+
+Les blocs image référencent une source PNG/JPEG déclarée avec SHA-256,
+une légende, un texte alternatif et un placement inline ou cover. Une
+couverture illustrée doit être le premier bloc : elle suit le titre et
+le sous-titre, sans page blanche imposée. Le dossier des médias est fourni
+explicitement avec `--media-dir`. Aucun téléchargement. Maximum huit images,
+2 Mo cumulés de sources et 2 Mo de PNG intégrés. Les images sont redimensionnées
+et réencodées sans métadonnées. Le bundle conserve les originaux dans un ZIP
+avec leurs chemins relatifs et empreintes. Le bloc link cible uniquement un
+titre du même document ; aucun lien externe actif n’est créé.
+
 ## Suite
 
-Le lot C2 ajoutera médias locaux et liens contrôlés. Les outils de recette
+Les outils de recette
 visuelle vérifieront le rendu réel dans une suite bureautique.
 Les tests actuels vérifient structure, texte, empreintes et déterminisme,
 pas la mise en page finale ni l'accessibilité complète. La qualification
