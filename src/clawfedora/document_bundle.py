@@ -17,6 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora.document_exports import export
+from clawfedora.document_premium import PRINT_FORMATS, export_spec
+from clawfedora.document_spec import canonical_bytes, normalize
 
 MAX_PARTS = 16
 MAX_PART_BYTES = 12_000
@@ -94,6 +96,46 @@ def build_bundle(parts: list[Path], dest: Path, name: str, *, apply: bool = Fals
         "provenance": "offline-reviewed-markdown-sections",
         "scope": "not-proof-of-technical-correctness",
     }
+    return _publish_bundle(destination, name, result, manifest, apply=apply)
+
+
+def build_spec_bundle(
+    source: Path, dest: Path, name: str, *, apply: bool = False,
+) -> dict[str, Any]:
+    destination = _destination(dest, name)
+    if source.suffix.lower() != ".json" or not source.is_file() or any(
+        p.is_symlink() for p in (source, *source.parents)
+    ):
+        raise ValueError("source JSON régulière non liée requise")
+    if source.stat().st_size > MAX_COMBINED_BYTES:
+        raise ValueError("source JSON hors limites")
+    with source.open("rb") as handle:
+        raw = handle.read(MAX_COMBINED_BYTES + 1)
+    if len(raw) > MAX_COMBINED_BYTES:
+        raise ValueError("source JSON hors limites")
+    spec = normalize(raw.decode("utf-8"))
+    canonical = canonical_bytes(spec)
+    result = {f"{name}.json": canonical}
+    for kind in sorted(PRINT_FORMATS):
+        result[f"{name}.{kind}"] = export_spec(canonical.decode("utf-8"), kind)
+    manifest: dict[str, Any] = {
+        "schema_version": "1.0.0",
+        "name": name,
+        "document_id": spec["document_id"],
+        "source_sha256": hashlib.sha256(canonical).hexdigest(),
+        "exports": {file: hashlib.sha256(data).hexdigest() for file, data in result.items()},
+        "provenance": "offline-structured-document-v1",
+        "source_bytes_verified": False,
+        "visual_qualification": False,
+        "publication_approved": False,
+    }
+    return _publish_bundle(destination, name, result, manifest, apply=apply)
+
+
+def _publish_bundle(
+    destination: Path, name: str, result: dict[str, bytes],
+    manifest: dict[str, Any], *, apply: bool,
+) -> dict[str, Any]:
     result[f"{name}.manifest.json"] = (
         json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
     ).encode("utf-8")
@@ -134,13 +176,18 @@ def build_bundle(parts: list[Path], dest: Path, name: str, *, apply: bool = Fals
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Assembler des sections Markdown validées")
-    parser.add_argument("--part", type=Path, action="append", required=True)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--part", type=Path, action="append")
+    inputs.add_argument("--spec", type=Path)
     parser.add_argument("--output-dir", type=Path, required=True)
     parser.add_argument("--name", required=True)
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args(argv)
     try:
-        report = build_bundle(args.part, args.output_dir, args.name, apply=args.apply)
+        if args.spec is not None:
+            report = build_spec_bundle(args.spec, args.output_dir, args.name, apply=args.apply)
+        else:
+            report = build_bundle(args.part, args.output_dir, args.name, apply=args.apply)
     except (ValueError, OSError) as exc:
         parser.exit(2, f"EXPORT_REFUSED: {exc}\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))

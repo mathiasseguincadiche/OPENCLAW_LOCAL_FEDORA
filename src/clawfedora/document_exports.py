@@ -12,6 +12,8 @@ from typing import Any
 
 from markdown_it import MarkdownIt
 
+from clawfedora.document_theme import DocumentTheme
+
 EXPORT_PREFIX = "@document-export:"
 EXPORT_KINDS = frozenset({"pdf", "docx", "odt", "txt"})
 EXPORTS = {"." + kind for kind in EXPORT_KINDS}
@@ -121,8 +123,10 @@ def output_bytes(relative: str, files: dict[str, str]) -> bytes:
     return content.encode()
 
 
-def _docx(parts: list[tuple[str, Any]]) -> bytes:
+def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> bytes:
     from docx import Document
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
     from docx.shared import Cm, Pt, RGBColor
 
     doc = Document()
@@ -134,24 +138,77 @@ def _docx(parts: list[tuple[str, Any]]) -> bytes:
     normal = doc.styles["Normal"]
     normal.font.name, normal.font.size = "DejaVu Sans", Pt(10.5)
     normal.paragraph_format.space_after = Pt(7)
-    for level, size in ((1, 19), (2, 15), (3, 12)):
+    for level, size in ((1, 19), (2, 15), (3, 12), (4, 11)):
         heading = doc.styles[f"Heading {level}"]
         heading.font.name = "DejaVu Sans"
         heading.font.size = Pt(size)
-        heading.font.color.rgb = RGBColor(18, 107, 116)
+        heading.font.color.rgb = (
+            RGBColor.from_string(theme.secondary[1:]) if theme else RGBColor(18, 107, 116)
+        )
         heading.paragraph_format.keep_with_next = True
         heading.paragraph_format.space_before = Pt(12)
     section.footer.paragraphs[0].text = "Atelier IA local · Infrastructure & OPS"
+    if theme:
+        doc.core_properties.title = theme.title
+        doc.core_properties.language = theme.language
+        section.left_margin = section.right_margin = Cm(2)
+        section.header.paragraphs[0].text = theme.project
+        footer = section.footer.paragraphs[0]
+        footer.text = theme.footer + "  ·  "
+        field = OxmlElement("w:fldSimple")
+        field.set(qn("w:instr"), "PAGE")
+        footer._p.append(field)
+        for style_name, size, color in (
+            ("Title", 27, theme.primary), ("Subtitle", 12, theme.secondary),
+        ):
+            style = doc.styles[style_name]
+            style.font.name = "DejaVu Sans"
+            style.font.size = Pt(size)
+            style.font.color.rgb = RGBColor.from_string(color[1:])
+            style.paragraph_format.keep_with_next = True
+
     for kind, value in parts:
-        if kind.startswith("h") and kind[1:].isdigit():
+        if kind in {"title", "subtitle"}:
+            doc.add_paragraph(value, style=kind.title())
+        elif kind in {"numbered-group", "bullet-group"}:
+            style_name = "List Number" if kind == "numbered-group" else "List Bullet"
+            numbering: Any = doc.part.numbering_part.element
+            style_element: Any = doc.styles[style_name].element
+            original = numbering.num_having_numId(style_element.pPr.numPr.numId.val)
+            instance = numbering.add_num(original.abstractNumId.val)
+            instance.add_lvlOverride(0).add_startOverride(1)
+            for item in value:
+                paragraph = doc.add_paragraph(item, style=style_name)
+                num_pr = paragraph._p.get_or_add_pPr().get_or_add_numPr()
+                num_pr.get_or_add_ilvl().val = 0
+                num_pr.get_or_add_numId().val = instance.numId
+        elif kind.startswith("h") and kind[1:].isdigit():
             doc.add_heading(value, min(int(kind[1:]), 6))
         elif kind == "table":
             table = doc.add_table(rows=0, cols=max(len(r) for r in value))
             table.style = "Light Shading Accent 1"
-            for row in value:
-                cells = table.add_row().cells
+            for index, row in enumerate(value):
+                table_row = table.add_row()
+                cells = table_row.cells
+                if theme and index == 0:
+                    table_row._tr.get_or_add_trPr().append(OxmlElement("w:tblHeader"))
                 for i, cell in enumerate(row):
                     cells[i].text = cell
+                    if theme:
+                        shade = OxmlElement("w:shd")
+                        shade.set(qn("w:fill"), theme.secondary[1:] if index == 0 else (
+                            "F1F4F7" if index % 2 == 0 else "FFFFFF"
+                        ))
+                        cells[i]._tc.get_or_add_tcPr().append(shade)
+                        for run in cells[i].paragraphs[0].runs:
+                            run.font.size = Pt(9.5)
+                            if index == 0:
+                                run.bold = True
+                                run.font.color.rgb = RGBColor(255, 255, 255)
+        elif kind == "reference":
+            run = doc.add_paragraph().add_run(value)
+            run.italic = True
+            run.font.size = Pt(8)
         elif kind == "code":
             p = doc.add_paragraph(style="No Spacing")
             p.paragraph_format.space_after = Pt(8)
@@ -176,7 +233,7 @@ def _docx(parts: list[tuple[str, Any]]) -> bytes:
     return out.getvalue()
 
 
-def _pdf(parts: list[tuple[str, Any]]) -> bytes:
+def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> bytes:
     import reportlab  # type: ignore[import-untyped]
     from reportlab.lib import colors  # type: ignore[import-untyped]
     from reportlab.lib.enums import TA_LEFT  # type: ignore[import-untyped]
@@ -199,6 +256,7 @@ def _pdf(parts: list[tuple[str, Any]]) -> bytes:
     for name, file in (("Atelier", "Vera.ttf"), ("AtelierBold", "VeraBd.ttf")):
         if name not in pdfmetrics.getRegisteredFontNames():
             pdfmetrics.registerFont(TTFont(name, str(font_dir / file)))
+    heading_color = theme.secondary if theme else "#126b74"
     styles = {
         "body": ParagraphStyle(
             "body",
@@ -216,7 +274,7 @@ def _pdf(parts: list[tuple[str, Any]]) -> bytes:
             leading=22,
             spaceAfter=10,
             spaceBefore=12,
-            textColor=colors.HexColor("#126b74"),
+            textColor=colors.HexColor(heading_color),
         ),
         "h2": ParagraphStyle(
             "h2",
@@ -226,7 +284,7 @@ def _pdf(parts: list[tuple[str, Any]]) -> bytes:
             spaceBefore=10,
             spaceAfter=8,
             keepWithNext=True,
-            textColor=colors.HexColor("#126b74"),
+            textColor=colors.HexColor(heading_color),
         ),
         "h3": ParagraphStyle(
             "h3",
@@ -236,7 +294,7 @@ def _pdf(parts: list[tuple[str, Any]]) -> bytes:
             spaceBefore=9,
             spaceAfter=6,
             keepWithNext=True,
-            textColor=colors.HexColor("#126b74"),
+            textColor=colors.HexColor(heading_color),
         ),
         "quote": ParagraphStyle(
             "quote",
@@ -257,19 +315,57 @@ def _pdf(parts: list[tuple[str, Any]]) -> bytes:
             backColor=colors.HexColor("#eef3f6"),
         ),
     }
+    if theme:
+        for name, font, size, color in (
+            ("title", "AtelierBold", 26, theme.primary),
+            ("subtitle", "Atelier", 12, theme.secondary),
+            ("reference", "Atelier", 8, theme.secondary),
+        ):
+            styles[name] = ParagraphStyle(
+                name, fontName=font, fontSize=size, leading=size * 1.3,
+                textColor=colors.HexColor(color), spaceAfter=10,
+                keepWithNext=name != "reference",
+            )
+        styles["table_header"] = ParagraphStyle(
+            "table_header", parent=styles["body"], fontName="AtelierBold",
+            textColor=colors.white, fontSize=9.5, leading=13, spaceAfter=0,
+        )
+        styles["table_cell"] = ParagraphStyle(
+            "table_cell", parent=styles["body"], fontSize=9.5, leading=13, spaceAfter=0,
+        )
+        styles["group_item"] = ParagraphStyle(
+            "group_item", parent=styles["body"], leftIndent=15, firstLineIndent=-12,
+        )
     story = []
     for kind, value in parts:
-        if kind == "table":
+        if kind in {"title", "subtitle", "reference"}:
+            story.append(Paragraph(escape(value), styles[kind]))
+        elif kind in {"numbered-group", "bullet-group"}:
+            for index, item in enumerate(value, 1):
+                prefix = f"{index}. " if kind == "numbered-group" else "• "
+                story.append(Paragraph(prefix + escape(item), styles["group_item"]))
+        elif kind == "table":
             columns = max(len(r) for r in value)
             table = Table(
-                [[Paragraph(escape(c), styles["body"]) for c in row] for row in value],
-                colWidths=[170 * mm / columns] * columns,
+                [
+                    [
+                        Paragraph(escape(c), styles[
+                            ("table_header" if index == 0 else "table_cell") if theme else "body"
+                        ])
+                        for c in row
+                    ]
+                    for index, row in enumerate(value)
+                ],
+                colWidths=[(165 if theme else 170) * mm / columns] * columns,
                 repeatRows=1,
+                splitInRow=1 if theme else 0,
             )
             table.setStyle(
                 TableStyle(
                     [
-                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#eaf5f3")),
+                        ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor(
+                            theme.secondary if theme else "#eaf5f3"
+                        )),
                         ("VALIGN", (0, 0), (-1, -1), "TOP"),
                         ("GRID", (0, 0), (-1, -1), 0.3, colors.lightgrey),
                     ]
@@ -306,7 +402,7 @@ def _pdf(parts: list[tuple[str, Any]]) -> bytes:
         rightMargin=20 * mm,
         topMargin=20 * mm,
         bottomMargin=20 * mm,
-        title="Atelier IA local",
+        title=theme.title if theme else "Atelier IA local",
         author="Atelier IA local",
     )
 
@@ -314,7 +410,14 @@ def _pdf(parts: list[tuple[str, Any]]) -> bytes:
         if document.page > 80:
             raise ValueError("80 pages maximum; découper le document")
         canvas.setFont("Atelier", 8)
-        canvas.drawString(20 * mm, 12 * mm, "Atelier IA local · Infrastructure & OPS")
+        if theme:
+            canvas.setFillColor(colors.HexColor(theme.primary))
+            canvas.drawString(20 * mm, 287 * mm, theme.project)
+            canvas.setStrokeColor(colors.HexColor(theme.accent))
+            canvas.line(20 * mm, 283 * mm, 190 * mm, 283 * mm)
+            canvas.drawString(20 * mm, 12 * mm, theme.footer)
+        else:
+            canvas.drawString(20 * mm, 12 * mm, "Atelier IA local · Infrastructure & OPS")
         canvas.drawRightString(190 * mm, 12 * mm, str(document.page))
 
     def stable_canvas(*args: Any, **kwargs: Any) -> Any:
