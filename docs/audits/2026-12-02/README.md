@@ -80,3 +80,21 @@ exécutée hors des scripts gérés ni un service déjà en cours.
 Lever la quarantaine uniquement après une PR de remédiation,
 installation du verrou en CI, audit strict vert sans --code-only
 et revue humaine. Le risque n'est ni corrigé ni accepté en production.
+
+## Proposition de maintien temporaire de l’intégration du code
+
+Les nouveaux avis [GHSA-9hmx-4f52-v64x](https://github.com/advisories/GHSA-9hmx-4f52-v64x)
+et [GHSA-xm6h-2993-3ch9](https://github.com/advisories/GHSA-xm6h-2993-3ch9)
+touchent la même copie embarquée de tar 7.5.22 dans npm 12.2.1.
+La proposition ajoute **uniquement ces deux avis** à la quarantaine code
+existante, sans prolonger l'échéance du 9 décembre 2026.
+
+- Un verdict `PASS_WITH_QUARANTINE` autorise l'examen du code, pas
+  l'installation ou l'exécution du runtime. Aucun risque de production
+  n'est accepté. L'audit strict, les verrous et les gardes restent inchangés.
+- Un nouveau problème, une sévérité accrue, un autre emplacement, une
+  autre version ou une date dépassée reste bloquant.
+- Ne pas déclarer ce changement comme un correctif de tar. Réévaluer
+  après la publication d’un paquet contenant la vraie correction ;
+  vérifier ses octets, puis exiger l’audit strict avant de lever la garde.
+- Revue explicite requise avant d'adopter cette proposition sur main.
