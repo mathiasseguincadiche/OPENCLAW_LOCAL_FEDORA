@@ -44,6 +44,9 @@ et réencodées sans métadonnées. Le bundle conserve les originaux dans un ZIP
 avec leurs chemins relatifs et empreintes. Le bloc link cible uniquement un
 titre du même document ; aucun lien externe actif n’est créé.
 
+Le [lot F](DOCUMENT_DIAGRAM_MEDIA.md) permet d'archiver la paire
+Draw.io/SVG vérifiée comme source d'une illustration PNG/JPEG locale.
+
 ## Suite
 
 Les outils de recette

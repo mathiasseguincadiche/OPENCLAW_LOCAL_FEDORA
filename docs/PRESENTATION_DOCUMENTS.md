@@ -44,6 +44,9 @@ les graphiques en colonnes éditables (2 à 8 catégories, nombres décimaux
 non négatifs, classeur incorporé sans formule saisie par le modèle) et
 les images locales avec légende et texte alternatif. Fournir --media-dir
 pour les images ; les originaux sont conservés dans le ZIP du bundle.
+Le [lot F](DOCUMENT_DIAGRAM_MEDIA.md) permet d'archiver la paire
+Draw.io/SVG vérifiée comme source d'une illustration PNG/JPEG locale.
+
 ## Conversion PDF — D2b
 
 L'option --pdf, réservée à --deck, convertit le PPTX réellement généré
