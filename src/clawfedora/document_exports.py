@@ -18,6 +18,7 @@ from clawfedora.document_theme import DocumentTheme
 EXPORT_PREFIX = "@document-export:"
 EXPORT_KINDS = frozenset({"pdf", "docx", "odt", "txt"})
 EXPORTS = {"." + kind for kind in EXPORT_KINDS}
+STRUCTURED_EXPORTS = frozenset({"pptx", "xlsx"})
 
 
 def blocks(markdown: str) -> list[tuple[str, Any]]:
@@ -102,9 +103,33 @@ def export(markdown: str, kind: str) -> bytes:
     raise ValueError("export pdf/docx/odt/txt requis")
 
 
+def export_structured(content: str, kind: str) -> bytes:
+    """Pure local rendering; no media path, external converter or remote publication."""
+    if kind == "pptx":
+        from clawfedora.presentation_documents import render_deck
+
+        result = render_deck(content)
+    elif kind == "xlsx":
+        from clawfedora.spreadsheet_documents import normalize_workbook, render_validated_workbook
+
+        result, _receipt = render_validated_workbook(normalize_workbook(content))
+    else:
+        raise ValueError("export structuré PPTX ou XLSX requis")
+    if len(result) > 2_000_000:
+        raise ValueError("export structuré limité à 2 Mo")
+    return result
+
+
 def output_bytes(relative: str, files: dict[str, str]) -> bytes:
     content = files[relative]
     suffix = Path(relative).suffix.lower()
+    if suffix[1:] in STRUCTURED_EXPORTS:
+        if not content.startswith(EXPORT_PREFIX):
+            raise ValueError("export structuré : référence de source JSON requise")
+        source = content[len(EXPORT_PREFIX):]
+        if source != str(Path(relative).with_suffix(".json")) or source not in files:
+            raise ValueError("export structuré : source JSON de même nom requise")
+        return export_structured(files[source], suffix[1:])
     if content.startswith(EXPORT_PREFIX):
         source = content[len(EXPORT_PREFIX) :]
         if (

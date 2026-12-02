@@ -388,9 +388,14 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self.send_response(200)
                 self.send_header(
                     "Content-Type",
-                    "application/vnd.oasis.opendocument.text"
-                    if filename.lower().endswith(".odt")
-                    else "application/octet-stream",
+                    {
+                        ".odt": "application/vnd.oasis.opendocument.text",
+                        ".pptx": (
+                            "application/vnd.openxmlformats-officedocument."
+                            "presentationml.presentation"
+                        ),
+                        ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    }.get(Path(filename).suffix.lower(), "application/octet-stream"),
                 )
                 self.send_header(
                     "Content-Disposition", 'attachment; filename="' + filename + '"'
