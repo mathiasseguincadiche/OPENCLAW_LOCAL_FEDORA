@@ -42,6 +42,8 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-schema-") as temporar
     for asset in toolkit.iterdir():
         asset.chmod(0o640)
     config = build_openclaw_patch(repo, state)
+    if config.get("cron") != {"enabled": False} or "heartbeat" in config["agents"]["defaults"]:
+        raise SystemExit("Managed scheduling must remain disabled without the retired heartbeat key")
     config["plugins"] = {
         **config["plugins"],
         "allow": ["parallel", "memory-core", "clawfedora-toolkit"],
@@ -127,6 +129,7 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-schema-") as temporar
     if actual != required:
         raise SystemExit(f"Wrong local model fleet: {actual}")
     current = json.loads(json.dumps(config))
+    current["agents"]["defaults"]["heartbeat"] = {"every": "0m"}
     chief = current["agents"]["entries"]["chef-operations"]
     # An older installation still lists retired roles: the migration must remove them.
     for retired in ("redacteur-technique", "ingenieur-release-forges", "main"):
@@ -191,6 +194,12 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-schema-") as temporar
         check=True,
     )
     roster = json.loads(result.stdout)
+    cron = subprocess.run(
+        [cli, "config", "get", "cron.enabled", "--json"],
+        env=env, capture_output=True, text=True, timeout=120, check=True,
+    )
+    if json.loads(cron.stdout) is not False or "heartbeat" in roster.get("defaults", {}):
+        raise SystemExit("Native migration did not disable scheduling or retire heartbeat")
     providers = subprocess.run(
         [cli, "config", "get", "models.providers", "--json"],
         env=env,

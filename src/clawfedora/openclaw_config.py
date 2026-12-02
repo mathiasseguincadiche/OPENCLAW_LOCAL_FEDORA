@@ -222,6 +222,9 @@ def build_openclaw_patch(
 
     return {
         "gateway": gateway,
+        # In OpenClaw 2026.12, proactive checks are scheduled automation jobs.
+        # Keep the scheduler off, including for jobs in migrated installations.
+        "cron": {"enabled": False},
         "plugins": {
             "allow": ["parallel", "clawfedora-toolkit", "memory-core"],
             "slots": {"memory": "none"},
@@ -244,7 +247,6 @@ def build_openclaw_patch(
                 "bootstrapTotalMaxChars": int(limits["bootstrap_total_max_chars"]),
                 "maxConcurrent": 1,
                 "thinkingDefault": "off",
-                "heartbeat": {"every": "0m"},
                 "subagents": {
                     "maxConcurrent": 1,
                     "maxSpawnDepth": 1,
