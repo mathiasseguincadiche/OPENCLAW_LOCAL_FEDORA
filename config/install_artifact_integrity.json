@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "openclaw": {
-    "version": "2026.10.5",
-    "url": "https://registry.npmjs.org/openclaw/-/openclaw-2026.10.5.tgz",
-    "sha512": "f6b0ae5ccc1ea9529920adca06d19c2f37accfd1baf85990df496fc2899186670d58370eb65068a9d2db3dd8ada0932e4cfe798cfa97a6dd400342fcb52cc51e"
+    "version": "2026.12.1",
+    "url": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.1.tgz",
+    "sha512": "43b719a47adcf5ca43968287401312d392e26b423aab76519fc4261723a80e3b3ca0609f6fb6a97857bc6cc891f54f4ac25f881cfe767521fee3d57a42325278"
   },
   "ollama": {
     "version": "0.40.19",

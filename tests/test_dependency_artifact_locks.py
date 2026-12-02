@@ -128,9 +128,9 @@ def test_reviewed_security_overrides_are_exact_and_applied_in_the_lock() -> None
     versions = (ROOT / "config/runtime_versions.yaml").read_text()
     manifest = json.loads((ROOT / "config/npm-runtime/package.json").read_text())
     assert lock["reviewed_overrides"](versions) == manifest["overrides"]
-    assert set(manifest["overrides"]) == {"cross-spawn", "npm", "tar", "undici", "ws", "zod"}
+    assert set(manifest["overrides"]) == {"cross-spawn", "npm", "undici", "ws", "zod"}
     packages = json.loads((ROOT / "config/npm-runtime/package-lock.json").read_text())["packages"]
-    assert lock["check_overrides"](manifest, packages, versions) == 6
+    assert lock["check_overrides"](manifest, packages, versions) == 5
 
 
 @pytest.mark.parametrize(
@@ -164,9 +164,9 @@ def test_bundled_copies_are_not_counted_as_overridden() -> None:
     assert bundled.get("inBundle") is True and bundled["version"] != "8.12.3"
 
 
-def test_tar_override_never_claims_to_fix_npm_bundled_copy() -> None:
+def test_npm_bundled_tar_remains_visible_without_external_copy() -> None:
     packages = json.loads((ROOT / "config/npm-runtime/package-lock.json").read_text())["packages"]
-    assert packages["node_modules/tar"]["version"] == "8.0.5"
+    assert "node_modules/tar" not in packages
     bundled = packages["node_modules/npm/node_modules/tar"]
     assert bundled["inBundle"] is True
     assert bundled["version"] == "7.5.22"
