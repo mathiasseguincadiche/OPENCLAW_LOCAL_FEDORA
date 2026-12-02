@@ -21,7 +21,8 @@ LAYOUTS = {"cover", "content", "comparison"}
 def _rows(block: dict[str, Any]) -> list[str]:
     kind = block["kind"]
     if kind in {"heading", "paragraph"}:
-        return block["text"].splitlines()
+        text: str = block["text"]
+        return text.splitlines()
     if kind == "list":
         return [
             (f"{index}. " if block["ordered"] else "• ") + item
