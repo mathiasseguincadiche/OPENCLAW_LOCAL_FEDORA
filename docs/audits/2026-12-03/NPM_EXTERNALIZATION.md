@@ -124,3 +124,33 @@ dépendances, la CLI externe réellement choisie, ni la compatibilité
 OpenClaw. Il ne modifie aucun verrou ni garde de déploiement.
 Les résultats sont à lire dans les artefacts du workflow : aucune
 observation des archives n'est revendiquée avant son exécution.
+
+### Résultat de l'expérience 1
+
+La [PR #401](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/401)
+est fusionnée. Le [workflow d'inspection](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47176230274)
+a effectivement vérifié les deux archives : npm 12.2.1 (1942 membres)
+et npm 12.2.3 (1943 membres) contiennent chacune une copie de tar 7.5.22.
+Les deux rapports concluent `BLOCKED_TAR_VERSION` ; aucun audit strict
+ni test de compatibilité n'a été exécuté. La mise à niveau vers
+npm 12.2.3 seule ne résout donc pas le blocage.
+
+## Inventaire des paquets publiés — expérience 2
+
+Le workflow `Published Package Inventory` examine les archives OpenClaw
+et Parallel issues du verrou, après contrôle SHA-512. Il recense leurs
+déclarations npm/npx/tar, les manifestes npm/tar présents dans les
+archives et les occurrences lexicales npm/npx dans les fichiers texte
+sélectionnés, y compris les références à npm/package.json et aux CLI.
+Le rapport JSON conserve les chemins des fichiers concernés et ceux
+non analysés, avec des limites de taille et de décompression.
+
+Cet inventaire sert à cibler une revue manuelle des chemins d'exécution.
+Il ne constitue ni une analyse sémantique exhaustive des imports,
+ni une qualification de la fermeture transitive, des binaires natifs,
+des références générées dynamiquement ou de la compatibilité.
+Aucun fichier des archives n'est extrait sur disque, aucun paquet
+n'est installé ou exécuté. Aucun changement de verrou, de quarantaine
+ou de déploiement n'est autorisé par le résultat
+`INVENTORY_ONLY_REQUIRES_REVIEW`. Les preuves réelles doivent être
+lues dans les journaux et artefacts du workflow après exécution.
