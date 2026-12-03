@@ -6,6 +6,14 @@ const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { createRequire } = require("node:module");
 
+function isolatedConfig(work, home) {
+  const user = path.join(home, ".npmrc");
+  const global = path.join(work, "global.npmrc");
+  fs.writeFileSync(user, "", { flag: "wx" });
+  fs.writeFileSync(global, "", { flag: "wx" });
+  return { npm_config_userconfig: user, npm_config_globalconfig: global };
+}
+
 function run(root, label) {
   const tree = path.join(root, label);
   const work = path.join(root, "work-" + label);
@@ -23,15 +31,13 @@ function run(root, label) {
   writeJson(path.join(app, "package.json"), {
     name: "clawfedora-local-app", version: "1.0.0", private: true,
   });
-  fs.writeFileSync(path.join(home, ".npmrc"), "");
   const env = {
     PATH: path.dirname(process.execPath) + ":/usr/bin:/bin",
     HOME: home,
     LANG: "C.UTF-8",
     CI: "true",
     npm_config_cache: path.join(work, "cache"),
-    npm_config_userconfig: path.join(home, ".npmrc"),
-    npm_config_globalconfig: path.join(home, ".npmrc"),
+    ...isolatedConfig(work, home),
     npm_config_offline: "true",
     npm_config_ignore_scripts: "true",
     npm_config_audit: "false",
@@ -88,21 +94,25 @@ function run(root, label) {
   return { label, resolutions, cases, passed: cases.length === required && cases.every(c => c.ok) };
 }
 
-const root = process.argv[2];
-if (!root || !fs.existsSync(path.join(root, "preparation.json"))) {
-  throw new Error("Prepared experiment root required");
+if (require.main === module) {
+  const root = process.argv[2];
+  if (!root || !fs.existsSync(path.join(root, "preparation.json"))) {
+    throw new Error("Prepared experiment root required");
+  }
+  const baseline = run(root, "baseline");
+  const candidate = run(root, "candidate");
+  const report = {
+    schema: 1, baseline, candidate,
+    assessment: !baseline.passed ? "INCONCLUSIVE_BASELINE" :
+      candidate.passed ? "PROTOTYPE_SMOKE_PASS_REQUIRES_MIGRATION" : "PROTOTYPE_REGRESSION",
+    network_policy: "runner-network-namespace",
+    source_migrated: false,
+    rebuilt: false,
+    strict_audit: "NOT_RUN",
+    deployment_approved: false,
+  };
+  fs.writeFileSync(path.join(root, "smoke.json"), JSON.stringify(report, null, 2) + "\n");
+  console.log(JSON.stringify(report));
 }
-const baseline = run(root, "baseline");
-const candidate = run(root, "candidate");
-const report = {
-  schema: 1, baseline, candidate,
-  assessment: !baseline.passed ? "INCONCLUSIVE_BASELINE" :
-    candidate.passed ? "PROTOTYPE_SMOKE_PASS_REQUIRES_MIGRATION" : "PROTOTYPE_REGRESSION",
-  network_policy: "runner-network-namespace",
-  source_migrated: false,
-  rebuilt: false,
-  strict_audit: "NOT_RUN",
-  deployment_approved: false,
-};
-fs.writeFileSync(path.join(root, "smoke.json"), JSON.stringify(report, null, 2) + "\n");
-console.log(JSON.stringify(report));
+
+module.exports = { isolatedConfig };

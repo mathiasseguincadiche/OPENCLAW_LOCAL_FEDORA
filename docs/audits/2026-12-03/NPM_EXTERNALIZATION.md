@@ -263,3 +263,18 @@ jamais être reproduit dans l'arbre de production. Même un succès ne
 qualifie ni les API de node-gyp et libnpmdiff non exercées, ni les
 flux OpenClaw, ni l'audit strict. Aucun artefact modifié n'est publié.
 La quarantaine reste active ; les résultats CI sont à examiner.
+
+### Premier résultat de l'expérience 5 et correction du témoin
+
+Le [workflow de la PR #405](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47188967305)
+confirme les quatre résolutions attendues dans chacun des arbres.
+Cependant, npm refuse de charger le même fichier .npmrc comme
+configuration globale et utilisateur. Les commandes version et pack
+échouent dans les deux arbres avant tout test fonctionnel pertinent.
+Verdict INCONCLUSIVE_BASELINE : aucune incompatibilité de tar 8
+n'est démontrée par cette exécution.
+
+Le harnais crée désormais deux fichiers distincts par arbre, sans
+réutilisation, et un test Node vérifie leurs chemins canoniques.
+Les essais A/B doivent être rejoués avant toute reconstruction.
+La quarantaine reste intégralement active.
