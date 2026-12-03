@@ -49,7 +49,10 @@ def formats(role: str) -> dict[str, str]:
             | ({"identity": "svg"} if role in IDENTITY_ROLES else {}))
 
 
-def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
+def produce(
+    workspace: Path, role: str, data: dict[str, Any], *,
+    media_pack: str | None = None, media_scope: str | None = None,
+) -> dict[str, Any]:
     kind, content, exports = data.get("format"), data.get("content"), data.get("exports", [])
     if kind not in formats(role):
         raise ValueError("format de fichier interdit pour ce rôle")
@@ -103,6 +106,8 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
         kind == "dockerfile" and filename == "Dockerfile"
     ):
         raise ValueError("nom de fichier incompatible avec le format")
+    if media_pack is not None and (kind not in {"document", "presentation"} or not media_scope):
+        raise ValueError("média réservé au document ou à la présentation d’une tâche autorisée")
     generated = {extension: content.encode()}
     if kind == "identity":
         source, svg = from_json(content)
@@ -110,11 +115,14 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
     try:
         for output in exports:
             generated[output] = (
-                export_structured(content, output) if kind in STRUCTURED_FORMATS
+                export_structured(content, output, media_pack=media_pack)
+                if kind in STRUCTURED_FORMATS
                 else export(content, output)
             )
     except Exception as exc:
         raise ValueError("export indisponible ou document hors limites; réduire le document") from exc
+    if media_pack is not None:
+        generated["media"] = media_pack.encode("utf-8")
     if any(len(value) > 2_000_000 for value in generated.values()):
         raise ValueError("fichier généré limité à 2 Mo")
     directory = workspace / ".clawfedora-tool-evidence"
@@ -133,7 +141,7 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
             "size": len(value),
             "download_name": filename
             if ext == extension
-            else str(Path(filename).with_suffix("." + ext)),
+            else str(Path(filename).with_suffix(".media.json" if ext == "media" else "." + ext)),
         }
     proof = directory / f"{identifier}.json"
     write_json(
@@ -156,6 +164,9 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
                 )
             },
             "source_sha256": hashlib.sha256(content.encode()).hexdigest(),
+            **({"media_scope": media_scope, "media_pack_sha256": hashlib.sha256(
+                generated["media"],
+            ).hexdigest()} if media_pack is not None else {}),
         },
     )
     proof.chmod(0o440)
@@ -167,6 +178,7 @@ def produce(workspace: Path, role: str, data: dict[str, Any]) -> dict[str, Any]:
         "Pour les exports Markdown, prévoir la source .md dans le même dossier. "
         "Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. "
         "Pour presentation/workbook, prévoir JSON et PPTX/XLSX de même nom. "
+        "Avec média autorisé, inclure la référence media dans le fichier .media.json. "
         "Pour identity, prévoir SVG et JSON de même nom dans le même dossier. "
         "Dans le chat, la passerelle ajoute les liens de téléchargement.",
         "scope": "fichiers produits, code non exécuté, déploiement non testé",
@@ -206,6 +218,8 @@ def read_artifact(
     permitted = {*formats(role).values(), *EXPORT_KINDS}
     if proof["tool"] == "clawfedora_artifact" and proof.get("format") in STRUCTURED_FORMATS:
         permitted = {"json", *STRUCTURED_FORMATS[proof["format"]]}
+        if proof.get("media_scope") and proof["format"] in {"document", "presentation"}:
+            permitted.add("media")
     if proof["tool"] == "clawfedora_artifact" and proof.get("format") == "identity":
         if role not in IDENTITY_ROLES:
             raise ValueError("identité graphique interdite pour ce rôle")
@@ -218,6 +232,9 @@ def read_artifact(
     if record.get("name") != expected or extension not in permitted:
         raise ValueError("format ou chemin d’artefact invalide")
     path = managed.get(expected)
-    if path is None or path.stat().st_size > 2_000_000 or sha256_file(path) != record["sha256"]:
+    if (
+        path is None or path.is_symlink() or path.stat().st_size > 2_000_000
+        or sha256_file(path) != record["sha256"]
+    ):
         raise ValueError("artefact modifié ou absent")
     return path, proof

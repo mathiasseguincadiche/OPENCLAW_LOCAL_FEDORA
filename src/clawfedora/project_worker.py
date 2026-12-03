@@ -612,6 +612,11 @@ def _resolve_tool_files(
     if not isinstance(files, dict):
         return
     original = dict(files)
+    for output, value in original.items():
+        if output.endswith(".media.json") and not (
+            isinstance(value, str) and value.startswith("@tool-file:") and value.endswith(":media")
+        ):
+            raise ValueError("paquet média : reçu de l’outil courant requis")
     for output, value in list(files.items()):
         if isinstance(value, str) and value.startswith("@tool-sandbox:"):
             # Only an immutable, passing file from THIS model turn may be collected.
@@ -665,6 +670,7 @@ def _resolve_tool_files(
                 "xlsx": {".xlsx"},
                 "yaml": {".yaml", ".yml"},
                 "json": {".json"},
+                "media": {".json"},
                 "svg": {".svg"},
                 "py": {".py"},
                 "sh": {".sh"},
@@ -679,6 +685,19 @@ def _resolve_tool_files(
                 extension == "dockerfile" and Path(output).name == "Dockerfile"
             ):
                 raise ValueError("extension du fichier différente du format produit")
+            if extension == "media":
+                if (
+                    not output.endswith(".media.json") or not scope
+                    or proof.get("media_scope") != scope
+                ):
+                    raise ValueError("paquet média hors tâche active")
+                source = output.removesuffix(".media.json") + ".json"
+                if original.get(source) != f"@tool-file:{identifier}:json":
+                    raise ValueError("paquet média sans source du même reçu")
+                if not any(original.get(output.removesuffix(".media.json") + "." + ext)
+                           == f"@tool-file:{identifier}:{ext}"
+                           for ext in ("docx", "pdf", "odt", "pptx")):
+                    raise ValueError("paquet média sans dérivé du même reçu")
             if extension == "svg" and proof.get("format") == "identity":
                 source = str(Path(output).with_suffix(".json"))
                 if original.get(source) != f"@tool-file:{identifier}:json":
@@ -693,6 +712,14 @@ def _resolve_tool_files(
                     or original.get(source) != f"@tool-file:{identifier}:json"
                 ):
                     raise ValueError("export structuré : source JSON du même outil requise")
+                media = str(Path(output).with_suffix(".media.json"))
+                if proof.get("media_scope"):
+                    if proof["media_scope"] != scope or original.get(media) != (
+                        f"@tool-file:{identifier}:media"
+                    ):
+                        raise ValueError("export : paquet média du même reçu et de la tâche requis")
+                elif media in original:
+                    raise ValueError("export sans paquet média autorisé")
                 files[output] = EXPORT_PREFIX + source
             elif extension in {"pdf", "docx", "odt"} or (
                 extension == "txt" and proof["format"] == "markdown"
@@ -1142,6 +1169,21 @@ def run_project_tasks(
                         "ne les publie pas et conserve les validations humaines. "
                     )
 
+            from clawfedora import managed_document_media as mdm
+
+            media_binding = mdm.bind_snapshot(
+                runtime, str(project_meta["project_id"]), task, snapshot,
+                local=consent_state(repo_root, runtime, project)["state"] == "none",
+                direct=task_mode(project, task) == "direct",
+            )
+            media_hint = ""
+            if media_binding is not None:
+                media_scope = snapshot.relative_to(workspace).as_posix()
+                media_hint = (
+                    f" Médias approuvés : lis {mdm.MARKER} ; clawfedora_artifact "
+                    f"scope={media_scope}. Retourne le JSON, les exports et le .media.json "
+                    "du même reçu. Ne copie pas les octets dans ta réponse. "
+                )
             if ec.requested(task) and en.requested(task) and task_mode(project, task) == "direct":
                 example = repo_root / "docs/editorial-demo/curriculum-spec.json"
                 assert_no_symlinks(example, label="exemple studio Notion")
@@ -1173,6 +1215,7 @@ def run_project_tasks(
                 + github_hint
                 + browser_hint
                 + correction_hint
+                + media_hint
                 + f" Lis les sources utiles dans le snapshot {snapshot}. "
                 f"Pour clawfedora_search ou doc_links, scope={snapshot.relative_to(workspace)}. "
                 f"Consulte context/retrieval/{task_id}.json pour les passages pertinents. "

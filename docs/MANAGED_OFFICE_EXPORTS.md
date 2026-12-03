@@ -1,4 +1,4 @@
-# Exports Office gérés — H1 et H2a
+# Exports Office gérés — H1, H2a et H2b
 
 L'outil existant clawfedora_artifact accepte désormais trois types de sources JSON
 structurées, en plus de Markdown. Le contrat de chaque moteur reste
@@ -23,9 +23,8 @@ le fichier à partir de la source, compare les octets et conserve les
 empreintes dans context/document-sources. Un texte simplement renommé
 PPTX/XLSX est refusé. Les liens personnels utilisent les reçus existants.
 
-Aucun accès à un média du disque n'est fourni à l'agent par cette voie.
-Une présentation qui exige un média local doit passer par le bundle
-opérateur et son répertoire média explicite. Aucun LibreOffice lancé,
+Aucun accès libre au disque n'est fourni. Le paquet H2b est autorisé
+par l'opérateur pour une tâche locale précise ; voir [médias gérés](MANAGED_DOCUMENT_MEDIA.md). Aucun LibreOffice lancé,
 aucun téléchargement ni publication GitHub/Notion. La mise en page et
 le recalcul Office réel restent des contrôles distincts ; le reçu ne
 constitue pas une validation métier ou une qualification native.
@@ -36,9 +35,9 @@ Un même appel peut produire guide.json, guide.docx, guide.pdf et
 guide.odt. Les trois dérivés sont générés depuis la même source,
 et le collecteur reproduit chacun avant publication locale.
 La source Markdown reste prise en charge par son parcours historique.
-Les médias demeurent réservés au bundle opérateur : une image
+Sans paquet H2b autorisé ou bundle opérateur, une image
 déclarée sans répertoire autorisé fait échouer le rendu.
 Les références de source sont déclaratives, pas des preuves vérifiées.
 
-H2b à H2f traiteront médias, GitHub, Notion, cohérence et circuit
+H2c à H2f traiteront GitHub, Notion, cohérence et circuit
 de validation, sans supprimer les approbations.

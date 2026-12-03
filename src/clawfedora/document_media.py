@@ -74,12 +74,13 @@ def _png(data: bytes, suffix: str) -> tuple[bytes, int, int]:
 
 def load_figures(
     spec: dict[str, Any], root: Path | None,
+    *, assets: dict[str, bytes] | None = None,
 ) -> tuple[dict[str, Figure], dict[str, bytes]]:
     blocks = [b for b in spec["blocks"] if b["kind"] == "image"]
     if not blocks:
         return {}, {}
-    if root is None:
-        raise ValueError("répertoire média explicitement requis")
+    if (root is None) == (assets is None):
+        raise ValueError("répertoire média ou paquet explicitement requis")
     sources = {s["id"]: s for s in spec["sources"]}
     figures: dict[str, Figure] = {}
     originals: dict[str, bytes] = {}
@@ -92,7 +93,13 @@ def load_figures(
         if Path(relative).suffix.lower() not in extensions:
             raise ValueError("extension du média non autorisée")
         if relative not in originals:
-            originals[relative] = _read(root, relative, extensions)
+            if assets is not None:
+                if relative not in assets or not 0 < len(assets[relative]) <= MAX_RAW:
+                    raise ValueError("média absent du paquet autorisé")
+                originals[relative] = assets[relative]
+            else:
+                assert root is not None
+                originals[relative] = _read(root, relative, extensions)
             raw_total += len(originals[relative])
             if raw_total > MAX_RAW:
                 raise ValueError("budget total des médias source dépassé")
