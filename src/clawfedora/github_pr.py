@@ -75,6 +75,8 @@ def _safe_relative(relative: PurePosixPath, *, allow_workflows: bool) -> None:
     if any(part.casefold() in BLOCKED_PARTS for part in pieces):
         raise PublicationError("dossier protégé ou confidentiel interdit")
     filename = pieces[-1].casefold()
+    if filename.endswith((".notion.json", ".notion-source.json")):
+        raise PublicationError("spécification de wiki Notion privée interdite dans GitHub")
     if filename == ".env" or filename.startswith(".env.") or filename.startswith("id_rsa"):
         raise PublicationError("fichier potentiellement secret interdit")
     if filename.startswith("id_ed25519") or filename.endswith(BLOCKED_SUFFIXES):

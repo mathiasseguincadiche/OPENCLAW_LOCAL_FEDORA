@@ -118,6 +118,10 @@ def export_structured(content: str, kind: str, *, media_pack: str | None = None)
         from clawfedora.spreadsheet_documents import normalize_workbook, render_validated_workbook
 
         result, _receipt = render_validated_workbook(normalize_workbook(content))
+    elif kind == "notion":
+        from clawfedora.notion_document_render import render_wiki
+
+        result = render_wiki(content).encode("utf-8")
     elif kind == "md":
         from clawfedora.github_document_render import render_markdown
 
@@ -136,6 +140,11 @@ def export_structured(content: str, kind: str, *, media_pack: str | None = None)
 def output_bytes(relative: str, files: dict[str, str]) -> bytes:
     content = files[relative]
     suffix = Path(relative).suffix.lower()
+    if relative.endswith(".notion.json") and content.startswith(EXPORT_PREFIX):
+        source = relative.removesuffix(".notion.json") + ".notion-source.json"
+        if content != EXPORT_PREFIX + source or source not in files:
+            raise ValueError("wiki : source privée du même nom requise")
+        return export_structured(files[source], "notion")
     structured_source = str(Path(relative).with_suffix(".json"))
     if suffix[1:] in STRUCTURED_EXPORTS or (
         suffix[1:] in STRUCTURED_PRINT_EXPORTS | {"md"}

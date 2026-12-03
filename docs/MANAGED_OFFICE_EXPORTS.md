@@ -40,5 +40,6 @@ déclarée sans répertoire autorisé fait échouer le rendu.
 Les références de source sont déclaratives, pas des preuves vérifiées.
 
 Le rendu GitHub structuré H2c est décrit dans [GitHub documentaire](GITHUB_DOCUMENT_RENDER.md).
-H2d à H2f traiteront Notion, cohérence et circuit
+Le [wiki Notion V1](NOTION_DOCUMENT_RENDER.md) reste privé et hors publication GitHub.
+H2e à H2f traiteront cohérence et circuit
 de validation, sans supprimer les approbations.
