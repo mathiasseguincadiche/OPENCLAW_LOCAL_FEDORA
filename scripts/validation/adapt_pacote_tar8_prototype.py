@@ -27,7 +27,8 @@ def migrate_dir(source: str) -> str:
     )
     source = replace_once(
         source,
-        """// the strip temp file must outlive content consumption, so clean up once the stream is done
+        "// the strip temp file must outlive content consumption, "
+        """so clean up once the stream is done
         source.once('end', cleanup)
         source.once('error', cleanup)
         return source.on('error', er => stream.emit('error', er)).pipe(stream)""",
