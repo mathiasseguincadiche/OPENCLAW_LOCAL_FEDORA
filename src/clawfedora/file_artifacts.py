@@ -112,9 +112,10 @@ def produce(
         kind == "dockerfile" and filename == "Dockerfile"
     ):
         raise ValueError("nom de fichier incompatible avec le format")
-    if kind == "notion-wiki":
-        if role not in IDENTITY_ROLES or not filename.endswith(".notion-source.json"):
-            raise ValueError("wiki : architecte/rédacteur et nom .notion-source.json requis")
+    if kind == "notion-wiki" and (
+        role not in IDENTITY_ROLES or not filename.endswith(".notion-source.json")
+    ):
+        raise ValueError("wiki : architecte/rédacteur et nom .notion-source.json requis")
     if media_pack is not None and (kind not in {"document", "presentation"} or not media_scope):
         raise ValueError("média réservé au document ou à la présentation d’une tâche autorisée")
     generated = {extension: content.encode()}
