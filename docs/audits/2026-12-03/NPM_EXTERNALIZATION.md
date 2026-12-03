@@ -312,3 +312,38 @@ complète de pacote, ni une qualification de node-gyp, libnpmdiff ou
 OpenClaw, ni une preuve de sécurité de l'extraction. Aucun paquet
 n'est publié, aucun verrou de production modifié. La quarantaine
 reste active jusqu'à qualification complète et audit strict.
+
+### Résultat de l'expérience 6
+
+Le [workflow de la PR #407](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47192136717)
+confirme le témoin à 11/11. L'arbre non adapté reproduit
+source.once is not a function ; l'arbre adapté ne reproduit plus
+cette erreur, mais npm pack reste en échec. Aucun journal debug
+détaillé n'avait été conservé. Verdict PACOTE_ADAPTED_REGRESSION.
+
+## Diagnostic et adaptation du pont de flux — expérience 7
+
+Le prototype remplace le pont Readable.fromWeb / pipe par une
+itération asynchrone explicite sur le flux tar 8, écriture de Buffer
+dans Minipass, attente de drain si nécessaire, terminaison explicite
+et nettoyage. Il s'agit d'une hypothèse de correction à qualifier,
+pas d'une cause racine déjà démontrée.
+
+Les journaux npm sont capturés dans les caches isolés (16 KiB
+maximum par commande en échec) avec statut de sortie et signal.
+Le rapport conserve les traces détaillées ; la sortie CI en
+présente la fin. Les deux archives sont désormais épinglées
+par SHA-512, le hash tar étant celui observé dans la PR #405.
+
+Une archive de fixture indépendante de npm pack permet de
+tester l'installation même si la création d'archive échoue :
+contenu, mode exécutable du bin, absence de conservation de
+l'UID de l'archive, exclusion du lien symbolique et conversion
+de .gitignore. Chaque arbre vise 17 contrôles (11 précédents
+et 6 supplémentaires). Le témoin doit rester valide.
+
+Ces contrôles ne constituent pas une qualification exhaustive
+de l'extraction (notamment courses, limites et autres types
+d'entrées), ni une preuve de sécurité de toute la fermeture.
+Aucun code de production, verrou, garde ou exception de
+quarantaine n'est modifié. Les résultats restent à examiner.
