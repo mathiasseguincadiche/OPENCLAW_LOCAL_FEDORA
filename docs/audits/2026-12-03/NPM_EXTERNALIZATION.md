@@ -1,0 +1,111 @@
+# Faisabilité — externalisation de npm pour ClawFedora
+
+**Date : 3 décembre 2026. Verdict : PISTE PLAUSIBLE, NON QUALIFIÉE.**
+La quarantaine reste intégralement active. Aucun paquet modifié,
+aucune installation native, aucun remplacement de tar testé.
+
+## Périmètre et preuves
+
+ClawFedora au commit `916ce432106ed7f63a3963050b71dfa0f436204d`.
+OpenClaw au tag `v2026.12.1`, commit
+`6a27c358fd6ccffdaa274b0760eb99085835b588`.
+Inspection ciblée de fichiers sources, pas audit exhaustif de tous
+les bundles compilés, extensions ou artefacts publiés.
+
+| Point vérifié | Observation |
+| --- | --- |
+| [Manifest OpenClaw](https://github.com/openclaw/openclaw/blob/6a27c358fd6ccffdaa274b0760eb99085835b588/package.json) | npm 12.2.1 est une dépendance directe ; pnpm sert au développement et à la construction |
+| [Résolution npm](https://github.com/openclaw/openclaw/blob/6a27c358fd6ccffdaa274b0760eb99085835b588/src/infra/npm-command.ts) | Node utilise la commande npm du PATH ; Bun résout la CLI empaquetée et échoue si elle manque |
+| [Entrées de processus](https://github.com/openclaw/openclaw/blob/6a27c358fd6ccffdaa274b0760eb99085835b588/src/infra/runtime-process-dependency-manifest.ts) | npm et npx sont explicitement déclarés comme programmes externes sur disque |
+| [Résolveur d'entrées](https://github.com/openclaw/openclaw/blob/6a27c358fd6ccffdaa274b0760eb99085835b588/src/infra/runtime-process-dependency-url.ts) | Résolution d'un sidecar standalone ou de npm/package.json depuis le paquet appelant |
+| [Installation gérée](https://github.com/openclaw/openclaw/blob/6a27c358fd6ccffdaa274b0760eb99085835b588/src/plugins/install-managed-npm.ts) | Installation via resolveNpmCommand, options sécurisées, lock et vérifications des métadonnées et peers |
+| [Métadonnées et pack](https://github.com/openclaw/openclaw/blob/6a27c358fd6ccffdaa274b0760eb99085835b588/src/infra/install-source-utils.ts) | npm view, npm pack et lecture d'archive via resolveNpmCommand |
+| [Désinstallation](https://github.com/openclaw/openclaw/blob/6a27c358fd6ccffdaa274b0760eb99085835b588/src/plugins/uninstall-managed-npm.ts) | Nettoyage des peers par npm |
+| [Résolution Windows](https://github.com/openclaw/openclaw/blob/6a27c358fd6ccffdaa274b0760eb99085835b588/src/process/windows-command.ts) | Chemin npm/npx associé au runtime Windows ; hors cible Fedora, à conserver upstream |
+
+Le dépôt ClawFedora utilise Node 24.18.0 et
+[la fermeture npm](../../../scripts/linux/18_npm_closure.sh) appelle
+npm du PATH pour npm ci et npm ls. Le plugin Parallel est déjà épinglé
+dans le lock et [lié localement](../../../scripts/linux/03_configure_openclaw.sh),
+plutôt que téléchargé lors de cette configuration. Le job native-openclaw
+installe néanmoins la fermeture entière puis ajoute node_modules/.bin au PATH.
+Il faut donc contrôler la résolution **effective** de npm et npx, pas seulement
+leur présence dans le système.
+
+## Décision d'architecture proposée
+
+Pour la distribution **Node.js sous Fedora**, externaliser npm
+est une piste préférable à une réécriture du moteur d'archives.
+Le code source inspecté utilise déjà une interface CLI compatible npm.
+Cela ne prouve pas que le paquet publié soit indépendant de npm :
+d'autres entrées, exports SDK, chemins de réparation ou extensions
+peuvent encore résoudre le paquet directement. Les modes Bun et
+standalone ont un contrat distinct et restent hors périmètre.
+
+La solution durable privilégiée est une variante Node officielle,
+sans dépendance npm embarquée, avec une CLI externe supportée et
+contrôlée. Une demande upstream peut présenter ces éléments et demander
+la matrice de compatibilité et le contrat exact. Ne pas publier de
+ticket ni faire de fork sans décision explicite. Le ticket
+[OpenClaw #196396](https://github.com/openclaw/openclaw/issues/196396)
+documente un problème analogue de dépendances embarquées, mais concerne
+undici et une version antérieure : ce n'est pas un correctif tar.
+
+L'usage de pnpm, Yarn, GNU Tar ou libarchive ne suffit pas à lui seul :
+il faudrait adapter les contrats d'installation, lockfiles, métadonnées,
+peers, vérification des intégrités et chemins de récupération.
+Une substitution de CLI par un alias trompeur est exclue.
+
+## Expérience de faisabilité — isolée, pas de déploiement
+
+1. Vérifier les métadonnées, intégrités et contenus des archives
+   officielles OpenClaw, Parallel et de la CLI npm candidate.
+   Inspecter aussi les dépendances embarquées de npm du système :
+   déplacer une copie vulnérable hors du lock n'est pas une correction.
+2. Recenser dans les artefacts compilés et les extensions les imports
+   npm/npx, résolveurs de paquets, chemins de lancement et fonctions
+   d'installation, réparation, mise à jour et désinstallation.
+   Comparer aux points d'entrée source ci-dessus. Consigner ce qui
+   ne peut être vérifié.
+3. En runner jetable sans secrets ni accès au poste cible, préparer
+   deux arbres : témoin officiel et candidat Node construit à partir
+   d'une source traçable et d'un manifeste adapté. Ne pas supprimer
+   manuellement npm d'un arbre installé. Générer un nouveau lock
+   cohérent, préserver le paquet original, la licence, la provenance,
+   le diff et les empreintes des artefacts. Aucun paquet interne
+   ne doit être publié sur le registre public.
+4. Si et seulement si une CLI externe est auditée et compatible,
+   fixer son chemin, version, intégrité, environnement et politique
+   de scripts. Contrôler que npm/npx ne sont pas masqués par le
+   PATH des binaires locaux. Refuser absence ou substitution.
+5. Exécuter npm ci, npm ls --all et audit strict sur la fermeture
+   candidate ; vérifier aussi la CLI externe et sa propre fermeture.
+   Contrôler les copies de tar et autres avis, pas seulement le lock.
+6. Rejouer les tests Node 24.18.0 : version, schéma, toolkit, limites
+   de prompt, lancement Gateway en environnement jetable, installation
+   locale de Parallel, lecture de métadonnées, pack, installation,
+   réparation, update et désinstallation d'un plugin fictif sans
+   scripts ni accès à des services réels. Vérifier les refus négatifs
+   (CLI absente, mauvais hash, chemin divergent, paquet non approuvé).
+7. Comparer les résultats au témoin et consigner les limites.
+   Valider Fedora 45 conteneur puis audit indépendant avant toute
+   proposition de modification du chemin de déploiement.
+   C11/C12 et autorisation restent séparées.
+
+Le témoin vulnérable ne doit pas servir à traiter des archives
+non fiables. L'expérience ne lève pas les gardes actuelles.
+Si aucun npm externe sûr n'est disponible ou si le candidat ne
+satisfait pas le contrat, verdict BLOCKED. L'autre piste reste un
+npm officiel corrigé ou un rebuild npm reproductible et strictement
+audité ; aucune de ces solutions n'est actuellement qualifiée.
+
+## État final de cette inspection
+
+- Utilisation de npm du PATH sur les parcours Node inspectés : confirmée.
+- Suppression du npm embarqué sans régression : non démontrée.
+- CLI externe non vulnérable et compatible : non démontrée.
+- Modification de la fermeture officielle : aucune.
+- Quarantaine, audit strict et conditions C11/C12 : inchangés.
+
+Voir le [diagnostic de sécurité](README.md) et
+[l'incident npm #10062](https://github.com/npm/cli/issues/10062).
