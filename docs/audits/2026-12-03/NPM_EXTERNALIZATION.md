@@ -154,3 +154,34 @@ n'est installé ou exécuté. Aucun changement de verrou, de quarantaine
 ou de déploiement n'est autorisé par le résultat
 `INVENTORY_ONLY_REQUIRES_REVIEW`. Les preuves réelles doivent être
 lues dans les journaux et artefacts du workflow après exécution.
+
+### Résultat de l'expérience 2
+
+Le [workflow de la PR #402](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47179170599)
+a inspecté 20 934 entrées OpenClaw et 14 entrées Parallel. Les rapports
+identifient respectivement 440 et 1 fichiers contenant des occurrences
+npm/npx, avec 3 370 et 3 entrées non analysées. Aucun manifeste de npm
+ou tar embarqué n'a été détecté dans ces deux archives.
+OpenClaw déclare npm 12.2.1 en dépendance directe et tar 7.5.22 en
+dépendance de développement ; Parallel ne déclare ni npm ni tar.
+Ce constat ne couvre pas les dépendances transitives installées.
+
+## CLI externe Fedora — expérience 3
+
+Le workflow `Fedora External npm Evidence` utilise le conteneur Fedora 45
+et la même liste de paquets Node/npm que l'installateur. Il conserve les
+versions RPM et les propriétaires des chemins npm/npx, sans appeler
+ces CLI. La sonde Node résout tar depuis les entrées réelles de npm/npx
+avec createRequire.resolve, sans importer les modules. Elle inventorie
+aussi les manifestes npm/tar enregistrés par RPM.
+
+Une copie sous le seuil 8.0.5 impose `BLOCKED_TAR_VERSION` selon la
+politique du projet, indépendamment d'éventuels backports non vérifiés.
+Une résolution manquante ou ambiguë reste `INCONCLUSIVE`.
+Le verdict `CANDIDATE_REQUIRES_AUDIT` ne prouve ni l'absence de copies
+non recensées, ni la sécurité de la fermeture transitive, ni la
+compatibilité avec OpenClaw. Les chemins effectifs dans les processus
+OpenClaw et les résolutions depuis les consommateurs transitifs restent
+à qualifier. Aucun audit strict, aucune exécution des paquets npm/tar,
+aucune modification de la quarantaine ou du verrou de production.
+Les résultats réels restent à relever dans les preuves du workflow.
