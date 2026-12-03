@@ -1477,7 +1477,7 @@ def review_project(
             "Pour [preuve lab/ci/observation], lis context/operator-proofs/<tâche>/<numéro>.json "
             "(numéro à partir de 1). Reçu absent ou hors portée: passed=false. "
             "Lis context/audit-proofs.json pour les références disponibles et les contrôles. "
-            "Une entrée par critère, dans l'ordre du plan.\n"
+            "Une entrée par critère, dans l'ordre du plan. "
             + coherence_note + "\n" + json.dumps(criteria, ensure_ascii=False)
         )
         write_progress(runtime, project, "reviewing", role=role, session=session)
