@@ -1,0 +1,56 @@
+name: npm Archive Evidence
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/validation/inspect_npm_archive.py"
+      - "tests/test_npm_archive_inspection.py"
+      - ".github/workflows/npm-archive-evidence.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: npm-archive-inspection
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Inspect immutable registry archives, no execution or extraction
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in 12.2.1 12.2.3; do
+            case "$version" in
+              12.2.1)
+                integrity='sha512-bKCmFRVT/BB+YPEYbZwQ1XUI3N5t4xKSpU1MxOjo7z3iWzKBJ0ZXRC1xFdEN+TC7N5TdywaBzf2dMXGJq/e2PQ=='
+                ;;
+              12.2.3)
+                integrity='sha512-ovmNRRe76Jvcp1E6iOePQ6H9Zr4XMOrqgfaeGNhtRvP3XSl2Lo/a9C1N5/jRlLLrsqCem/omgGdZHpZ5a6yn1Q=='
+                ;;
+            esac
+            archive="$RUNNER_TEMP/npm-$version.tgz"
+            curl --fail --silent --show-error --proto '=https' --max-time 60 \
+              --max-filesize 16000000 \
+              "https://registry.npmjs.org/npm/-/npm-$version.tgz" -o "$archive"
+            python -I scripts/validation/inspect_npm_archive.py "$archive" \
+              --version "$version" --integrity "$integrity" \
+              | tee "$RUNNER_TEMP/npm-archive-$version.json"
+            rm -- "$archive"
+          done
+      - name: Preserve archive inspection evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-archive-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/npm-archive-*.json
+          if-no-files-found: warn
+          retention-days: 7

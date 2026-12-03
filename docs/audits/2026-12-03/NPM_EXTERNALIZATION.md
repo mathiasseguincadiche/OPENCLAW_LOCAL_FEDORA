@@ -109,3 +109,18 @@ audité ; aucune de ces solutions n'est actuellement qualifiée.
 
 Voir le [diagnostic de sécurité](README.md) et
 [l'incident npm #10062](https://github.com/npm/cli/issues/10062).
+
+## Vérification des archives officielles — expérience 1
+
+Le workflow dédié `npm Archive Evidence` compare les archives npm
+12.2.1 et 12.2.3, figées par leurs intégrités SHA-512 (lock du projet
+et [métadonnées officielles 12.2.3](https://registry.npmjs.org/npm/12.2.3)).
+Le script inspecte les manifestes de toutes les copies tar présentes
+sans installation ni extraction sur disque et avec des budgets bornés.
+Un rapport `BLOCKED_TAR_VERSION` est une observation valide et non
+un échec du contrôle d'intégrité. Un candidat au seuil 8.0.5 ou supérieur
+reste à auditer et à tester. Ce contrôle n'évalue pas toutes les autres
+dépendances, la CLI externe réellement choisie, ni la compatibilité
+OpenClaw. Il ne modifie aucun verrou ni garde de déploiement.
+Les résultats sont à lire dans les artefacts du workflow : aucune
+observation des archives n'est revendiquée avant son exécution.
