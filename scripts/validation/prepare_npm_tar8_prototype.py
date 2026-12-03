@@ -99,6 +99,24 @@ def extraction_fixture(target: Path) -> None:
         archive.addfile(link)
 
 
+def header_fixture(target: Path) -> None:
+    """Create a small synthetic header archive for offline node-gyp installation."""
+    with (
+        target.open("xb") as raw,
+        gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as compressed,
+        tarfile.open(fileobj=compressed, mode="w") as archive,
+    ):
+        for name, data in (
+            ("node-v24.22.3/include/node/fixture.h", b"#define FIXTURE 1\n"),
+            ("node-v24.22.3/include/node/config.gypi", b"{}\n"),
+            ("node-v24.22.3/include/node/ignored.txt", b"not a header\n"),
+        ):
+            entry = tarfile.TarInfo(name)
+            entry.size = len(data)
+            entry.mode = 0o644
+            archive.addfile(entry, io.BytesIO(data))
+
+
 def prepare(root: Path, npm: Path, tar: Path, metadata: Path) -> None:
     # Refuse reuse, including existing symlinks. Only touch a new disposable root.
     if root.exists() or root.is_symlink():
@@ -126,6 +144,7 @@ def prepare(root: Path, npm: Path, tar: Path, metadata: Path) -> None:
     shutil.rmtree(candidate / "node_modules/tar")
     new.rename(candidate / "node_modules/tar")
     extraction_fixture(root / "independent-fixture.tgz")
+    header_fixture(root / "node-header-fixture.tgz")
     report = {
         "npm_integrity_pinned": NPM_HASH,
         "tar_integrity_registry_observed": integrity,
