@@ -1,0 +1,77 @@
+name: Published Package Inventory
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "config/npm-runtime/package-lock.json"
+      - "scripts/validation/inspect_openclaw_archive.py"
+      - "tests/test_openclaw_archive_inspection.py"
+      - ".github/workflows/published-package-inventory.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    name: published-package-inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Download pinned archives and inventory references without execution
+        shell: bash
+        run: |
+          set -euo pipefail
+          lock=config/npm-runtime/package-lock.json
+          for package in openclaw @openclaw/parallel-plugin; do
+            case "$package" in
+              openclaw)
+                label=openclaw
+                ;;
+              @openclaw/parallel-plugin)
+                label=parallel-plugin
+                ;;
+            esac
+            url="$(python -I - "$lock" "$package" <<'PY'
+          import json
+          import re
+          import sys
+          from pathlib import Path
+          lock = json.loads(Path(sys.argv[1]).read_bytes())
+          name = sys.argv[2]
+          pin = lock["packages"]["node_modules/" + name]
+          version = pin["version"]
+          if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+              raise SystemExit("invalid package version")
+          filename = name.rsplit("/", 1)[-1]
+          expected = f"https://registry.npmjs.org/{name}/-/{filename}-{version}.tgz"
+          if pin["resolved"] != expected:
+              raise SystemExit("unexpected registry URL")
+          print(expected)
+          PY
+            )"
+            archive="$RUNNER_TEMP/$label.tgz"
+            curl --fail --silent --show-error --proto '=https' --max-time 180 \
+              --max-filesize 268435456 "$url" -o "$archive"
+            python -I scripts/validation/inspect_openclaw_archive.py "$archive" \
+              --package "$package" --lock "$lock" \
+              --output "$RUNNER_TEMP/published-inventory-$label.json"
+            rm -- "$archive"
+          done
+      - name: Preserve static inventory evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: published-package-inventory-${{ github.sha }}
+          path: ${{ runner.temp }}/published-inventory-*.json
+          if-no-files-found: warn
+          retention-days: 7
