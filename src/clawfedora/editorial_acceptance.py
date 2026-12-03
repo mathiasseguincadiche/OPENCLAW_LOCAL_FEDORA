@@ -31,9 +31,18 @@ CASES = (
     ("visual", "Examiner les six vues réelles de GitHub et Notion, clair et sombre."),
     ("print-native", "Ouvrir DOCX/ODT/PDF, vérifier édition, pagination, liens et rendu."),
     ("slides-native", "Ouvrir PPTX, éditer notes et graphiques, contrôler le diaporama et le PDF."),
-    ("sheet-native", "Ouvrir XLSX, modifier une donnée, recalculer et vérifier graphiques et formules."),
-    ("multiformat-native", "Produire les sept supports via les rôles et vérifier reçus et verrou H2f."),
-    ("office-review", "Examiner chaque page et diapositive, revoir le tableur et corriger les défauts."),
+    (
+        "sheet-native",
+        "Ouvrir XLSX, modifier une donnée, recalculer et vérifier graphiques et formules.",
+    ),
+    (
+        "multiformat-native",
+        "Produire les sept supports via les rôles et vérifier reçus et verrou H2f.",
+    ),
+    (
+        "office-review",
+        "Examiner chaque page et diapositive, revoir le tableur et corriger les défauts.",
+    ),
     ("negative", "Refuser sortie divergente, source altérée, doublon, rejeu et faux succès."),
     ("learning", "Pratiquer un exercice, distinguer aide, résultat, diagnostic et autonomie."),
 )
