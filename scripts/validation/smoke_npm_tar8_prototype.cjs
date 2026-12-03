@@ -14,6 +14,26 @@ function isolatedConfig(work, home) {
   return { npm_config_userconfig: user, npm_config_globalconfig: global };
 }
 
+// Read bounded diagnostics from the isolated, synthetic fixture cache only.
+function debugLog(cache) {
+  const directory = path.join(cache, "_logs");
+  if (!fs.existsSync(directory)) return "";
+  const logs = fs.readdirSync(directory).filter(name => /^\d{4}-.*-debug-\d+\.log$/.test(name)).sort();
+  if (!logs.length) return "";
+  const file = path.join(directory, logs.at(-1));
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile()) return "";
+    const bytes = Math.min(stat.size, 16384);
+    const buffer = Buffer.alloc(bytes);
+    fs.readSync(fd, buffer, 0, bytes, stat.size - bytes);
+    return buffer.toString("utf8");
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function run(root, label) {
   const tree = path.join(root, label);
   const work = path.join(root, "work-" + label);
@@ -43,6 +63,7 @@ function run(root, label) {
     npm_config_audit: "false",
     npm_config_fund: "false",
     npm_config_update_notifier: "false",
+    npm_config_loglevel: "silly",
   };
   const cli = path.join(tree, "bin/npm-cli.js");
   const cases = [];
@@ -54,8 +75,14 @@ function run(root, label) {
     const result = spawnSync(process.execPath, [cli, ...args], {
       cwd, env, encoding: "utf8", timeout: 60000, maxBuffer: 1024 * 1024,
     });
-    return record(name, result.status === 0 && !result.error,
-      result.error || (result.stdout + "\n" + result.stderr));
+    const ok = result.status === 0 && !result.error;
+    record(name, ok, result.error || (result.stdout + "\n" + result.stderr));
+    if (!ok) {
+      cases.at(-1).exit_status = result.status;
+      cases.at(-1).signal = result.signal;
+      cases.at(-1).debug_log = debugLog(env.npm_config_cache);
+    }
+    return ok;
   }
   const resolutions = [];
   const expected = label === "baseline" ? "7.5.22" : "8.1.1";
@@ -90,7 +117,34 @@ function run(root, label) {
         fs.readFileSync(installedFile, "utf8") === 'module.exports = "fixture-ok";\n', "byte check");
     }
   }
-  const required = 11;
+  // Independently exercise extraction even if this tree's pack command failed.
+  const independent = path.join(root, "independent-fixture.tgz");
+  if (fs.existsSync(independent)) {
+    const extractApp = path.join(work, "extract-app");
+    fs.mkdirSync(extractApp);
+    writeJson(path.join(extractApp, "package.json"), {
+      name: "clawfedora-extract-app", version: "1.0.0", private: true,
+    });
+    const extracted = npm("independent-install", extractApp, [
+      "install", independent, "--offline", "--ignore-scripts", "--no-audit", "--no-fund",
+    ]);
+    if (extracted) {
+      const pkg = path.join(extractApp, "node_modules/clawfedora-extract-fixture");
+      const bin = path.join(pkg, "cli.js");
+      record("extraction-content", fs.existsSync(bin) &&
+        fs.readFileSync(bin, "utf8") === '#!/usr/bin/env node\nconsole.log("fixture");\n',
+        "fixture byte check");
+      record("extraction-bin-mode", fs.existsSync(bin) && (fs.statSync(bin).mode & 0o111) !== 0,
+        "package bin is executable");
+      record("extraction-owner", fs.existsSync(bin) && fs.statSync(bin).uid === process.getuid(),
+        "archive owner not preserved");
+      record("extraction-no-links", !fs.readdirSync(pkg).includes("forbidden-link"),
+        "archive symlink excluded");
+      record("extraction-ignore-rename", fs.existsSync(path.join(pkg, ".npmignore")) &&
+        !fs.existsSync(path.join(pkg, ".gitignore")), "gitignore converted");
+    }
+  }
+  const required = fs.existsSync(independent) ? 17 : 11;
   return { label, resolutions, cases, passed: cases.length === required && cases.every(c => c.ok) };
 }
 
@@ -117,7 +171,9 @@ if (require.main === module) {
     deployment_approved: false,
   };
   fs.writeFileSync(path.join(root, "smoke.json"), JSON.stringify(report, null, 2) + "\n");
-  console.log(JSON.stringify(report));
+  // Full bounded debug logs are in the report artifact; show only the useful tail in CI.
+  console.log(JSON.stringify(report, (key, value) =>
+    key === "debug_log" ? value.slice(-6000) : value));
 }
 
-module.exports = { isolatedConfig };
+module.exports = { isolatedConfig, debugLog };

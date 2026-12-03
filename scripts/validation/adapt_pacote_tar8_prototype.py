@@ -18,12 +18,31 @@ def migrate_dir(source: str) -> str:
     source = replace_once(
         source,
         "const tar = require('tar')",
-        "const tar = require('tar')\nconst { Readable } = require('node:stream')",
+        "const tar = require('tar')\nconst { once } = require('node:events')",
     )
     source = replace_once(
         source,
         "const source = tar.c(options, files)",
-        "const source = Readable.fromWeb(tar.create(options, files))",
+        "const source = tar.create(options, files)",
+    )
+    source = replace_once(
+        source,
+        "// the strip temp file must outlive content consumption, "
+        """so clean up once the stream is done
+        source.once('end', cleanup)
+        source.once('error', cleanup)
+        return source.on('error', er => stream.emit('error', er)).pipe(stream)""",
+        """// Bridge Web Streams explicitly into Minipass, respecting backpressure.
+        try {
+          for await (const chunk of source) {
+            if (!stream.write(Buffer.from(chunk))) {
+              await once(stream, 'drain')
+            }
+          }
+          stream.end()
+        } finally {
+          await cleanup()
+        }""",
     )
     # The tar 7 hook mutates WriteEntry.stat and .absolute, which is not the tar 8
     # contract. Refuse this unsupported feature rather than ship patch metadata.
