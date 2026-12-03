@@ -100,6 +100,54 @@ function run(root, label) {
       record("resolve-" + consumer, false, error.message);
     }
   }
+  // Probe each API separately. A pending promise without active handles must
+  // report a timeout rather than silently exit without explaining the failure.
+  function api(name, source) {
+    const script = [
+      'const path = require("node:path");',
+      'const fs = require("node:fs");',
+      'const assert = require("node:assert/strict");',
+      'const [tree, fixture, work, root] = process.argv.slice(1);',
+      'const watchdog = setTimeout(() => {',
+      '  console.error("API did not settle: " + process.argv[5]);',
+      '  process.exitCode = 1; process.exit(1);',
+      '}, 15000);',
+      '(async () => {',
+      source,
+      '})().then(() => { clearTimeout(watchdog); console.log("API_OK"); }, err => {',
+      '  clearTimeout(watchdog); console.error(err.stack || err); process.exitCode = 1;',
+      '});',
+    ].join("\n");
+    const result = spawnSync(process.execPath, ["--unhandled-rejections=strict",
+      "--trace-uncaught", "-e", script, tree, fixture, work, root, name], {
+      cwd: fixture, env, encoding: "utf8", timeout: 20000, maxBuffer: 1024 * 1024,
+    });
+    record(name, result.status === 0 && !result.error && result.stdout.includes("API_OK"),
+      result.error || (result.stdout + "\n" + result.stderr));
+  }
+  api("pacote-create-api", [
+    'const pacote = require(path.join(tree, "node_modules/pacote"));',
+    'const Arborist = require(path.join(tree, "node_modules/@npmcli/arborist"));',
+    'const bytes = await pacote.tarball(fixture, { Arborist, offline: true,',
+    '  ignoreScripts: true, allowDirectory: "all", _isRoot: true,',
+    '  cache: path.join(work, "api-cache") });',
+    'assert.ok(Buffer.isBuffer(bytes) && bytes.length > 0);',
+    'const body = require("node:zlib").gunzipSync(bytes, { maxOutputLength: 65536 });',
+    'assert.ok(body.includes(Buffer.from("fixture-ok")));',
+  ].join("\n"));
+  if (fs.existsSync(path.join(root, "independent-fixture.tgz"))) {
+    api("npm-list-api", [
+      'const { getContents } = require(path.join(tree, "lib/utils/tar.js"));',
+      'const bytes = fs.readFileSync(path.join(root, "independent-fixture.tgz"));',
+      'const manifest = { name: "clawfedora-extract-fixture", version: "1.0.0" };',
+      'const result = await getContents(manifest, bytes);',
+      'assert.equal(result.entryCount, 4);',
+      'assert.equal(result.size, bytes.length);',
+      'assert.ok(result.files.some(x => x.path === "cli.js" && x.size > 0));',
+      'assert.ok(result.files.some(x => x.path === "package.json"));',
+      'assert.equal(result.shasum, require("node:crypto").createHash("sha1").update(bytes).digest("hex"));',
+    ].join("\n"));
+  }
   npm("npm-version", work, ["--version"]);
   const packed = npm("npm-pack", fixture, ["pack", "--offline", "--ignore-scripts"]);
   const tgz = path.join(fixture, "clawfedora-local-fixture-1.0.0.tgz");
@@ -144,7 +192,7 @@ function run(root, label) {
         !fs.existsSync(path.join(pkg, ".gitignore")), "gitignore converted");
     }
   }
-  const required = fs.existsSync(independent) ? 17 : 11;
+  const required = fs.existsSync(independent) ? 19 : 12;
   return { label, resolutions, cases, passed: cases.length === required && cases.every(c => c.ok) };
 }
 

@@ -347,3 +347,33 @@ de l'extraction (notamment courses, limites et autres types
 d'entrées), ni une preuve de sécurité de toute la fermeture.
 Aucun code de production, verrou, garde ou exception de
 quarantaine n'est modifié. Les résultats restent à examiner.
+
+### Résultat de l'expérience 7
+
+Le [workflow de la PR #408](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47219311838)
+confirme le témoin à 17/17 et le prototype adapté à 11/17.
+L'installation de l'archive indépendante et les cinq contrôles
+d'extraction réussissent. npm pack échoue encore sans stack
+explicite dans les journaux de l'arbre adapté.
+Verdict PACOTE_ADAPTED_REGRESSION.
+
+## Inspection des métadonnées npm — expérience 8
+
+Le [code de npm 12.2.3](https://github.com/npm/cli/blob/cfd03796843cc9ae26c7034ab99bae6c002a4ba4/lib/utils/tar.js)
+montre une seconde incompatibilité : getContents utilise tar.t
+comme un flux Node et appelle end(tarball). L'API tar 8 attend
+list({ input, onEntry }) et renvoie une promesse.
+L'adaptation expérimentale attend désormais cette promesse,
+en mode strict, avant les calculs des métadonnées et empreintes.
+Les ancres de code restent contrôlées ; le témoin est inchangé.
+
+Deux sondes indépendantes distinguent la création via pacote
+et la lecture des métadonnées npm sur une archive locale connue.
+Un watchdog borne les promesses non résolues et rapporte les
+exceptions. Chaque arbre vise désormais 19 contrôles.
+La migration de cette seconde interface est justifiée par
+le code source ; sa capacité à résoudre le blocage reste à
+confirmer par les résultats. Les limitations précédentes
+restent valables, notamment patchedDependencies et les autres
+consommateurs. Aucun changement de production ni levée de
+quarantaine.
