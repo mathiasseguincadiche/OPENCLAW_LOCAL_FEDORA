@@ -83,3 +83,10 @@ fonctionnels ; une modification locale de `package-lock.json` ne suffit pas.
 
 **Ne pas déployer, ne pas forcer le démarrage du Gateway, ne pas supprimer
 les protections** tant que ces critères ne sont pas satisfaits.
+
+## Étude d'externalisation
+
+L'[inspection ciblée d'OpenClaw Node.js](NPM_EXTERNALIZATION.md) confirme
+le recours au npm du PATH dans plusieurs parcours. La suppression de
+la dépendance embarquée et la sécurité d'une CLI externe ne sont pas
+qualifiées. Aucune levée de quarantaine n'en découle.
