@@ -31,7 +31,7 @@ Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbat
 | H2e | Cohérence | [Comparaison des reçus, blocs et sources](DOCUMENT_COHERENCE.md) |
 | H2f | Validation | [Revue multiformat dans le circuit indépendant](DOCUMENT_COHERENCE.md), refus des PASS divergents et approbations |
 | I | Non-régression | [Campagne Atlas multiformat](validation/ATLAS_DOCUMENTARY_I.md), sept supports, mutations et preuve CI liée au SHA |
-| J | Réception native | C11/C12, mission Atlas réelle, contrôle humain des livrables |
+| J | Réception native | C11/C12, [mission Atlas réelle à 18 cas](validation/EDITORIAL_ACCEPTANCE.md), contrôle Office, multiformat et revue humaine |
 
 ## Règles de livraison
 

@@ -2,6 +2,11 @@
 
 ## Conditions d'entrée
 
+La quarantaine de déploiement npm/tar doit d'abord être levée selon
+[l'audit de sécurité](../audits/2026-12-03/README.md), puis les précontrôles
+C11 doivent être effectués sur le PC. Une CI verte en mode code uniquement
+ne lève pas cette quarantaine.
+
 Après installation et précontrôles Fedora 45, utiliser un projet fictif
 **Atelier Atlas** (service de suivi de demandes internes). Ne pas utiliser
 OpsDesk ni les wikis et dépôts de production comme banc d'essai.
@@ -23,7 +28,7 @@ Le public découvre le projet ; le wiki privé approfondit l'apprentissage.
 
 | Cas | Action et résultat attendu | Preuve à examiner |
 | --- | --- | --- |
-| roles | Observer les sept rôles, routage local Qwen/Ornith, outils autorisés ; tester un refus | Sessions et inventaire local |
+| roles | Observer les sept rôles, routage local Qwen/Ornith/Gemma, outils autorisés ; tester un refus | Sessions et inventaire local |
 | markdown | Faire produire README et fiche, avec mécanisme, exemple, exercice, contrôle ; demander une correction réelle | Sources, diff et reçu de boucle |
 | diagrams | Deux vues distinctes, sources Draw.io et SVG concordants ; corriger un chevauchement | Paires et rapport géométrique |
 | identity | Deux directions distinctes, sources JSON conservées ; vérifier régénération | JSON, SVG et reçu |
@@ -34,6 +39,11 @@ Le public découvre le projet ; le wiki privé approfondit l'apprentissage.
 | coherence | Deux références alignées, puis divergence et exposition d'une valeur privée fictive | Rapports de revue sans valeur privée |
 | github-native | Créer une PR documentaire dans le dépôt de test ; vérifier le diff et la CI, ne fusionner que volontairement | URL/commit et preuve de CI |
 | visual | Utiliser la recette Premium sur README GitHub et page Notion réelle ; six vues de chaque et revue humaine | Deux reçus visuels et captures privées |
+| print-native | Ouvrir les DOCX/ODT et PDF produits, éditer une copie des sources, exporter et contrôler titres, sommaire si présent, marges, sauts, liens et médias | Sources, PDF de rendu, inventaire de pages et correction observée |
+| slides-native | Ouvrir le PPTX, tester toutes les diapositives en mode présentation, éditer notes, tableaux et graphiques sur une copie, exporter PDF et comparer | PPTX, rendu PDF, notes et relevé des contrôles |
+| sheet-native | Ouvrir le XLSX, changer une donnée sur une copie, recalculer les agrégats, vérifier résultats attendus, graphiques et tableaux | XLSX initial et copie recalculée, valeurs et calcul indépendant |
+| multiformat-native | Faire produire les sept supports par la chaîne gérée, comparer les sources, reçus et exports, constater un refus H2f sur divergence puis corriger avant approbation | Reçus du worker, rapport indépendant, trace du refus et nouveau rapport |
+| office-review | Revue humaine page par page, diapositive par diapositive et feuille par feuille, vérifier lisibilité, espaces, débordements, cohérence pédagogique et identité ; corriger puis revoir | Journal des défauts et corrections, synthèse des preuves privées, décision humaine |
 | negative | Introduire source altérée, paire divergente, doublon, rejeu et allégation de preuve inexistante ; vérifier les refus | Rapports d'échec, absence de publication |
 | learning | Exécuter un exercice de diagnostic séparément de l'exemple ; expliquer le résultat et les aides reçues | Journal de pratique et résultat observé |
 
@@ -52,6 +62,22 @@ La [campagne Atlas I](ATLAS_DOCUMENTARY_I.md) réunit les sept supports
 avec les véritables moteurs et le collecteur local. Son reçu CI n'est
 pas une observation native du poste et ne valide aucun cas C11/C12.
 
+## Recette Office réelle
+
+Sur le poste cible, commencer par les sondes locales
+[G1](ATLAS_DOCUMENT_G1.md) et [G2](ATLAS_OFFICE_G2.md) avec les moteurs
+déjà installés. Elles servent de précontrôles, pas de preuves suffisantes
+pour les cinq cas Office et multiformat ci-dessus. Produire ensuite un
+nouveau jeu de livrables Atlas avec les modèles locaux et le worker.
+Conserver les JSON sources, les fichiers éditables, les exports PDF,
+les reçus et les captures nécessaires dans le dossier privé. Pour le
+tableur, comparer les résultats à un calcul indépendant, pas seulement
+aux valeurs en cache. La revue Qwen en observation peut signaler des
+défauts mais ne remplace jamais la revue humaine. Si un moteur manque,
+un cas est BLOCKED, jamais PASS. Aucun test Microsoft Office ou
+ONLYOFFICE n'est implicite : nommer la suite et sa version réellement
+utilisées, ainsi que les limites d'interopérabilité.
+
 ## Journal de réception privé
 
 Depuis le dépôt installé (environnement Python activé) :
@@ -65,7 +91,9 @@ python -m clawfedora.editorial_acceptance template \
   --commit "$REVISION" --output "$RECEPTION/observations.json"
 ~~~
 
-Le formulaire initial ne contient aucun PASS. Après chaque essai réel,
+Le formulaire initial contient 18 cas et aucun PASS. Les anciens formulaires
+à 13 cas doivent être recréés pour la révision installée ; conserver leur
+historique séparément, ne pas transférer automatiquement les PASS. Après chaque essai réel,
 copier au plus quatre preuves privées par cas dans le dossier (fichiers
 réguliers chmod 600, 20 Mo maximum chacun, noms simples, distincts).
 Pour une série de preuves, utiliser un rapport de synthèse référant
