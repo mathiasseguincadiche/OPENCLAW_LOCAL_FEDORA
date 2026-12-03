@@ -81,3 +81,56 @@ def test_npm_tar_listing_migration_awaits_entries_before_integrity_calculation()
     assert "files.push(entry.path)" in result
     assert "stream.end(tarball)" not in result
     assert result.index("await tar.list") < result.index("ssri.fromData")
+
+
+def test_node_gyp_migration_preserves_checksum_pipeline_options() -> None:
+    source = """              tar.extract({
+                strip: 1,
+                cwd: tarExtractDir,
+                filter: isValid,
+                onwarn
+              })"""
+    result = probe["migrate_node_gyp"](source)
+    assert "async input => tar.extract({" in result
+    assert "input," in result
+    assert "filter: isValid" in result
+    assert "onwarn" in result
+
+
+def test_diff_reader_awaits_entry_bytes_and_each_archive() -> None:
+    source = """const untar = ({ files, refs }, { filterFiles, item, prefix }) => {
+  tar.list({
+    filter: (path, entry) => {
+        content = entry.concat()
+    },
+  })
+    .on('error', /* istanbul ignore next */ e => {
+      throw e
+    })
+    .end(item)
+}
+    untar({
+"""
+    result = probe["migrate_diff_untar"](source)
+    assert "await tar.list" in result
+    assert "Buffer.from(await entry.bytes())" in result
+    assert "await untar({" in result
+    assert "strict: true" in result
+    assert ".end(item)" not in result
+
+
+def test_diff_tarball_collects_web_stream_bytes() -> None:
+    source = """    .then(files =>
+      tar.c(tarCreateOptions(manifest), files).concat()
+    )"""
+    result = probe["migrate_diff_tarball"](source)
+    assert "for await (const chunk" in result
+    assert "Buffer.concat(chunks)" in result
+
+
+@pytest.mark.parametrize("function", [
+    "migrate_node_gyp", "migrate_diff_untar", "migrate_diff_tarball",
+])
+def test_consumer_migration_rejects_unknown_source(function: str) -> None:
+    with pytest.raises(ValueError, match="unexpected"):
+        probe[function]("unknown")
