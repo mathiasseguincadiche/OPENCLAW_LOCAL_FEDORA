@@ -183,6 +183,34 @@ function run(root, label) {
     'assert.ok(!fs.existsSync(path.join(target, "24.22.3", "include/node/ignored.txt")));',
     'assert.ok(fs.existsSync(path.join(target, "24.22.3", "installVersion")));',
   ].join("\n"));
+  api("node-gyp-checksum-pipeline", [
+    'const gypRoot = path.join(tree, "node_modules/node-gyp");',
+    'const bytes = fs.readFileSync(path.join(root, "node-header-fixture.tgz"));',
+    'const hash = require("node:crypto").createHash("sha256").update(bytes).digest("hex");',
+    'const { Readable } = require("node:stream");',
+    'let bad = false;',
+    'const name = "node-v24.22.3-headers.tar.gz";',
+    'const downloadPath = require.resolve(path.join(gypRoot, "lib/download.js"));',
+    'require(downloadPath);',
+    'require.cache[downloadPath].exports = { download: async (_, url) => {',
+    '  if (url.endsWith("/" + name)) return { status: 200, body: Readable.from([bytes]) };',
+    '  if (url.endsWith("/SHASUMS256.txt")) return { status: 200,',
+    '    text: async () => (bad ? "0".repeat(64) : hash) + "  " + name + "\\n" };',
+    '  throw new Error("unexpected simulated URL");',
+    '} };',
+    'const install = require(path.join(gypRoot, "lib/install.js"));',
+    'const target = path.join(work, "simulated-download");',
+    'const gyp = { opts: { target: "24.22.3", "dist-url": "https://fixture.invalid" },',
+    '  devDir: target, package: require(path.join(gypRoot, "package.json")),',
+    '  commands: { remove: async ([version]) => fs.rmSync(path.join(target, version),',
+    '    { recursive: true, force: true }) } };',
+    'await install(gyp, []);',
+    'assert.equal(fs.readFileSync(path.join(target, "24.22.3/include/node/fixture.h"),',
+    '  "utf8"), "#define FIXTURE 1\\n");',
+    'bad = true;',
+    'await assert.rejects(install(gyp, []), /not match remote/);',
+    'assert.ok(!fs.existsSync(path.join(target, "24.22.3")));',
+  ].join("\n"));
   npm("npm-version", work, ["--version"]);
   const packed = npm("npm-pack", fixture, ["pack", "--offline", "--ignore-scripts"]);
   const tgz = path.join(fixture, "clawfedora-local-fixture-1.0.0.tgz");
@@ -227,7 +255,7 @@ function run(root, label) {
         !fs.existsSync(path.join(pkg, ".gitignore")), "gitignore converted");
     }
   }
-  const required = fs.existsSync(independent) ? 22 : 15;
+  const required = fs.existsSync(independent) ? 23 : 16;
   return { label, resolutions, cases, passed: cases.length === required && cases.every(c => c.ok) };
 }
 
