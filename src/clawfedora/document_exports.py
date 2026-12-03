@@ -104,9 +104,13 @@ def export(markdown: str, kind: str) -> bytes:
     raise ValueError("export pdf/docx/odt/txt requis")
 
 
-def export_structured(content: str, kind: str) -> bytes:
-    """Pure local rendering; no media path, external converter or remote publication."""
-    if kind == "pptx":
+def export_structured(content: str, kind: str, *, media_pack: str | None = None) -> bytes:
+    """Pure local rendering; optional verified in-memory media, no file access."""
+    if media_pack is not None:
+        from clawfedora.managed_document_media import render_with_pack
+
+        result = render_with_pack(content, kind, media_pack)
+    elif kind == "pptx":
         from clawfedora.presentation_documents import render_deck
 
         result = render_deck(content)
@@ -137,7 +141,8 @@ def output_bytes(relative: str, files: dict[str, str]) -> bytes:
         source = content[len(EXPORT_PREFIX):]
         if source != structured_source or source not in files:
             raise ValueError("export structuré : source JSON de même nom requise")
-        return export_structured(files[source], suffix[1:])
+        media_source = str(Path(relative).with_suffix(".media.json"))
+        return export_structured(files[source], suffix[1:], media_pack=files.get(media_source))
     if content.startswith(EXPORT_PREFIX):
         source = content[len(EXPORT_PREFIX) :]
         if (

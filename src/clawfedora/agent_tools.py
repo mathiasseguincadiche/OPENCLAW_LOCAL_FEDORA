@@ -357,7 +357,15 @@ def invoke(
 
         return studio_check(data.get("content"))
     if tool == "clawfedora_artifact":
-        return produce(root, role, data)
+        scope = data.get("scope")
+        if scope is None:
+            return produce(root, role, data)
+        from clawfedora.managed_document_media import active_pack
+
+        if not isinstance(scope, str):
+            raise ValueError("scope média invalide")
+        pack = active_pack(runtime, root, role, scope)
+        return produce(root, role, data, media_pack=pack, media_scope=scope)
     if tool == "clawfedora_search":
         return _search(root, data)
     if tool == "clawfedora_diagram":
