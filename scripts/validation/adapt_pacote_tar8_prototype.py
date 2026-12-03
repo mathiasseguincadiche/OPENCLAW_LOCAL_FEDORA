@@ -89,6 +89,67 @@ def migrate_npm_tar(source: str) -> str:
     return replace_once(source, "  stream.end(tarball)\n", "")
 
 
+def migrate_node_gyp(source: str) -> str:
+    """Preserve the checksum transform and use a promise-based pipeline destination."""
+    return replace_once(
+        source,
+        """              tar.extract({
+                strip: 1,
+                cwd: tarExtractDir,
+                filter: isValid,
+                onwarn
+              })""",
+        """              async input => tar.extract({
+                input,
+                strip: 1,
+                cwd: tarExtractDir,
+                filter: isValid,
+                onwarn
+              })""",
+    )
+
+
+def migrate_diff_untar(source: str) -> str:
+    source = replace_once(
+        source,
+        """const untar = ({ files, refs }, { filterFiles, item, prefix }) => {
+  tar.list({
+    filter: (path, entry) => {""",
+        """const untar = async ({ files, refs }, { filterFiles, item, prefix }) => {
+  await tar.list({
+    input: item,
+    strict: true,
+    onEntry: async entry => {
+      const path = entry.path""",
+    )
+    source = replace_once(source, "content = entry.concat()", "content = Buffer.from(await entry.bytes())")
+    source = replace_once(
+        source,
+        """    .on('error', /* istanbul ignore next */ e => {
+      throw e
+    })
+    .end(item)""",
+        "",
+    )
+    return replace_once(source, "    untar({", "    await untar({")
+
+
+def migrate_diff_tarball(source: str) -> str:
+    return replace_once(
+        source,
+        """    .then(files =>
+      tar.c(tarCreateOptions(manifest), files).concat()
+    )""",
+        """    .then(async files => {
+      const chunks = []
+      for await (const chunk of tar.create(tarCreateOptions(manifest), files)) {
+        chunks.push(Buffer.from(chunk))
+      }
+      return Buffer.concat(chunks)
+    })""",
+    )
+
+
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -104,6 +165,8 @@ def prepare(root: Path) -> None:
         ("package.json", "npm", "12.2.3"),
         ("node_modules/tar/package.json", "tar", "8.1.1"),
         ("node_modules/pacote/package.json", "pacote", "22.0.1"),
+        ("node_modules/node-gyp/package.json", "node-gyp", "13.0.0"),
+        ("node_modules/libnpmdiff/package.json", "libnpmdiff", "9.0.5"),
     ):
         info = json.loads((source / rel).read_bytes())
         if (info["name"], info["version"]) != (name, version):
@@ -114,6 +177,9 @@ def prepare(root: Path) -> None:
         ("node_modules/pacote/lib/dir.js", migrate_dir),
         ("node_modules/pacote/lib/fetcher.js", migrate_fetcher),
         ("lib/utils/tar.js", migrate_npm_tar),
+        ("node_modules/node-gyp/lib/install.js", migrate_node_gyp),
+        ("node_modules/libnpmdiff/lib/untar.js", migrate_diff_untar),
+        ("node_modules/libnpmdiff/lib/tarball.js", migrate_diff_tarball),
     ):
         old = (source / rel).read_bytes()
         new = migrate(old.decode()).encode()
@@ -125,7 +191,7 @@ def prepare(root: Path) -> None:
     report = {
         "schema": 1,
         "changes": changes,
-        "unsupported": ["patchedDependencies packing", "other tar consumers not migrated"],
+        "unsupported": ["patchedDependencies packing", "full consumer API and security qualification"],
         "production_lock_changed": False,
         "rebuilt": False,
         "deployment_approved": False,
