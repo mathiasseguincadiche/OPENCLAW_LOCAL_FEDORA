@@ -230,3 +230,36 @@ fork ni remplacer des fichiers dans l'arbre de production.
 Aucune reconstruction n'a encore été effectuée. Le workflow de
 préflight n'installe ni n'exécute aucun paquet et ne lève pas la
 quarantaine.
+
+### Résultat de l'expérience 4
+
+Le [préflight de la PR #404](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47184866334)
+confirme quatre contraintes bloquantes dans le verrou source. Les
+versions observées de npm (12.2.3), pacote (22.0.2), node-gyp (13.1.0)
+et libnpmdiff (9.0.5) déclarent toujours tar 7. Le candidat tar 8.1.1
+impose une migration explicite des sources.
+
+## Prototype fonctionnel hors réseau — expérience 5
+
+Le workflow npm Tar8 Offline Prototype compare deux arbres jetables
+issus de l'archive npm 12.2.3 vérifiée : témoin tar 7.5.22 et prototype
+tar 8.1.1. La version candidate est fixe ; son intégrité SHA-512 est
+relevée dans les métadonnées officielles pendant l'expérience, et
+non épinglée indépendamment pour une distribution de production.
+L'extraction Python refuse les chemins non canoniques, doublons,
+liens, fichiers spéciaux et dépassements de budgets.
+
+Les essais s'exécutent en utilisateur non privilégié dans un espace
+réseau isolé, sans environnement hérité ni scripts d'installation.
+Ils contrôlent la résolution tar depuis npm et ses trois consommateurs,
+puis npm version, pack, install local, ls, ci et les octets installés.
+Seules des fixtures locales générées par le test sont traitées par
+les deux CLI. Les rapports distinguent régression, témoin non valide
+et succès partiel du prototype.
+
+Ce remplacement dans un arbre expérimental n'est pas une reconstruction
+reproductible ni une migration des manifestes et du verrou. Il ne doit
+jamais être reproduit dans l'arbre de production. Même un succès ne
+qualifie ni les API de node-gyp et libnpmdiff non exercées, ni les
+flux OpenClaw, ni l'audit strict. Aucun artefact modifié n'est publié.
+La quarantaine reste active ; les résultats CI sont à examiner.
