@@ -19,6 +19,10 @@ NPM_HASH = (
     "sha512-ovmNRRe76Jvcp1E6iOePQ6H9Zr4XMOrqgfaeGNhtRvP3XSl2Lo/"
     "a9C1N5/jRlLLrsqCem/omgGdZHpZ5a6yn1Q=="
 )
+TAR_HASH = (
+    "sha512-PKbN6g5KthXDjceiEVoYuwBoa0rZmZL6McGUgGwypU/"
+    "kS8YEiZdY4ySgvx1y0g/zS4JP9OR5vQMFnfKnf0FyiA=="
+)
 SRI = re.compile(r"sha512-[A-Za-z0-9+/]{86}==\Z")
 
 
@@ -67,6 +71,31 @@ def unpack(archive: Path, target: Path, integrity: str, name: str, version: str)
         raise ValueError("archive identity mismatch")
 
 
+def extraction_fixture(target: Path) -> None:
+    """Create a benign local fixture with known bytes, metadata and an internal symlink."""
+    files = {
+        "package/package.json": json.dumps({
+            "name": "clawfedora-extract-fixture",
+            "version": "1.0.0",
+            "bin": {"clawfedora-fixture": "cli.js"},
+        }).encode(),
+        "package/cli.js": b'#!/usr/bin/env node\nconsole.log("fixture");\n',
+        "package/.gitignore": b"temporary.txt\n",
+    }
+    with target.open("xb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as compressed:
+        with tarfile.open(fileobj=compressed, mode="w") as archive:
+            for name, data in files.items():
+                entry = tarfile.TarInfo(name)
+                entry.size = len(data)
+                entry.mode = 0o600
+                entry.uid = entry.gid = 12345
+                archive.addfile(entry, io.BytesIO(data))
+            link = tarfile.TarInfo("package/forbidden-link")
+            link.type = tarfile.SYMTYPE
+            link.linkname = "cli.js"
+            archive.addfile(link)
+
+
 def prepare(root: Path, npm: Path, tar: Path, metadata: Path) -> None:
     # Refuse reuse, including existing symlinks. Only touch a new disposable root.
     if root.exists() or root.is_symlink():
@@ -77,6 +106,8 @@ def prepare(root: Path, npm: Path, tar: Path, metadata: Path) -> None:
     if info.get("dependencies") or info.get("optionalDependencies"):
         raise ValueError("candidate runtime dependencies require separate preparation")
     integrity = info["dist"]["integrity"]
+    if integrity != TAR_HASH:
+        raise ValueError("candidate registry integrity differs from reviewed pin")
     if info["dist"]["tarball"] != "https://registry.npmjs.org/tar/-/tar-8.1.1.tgz":
         raise ValueError("unexpected registry archive URL")
     root.mkdir(mode=0o700)
@@ -91,6 +122,7 @@ def prepare(root: Path, npm: Path, tar: Path, metadata: Path) -> None:
     unpack(tar, new, integrity, "tar", "8.1.1")
     shutil.rmtree(candidate / "node_modules/tar")
     new.rename(candidate / "node_modules/tar")
+    extraction_fixture(root / "independent-fixture.tgz")
     report = {
         "npm_integrity_pinned": NPM_HASH,
         "tar_integrity_registry_observed": integrity,
