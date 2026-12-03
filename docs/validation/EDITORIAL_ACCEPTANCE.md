@@ -46,6 +46,12 @@ Ne pas attribuer PASS à une simulation ou à un test unitaire.
 Examiner les preuves, le contenu et les limites de chaque cas ;
 un résultat de modèle favorable n'est pas une validation humaine.
 
+## Non-régression documentaire préalable
+
+La [campagne Atlas I](ATLAS_DOCUMENTARY_I.md) réunit les sept supports
+avec les véritables moteurs et le collecteur local. Son reçu CI n'est
+pas une observation native du poste et ne valide aucun cas C11/C12.
+
 ## Journal de réception privé
 
 Depuis le dépôt installé (environnement Python activé) :

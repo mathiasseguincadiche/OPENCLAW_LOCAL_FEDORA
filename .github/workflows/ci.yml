@@ -45,6 +45,7 @@ jobs:
       - name: Tests with coverage
         env:
           CLAWFEDORA_REQUIRE_NODE: "1"
+          ATLAS_DOCUMENTARY_I_EVIDENCE: ${{ runner.temp }}/atlas-documentary-i.json
           NOTION_ATLAS_EVIDENCE: ${{ runner.temp }}/notion-atlas-c01.json
           GITHUB_DOCUMENTARY_ACCEPTANCE_EVIDENCE: ${{ runner.temp }}/github-documentary-c02.json
           CLAWFEDORA_ORCHESTRATION_ACCEPTANCE_EVIDENCE: ${{ runner.temp }}/orchestration-c03.json
@@ -58,6 +59,37 @@ jobs:
           python scripts/validation/report_resilience_acceptance.py
           "${{ runner.temp }}/quality-junit.xml" "${{ runner.temp }}/resilience-c08.json"
           "$GITHUB_SHA" --global-output "${{ runner.temp }}/global-c10.json"
+      - name: Verify seven-support documentary regression evidence
+        env:
+          ATLAS_DOCUMENTARY_I_EVIDENCE: ${{ runner.temp }}/atlas-documentary-i.json
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+          from clawfedora.document_spec import canonical_bytes
+          report = json.loads(Path(os.environ["ATLAS_DOCUMENTARY_I_EVIDENCE"]).read_bytes())
+          digest = report.pop("report_sha256")
+          assert hashlib.sha256(canonical_bytes(report)).hexdigest() == digest
+          assert report["tested_commit"] == os.environ["GITHUB_SHA"]
+          assert report["assessment"] == "ATLAS_I_SYNTHETIC_PASS"
+          assert report["supports"] == sorted(["github", "notion", "docx", "pdf", "odt", "pptx", "xlsx"])
+          assert set(report["cases"]) == {"all_formats", "byte_tamper", "semantic_candidate_drift", "restored"}
+          assert all(len(value) == 64 for value in report["cases"].values())
+          assert report["cases"]["all_formats"] == report["cases"]["restored"]
+          assert report["privacy_boundary_checked"] and report["missing_source_refused"]
+          assert report["real_remote_write"] is False
+          assert report["human_review"] == "NOT_RUN" and report["target_workstation"] == "NOT_TESTED"
+          print(f"ATLAS_I=PASS commit={report['tested_commit']} sha256={digest}")
+          PY
+      - name: Save synthetic documentary regression
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atlas-documentary-i-synthetic
+          path: ${{ runner.temp }}/atlas-documentary-i.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Save synthetic resilience acceptance
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
