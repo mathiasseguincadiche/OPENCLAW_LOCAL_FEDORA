@@ -6,6 +6,8 @@ on:
     branches: [main]
     paths:
       - "scripts/validation/prepare_npm_tar8_prototype.py"
+      - "scripts/validation/adapt_pacote_tar8_prototype.py"
+      - "tests/test_pacote_tar8_adaptation.py"
       - "scripts/validation/smoke_npm_tar8_prototype.cjs"
       - "tests/test_npm_tar8_prototype.py"
       - "tests/test_npm_tar8_config.cjs"
@@ -48,7 +50,9 @@ jobs:
           python -I scripts/validation/prepare_npm_tar8_prototype.py \
             --root "$RUNNER_TEMP/tar8-prototype" --npm "$RUNNER_TEMP/npm.tgz" \
             --tar "$RUNNER_TEMP/tar.tgz" --metadata "$RUNNER_TEMP/tar.json"
-      - name: Compare both trees with network disabled and no inherited secrets
+      - name: Prepare explicit experimental pacote adaptation
+        run: python -I scripts/validation/adapt_pacote_tar8_prototype.py --root "$RUNNER_TEMP/tar8-prototype"
+      - name: Compare three trees with network disabled and no inherited secrets
         shell: bash
         run: |
           set -euo pipefail
@@ -64,6 +68,7 @@ jobs:
           name: npm-tar8-prototype-${{ github.sha }}
           path: |
             ${{ runner.temp }}/tar8-prototype/preparation.json
+            ${{ runner.temp }}/tar8-prototype/pacote-adaptation.json
             ${{ runner.temp }}/tar8-prototype/smoke.json
             ${{ runner.temp }}/tar.json
           if-no-files-found: warn
