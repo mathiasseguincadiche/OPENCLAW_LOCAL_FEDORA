@@ -8,6 +8,7 @@ on:
       - "scripts/validation/prepare_npm_tar8_prototype.py"
       - "scripts/validation/smoke_npm_tar8_prototype.cjs"
       - "tests/test_npm_tar8_prototype.py"
+      - "tests/test_npm_tar8_config.cjs"
       - ".github/workflows/npm-tar8-offline-prototype.yml"
 
 permissions:
@@ -28,6 +29,8 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "24.22.3"
+      - name: Test isolation of npm configuration
+        run: node --test tests/test_npm_tar8_config.cjs
       - name: Prepare verified archives in disposable directory
         shell: bash
         run: |
