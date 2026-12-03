@@ -185,3 +185,48 @@ OpenClaw et les résolutions depuis les consommateurs transitifs restent
 à qualifier. Aucun audit strict, aucune exécution des paquets npm/tar,
 aucune modification de la quarantaine ou du verrou de production.
 Les résultats réels restent à relever dans les preuves du workflow.
+
+### Résultat de l'expérience 3
+
+Le [workflow de la PR #403](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47181642512)
+confirme cinq tests réussis et les versions Node 24.22.3, npm 11.19.1
+et tar 7.5.22 dans Fedora 45. npm et npx résolvent le même manifeste
+tar dans /usr/lib/node_modules_24/npm/node_modules/tar.
+Le verdict est BLOCKED_TAR_VERSION, sans erreur de résolution.
+Aucun backport de sécurité n'a été démontré. Le nouvel environnement
+Node devra être pris en compte lors de la qualification de la CI.
+
+## Reconstruction npm — préflight (expérience 4)
+
+Le verrou de npm 12.2.3, au
+[commit officiel cfd0379](https://github.com/npm/cli/tree/cfd03796843cc9ae26c7034ab99bae6c002a4ba4),
+contient quatre déclarations tar incompatibles avec une version majeure 8 :
+
+| Consommateur verrouillé | Contrainte |
+| --- | --- |
+| npm 12.2.3 | ^7.5.22 |
+| node-gyp 13.0.0 | ^7.5.4 |
+| pacote 22.0.1 | ^7.4.3 |
+| libnpmdiff 9.0.5 | ^7.5.1 |
+
+Le [code de libnpmpack](https://github.com/npm/cli/blob/cfd03796843cc9ae26c7034ab99bae6c002a4ba4/workspaces/libnpmpack/lib/index.js)
+refuse les overrides affectant les dépendances embarquées du paquet
+racine. Un changement du seul verrou ou un override global ne constitue
+donc pas une stratégie de distribution valide.
+
+Le workflow npm Rebuild Preflight vérifie l'identité Git du verrou
+officiel, recense ses déclarations tar et compare avec les métadonnées
+courantes du registre pour npm, pacote, node-gyp et libnpmdiff.
+Les versions latest observées ne sont pas des pins de déploiement.
+L'analyse ne traite que les plages exactes et caret stables ; les
+autres plages nécessitent une revue. Une déclaration compatible ne
+garantit pas la compatibilité des API, de la fermeture ou de Node.
+
+Une reconstruction doit soit utiliser des versions amont compatibles,
+soit migrer explicitement les consommateurs concernés dans des sources
+traçables, régénérer leurs manifestes et verrous, tester les API et
+l'intégration npm, puis auditer le paquet complet. Ne pas publier de
+fork ni remplacer des fichiers dans l'arbre de production.
+Aucune reconstruction n'a encore été effectuée. Le workflow de
+préflight n'installe ni n'exécute aucun paquet et ne lève pas la
+quarantaine.
