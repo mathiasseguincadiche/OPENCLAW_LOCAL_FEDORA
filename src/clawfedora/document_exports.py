@@ -19,6 +19,7 @@ EXPORT_PREFIX = "@document-export:"
 EXPORT_KINDS = frozenset({"pdf", "docx", "odt", "txt"})
 EXPORTS = {"." + kind for kind in EXPORT_KINDS}
 STRUCTURED_EXPORTS = frozenset({"pptx", "xlsx"})
+STRUCTURED_PRINT_EXPORTS = frozenset({"docx", "pdf", "odt"})
 
 
 def blocks(markdown: str) -> list[tuple[str, Any]]:
@@ -113,8 +114,12 @@ def export_structured(content: str, kind: str) -> bytes:
         from clawfedora.spreadsheet_documents import normalize_workbook, render_validated_workbook
 
         result, _receipt = render_validated_workbook(normalize_workbook(content))
+    elif kind in STRUCTURED_PRINT_EXPORTS:
+        from clawfedora.document_premium import export_spec
+
+        result = export_spec(content, kind)
     else:
-        raise ValueError("export structuré PPTX ou XLSX requis")
+        raise ValueError("export structuré PPTX/XLSX/DOCX/PDF/ODT requis")
     if len(result) > 2_000_000:
         raise ValueError("export structuré limité à 2 Mo")
     return result
@@ -123,11 +128,14 @@ def export_structured(content: str, kind: str) -> bytes:
 def output_bytes(relative: str, files: dict[str, str]) -> bytes:
     content = files[relative]
     suffix = Path(relative).suffix.lower()
-    if suffix[1:] in STRUCTURED_EXPORTS:
+    structured_source = str(Path(relative).with_suffix(".json"))
+    if suffix[1:] in STRUCTURED_EXPORTS or (
+        suffix[1:] in STRUCTURED_PRINT_EXPORTS and content == EXPORT_PREFIX + structured_source
+    ):
         if not content.startswith(EXPORT_PREFIX):
             raise ValueError("export structuré : référence de source JSON requise")
         source = content[len(EXPORT_PREFIX):]
-        if source != str(Path(relative).with_suffix(".json")) or source not in files:
+        if source != structured_source or source not in files:
             raise ValueError("export structuré : source JSON de même nom requise")
         return export_structured(files[source], suffix[1:])
     if content.startswith(EXPORT_PREFIX):
@@ -144,7 +152,7 @@ def output_bytes(relative: str, files: dict[str, str]) -> bytes:
         return export(files[source], suffix[1:])
     if suffix in EXPORTS - {".txt"}:
         raise ValueError(
-            "PDF/DOCX/ODT: fournir une source .md et une référence d’export, pas du texte renommé"
+            "PDF/DOCX/ODT: source .md ou .json et référence d’export, pas du texte renommé"
         )
     return content.encode()
 

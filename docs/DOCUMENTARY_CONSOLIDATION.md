@@ -24,7 +24,12 @@ Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbat
 | F | Médias | Draw.io/SVG et images locales, légendes, alt et références |
 | G | Recette visuelle | [Contrôles Atlas G1](validation/ATLAS_DOCUMENT_G1.md), rendu local puis revue Qwen bornée, corrections et revue humaine |
 | H1 | Office géré | [PPTX/XLSX et sources JSON](MANAGED_OFFICE_EXPORTS.md), outil, collecte et reçus |
-| H2 | Intégration étendue | Documents imprimés structurés, médias et cohérence GitHub/Notion/Office |
+| H2a | Imprimés gérés | [DOCX/PDF/ODT Premium et source JSON](MANAGED_OFFICE_EXPORTS.md) |
+| H2b | Médias gérés | Médias explicitement autorisés et empreintes |
+| H2c | GitHub | Documentation technique et contrat commun |
+| H2d | Notion | Standard pédagogique Premium et contrat commun |
+| H2e | Cohérence | Revue des divergences entre supports |
+| H2f | Validation | Relecture indépendante et approbations |
 | I | Non-régression | Fixtures synthétiques, tests négatifs, preuves liées au SHA |
 | J | Réception native | C11/C12, mission Atlas réelle, contrôle humain des livrables |
 

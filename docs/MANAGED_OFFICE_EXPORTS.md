@@ -1,17 +1,18 @@
-# Exports Office gérés — H1
+# Exports Office gérés — H1 et H2a
 
-L'outil existant clawfedora_artifact accepte désormais deux sources JSON
+L'outil existant clawfedora_artifact accepte désormais trois types de sources JSON
 structurées, en plus de Markdown. Le contrat de chaque moteur reste
 celui de la documentation [PPTX](PRESENTATION_DOCUMENTS.md) et
-[XLSX](SPREADSHEET_DOCUMENTS.md).
+[XLSX](SPREADSHEET_DOCUMENTS.md) et [documents imprimés](PRINT_DOCUMENTS.md).
 
 | Format outil | Source | exports |
 | --- | --- | --- |
 | presentation | deck V1, .json | ["pptx"] |
 | workbook | classeur V1, .json | ["xlsx"] |
+| document | document V1, .json | un à trois formats parmi docx, pdf, odt |
 
 La limite outil reste 12 000 octets UTF-8 pour la source et 2 Mo par
-fichier généré. Les deux exports sont accessibles aux rôles déjà
+fichier généré. Les exports sont accessibles aux rôles déjà
 autorisés à produire des documents, sans élargir les collect_scopes.
 
 Pour une mission, prévoir deux chemins attendus de même nom, par exemple
@@ -29,5 +30,15 @@ aucun téléchargement ni publication GitHub/Notion. La mise en page et
 le recalcul Office réel restent des contrôles distincts ; le reçu ne
 constitue pas une validation métier ou une qualification native.
 
-H2 étendra la chaîne aux documents imprimés structurés et préparera
-la cohérence entre les supports, sans supprimer les approbations.
+H2a raccorde le moteur imprimé Premium : identité, titres, tableaux,
+listes, liens internes, en-têtes et pieds de page selon le format.
+Un même appel peut produire guide.json, guide.docx, guide.pdf et
+guide.odt. Les trois dérivés sont générés depuis la même source,
+et le collecteur reproduit chacun avant publication locale.
+La source Markdown reste prise en charge par son parcours historique.
+Les médias demeurent réservés au bundle opérateur : une image
+déclarée sans répertoire autorisé fait échouer le rendu.
+Les références de source sont déclaratives, pas des preuves vérifiées.
+
+H2b à H2f traiteront médias, GitHub, Notion, cohérence et circuit
+de validation, sans supprimer les approbations.
