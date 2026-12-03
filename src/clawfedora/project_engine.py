@@ -760,11 +760,22 @@ def stale_audits(
     repo_root: Path, project: Path, kinds: tuple[str, ...] = ("validation", "review")
 ) -> list[str]:
     """Differences between the sealed inventory of each verdict and the files now present."""
+    from clawfedora.document_coherence import managed_review
+    from clawfedora.document_spec import canonical_bytes
+
     current = audited_inventory(project)
     base = os.path.realpath(project)
     problems: list[str] = []
+    tasks = read_json(project / "context/project_plan.json")["tasks"]
+    documentary = managed_review(project, tasks)
+    documentary_digest = sha256(canonical_bytes(documentary)).hexdigest() if documentary else None
     for kind in kinds:
         report = _require(repo_root, project, kind)
+        if documentary_digest is not None and (
+            report.get("document_coherence_sha256") != documentary_digest
+            or documentary is None or documentary["report"]["finding_count"] != 0
+        ):
+            problems.append(f"{kind}: revue multiformat absente, divergente ou périmée")
         sealed = report.get("sealed_inventory")
         hashes = report.get("proof_hashes", {})
         if not isinstance(hashes, dict):
@@ -823,10 +834,22 @@ def store_verdict(
     expected_status = "VALIDATING" if kind == "validation" else "REVIEW"
     if current_status(project) != expected_status:
         raise ValueError(f"{kind}: état {expected_status} requis")
+    from clawfedora.document_coherence import AUDIT_PATH, managed_review
+    from clawfedora.document_spec import canonical_bytes
     from clawfedora.project_proofs import resolve_reference
 
     _assert_input_integrity(project)
     tasks = read_json(project / "context/project_plan.json")["tasks"]
+    documentary = managed_review(project, tasks)
+    documentary_digest = sha256(canonical_bytes(documentary)).hexdigest() if documentary else None
+    if documentary is not None and normalized == "PASS":
+        if documentary["report"]["finding_count"]:
+            raise ValueError("audit: divergence multiformat, PASS interdit")
+        if (
+            criteria is None or not session_id or snapshot_files is None
+            or snapshot_files.get(AUDIT_PATH) != documentary_digest
+        ):
+            raise ValueError("audit: reçu multiformat du snapshot indépendant requis")
     proof_hashes: dict[str, str] = {}
     if criteria is not None:
         if not isinstance(criteria, dict) or set(criteria) != {t["id"] for t in tasks}:
@@ -865,6 +888,8 @@ def store_verdict(
             # The exact bytes judged: packaging refuses anything changed afterwards.
             "sealed_inventory": audited_inventory(project),
             "proof_hashes": proof_hashes,
+            **({"document_coherence_sha256": documentary_digest}
+               if documentary_digest is not None else {}),
             **({"criteria": criteria, "session_id": session_id, "snapshot_files": snapshot_files}
                if criteria is not None else {}),
         },

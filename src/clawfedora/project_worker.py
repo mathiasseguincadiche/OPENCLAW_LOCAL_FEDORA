@@ -1396,6 +1396,8 @@ def review_project(
     repo_root: Path, runtime: Path, project: Path, kind: str, *, runner: AgentRunner | None = None
 ) -> Path:
     """Separate read-only auditor session; never mark semantic validation from file existence."""
+    from clawfedora.document_coherence import AUDIT_PATH, managed_review
+    from clawfedora.document_spec import canonical_bytes
     from clawfedora.project_engine import store_verdict
 
     if kind not in {"validation", "review"}:
@@ -1438,12 +1440,23 @@ def review_project(
             elif unwanted.is_file():
                 unwanted.unlink()
         write_json(snapshot / "context/audit-proofs.json", catalog)
+        plan = read_json(project / "context/project_plan.json")
+        documentary_review = managed_review(snapshot, plan["tasks"])
+        coherence_note = ""
+        if documentary_review is not None:
+            (snapshot / AUDIT_PATH).write_bytes(canonical_bytes(documentary_review))
+            coherence_note = (
+                "Lis context/audit-document-coherence.json : sélection privée du plan, "
+                "comparaison structurelle des reçus et des sources. Toute divergence impose "
+                "FAIL et un constat de correction. Même sans divergence, examine exactitude, "
+                "pédagogie, cohérence sémantique et limites de rendu. "
+                "Ne déclare pas de recette native ni de publication approuvée. "
+            )
         guard = _guard(snapshot)
         central_guard = _guard(project)
         for path in snapshot.rglob("*"):
             if path.is_file():
                 path.chmod(0o440)
-        plan = read_json(project / "context/project_plan.json")
         criteria = {str(task["id"]): task["acceptance_criteria"] for task in plan["tasks"]}
         prompt = (
             f"Session indépendante d'audit {kind}. Lis le plan, les sources et les livrables "
@@ -1465,7 +1478,7 @@ def review_project(
             "(numéro à partir de 1). Reçu absent ou hors portée: passed=false. "
             "Lis context/audit-proofs.json pour les références disponibles et les contrôles. "
             "Une entrée par critère, dans l'ordre du plan.\n"
-            + json.dumps(criteria, ensure_ascii=False)
+            + coherence_note + "\n" + json.dumps(criteria, ensure_ascii=False)
         )
         write_progress(runtime, project, "reviewing", role=role, session=session)
         invoke = runner or project_runner(repo_root, runtime, project)

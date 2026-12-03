@@ -42,5 +42,5 @@ Les références de source sont déclaratives, pas des preuves vérifiées.
 Le rendu GitHub structuré H2c est décrit dans [GitHub documentaire](GITHUB_DOCUMENT_RENDER.md).
 Le [wiki Notion V1](NOTION_DOCUMENT_RENDER.md) reste privé et hors publication GitHub.
 Le [contrôle multiformat H2e](DOCUMENT_COHERENCE.md) est une revue locale des reçus.
-H2f traitera le circuit
-de validation, sans supprimer les approbations.
+H2f raccorde le contrôle au circuit de validation indépendant et
+interdit un PASS divergent, sans supprimer les approbations.

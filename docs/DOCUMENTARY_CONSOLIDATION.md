@@ -29,7 +29,7 @@ Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbat
 | H2c | GitHub | [Markdown public issu du contrat V1](GITHUB_DOCUMENT_RENDER.md), sans publication |
 | H2d | Notion | [Wiki privé issu de V1 et prévalidation native](NOTION_DOCUMENT_RENDER.md) |
 | H2e | Cohérence | [Comparaison des reçus, blocs et sources](DOCUMENT_COHERENCE.md) |
-| H2f | Validation | Relecture indépendante et approbations |
+| H2f | Validation | [Revue multiformat dans le circuit indépendant](DOCUMENT_COHERENCE.md), refus des PASS divergents et approbations |
 | I | Non-régression | Fixtures synthétiques, tests négatifs, preuves liées au SHA |
 | J | Réception native | C11/C12, mission Atlas réelle, contrôle humain des livrables |
 
