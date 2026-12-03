@@ -409,3 +409,30 @@ patchedDependencies, reconstruction cohérente des sources et
 manifestes, régénération du verrou, audit strict et qualification
 OpenClaw/Parallel restent ouverts. Aucun changement de production,
 publication ou levée de quarantaine.
+
+### Résultat de l'expérience 9
+
+Le [workflow de la PR #410](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47226768112)
+confirme 23/23 contrôles pour le témoin et 23/23 pour le prototype
+adapté. Le prototype non adapté réussit 6/13 contrôles exécutés.
+Verdict PACOTE_ADAPTED_SMOKE_PASS_REQUIRES_AUDIT ; reconstruction
+non effectuée, audit strict NOT_RUN et déploiement non approuvé.
+
+## Migration du manifeste lors du packing — expérience 10
+
+Le [contrat WriteEntry de tar 8.1.1](https://github.com/isaacs/node-tar/blob/v8.1.1/README.md#writeentry)
+permet de construire une entrée à partir de métadonnées et d'un
+corps en mémoire. Le prototype remplace exclusivement l'entrée
+package.json de premier niveau par une copie sérialisée sans
+patchedDependencies, conserve le mode et les options de création,
+et refuse une entrée absente, dupliquée ou non régulière. Le
+manifeste source n'est pas modifié. La nouvelle sonde vérifie le
+contenu exact du manifeste original, le manifeste empaqueté,
+les autres fichiers et un manifeste imbriqué non modifié.
+Le témoin et le prototype adapté visent 24/24 contrôles.
+
+Cette expérience couvre la suppression des métadonnées lors du
+packing, pas l'intégralité des mécanismes de patch ou des API.
+La reconstruction des sources et verrous, l'audit strict et la
+qualification OpenClaw/Parallel restent obligatoires. Aucun
+changement de production, publication ou levée de quarantaine.
