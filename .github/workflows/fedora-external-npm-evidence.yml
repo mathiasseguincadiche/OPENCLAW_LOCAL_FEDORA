@@ -1,0 +1,65 @@
+name: Fedora External npm Evidence
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/validation/inspect_external_npm.cjs"
+      - "tests/test_external_npm.cjs"
+      - "scripts/linux/lib/runtime.sh"
+      - ".github/workflows/fedora-external-npm-evidence.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    name: fedora-external-npm-inspection
+    runs-on: ubuntu-latest
+    container: quay.io/fedora/fedora:45
+    timeout-minutes: 10
+    steps:
+      - name: Install checkout tools
+        run: dnf install -y git
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Install distribution Node and npm using the project package list
+        shell: bash
+        run: |
+          set -euo pipefail
+          source /etc/os-release
+          test "$ID" = fedora
+          test "$VERSION_ID" = 45
+          source scripts/linux/lib/runtime.sh
+          dnf install -y "${CLAW_NODE_PACKAGES[@]}"
+          rpm -q "${CLAW_NODE_PACKAGES[@]}" | tee /tmp/fedora-npm-rpm-versions.txt
+      - name: Test inventory logic
+        run: node --test tests/test_external_npm.cjs
+      - name: Inspect effective CLI paths and installed manifests without executing npm
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset NODE_PATH NODE_OPTIONS
+          rpm -qal | awk '/\/(npm|tar)\/package\.json$/' | sort -u > /tmp/fedora-npm-rpm-manifests.txt
+          npm_path="$(command -v npm)"
+          npx_path="$(command -v npx)"
+          {
+            rpm -qf "$npm_path" "$(realpath "$npm_path")"
+            rpm -qf "$npx_path" "$(realpath "$npx_path")"
+          } | tee /tmp/fedora-npm-rpm-owners.txt
+          node scripts/validation/inspect_external_npm.cjs \
+            "$npm_path" "$npx_path" /tmp/fedora-npm-rpm-manifests.txt \
+            /tmp/fedora-npm-evidence.json
+      - name: Preserve evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: fedora-external-npm-${{ github.sha }}
+          path: |
+            /tmp/fedora-npm-evidence.json
+            /tmp/fedora-npm-rpm-*.txt
+          if-no-files-found: warn
+          retention-days: 7
