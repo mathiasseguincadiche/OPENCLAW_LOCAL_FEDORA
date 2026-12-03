@@ -26,7 +26,7 @@ Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbat
 | H1 | Office géré | [PPTX/XLSX et sources JSON](MANAGED_OFFICE_EXPORTS.md), outil, collecte et reçus |
 | H2a | Imprimés gérés | [DOCX/PDF/ODT Premium et source JSON](MANAGED_OFFICE_EXPORTS.md) |
 | H2b | Médias gérés | [Paquet approuvé par tâche, sources et empreintes](MANAGED_DOCUMENT_MEDIA.md) |
-| H2c | GitHub | Documentation technique et contrat commun |
+| H2c | GitHub | [Markdown public issu du contrat V1](GITHUB_DOCUMENT_RENDER.md), sans publication |
 | H2d | Notion | Standard pédagogique Premium et contrat commun |
 | H2e | Cohérence | Revue des divergences entre supports |
 | H2f | Validation | Relecture indépendante et approbations |

@@ -704,8 +704,10 @@ def _resolve_tool_files(
                     raise ValueError("identité : source JSON issue du même outil requise")
             if extension in {"pptx", "xlsx"} or (
                 extension in {"pdf", "docx", "odt"} and proof.get("format") == "document"
-            ):
-                required = {"pptx": "presentation", "xlsx": "workbook"}.get(extension, "document")
+            ) or (extension == "md" and proof.get("format") == "github-document"):
+                required = {
+                    "pptx": "presentation", "xlsx": "workbook", "md": "github-document",
+                }.get(extension, "document")
                 source = str(Path(output).with_suffix(".json"))
                 if (
                     proof.get("format") != required
@@ -1205,6 +1207,7 @@ def run_project_tasks(
                 "Produire avec clawfedora_artifact; pour le code DevOps, privilégier "
                 "clawfedora_sandbox_iterate et ses références @tool-sandbox après PASS. "
                 "Exports Markdown: inclure la source .md de même nom; "
+                "GitHub : format github-document, exports md, JSON public de même nom. "
                 "DOCX/PDF/ODT Premium: format document, source JSON contrat V1, "
                 "références JSON et exports du même outil, sans média externe. "
                 "les exports sont dérivés localement. "
