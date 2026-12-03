@@ -18,6 +18,20 @@ Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures
 B580, la qualité des réponses, la restauration et les essais avec les
 comptes réels GitHub et Notion relèvent de C12.
 
+## Consolidation documentaire Premium — 3 décembre 2026
+
+Les lots A à I du [programme documentaire](docs/DOCUMENTARY_CONSOLIDATION.md)
+sont intégrés dans le périmètre logiciel. La
+[PR #398](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/398)
+a passé ses 17 contrôles avant fusion. Le scénario Atlas I utilise les
+moteurs et le collecteur pour sept supports, avec reçus et tests de
+divergence ; son artefact CI est une preuve synthétique, non une
+certification graphique. Consulter les contrôles du commit courant.
+
+Le lot J reste NOT_RUN : la [réception Atlas](docs/validation/EDITORIAL_ACCEPTANCE.md)
+inclut les cas Office natifs, multiformat et revue humaine. La quarantaine
+npm/tar reste bloquante pour C11/C12 ; aucun déploiement réel n'est attesté.
+
 ## Référence logicielle du 29 novembre 2026 — consolidation fonctionnelle
 
 La [PR #360](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/360)

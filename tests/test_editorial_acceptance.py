@@ -34,7 +34,9 @@ def dossier(tmp_path):
 def test_plan_and_template_are_not_executed(dossier):
     _, form, data, _, _ = dossier
     assert ea.plan()["assessment"] == "NOT_RUN"
-    assert len(ea.plan()["cases"]) == 13
+    assert len(ea.plan()["cases"]) == 18
+    assert {"print-native", "slides-native", "sheet-native", "multiformat-native",
+            "office-review"} <= set(data["cases"])
     assert not data["operator_attests_native_run"]
     assert all(row["state"] == "NOT_RUN" for row in data["cases"].values())
     result = ea.evaluate(form, COMMIT)
@@ -113,3 +115,21 @@ def test_git_checkout_refused(dossier):
     (root / ".git").mkdir()
     with pytest.raises(ValueError, match="dépôt Git"):
         ea.template(COMMIT, root / "new.json")
+
+
+@pytest.mark.parametrize("missing", [
+    "print-native", "slides-native", "sheet-native", "multiformat-native", "office-review",
+])
+def test_legacy_or_incomplete_office_form_cannot_close_campaign(dossier, missing):
+    _, form, data, save, proof = dossier
+    data["operator_attests_native_run"] = True
+    for ident, row in data["cases"].items():
+        if ident != missing:
+            row["state"] = "PASS"
+            row["evidence"] = [proof(f"{ident}.json", f"fixture-{ident}")]
+    save()
+    assert ea.evaluate(form, COMMIT)["assessment"] == "OPERATOR_REVIEW_INCOMPLETE"
+    del data["cases"][missing]
+    save()
+    with pytest.raises(ValueError, match="formulaire"):
+        ea.evaluate(form, COMMIT)

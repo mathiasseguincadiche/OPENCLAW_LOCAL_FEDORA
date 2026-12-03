@@ -18,7 +18,7 @@ SHA = re.compile(r"[0-9a-f]{64}\Z")
 NAME = re.compile(r"[a-zA-Z0-9_-][a-zA-Z0-9_.-]{0,95}\Z")
 MAX_PROOF = 20_000_000
 CASES = (
-    ("roles", "Vérifier les sept rôles, modèles locaux, outils et refus hors périmètre."),
+    ("roles", "Vérifier les sept rôles, trois modèles locaux, outils et refus hors périmètre."),
     ("markdown", "Produire un README et une fiche pédagogique ; auditer et corriger."),
     ("diagrams", "Créer deux vues distinctes Draw.io/SVG, vérifier la paire et la géométrie."),
     ("identity", "Créer deux identités distinctes et contrôler les sources JSON/SVG."),
@@ -29,6 +29,11 @@ CASES = (
     ("coherence", "Détecter divergence et exposition fictive ; ne pas révéler la valeur."),
     ("github-native", "Publier uniquement dans un dépôt de test après approbation."),
     ("visual", "Examiner les six vues réelles de GitHub et Notion, clair et sombre."),
+    ("print-native", "Ouvrir DOCX/ODT/PDF, vérifier édition, pagination, liens et rendu."),
+    ("slides-native", "Ouvrir PPTX, éditer notes et graphiques, contrôler le diaporama et le PDF."),
+    ("sheet-native", "Ouvrir XLSX, modifier une donnée, recalculer et vérifier graphiques et formules."),
+    ("multiformat-native", "Produire les sept supports via les rôles et vérifier reçus et verrou H2f."),
+    ("office-review", "Examiner chaque page et diapositive, revoir le tableur et corriger les défauts."),
     ("negative", "Refuser sortie divergente, source altérée, doublon, rejeu et faux succès."),
     ("learning", "Pratiquer un exercice, distinguer aide, résultat, diagnostic et autonomie."),
 )
