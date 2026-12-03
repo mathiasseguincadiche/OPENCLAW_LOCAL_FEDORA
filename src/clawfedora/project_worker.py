@@ -671,6 +671,7 @@ def _resolve_tool_files(
                 "yaml": {".yaml", ".yml"},
                 "json": {".json"},
                 "media": {".json"},
+                "notion": {".json"},
                 "svg": {".svg"},
                 "py": {".py"},
                 "sh": {".sh"},
@@ -702,7 +703,15 @@ def _resolve_tool_files(
                 source = str(Path(output).with_suffix(".json"))
                 if original.get(source) != f"@tool-file:{identifier}:json":
                     raise ValueError("identité : source JSON issue du même outil requise")
-            if extension in {"pptx", "xlsx"} or (
+            if extension == "notion":
+                source = output.removesuffix(".notion.json") + ".notion-source.json"
+                if (
+                    not output.endswith(".notion.json") or proof.get("format") != "notion-wiki"
+                    or original.get(source) != f"@tool-file:{identifier}:json"
+                ):
+                    raise ValueError("wiki : source privée du même reçu requise")
+                files[output] = EXPORT_PREFIX + source
+            elif extension in {"pptx", "xlsx"} or (
                 extension in {"pdf", "docx", "odt"} and proof.get("format") == "document"
             ) or (extension == "md" and proof.get("format") == "github-document"):
                 required = {
@@ -1208,6 +1217,7 @@ def run_project_tasks(
                 "clawfedora_sandbox_iterate et ses références @tool-sandbox après PASS. "
                 "Exports Markdown: inclure la source .md de même nom; "
                 "GitHub : format github-document, exports md, JSON public de même nom. "
+                "Wiki Notion : format notion-wiki, exports notion, deux JSON privés. "
                 "DOCX/PDF/ODT Premium: format document, source JSON contrat V1, "
                 "références JSON et exports du même outil, sans média externe. "
                 "les exports sont dérivés localement. "

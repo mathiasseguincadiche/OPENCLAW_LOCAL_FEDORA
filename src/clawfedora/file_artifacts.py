@@ -23,12 +23,14 @@ from clawfedora.project_common import assert_no_symlinks, now, read_json, sha256
 DOCUMENT_FORMATS = {
     "markdown": "md", "text": "txt", "presentation": "json",
     "workbook": "json", "document": "json", "github-document": "json",
+    "notion-wiki": "json",
 }
 STRUCTURED_FORMATS = {
     "presentation": frozenset({"pptx"}),
     "workbook": frozenset({"xlsx"}),
     "document": frozenset({"docx", "pdf", "odt"}),
     "github-document": frozenset({"md"}),
+    "notion-wiki": frozenset({"notion"}),
 }
 TECHNICAL_FORMATS = {
     "yaml": "yaml",
@@ -46,7 +48,10 @@ TECHNICAL_ROLES = {"architecte-solutions", "ingenieur-devops", "ingenieur-securi
 
 
 def formats(role: str) -> dict[str, str]:
-    return (DOCUMENT_FORMATS | (TECHNICAL_FORMATS if role in TECHNICAL_ROLES else {})
+    documents = dict(DOCUMENT_FORMATS)
+    if role not in IDENTITY_ROLES:
+        documents.pop("notion-wiki")
+    return (documents | (TECHNICAL_FORMATS if role in TECHNICAL_ROLES else {})
             | ({"identity": "svg"} if role in IDENTITY_ROLES else {}))
 
 
@@ -107,6 +112,10 @@ def produce(
         kind == "dockerfile" and filename == "Dockerfile"
     ):
         raise ValueError("nom de fichier incompatible avec le format")
+    if kind == "notion-wiki" and (
+        role not in IDENTITY_ROLES or not filename.endswith(".notion-source.json")
+    ):
+        raise ValueError("wiki : architecte/rédacteur et nom .notion-source.json requis")
     if media_pack is not None and (kind not in {"document", "presentation"} or not media_scope):
         raise ValueError("média réservé au document ou à la présentation d’une tâche autorisée")
     generated = {extension: content.encode()}
@@ -136,13 +145,17 @@ def produce(
         target = directory / f"{identifier}.artifact.{ext}.data"
         target.write_bytes(value)
         target.chmod(0o440)
+        download_name = filename
+        if ext == "notion":
+            download_name = filename.removesuffix(".notion-source.json") + ".notion.json"
+        elif ext != extension:
+            suffix = ".media.json" if ext == "media" else "." + ext
+            download_name = str(Path(filename).with_suffix(suffix))
         records[ext] = {
             "name": target.name,
             "sha256": hashlib.sha256(value).hexdigest(),
             "size": len(value),
-            "download_name": filename
-            if ext == extension
-            else str(Path(filename).with_suffix(".media.json" if ext == "media" else "." + ext)),
+            "download_name": download_name,
         }
     proof = directory / f"{identifier}.json"
     write_json(
@@ -179,6 +192,7 @@ def produce(
         "Pour les exports Markdown, prévoir la source .md dans le même dossier. "
         "Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. "
         "Pour github-document, prévoir JSON et Markdown de même nom ; aucune publication. "
+        "Pour notion-wiki, prévoir .notion-source.json et .notion.json, privés. "
         "Pour presentation/workbook, prévoir JSON et PPTX/XLSX de même nom. "
         "Avec média autorisé, inclure la référence media dans le fichier .media.json. "
         "Pour identity, prévoir SVG et JSON de même nom dans le même dossier. "
@@ -219,6 +233,8 @@ def read_artifact(
     expected = f"{identifier}.artifact.{extension}.data"
     permitted = {*formats(role).values(), *EXPORT_KINDS}
     if proof["tool"] == "clawfedora_artifact" and proof.get("format") in STRUCTURED_FORMATS:
+        if proof["format"] == "notion-wiki" and role not in IDENTITY_ROLES:
+            raise ValueError("wiki réservé à l’architecte ou au rédacteur")
         permitted = {"json", *STRUCTURED_FORMATS[proof["format"]]}
         if proof.get("media_scope") and proof["format"] in {"document", "presentation"}:
             permitted.add("media")

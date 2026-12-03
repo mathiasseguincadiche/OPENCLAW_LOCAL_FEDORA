@@ -474,6 +474,8 @@ def invoke(
                 "presentation": "pptx", "workbook": "xlsx", "github-document": "md",
             },
             "structured_print_exports": {"document": ["docx", "pdf", "odt"]},
+            "structured_notion_exports": {"notion-wiki": "notion"}
+            if role in {"architecte-solutions", "redacteur-pedagogique"} else {},
         }
     if tool == "clawfedora_lint":
         result = lint(role, data)
