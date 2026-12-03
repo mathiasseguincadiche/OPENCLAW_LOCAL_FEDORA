@@ -148,6 +148,35 @@ function run(root, label) {
       'assert.equal(result.shasum, require("node:crypto").createHash("sha1").update(bytes).digest("hex"));',
     ].join("\n"));
   }
+  api("pacote-patched-manifest-api", [
+    'const pacote = require(path.join(tree, "node_modules/pacote"));',
+    'const Arborist = require(path.join(tree, "node_modules/@npmcli/arborist"));',
+    'const reader = require(path.join(root, "candidate/node_modules/tar"));',
+    'const project = path.join(work, "patched-fixture"); fs.cpSync(fixture, project, { recursive: true });',
+    'const manifest = path.join(project, "package.json");',
+    'const pkg = JSON.parse(fs.readFileSync(manifest, "utf8"));',
+    'pkg.patchedDependencies = { "example@1.0.0": "patches/example.patch" };',
+    'const original = JSON.stringify(pkg, null, 2) + "\\n";',
+    'fs.writeFileSync(manifest, original);',
+    'fs.mkdirSync(path.join(project, "nested"));',
+    'const nested = JSON.stringify({ name: "nested", patchedDependencies: { sentinel: "keep" } });',
+    'fs.writeFileSync(path.join(project, "nested/package.json"), nested);',
+    'const bytes = await pacote.tarball(project, { Arborist, offline: true,',
+    '  ignoreScripts: true, allowDirectory: "all", _isRoot: true,',
+    '  cache: path.join(work, "patched-cache") });',
+    'const found = new Map();',
+    'await reader.list({ input: bytes, strict: true, onEntry: async entry => {',
+    '  if (entry.type !== "File") return;',
+    '  assert.ok(!found.has(entry.path), "duplicate archive entry");',
+    '  found.set(entry.path, Buffer.from(await entry.bytes()).toString("utf8"));',
+    '} });',
+    'const packed = JSON.parse(found.get("package/package.json"));',
+    'const { patchedDependencies, ...expected } = pkg;',
+    'assert.deepEqual(packed, expected);',
+    'assert.equal(found.get("package/nested/package.json"), nested);',
+    'assert.equal(found.get("package/index.js"), fs.readFileSync(path.join(project, "index.js"), "utf8"));',
+    'assert.equal(fs.readFileSync(manifest, "utf8"), original);',
+  ].join("\n"));
   api("libnpmdiff-directory-api", [
     'const diff = require(path.join(tree, "node_modules/libnpmdiff"));',
     'const other = path.join(work, "diff-fixture"); fs.cpSync(fixture, other, { recursive: true });',
@@ -255,7 +284,7 @@ function run(root, label) {
         !fs.existsSync(path.join(pkg, ".gitignore")), "gitignore converted");
     }
   }
-  const required = fs.existsSync(independent) ? 23 : 16;
+  const required = fs.existsSync(independent) ? 24 : 17;
   return { label, resolutions, cases, passed: cases.length === required && cases.every(c => c.ok) };
 }
 
