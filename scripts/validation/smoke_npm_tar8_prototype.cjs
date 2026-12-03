@@ -148,6 +148,69 @@ function run(root, label) {
       'assert.equal(result.shasum, require("node:crypto").createHash("sha1").update(bytes).digest("hex"));',
     ].join("\n"));
   }
+  api("libnpmdiff-directory-api", [
+    'const diff = require(path.join(tree, "node_modules/libnpmdiff"));',
+    'const other = path.join(work, "diff-fixture"); fs.cpSync(fixture, other, { recursive: true });',
+    'fs.writeFileSync(path.join(other, "index.js"), "module.exports = \\"changed\\";\\n");',
+    'const options = { offline: true, ignoreScripts: true, allowDirectory: "all",',
+    '  cache: path.join(work, "diff-cache"), diffFiles: ["index.js"] };',
+    'const result = await diff([fixture, other], options);',
+    'assert.ok(result.includes("fixture-ok") && result.includes("changed"));',
+    'assert.equal(await diff([fixture, other], { ...options, diffNameOnly: true }), "index.js");',
+  ].join("\n"));
+  api("libnpmdiff-installed-api", [
+    'const diff = require(path.join(tree, "node_modules/libnpmdiff"));',
+    'const installed = path.join(work, "node_modules/clawfedora-local-fixture");',
+    'fs.mkdirSync(path.dirname(installed), { recursive: true });',
+    'fs.cpSync(fixture, installed, { recursive: true });',
+    'fs.writeFileSync(path.join(installed, "index.js"), "module.exports = \\"installed\\";\\n");',
+    'const result = await diff([fixture, installed], { where: work, offline: true,',
+    '  ignoreScripts: true, allowDirectory: "all", cache: path.join(work, "diff-cache"),',
+    '  diffFiles: ["index.js"] });',
+    'assert.ok(result.includes("fixture-ok") && result.includes("installed"));',
+  ].join("\n"));
+  api("node-gyp-local-header-api", [
+    'const gypRoot = path.join(tree, "node_modules/node-gyp");',
+    'const target = path.join(work, "headers");',
+    'const archive = path.join(root, "node-header-fixture.tgz");',
+    'const { spawnSync } = require("node:child_process");',
+    'const result = spawnSync(process.execPath, [path.join(gypRoot, "bin/node-gyp.js"),',
+    '  "install", "--target=24.22.3", "--tarball=" + archive, "--devdir=" + target],',
+    '  { cwd: work, env: process.env, encoding: "utf8", timeout: 10000 });',
+    'assert.equal(result.status, 0, result.stderr || String(result.error));',
+    'const header = path.join(target, "24.22.3", "include/node/fixture.h");',
+    'assert.equal(fs.readFileSync(header, "utf8"), "#define FIXTURE 1\\n");',
+    'assert.ok(!fs.existsSync(path.join(target, "24.22.3", "include/node/ignored.txt")));',
+    'assert.ok(fs.existsSync(path.join(target, "24.22.3", "installVersion")));',
+  ].join("\n"));
+  api("node-gyp-checksum-pipeline", [
+    'const gypRoot = path.join(tree, "node_modules/node-gyp");',
+    'const bytes = fs.readFileSync(path.join(root, "node-header-fixture.tgz"));',
+    'const hash = require("node:crypto").createHash("sha256").update(bytes).digest("hex");',
+    'const { Readable } = require("node:stream");',
+    'let bad = false;',
+    'const name = "node-v24.22.3-headers.tar.gz";',
+    'const downloadPath = require.resolve(path.join(gypRoot, "lib/download.js"));',
+    'require(downloadPath);',
+    'require.cache[downloadPath].exports = { download: async (_, url) => {',
+    '  if (url.endsWith("/" + name)) return { status: 200, body: Readable.from([bytes]) };',
+    '  if (url.endsWith("/SHASUMS256.txt")) return { status: 200,',
+    '    text: async () => (bad ? "0".repeat(64) : hash) + "  " + name + "\\n" };',
+    '  throw new Error("unexpected simulated URL");',
+    '} };',
+    'const install = require(path.join(gypRoot, "lib/install.js"));',
+    'const target = path.join(work, "simulated-download");',
+    'const gyp = { opts: { target: "24.22.3", "dist-url": "https://fixture.invalid" },',
+    '  devDir: target, package: require(path.join(gypRoot, "package.json")),',
+    '  commands: { remove: async ([version]) => fs.rmSync(path.join(target, version),',
+    '    { recursive: true, force: true }) } };',
+    'await install(gyp, []);',
+    'assert.equal(fs.readFileSync(path.join(target, "24.22.3/include/node/fixture.h"),',
+    '  "utf8"), "#define FIXTURE 1\\n");',
+    'bad = true;',
+    'await assert.rejects(install(gyp, []), /not match remote/);',
+    'assert.ok(!fs.existsSync(path.join(target, "24.22.3")));',
+  ].join("\n"));
   npm("npm-version", work, ["--version"]);
   const packed = npm("npm-pack", fixture, ["pack", "--offline", "--ignore-scripts"]);
   const tgz = path.join(fixture, "clawfedora-local-fixture-1.0.0.tgz");
@@ -192,7 +255,7 @@ function run(root, label) {
         !fs.existsSync(path.join(pkg, ".gitignore")), "gitignore converted");
     }
   }
-  const required = fs.existsSync(independent) ? 19 : 12;
+  const required = fs.existsSync(independent) ? 23 : 16;
   return { label, resolutions, cases, passed: cases.length === required && cases.every(c => c.ok) };
 }
 

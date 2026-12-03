@@ -377,3 +377,35 @@ confirmer par les résultats. Les limitations précédentes
 restent valables, notamment patchedDependencies et les autres
 consommateurs. Aucun changement de production ni levée de
 quarantaine.
+
+### Résultat de l'expérience 8
+
+Le [workflow de la PR #409](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47220489285)
+confirme 19/19 pour le témoin et 19/19 pour l'arbre adapté.
+Le prototype non adapté réussit 5/19.
+Verdict PACOTE_ADAPTED_SMOKE_PASS_REQUIRES_AUDIT.
+
+## Qualification des consommateurs directs — expérience 9
+
+Les usages de tar dans node-gyp 13.0.0 et libnpmdiff 9.0.5
+sont adaptés dans l'arbre expérimental. Le pipeline node-gyp
+conserve le transform SHA-256 et utilise une destination
+asynchrone tar.extract avec les options existantes.
+Le lecteur libnpmdiff attend les entrées, lit leurs octets et
+préserve les filtres ; la création depuis node_modules collecte
+les chunks du Web Stream.
+
+Quatre sondes hors réseau couvrent le diff de répertoires,
+le diff d'un package installé, l'installation locale de headers
+synthétiques et le pipeline de téléchargement simulé avec
+checksum correct puis incorrect et rollback. Le téléchargement
+est simulé dans le processus de test ; aucune requête réseau
+réelle n'est nécessaire. Les 23 contrôles visés par arbre
+restent à confirmer en CI.
+
+La compatibilité de ces scénarios ne suffira pas à valider
+l'ensemble des consommateurs ni les options de sécurité.
+patchedDependencies, reconstruction cohérente des sources et
+manifestes, régénération du verrou, audit strict et qualification
+OpenClaw/Parallel restent ouverts. Aucun changement de production,
+publication ou levée de quarantaine.
