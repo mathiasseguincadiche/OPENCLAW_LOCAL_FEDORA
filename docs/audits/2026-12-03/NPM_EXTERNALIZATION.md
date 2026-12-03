@@ -278,3 +278,37 @@ Le harnais crée désormais deux fichiers distincts par arbre, sans
 réutilisation, et un test Node vérifie leurs chemins canoniques.
 Les essais A/B doivent être rejoués avant toute reconstruction.
 La quarantaine reste intégralement active.
+
+### Deuxième résultat de l'expérience 5
+
+Le [workflow de la PR #406](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47190506150)
+confirme 11/11 contrôles réussis avec tar 7.5.22. Le prototype tar
+8.1.1 réussit les quatre résolutions et npm version, mais npm pack
+échoue avec source.once is not a function. Les essais suivants
+n'ont pas été atteints. Verdict PROTOTYPE_REGRESSION.
+
+## Adaptation expérimentale de pacote — expérience 6
+
+Le [code de pacote](https://github.com/npm/cli/blob/cfd03796843cc9ae26c7034ab99bae6c002a4ba4/node_modules/pacote/lib/dir.js)
+attend un flux Node/Minipass lors de la création d'archives. Le
+[guide tar 8](https://github.com/isaacs/node-tar/blob/v8.1.1/README.md#migration-from-version-7)
+documente le passage aux Web Streams et à extract({ input, ... }).
+
+Le troisième arbre jetable, distinct du témoin et du prototype
+non adapté, convertit le flux de création avec Readable.fromWeb
+et remplace le pipe vers l'extracteur par l'appel asynchrone tar.extract.
+Les options d'extraction existantes restent passées à tar ; leur
+équivalence sémantique et leurs propriétés de sécurité restent à
+tester séparément. La branche de création d'archives avec
+patchedDependencies est explicitement refusée dans ce prototype :
+l'ancien hook modifie des champs qui n'ont plus le même contrat.
+
+La préparation refuse les versions et ancres de code inattendues,
+et produit les empreintes des fichiers avant et après adaptation.
+Cinq tests synthétiques contrôlent les transformations et les refus.
+Le même harnais hors réseau compare les trois arbres sur les onze
+contrôles précédents. Un éventuel succès n'est ni une migration
+complète de pacote, ni une qualification de node-gyp, libnpmdiff ou
+OpenClaw, ni une preuve de sécurité de l'extraction. Aucun paquet
+n'est publié, aucun verrou de production modifié. La quarantaine
+reste active jusqu'à qualification complète et audit strict.
