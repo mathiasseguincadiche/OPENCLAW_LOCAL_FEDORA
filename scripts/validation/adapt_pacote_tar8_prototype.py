@@ -79,6 +79,16 @@ def migrate_fetcher(source: str) -> str:
     })""" + end + rest
 
 
+def migrate_npm_tar(source: str) -> str:
+    """Await tar 8 archive listing before calculating npm pack metadata."""
+    source = replace_once(
+        source,
+        "  const stream = tar.t({\n    onentry (entry) {",
+        "  await tar.list({\n    input: tarball,\n    strict: true,\n    onEntry (entry) {",
+    )
+    return replace_once(source, "  stream.end(tarball)\n", "")
+
+
 def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -103,6 +113,7 @@ def prepare(root: Path) -> None:
     for rel, migrate in (
         ("node_modules/pacote/lib/dir.js", migrate_dir),
         ("node_modules/pacote/lib/fetcher.js", migrate_fetcher),
+        ("lib/utils/tar.js", migrate_npm_tar),
     ):
         old = (source / rel).read_bytes()
         new = migrate(old.decode()).encode()
