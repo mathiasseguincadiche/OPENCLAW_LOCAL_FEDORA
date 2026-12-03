@@ -10,8 +10,12 @@ probe = runpy.run_path(
 )
 
 
-def test_dir_migration_preserves_stream_error_forwarding_and_refuses_patch_metadata() -> None:
-    source = """const tar = require('tar')
+def test_dir_migration_preserves_stream_error_forwarding_and_strips_patch_metadata() -> None:
+    source = """const { resolve, join } = require('node:path')
+const { mkdtemp, writeFile, rm } = require('node:fs/promises')
+const { tmpdir } = require('node:os')
+const tar = require('tar')
+const { options, cleanup } = await this.#tarOptions()
 const source = tar.c(options, files)
 // the strip temp file must outlive content consumption, so clean up once the stream is done
         source.once('end', cleanup)
@@ -25,13 +29,18 @@ const source = tar.c(options, files)
   manifest () {}
 """
     result = probe["migrate_dir"](source)
-    assert "tar.create(options, files)" in result
+    assert "tar.create(options, entries)" in result
     assert "for await (const chunk of source)" in result
     assert "await once(stream, 'drain')" in result
     assert "stream.end()" in result
     assert "await cleanup()" in result
     assert "source.once('error', cleanup)" not in result
-    assert "patchedDependencies packing requires migration" in result
+    assert "delete pkgJson.content.patchedDependencies" in result
+    assert "new tar.WriteEntry" in result
+    assert "file === 'package.json' ? manifestEntry : file" in result
+    assert "expected exactly one top-level package.json" in result
+    assert "lstat(resolve(this.resolved, 'package.json'))" in result
+    assert "mkdtemp" not in result
     assert "old_hook()" not in result
 
 

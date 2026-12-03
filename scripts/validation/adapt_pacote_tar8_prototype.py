@@ -22,8 +22,27 @@ def migrate_dir(source: str) -> str:
     )
     source = replace_once(
         source,
+        "const { resolve, join } = require('node:path')\n"
+        "const { mkdtemp, writeFile, rm } = require('node:fs/promises')\n"
+        "const { tmpdir } = require('node:os')",
+        "const { resolve } = require('node:path')\n"
+        "const { lstat } = require('node:fs/promises')",
+    )
+    source = replace_once(
+        source,
+        "const { options, cleanup } = await this.#tarOptions()",
+        "const { options, cleanup, manifestEntry } = await this.#tarOptions()",
+    )
+    source = replace_once(
+        source,
         "const source = tar.c(options, files)",
-        "const source = tar.create(options, files)",
+        """const entries = manifestEntry
+          ? files.map(file => file === 'package.json' ? manifestEntry : file)
+          : files
+        if (manifestEntry && entries.filter(entry => entry === manifestEntry).length !== 1) {
+          throw new Error('tar8 prototype: expected exactly one top-level package.json')
+        }
+        const source = tar.create(options, entries)""",
     )
     source = replace_once(
         source,
@@ -44,17 +63,30 @@ def migrate_dir(source: str) -> str:
           await cleanup()
         }""",
     )
-    # The tar 7 hook mutates WriteEntry.stat and .absolute, which is not the tar 8
-    # contract. Refuse this unsupported feature rather than ship patch metadata.
+    # tar 8 accepts a WriteEntry with a memory body. Never mutate the source manifest.
     start = "    // serialize the package.json minus patchedDependencies"
     end = "\n  }\n\n  manifest ()"
     if source.count(start) != 1 or source.count(end) != 1:
         raise ValueError("unexpected pacote patchedDependencies implementation")
     head, tail = source.split(start)
     _, rest = tail.split(end)
-    source = head + (
-        "    throw new Error('tar8 prototype: patchedDependencies packing requires migration')"
-    ) + end + rest
+    source = head + r"""    // Serialize only the top-level manifest into a memory entry.
+    delete pkgJson.content.patchedDependencies
+    const { content } = pkgJson
+    const indent = content[Symbol.for('indent')]
+    const newline = content[Symbol.for('newline')]
+    const stripped = (JSON.stringify(content, null, indent) + '\n').replace(/\n/g, newline)
+    const info = await lstat(resolve(this.resolved, 'package.json'))
+    if (!info.isFile() || !options.filter('package.json', info)) {
+      throw new Error('tar8 prototype: package.json must be a regular included file')
+    }
+    const manifestEntry = new tar.WriteEntry({
+      path: 'package.json',
+      mode: info.mode,
+      mtime: info.mtime,
+      nlink: 1,
+    }, stripped)
+    return { options, cleanup: () => {}, manifestEntry }""" + end + rest
     return source
 
 
@@ -194,7 +226,7 @@ def prepare(root: Path) -> None:
         "schema": 1,
         "changes": changes,
         "unsupported": [
-            "patchedDependencies packing",
+            "patchedDependencies full integration qualification",
             "full consumer API and security qualification",
         ],
         "production_lock_changed": False,
