@@ -122,7 +122,9 @@ def migrate_diff_untar(source: str) -> str:
     onEntry: async entry => {
       const path = entry.path""",
     )
-    source = replace_once(source, "content = entry.concat()", "content = Buffer.from(await entry.bytes())")
+    source = replace_once(
+        source, "content = entry.concat()", "content = Buffer.from(await entry.bytes())"
+    )
     source = replace_once(
         source,
         """    .on('error', /* istanbul ignore next */ e => {
@@ -191,7 +193,10 @@ def prepare(root: Path) -> None:
     report = {
         "schema": 1,
         "changes": changes,
-        "unsupported": ["patchedDependencies packing", "full consumer API and security qualification"],
+        "unsupported": [
+            "patchedDependencies packing",
+            "full consumer API and security qualification",
+        ],
         "production_lock_changed": False,
         "rebuilt": False,
         "deployment_approved": False,
