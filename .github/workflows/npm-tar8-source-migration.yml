@@ -1,0 +1,53 @@
+name: npm Tar8 Source Migration
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/validation/stage_npm_tar8_source.py"
+      - "scripts/validation/adapt_pacote_tar8_prototype.py"
+      - "tests/test_npm_tar8_source_migration.py"
+      - ".github/workflows/npm-tar8-source-migration.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  source-migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Fetch immutable upstream source without running package scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/npm-upstream-source"
+          git init "$source"
+          git -C "$source" -c protocol.file.allow=never fetch --depth=1 --no-tags \
+            https://github.com/npm/cli.git cfd03796843cc9ae26c7034ab99bae6c002a4ba4
+          git -C "$source" -c core.hooksPath=/dev/null checkout --detach FETCH_HEAD
+      - name: Stage source and manifest migrations offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          python_path="$(command -v python)"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            env -i PATH=/usr/bin:/bin "$python_path" -I \
+            scripts/validation/stage_npm_tar8_source.py \
+            --source "$RUNNER_TEMP/npm-upstream-source" \
+            --evidence "$RUNNER_TEMP/npm-source-migration"
+      - name: Preserve source patch and provenance only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-tar8-source-migration-${{ github.sha }}
+          path: ${{ runner.temp }}/npm-source-migration/
+          if-no-files-found: warn
+          retention-days: 7
