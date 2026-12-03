@@ -205,7 +205,11 @@ def bind_snapshot(
 def active_pack(runtime: Path, workspace: Path, role: str, scope: str) -> str:
     from clawfedora.notion_worker_audit import SESSION
     from clawfedora.project_common import (
-        project_path, read_json, sha256_file, validate_project_id, validate_task_id,
+        project_path,
+        read_json,
+        sha256_file,
+        validate_project_id,
+        validate_task_id,
     )
     from clawfedora.project_control import is_paused, progress
 
