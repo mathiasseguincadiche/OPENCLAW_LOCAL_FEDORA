@@ -22,12 +22,13 @@ from clawfedora.project_common import assert_no_symlinks, now, read_json, sha256
 
 DOCUMENT_FORMATS = {
     "markdown": "md", "text": "txt", "presentation": "json",
-    "workbook": "json", "document": "json",
+    "workbook": "json", "document": "json", "github-document": "json",
 }
 STRUCTURED_FORMATS = {
     "presentation": frozenset({"pptx"}),
     "workbook": frozenset({"xlsx"}),
     "document": frozenset({"docx", "pdf", "odt"}),
+    "github-document": frozenset({"md"}),
 }
 TECHNICAL_FORMATS = {
     "yaml": "yaml",
@@ -177,6 +178,7 @@ def produce(
         "instruction": "Retourner les références comme contenus JSON des chemins attendus. "
         "Pour les exports Markdown, prévoir la source .md dans le même dossier. "
         "Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. "
+        "Pour github-document, prévoir JSON et Markdown de même nom ; aucune publication. "
         "Pour presentation/workbook, prévoir JSON et PPTX/XLSX de même nom. "
         "Avec média autorisé, inclure la référence media dans le fichier .media.json. "
         "Pour identity, prévoir SVG et JSON de même nom dans le même dossier. "

@@ -39,5 +39,6 @@ Sans paquet H2b autorisé ou bundle opérateur, une image
 déclarée sans répertoire autorisé fait échouer le rendu.
 Les références de source sont déclaratives, pas des preuves vérifiées.
 
-H2c à H2f traiteront GitHub, Notion, cohérence et circuit
+Le rendu GitHub structuré H2c est décrit dans [GitHub documentaire](GITHUB_DOCUMENT_RENDER.md).
+H2d à H2f traiteront Notion, cohérence et circuit
 de validation, sans supprimer les approbations.

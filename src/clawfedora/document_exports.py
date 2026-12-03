@@ -118,12 +118,16 @@ def export_structured(content: str, kind: str, *, media_pack: str | None = None)
         from clawfedora.spreadsheet_documents import normalize_workbook, render_validated_workbook
 
         result, _receipt = render_validated_workbook(normalize_workbook(content))
+    elif kind == "md":
+        from clawfedora.github_document_render import render_markdown
+
+        result = render_markdown(content).encode("utf-8")
     elif kind in STRUCTURED_PRINT_EXPORTS:
         from clawfedora.document_premium import export_spec
 
         result = export_spec(content, kind)
     else:
-        raise ValueError("export structuré PPTX/XLSX/DOCX/PDF/ODT requis")
+        raise ValueError("export structuré PPTX/XLSX/DOCX/PDF/ODT/MD requis")
     if len(result) > 2_000_000:
         raise ValueError("export structuré limité à 2 Mo")
     return result
@@ -134,7 +138,8 @@ def output_bytes(relative: str, files: dict[str, str]) -> bytes:
     suffix = Path(relative).suffix.lower()
     structured_source = str(Path(relative).with_suffix(".json"))
     if suffix[1:] in STRUCTURED_EXPORTS or (
-        suffix[1:] in STRUCTURED_PRINT_EXPORTS and content == EXPORT_PREFIX + structured_source
+        suffix[1:] in STRUCTURED_PRINT_EXPORTS | {"md"}
+        and content == EXPORT_PREFIX + structured_source
     ):
         if not content.startswith(EXPORT_PREFIX):
             raise ValueError("export structuré : référence de source JSON requise")
