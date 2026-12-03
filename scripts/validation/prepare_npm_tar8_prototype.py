@@ -82,18 +82,21 @@ def extraction_fixture(target: Path) -> None:
         "package/cli.js": b'#!/usr/bin/env node\nconsole.log("fixture");\n',
         "package/.gitignore": b"temporary.txt\n",
     }
-    with target.open("xb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as compressed:
-        with tarfile.open(fileobj=compressed, mode="w") as archive:
-            for name, data in files.items():
-                entry = tarfile.TarInfo(name)
-                entry.size = len(data)
-                entry.mode = 0o600
-                entry.uid = entry.gid = 12345
-                archive.addfile(entry, io.BytesIO(data))
-            link = tarfile.TarInfo("package/forbidden-link")
-            link.type = tarfile.SYMTYPE
-            link.linkname = "cli.js"
-            archive.addfile(link)
+    with (
+        target.open("xb") as raw,
+        gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as compressed,
+        tarfile.open(fileobj=compressed, mode="w") as archive,
+    ):
+        for name, data in files.items():
+            entry = tarfile.TarInfo(name)
+            entry.size = len(data)
+            entry.mode = 0o600
+            entry.uid = entry.gid = 12345
+            archive.addfile(entry, io.BytesIO(data))
+        link = tarfile.TarInfo("package/forbidden-link")
+        link.type = tarfile.SYMTYPE
+        link.linkname = "cli.js"
+        archive.addfile(link)
 
 
 def prepare(root: Path, npm: Path, tar: Path, metadata: Path) -> None:
