@@ -55,3 +55,22 @@ def test_link_and_wrong_integrity_are_refused(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="integrity"):
         probe["unpack"](archive, tmp_path / "other", wrong, "tar", "8.1.1")
     assert not (tmp_path / "other").exists()
+
+
+def test_independent_extraction_fixture_contract(tmp_path: Path) -> None:
+    target = tmp_path / "independent.tgz"
+    probe["extraction_fixture"](target)
+    with tarfile.open(target, "r:gz") as archive:
+        assert archive.getnames() == [
+            "package/package.json",
+            "package/cli.js",
+            "package/.gitignore",
+            "package/forbidden-link",
+        ]
+        entry = archive.getmember("package/cli.js")
+        assert entry.mode == 0o600
+        assert entry.uid == 12345
+        assert archive.getmember("package/forbidden-link").issym()
+        assert archive.getmember("package/forbidden-link").linkname == "cli.js"
+    with pytest.raises(FileExistsError):
+        probe["extraction_fixture"](target)
