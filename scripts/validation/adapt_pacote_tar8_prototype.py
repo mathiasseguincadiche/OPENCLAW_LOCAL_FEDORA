@@ -1,0 +1,110 @@
+"""Apply a bounded pacote stream migration to a disposable tar 8 prototype."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import shutil
+from pathlib import Path
+
+
+def replace_once(source: str, old: str, new: str) -> str:
+    if source.count(old) != 1:
+        raise ValueError(f"unexpected upstream source anchor: {old[:80]}")
+    return source.replace(old, new, 1)
+
+
+def migrate_dir(source: str) -> str:
+    source = replace_once(
+        source,
+        "const tar = require('tar')",
+        "const tar = require('tar')\nconst { Readable } = require('node:stream')",
+    )
+    source = replace_once(
+        source,
+        "const source = tar.c(options, files)",
+        "const source = Readable.fromWeb(tar.create(options, files))",
+    )
+    # The tar 7 hook mutates WriteEntry.stat and .absolute, which is not the tar 8
+    # contract. Refuse this unsupported feature rather than ship patch metadata.
+    start = "    // serialize the package.json minus patchedDependencies"
+    end = "\n  }\n\n  manifest ()"
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("unexpected pacote patchedDependencies implementation")
+    head, tail = source.split(start)
+    _, rest = tail.split(end)
+    source = head + (
+        "    throw new Error('tar8 prototype: patchedDependencies packing requires migration')"
+    ) + end + rest
+    return source
+
+
+def migrate_fetcher(source: str) -> str:
+    start = "    const extractor = tar.x(this.#tarxOptions({ cwd: dest }))"
+    end = "\n  }\n\n  // always ensure that entries"
+    if source.count(start) != 1 or source.count(end) != 1:
+        raise ValueError("unexpected upstream extraction implementation")
+    head, tail = source.split(start)
+    _, rest = tail.split(end)
+    return head + """    return tar.extract({
+      ...this.#tarxOptions({ cwd: dest }),
+      input: tarball,
+    }).then(() => ({
+      resolved: this.resolved,
+      integrity: this.integrity && String(this.integrity),
+      from: this.from,
+    }), er => {
+      log.warn('tar', er.message)
+      log.silly('tar', er)
+      throw er
+    })""" + end + rest
+
+
+def digest(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def prepare(root: Path) -> None:
+    if not (root / "preparation.json").is_file():
+        raise ValueError("prepared experimental root required")
+    source = root / "candidate"
+    target = root / "adapted"
+    if target.exists() or target.is_symlink():
+        raise ValueError("adapted tree already exists")
+    for rel, name, version in (
+        ("package.json", "npm", "12.2.3"),
+        ("node_modules/tar/package.json", "tar", "8.1.1"),
+        ("node_modules/pacote/package.json", "pacote", "22.0.1"),
+    ):
+        info = json.loads((source / rel).read_bytes())
+        if (info["name"], info["version"]) != (name, version):
+            raise ValueError("unexpected experimental input")
+    changes = []
+    patches = []
+    for rel, migrate in (
+        ("node_modules/pacote/lib/dir.js", migrate_dir),
+        ("node_modules/pacote/lib/fetcher.js", migrate_fetcher),
+    ):
+        old = (source / rel).read_bytes()
+        new = migrate(old.decode()).encode()
+        patches.append((rel, new))
+        changes.append({"path": rel, "before_sha256": digest(old), "after_sha256": digest(new)})
+    shutil.copytree(source, target)
+    for rel, new in patches:
+        (target / rel).write_bytes(new)
+    report = {
+        "schema": 1,
+        "changes": changes,
+        "unsupported": ["patchedDependencies packing", "other tar consumers not migrated"],
+        "production_lock_changed": False,
+        "rebuilt": False,
+        "deployment_approved": False,
+    }
+    (root / "pacote-adaptation.json").write_text(json.dumps(report, indent=2) + "\n")
+    print(json.dumps(report, sort_keys=True))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, required=True)
+    prepare(parser.parse_args().root)
