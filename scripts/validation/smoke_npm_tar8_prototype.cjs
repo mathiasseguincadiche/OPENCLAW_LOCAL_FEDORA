@@ -101,12 +101,17 @@ if (require.main === module) {
   }
   const baseline = run(root, "baseline");
   const candidate = run(root, "candidate");
+  const adapted = fs.existsSync(path.join(root, "pacote-adaptation.json"))
+    ? run(root, "adapted") : null;
   const report = {
-    schema: 1, baseline, candidate,
+    schema: 2, baseline, candidate, adapted,
     assessment: !baseline.passed ? "INCONCLUSIVE_BASELINE" :
-      candidate.passed ? "PROTOTYPE_SMOKE_PASS_REQUIRES_MIGRATION" : "PROTOTYPE_REGRESSION",
+      adapted ? (adapted.passed ? "PACOTE_ADAPTED_SMOKE_PASS_REQUIRES_AUDIT" :
+        "PACOTE_ADAPTED_REGRESSION") :
+        candidate.passed ? "PROTOTYPE_SMOKE_PASS_REQUIRES_MIGRATION" : "PROTOTYPE_REGRESSION",
     network_policy: "runner-network-namespace",
     source_migrated: false,
+    pacote_experimental_adaptation: adapted !== null,
     rebuilt: false,
     strict_audit: "NOT_RUN",
     deployment_approved: false,
