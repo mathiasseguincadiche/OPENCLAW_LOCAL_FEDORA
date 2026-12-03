@@ -13,8 +13,10 @@ probe = runpy.run_path(
 def test_dir_migration_preserves_stream_error_forwarding_and_refuses_patch_metadata() -> None:
     source = """const tar = require('tar')
 const source = tar.c(options, files)
-source.once('error', cleanup)
-source.on('error', er => stream.emit('error', er)).pipe(stream)
+// the strip temp file must outlive content consumption, so clean up once the stream is done
+        source.once('end', cleanup)
+        source.once('error', cleanup)
+        return source.on('error', er => stream.emit('error', er)).pipe(stream)
   async #tarOptions () {
     // serialize the package.json minus patchedDependencies
     old_hook()
@@ -23,9 +25,12 @@ source.on('error', er => stream.emit('error', er)).pipe(stream)
   manifest () {}
 """
     result = probe["migrate_dir"](source)
-    assert "Readable.fromWeb(tar.create(options, files))" in result
-    assert "source.once('error', cleanup)" in result
-    assert "source.on('error', er => stream.emit('error', er)).pipe(stream)" in result
+    assert "tar.create(options, files)" in result
+    assert "for await (const chunk of source)" in result
+    assert "await once(stream, 'drain')" in result
+    assert "stream.end()" in result
+    assert "await cleanup()" in result
+    assert "source.once('error', cleanup)" not in result
     assert "patchedDependencies packing requires migration" in result
     assert "old_hook()" not in result
 
