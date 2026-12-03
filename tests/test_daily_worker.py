@@ -1028,3 +1028,48 @@ def test_browser_worker_shares_observation_and_collects_non_executable_proposal(
     assert plan["approval_sha256"] != proof["proposal_sha256"]
     assert (directory / "action.json").is_file()
     assert not (directory / "attempt.json").exists()
+
+
+@pytest.mark.parametrize("divergent", [False, True])
+def test_multiformat_audit_gate(
+    planned: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, divergent: bool,
+) -> None:
+    from clawfedora import document_coherence
+    from clawfedora.project_engine import store_verdict
+
+    runtime, project = planned
+
+    def producer(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+        task = json.loads(prompt.split("\n", 1)[1])
+        return {"files": {task["expected_outputs"][0]: "# Guide"}, "summary": "collecté"}
+
+    run_project_tasks(ROOT, runtime, project, runner=producer)
+    report = {"selection": {}, "report": {"finding_count": int(divergent)}}
+    monkeypatch.setattr(document_coherence, "managed_review", lambda *_args: report)
+    with pytest.raises(ValueError, match="multiformat"):
+        store_verdict(ROOT, project, "validation", "PASS", [], reviewer="auditeur-qualite")
+
+    def auditor(role: str, prompt: str, session: str) -> dict[str, Any]:
+        assert role == "auditeur-qualite"
+        assert document_coherence.AUDIT_PATH in prompt
+        snapshot = runtime / "workspaces/auditeur-qualite/projects/reviews" / session
+        assert read_json(snapshot / document_coherence.AUDIT_PATH) == report
+        return {
+            "verdict": "PASS", "findings": [],
+            "criteria": {
+                task: [{"passed": True, "evidence": "guide",
+                        "reference": f"deliverables/{task}/report.md"}]
+                for task in ("design-choice", "research-check")
+            },
+        }
+
+    if divergent:
+        with pytest.raises(ValueError, match="divergence multiformat"):
+            review_project(ROOT, runtime, project, "validation", runner=auditor)
+    else:
+        path = review_project(ROOT, runtime, project, "validation", runner=auditor)
+        verdict = read_json(path)
+        assert verdict["document_coherence_sha256"] == verdict["snapshot_files"][
+            document_coherence.AUDIT_PATH
+        ]
+        transition_project(ROOT, project, "REVIEW", actor="auditeur-qualite", reason="review")

@@ -29,6 +29,7 @@ SUPPORTS = {
 MAX_ITEMS = 12
 MAX_FILE = 2_000_000
 MAX_REPORT_FINDINGS = 200
+AUDIT_PATH = "context/audit-document-coherence.json"
 
 
 def _hash(data: bytes) -> str:
@@ -219,7 +220,10 @@ def inspect(root: Path, manifest: str) -> dict[str, Any]:
     if not root.is_dir() or any(p.is_symlink() for p in (root, *root.parents)):
         raise ValueError("racine de revue non liée requise")
     root = root.resolve(strict=True)
-    spec = _object(_read(root, manifest, 30_000))
+    return _inspect_selection(root, _object(_read(root, manifest, 30_000)))
+
+
+def _inspect_selection(root: Path, spec: dict[str, Any]) -> dict[str, Any]:
     if set(spec) != {"schema", "artifacts", "current_sources"} or type(spec["schema"]) is not int:
         raise ValueError("contrat de revue multiformat invalide")
     items = spec["artifacts"]
@@ -254,6 +258,62 @@ def inspect(root: Path, manifest: str) -> dict[str, Any]:
         "native_office_recalculation": "NOT_CHECKED", "remote_state": "NOT_CHECKED",
         "publication_approved": False, "remote_write": False,
     }
+
+
+def managed_review(root: Path, tasks: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """Derive a closed selection from the approved plan and collector receipts.
+
+    Legacy Markdown-to-Office recipes and unrelated outputs are not V1 documents.
+    Never silently sample an oversized multiformat selection.
+    """
+    if not root.is_dir() or any(p.is_symlink() for p in (root, *root.parents)):
+        raise ValueError("racine de revue non liée requise")
+    root = root.resolve(strict=True)
+    items: list[dict[str, Any]] = []
+    directory = root / "context/document-sources"
+    if any(p.is_symlink() for p in (directory, directory.parent)):
+        raise ValueError("reçus documentaires liés")
+    if not directory.exists():
+        return None
+    if not directory.is_dir():
+        raise ValueError("répertoire de reçus documentaires invalide")
+    for task in sorted(tasks, key=lambda value: value["id"]):
+        ident = validate_task_id(task["id"])
+        expected = set(task["expected_outputs"])
+        path = f"context/document-sources/{ident}.json"
+        candidate = root / path
+        if not candidate.exists() and not candidate.is_symlink():
+            continue
+        records = _object(_read(root, path, 160_000))
+        for output, record in sorted(records.items()):
+            if output not in expected or not isinstance(record, dict):
+                raise ValueError("reçu documentaire hors plan")
+            source = record.get("source")
+            if source not in expected:
+                raise ValueError("source documentaire hors plan")
+            support = (
+                "notion" if output.endswith(".notion.json") else
+                next((key for key, ext in SUPPORTS.items()
+                      if Path(output).suffix == "." + ext), None)
+            )
+            if support is None:
+                continue
+            if support in {"docx", "pdf", "odt"} and source == str(
+                Path(output).with_suffix(".md")
+            ):
+                continue
+            if source != _output_source(output, support):
+                raise ValueError("source structurée documentaire invalide")
+            items.append({
+                "id": f"artifact-{len(items) + 1:03d}",
+                "support": support, "task": ident, "output": output,
+            })
+    if len({item["support"] for item in items}) < 2:
+        return None
+    selection = {"schema": 1, "artifacts": items, "current_sources": []}
+    report = _inspect_selection(root, selection)
+    # This mapping is private to the independent auditor's snapshot.
+    return {"selection": selection, "report": report}
 
 
 def main(argv: list[str] | None = None) -> int:

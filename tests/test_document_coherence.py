@@ -7,7 +7,7 @@ from typing import Any
 
 import pytest
 
-from clawfedora.document_coherence import inspect
+from clawfedora.document_coherence import inspect, managed_review
 from clawfedora.document_exports import export_structured
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -108,3 +108,45 @@ def test_reject_cross_task_receipt_and_symlink(tmp_path: Path) -> None:
     target.symlink_to(target.with_suffix(".original"))
     with pytest.raises(ValueError):
         inspect(tmp_path, "review.json")
+
+
+def _planned(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return [
+        {"id": item["task"], "expected_outputs": [
+            item["output"], str(Path(item["output"]).with_suffix(".json")),
+        ]}
+        for item in entries
+    ]
+
+
+def test_managed_review_selects_all_structured_outputs(tmp_path: Path) -> None:
+    content = (DEMO / "atlas-document-spec.json").read_text()
+    entries = [
+        _add(tmp_path, "github", "github", content, "md"),
+        _add(tmp_path, "word", "docx", content, "docx"),
+    ]
+    assert managed_review(tmp_path, _planned(entries[:1])) is None
+    review = managed_review(tmp_path, _planned(entries))
+    assert review is not None
+    assert review["report"]["finding_count"] == 0
+    assert review["selection"]["current_sources"] == []
+    assert len(review["selection"]["artifacts"]) == 2
+    assert review == managed_review(tmp_path, _planned(entries[::-1]))
+    _write(tmp_path, entries[0]["output"], b"modified")
+    changed = managed_review(tmp_path, _planned(entries))
+    assert changed is not None and changed["report"]["finding_count"] > 0
+
+
+def test_managed_review_excludes_legacy_and_refuses_outside_plan(tmp_path: Path) -> None:
+    content = (DEMO / "atlas-document-spec.json").read_text()
+    entries = [_add(tmp_path, "github", "github", content, "md")]
+    legacy = "deliverables/legacy/guide.pdf"
+    source = "deliverables/legacy/guide.md"
+    _write(tmp_path, "context/document-sources/legacy.json", json.dumps({
+        legacy: {"source": source, "source_sha256": "a" * 64, "export_sha256": "b" * 64},
+    }).encode())
+    tasks = [*_planned(entries), {"id": "legacy", "expected_outputs": [legacy, source]}]
+    assert managed_review(tmp_path, tasks) is None
+    tasks[-1]["expected_outputs"] = [legacy]
+    with pytest.raises(ValueError, match="hors plan"):
+        managed_review(tmp_path, tasks)

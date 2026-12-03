@@ -50,5 +50,29 @@ Les fichiers Office natifs, la mise en page, les faits techniques,
 le recalcul réel et l'état distant restent à vérifier.
 Les bundles opérateur historiques sans reçu du collecteur ne sont
 pas acceptés par cette commande. Le contrôle GitHub/Notion existant
-sur snapshots demeure complémentaire. H2f raccordera la revue au
-circuit indépendant ; H2e ne bloque ni ne publie de lui-même.
+sur snapshots demeure complémentaire. H2e ne publie rien de lui-même.
+
+## H2f — Raccordement à la validation et à la revue indépendante
+
+Le worker sélectionne automatiquement les dérivés V1 des reçus des
+tâches approuvées, dans un ordre stable, sans requête réseau. À partir
+de deux supports distincts, il fournit à auditeur-qualite la sélection
+et le rapport H2e dans le snapshot privé en lecture seule
+context/audit-document-coherence.json. Aucune observation de source
+actuelle n'est inférée : la commande H2e explicite reste complémentaire.
+Les anciens exports depuis Markdown et les missions sur un seul support
+ne déclenchent pas ce contrôle multiformat. Au-delà de douze dérivés,
+la revue est refusée : pas d'échantillonnage silencieux.
+
+Le moteur recalculant le rapport interdit un PASS en présence de
+divergences ou sans empreinte du snapshot indépendant. Un FAIL motivé
+reste possible. Le verdict conserve l'empreinte du rapport privé ; les
+transitions existantes vérifient son actualité ainsi que l'inventaire
+scellé. Les anciens audits multiformats sans empreinte doivent être
+refaits avant livraison. Corriger via le circuit de reprise approuvé,
+puis refaire les audits. Les identifiants de sélection restent privés.
+
+Le contrôle ne remplace ni l'audit du fond, ni la recette graphique,
+ni l'approbation humaine finale. Il ne valide aucun rendu natif et ne
+déclenche aucune publication. Les tests simulent l'auditeur ; C11/C12
+restent à exécuter.
