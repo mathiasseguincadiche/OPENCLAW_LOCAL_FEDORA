@@ -1,0 +1,67 @@
+name: npm Tar8 Offline Prototype
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/validation/prepare_npm_tar8_prototype.py"
+      - "scripts/validation/smoke_npm_tar8_prototype.cjs"
+      - "tests/test_npm_tar8_prototype.py"
+      - ".github/workflows/npm-tar8-offline-prototype.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    name: npm-tar8-offline-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.3"
+      - name: Prepare verified archives in disposable directory
+        shell: bash
+        run: |
+          set -euo pipefail
+          for spec in npm/-/npm-12.2.3.tgz tar/-/tar-8.1.1.tgz tar/8.1.1; do
+            case "$spec" in
+              npm/*) output=npm.tgz ;;
+              tar/-/*) output=tar.tgz ;;
+              tar/8.1.1) output=tar.json ;;
+            esac
+            curl --fail --silent --show-error --proto '=https' --max-time 60 \
+              --max-filesize 16000000 "https://registry.npmjs.org/$spec" \
+              -o "$RUNNER_TEMP/$output"
+          done
+          python -I scripts/validation/prepare_npm_tar8_prototype.py \
+            --root "$RUNNER_TEMP/tar8-prototype" --npm "$RUNNER_TEMP/npm.tgz" \
+            --tar "$RUNNER_TEMP/tar.tgz" --metadata "$RUNNER_TEMP/tar.json"
+      - name: Compare both trees with network disabled and no inherited secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_path="$(command -v node)"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            env -i PATH=/usr/bin:/bin "$node_path" \
+            "$GITHUB_WORKSPACE/scripts/validation/smoke_npm_tar8_prototype.cjs" \
+            "$RUNNER_TEMP/tar8-prototype"
+      - name: Preserve experiment evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-tar8-prototype-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/tar8-prototype/preparation.json
+            ${{ runner.temp }}/tar8-prototype/smoke.json
+            ${{ runner.temp }}/tar.json
+          if-no-files-found: warn
+          retention-days: 7
