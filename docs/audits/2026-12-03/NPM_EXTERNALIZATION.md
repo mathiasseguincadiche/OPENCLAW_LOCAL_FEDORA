@@ -436,3 +436,30 @@ packing, pas l'intégralité des mécanismes de patch ou des API.
 La reconstruction des sources et verrous, l'audit strict et la
 qualification OpenClaw/Parallel restent obligatoires. Aucun
 changement de production, publication ou levée de quarantaine.
+
+### Résultat de l'expérience 10
+
+Le [workflow de la PR #411](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47230013710)
+confirme 24/24 pour le témoin et 24/24 pour le prototype adapté.
+Le prototype non adapté réussit 6/14 contrôles exécutés.
+Verdict PACOTE_ADAPTED_SMOKE_PASS_REQUIRES_AUDIT.
+
+## Migration des sources amont — expérience 11
+
+Le workflow npm Tar8 Source Migration récupère le commit npm
+cfd03796843cc9ae26c7034ab99bae6c002a4ba4 et vérifie le verrou
+Git d'origine. Les six adaptations fonctionnelles sont appliquées
+aux sources suivies, dont les deux fichiers du workspace libnpmdiff.
+Les quatre manifestes déclarent explicitement tar 8.1.1 ; aucune
+règle d'override ne masque une incompatibilité. La CI vérifie la
+liste exacte des fichiers modifiés et produit un patch de sources
+ainsi que les empreintes avant/après, hors réseau.
+
+Le verrou amont est préservé à ce stade. Les copies modifiées de
+pacote et node-gyp devront être traitées comme des sources dérivées,
+et non comme les artefacts intacts du registre : leur intégrité et
+leur provenance doivent être régénérées. La résolution du graphe,
+la génération du verrou, le packaging, les essais de la distribution
+et l'audit strict restent ouverts. Le rapport interdit toute
+assimilation de cette étape à un rebuild terminé. Aucun changement
+au verrou de production, publication ou levée de quarantaine.
