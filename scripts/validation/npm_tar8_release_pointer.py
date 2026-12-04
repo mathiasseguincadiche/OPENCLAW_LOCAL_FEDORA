@@ -6,6 +6,7 @@ not an eligible rollback target.
 """
 from __future__ import annotations
 
+import fcntl
 import os
 import re
 import stat
@@ -69,17 +70,26 @@ def activate(
 ) -> None:
     """Validate both candidates and restore the old pointer on health failure.
 
-    The caller must serialize this operation. An invalid previous release
+    Serialize cooperating transactions. An invalid previous release
     blocks the transition; no unchecked legacy path can become current.
     """
-    target = release_path(prefix, name)
-    old = current(prefix)
-    validate(target)
-    if old is not None:
-        validate(release_path(prefix, old))
-    point(prefix, name)
+    private_dir(prefix)
+    fd = os.open(prefix / ".transaction.lock", os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
     try:
-        health(prefix / "current")
-    except BaseException:
-        point(prefix, old)
-        raise
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid():
+            raise ValueError("unapproved transaction lock")
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        target = release_path(prefix, name)
+        old = current(prefix)
+        validate(target)
+        if old is not None:
+            validate(release_path(prefix, old))
+        point(prefix, name)
+        try:
+            health(prefix / "current")
+        except BaseException:
+            point(prefix, old)
+            raise
+    finally:
+        os.close(fd)
