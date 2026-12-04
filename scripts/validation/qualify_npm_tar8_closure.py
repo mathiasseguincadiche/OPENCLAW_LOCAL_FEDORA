@@ -2,11 +2,15 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
+import io
 import json
 import re
 import runpy
 import shutil
+import tarfile
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -40,6 +44,63 @@ BUNDLE_FILES = {
     "node-gyp": "file:rebuild-inputs/node-gyp-13.0.0.tgz",
     "pacote": "file:rebuild-inputs/pacote-22.0.1.tgz",
 }
+
+
+PORTABLE_VERSIONS = {"node-gyp": "13.0.0", "pacote": "22.0.1"}
+
+
+def portable_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
+    if (manifest["name"], manifest["version"]) != ("npm", "12.2.3"):
+        raise ValueError("unexpected baseline npm identity")
+    deps = manifest["dependencies"]
+    bundled = manifest["bundleDependencies"]
+    for name, spec in BUNDLE_FILES.items():
+        if deps[name] != spec or name not in bundled:
+            raise ValueError("unexpected baseline bundle declaration")
+        deps[name] = PORTABLE_VERSIONS[name]
+    return manifest
+
+
+def portable_archive(baseline: Path, target: Path) -> str:
+    digest = helper("regenerate_npm_tar8_lock.py")["integrity"]
+    if digest(baseline) != ARCHIVE:
+        raise ValueError("baseline differs from audited PR 415")
+    seen = set()
+    with (
+        tarfile.open(baseline, "r:gz") as source,
+        target.open("xb") as raw,
+        gzip.GzipFile(filename="", mode="wb", fileobj=raw, mtime=0) as compressed,
+        tarfile.open(fileobj=compressed, mode="w", format=tarfile.PAX_FORMAT) as output,
+    ):
+        for member in source:
+            if member.name in seen or not (member.isfile() or member.isdir()):
+                raise ValueError("unexpected baseline archive member")
+            seen.add(member.name)
+            if member.isdir():
+                output.addfile(member)
+                continue
+            stream = source.extractfile(member)
+            if stream is None:
+                raise ValueError("missing baseline archive content")
+            if member.name == "package/package.json":
+                content = (json.dumps(portable_manifest(json.load(stream)), indent=2) + "\n").encode()
+                member.size = len(content)
+                member.pax_headers.pop("size", None)
+                output.addfile(member, io.BytesIO(content))
+            else:
+                output.addfile(member, stream)
+            stream.close()
+    if "package/package.json" not in seen:
+        raise ValueError("missing baseline manifest")
+    return digest(target)
+
+
+def expected_archive(evidence: Path) -> str:
+    report = read(evidence / "portable-archive.json")
+    candidate = report["archive_integrity"]
+    if report["baseline_integrity"] != ARCHIVE or not re.fullmatch(r"sha512-[A-Za-z0-9+/]{86}==", candidate):
+        raise ValueError("invalid portable archive provenance")
+    return candidate
 
 
 def check_specs(
@@ -76,10 +137,10 @@ def preflight(root: Path, reviewed: Path, evidence: Path) -> None:
             raise ValueError("unapproved source lock origin")
     audit = helper("audit_npm_tar8_archive.py")
     digest = helper("regenerate_npm_tar8_lock.py")["integrity"]
-    if digest(root / SPEC.removeprefix("file:")) != ARCHIVE:
+    if digest(root / SPEC.removeprefix("file:")) != expected_archive(evidence):
         raise ValueError("local npm archive changed")
     for path in audit["package_paths"](reviewed):
-        check_specs(read(path), BUNDLE_FILES if path.parent == reviewed else {}, consumer=True)
+        check_specs(read(path), {}, consumer=True)
     inputs = read(evidence / "local-inputs.json")
     for name, spec in BUNDLE_FILES.items():
         local = reviewed / spec.removeprefix("file:")
@@ -93,16 +154,20 @@ def preflight(root: Path, reviewed: Path, evidence: Path) -> None:
     print("CLOSURE_LOCAL_REFERENCE_PREFLIGHT=PASS")
 
 
-def prepare(root: Path, archive: Path, evidence: Path) -> None:
+def prepare(root: Path, archive: Path, evidence: Path, baseline: Path) -> None:
     integrity = helper("regenerate_npm_tar8_lock.py")["integrity"]
     report = read(evidence / "strict-archive-audit.json")
+    expected = expected_archive(evidence)
+    with tempfile.TemporaryDirectory() as directory:
+        if portable_archive(baseline, Path(directory) / "expected.tgz") != expected:
+            raise ValueError("portable archive is not the deterministic pinned derivation")
     if (
-        integrity(archive) != ARCHIVE
-        or report["archive_integrity"] != ARCHIVE
+        integrity(archive) != expected
+        or report["archive_integrity"] != expected
         or report["strict_audit"] != "PASS"
         or report["exceptions_applied"] != 0
     ):
-        raise ValueError("archive differs from audited PR 415")
+        raise ValueError("portable archive differs from strict audit")
     manifest = read(REPO / "config/npm-runtime/package.json")
     if manifest["dependencies"] != PINS or manifest["overrides"]["npm"] != "12.2.1":
         raise ValueError("production manifest changed; review candidate")
@@ -120,7 +185,7 @@ def outside_bundle(packages: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in packages.items() if k and k != NPM and not k.startswith(NPM + "/")}
 
 
-def validate_lock(lock: dict[str, Any], original: dict[str, Any]) -> None:
+def validate_lock(lock: dict[str, Any], original: dict[str, Any], archive: str = ARCHIVE) -> None:
     if lock["lockfileVersion"] != 3:
         raise ValueError("unexpected lock format")
     packages = lock["packages"]
@@ -129,11 +194,11 @@ def validate_lock(lock: dict[str, Any], original: dict[str, Any]) -> None:
     if outside_bundle(packages) != outside_bundle(original["packages"]):
         raise ValueError("unexpected changes outside npm bundle; review graph diff")
     npm = packages[NPM]
-    if (npm["version"], npm["resolved"], npm["integrity"]) != ("12.2.3", SPEC, ARCHIVE):
+    if (npm["version"], npm["resolved"], npm["integrity"]) != ("12.2.3", SPEC, archive):
         raise ValueError("local npm archive not selected")
     tar_paths = []
     for key, entry in packages.items():
-        allowed = {"npm": SPEC} if not key else BUNDLE_FILES if key == NPM else {}
+        allowed = {"npm": SPEC} if not key else {}
         check_specs(entry, allowed)
         if not key:
             continue
@@ -178,7 +243,7 @@ def lock_evidence(root: Path, evidence: Path) -> None:
         "removed": sorted(before.keys() - after.keys()),
         "changed": sorted(k for k in before.keys() & after.keys() if before[k] != after[k]),
     })
-    validate_lock(lock, original)
+    validate_lock(lock, original, expected_archive(evidence))
     shutil.copyfile(root / "package-lock.json", evidence / "closure-lock.json")
     shutil.copyfile(root / "package.json", evidence / "closure-manifest.json")
     print("EXPERIMENTAL_CLOSURE_LOCK=PASS")
@@ -206,7 +271,7 @@ def verify_installed(root: Path, reviewed: Path, evidence: Path) -> None:
     audit = helper("audit_npm_tar8_archive.py")
     lock = read(root / "package-lock.json")
     original = read(REPO / "config/npm-runtime/package-lock.json")
-    validate_lock(lock, original)
+    validate_lock(lock, original, expected_archive(evidence))
     if (root / "package-lock.json").read_bytes() != (evidence / "closure-lock.json").read_bytes():
         raise ValueError("npm ci modified the experimental lock")
     same_bundle(root / NPM, reviewed)
@@ -258,7 +323,7 @@ def assess(evidence: Path) -> int:
         "STRICT_CLOSURE_AUDIT_PASS" if report["strict_audit"] == "PASS"
         else "STRICT_CLOSURE_AUDIT_BLOCKED"
     )
-    report["archive_integrity"] = ARCHIVE
+    report["archive_integrity"] = expected_archive(evidence)
     write(evidence / "strict-closure-audit.json", report)
     print(json.dumps(report, sort_keys=True))
     return 0 if report["strict_audit"] == "PASS" else 1
@@ -266,17 +331,33 @@ def assess(evidence: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("prepare", "preflight", "lock", "installed", "assess"))
+    parser.add_argument("mode", choices=("portable", "prepare", "preflight", "lock", "installed", "assess"))
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--archive", type=Path)
+    parser.add_argument("--baseline", type=Path)
     parser.add_argument("--reviewed", type=Path)
     args = parser.parse_args()
     root, evidence = args.source.resolve(), args.evidence.resolve()
-    if args.mode == "prepare":
-        if args.archive is None:
-            parser.error("--archive required")
-        prepare(root, args.archive, evidence)
+    if args.mode == "portable":
+        if args.archive is None or args.baseline is None:
+            parser.error("--archive and --baseline required")
+        audit = read(evidence / "strict-archive-audit.json")
+        if audit["archive_integrity"] != ARCHIVE or audit["strict_audit"] != "PASS" or audit["exceptions_applied"] != 0:
+            raise ValueError("baseline strict audit required")
+        candidate = portable_archive(args.baseline, args.archive)
+        with tempfile.TemporaryDirectory() as directory:
+            if portable_archive(args.baseline, Path(directory) / "repeat.tgz") != candidate:
+                raise ValueError("portable derivation not reproducible")
+        write(evidence / "portable-archive.json", {
+            "baseline_integrity": ARCHIVE, "archive_integrity": candidate,
+            "manifest_versions": PORTABLE_VERSIONS,
+        })
+        print(f"PORTABLE_ARCHIVE_REPRODUCIBILITY=PASS {candidate}")
+    elif args.mode == "prepare":
+        if args.archive is None or args.baseline is None:
+            parser.error("--archive and --baseline required")
+        prepare(root, args.archive, evidence, args.baseline)
     elif args.mode == "preflight":
         if args.reviewed is None:
             parser.error("--reviewed required")
