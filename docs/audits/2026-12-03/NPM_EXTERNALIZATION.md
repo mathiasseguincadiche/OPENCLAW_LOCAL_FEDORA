@@ -463,3 +463,37 @@ la génération du verrou, le packaging, les essais de la distribution
 et l'audit strict restent ouverts. Le rapport interdit toute
 assimilation de cette étape à un rebuild terminé. Aucun changement
 au verrou de production, publication ou levée de quarantaine.
+
+### Résultat de l'expérience 11
+
+Le [workflow de la PR #412](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47231547171)
+confirme les six migrations de code et les quatre manifestes.
+Le verrou Git d'origine reste intact. Verdict
+SOURCE_MIGRATED_LOCK_REGENERATION_REQUIRED. Les cinq workflows
+sont réussis ; la PR est fusionnée dans main.
+
+## Régénération du verrou expérimental — expérience 12
+
+Les archives complètes de pacote 22.0.1 et node-gyp 13.0.0 sont
+vérifiées contre les intégrités du verrou amont. Les fichiers à
+modifier doivent correspondre octet pour octet aux préimages
+revues de l'expérience 11. Les archives dérivées sont créées avec
+métadonnées déterministes et une nouvelle intégrité SHA-512.
+Le manifeste racine expérimental utilise des références file:
+vers ces deux archives locales, sans override global.
+
+Un bootstrap npm 12.2.3 épinglé est utilisé uniquement en CI pour
+résoudre le verrou, avec les scripts désactivés et sans secrets
+hérités. Cette résolution nécessite le registre ; la préparation
+des sources reste hors réseau. Le contrôle final refuse les
+intégrités d'origine réutilisées, les copies imbriquées des deux
+consommateurs et les résolutions tar différentes de 8.1.1.
+Le rapport recense les modifications du graphe et les empreintes.
+
+Les références locales ne constituent pas encore un manifeste
+portable de distribution. Le verrou doit être qualifié par
+installation reproductible, packaging et vérification de la
+fermeture réelle avant toute décision de déploiement. Aucun paquet
+dérivé publié, aucun verrou de production modifié. Quarantaine
+maintenue. Les résultats effectifs de cette expérience restent
+à confirmer en CI.
