@@ -560,7 +560,7 @@ jobs:
           FROM quay.io/fedora/fedora:45
           ARG CI_UID
           ARG CI_GID
-          RUN dnf install -y nodejs24 nodejs24-npm nodejs24-bin nodejs24-npm-bin python3 jq shadow-utils \
+          RUN dnf install -y nodejs24 nodejs24-npm nodejs24-bin nodejs24-npm-bin python3 jq diffutils shadow-utils \
               && dnf clean all \
               && groupadd -o -g "$CI_GID" claw-ci \
               && useradd -o -u "$CI_UID" -g "$CI_GID" -m claw-ci
