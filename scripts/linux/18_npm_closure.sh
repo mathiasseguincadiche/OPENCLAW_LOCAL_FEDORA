@@ -16,16 +16,14 @@ if [[ "${1:-}" == --stage-candidate ]]; then
   [[ $# -eq 2 ]] || { echo "Usage: 18_npm_closure.sh --stage-candidate <directory>" >&2; exit 2; }
   ((EUID != 0)) || { echo "NPM_CANDIDATE=REFUSED root interdit" >&2; exit 2; }
   REPO_ROOT="$(claw_repo_root)"
+  # shellcheck source=/dev/null
   source /etc/os-release
   [[ "$ID" == fedora && "$VERSION_ID" == 45 ]] || { echo "Fedora 45 requis" >&2; exit 2; }
   for tool in node curl unshare python3; do command -v "$tool" >/dev/null; done
   python3 -I "$REPO_ROOT/scripts/validation/check_node_engine.py"
   WORK="$(mktemp -d /tmp/clawfedora-candidate-XXXXXXXX)"
   STAGE_OK=0
-  cleanup_candidate() {
-    if ((STAGE_OK == 0)); then rm -rf -- "$WORK"; fi
-  }
-  trap cleanup_candidate EXIT
+  trap 'if ((STAGE_OK == 0)); then rm -rf -- "$WORK"; fi' EXIT
   umask 077
   python3 -I "$REPO_ROOT/scripts/validation/prepare_npm_tar8_delivery.py" export \
     --source "$2" --destination "$WORK/delivery"
