@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "profile": "qualified-candidate",
+  "deployment_approved": false,
+  "source": {
+    "pr": 420,
+    "head": "9fb1c29805f2f4f002ba92e80ce1844f216b7912",
+    "workflow_run": 47269385313,
+    "evidence_artifact": 15810341755,
+    "evidence_sha256": "dcf0203dd94c6e07557f2f63243cfdb9ab1899756283531a5442d3eebaa14b5a"
+  },
+  "candidate": {
+    "manifest_sha256": "7130e4083a9b95874cb8e7b517c7a6db002beb1227c0739f42d580cd4e95d629",
+    "lock_sha256": "6f17d166fb1e31858cb079e6130375e2b748c82506d56a25d7447af340b3a327",
+    "archive_integrity": "sha512-qF1kzZ22ZiUXiI+Tz/XsuJhZgcfrAFLXcv1H1164D/cRXkFnpls/zN1QmLlBfe9gqBQKpEzP4D7XaTYoZgqqFg==",
+    "npm": "12.2.3",
+    "tar": "8.1.1",
+    "openclaw": "2026.12.1",
+    "parallel": "2026.12.1"
+  },
+  "legacy": {
+    "role": "reference-only-quarantined",
+    "deployment_approved": false
+  },
+  "audit": {
+    "exceptions_allowed": 0,
+    "critical_allowed": 0,
+    "high_allowed": 0
+  }
+}
