@@ -77,7 +77,7 @@ def verify_runtime(root: Path, evidence: Path) -> None:
             raise ValueError(f"missing CLI: {name}")
 
 
-def inspect_archive(archive: Path, target: Path, evidence: Path) -> None:
+def inspect_archive(archive: Path, target: Path, evidence: Path, *, portable: bool = False) -> None:
     lock = helper("regenerate_npm_tar8_lock.py")
     unpacker = helper("prepare_npm_tar8_prototype.py")
     digest = lock["integrity"](archive)
@@ -87,7 +87,11 @@ def inspect_archive(archive: Path, target: Path, evidence: Path) -> None:
     inputs = lock["read_json"](evidence / "local-inputs.json")
     for name, artifact in inputs.items():
         spec = artifact["spec"]
-        if manifest["dependencies"][name] != spec:
+        declaration = artifact["version"] if portable else spec
+        if (
+            manifest["dependencies"][name] != declaration
+            or name not in manifest["bundleDependencies"]
+        ):
             raise ValueError("unexpected archive dependency declaration")
         if lock["integrity"](target / spec.removeprefix("file:")) != artifact["derived_integrity"]:
             raise ValueError("archive missing verified local input")
@@ -103,6 +107,7 @@ def inspect_archive(archive: Path, target: Path, evidence: Path) -> None:
         "schema": 1,
         "assessment": "EXPERIMENTAL_RUNTIME_ARCHIVE_REQUIRES_SMOKE_AND_AUDIT",
         "archive_integrity": digest,
+        "portable": portable,
         "archive_bytes": archive.stat().st_size,
         "tar_inventory": inventory(target),
         "source_lock_integrity": LOCK_INTEGRITY,
@@ -117,7 +122,7 @@ def inspect_archive(archive: Path, target: Path, evidence: Path) -> None:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("lock", "runtime", "archive"))
+    parser.add_argument("mode", choices=("lock", "runtime", "archive", "portable-archive"))
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--archive", type=Path)
@@ -129,4 +134,6 @@ if __name__ == "__main__":
     else:
         if args.archive is None:
             parser.error("--archive required")
-        inspect_archive(args.archive, args.source, args.evidence)
+        inspect_archive(
+            args.archive, args.source, args.evidence, portable=args.mode == "portable-archive",
+        )
