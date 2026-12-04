@@ -87,7 +87,16 @@ def test_verified_installer_refuses_unlisted_versions() -> None:
 
 def test_verified_install_checks_npm_transitive_tree_before_executable() -> None:
     source = (ROOT / "scripts/linux/15_verified_installer.sh").read_text()
-    assert 'npm ls --global --all --prefix "$HOME/.openclaw"' in source
-    assert source.index('npm ls --global --all --prefix "$HOME/.openclaw"') < source.index(
-        '[[ -x "$HOME/.openclaw/bin/openclaw" ]]'
+    closure = (ROOT / "scripts/linux/18_npm_closure.sh").read_text()
+    stage = (ROOT / "scripts/validation/stage_npm_tar8_candidate.sh").read_text()
+    activation = (ROOT / "scripts/validation/activate_npm_tar8_candidate.py").read_text()
+    assert 'npm ls --global' not in source
+    assert source.index('bash "$SCRIPT_DIR/18_npm_closure.sh" --apply') < source.index(
+        '[[ -x "$TOOL" ]]'
     )
+    assert closure.index("stage_npm_tar8_candidate.sh") < closure.index(
+        "activate_npm_tar8_candidate.py", closure.index('OUTPUT=')
+    )
+    assert stage.index("ls --all --offline --json") < stage.index("qualify_npm_tar8_closure.py")
+    assert 'closure["verify_installed"]' in activation
+    assert 'pointer["activate"](prefix, name, validate, health)' in activation
