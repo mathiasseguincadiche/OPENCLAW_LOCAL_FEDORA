@@ -104,10 +104,13 @@ from pathlib import Path
 probe = runpy.run_path(str(Path(sys.argv[1]) / "scripts/validation/activate_npm_tar8_candidate.py"))
 probe["layout"](Path(sys.argv[2]))
 PY
-systemctl --user stop openclaw-gateway.service
-if systemctl --user is-active --quiet openclaw-gateway.service; then
-  echo "NPM_CLOSURE_RESULT=REFUSED gateway actif" >&2
-  exit 2
+LOAD_STATE="$(systemctl --user show -p LoadState --value openclaw-gateway.service)"
+if [[ "$LOAD_STATE" != not-found ]]; then
+  systemctl --user stop openclaw-gateway.service
+  ACTIVE_STATE="$(systemctl --user show -p ActiveState --value openclaw-gateway.service)"
+  [[ "$ACTIVE_STATE" == inactive || "$ACTIVE_STATE" == failed ]] || {
+    echo "NPM_CLOSURE_RESULT=REFUSED gateway actif" >&2; exit 2;
+  }
 fi
 # Reuse the qualified staging path with fresh strict audit. Capture only its
 # final private location; validate the shape before using or cleaning it.
