@@ -33,9 +33,9 @@ def package_paths(root: Path) -> list[Path]:
     paths = [root / "package.json"]
     for file in sorted((root / "node_modules").rglob("package.json")):
         parent = file.relative_to(root).parts[:-1]
-        if len(parent) >= 2 and parent[-2] == "node_modules":
-            paths.append(file)
-        elif len(parent) >= 3 and parent[-3] == "node_modules" and parent[-2].startswith("@"):
+        direct = len(parent) >= 2 and parent[-2] == "node_modules"
+        scoped = len(parent) >= 3 and parent[-3] == "node_modules" and parent[-2].startswith("@")
+        if direct or scoped:
             paths.append(file)
     return paths
 
