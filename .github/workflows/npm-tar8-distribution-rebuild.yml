@@ -14,6 +14,8 @@ on:
       - "scripts/validation/smoke_npm_tar8_rebuild.cjs"
       - "scripts/validation/smoke_npm_tar8_prototype.cjs"
       - "tests/test_npm_tar8_rebuild.py"
+      - "scripts/validation/audit_npm_tar8_archive.py"
+      - "tests/test_npm_tar8_archive_audit.py"
       - ".github/workflows/npm-tar8-distribution-rebuild.yml"
 
 permissions:
@@ -163,6 +165,13 @@ jobs:
           isolated ls --all --omit=dev --offline --json > "$evidence/installed-tree.json"
           isolated pack --offline --ignore-scripts --workspaces=false \
             --pack-destination "$RUNNER_TEMP/npm-runtime-archive"
+          mkdir -m 700 "$RUNNER_TEMP/npm-runtime-repeat"
+          isolated pack --offline --ignore-scripts --workspaces=false \
+            --pack-destination "$RUNNER_TEMP/npm-runtime-repeat"
+          cmp "$RUNNER_TEMP/npm-runtime-archive/npm-12.2.3.tgz" \
+            "$RUNNER_TEMP/npm-runtime-repeat/npm-12.2.3.tgz"
+          printf '%s\n' 'SAME_TREE_PACK_REPRODUCIBILITY=PASS' > "$evidence/pack-repeat.txt"
+          cat "$evidence/pack-repeat.txt"
       - name: Inspect archive and exercise actual extracted runtime offline
         shell: bash
         run: |
@@ -176,6 +185,21 @@ jobs:
           sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
             env -i PATH=/usr/bin:/bin "$node_path" \
             scripts/validation/smoke_npm_tar8_rebuild.cjs "$smoke" "$evidence"
+      - name: Inventory actual archive and query public registry advisories
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/npm-lock-evidence"
+          python -I scripts/validation/audit_npm_tar8_archive.py inventory \
+            --source "$RUNNER_TEMP/npm-build-smoke/rebuilt" --evidence "$evidence"
+          # Send only public package names and exact versions, not paths or credentials.
+          curl --disable --fail --silent --show-error --proto '=https' --max-time 60 \
+            --max-filesize 16000000 --header 'Content-Type: application/json' \
+            --data-binary "@$evidence/bulk-audit-request.json" \
+            https://registry.npmjs.org/-/npm/v1/security/advisories/bulk \
+            -o "$evidence/bulk-audit-response.json"
+          python -I scripts/validation/audit_npm_tar8_archive.py assess \
+            --source "$RUNNER_TEMP/npm-build-smoke/rebuilt" --evidence "$evidence"
       - name: Preserve evidence only (no derived package publication)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

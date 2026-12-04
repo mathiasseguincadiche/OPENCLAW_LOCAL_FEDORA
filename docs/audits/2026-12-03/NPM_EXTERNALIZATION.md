@@ -532,3 +532,37 @@ références locales, reproductibilité binaire, audit de la
 fermeture et intégration OpenClaw/Parallel restent à qualifier.
 Aucun changement du verrou de production, aucun paquet publié
 et aucune levée de quarantaine. Résultats à confirmer en CI.
+
+### Résultat de l'expérience 13
+
+Le [workflow de la PR #414](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47236343958)
+confirme la reconstruction d'une archive de 5 095 869 octets,
+avec un unique tar 8.1.1 et 24/24 scénarios réussis sur le runtime
+extrait. Verdict REBUILT_RUNTIME_SMOKE_PASS_REQUIRES_AUDIT.
+Six workflows réussis, PR fusionnée dans main.
+
+## Audit strict du runtime reconstruit — expérience 14
+
+Deux empaquetages du même arbre doivent être identiques octet
+pour octet. Ce contrôle ne démontre pas encore la reproductibilité
+entre deux environnements ou reconstructions indépendantes.
+L'inventaire des manifestes de l'archive extraite est rapproché du
+verrou expérimental, y compris les liens de workspaces. Les noms
+et versions exactes, dédupliqués, sont transmis à l'API Bulk
+Advisory publique du registre npm par HTTPS. Les références file:
+locales des consommateurs adaptés ne les excluent pas de l'audit :
+leurs identités et versions amont sont conservées et interrogées.
+L'identité npm elle-même est incluse ; aucun avis n'est supprimé
+au motif d'une adaptation locale.
+
+Un rapport invalide, une erreur réseau, une identité divergente,
+une sévérité inconnue ou un avis high/critical bloque le workflow.
+Aucune exception n'est appliquée. Les avis moins sévères restent
+visibles pour revue. Inventaire, requête, réponse, empreinte de
+l'archive et verdict sont conservés comme preuves de CI. L'audit
+mesure les vulnérabilités connues du registre à la date du test,
+non l'absence de défaut inédit dans les modifications locales.
+La qualification OpenClaw/Parallel, l'audit de la fermeture
+applicative, Fedora et la portabilité restent distincts. Aucune
+publication ou modification du verrou de production, quarantaine
+maintenue. Résultats à confirmer par la CI.
