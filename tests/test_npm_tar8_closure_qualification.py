@@ -114,3 +114,41 @@ def test_unapproved_bundle_origin_is_rejected(key: str, extra: dict[str, Any]) -
         graph["packages"][key] = {"version": "8.19.0", "inBundle": True, **extra}
     with pytest.raises(ValueError, match="unexpected application bundle origin"):
         probe["validate_lock"](lock, original)
+
+
+def test_portable_manifest_changes_only_two_bundled_specs() -> None:
+    original = {
+        "name": "npm", "version": "12.2.3",
+        "dependencies": {**probe["BUNDLE_FILES"], "tar": "8.1.1"},
+        "bundleDependencies": ["node-gyp", "pacote", "tar"],
+        "other": {"retained": True},
+    }
+    expected = copy.deepcopy(original)
+    expected["dependencies"].update({"node-gyp": "13.0.0", "pacote": "22.0.1"})
+    assert probe["portable_manifest"](copy.deepcopy(original)) == expected
+
+
+@pytest.mark.parametrize("defect", ["version", "spec", "bundle"])
+def test_portable_manifest_rejects_unreviewed_input(defect: str) -> None:
+    manifest = {
+        "name": "npm", "version": "12.2.3",
+        "dependencies": dict(probe["BUNDLE_FILES"]),
+        "bundleDependencies": ["node-gyp", "pacote"],
+    }
+    if defect == "version":
+        manifest["version"] = "12.2.4"
+    elif defect == "spec":
+        manifest["dependencies"]["pacote"] = "file:unreviewed.tgz"
+    else:
+        manifest["bundleDependencies"].remove("pacote")
+    with pytest.raises(ValueError):
+        probe["portable_manifest"](manifest)
+
+
+def test_portable_archive_requires_original_pinned_bytes(tmp_path: Path) -> None:
+    baseline = tmp_path / "baseline.tgz"
+    baseline.write_bytes(b"not the audited archive")
+    target = tmp_path / "portable.tgz"
+    with pytest.raises(ValueError, match="audited PR 415"):
+        probe["portable_archive"](baseline, target)
+    assert not target.exists()
