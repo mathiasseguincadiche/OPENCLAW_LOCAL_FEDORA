@@ -4,6 +4,7 @@ import copy
 import io
 import json
 import runpy
+import shutil
 import tarfile
 from pathlib import Path
 from typing import Any
@@ -92,7 +93,9 @@ def test_bundled_development_metadata_is_not_a_consumer_dependency() -> None:
 
 
 @pytest.mark.parametrize("group", ["dependencies", "optionalDependencies", "peerDependencies"])
-@pytest.mark.parametrize("spec", ["github:example/repo", "file:../../secret.tgz", "https://example.test/x"])
+@pytest.mark.parametrize(
+    "spec", ["github:example/repo", "file:../../secret.tgz", "https://example.test/x"],
+)
 def test_bundled_consumer_dependencies_remain_restricted(group: str, spec: str) -> None:
     with pytest.raises(ValueError, match="unapproved dependency spec"):
         probe["check_specs"]({group: {"unexpected": spec}}, {}, consumer=True)
@@ -194,3 +197,63 @@ def test_portable_archive_preserves_payload_and_is_reproducible(
             else:
                 assert actual == content
         assert archive.getmember("package/bin/npm-cli.js").mode == 0o755
+
+
+def bundle_with_bin(tmp_path: Path) -> tuple[Path, Path]:
+    reviewed, installed = tmp_path / "reviewed", tmp_path / "installed"
+    package = reviewed / "node_modules" / "@example" / "tool"
+    package.mkdir(parents=True)
+    (package / "package.json").write_text(json.dumps({
+        "name": "@example/tool", "version": "1.0.0", "bin": {"tool": "cli.js"},
+    }))
+    (package / "cli.js").write_text("#!/usr/bin/env node\n")
+    (package / "other.js").write_text("different content\n")
+    shutil.copytree(reviewed, installed)
+    (installed / "node_modules" / ".bin").mkdir()
+    return reviewed, installed
+
+
+def test_installed_bundle_accepts_declared_relative_bin_link(tmp_path: Path) -> None:
+    reviewed, installed = bundle_with_bin(tmp_path)
+    link = installed / "node_modules" / ".bin" / "tool"
+    link.symlink_to("../@example/tool/cli.js")
+    probe["same_bundle"](installed, reviewed)
+
+
+@pytest.mark.parametrize("defect", [
+    "wrong-target", "absolute", "escape", "undeclared-name", "outside-bin", "directory",
+])
+def test_installed_bundle_rejects_unapproved_link(tmp_path: Path, defect: str) -> None:
+    reviewed, installed = bundle_with_bin(tmp_path)
+    link = installed / "node_modules" / ".bin" / "tool"
+    target = "../@example/tool/cli.js"
+    if defect == "wrong-target":
+        target = "../@example/tool/other.js"
+    elif defect == "absolute":
+        target = str(installed / "node_modules" / "@example" / "tool" / "cli.js")
+    elif defect == "escape":
+        target = "../../../../outside"
+    elif defect == "undeclared-name":
+        link = link.with_name("unexpected")
+    elif defect == "outside-bin":
+        link = installed / "unexpected"
+    else:
+        target = "../@example/tool"
+    link.symlink_to(target)
+    with pytest.raises(ValueError, match="unapproved npm runtime link"):
+        probe["same_bundle"](installed, reviewed)
+
+
+def test_installed_bundle_rejects_modified_bin_bytes(tmp_path: Path) -> None:
+    reviewed, installed = bundle_with_bin(tmp_path)
+    (installed / "node_modules" / ".bin" / "tool").symlink_to("../@example/tool/cli.js")
+    (installed / "node_modules" / "@example" / "tool" / "cli.js").write_text("modified")
+    with pytest.raises(ValueError, match="differs"):
+        probe["same_bundle"](installed, reviewed)
+
+
+def test_reviewed_bundle_must_remain_link_free(tmp_path: Path) -> None:
+    reviewed, installed = bundle_with_bin(tmp_path)
+    (reviewed / "unexpected").symlink_to("node_modules/@example/tool/cli.js")
+    with pytest.raises(ValueError, match="unapproved npm runtime link"):
+        probe["same_bundle"](installed, reviewed)
