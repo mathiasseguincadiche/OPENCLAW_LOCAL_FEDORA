@@ -46,3 +46,11 @@ def test_private_prefix_is_required(tmp_path: Path) -> None:
     prefix.mkdir(mode=0o755)
     with pytest.raises(ValueError, match="private and user-owned"):
         probe["layout"](prefix)
+
+
+def test_active_check_refuses_an_unactivated_prefix(tmp_path: Path) -> None:
+    prefix = tmp_path / "managed"
+    probe["layout"](prefix)
+    with pytest.raises(ValueError, match="unapproved active link"):
+        probe["verify_active"](prefix)
+    assert not (prefix / "current").exists()
