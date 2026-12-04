@@ -18,6 +18,9 @@ on:
       - "tests/test_npm_tar8_archive_audit.py"
       - "scripts/validation/qualify_npm_tar8_closure.py"
       - "scripts/validation/qualify_npm_tar8_fedora.sh"
+      - "scripts/validation/prepare_npm_tar8_delivery.py"
+      - "tests/test_npm_tar8_delivery.py"
+      - "config/npm-tar8-candidate/**"
       - "tests/test_npm_tar8_closure_qualification.py"
       - "config/npm-runtime/**"
       - ".github/workflows/npm-tar8-distribution-rebuild.yml"
@@ -376,161 +379,7 @@ jobs:
           test -d "$plugin" && test ! -L "$plugin"
           test -f "$plugin/openclaw.plugin.json" && test ! -L "$plugin/openclaw.plugin.json"
           jq -e '.name == "@openclaw/parallel-plugin" and .version == "2026.12.1"' "$plugin/package.json"
-          cat > "$evidence/parallel-reviewed-manifest.json" <<'JSON'
-          {
-            "id": "parallel",
-            "categories": [
-              "web"
-            ],
-            "activation": {
-              "onStartup": false
-            },
-            "setup": {
-              "providers": [
-                {
-                  "id": "parallel",
-                  "envVars": [
-                    "PARALLEL_API_KEY"
-                  ]
-                }
-              ]
-            },
-            "uiHints": {
-              "webSearch.apiKey": {
-                "label": "Parallel API Key",
-                "help": "Parallel Search API key (fallback: PARALLEL_API_KEY env var).",
-                "sensitive": true,
-                "placeholder": "par-..."
-              },
-              "webSearch.baseUrl": {
-                "label": "Parallel Search Base URL",
-                "help": "Optional Parallel API base URL override. OpenClaw appends /v1/search when the URL does not already end there."
-              }
-            },
-            "contracts": {
-              "webSearchProviders": [
-                "parallel",
-                "parallel-free"
-              ],
-              "decisionProviders": [
-                "parallel"
-              ]
-            },
-            "configGroups": [
-              {
-                "id": "web-search",
-                "title": "Web search",
-                "order": 10,
-                "properties": [
-                  "webSearch"
-                ]
-              }
-            ],
-            "configSchema": {
-              "type": "object",
-              "additionalProperties": false,
-              "properties": {
-                "webSearch": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "properties": {
-                    "apiKey": {
-                      "type": [
-                        "string",
-                        "object"
-                      ]
-                    },
-                    "baseUrl": {
-                      "type": "string"
-                    }
-                  }
-                }
-              }
-            },
-            "providers": [
-              "parallel"
-            ],
-            "providerEndpoints": [
-              {
-                "endpointClass": "parallel-native",
-                "hosts": [
-                  "api.parallel.ai"
-                ]
-              }
-            ],
-            "modelCatalog": {
-              "providers": {
-                "parallel": {
-                  "baseUrl": "https://api.parallel.ai/v1",
-                  "models": [
-                    {
-                      "id": "decisions-fast",
-                      "name": "Parallel: Decisions Fast",
-                      "input": [
-                        "text"
-                      ],
-                      "inference": {
-                        "chat": false,
-                        "decision": {
-                          "protocol": "parallel-decisions",
-                          "input": [
-                            "text"
-                          ],
-                          "questions": {
-                            "boolean": {
-                              "probabilities": "boolean",
-                              "abstention": false
-                            },
-                            "choice": {
-                              "probabilities": "categorical",
-                              "abstention": false,
-                              "minOptions": 2,
-                              "maxOptions": 255
-                            },
-                            "score": {
-                              "probabilities": "categorical",
-                              "abstention": false,
-                              "minOptions": 2,
-                              "maxOptions": 10
-                            }
-                          },
-                          "grounding": {
-                            "webSearch": true
-                          },
-                          "limits": {
-                            "maxQuestions": 100,
-                            "maxStateAndQuestionTokens": 32000
-                          },
-                          "billing": {
-                            "unit": "requests",
-                            "source": "provider-docs"
-                          }
-                        }
-                      }
-                    }
-                  ]
-                }
-              }
-            },
-            "providerAuthChoices": [
-              {
-                "provider": "parallel",
-                "method": "api-key",
-                "choiceId": "parallel-api-key",
-                "appGuidedSecret": true,
-                "credentialOnly": true,
-                "choiceLabel": "Parallel API key",
-                "groupId": "parallel",
-                "groupLabel": "Parallel",
-                "groupHint": "Web-grounded Decisions",
-                "optionKey": "parallelApiKey",
-                "cliFlag": "--parallel-api-key",
-                "cliOption": "--parallel-api-key <key>",
-                "cliDescription": "Parallel API key"
-              }
-            ]
-          }
-          JSON
+          cp "$GITHUB_WORKSPACE/config/npm-tar8-candidate/parallel-manifest.json" "$evidence/parallel-reviewed-manifest.json"
           jq -S . "$plugin/openclaw.plugin.json" > "$evidence/parallel-installed-manifest.json"
           jq -S . "$evidence/parallel-reviewed-manifest.json" > "$evidence/parallel-reviewed-canonical.json"
           cmp "$evidence/parallel-reviewed-canonical.json" "$evidence/parallel-installed-manifest.json"
@@ -548,6 +397,23 @@ jobs:
           jq -e '.plugin.enabled == true and .plugin.status == "loaded"' "$evidence/parallel-inspect.json"
           run_claw config validate --json > "$evidence/openclaw-config-final.json"
           printf '%s\n' 'OPENCLAW_PARALLEL_OFFLINE_QUALIFICATION=PASS' | tee "$evidence/closure-smoke.txt"
+      - name: Export candidate inputs and independently verify delivery before Fedora staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          delivery="$RUNNER_TEMP/npm-tar8-delivery"
+          evidence="$RUNNER_TEMP/npm-lock-evidence"
+          python -I scripts/validation/prepare_npm_tar8_delivery.py export \
+            --source "$RUNNER_TEMP/openclaw-tar8-closure" --destination "$delivery"
+          python -I scripts/validation/prepare_npm_tar8_delivery.py verify \
+            --source "$delivery" --destination "$RUNNER_TEMP/npm-delivery-reviewed" \
+            --evidence "$RUNNER_TEMP/npm-delivery-evidence"
+          # The verified delivery must represent the exact just-audited closure.
+          cmp "$evidence/closure-lock.json" "$RUNNER_TEMP/npm-delivery-evidence/closure-lock.json"
+          cmp "$evidence/closure-audit-request.json" "$RUNNER_TEMP/npm-delivery-evidence/closure-audit-request.json"
+          cp "$RUNNER_TEMP/npm-delivery-evidence/delivery-verification.json" "$evidence/"
+          jq -S . config/npm-tar8-candidate/parallel-manifest.json \
+            > "$RUNNER_TEMP/npm-delivery-evidence/parallel-reviewed-canonical.json"
       - name: Rehearse pinned candidate release staging on Fedora 45 without network
         shell: bash
         run: |
@@ -573,13 +439,21 @@ jobs:
             --user "$(id -u):$(id -g)" --workdir /tmp \
             --tmpfs /tmp:rw,exec,nosuid,nodev,size=3g,mode=1777 \
             --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/repo,readonly" \
-            --mount "type=bind,src=$RUNNER_TEMP/openclaw-tar8-closure,dst=/inputs/closure,readonly" \
-            --mount "type=bind,src=$RUNNER_TEMP/npm-build-smoke/rebuilt,dst=/inputs/reviewed,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/npm-tar8-delivery,dst=/inputs/closure,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/npm-delivery-reviewed,dst=/inputs/reviewed,readonly" \
             --mount "type=bind,src=$RUNNER_TEMP/openclaw-tar8-home/cache,dst=/inputs/cache,readonly" \
-            --mount "type=bind,src=$evidence,dst=/inputs/evidence,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/npm-delivery-evidence,dst=/inputs/evidence,readonly" \
             clawfedora-tar8-qualification:local \
             env -i HOME=/tmp PATH=/usr/bin:/bin bash /repo/scripts/validation/qualify_npm_tar8_fedora.sh \
             2>&1 | tee "$evidence/fedora-release-qualification.log"
+      - name: Preserve verified candidate delivery on explicit main dispatch
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-tar8-candidate-${{ github.sha }}
+          path: ${{ runner.temp }}/npm-tar8-delivery/
+          if-no-files-found: error
+          retention-days: 90
       - name: Preserve evidence only (no derived package publication)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
