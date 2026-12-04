@@ -76,3 +76,20 @@ def test_reviewed_reference_and_registry_range() -> None:
         {"dependencies": {"npm": probe["SPEC"], "glob": "^13.0.6"}},
         {"npm": probe["SPEC"]},
     )
+
+
+def test_bundled_development_metadata_is_not_a_consumer_dependency() -> None:
+    manifest = {
+        "dependencies": {"glob": "^13.0.6"},
+        "devDependencies": {"socksv5": "github:TooTallNate/socksv5#example"},
+    }
+    probe["check_specs"](manifest, {}, consumer=True)
+    with pytest.raises(ValueError, match="socksv5"):
+        probe["check_specs"](manifest, {})
+
+
+@pytest.mark.parametrize("group", ["dependencies", "optionalDependencies", "peerDependencies"])
+@pytest.mark.parametrize("spec", ["github:example/repo", "file:../../secret.tgz", "https://example.test/x"])
+def test_bundled_consumer_dependencies_remain_restricted(group: str, spec: str) -> None:
+    with pytest.raises(ValueError, match="unapproved dependency spec"):
+        probe["check_specs"]({group: {"unexpected": spec}}, {}, consumer=True)
