@@ -16,7 +16,9 @@ openclaw:
 # Correctifs de sécurité imposés aux dépendances qu'OpenClaw fige en version exacte.
 # La copie tar embarquée dans npm ne peut pas être remplacée par un override.
 # Voir docs/audits/2026-11-02/README.md et docs/audits/2026-12-02/README.md.
-# Doit être identique au bloc "overrides" de config/npm-runtime/package.json.
+# Référence historique de reconstruction uniquement, identique au bloc overrides
+# de config/npm-runtime/package.json. La politique active est
+# config/npm-tar8-candidate/policy.json (npm 12.2.3 reconstruit, tar 8.1.1).
 npm_security_overrides:
   cross-spawn: "7.1.0"
   npm: "12.2.1"
