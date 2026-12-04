@@ -51,10 +51,31 @@ def validate(root: Path) -> None:
         closure["verify_installed"](root, work / "reviewed", work / "evidence")
 
 
+def verify_active(prefix: Path) -> None:
+    """Check managed links and pinned installed closure without executing it."""
+    for directory in (prefix, prefix / "bin", prefix / "lib", prefix / "releases"):
+        pointer["private_dir"](directory)
+    for rel, target in LINKS.items():
+        path = prefix / rel
+        if not path.is_symlink() or os.readlink(path) != target:
+            raise ValueError(f"unapproved active link: {rel}")
+    name = pointer["current"](prefix)
+    if name is None:
+        raise ValueError("candidate is not active")
+    release = pointer["release_path"](prefix, name)
+    cli = prefix / "bin/openclaw"
+    expected = release / "node_modules/openclaw/openclaw.mjs"
+    if cli.resolve() != expected or not os.access(cli, os.X_OK):
+        raise ValueError("unapproved active CLI")
+    validate(release)
+    print("NPM_CANDIDATE_ACTIVE_VERIFICATION=PASS")
+
+
 def health(root: Path) -> None:
     """Use the verified CLI in a disposable HOME, inside the caller's offline namespace."""
     cli = root / "node_modules/.bin/openclaw"
-    if not cli.is_symlink() or not cli.resolve().is_relative_to(root.resolve()):
+    expected = root.resolve() / "node_modules/openclaw/openclaw.mjs"
+    if not cli.is_symlink() or cli.resolve() != expected:
         raise ValueError("unexpected CLI link")
     if not os.access(cli, os.X_OK):
         raise ValueError("candidate CLI not executable")
