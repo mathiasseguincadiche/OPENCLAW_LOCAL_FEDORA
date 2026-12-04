@@ -10,12 +10,7 @@ home="$4"
 evidence="$5"
 stage="$6"
 # A network namespace with no external interfaces is mandatory, including CI.
-for nic in /sys/class/net/*; do
-  [[ "$(basename "$nic")" == lo ]] || {
-    echo "NPM_CANDIDATE_STAGE=REFUSED network interface present" >&2
-    exit 2
-  }
-done
+python3 -I -c 'import socket; assert {name for _, name in socket.if_nameindex()} <= {"lo"}'
 [[ ! -e "$stage" && ! -L "$stage" ]]
 mkdir -m 700 "$stage"
 cp "$delivery/package.json" "$delivery/package-lock.json" "$stage/"
