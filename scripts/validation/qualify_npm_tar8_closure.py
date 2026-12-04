@@ -146,11 +146,25 @@ def validate_lock(lock: dict[str, Any], original: dict[str, Any]) -> None:
                 raise ValueError("unexpected tar resolution")
         if key.startswith(NPM + "/") and entry.get("inBundle") is not True:
             raise ValueError("npm dependency escaped audited bundle")
-        if key != NPM and not key.startswith(NPM + "/") and (
-            not entry.get("resolved", "").startswith("https://registry.npmjs.org/")
-            or not entry.get("integrity", "").startswith("sha512-")
-        ):
-            raise ValueError("unexpected non-registry application dependency")
+        if key != NPM and not key.startswith(NPM + "/"):
+            if entry.get("inBundle") is True:
+                # The unchanged OpenClaw archive is integrity-pinned as a whole.
+                # Its bundled children have no independent registry tarball.
+                parent = packages.get("node_modules/openclaw", {})
+                if (
+                    not key.startswith("node_modules/openclaw/node_modules/")
+                    or parent.get("version") != PINS["openclaw"]
+                    or not parent.get("resolved", "").startswith("https://registry.npmjs.org/")
+                    or not parent.get("integrity", "").startswith("sha512-")
+                    or "resolved" in entry
+                    or "integrity" in entry
+                ):
+                    raise ValueError("unexpected application bundle origin")
+            elif (
+                not entry.get("resolved", "").startswith("https://registry.npmjs.org/")
+                or not entry.get("integrity", "").startswith("sha512-")
+            ):
+                raise ValueError("unexpected non-registry application dependency")
     if tar_paths != [NPM + "/node_modules/tar"]:
         raise ValueError("expected exactly one bundled tar")
 
