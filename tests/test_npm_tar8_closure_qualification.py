@@ -93,3 +93,24 @@ def test_bundled_development_metadata_is_not_a_consumer_dependency() -> None:
 def test_bundled_consumer_dependencies_remain_restricted(group: str, spec: str) -> None:
     with pytest.raises(ValueError, match="unapproved dependency spec"):
         probe["check_specs"]({group: {"unexpected": spec}}, {}, consumer=True)
+
+
+def test_unchanged_openclaw_bundle_uses_pinned_parent() -> None:
+    lock, original = fixture()
+    key = "node_modules/openclaw/node_modules/acorn"
+    for graph in (lock, original):
+        graph["packages"][key] = {"version": "8.19.0", "inBundle": True}
+    probe["validate_lock"](lock, original)
+
+
+@pytest.mark.parametrize("key, extra", [
+    ("node_modules/unknown/node_modules/acorn", {}),
+    ("node_modules/openclaw/node_modules/acorn", {"resolved": "https://example.test/x"}),
+    ("node_modules/openclaw/node_modules/acorn", {"integrity": "sha512-test"}),
+])
+def test_unapproved_bundle_origin_is_rejected(key: str, extra: dict[str, Any]) -> None:
+    lock, original = fixture()
+    for graph in (lock, original):
+        graph["packages"][key] = {"version": "8.19.0", "inBundle": True, **extra}
+    with pytest.raises(ValueError, match="unexpected application bundle origin"):
+        probe["validate_lock"](lock, original)
