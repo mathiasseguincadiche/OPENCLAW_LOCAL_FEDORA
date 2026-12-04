@@ -24,7 +24,13 @@ Contenu attendu après extraction dans un répertoire privé neuf :
 Aucun cache, secret, configuration utilisateur ou arbre installé ne doit
 être livré. La reconstruction depuis la référence Git est répétable ;
 l'artefact Actions n'est pas une distribution pérenne ni une release
-signée. La publication durable relève d'une décision distincte.
+signée. Le déclenchement manuel depuis main avec l'option
+`prepare_draft_release=true` prépare, après qualification complète,
+un brouillon de release GitHub avec ZIP et SHA-256, sans publication.
+Le job de publication de brouillon est distinct et ne lance aucun code
+candidat. Cette voie manuelle reste à vérifier après fusion.
+La publication publique et l'autorisation de déploiement restent des
+décisions distinctes.
 
 ## Vérification par l'opérateur (sans installation)
 
