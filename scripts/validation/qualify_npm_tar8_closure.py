@@ -1,0 +1,210 @@
+"""Qualify a disposable OpenClaw closure using the audited local npm archive."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import runpy
+import shutil
+from pathlib import Path
+from typing import Any
+
+REPO = Path(__file__).resolve().parents[2]
+NPM = "node_modules/npm"
+SPEC = "file:rebuild-inputs/npm-12.2.3.tgz"
+ARCHIVE = (
+    "sha512-xzEFs6vMMkMpfnVSQAMU16zhndzQX59jb96NC5Y8PdQ9cU4UDtoau3H2QZY"
+    "+cOI6NrokOGgdlw3OMScgF0TM4w=="
+)
+PINS = {"openclaw": "2026.12.1", "@openclaw/parallel-plugin": "2026.12.1"}
+
+
+def helper(name: str) -> dict[str, Any]:
+    return runpy.run_path(str(Path(__file__).with_name(name)))
+
+
+def read(path: Path) -> dict[str, Any]:
+    return helper("audit_npm_tar8_archive.py")["read_object"](path)
+
+
+def write(path: Path, data: Any) -> None:
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+
+
+def prepare(root: Path, archive: Path, evidence: Path) -> None:
+    integrity = helper("regenerate_npm_tar8_lock.py")["integrity"]
+    report = read(evidence / "strict-archive-audit.json")
+    if (
+        integrity(archive) != ARCHIVE
+        or report["archive_integrity"] != ARCHIVE
+        or report["strict_audit"] != "PASS"
+        or report["exceptions_applied"] != 0
+    ):
+        raise ValueError("archive differs from audited PR 415")
+    manifest = read(REPO / "config/npm-runtime/package.json")
+    if manifest["dependencies"] != PINS or manifest["overrides"]["npm"] != "12.2.1":
+        raise ValueError("production manifest changed; review candidate")
+    root.mkdir(mode=0o700)
+    inputs = root / "rebuild-inputs"
+    inputs.mkdir(mode=0o700)
+    shutil.copyfile(archive, inputs / "npm-12.2.3.tgz")
+    shutil.copyfile(REPO / "config/npm-runtime/package-lock.json", root / "package-lock.json")
+    manifest["dependencies"]["npm"] = SPEC
+    manifest["overrides"]["npm"] = "$npm"
+    write(root / "package.json", manifest)
+
+
+def outside_bundle(packages: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in packages.items() if k and k != NPM and not k.startswith(NPM + "/")}
+
+
+def validate_lock(lock: dict[str, Any], original: dict[str, Any]) -> None:
+    if lock["lockfileVersion"] != 3:
+        raise ValueError("unexpected lock format")
+    packages = lock["packages"]
+    if packages[""]["dependencies"] != {**PINS, "npm": SPEC}:
+        raise ValueError("unexpected experimental root dependencies")
+    if outside_bundle(packages) != outside_bundle(original["packages"]):
+        raise ValueError("unexpected changes outside npm bundle; review graph diff")
+    npm = packages[NPM]
+    if (npm["version"], npm["resolved"], npm["integrity"]) != ("12.2.3", SPEC, ARCHIVE):
+        raise ValueError("local npm archive not selected")
+    tar_paths = []
+    for key, entry in packages.items():
+        if not key:
+            continue
+        name = key.split("node_modules/")[-1]
+        if name == "npm" and key != NPM:
+            raise ValueError("unexpected nested npm copy")
+        if name == "tar":
+            tar_paths.append(key)
+            if entry["version"] != "8.1.1" or entry.get("inBundle") is not True:
+                raise ValueError("unexpected tar resolution")
+        if key.startswith(NPM + "/") and entry.get("inBundle") is not True:
+            raise ValueError("npm dependency escaped audited bundle")
+        if key != NPM and not key.startswith(NPM + "/") and (
+            not entry.get("resolved", "").startswith("https://registry.npmjs.org/")
+            or not entry.get("integrity", "").startswith("sha512-")
+        ):
+            raise ValueError("unexpected non-registry application dependency")
+    if tar_paths != [NPM + "/node_modules/tar"]:
+        raise ValueError("expected exactly one bundled tar")
+
+
+def lock_evidence(root: Path, evidence: Path) -> None:
+    original = read(REPO / "config/npm-runtime/package-lock.json")
+    lock = read(root / "package-lock.json")
+    before, after = original["packages"], lock["packages"]
+    write(evidence / "closure-lock-diff.json", {
+        "added": sorted(after.keys() - before.keys()),
+        "removed": sorted(before.keys() - after.keys()),
+        "changed": sorted(k for k in before.keys() & after.keys() if before[k] != after[k]),
+    })
+    validate_lock(lock, original)
+    shutil.copyfile(root / "package-lock.json", evidence / "closure-lock.json")
+    shutil.copyfile(root / "package.json", evidence / "closure-manifest.json")
+    print("EXPERIMENTAL_CLOSURE_LOCK=PASS")
+
+
+def same_bundle(installed: Path, reviewed: Path) -> None:
+    # The reviewed extracted tree has already passed regular-file-only extraction.
+    def files(root: Path) -> dict[str, str]:
+        result = {}
+        for file in sorted(root.rglob("*")):
+            if file.is_symlink() or not (file.is_file() or file.is_dir()):
+                raise ValueError("unexpected linked or special npm runtime entry")
+            if file.is_file():
+                with file.open("rb") as stream:
+                    result[file.relative_to(root).as_posix()] = hashlib.file_digest(
+                        stream, "sha256",
+                    ).hexdigest()
+        return result
+
+    if files(installed) != files(reviewed):
+        raise ValueError("installed npm differs from audited archive")
+
+
+def verify_installed(root: Path, reviewed: Path, evidence: Path) -> None:
+    audit = helper("audit_npm_tar8_archive.py")
+    lock = read(root / "package-lock.json")
+    original = read(REPO / "config/npm-runtime/package-lock.json")
+    validate_lock(lock, original)
+    if (root / "package-lock.json").read_bytes() != (evidence / "closure-lock.json").read_bytes():
+        raise ValueError("npm ci modified the experimental lock")
+    same_bundle(root / NPM, reviewed)
+    rows = []
+    actual = set()
+    for path in audit["package_paths"](root):
+        if path == root / "package.json":
+            continue
+        if path.is_symlink() or path.resolve() != path:
+            raise ValueError("linked installed manifest")
+        key = path.parent.relative_to(root).as_posix()
+        entry = lock["packages"][key]
+        data = read(path)
+        name = key.split("node_modules/")[-1]
+        if data["name"] != name or data["version"] != entry["version"]:
+            raise ValueError(f"installed identity mismatch: {key}")
+        actual.add(key)
+        rows.append({"path": key, "name": name, "version": data["version"]})
+    for key, entry in lock["packages"].items():
+        if not key:
+            continue
+        if key not in actual and not any(entry.get(flag) for flag in ("optional", "dev", "devOptional")):
+            raise ValueError(f"missing required package: {key}")
+    # Include every locked version, even optional packages for another platform.
+    locked_rows = [
+        {"path": key, "name": key.split("node_modules/")[-1], "version": entry["version"]}
+        for key, entry in sorted(lock["packages"].items()) if key
+    ]
+    for row in locked_rows:
+        if not audit["NAME"].fullmatch(row["name"]) or not audit["VERSION"].fullmatch(row["version"]):
+            raise ValueError("noncanonical locked identity")
+    write(evidence / "closure-installed-inventory.json", rows)
+    write(evidence / "closure-locked-inventory.json", locked_rows)
+    write(evidence / "closure-audit-request.json", audit["payload"](locked_rows))
+    print(f"CLOSURE_INVENTORY installed={len(rows)} locked={len(locked_rows)}")
+
+
+def assess(evidence: Path) -> int:
+    audit = helper("audit_npm_tar8_archive.py")
+    report = audit["assess"](
+        read(evidence / "closure-audit-response.json"),
+        read(evidence / "closure-audit-request.json"),
+    )
+    report["assessment"] = (
+        "STRICT_CLOSURE_AUDIT_PASS" if report["strict_audit"] == "PASS"
+        else "STRICT_CLOSURE_AUDIT_BLOCKED"
+    )
+    report["archive_integrity"] = ARCHIVE
+    write(evidence / "strict-closure-audit.json", report)
+    print(json.dumps(report, sort_keys=True))
+    return 0 if report["strict_audit"] == "PASS" else 1
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("prepare", "lock", "installed", "assess"))
+    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--evidence", type=Path, required=True)
+    parser.add_argument("--archive", type=Path)
+    parser.add_argument("--reviewed", type=Path)
+    args = parser.parse_args()
+    root, evidence = args.source.resolve(), args.evidence.resolve()
+    if args.mode == "prepare":
+        if args.archive is None:
+            parser.error("--archive required")
+        prepare(root, args.archive, evidence)
+    elif args.mode == "lock":
+        lock_evidence(root, evidence)
+    elif args.mode == "installed":
+        if args.reviewed is None:
+            parser.error("--reviewed required")
+        verify_installed(root, args.reviewed.resolve(), evidence)
+    else:
+        return assess(evidence)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
