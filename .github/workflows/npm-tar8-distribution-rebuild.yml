@@ -412,6 +412,7 @@ jobs:
           cmp "$evidence/closure-lock.json" "$RUNNER_TEMP/npm-delivery-evidence/closure-lock.json"
           cmp "$evidence/closure-audit-request.json" "$RUNNER_TEMP/npm-delivery-evidence/closure-audit-request.json"
           cp "$RUNNER_TEMP/npm-delivery-evidence/delivery-verification.json" "$evidence/"
+          bash scripts/linux/18_npm_closure.sh --verify-candidate "$delivery" | tee "$evidence/delivery-preflight.log"
           jq -S . config/npm-tar8-candidate/parallel-manifest.json \
             > "$RUNNER_TEMP/npm-delivery-evidence/parallel-reviewed-canonical.json"
       - name: Rehearse pinned candidate release staging on Fedora 45 without network
