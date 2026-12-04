@@ -47,10 +47,10 @@ def unresolved_npm_bundle(packages: dict[str, Any]) -> bool:
 
 
 def blocked(root: Path) -> bool:
-    policy = runpy.run_path(str(root / "scripts/validation/check_npm_tar8_policy.py"))
+    policy = runpy.run_path(str(ROOT / "scripts/validation/check_npm_tar8_policy.py"))
     lock = policy["checked"](root)
     record = json.loads((root / "config/npm-tar8-candidate/policy.json").read_text())
-    audit = runpy.run_path(str(root / "scripts/validation/check_dependency_audit.py"))
+    audit = runpy.run_path(str(ROOT / "scripts/validation/check_dependency_audit.py"))
     entries = audit["load_exceptions"](root / "config/dependency_audit_exceptions.json")
     return (
         record.get("deployment_approved") is not True
