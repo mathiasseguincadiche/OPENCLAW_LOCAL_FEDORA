@@ -88,8 +88,13 @@ def assess(response: dict[str, Any], requested: dict[str, list[str]]) -> dict[st
             if not isinstance(item, dict):
                 raise ValueError("invalid advisory")
             severity = item.get("severity")
-            if severity not in SEVERITIES or item.get("name") != name:
-                raise ValueError("unknown advisory severity or identity")
+            # The Bulk Advisory API keys the response by package name.
+            # Its documented response allows an advisory without an inner name.
+            # If supplied, the inner identity must agree with the outer key.
+            if not isinstance(severity, str) or severity not in SEVERITIES:
+                raise ValueError(f"unknown advisory severity for {name}: {severity!r}")
+            if "name" in item and item["name"] != name:
+                raise ValueError(f"contradictory advisory identity for {name}")
             if (
                 not isinstance(item.get("id"), int)
                 or not isinstance(item.get("url"), str)
