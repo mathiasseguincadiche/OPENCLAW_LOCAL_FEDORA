@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import runpy
 import shutil
 from pathlib import Path
@@ -29,6 +30,62 @@ def read(path: Path) -> dict[str, Any]:
 
 def write(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+
+
+# Non-root file references are needed only for the already audited local bundle.
+# Fail closed on new dependency protocols before enabling them in disposable CI.
+RANGE = re.compile(r"[0-9A-Za-z.*~^<>=|+ -]+\Z")
+GROUPS = ("dependencies", "optionalDependencies", "peerDependencies", "devDependencies")
+BUNDLE_FILES = {
+    "node-gyp": "file:rebuild-inputs/node-gyp-13.0.0.tgz",
+    "pacote": "file:rebuild-inputs/pacote-22.0.1.tgz",
+}
+
+
+def check_specs(manifest: dict[str, Any], allowed: dict[str, str]) -> None:
+    for group in GROUPS:
+        for name, spec in manifest.get(group, {}).items():
+            if not isinstance(spec, str):
+                raise ValueError(f"invalid dependency spec: {name}")
+            if allowed.get(name) == spec:
+                continue
+            if not RANGE.fullmatch(spec):
+                raise ValueError(f"unapproved dependency spec: {name}")
+
+
+def preflight(root: Path, reviewed: Path, evidence: Path) -> None:
+    original = read(REPO / "config/npm-runtime/package-lock.json")
+    manifest = read(root / "package.json")
+    expected = read(REPO / "config/npm-runtime/package.json")
+    expected["dependencies"]["npm"] = SPEC
+    expected["overrides"]["npm"] = "$npm"
+    if manifest != expected or read(root / "package-lock.json") != original:
+        raise ValueError("unapproved disposable graph input")
+    check_specs(manifest, {"npm": SPEC})
+    for key, entry in original["packages"].items():
+        check_specs(entry, {})
+        if key and not entry.get("inBundle") and (
+            not entry.get("resolved", "").startswith("https://registry.npmjs.org/")
+            or not entry.get("integrity", "").startswith("sha512-")
+        ):
+            raise ValueError("unapproved source lock origin")
+    audit = helper("audit_npm_tar8_archive.py")
+    digest = helper("regenerate_npm_tar8_lock.py")["integrity"]
+    if digest(root / SPEC.removeprefix("file:")) != ARCHIVE:
+        raise ValueError("local npm archive changed")
+    for path in audit["package_paths"](reviewed):
+        check_specs(read(path), BUNDLE_FILES if path.parent == reviewed else {})
+    inputs = read(evidence / "local-inputs.json")
+    for name, spec in BUNDLE_FILES.items():
+        local = reviewed / spec.removeprefix("file:")
+        if (
+            local.is_symlink()
+            or local.resolve() != local
+            or inputs[name]["spec"] != spec
+            or digest(local) != inputs[name]["derived_integrity"]
+        ):
+            raise ValueError("unapproved derived archive")
+    print("CLOSURE_LOCAL_REFERENCE_PREFLIGHT=PASS")
 
 
 def prepare(root: Path, archive: Path, evidence: Path) -> None:
@@ -71,6 +128,8 @@ def validate_lock(lock: dict[str, Any], original: dict[str, Any]) -> None:
         raise ValueError("local npm archive not selected")
     tar_paths = []
     for key, entry in packages.items():
+        allowed = {"npm": SPEC} if not key else BUNDLE_FILES if key == NPM else {}
+        check_specs(entry, allowed)
         if not key:
             continue
         name = key.split("node_modules/")[-1]
@@ -188,7 +247,7 @@ def assess(evidence: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("prepare", "lock", "installed", "assess"))
+    parser.add_argument("mode", choices=("prepare", "preflight", "lock", "installed", "assess"))
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--archive", type=Path)
@@ -199,6 +258,10 @@ def main() -> int:
         if args.archive is None:
             parser.error("--archive required")
         prepare(root, args.archive, evidence)
+    elif args.mode == "preflight":
+        if args.reviewed is None:
+            parser.error("--reviewed required")
+        preflight(root, args.reviewed.resolve(), evidence)
     elif args.mode == "lock":
         lock_evidence(root, evidence)
     elif args.mode == "installed":
