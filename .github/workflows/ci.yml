@@ -251,10 +251,15 @@ jobs:
   native-openclaw:
     name: native-openclaw
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
@@ -272,27 +277,59 @@ jobs:
         run: |
           python -m pip check
           python scripts/validation/check_runtime_dependencies.py
-      - name: Install pinned OpenClaw and Parallel plugin
+      - name: Retrieve qualified candidate inputs from a successful main rebuild
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          OPENCLAW_VERSION="$(python -c 'from pathlib import Path; from clawfedora.core_config import root_contract; print(root_contract(Path.cwd(), "runtime_versions.yaml")["openclaw"]["version"])')"
-          PARALLEL_VERSION="$(python -c 'from pathlib import Path; from clawfedora.core_config import root_contract; print(root_contract(Path.cwd(), "runtime_versions.yaml")["openclaw"]["plugins"]["parallel"]["version"])')"
-          NATIVE_ROOT="$RUNNER_TEMP/native-openclaw"
-          mkdir -p "$NATIVE_ROOT"
-          cp config/npm-runtime/package.json config/npm-runtime/package-lock.json "$NATIVE_ROOT/"
-          python scripts/validation/check_dependency_artifact_locks.py
-          npm ci --ignore-scripts --no-audit --no-fund --engine-strict --prefix "$NATIVE_ROOT"
-          npm ls --all --prefix "$NATIVE_ROOT" >/dev/null
-          "$NATIVE_ROOT/node_modules/.bin/openclaw" --version | grep -F "$OPENCLAW_VERSION"
-          node -e 'const p=require(process.argv[1]);if(p.version!==process.argv[2])process.exit(2)' "$NATIVE_ROOT/node_modules/@openclaw/parallel-plugin/package.json" "$PARALLEL_VERSION"
-          echo "$NATIVE_ROOT/node_modules/.bin" >> "$GITHUB_PATH"
-          echo "OPENCLAW_SCHEMA_PARALLEL_PATH=$NATIVE_ROOT/node_modules/@openclaw/parallel-plugin" >> "$GITHUB_ENV"
-      - name: Native schema validation
-        run: python scripts/validation/check_openclaw_schema.py
-      - name: Native managed tools including ODT export
-        run: python scripts/validation/check_agent_toolkit.py
-      - name: Native prompt limits
-        run: python scripts/validation/check_prompt_size.py
+          set -euo pipefail
+          row="$(gh run list --repo "$GITHUB_REPOSITORY" \
+            --workflow npm-tar8-distribution-rebuild.yml --branch main --status success \
+            --limit 30 --json databaseId,headSha,event \
+            --jq '[.[] | select(.event=="push" or .event=="schedule" or .event=="workflow_dispatch")][0] | [.databaseId,.headSha] | @tsv')"
+          read -r run sha <<< "$row"
+          [[ "$run" =~ ^[0-9]+$ && "$sha" =~ ^[a-f0-9]{40}$ ]]
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" \
+            --name "npm-tar8-candidate-$sha" --dir "$RUNNER_TEMP/native-delivery"
+      - name: Verify and stage the exact candidate (no legacy registry npm)
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/native-candidate"
+          mkdir -m 700 "$root" "$root/home"
+          python -I scripts/validation/prepare_npm_tar8_delivery.py verify \
+            --source "$RUNNER_TEMP/native-delivery" --destination "$root/reviewed" \
+            --evidence "$root/evidence"
+          bash scripts/linux/18_npm_closure.sh --verify-candidate "$RUNNER_TEMP/native-delivery"
+          node_path="$(command -v node)"
+          env -i HOME="$root/home" PATH="$(dirname "$node_path"):/usr/bin:/bin" \
+            "$node_path" scripts/validation/seed_npm_tar8_cache.cjs \
+            "$RUNNER_TEMP/native-delivery/package-lock.json" "$root/home/cache/_cacache" \
+            "$root/reviewed/node_modules/cacache"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            env -i HOME="$root/home" PATH="$(dirname "$node_path"):$(dirname "$(command -v python3)"):/usr/bin:/bin" \
+            bash scripts/validation/stage_npm_tar8_candidate.sh "$GITHUB_WORKSPACE" \
+            "$RUNNER_TEMP/native-delivery" "$root/reviewed" "$root/home" \
+            "$root/evidence" "$root/staged"
+      - name: Native schema, toolkit and prompt limits using approved candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/native-candidate"
+          py="$(command -v python)"
+          native_path="$root/staged/node_modules/.bin:$(dirname "$(command -v node)"):$(dirname "$py"):/usr/bin:/bin"
+          for check in check_openclaw_schema.py check_agent_toolkit.py check_prompt_size.py; do
+            # The fake Ollama probe requires loopback; no external interfaces exist.
+            sudo unshare --net -- bash -c '
+              set -e
+              ip link set lo up
+              exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
+                env -i HOME="$3" PATH="$4" OPENCLAW_SCHEMA_PARALLEL_PATH="$5" CI=true \
+                "$6" "$7"
+            ' bash "$(id -u)" "$(id -g)" "$root/home" "$native_path" \
+              "$root/staged/node_modules/@openclaw/parallel-plugin" "$py" \
+              "$GITHUB_WORKSPACE/scripts/validation/$check"
+          done
 
   python:
     name: python-${{ matrix.python-version }}
@@ -390,18 +427,15 @@ jobs:
           /tmp/clawfedora45-hashed-venv/bin/python -m pip install --no-build-isolation --no-deps -e .
           /tmp/clawfedora45-hashed-venv/bin/python -m pip check
           /tmp/clawfedora45-hashed-venv/bin/python scripts/validation/check_python_lock.py --strict
-      - name: Fedora 45 Node.js satisfies the pinned OpenClaw engines (same npm ci as the installer)
+      - name: Fedora 45 Node.js satisfies the pinned candidate engine
         shell: bash
         run: |
           source scripts/linux/lib/runtime.sh
           dnf install -y "${CLAW_NODE_PACKAGES[@]}"
           node --version
           python3 -I scripts/validation/check_node_engine.py
-          NPM_ROOT="$(mktemp -d)"
-          cp config/npm-runtime/package.json config/npm-runtime/package-lock.json "$NPM_ROOT/"
-          npm ci --ignore-scripts --no-audit --no-fund --engine-strict --prefix "$NPM_ROOT"
-          npm ls --all --prefix "$NPM_ROOT" >/dev/null
-          "$NPM_ROOT/node_modules/.bin/openclaw" --version
+          # Actual offline candidate npm ci and activation are mandatory in the
+          # separate npm Tar8 Distribution Rebuild workflow on every PR.
       - name: Compile and verify native Wayland adapter without opening a portal
         shell: bash
         run: |
