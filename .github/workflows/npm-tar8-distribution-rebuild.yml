@@ -16,6 +16,9 @@ on:
       - "tests/test_npm_tar8_rebuild.py"
       - "scripts/validation/audit_npm_tar8_archive.py"
       - "tests/test_npm_tar8_archive_audit.py"
+      - "scripts/validation/qualify_npm_tar8_closure.py"
+      - "tests/test_npm_tar8_closure_qualification.py"
+      - "config/npm-runtime/**"
       - ".github/workflows/npm-tar8-distribution-rebuild.yml"
 
 permissions:
@@ -24,7 +27,7 @@ permissions:
 jobs:
   distribution-rebuild:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -200,6 +203,89 @@ jobs:
             -o "$evidence/bulk-audit-response.json"
           python -I scripts/validation/audit_npm_tar8_archive.py assess \
             --source "$RUNNER_TEMP/npm-build-smoke/rebuilt" --evidence "$evidence"
+      - name: Prepare disposable application closure
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I scripts/validation/qualify_npm_tar8_closure.py prepare \
+            --source "$RUNNER_TEMP/openclaw-tar8-closure" \
+            --evidence "$RUNNER_TEMP/npm-lock-evidence" \
+            --archive "$RUNNER_TEMP/npm-runtime-archive/npm-12.2.3.tgz"
+      - name: Resolve and install candidate closure without lifecycle scripts
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/openclaw-tar8-closure"
+          evidence="$RUNNER_TEMP/npm-lock-evidence"
+          home="$RUNNER_TEMP/openclaw-tar8-home"
+          npm_cli="$RUNNER_TEMP/npm-build-smoke/rebuilt/bin/npm-cli.js"
+          node_path="$(command -v node)"
+          mkdir -m 700 "$home"
+          touch "$home/user.npmrc" "$home/global.npmrc"
+          cd "$source"
+          run_npm() {
+            env -i HOME="$home" PATH="$(dirname "$node_path"):/usr/bin:/bin" \
+              CI=true npm_config_cache="$home/cache" \
+              npm_config_userconfig="$home/user.npmrc" npm_config_globalconfig="$home/global.npmrc" \
+              "$node_path" "$npm_cli" "$@"
+          }
+          common=(--ignore-scripts --no-audit --no-fund --engine-strict
+            --registry=https://registry.npmjs.org/ --allow-git=none
+            --allow-remote=none --allow-file=root --update-notifier=false)
+          run_npm install --package-lock-only "${common[@]}"
+          python -I "$GITHUB_WORKSPACE/scripts/validation/qualify_npm_tar8_closure.py" lock \
+            --source "$source" --evidence "$evidence"
+          run_npm ci "${common[@]}"
+          run_npm ls --all --offline --json > "$evidence/closure-tree.json"
+          python -I "$GITHUB_WORKSPACE/scripts/validation/qualify_npm_tar8_closure.py" installed \
+            --source "$source" --evidence "$evidence" \
+            --reviewed "$RUNNER_TEMP/npm-build-smoke/rebuilt"
+      - name: Audit every locked application dependency without exceptions
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/npm-lock-evidence"
+          curl --disable --fail --silent --show-error --proto '=https' --max-time 60 \
+            --max-filesize 16000000 --header 'Content-Type: application/json' \
+            --data-binary "@$evidence/closure-audit-request.json" \
+            https://registry.npmjs.org/-/npm/v1/security/advisories/bulk \
+            -o "$evidence/closure-audit-response.json"
+          python -I scripts/validation/qualify_npm_tar8_closure.py assess \
+            --source "$RUNNER_TEMP/openclaw-tar8-closure" --evidence "$evidence"
+      - name: Qualify OpenClaw and local Parallel plugin without network
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/openclaw-tar8-closure"
+          evidence="$RUNNER_TEMP/npm-lock-evidence"
+          node_path="$(command -v node)"
+          home="$RUNNER_TEMP/openclaw-tar8-smoke-home"
+          mkdir -m 700 "$home" "$home/state" "$home/workspace"
+          cli="$source/node_modules/.bin/openclaw"
+          test -x "$cli"
+          run_claw() {
+            sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+              env -i HOME="$home" PATH="$source/node_modules/.bin:$(dirname "$node_path"):/usr/bin:/bin" \
+              OPENCLAW_STATE_DIR="$home/state" CI=true NO_COLOR=1 \
+              "$cli" "$@"
+          }
+          run_claw --version | tee "$evidence/openclaw-version.txt"
+          grep -Eq '(^|[^0-9])2026\.12\.1([^0-9]|$)' "$evidence/openclaw-version.txt"
+          run_claw setup --baseline --workspace "$home/workspace"
+          run_claw config validate --json > "$evidence/openclaw-config-validate.json"
+          run_claw plugins list --json > "$evidence/parallel-before.json"
+          if ! jq -e '.plugins[]? | select(.id == "parallel")' "$evidence/parallel-before.json"; then
+            run_claw plugins install --link "$source/node_modules/@openclaw/parallel-plugin" --force
+          fi
+          run_claw plugins list --json > "$evidence/parallel-linked.json"
+          if ! jq -e '.plugins[]? | select(.id == "parallel" and .enabled == true)' \
+            "$evidence/parallel-linked.json"; then
+            run_claw plugins enable parallel
+          fi
+          run_claw plugins inspect parallel --runtime --json > "$evidence/parallel-inspect.json"
+          jq -e '.plugin.enabled == true and .plugin.status == "loaded"' "$evidence/parallel-inspect.json"
+          run_claw config validate --json > "$evidence/openclaw-config-final.json"
+          printf '%s\n' 'OPENCLAW_PARALLEL_OFFLINE_QUALIFICATION=PASS' | tee "$evidence/closure-smoke.txt"
       - name: Preserve evidence only (no derived package publication)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
