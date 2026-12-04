@@ -26,7 +26,6 @@ bash /repo/scripts/validation/stage_npm_tar8_candidate.sh \
   /repo /inputs/closure /inputs/reviewed "$home" "$evidence" "$stage"
 
 node_path="$(command -v node)"
-reviewed_cli="/inputs/reviewed/bin/npm-cli.js"
 run_npm() {
   local cli="$1"
   shift
