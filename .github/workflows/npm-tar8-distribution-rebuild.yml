@@ -203,6 +203,35 @@ jobs:
             -o "$evidence/bulk-audit-response.json"
           python -I scripts/validation/audit_npm_tar8_archive.py assess \
             --source "$RUNNER_TEMP/npm-build-smoke/rebuilt" --evidence "$evidence"
+      - name: Derive and independently qualify portable npm archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/npm-lock-evidence"
+          smoke="$RUNNER_TEMP/npm-build-smoke"
+          baseline="$RUNNER_TEMP/npm-runtime-archive/npm-12.2.3.tgz"
+          portable="$RUNNER_TEMP/npm-portable-archive/npm-12.2.3.tgz"
+          node_path="$(command -v node)"
+          mkdir -m 700 "$RUNNER_TEMP/npm-portable-archive" "$evidence/baseline"
+          cp "$evidence/"{build-report,runtime-smoke,archive-inventory,bulk-audit-request,bulk-audit-response,strict-archive-audit}.json "$evidence/baseline/"
+          python -I scripts/validation/qualify_npm_tar8_closure.py portable \
+            --source "$smoke/rebuilt" --evidence "$evidence" --baseline "$baseline" --archive "$portable"
+          mv "$smoke/rebuilt" "$smoke/baseline-rebuilt"
+          mv "$smoke/work-rebuilt" "$smoke/baseline-work-rebuilt"
+          python -I scripts/validation/verify_npm_tar8_rebuild.py portable-archive \
+            --source "$smoke/rebuilt" --evidence "$evidence" --archive "$portable"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            env -i PATH=/usr/bin:/bin "$node_path" \
+            scripts/validation/smoke_npm_tar8_rebuild.cjs "$smoke" "$evidence"
+          python -I scripts/validation/audit_npm_tar8_archive.py inventory \
+            --source "$smoke/rebuilt" --evidence "$evidence"
+          curl --disable --fail --silent --show-error --proto '=https' --max-time 60 \
+            --max-filesize 16000000 --header 'Content-Type: application/json' \
+            --data-binary "@$evidence/bulk-audit-request.json" \
+            https://registry.npmjs.org/-/npm/v1/security/advisories/bulk \
+            -o "$evidence/bulk-audit-response.json"
+          python -I scripts/validation/audit_npm_tar8_archive.py assess \
+            --source "$smoke/rebuilt" --evidence "$evidence"
       - name: Prepare disposable application closure
         shell: bash
         run: |
@@ -210,7 +239,8 @@ jobs:
           python -I scripts/validation/qualify_npm_tar8_closure.py prepare \
             --source "$RUNNER_TEMP/openclaw-tar8-closure" \
             --evidence "$RUNNER_TEMP/npm-lock-evidence" \
-            --archive "$RUNNER_TEMP/npm-runtime-archive/npm-12.2.3.tgz"
+            --baseline "$RUNNER_TEMP/npm-runtime-archive/npm-12.2.3.tgz" \
+            --archive "$RUNNER_TEMP/npm-portable-archive/npm-12.2.3.tgz"
       - name: Resolve and install candidate closure without lifecycle scripts
         shell: bash
         run: |
