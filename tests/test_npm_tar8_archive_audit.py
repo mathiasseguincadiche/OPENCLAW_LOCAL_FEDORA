@@ -65,3 +65,21 @@ def test_inventory_checks_lock_and_root_dependencies(tmp_path: Path) -> None:
     tar.write_text(json.dumps({"name": "tar", "version": "7.5.22"}))
     with pytest.raises(ValueError, match="identity mismatch"):
         probe["inventory"](tmp_path, lock)
+
+
+@pytest.mark.parametrize("severity", ["high", "critical", "moderate"])
+def test_documented_bulk_response_without_inner_name(severity: str) -> None:
+    response = advisory(severity)
+    del response["tar"][0]["name"]
+    result = probe["assess"](response, REQUEST)
+    assert result["counts"][severity] == 1
+    assert result["findings"][0]["name"] == "tar"
+    assert result["strict_audit"] == ("PASS" if severity == "moderate" else "FAIL")
+
+
+@pytest.mark.parametrize("identity", ["other", "", None])
+def test_contradictory_inner_name_is_refused(identity: str | None) -> None:
+    response = advisory("high")
+    response["tar"][0]["name"] = identity
+    with pytest.raises(ValueError, match="contradictory advisory identity"):
+        probe["assess"](response, REQUEST)
