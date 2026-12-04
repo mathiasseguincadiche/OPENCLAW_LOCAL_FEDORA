@@ -66,6 +66,33 @@ mountpoint -q /data &&
 cd "/data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA"
 ./menu.sh --action precheck       # audit machine AVANT toute installation (lecture seule)
 ./menu.sh --action install        # plan seulement ; ne certifie pas la compatibilité matérielle
+```
+
+**Préparer le runtime npm/tar qualifié avant `--apply`.** Vérifier que la PR #422
+est fusionnée et que les contrôles du commit courant sont verts. Télécharger
+`npm-tar8-candidate.zip` depuis le [brouillon privé de release](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases/tag/untagged-3f9dceeb3310df6bbe76)
+avec le compte propriétaire du dépôt. Depuis le dépôt cloné, après le contrôle
+obligatoire du montage `/data`, exécuter les commandes suivantes en adaptant
+`ZIP` au chemin réellement téléchargé (un répertoire neuf est obligatoire) :
+
+```bash
+ZIP="$HOME/Téléchargements/npm-tar8-candidate.zip"
+CANDIDATE=/data/IA/Openclaw/runtime/downloads/npm-tar8-candidate
+printf '%s  %s\n' '13ce97f02d8dd43de84bea624fa2de3ed4203b52b2965a735c23afbeea85bd23' "$ZIP" | sha256sum -c - &&
+  python3 -I scripts/validation/pack_npm_tar8_delivery.py verify "$ZIP" &&
+  mountpoint -q /data && test "$(stat -c '%d' /data)" != "$(stat -c '%d' /)" &&
+  sudo install -d -m 0700 -o "$(id -un)" -g "$(id -gn)" /data/IA/Openclaw/runtime /data/IA/Openclaw/runtime/downloads &&
+  mkdir -m 0700 "$CANDIDATE" &&
+  python3 -m zipfile -e "$ZIP" "$CANDIDATE" &&
+  bash scripts/linux/18_npm_closure.sh --verify-candidate "$CANDIDATE"
+```
+
+Arrêter si une commande échoue ; ne pas écraser un candidat existant ni
+utiliser le verrou npm historique. L'audit frais nécessite `curl` et Internet.
+Le [contrat de livraison](validation/NPM_TAR8_DELIVERY.md) détaille les preuves.
+Seulement après réussite du pré-check et de cette vérification :
+
+```bash
 ./menu.sh --action install --apply
 ```
 
