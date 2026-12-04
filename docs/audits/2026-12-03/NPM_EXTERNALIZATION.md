@@ -566,3 +566,41 @@ La qualification OpenClaw/Parallel, l'audit de la fermeture
 applicative, Fedora et la portabilité restent distincts. Aucune
 publication ou modification du verrou de production, quarantaine
 maintenue. Résultats à confirmer par la CI.
+
+### Résultat de l'expérience 14
+
+Le [workflow de la PR #415](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47242383576)
+confirme STRICT_ARCHIVE_AUDIT_PASS : 145 occurrences, 141 noms,
+142 identités/version, zéro avis high/critical et zéro exception.
+Quatre avis moderate restent à examiner : glob 13.0.6
+(GHSA-3g3m-2fjr-6pw4, GHSA-qxr8-q827-836c), minimatch 10.2.5
+(GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4).
+Les 24 scénarios réussissent et deux empaquetages du même arbre
+sont identiques. La PR a été fusionnée avec cinq workflows verts.
+
+## Qualification de la fermeture OpenClaw/Parallel — expérience 15
+
+Le verrou de production conserve npm 12.2.1 ; OpenClaw 2026.12.1
+le déclare directement. L'expérience utilise un manifeste temporaire
+avec npm 12.2.3 dérivé, référencé par un fichier local dont l'intégrité
+est épinglée sur l'archive auditée de la PR #415, et un override npm
+référençant cette dépendance racine. Elle conserve les versions
+OpenClaw et Parallel et refuse toute dérive des entrées hors bundle
+npm. Les autres overrides restent inchangés. Cette résolution est
+une hypothèse à vérifier, pas une compatibilité déjà démontrée.
+
+Le npm reconstruit résout le verrou et installe via npm ci, sans
+scripts de cycle de vie, avec vérification stricte des moteurs.
+Le bundle installé doit être identique octet pour octet à l'arbre
+extrait audité (contenu des fichiers). Les manifestes installés sont
+rapprochés du verrou ; toutes les identités verrouillées, y compris
+les variantes optionnelles de plateforme, sont soumises à l'audit
+strict sans exception avant exécution d'OpenClaw.
+La recette hors réseau utilise un HOME et un état temporaires :
+version CLI, setup baseline, validation config, lien local de
+Parallel, activation et inspection runtime loaded/enabled.
+Aucun service réel, accès Ollama, appel de modèle, qualification
+Fedora ou installation native complète ne sont prétendus validés.
+La portabilité et la reproductibilité entre builds indépendants
+restent distinctes. Les résultats effectifs dépendent de la CI.
+Le verrou de production et la quarantaine restent inchangés.
