@@ -41,6 +41,13 @@ def checked(root: Path = ROOT) -> dict[str, Any]:
             "exceptions_allowed": 0, "critical_allowed": 0, "high_allowed": 0,
         }
         or policy.get("candidate") != expected
+        or policy.get("source") != {
+            "pr": 420,
+            "head": "9fb1c29805f2f4f002ba92e80ce1844f216b7912",
+            "workflow_run": 47269385313,
+            "evidence_artifact": 15810341755,
+            "evidence_sha256": "dcf0203dd94c6e07557f2f63243cfdb9ab1899756283531a5442d3eebaa14b5a",
+        }
     ):
         raise ValueError("unapproved candidate policy")
     for filename, digest in (("package.json", MANIFEST), ("package-lock.json", LOCK)):
