@@ -49,7 +49,9 @@ else
 fi
 
 # The managed CLI, found even from a fresh terminal whose PATH lacks ~/.openclaw/bin.
+python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py" --installed
 OPENCLAW="$(claw_openclaw_bin)" || { echo "REPAIR_RESULT=FAIL openclaw absent" >&2; exit 2; }
+[[ "$OPENCLAW" == "$HOME/.openclaw/bin/openclaw" ]] || exit 2
 unset OPENCLAW_CONFIG_PATH
 OPENCLAW_STATE_DIR="$(claw_openclaw_state)"
 export OPENCLAW_STATE_DIR
@@ -57,7 +59,8 @@ export OLLAMA_API_KEY="ollama-local"
 "$OPENCLAW" doctor --non-interactive
 "$LINUX/02_deploy_agents.sh"
 "$LINUX/03_configure_openclaw.sh" --apply
-"$OPENCLAW" gateway restart --preserve-definition
+"$LINUX/11_daily_profile.sh" configure-gateway --apply
+systemctl --user restart openclaw-gateway.service
 "$LINUX/07_health.sh"
 
 echo "REPAIR_RESULT=PASS"
