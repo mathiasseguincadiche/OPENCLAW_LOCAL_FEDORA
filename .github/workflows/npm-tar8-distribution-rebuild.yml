@@ -229,9 +229,14 @@ jobs:
               npm_config_userconfig="$home/user.npmrc" npm_config_globalconfig="$home/global.npmrc" \
               "$node_path" "$npm_cli" "$@"
           }
+          python -I "$GITHUB_WORKSPACE/scripts/validation/qualify_npm_tar8_closure.py" preflight \
+            --source "$source" --evidence "$evidence" \
+            --reviewed "$RUNNER_TEMP/npm-build-smoke/rebuilt"
+          # The verified root archive is also required transitively by OpenClaw.
+          # Scope file permission to these disposable CI commands only.
           common=(--ignore-scripts --no-audit --no-fund --engine-strict
             --registry=https://registry.npmjs.org/ --allow-git=none
-            --allow-remote=none --allow-file=root --update-notifier=false)
+            --allow-remote=none --allow-file=all --update-notifier=false)
           run_npm install --package-lock-only "${common[@]}"
           python -I "$GITHUB_WORKSPACE/scripts/validation/qualify_npm_tar8_closure.py" lock \
             --source "$source" --evidence "$evidence"
