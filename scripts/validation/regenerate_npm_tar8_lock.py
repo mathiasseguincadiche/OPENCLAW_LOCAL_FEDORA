@@ -129,13 +129,12 @@ def validate(lock: dict[str, Any], inputs: dict[str, Any]) -> None:
         for name in CONSUMERS:
             if rel.endswith("/node_modules/" + name):
                 raise ValueError("unexpected nested copy of derived package")
-        if rel == "node_modules/tar" or rel.endswith("/node_modules/tar"):
-            if (
-                entry["version"] != TAR_VERSION
-                or entry["integrity"] != TAR_INTEGRITY
-                or entry["resolved"] != "https://registry.npmjs.org/tar/-/tar-8.1.1.tgz"
-            ):
-                raise ValueError("unexpected tar resolution")
+        if (rel == "node_modules/tar" or rel.endswith("/node_modules/tar")) and (
+            entry["version"] != TAR_VERSION
+            or entry["integrity"] != TAR_INTEGRITY
+            or entry["resolved"] != "https://registry.npmjs.org/tar/-/tar-8.1.1.tgz"
+        ):
+            raise ValueError("unexpected tar resolution")
         for group in ("dependencies", "optionalDependencies", "peerDependencies"):
             edge = entry.get(group, {}).get("tar")
             if edge is not None and edge != TAR_VERSION:
