@@ -81,14 +81,14 @@ if ((APPLY == 0)); then
   exit 0
 fi
 
-python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py"
+python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py" --installed
 claw_lock_worker
 OPENCLAW="$(claw_openclaw_bin || true)"
-[[ -n "$OPENCLAW" ]] || { echo "ERREUR: OpenClaw introuvable (~/.openclaw/bin ou PATH)." >&2; exit 127; }
+[[ "$OPENCLAW" == "$HOME/.openclaw/bin/openclaw" ]] || { echo "ERREUR: candidat OpenClaw géré requis." >&2; exit 2; }
 command -v jq >/dev/null 2>&1 || { echo "ERREUR: jq requis." >&2; exit 127; }
 command -v curl >/dev/null 2>&1 || { echo "ERREUR: curl requis." >&2; exit 127; }
 
-OPENCLAW_VERSION_TEXT="$($OPENCLAW --version 2>/dev/null | head -n1)"
+OPENCLAW_VERSION_TEXT="$("$OPENCLAW" --version 2>/dev/null | head -n1)"
 OPENCLAW_VERSION="$(claw_extract_openclaw_version "$OPENCLAW_VERSION_TEXT" || true)"
 [[ "$OPENCLAW_VERSION" == "$OPENCLAW_PIN" ]] || {
   echo "ERREUR: OpenClaw exactement $OPENCLAW_PIN requis; détecté: ${OPENCLAW_VERSION_TEXT:-inconnu}" >&2
