@@ -1,17 +1,19 @@
 # Livraison du runtime npm/tar — candidat contrôlé
 
-**Statut : candidat, déploiement interdit.** La PR #416 a qualifié npm
-12.2.3 reconstruit avec tar 8.1.1 ; la PR #417 a qualifié le staging dans
-Fedora 45 et le retour arrière vers un marqueur inerte. La CI post-fusion
-de #417 est verte. Ces preuves ne lèvent pas la quarantaine.
+**Statut : runtime candidat qualifié en CI, installation physique à recevoir.**
+La PR #421 fusionnée et son workflow post-fusion ont validé le verrou,
+l'audit strict, le staging Fedora 45, le rollback et le ZIP reproductible.
+Le brouillon de release existe ; le changement de politique proposé par
+#422 autorise uniquement ce runtime, après validation et fusion de la PR.
+C11 et C12 ne sont pas exécutés sur le poste physique.
 
 ## Contrat de livraison
 
 Le workflow **npm Tar8 Distribution Rebuild** reconstruit le candidat,
 vérifie son SHA-512 épinglé, effectue les audits stricts, exporte trois
 fichiers et rejoue la recette Fedora depuis ces fichiers indépendamment
-vérifiés. Le cache de test n'est pas publié. Sur push `main` affectant la politique de livraison ou déclenchement
-manuel depuis `main`, après tous les contrôles réussis, il conserve
+vérifiés. Le cache de test n'est pas publié. Sur push `main` affectant la politique de livraison, reconstruction
+hebdomadaire ou déclenchement manuel depuis `main`, après tous les contrôles réussis, il conserve
 un artefact `npm-tar8-candidate-<sha>` pendant 90 jours, sous réserve de
 la politique de conservation GitHub. Les PR ne publient aucun candidat.
 
@@ -24,13 +26,14 @@ Contenu attendu après extraction dans un répertoire privé neuf :
 Aucun cache, secret, configuration utilisateur ou arbre installé ne doit
 être livré. La reconstruction depuis la référence Git est répétable ;
 l'artefact Actions n'est pas une distribution pérenne ni une release
-signée. Un push `main` affectant la politique, ou le déclenchement manuel
-avec `prepare_draft_release=true`, prépare après qualification complète
+signée. Le déclenchement manuel
+avec `prepare_draft_release=true` prépare après qualification complète
 un brouillon de release GitHub avec ZIP reproductible et SHA-256, sans
 publication. Les PR vérifient la reproductibilité du ZIP sans droit
 d'écriture. Le job main vérifie de nouveau le ZIP et le statut brouillon.
-Le job de publication de brouillon est distinct et ne lance aucun code
-candidat. La création effective du brouillon reste à vérifier après fusion.
+Le job de création du brouillon est distinct et ne lance aucun code
+candidat. Le brouillon de #421 a été créé et vérifié par le run
+[47273482502](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47273482502).
 Aucun brouillon existant n'est écrasé automatiquement.
 La publication publique et l'autorisation de déploiement restent des
 décisions distinctes.
@@ -52,8 +55,9 @@ exception. Un échec réseau ou un avis élevé/critique bloque le résultat.
 Le code du candidat n'est pas exécuté ; aucun préfixe n'est modifié.
 
 Le verdict `NPM_CANDIDATE_VERIFICATION=PASS deployment_approved=false`
-n'autorise pas `--apply`. Ne pas recopier le candidat dans
-`config/npm-runtime`, ni modifier les exceptions de quarantaine.
+ne suffit pas seul à autoriser `--apply`. Le garde exige la politique
+approuvée et l'installation refait un audit frais. Ne pas recopier le
+candidat dans `config/npm-runtime`, ni réintroduire les exceptions.
 
 ## Préparation du candidat (sans activation)
 
@@ -87,8 +91,8 @@ La recette du namespace rootless sur le poste physique reste à faire.
 ## Raccordement au parcours géré
 
 Le chemin `18_npm_closure.sh --apply` est désormais réservé au candidat
-vérifié. Il demeure interdit par la quarantaine en vigueur. Après revue
-et autorisation, l'opérateur devra placer les trois entrées du candidat
+vérifié. Après validation et fusion de la politique, l'opérateur doit
+placer les trois entrées du candidat
 dans `<runtime-root>/runtime/downloads/npm-tar8-candidate/` sur le disque
 géré, sans liens symboliques ni fichiers supplémentaires. Le script
 rejoue la préparation, refuse le préfixe historique non migré, arrête
@@ -129,24 +133,37 @@ Audit ajoute un audit strict de ce verrou sur chaque PR, push et
 exécution planifiée : zéro exception, zéro avis élevé ou critique.
 
 `config/npm-runtime` demeure la référence historique quarantinée de
-reconstruction. Ses exceptions historiques ne s'appliquent jamais au
-candidat. Elles ne sont pas supprimées tant que les anciens contrôles
-code-only en dépendent. Le verrou de production sélectionné ne doit
-pas être confondu avec une autorisation : `deployment_approved=false`
-est vérifié par la politique et par le garde de quarantaine.
+reconstruction. Les 23 anciennes exceptions npm sont archivées dans
+[legacy-npm-exceptions.json](../audits/2026-12-04/legacy-npm-exceptions.json)
+et retirées du registre actif. Les audits de production utilisent
+exclusivement le verrou candidat et n'acceptent aucune exception npm.
 
-## Avant activation
+La politique lie l'autorisation au brouillon privé
+[untagged-3f9dceeb3310df6bbe76](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases/tag/untagged-3f9dceeb3310df6bbe76),
+au run de reconstruction main 47273482502 et à l'empreinte ZIP :
 
-1. Vérifier les résultats CI de cette livraison sur le commit courant.
-2. Choisir et qualifier un canal durable à provenance vérifiable.
-3. Qualifier les services, la maintenance et la restauration réelles
-   avec le nouveau parcours ; traiter séparément toute migration héritée.
-4. Valider le nouveau verrou versionné et le canal de livraison,
-   refaire un audit strict sans exception ; revoir la politique active
-   et les exceptions historiques avant toute autorisation.
-5. Lever uniquement les quarantaines effectivement résolues après revue.
-   C11 et C12 restent à réaliser sur Fedora physique.
+```text
+13ce97f02d8dd43de84bea624fa2de3ed4203b52b2965a735c23afbeea85bd23
+```
+
+Le fichier `policy.json` permet aussi de révoquer l'autorisation.
+Le garde refuse un verrou, une preuve de release ou un lien actif
+différent ; le service Gateway vérifie le runtime actif avant démarrage
+et utilise le pointeur stable. Le CI native exécute les contrôles
+OpenClaw, toolkit et prompt depuis un artefact main vérifié, hors réseau
+externe. Les artefacts main sont rafraîchis chaque semaine ; une absence
+d'artefact valable bloque la CI, sans repli vers le verrou historique.
+
+## Avant installation physique
+
+1. Vérifier la fusion de #422 et tous les contrôles du commit courant.
+2. Télécharger le ZIP du brouillon avec le compte propriétaire du dépôt.
+3. Vérifier son SHA-256 exact, puis son contenu ; suivre
+   [l'installation simple](../INSTALLATION_SIMPLE_FEDORA45.md).
+4. Lancer C11 : audit frais, staging et installation gérée. Ne pas
+   migrer automatiquement une ancienne installation vulnérable.
+5. Lancer C12 : Gateway réel, GNOME, matériel, maintenance et restauration.
 
 La comparaison de manifeste Parallel repose sur la référence amont
-`6a27c35` ; elle n'autorise aucun consentement dans le profil réel.
-Les cinq avis modérés du rapport #416 restent à suivre.
+`6a27c35`. Les cinq avis modérés restent à suivre ; les audits bloquent
+tout nouvel avis élevé ou critique. Aucun déploiement réel n'est attesté.
