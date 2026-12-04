@@ -257,3 +257,17 @@ def test_reviewed_bundle_must_remain_link_free(tmp_path: Path) -> None:
     (reviewed / "unexpected").symlink_to("node_modules/@example/tool/cli.js")
     with pytest.raises(ValueError, match="unapproved npm runtime link"):
         probe["same_bundle"](installed, reviewed)
+
+
+def test_expected_archive_requires_qualified_portable_digest(tmp_path: Path) -> None:
+    report = tmp_path / "portable-archive.json"
+    data = {
+        "baseline_integrity": probe["ARCHIVE"],
+        "archive_integrity": probe["PORTABLE_ARCHIVE"],
+    }
+    report.write_text(json.dumps(data))
+    assert probe["expected_archive"](tmp_path) == probe["PORTABLE_ARCHIVE"]
+    data["archive_integrity"] = "sha512-" + "A" * 86 + "=="
+    report.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="invalid portable archive provenance"):
+        probe["expected_archive"](tmp_path)
