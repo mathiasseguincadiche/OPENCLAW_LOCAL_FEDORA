@@ -19,6 +19,7 @@ on:
       - "scripts/validation/qualify_npm_tar8_closure.py"
       - "scripts/validation/qualify_npm_tar8_fedora.sh"
       - "scripts/validation/prepare_npm_tar8_delivery.py"
+      - "scripts/linux/18_npm_closure.sh"
       - "tests/test_npm_tar8_delivery.py"
       - "config/npm-tar8-candidate/**"
       - "tests/test_npm_tar8_closure_qualification.py"
