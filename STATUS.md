@@ -18,6 +18,32 @@ Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures
 B580, la qualité des réponses, la restauration et les essais avec les
 comptes réels GitHub et Notion relèvent de C12.
 
+## Remédiation npm/tar — qualification expérimentale du 3 décembre 2026
+
+La [PR #416](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/416)
+est fusionnée à `c64fb78c0187b4f4ec6917258daa49737906b565`.
+Les cinq workflows de PR sont réussis, dont
+[Distribution Rebuild](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47258208984).
+La reconstruction de npm 12.2.3 avec tar 8.1.1 est reproductible ;
+les deux archives ont passé 24/24 essais chacune. La fermeture candidate
+compte 598 entrées verrouillées et 523 installées sur le runner.
+L'audit strict des 578 couples nom/version rapporte zéro avis élevé
+ou critique, cinq modérés et aucune exception. OpenClaw et Parallel
+2026.12.1 ont passé le scénario de chargement hors réseau.
+La [CI après fusion](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47259588742)
+a réussi ses onze jobs, dont le contrat Fedora 45 existant.
+
+La recette supplémentaire proposée vérifie la même archive portable
+épinglée dans un conteneur Fedora 45 hors réseau, la relocalisation du
+préfixe avec son verrou et une répétition de rollback vers un marqueur
+inerte. Elle ne modifie pas l'installateur opérationnel. Les preuves
+de cette recette restent à lire sur son exécution CI.
+
+**Quarantaine de production maintenue.** Aucun artefact dérivé n'est
+publié et aucun déploiement n'est autorisé. Il reste à qualifier le
+chemin de livraison pérenne et l'installation réelle ; C11/C12
+restent distincts et NOT_RUN sur le poste cible.
+
 ## Consolidation documentaire Premium — 3 décembre 2026
 
 Les lots A à I du [programme documentaire](docs/DOCUMENTARY_CONSOLIDATION.md)
