@@ -5,7 +5,7 @@ on:
   pull_request:
     branches: [main]
     paths:
-      - "config/npm-runtime/package-lock.json"
+      - "config/npm-tar8-candidate/package-lock.json"
       - "scripts/validation/inspect_openclaw_archive.py"
       - "tests/test_openclaw_archive_inspection.py"
       - ".github/workflows/published-package-inventory.yml"
@@ -31,7 +31,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          lock=config/npm-runtime/package-lock.json
+          lock=config/npm-tar8-candidate/package-lock.json
           for package in openclaw @openclaw/parallel-plugin; do
             case "$package" in
               openclaw)
