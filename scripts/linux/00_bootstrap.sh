@@ -93,7 +93,7 @@ else
 fi
 
 PACKAGES=(
-  git curl wget rsync jq tar zstd unzip "${CLAW_NODE_PACKAGES[@]}" pciutils usbutils lm_sensors poppler-utils shellcheck gitleaks
+  git curl wget rsync jq diffutils tar zstd unzip "${CLAW_NODE_PACKAGES[@]}" pciutils usbutils lm_sensors poppler-utils shellcheck gitleaks
   python3 python3-pip python3-virtualenv python3.13 python3.13-devel
   vulkan-tools mesa-vulkan-drivers
   gcc pkgconf-pkg-config libei-devel kernel-headers python3-gobject python3-gstreamer1 python3-pillow pipewire-gstreamer gstreamer1-plugins-base gstreamer1-plugins-good
