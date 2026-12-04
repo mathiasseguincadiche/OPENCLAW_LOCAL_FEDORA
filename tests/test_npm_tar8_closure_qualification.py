@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import copy
+import io
+import json
 import runpy
+import tarfile
 from pathlib import Path
 from typing import Any
 
@@ -152,3 +155,42 @@ def test_portable_archive_requires_original_pinned_bytes(tmp_path: Path) -> None
     with pytest.raises(ValueError, match="audited PR 415"):
         probe["portable_archive"](baseline, target)
     assert not target.exists()
+
+
+def test_portable_archive_preserves_payload_and_is_reproducible(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    manifest = {
+        "name": "npm", "version": "12.2.3",
+        "dependencies": dict(probe["BUNDLE_FILES"]),
+        "bundleDependencies": ["node-gyp", "pacote"],
+    }
+    baseline = tmp_path / "baseline.tgz"
+    payload = {
+        "package/package.json": json.dumps(manifest).encode(),
+        "package/bin/npm-cli.js": b"unchanged executable",
+        "package/rebuild-inputs/pacote-22.0.1.tgz": b"unchanged derived archive",
+    }
+    with tarfile.open(baseline, "w:gz") as archive:
+        for name, content in payload.items():
+            member = tarfile.TarInfo(name)
+            member.size = len(content)
+            member.mode = 0o755 if name.endswith(".js") else 0o644
+            archive.addfile(member, io.BytesIO(content))
+    transform = probe["portable_archive"]
+    digest = probe["helper"]("regenerate_npm_tar8_lock.py")["integrity"]
+    monkeypatch.setitem(transform.__globals__, "ARCHIVE", digest(baseline))
+    first, second = tmp_path / "first.tgz", tmp_path / "second.tgz"
+    assert transform(baseline, first) == transform(baseline, second)
+    assert first.read_bytes() == second.read_bytes()
+    with tarfile.open(first, "r:gz") as archive:
+        assert set(archive.getnames()) == set(payload)
+        for name, content in payload.items():
+            stream = archive.extractfile(name)
+            assert stream is not None
+            actual = stream.read()
+            if name == "package/package.json":
+                assert json.loads(actual) == probe["portable_manifest"](copy.deepcopy(manifest))
+            else:
+                assert actual == content
+        assert archive.getmember("package/bin/npm-cli.js").mode == 0o755
