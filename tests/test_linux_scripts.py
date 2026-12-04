@@ -143,7 +143,9 @@ def test_repair_backups_before_reconfiguration() -> None:
     backup_index = text.index('"$LINUX/08_backup_restore.sh" backup')
     configure_index = text.index('"$LINUX/03_configure_openclaw.sh" --apply')
     assert backup_index < configure_index
-    assert "gateway restart --preserve-definition" in text
+    assert 'configure-gateway --apply' in text
+    assert "systemctl --user restart openclaw-gateway.service" in text
+    assert "gateway restart --preserve-definition" not in text
 
 
 def test_menu_exposes_daily_actions_and_no_retired_machinery() -> None:
