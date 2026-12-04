@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import io
 import json
+import os
 import re
 import runpy
 import shutil
@@ -98,7 +99,10 @@ def portable_archive(baseline: Path, target: Path) -> str:
 def expected_archive(evidence: Path) -> str:
     report = read(evidence / "portable-archive.json")
     candidate = report["archive_integrity"]
-    if report["baseline_integrity"] != ARCHIVE or not re.fullmatch(r"sha512-[A-Za-z0-9+/]{86}==", candidate):
+    if (
+        report["baseline_integrity"] != ARCHIVE
+        or not re.fullmatch(r"sha512-[A-Za-z0-9+/]{86}==", candidate)
+    ):
         raise ValueError("invalid portable archive provenance")
     return candidate
 
@@ -249,22 +253,83 @@ def lock_evidence(root: Path, evidence: Path) -> None:
     print("EXPERIMENTAL_CLOSURE_LOCK=PASS")
 
 
+def declared_bin_links(reviewed: Path) -> dict[Path, set[Path]]:
+    # Only the audited package manifests can authorize generated executable links.
+    allowed: dict[Path, set[Path]] = {}
+    audit = helper("audit_npm_tar8_archive.py")
+    for manifest in audit["package_paths"](reviewed):
+        if manifest == reviewed / "package.json":
+            continue
+        if manifest.is_symlink() or manifest.resolve() != manifest:
+            raise ValueError("linked reviewed manifest")
+        package = read(manifest)
+        bins = package.get("bin", {})
+        if isinstance(bins, str):
+            bins = {package["name"].rsplit("/", 1)[-1]: bins}
+        if isinstance(bins, list):
+            bins = {Path(value).name: value for value in bins}
+        if not isinstance(bins, dict):
+            raise ValueError("unexpected audited bin declaration")
+        parent = manifest.parent
+        modules = parent.parent
+        if modules.name.startswith("@"):
+            modules = modules.parent
+        if modules.name != "node_modules":
+            raise ValueError("unexpected audited package location")
+        for name, value in bins.items():
+            if (
+                not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.+-]+", name)
+                or name in (".", "..") or not isinstance(value, str)
+            ):
+                raise ValueError("unexpected audited executable declaration")
+            target = parent / value
+            if (
+                Path(value).is_absolute() or ".." in Path(value).parts
+                or not target.resolve().is_relative_to(parent)
+            ):
+                raise ValueError("audited executable escapes its package")
+            # npm does not create links for an absent declared executable.
+            if not target.is_file():
+                continue
+            if target.is_symlink() or target.resolve() != target:
+                raise ValueError("linked audited executable")
+            link = (modules / ".bin" / name).relative_to(reviewed)
+            allowed.setdefault(link, set()).add(target.relative_to(reviewed))
+    return allowed
+
+
 def same_bundle(installed: Path, reviewed: Path) -> None:
-    # The reviewed extracted tree has already passed regular-file-only extraction.
-    def files(root: Path) -> dict[str, str]:
+    # The archive itself must remain link-free. npm ci may create only the
+    # conventional .bin symlinks justified by those already audited manifests.
+    def files(root: Path, allowed: dict[Path, set[Path]]) -> dict[str, str]:
         result = {}
+        if root.is_symlink() or root.resolve() != root or not root.is_dir():
+            raise ValueError("unexpected npm runtime root")
         for file in sorted(root.rglob("*")):
-            if file.is_symlink() or not (file.is_file() or file.is_dir()):
-                raise ValueError("unexpected linked or special npm runtime entry")
+            rel = file.relative_to(root)
+            if file.is_symlink():
+                candidates = allowed.get(rel, set())
+                raw = os.readlink(file)
+                if Path(raw).is_absolute() or not any(
+                    raw == os.path.relpath(root / target, file.parent)
+                    and file.resolve() == root / target
+                    and (root / target).is_file()
+                    and not (root / target).is_symlink()
+                    for target in candidates
+                ):
+                    raise ValueError(f"unapproved npm runtime link: {rel} -> {raw}")
+                continue
+            if not (file.is_file() or file.is_dir()):
+                raise ValueError(f"unexpected special npm runtime entry: {rel}")
             if file.is_file():
                 with file.open("rb") as stream:
-                    result[file.relative_to(root).as_posix()] = hashlib.file_digest(
-                        stream, "sha256",
-                    ).hexdigest()
+                    result[rel.as_posix()] = hashlib.file_digest(stream, "sha256").hexdigest()
         return result
 
-    if files(installed) != files(reviewed):
+    reference = files(reviewed, {})
+    if files(installed, declared_bin_links(reviewed)) != reference:
         raise ValueError("installed npm differs from audited archive")
+    print("CLOSURE_BUNDLE_BYTES_AND_BIN_LINKS=PASS")
 
 
 def verify_installed(root: Path, reviewed: Path, evidence: Path) -> None:
@@ -331,7 +396,9 @@ def assess(evidence: Path) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("portable", "prepare", "preflight", "lock", "installed", "assess"))
+    parser.add_argument(
+        "mode", choices=("portable", "prepare", "preflight", "lock", "installed", "assess"),
+    )
     parser.add_argument("--source", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, required=True)
     parser.add_argument("--archive", type=Path)
@@ -343,7 +410,11 @@ def main() -> int:
         if args.archive is None or args.baseline is None:
             parser.error("--archive and --baseline required")
         audit = read(evidence / "strict-archive-audit.json")
-        if audit["archive_integrity"] != ARCHIVE or audit["strict_audit"] != "PASS" or audit["exceptions_applied"] != 0:
+        if (
+            audit["archive_integrity"] != ARCHIVE
+            or audit["strict_audit"] != "PASS"
+            or audit["exceptions_applied"] != 0
+        ):
             raise ValueError("baseline strict audit required")
         candidate = portable_archive(args.baseline, args.archive)
         with tempfile.TemporaryDirectory() as directory:
