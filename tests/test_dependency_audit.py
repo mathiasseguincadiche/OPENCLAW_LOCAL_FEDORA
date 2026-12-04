@@ -47,7 +47,8 @@ def run(
 def test_the_reviewed_undici_residual_passes_until_its_expiry(tmp_path: Path) -> None:
     report = npm_report(via("GHSA-xjj6-f33q-929c", "high"), via("GHSA-3g3m-2fjr-6pw4", "moderate"))
     assert run(tmp_path, "npm", report, historical=True) == 0
-    assert run(tmp_path, "npm", report, dt.date(2027, 2, 2), historical=True) == 1  # expired: re-review
+    # Expired historical exception: re-review required.
+    assert run(tmp_path, "npm", report, dt.date(2027, 2, 2), historical=True) == 1
 
 
 PICOMATCH_ADVISORY = "GHSA-fc5q-39xc-vjpf"
@@ -59,7 +60,8 @@ def test_only_the_reviewed_picomatch_copy_passes_until_expiry(tmp_path: Path) ->
     report = npm_report(via(PICOMATCH_ADVISORY, "high", "picomatch"))
     entry = report["vulnerabilities"].pop("pkg")
     report["vulnerabilities"]["picomatch"] = entry
-    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY, historical=True) == 1  # no evidence of location
+    # No evidence of the vulnerable occurrence location.
+    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY, historical=True) == 1
     entry["nodes"] = [PICOMATCH_BUNDLE, "node_modules/picomatch"]
     assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY, historical=True) == 1  # extra affected copy
     entry["nodes"] = [PICOMATCH_BUNDLE]
