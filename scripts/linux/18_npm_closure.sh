@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rôle       : Installer l'arbre npm d'OpenClaw à partir du verrou, de façon atomique.
-# Usage      : 18_npm_closure.sh [--apply]
+# Usage      : 18_npm_closure.sh [--apply | --verify-candidate <directory>]
 # Effets     : sans --apply : DRY_RUN seulement. Avec --apply : installe dans un répertoire temporaire, contrôle les versions, puis remplace l'arbre actif ; refuse un préfixe lié par lien symbolique.
 # Prérequis  : utilisateur non root ; Node.js compatible avec OpenClaw ; npm.
 # Appelé par : 06_install.sh
@@ -9,6 +9,28 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=scripts/linux/lib/runtime.sh
 source "$SCRIPT_DIR/lib/runtime.sh"
+
+# Verification-only path: no package code, user prefix, services or active lock
+# are touched. This is intentionally available while deployment is quarantined.
+if [[ "${1:-}" == --verify-candidate ]]; then
+  [[ $# -eq 2 ]] || { echo "Usage: 18_npm_closure.sh --verify-candidate <directory>" >&2; exit 2; }
+  ((EUID != 0)) || { echo "NPM_CANDIDATE=REFUSED root interdit" >&2; exit 2; }
+  REPO_ROOT="$(claw_repo_root)"
+  VERIFY_ROOT="$(mktemp -d)"
+  trap 'rm -rf -- "$VERIFY_ROOT"' EXIT
+  python3 -I "$REPO_ROOT/scripts/validation/prepare_npm_tar8_delivery.py" verify \
+    --source "$2" --destination "$VERIFY_ROOT/reviewed" --evidence "$VERIFY_ROOT/evidence"
+  # A fresh strict audit is required; a delivered report cannot authorize this.
+  curl --disable --fail --silent --show-error --proto '=https' --max-time 60 \
+    --max-filesize 16000000 --header 'Content-Type: application/json' \
+    --data-binary "@$VERIFY_ROOT/evidence/closure-audit-request.json" \
+    https://registry.npmjs.org/-/npm/v1/security/advisories/bulk \
+    -o "$VERIFY_ROOT/evidence/closure-audit-response.json"
+  python3 -I "$REPO_ROOT/scripts/validation/qualify_npm_tar8_closure.py" assess \
+    --source "$2" --evidence "$VERIFY_ROOT/evidence"
+  echo "NPM_CANDIDATE_VERIFICATION=PASS deployment_approved=false"
+  exit 0
+fi
 
 [[ "${1:-}" == --apply || $# -eq 0 ]] || {
   echo "Usage: 18_npm_closure.sh [--apply]" >&2
