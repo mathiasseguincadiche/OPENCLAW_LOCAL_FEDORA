@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rôle       : Installer l'arbre npm d'OpenClaw à partir du verrou, de façon atomique.
-# Usage      : 18_npm_closure.sh [--apply | --verify-candidate <directory>]
+# Usage      : 18_npm_closure.sh [--apply | --verify-candidate <directory> | --stage-candidate <directory>]
 # Effets     : sans --apply : DRY_RUN seulement. Avec --apply : installe dans un répertoire temporaire, contrôle les versions, puis remplace l'arbre actif ; refuse un préfixe lié par lien symbolique.
 # Prérequis  : utilisateur non root ; Node.js compatible avec OpenClaw ; npm.
 # Appelé par : 06_install.sh
@@ -9,6 +9,48 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=scripts/linux/lib/runtime.sh
 source "$SCRIPT_DIR/lib/runtime.sh"
+
+# Prepare a verified candidate in a fresh private directory without changing
+# the live prefix or profile. The quarantine still forbids --apply.
+if [[ "${1:-}" == --stage-candidate ]]; then
+  [[ $# -eq 2 ]] || { echo "Usage: 18_npm_closure.sh --stage-candidate <directory>" >&2; exit 2; }
+  ((EUID != 0)) || { echo "NPM_CANDIDATE=REFUSED root interdit" >&2; exit 2; }
+  REPO_ROOT="$(claw_repo_root)"
+  # shellcheck source=/dev/null
+  source /etc/os-release
+  [[ "$ID" == fedora && "$VERSION_ID" == 45 ]] || { echo "Fedora 45 requis" >&2; exit 2; }
+  for tool in node curl unshare python3; do command -v "$tool" >/dev/null; done
+  python3 -I "$REPO_ROOT/scripts/validation/check_node_engine.py"
+  WORK="$(mktemp -d /tmp/clawfedora-candidate-XXXXXXXX)"
+  trap 'rm -rf -- "$WORK"' EXIT
+  umask 077
+  python3 -I "$REPO_ROOT/scripts/validation/prepare_npm_tar8_delivery.py" export \
+    --source "$2" --destination "$WORK/delivery"
+  python3 -I "$REPO_ROOT/scripts/validation/prepare_npm_tar8_delivery.py" verify \
+    --source "$WORK/delivery" --destination "$WORK/reviewed" --evidence "$WORK/evidence"
+  curl --disable --fail --silent --show-error --proto '=https' --max-time 60 \
+    --max-filesize 16000000 --header 'Content-Type: application/json' \
+    --data-binary "@$WORK/evidence/closure-audit-request.json" \
+    https://registry.npmjs.org/-/npm/v1/security/advisories/bulk \
+    -o "$WORK/evidence/closure-audit-response.json"
+  python3 -I "$REPO_ROOT/scripts/validation/qualify_npm_tar8_closure.py" assess \
+    --source "$WORK/delivery" --evidence "$WORK/evidence"
+  mkdir -m 700 "$WORK/home"
+  node_path="$(command -v node)"
+  env -i HOME="$WORK/home" PATH=/usr/bin:/bin \
+    "$node_path" "$REPO_ROOT/scripts/validation/seed_npm_tar8_cache.cjs" \
+    "$WORK/delivery/package-lock.json" "$WORK/home/cache/_cacache" \
+    "$WORK/reviewed/node_modules/cacache"
+  # No fallback to a network-enabled install or to the distribution npm.
+  env -i HOME="$WORK/home" PATH=/usr/bin:/bin \
+    unshare --user --map-current-user --net -- \
+    bash "$REPO_ROOT/scripts/validation/stage_npm_tar8_candidate.sh" \
+    "$REPO_ROOT" "$WORK/delivery" "$WORK/reviewed" "$WORK/home" "$WORK/evidence" "$WORK/staged"
+  # Preserve the private staged candidate only after all checks succeed.
+  trap - EXIT
+  printf 'NPM_CANDIDATE_STAGED path=%s deployment_approved=false\n' "$WORK/staged"
+  exit 0
+fi
 
 # Verification-only path: no package code, user prefix, services or active lock
 # are touched. This is intentionally available while deployment is quarantined.

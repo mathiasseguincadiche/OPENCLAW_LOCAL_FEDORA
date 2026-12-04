@@ -27,6 +27,7 @@ prototype = load("prepare_npm_tar8_prototype.py")
 ARCHIVE_PATH = Path("rebuild-inputs/npm-12.2.3.tgz")
 FILES = {Path("package.json"), Path("package-lock.json"), ARCHIVE_PATH}
 ROOT = Path(__file__).resolve().parents[2]
+QUALIFIED_LOCK_SHA256 = "6f17d166fb1e31858cb079e6130375e2b748c82506d56a25d7447af340b3a327"
 
 
 def check_files(source: Path) -> None:
@@ -54,7 +55,10 @@ def verify(source: Path, reviewed: Path, evidence: Path) -> dict[str, Any]:
     manifest = closure.read(source / "package.json")
     if manifest != expected:
         raise ValueError("unexpected delivery manifest")
-    lock = closure.read(source / "package-lock.json")
+    lock_path = source / "package-lock.json"
+    if hashlib.sha256(lock_path.read_bytes()).hexdigest() != QUALIFIED_LOCK_SHA256:
+        raise ValueError("delivery lock differs from qualified PR 418")
+    lock = closure.read(lock_path)
     closure.validate_lock(lock, original, closure.PORTABLE_ARCHIVE)
     prototype.unpack(
         source / ARCHIVE_PATH, reviewed, closure.PORTABLE_ARCHIVE, "npm", "12.2.3",

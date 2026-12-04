@@ -2,6 +2,12 @@ name: npm Tar8 Distribution Rebuild
 
 on:
   workflow_dispatch:
+    inputs:
+      prepare_draft_release:
+        description: Prepare a private draft release of the qualified candidate (never publish)
+        type: boolean
+        required: false
+        default: false
   pull_request:
     branches: [main]
     paths:
@@ -19,6 +25,10 @@ on:
       - "scripts/validation/qualify_npm_tar8_closure.py"
       - "scripts/validation/qualify_npm_tar8_fedora.sh"
       - "scripts/validation/prepare_npm_tar8_delivery.py"
+      - "scripts/validation/seed_npm_tar8_cache.cjs"
+      - "scripts/validation/stage_npm_tar8_candidate.sh"
+      - "scripts/validation/npm_tar8_release_pointer.py"
+      - "tests/test_npm_tar8_release_pointer.py"
       - "scripts/linux/18_npm_closure.sh"
       - "tests/test_npm_tar8_delivery.py"
       - "config/npm-tar8-candidate/**"
@@ -271,63 +281,9 @@ jobs:
           # Seed only exact registry tarballs from the verified original lock.
           # No redirects, package scripts, credentials, or live npm resolution.
           env -i HOME="$home" PATH="$(dirname "$node_path"):/usr/bin:/bin" \
-            "$node_path" - "$source/package-lock.json" "$home/cache/_cacache" \
-            "$RUNNER_TEMP/npm-build-smoke/rebuilt/node_modules/cacache" <<'JS'
-          const fs = require('node:fs')
-          const https = require('node:https')
-          const { Transform } = require('node:stream')
-          const { pipeline } = require('node:stream/promises')
-          const [lockPath, cache, cacheModule] = process.argv.slice(2)
-          const cacache = require(cacheModule)
-          const { packages } = JSON.parse(fs.readFileSync(lockPath, 'utf8'))
-          const pinned = new Map()
-          for (const [key, entry] of Object.entries(packages)) {
-            if (!key || key === 'node_modules/npm' || key.startsWith('node_modules/npm/') || entry.inBundle) continue
-            const { resolved, integrity } = entry
-            if (typeof resolved !== 'string' || typeof integrity !== 'string' ||
-                !/^https:\/\/registry\.npmjs\.org\/(?:@[A-Za-z0-9._~-]+\/)?[A-Za-z0-9._~-]+\/-\/[A-Za-z0-9._~+-]+\.tgz$/.test(resolved) ||
-                !/^sha512-[A-Za-z0-9+/]{86}==$/.test(integrity)) {
-              throw new Error('Unapproved pinned registry entry: ' + key)
-            }
-            if (pinned.has(resolved) && pinned.get(resolved) !== integrity) {
-              throw new Error('Conflicting registry integrity: ' + key)
-            }
-            pinned.set(resolved, integrity)
-          }
-          async function seed([url, integrity]) {
-            const response = await new Promise((resolve, reject) => {
-              const request = https.get(url, { signal: AbortSignal.timeout(180000) }, resolve)
-              request.on('error', reject)
-            })
-            if (response.statusCode !== 200) {
-              response.destroy()
-              throw new Error('Registry HTTP ' + response.statusCode + ': ' + url)
-            }
-            let bytes = 0
-            const limit = new Transform({
-              transform(chunk, encoding, callback) {
-                bytes += chunk.length
-                if (bytes > 512 * 1024 * 1024) return callback(new Error('Registry archive exceeds limit'))
-                callback(null, chunk)
-              },
-            })
-            await pipeline(response, limit, cacache.put.stream(cache, 'pinned:' + url, {
-              integrity, algorithms: ['sha512'],
-            }))
-            if (!(await cacache.get.hasContent(cache, integrity))) {
-              throw new Error('Verified archive missing from cache: ' + url)
-            }
-          }
-          async function main() {
-            const queue = [...pinned]
-            let index = 0
-            await Promise.all(Array.from({ length: 8 }, async () => {
-              while (index < queue.length) await seed(queue[index++])
-            }))
-            console.log('CLOSURE_PINNED_REGISTRY_CACHE=PASS archives=' + pinned.size)
-          }
-          main().catch(error => { console.error(error); process.exitCode = 1 })
-          JS
+            "$node_path" "$GITHUB_WORKSPACE/scripts/validation/seed_npm_tar8_cache.cjs" \
+            "$source/package-lock.json" "$home/cache/_cacache" \
+            "$RUNNER_TEMP/npm-build-smoke/rebuilt/node_modules/cacache"
           # Remote/file specs are permitted only inside a network-isolated process.
           # The verified cache and local archive are the only available inputs.
           common=(--offline --ignore-scripts --no-audit --no-fund --engine-strict
@@ -464,3 +420,65 @@ jobs:
           path: ${{ runner.temp }}/npm-lock-evidence/
           if-no-files-found: warn
           retention-days: 7
+
+  draft-candidate-release:
+    name: Prepare candidate draft release (manual main only)
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.prepare_draft_release == true
+    needs: distribution-rebuild
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Retain verified candidate as an unpublished release draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          root="$(mktemp -d)"
+          trap 'rm -rf -- "$root"' EXIT
+          mkdir "$root/inputs"
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "npm-tar8-candidate-$GITHUB_SHA" --dir "$root/inputs"
+          python3 -I - "$root" <<'PY'
+          import base64
+          import hashlib
+          import sys
+          import zipfile
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          inputs = root / "inputs"
+          files = {"package.json", "package-lock.json", "rebuild-inputs/npm-12.2.3.tgz"}
+          found = set()
+          for path in inputs.rglob("*"):
+              if path.is_symlink() or not (path.is_dir() or path.is_file()):
+                  raise ValueError("unexpected delivery entry")
+              if path.is_file():
+                  found.add(path.relative_to(inputs).as_posix())
+          if found != files:
+              raise ValueError("unexpected delivery contents")
+          lock = hashlib.sha256((inputs / "package-lock.json").read_bytes()).hexdigest()
+          if lock != "6f17d166fb1e31858cb079e6130375e2b748c82506d56a25d7447af340b3a327":
+              raise ValueError("unqualified lock")
+          archive = (inputs / "rebuild-inputs/npm-12.2.3.tgz").read_bytes()
+          sri = "sha512-" + base64.b64encode(hashlib.sha512(archive).digest()).decode()
+          expected = ("sha512-qF1kzZ22ZiUXiI+Tz/XsuJhZgcfrAFLXcv1H1164D/cRXkFnpls/zN1QmLl"
+                      "Bfe9gqBQKpEzP4D7XaTYoZgqqFg==")
+          if sri != expected:
+              raise ValueError("unqualified archive")
+          output = root / "npm-tar8-candidate.zip"
+          with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as packed:
+              for name in sorted(files):
+                  packed.write(inputs / name, name)
+          (root / "SHA256SUMS").write_text(
+              hashlib.sha256(output.read_bytes()).hexdigest() + "  " + output.name + "\n"
+          )
+          PY
+          tag="npm-tar8-candidate-$GITHUB_SHA"
+          gh release create "$tag" "$root/npm-tar8-candidate.zip" "$root/SHA256SUMS" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --prerelease \
+            --title "npm/tar8 candidate $GITHUB_SHA" \
+            --notes "Qualified candidate from Actions run $GITHUB_RUN_ID. NOT deployment approved. Do not publish or activate before security review and quarantine release."
+          echo "NPM_TAR8_DRAFT_RELEASE_CREATED deployment_approved=false"

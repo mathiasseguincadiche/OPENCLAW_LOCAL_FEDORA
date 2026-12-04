@@ -18,16 +18,14 @@ prefix="$scratch/prefix"
 stage="$prefix/releases/.staged"
 home="$scratch/home"
 evidence="$scratch/evidence"
-mkdir -p "$stage" "$home" "$evidence" "$prefix/bin"
-chmod 700 "$scratch" "$home" "$evidence"
-cp /inputs/closure/package.json /inputs/closure/package-lock.json "$stage/"
-cp -a /inputs/closure/rebuild-inputs "$stage/"
+mkdir -p "$prefix/releases" "$home" "$evidence" "$prefix/bin"
+chmod 700 "$scratch" "$prefix" "$prefix/releases" "$home" "$evidence"
 cp -a /inputs/cache "$home/cache"
 cp /inputs/evidence/{closure-lock,portable-archive,parallel-reviewed-canonical}.json "$evidence/"
-touch "$home/user.npmrc" "$home/global.npmrc"
+bash /repo/scripts/validation/stage_npm_tar8_candidate.sh \
+  /repo /inputs/closure /inputs/reviewed "$home" "$evidence" "$stage"
 
 node_path="$(command -v node)"
-reviewed_cli="/inputs/reviewed/bin/npm-cli.js"
 run_npm() {
   local cli="$1"
   shift
@@ -40,46 +38,53 @@ verify_installed() {
   python3 -I /repo/scripts/validation/qualify_npm_tar8_closure.py installed \
     --source "$1" --reviewed /inputs/reviewed --evidence "$evidence"
 }
-# Install only the same frozen closure, not the distribution npm from PATH.
-cd "$stage"
-run_npm "$reviewed_cli" ci --offline --ignore-scripts --no-audit --no-fund \
-  --engine-strict --registry=https://registry.npmjs.org/ --allow-git=none \
-  --allow-remote=all --allow-file=all --update-notifier=false
-run_npm "$reviewed_cli" ls --all --offline --json > "$evidence/fedora-tree.json"
-verify_installed "$stage"
 printf '%s\n' 'FEDORA45_PORTABLE_CLOSURE=PASS'
 
 # Rehearse a release layout that retains its manifest, lock and local archive.
 # Do not exercise or authorize the existing quarantined production installer.
 cd "$scratch"
-release="$prefix/releases/candidate"
+release_name="candidate-$(python3 -I -c 'import uuid; print(uuid.uuid4().hex)')"
+release="$prefix/releases/$release_name"
 mv -- "$stage" "$release"
 cd "$release"
 run_npm "$release/node_modules/npm/bin/npm-cli.js" ls --all --offline --json \
   > "$evidence/fedora-relocated-tree.json"
 verify_installed "$release"
 
-# An inert marker represents the previous release, never vulnerable npm.
-# Switch a single relative pointer atomically; simulate post-switch failure.
-mkdir "$prefix/releases/previous-fixture"
-printf '%s\n' 'previous' > "$prefix/releases/previous-fixture/marker"
-ln -s releases/previous-fixture "$prefix/current"
+# Use the actual atomic transaction, never the legacy installation.
+python3 -I - "$prefix" "$release_name" "$evidence" <<'PY'
+import os
+import runpy
+import subprocess
+import sys
+from pathlib import Path
+
+prefix, name, evidence = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+pointer = runpy.run_path("/repo/scripts/validation/npm_tar8_release_pointer.py")
+def validate(path):
+    subprocess.run([
+        sys.executable, "-I", "/repo/scripts/validation/qualify_npm_tar8_closure.py",
+        "installed", "--source", str(path), "--reviewed", "/inputs/reviewed",
+        "--evidence", str(evidence),
+    ], check=True)
+def fail(path):
+    raise RuntimeError("injected post-switch failure")
+def health(path):
+    cli = path / "node_modules/.bin/openclaw"
+    if not os.access(cli, os.X_OK):
+        raise RuntimeError("CLI missing")
+try:
+    pointer["activate"](prefix, name, validate, fail)
+except RuntimeError as exc:
+    if str(exc) != "injected post-switch failure":
+        raise
+else:
+    raise RuntimeError("failure injection was not observed")
+assert pointer["current"](prefix) is None
+pointer["activate"](prefix, name, validate, health)
+assert pointer["current"](prefix) == name
+PY
 ln -s ../current/node_modules/.bin/openclaw "$prefix/bin/openclaw"
-switch_release() {
-  case "$1" in
-    candidate|previous-fixture) ;;
-    *) return 2 ;;
-  esac
-  ln -s "releases/$1" "$prefix/.next"
-  mv -T -- "$prefix/.next" "$prefix/current"
-}
-switch_release candidate
-test -x "$prefix/bin/openclaw"
-test "$(readlink "$prefix/current")" = releases/candidate
-switch_release previous-fixture
-test "$(cat "$prefix/current/marker")" = previous
-test ! -e "$prefix/bin/openclaw"
-switch_release candidate
 test -x "$prefix/bin/openclaw"
 printf '%s\n' 'FEDORA45_RELEASE_RELOCATION_ROLLBACK_REHEARSAL=PASS'
 
