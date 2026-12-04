@@ -369,14 +369,179 @@ jobs:
           grep -Eq '(^|[^0-9])2026\.12\.1([^0-9]|$)' "$evidence/openclaw-version.txt"
           run_claw setup --baseline --workspace "$home/workspace"
           run_claw config validate --json > "$evidence/openclaw-config-validate.json"
+          # Review pinned upstream capability manifest (OpenClaw 6a27c35).
+          # Consent is restricted to this exact plugin, in the disposable offline HOME.
+          plugin="$source/node_modules/@openclaw/parallel-plugin"
+          test -d "$plugin" && test ! -L "$plugin"
+          test -f "$plugin/openclaw.plugin.json" && test ! -L "$plugin/openclaw.plugin.json"
+          jq -e '.name == "@openclaw/parallel-plugin" and .version == "2026.12.1"' "$plugin/package.json"
+          cat > "$evidence/parallel-reviewed-manifest.json" <<'JSON'
+          {
+            "id": "parallel",
+            "categories": [
+              "web"
+            ],
+            "activation": {
+              "onStartup": false
+            },
+            "setup": {
+              "providers": [
+                {
+                  "id": "parallel",
+                  "envVars": [
+                    "PARALLEL_API_KEY"
+                  ]
+                }
+              ]
+            },
+            "uiHints": {
+              "webSearch.apiKey": {
+                "label": "Parallel API Key",
+                "help": "Parallel Search API key (fallback: PARALLEL_API_KEY env var).",
+                "sensitive": true,
+                "placeholder": "par-..."
+              },
+              "webSearch.baseUrl": {
+                "label": "Parallel Search Base URL",
+                "help": "Optional Parallel API base URL override. OpenClaw appends /v1/search when the URL does not already end there."
+              }
+            },
+            "contracts": {
+              "webSearchProviders": [
+                "parallel",
+                "parallel-free"
+              ],
+              "decisionProviders": [
+                "parallel"
+              ]
+            },
+            "configGroups": [
+              {
+                "id": "web-search",
+                "title": "Web search",
+                "order": 10,
+                "properties": [
+                  "webSearch"
+                ]
+              }
+            ],
+            "configSchema": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "webSearch": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "apiKey": {
+                      "type": [
+                        "string",
+                        "object"
+                      ]
+                    },
+                    "baseUrl": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "providers": [
+              "parallel"
+            ],
+            "providerEndpoints": [
+              {
+                "endpointClass": "parallel-native",
+                "hosts": [
+                  "api.parallel.ai"
+                ]
+              }
+            ],
+            "modelCatalog": {
+              "providers": {
+                "parallel": {
+                  "baseUrl": "https://api.parallel.ai/v1",
+                  "models": [
+                    {
+                      "id": "decisions-fast",
+                      "name": "Parallel: Decisions Fast",
+                      "input": [
+                        "text"
+                      ],
+                      "inference": {
+                        "chat": false,
+                        "decision": {
+                          "protocol": "parallel-decisions",
+                          "input": [
+                            "text"
+                          ],
+                          "questions": {
+                            "boolean": {
+                              "probabilities": "boolean",
+                              "abstention": false
+                            },
+                            "choice": {
+                              "probabilities": "categorical",
+                              "abstention": false,
+                              "minOptions": 2,
+                              "maxOptions": 255
+                            },
+                            "score": {
+                              "probabilities": "categorical",
+                              "abstention": false,
+                              "minOptions": 2,
+                              "maxOptions": 10
+                            }
+                          },
+                          "grounding": {
+                            "webSearch": true
+                          },
+                          "limits": {
+                            "maxQuestions": 100,
+                            "maxStateAndQuestionTokens": 32000
+                          },
+                          "billing": {
+                            "unit": "requests",
+                            "source": "provider-docs"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "providerAuthChoices": [
+              {
+                "provider": "parallel",
+                "method": "api-key",
+                "choiceId": "parallel-api-key",
+                "appGuidedSecret": true,
+                "credentialOnly": true,
+                "choiceLabel": "Parallel API key",
+                "groupId": "parallel",
+                "groupLabel": "Parallel",
+                "groupHint": "Web-grounded Decisions",
+                "optionKey": "parallelApiKey",
+                "cliFlag": "--parallel-api-key",
+                "cliOption": "--parallel-api-key <key>",
+                "cliDescription": "Parallel API key"
+              }
+            ]
+          }
+          JSON
+          jq -S . "$plugin/openclaw.plugin.json" > "$evidence/parallel-installed-manifest.json"
+          jq -S . "$evidence/parallel-reviewed-manifest.json" > "$evidence/parallel-reviewed-canonical.json"
+          cmp "$evidence/parallel-reviewed-canonical.json" "$evidence/parallel-installed-manifest.json"
+          printf '%s\n' 'PARALLEL_CAPABILITY_MANIFEST_REVIEW=PASS'
           run_claw plugins list --json > "$evidence/parallel-before.json"
           if ! jq -e '.plugins[]? | select(.id == "parallel")' "$evidence/parallel-before.json"; then
-            run_claw plugins install --link "$source/node_modules/@openclaw/parallel-plugin" --force
+            run_claw plugins install --link "$plugin" --force --accept-capabilities
           fi
           run_claw plugins list --json > "$evidence/parallel-linked.json"
           if ! jq -e '.plugins[]? | select(.id == "parallel" and .enabled == true)' \
             "$evidence/parallel-linked.json"; then
-            run_claw plugins enable parallel
+            run_claw plugins enable parallel --accept-capabilities
           fi
           run_claw plugins inspect parallel --runtime --json > "$evidence/parallel-inspect.json"
           jq -e '.plugin.enabled == true and .plugin.status == "loaded"' "$evidence/parallel-inspect.json"
