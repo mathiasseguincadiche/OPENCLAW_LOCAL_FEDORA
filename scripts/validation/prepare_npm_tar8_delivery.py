@@ -9,12 +9,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
 import runpy
+import shutil
+import types
 from pathlib import Path
 from typing import Any
-
-import types
 
 
 def load(name: str) -> types.SimpleNamespace:
