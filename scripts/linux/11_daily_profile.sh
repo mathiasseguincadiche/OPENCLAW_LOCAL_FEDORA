@@ -26,7 +26,7 @@ fi
 printf 'DAILY_PROFILE_PLAN action=%s root=%s one_model=1 parallel=1 queue=4 context=contract\n' "$ACTION" "$RUNTIME_ROOT"
 ((APPLY == 1)) || { echo "DRY_RUN=PASS"; exit 0; }
 if [[ "$ACTION" == configure-gateway || "$ACTION" == daily ]]; then
-  python3 -I "$(claw_repo_root)/scripts/validation/check_runtime_quarantine.py"
+  python3 -I "$(claw_repo_root)/scripts/validation/check_runtime_quarantine.py" --installed
 fi
 claw_require_storage "$RUNTIME_ROOT"
 [[ -f "$RUNTIME_ROOT/.openclaw-fedora-runtime" ]] || { echo "ERREUR: runtime non géré" >&2; exit 2; }
@@ -114,6 +114,7 @@ EOF
     sudo systemctl restart ollama.service
     ;;
   configure-gateway)
+    REPO_ROOT="$(claw_repo_root)"
     mkdir -p "$HOME/.config/systemd/user/openclaw-gateway.service.d"
     cat > "$HOME/.config/systemd/user/openclaw-gateway.service.d/openclaw-daily.conf" <<EOF
 [Unit]
@@ -121,6 +122,9 @@ $(claw_storage units --runtime-root "$RUNTIME_ROOT")
 ConditionPathExists=!$RUNTIME_ROOT/state/gaming-mode
 [Service]
 $(claw_storage service --runtime-root "$RUNTIME_ROOT")
+ExecStartPre=/usr/bin/python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py" --installed
+ExecStart=
+ExecStart=/usr/bin/node "%h/.openclaw/current/node_modules/openclaw/openclaw.mjs" gateway
 UnsetEnvironment=OPENCLAW_CONFIG_PATH
 Environment="OPENCLAW_STATE_DIR=$STATE_ROOT"
 Environment="OPENCLAW_LOCAL_FEDORA_ROOT=$RUNTIME_ROOT"
