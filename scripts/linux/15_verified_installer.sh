@@ -33,27 +33,16 @@ install -d -m 0700 "$DOWNLOAD_ROOT"
 TMP="$(mktemp -d -p "$DOWNLOAD_ROOT" clawfedora-verified-release-XXXXXXXX)"
 trap 'rm -rf -- "$TMP"' EXIT
 if [[ "$KIND" == openclaw ]]; then
-  ARCHIVE="$TMP/openclaw-$PIN.tgz"
+  # The candidate installer independently verifies the pinned upstream graph,
+  # archive and fresh strict audit. No registry npm install or legacy fallback.
+  bash "$SCRIPT_DIR/18_npm_closure.sh" --apply
+  TOOL="$HOME/.openclaw/bin/openclaw"
+  [[ -x "$TOOL" ]] || { echo "CLI candidat OpenClaw introuvable" >&2; exit 2; }
 else
   ARCHIVE="$TMP/ollama-linux-amd64.tar.zst"
-fi
-# A redirect cannot lower TLS to HTTP. Content is ALWAYS verified against the pinned digest.
-curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' \
-  --connect-timeout 15 --max-time 900 --output "$ARCHIVE" "$URL"
-"$PYTHON" "$VERIFY" verify "$KIND" "$PIN" "$ARCHIVE"
-if [[ "$KIND" == openclaw ]]; then
-  # The directly downloaded tarball is verified against its reviewed SHA-512
-  # above. Install its full transitive npm closure from the *same* immutable
-  # package version using the versioned npm-ci lock (not npm install --global,
-  # which ignores project lockfiles).
-  bash "$SCRIPT_DIR/18_npm_closure.sh" --apply
-  # Refuse an incomplete or extraneous global tree before starting services.
-  npm ls --global --all --prefix "$HOME/.openclaw" >/dev/null
-  [[ -x "$HOME/.openclaw/bin/openclaw" ]] || {
-    echo "CLI npm OpenClaw introuvable" >&2; exit 2;
-  }
-  TOOL="$HOME/.openclaw/bin/openclaw"
-else
+  curl --fail --location --silent --show-error --proto '=https' --proto-redir '=https' \
+    --connect-timeout 15 --max-time 900 --output "$ARCHIVE" "$URL"
+  "$PYTHON" "$VERIFY" verify "$KIND" "$PIN" "$ARCHIVE"
   command -v zstd >/dev/null || { echo "zstd requis pour Ollama" >&2; exit 127; }
   command -v sudo >/dev/null || { echo "sudo requis pour Ollama" >&2; exit 127; }
   # Extract into /usr/local (isolated from distribution-owned /usr).
