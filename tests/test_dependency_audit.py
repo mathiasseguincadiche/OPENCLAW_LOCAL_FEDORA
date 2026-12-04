@@ -228,7 +228,7 @@ def test_runtime_remains_blocked_until_quarantine_is_removed() -> None:
     assert all(item["npm_bundle"]["path"] == TAR_BUNDLE for item in quarantined)
     for name in (
         "06_install.sh", "18_npm_closure.sh", "15_verified_installer.sh",
-        "03_configure_openclaw.sh", "09_repair.sh", "11_daily_profile.sh",
+        "03_configure_openclaw.sh", "09_repair.sh", "11_daily_profile.sh", "12_upgrade.sh",
     ):
         text = (ROOT / "scripts/linux" / name).read_text()
         assert "check_runtime_quarantine.py" in text

@@ -116,5 +116,19 @@ fi
 run_claw plugins inspect parallel --runtime --json > "$evidence/fedora-parallel-inspect.json"
 jq -e '.plugin.enabled == true and .plugin.status == "loaded"' "$evidence/fedora-parallel-inspect.json"
 run_claw config validate --json > "$evidence/fedora-config-final.json"
+# Reuse the production activation implementation, on a separate disposable
+# prefix, with the exact installed tree. No managed HOME or real service.
+python3 -I - "$release" "$scratch/managed-fixture" <<'PY'
+import runpy
+import sys
+from pathlib import Path
+activation = runpy.run_path("/repo/scripts/validation/activate_npm_tar8_candidate.py")
+source, prefix = Path(sys.argv[1]), Path(sys.argv[2])
+name = activation["install"](source, prefix)
+assert (prefix / "bin/openclaw").resolve().is_relative_to(prefix / "releases" / name)
+assert (prefix / "lib/node_modules/@openclaw/parallel-plugin/package.json").is_file()
+activation["validate"]((prefix / "current").resolve())
+print("FEDORA45_MANAGED_LAYOUT_ACTIVATION=PASS deployment_approved=false")
+PY
 # No runtime activation, package publication, or quarantine change.
 printf '%s\n' 'FEDORA45_OPENCLAW_PARALLEL_OFFLINE=PASS deployment_approved=false'

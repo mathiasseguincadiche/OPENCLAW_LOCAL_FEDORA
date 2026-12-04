@@ -70,7 +70,7 @@ def test_installers_use_nodejs24_and_check_the_engine_before_npm_ci() -> None:
     assert '"${CLAW_NODE_PACKAGES[@]}"' in bootstrap
     install = bootstrap.index('install -y "${PACKAGES[@]}"')
     assert install < bootstrap.index("check_node_engine.py")
-    assert closure.index("check_node_engine.py") < closure.index("npm ci")
+    assert closure.index("check_node_engine.py") < closure.index("stage_npm_tar8_candidate.sh")
     # The Fedora 45 job installs exactly the installer's Node packages, then npm ci.
     assert 'dnf install -y "${CLAW_NODE_PACKAGES[@]}"' in workflow
     assert workflow.index("check_node_engine.py") < workflow.index(

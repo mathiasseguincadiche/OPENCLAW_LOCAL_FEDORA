@@ -119,13 +119,16 @@ PARALLEL_LOCAL="$HOME/.openclaw/lib/node_modules/@openclaw/parallel-plugin"
   exit 2
 }
 "$PYTHON" "$REPO_ROOT/scripts/validation/check_dependency_artifact_locks.py"
+# Review exact capabilities before granting consent; no registry plugin installation.
+[[ -f "$PARALLEL_LOCAL/openclaw.plugin.json" && ! -L "$PARALLEL_LOCAL/openclaw.plugin.json" ]]
+jq -S . "$PARALLEL_LOCAL/openclaw.plugin.json" | cmp - <(jq -S . "$REPO_ROOT/config/npm-tar8-candidate/parallel-manifest.json")
 PLUGIN_JSON="$($OPENCLAW plugins list --json)"
 if ! jq -e '.plugins[]? | select(.id == "parallel")' >/dev/null <<<"$PLUGIN_JSON"; then
-  "$OPENCLAW" plugins install --link "$PARALLEL_LOCAL" --force
+  "$OPENCLAW" plugins install --link "$PARALLEL_LOCAL" --force --accept-capabilities
 fi
 PLUGIN_JSON="$($OPENCLAW plugins list --json)"
 if [[ "$(jq -r '.plugins[]? | select(.id == "parallel") | .enabled' <<<"$PLUGIN_JSON" | head -n1)" != "true" ]]; then
-  "$OPENCLAW" plugins enable parallel
+  "$OPENCLAW" plugins enable parallel --accept-capabilities
 fi
 "$OPENCLAW" plugins inspect parallel --runtime --json | jq -e . >/dev/null
 

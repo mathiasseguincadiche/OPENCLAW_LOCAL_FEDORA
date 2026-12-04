@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rôle       : Installer l'arbre npm d'OpenClaw à partir du verrou, de façon atomique.
 # Usage      : 18_npm_closure.sh [--apply | --verify-candidate <directory> | --stage-candidate <directory>]
-# Effets     : sans --apply : DRY_RUN seulement. Avec --apply : installe dans un répertoire temporaire, contrôle les versions, puis remplace l'arbre actif ; refuse un préfixe lié par lien symbolique.
+# Effets     : --apply est bloqué par la quarantaine ; après autorisation, staging et activation transactionnelle du candidat.
 # Prérequis  : utilisateur non root ; Node.js compatible avec OpenClaw ; npm.
 # Appelé par : 06_install.sh
 set -Eeuo pipefail
@@ -75,87 +75,55 @@ if [[ "${1:-}" == --verify-candidate ]]; then
 fi
 
 [[ "${1:-}" == --apply || $# -eq 0 ]] || {
-  echo "Usage: 18_npm_closure.sh [--apply]" >&2
+  echo "Usage: 18_npm_closure.sh [--apply | --verify-candidate DIR | --stage-candidate DIR]" >&2
   exit 2
 }
 [[ $# -le 1 ]] || { echo "Arguments supplémentaires refusés" >&2; exit 2; }
 REPO_ROOT="$(claw_repo_root)"
 RUNTIME_ROOT="$(claw_runtime_root)"
-LOCK_ROOT="$REPO_ROOT/config/npm-runtime"
 PREFIX="$HOME/.openclaw"
 OPENCLAW_PIN="$(claw_pin openclaw version)"
-echo "NPM_CLOSURE_PLAN version=$OPENCLAW_PIN method=npm-ci integrity=sha512 prefix=$PREFIX"
+echo "NPM_CLOSURE_PLAN version=$OPENCLAW_PIN method=verified-offline-candidate prefix=$PREFIX"
 
 [[ "${1:-}" == --apply ]] || { echo "NPM_CLOSURE_DRY_RUN=PASS"; exit 0; }
 python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py"
 ((EUID != 0)) || { echo "NPM_CLOSURE_RESULT=REFUSED root interdit" >&2; exit 2; }
 claw_require_storage "$RUNTIME_ROOT"
-command -v npm >/dev/null 2>&1 || { echo "npm requis" >&2; exit 127; }
-command -v node >/dev/null 2>&1 || { echo "node requis" >&2; exit 127; }
-python3 -I "$REPO_ROOT/scripts/validation/check_node_engine.py" || {
-  echo "NPM_CLOSURE_RESULT=REFUSED version Node.js incompatible avec OpenClaw" >&2; exit 2;
+claw_lock_worker
+# Candidate delivery must be placed explicitly by the operator on managed storage.
+DELIVERY="$RUNTIME_ROOT/runtime/downloads/npm-tar8-candidate"
+[[ -d "$DELIVERY" && ! -L "$DELIVERY" ]] || {
+  echo "NPM_CLOSURE_RESULT=REFUSED candidat vérifié absent: $DELIVERY" >&2; exit 2;
 }
-PYTHON="$(claw_python)"
-"$PYTHON" "$REPO_ROOT/scripts/validation/check_dependency_artifact_locks.py"
-
-# Reuse the user prefix of the historical verified global installation.
-# npm GLOBAL mode does not honour a project lockfile, so use local npm ci in
-# a private staging folder and move the fully verified node_modules tree.
-[[ ! -L "$PREFIX" && ! -L "$PREFIX/lib" && ! -L "$PREFIX/bin" ]] || {
-  echo "NPM_CLOSURE_RESULT=REFUSED préfixe lié" >&2; exit 2;
-}
-install -d -m 0700 "$PREFIX" "$PREFIX/lib" "$PREFIX/bin"
-LIVE="$PREFIX/lib/node_modules"
-[[ ! -L "$LIVE" ]] || { echo "NPM_CLOSURE_RESULT=REFUSED arbre npm lié" >&2; exit 2; }
-STAGE="$(mktemp -d "$PREFIX/lib/.clawfedora-npm-XXXXXXXX")"
-OLD=""
-SWAPPED=0
-cleanup() {
-  local rc="$?"
-  if ((rc != 0 && SWAPPED == 1)); then
-    rm -rf -- "$LIVE"
-    if [[ -n "$OLD" && -d "$OLD" ]]; then mv -- "$OLD" "$LIVE"; fi
-  fi
-  rm -rf -- "$STAGE"
-  if ((rc == 0)) && [[ -n "$OLD" && -d "$OLD" ]]; then rm -rf -- "$OLD"; fi
-}
-trap cleanup EXIT
-
-install -m 0600 "$LOCK_ROOT/package.json" "$STAGE/package.json"
-install -m 0600 "$LOCK_ROOT/package-lock.json" "$STAGE/package-lock.json"
-npm ci --prefix "$STAGE" --ignore-scripts --no-audit --no-fund --engine-strict
-npm ls --all --prefix "$STAGE" >/dev/null
-STAGED_CLI="$STAGE/node_modules/.bin/openclaw"
-[[ -x "$STAGED_CLI" ]] || { echo "NPM_CLOSURE_RESULT=REFUSED CLI absent" >&2; exit 2; }
-VER="$("$STAGED_CLI" --version 2>/dev/null | head -n1)"
-ACTUAL="$(claw_extract_openclaw_version "$VER" || true)"
-[[ "$ACTUAL" == "$OPENCLAW_PIN" ]] || {
-  echo "NPM_CLOSURE_RESULT=REFUSED version OpenClaw incorrecte" >&2; exit 2;
-}
-[[ -d "$STAGE/node_modules/@openclaw/parallel-plugin" ]] || {
-  echo "NPM_CLOSURE_RESULT=REFUSED plugin Parallel absent" >&2; exit 2;
-}
-
-if [[ -e "$LIVE" ]]; then
-  OLD="$PREFIX/lib/.clawfedora-previous-$PPID-$$"
-  [[ ! -e "$OLD" ]] || { echo "NPM_CLOSURE_RESULT=REFUSED sauvegarde existante" >&2; exit 2; }
-  mv -- "$LIVE" "$OLD"
+# Refuse legacy trees before invoking any package code; never repair by reinstalling
+# the quarantined registry npm. Existing legacy prefixes require explicit migration.
+python3 -I - "$REPO_ROOT" "$PREFIX" <<'PY'
+import runpy
+import sys
+from pathlib import Path
+probe = runpy.run_path(str(Path(sys.argv[1]) / "scripts/validation/activate_npm_tar8_candidate.py"))
+probe["layout"](Path(sys.argv[2]))
+PY
+LOAD_STATE="$(systemctl --user show -p LoadState --value openclaw-gateway.service)"
+if [[ "$LOAD_STATE" != not-found ]]; then
+  systemctl --user stop openclaw-gateway.service
+  ACTIVE_STATE="$(systemctl --user show -p ActiveState --value openclaw-gateway.service)"
+  [[ "$ACTIVE_STATE" == inactive || "$ACTIVE_STATE" == failed ]] || {
+    echo "NPM_CLOSURE_RESULT=REFUSED gateway actif" >&2; exit 2;
+  }
 fi
-SWAPPED=1
-mv -- "$STAGE/node_modules" "$LIVE"
-if [[ -L "$PREFIX/bin/openclaw" ]]; then
-  [[ "$(readlink "$PREFIX/bin/openclaw")" == "../lib/node_modules/.bin/openclaw" ]] ||
-    rm -- "$PREFIX/bin/openclaw"
-elif [[ -e "$PREFIX/bin/openclaw" ]]; then
-  echo "NPM_CLOSURE_RESULT=REFUSED CLI existante non liée" >&2
-  exit 2
-fi
-[[ -e "$PREFIX/bin/openclaw" ]] ||
-  ln -s ../lib/node_modules/.bin/openclaw "$PREFIX/bin/openclaw"
-npm ls --global --all --prefix "$PREFIX" >/dev/null
-VER="$("$PREFIX/bin/openclaw" --version 2>/dev/null | head -n1)"
-ACTUAL="$(claw_extract_openclaw_version "$VER" || true)"
-[[ "$ACTUAL" == "$OPENCLAW_PIN" ]] || {
-  echo "NPM_CLOSURE_RESULT=REFUSED mauvaise version après installation" >&2; exit 2;
+# Reuse the qualified staging path with fresh strict audit. Capture only its
+# final private location; validate the shape before using or cleaning it.
+OUTPUT="$(bash "$SCRIPT_DIR/18_npm_closure.sh" --stage-candidate "$DELIVERY")"
+printf '%s\n' "$OUTPUT"
+STAGED="$(printf '%s\n' "$OUTPUT" | sed -n 's/^NPM_CANDIDATE_STAGED path=\(\/tmp\/clawfedora-candidate-[A-Za-z0-9]\{8\}\/staged\) deployment_approved=false$/\1/p')"
+[[ -n "$STAGED" && -d "$STAGED" && ! -L "$STAGED" ]] || {
+  echo "NPM_CLOSURE_RESULT=REFUSED staging absent" >&2; exit 2;
 }
-echo "NPM_CLOSURE_RESULT=PASS version=$ACTUAL integrity=registry-lock"
+WORK="$(dirname "$STAGED")"
+trap 'rm -rf -- "$WORK"' EXIT
+# The activation transaction itself uses the same rootless network isolation.
+unshare --user --map-current-user --net -- \
+  python3 -I "$REPO_ROOT/scripts/validation/activate_npm_tar8_candidate.py" \
+  --staged "$STAGED" --prefix "$PREFIX"
+echo "NPM_CLOSURE_RESULT=PASS version=$OPENCLAW_PIN integrity=qualified-candidate"

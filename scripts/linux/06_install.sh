@@ -81,12 +81,8 @@ if systemctl list-unit-files ollama.service >/dev/null 2>&1; then
 fi
 
 export PATH="$HOME/.openclaw/bin:$HOME/.local/bin:$PATH"
-OPENCLAW_VERSION_TEXT="$(openclaw --version 2>/dev/null | head -n1 || true)"
-OPENCLAW_VERSION="$(claw_extract_openclaw_version "$OPENCLAW_VERSION_TEXT" || true)"
-if [[ "$OPENCLAW_VERSION" != "$OPENCLAW_PIN" ]]; then
-  bash "$LINUX/15_verified_installer.sh" openclaw --apply
-  export PATH="$HOME/.openclaw/bin:$HOME/.local/bin:$PATH"
-fi
+# Exact version alone cannot distinguish the vulnerable and reconstructed closures.
+bash "$LINUX/15_verified_installer.sh" openclaw --apply
 
 OPENCLAW_VERSION_TEXT="$(openclaw --version 2>/dev/null | head -n1 || true)"
 OPENCLAW_VERSION="$(claw_extract_openclaw_version "$OPENCLAW_VERSION_TEXT" || true)"

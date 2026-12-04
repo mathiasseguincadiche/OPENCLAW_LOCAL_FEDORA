@@ -85,9 +85,13 @@ def test_locked_npm_installer_preserves_verified_archive_and_cli() -> None:
     configure = (ROOT / "scripts/linux/03_configure_openclaw.sh").read_text()
     assert '"$PYTHON" "$VERIFY" verify "$KIND" "$PIN" "$ARCHIVE"' in scripts
     assert 'bash "$SCRIPT_DIR/18_npm_closure.sh" --apply' in scripts
-    assert 'npm ci --prefix "$STAGE"' in closure
-    assert "--engine-strict" in closure and "--ignore-scripts" in closure
-    assert 'npm ls --global --all --prefix "$PREFIX"' in closure
+    stage = (ROOT / "scripts/validation/stage_npm_tar8_candidate.sh").read_text()
+    assert "stage_npm_tar8_candidate.sh" in closure
+    assert "activate_npm_tar8_candidate.py" in closure
+    assert "npm ci --prefix" not in closure
+    assert "--engine-strict" in stage and "--ignore-scripts" in stage
+    assert "ls --all --offline --json" in stage
+    assert "npm ls --global" not in scripts
     assert "plugins install --link" in configure
     assert "plugins update" not in configure
 

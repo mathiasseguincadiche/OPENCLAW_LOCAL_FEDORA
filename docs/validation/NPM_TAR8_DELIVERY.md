@@ -81,13 +81,45 @@ Le module ne prend pas en charge les arrêts brutaux du système,
 le service Gateway ni la migration du préfixe historique.
 La recette du namespace rootless sur le poste physique reste à faire.
 
+## Raccordement au parcours géré
+
+Le chemin `18_npm_closure.sh --apply` est désormais réservé au candidat
+vérifié. Il demeure interdit par la quarantaine en vigueur. Après revue
+et autorisation, l'opérateur devra placer les trois entrées du candidat
+dans `<runtime-root>/runtime/downloads/npm-tar8-candidate/` sur le disque
+géré, sans liens symboliques ni fichiers supplémentaires. Le script
+rejoue la préparation, refuse le préfixe historique non migré, arrête
+le Gateway géré et utilise une transaction isolée pour le nouveau
+préfixe. Les chemins stables sont :
+
+- `~/.openclaw/bin/openclaw` → `../current/node_modules/.bin/openclaw`
+- `~/.openclaw/lib/node_modules` → `../current/node_modules`
+- `~/.openclaw/current` → `releases/candidate-<id>`
+
+Le verrou du worker sérialise les opérations gérées. Le pointeur est
+restauré si le contrôle CLI échoue ; le candidat précédent reste sur
+disque. Une installation historique ou un lien étranger est refusé,
+sans suppression automatique. Ce refus est intentionnel : aucune
+migration automatique d'un ancien arbre vulnérable n'est autorisée.
+La réparation et la mise à niveau utilisent le même candidat ; le
+contrôle de quarantaine précède l'arrêt des services en mise à niveau.
+Le backup/restore d'état reste distinct de l'activation d'un runtime :
+ne jamais restaurer un ancien arbre npm comme méthode de rollback.
+
+La CI Fedora exerce le code d'activation sur un préfixe jetable,
+sans systemd utilisateur réel. Ce test ne qualifie pas les services,
+le namespace rootless du poste, ni une reprise après arrêt brutal.
+La vérification du bundle npm compare les octets à l'archive épinglée ;
+la fermeture externe est contrôlée par le lock, les identités et
+l'installation hors réseau depuis les archives épinglées. Ce n'est
+pas une attestation exhaustive d'intégrité du disque après installation.
+
 ## Avant activation
 
 1. Vérifier les résultats CI de cette livraison sur le commit courant.
 2. Choisir et qualifier un canal durable à provenance vérifiable.
-3. Intégrer le staging et la transaction de pointeur désormais proposés
-   au chemin de production ; qualifier les services, la migration,
-   la maintenance et la restauration réelles.
+3. Qualifier les services, la maintenance et la restauration réelles
+   avec le nouveau parcours ; traiter séparément toute migration héritée.
 4. Mettre à jour le verrou et les contrôles de provenance de production,
    refaire un audit strict sans exception et revoir les quarantaines.
 5. Lever uniquement les quarantaines effectivement résolues après revue.
