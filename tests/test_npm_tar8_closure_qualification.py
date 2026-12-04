@@ -63,3 +63,16 @@ def test_installed_bundle_bytes(tmp_path: Path) -> None:
     (first / "file.js").write_text("changed")
     with pytest.raises(ValueError, match="differs"):
         probe["same_bundle"](first, second)
+
+
+@pytest.mark.parametrize("spec", ["file:../../secret.tgz", "https://example.test/x", "git+ssh://x"])
+def test_unapproved_dependency_protocol(spec: str) -> None:
+    with pytest.raises(ValueError, match="unapproved dependency spec"):
+        probe["check_specs"]({"dependencies": {"npm": spec}}, {"npm": probe["SPEC"]})
+
+
+def test_reviewed_reference_and_registry_range() -> None:
+    probe["check_specs"](
+        {"dependencies": {"npm": probe["SPEC"], "glob": "^13.0.6"}},
+        {"npm": probe["SPEC"]},
+    )
