@@ -8,6 +8,7 @@ from __future__ import annotations
 import base64
 import json
 import re
+import runpy
 from pathlib import Path
 from typing import Any
 
@@ -213,13 +214,16 @@ def main() -> int:
         python_count = check_python(ROOT)
         build_count = check_build(ROOT)
         speech_count = check_speech(ROOT)
-        npm_count, bundled = check_npm(ROOT)
+        npm_count, bundled = check_npm(ROOT)  # historical reconstruction baseline
+        candidate = runpy.run_path(str(ROOT / "scripts/validation/check_npm_tar8_policy.py"))
+        candidate["checked"](ROOT)
     except (ValueError, OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
         print("DEPENDENCY_LOCK_RESULT=REFUSED " + type(exc).__name__)
         return 2
     print(
         f"DEPENDENCY_LOCK_RESULT=PASS python={python_count} "
-        f"build={build_count} speech={speech_count} npm_hashed={npm_count} npm_bundled={bundled}"
+        f"build={build_count} speech={speech_count} legacy_npm_hashed={npm_count} "
+        f"legacy_npm_bundled={bundled} candidate_lock=PASS"
     )
     return 0
 
