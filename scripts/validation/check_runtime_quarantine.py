@@ -52,6 +52,11 @@ def blocked(root: Path) -> bool:
     packages = lock["packages"]
     if not isinstance(packages, dict):
         raise ValueError("verrou npm illisible")
+    # A qualified distribution is not an approved deployment. Keep an
+    # independent fail-closed policy latch until its release is reviewed.
+    policy = json.loads((root / "config/npm-tar8-candidate/policy.json").read_text())
+    if policy.get("schema") != 1 or policy.get("deployment_approved") is not True:
+        return True
     return unresolved_npm_bundle(packages) or any(
         item.get("deployment_blocked") for item in entries.values()
     )
