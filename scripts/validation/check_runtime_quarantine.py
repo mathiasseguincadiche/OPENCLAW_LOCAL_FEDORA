@@ -1,7 +1,8 @@
-"""Block managed runtime deployment while a reviewed code-only quarantine exists."""
+"""Authorize only the exact reviewed candidate; refuse the historical registry runtime."""
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
 import runpy
@@ -46,31 +47,37 @@ def unresolved_npm_bundle(packages: dict[str, Any]) -> bool:
 
 
 def blocked(root: Path) -> bool:
-    audit = runpy.run_path(str(root / "scripts/validation/check_dependency_audit.py"))
+    policy = runpy.run_path(str(ROOT / "scripts/validation/check_npm_tar8_policy.py"))
+    lock = policy["checked"](root)
+    record = json.loads((root / "config/npm-tar8-candidate/policy.json").read_text())
+    audit = runpy.run_path(str(ROOT / "scripts/validation/check_dependency_audit.py"))
     entries = audit["load_exceptions"](root / "config/dependency_audit_exceptions.json")
-    lock = json.loads((root / "config/npm-runtime/package-lock.json").read_text())
-    packages = lock["packages"]
-    if not isinstance(packages, dict):
-        raise ValueError("verrou npm illisible")
-    # A qualified distribution is not an approved deployment. Keep an
-    # independent fail-closed policy latch until its release is reviewed.
-    policy = json.loads((root / "config/npm-tar8-candidate/policy.json").read_text())
-    if policy.get("schema") != 1 or policy.get("deployment_approved") is not True:
-        return True
-    return unresolved_npm_bundle(packages) or any(
-        item.get("deployment_blocked") for item in entries.values()
+    return (
+        record.get("deployment_approved") is not True
+        or unresolved_npm_bundle(lock["packages"])
+        or any(item["ecosystem"] == "npm" for item in entries.values())
     )
 
 
+def installed(prefix: Path) -> None:
+    activation = runpy.run_path(str(ROOT / "scripts/validation/activate_npm_tar8_candidate.py"))
+    activation["verify_active"](prefix)
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--installed", action="store_true")
+    args = parser.parse_args()
     try:
         if blocked(ROOT):
-            print("RUNTIME_QUARANTINE=REFUSED : npm/tar, intégration code uniquement")
+            print("RUNTIME_QUARANTINE=REFUSED : candidat non autorisé")
             return 2
+        if args.installed:
+            installed(Path.home() / ".openclaw")
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
-        print(f"RUNTIME_QUARANTINE=REFUSED : registre illisible ({type(exc).__name__})")
+        print(f"RUNTIME_QUARANTINE=REFUSED : {type(exc).__name__}: {exc}")
         return 2
-    print("RUNTIME_QUARANTINE=NO_DECLARED_BLOCK : audit strict toujours requis")
+    print("RUNTIME_QUARANTINE=NO_DECLARED_BLOCK : candidat exact, audit strict requis")
     return 0
 
 

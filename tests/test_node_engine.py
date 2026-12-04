@@ -50,7 +50,7 @@ def test_engine_is_read_from_the_reviewed_lock_and_reported(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     version, required = engine["required_engine"]()
-    lock = json.loads((ROOT / "config/npm-runtime/package-lock.json").read_text())
+    lock = json.loads((ROOT / "config/npm-tar8-candidate/package-lock.json").read_text())
     assert lock["packages"]["node_modules/openclaw"]["version"] == version
     assert required == OPENCLAW_RANGE
     assert engine["main"](["--node-version", "v24.18.0"]) == 0
@@ -71,9 +71,10 @@ def test_installers_use_nodejs24_and_check_the_engine_before_npm_ci() -> None:
     install = bootstrap.index('install -y "${PACKAGES[@]}"')
     assert install < bootstrap.index("check_node_engine.py")
     assert closure.index("check_node_engine.py") < closure.index("stage_npm_tar8_candidate.sh")
-    # The Fedora 45 job installs exactly the installer's Node packages, then npm ci.
+    # The Fedora 45 job verifies the engine; exact offline staging is mandatory in distribution.
     assert 'dnf install -y "${CLAW_NODE_PACKAGES[@]}"' in workflow
-    assert workflow.index("check_node_engine.py") < workflow.index(
-        'npm ci --ignore-scripts --no-audit --no-fund --engine-strict --prefix "$NPM_ROOT"'
-    )
+    fedora = (ROOT / "scripts/validation/qualify_npm_tar8_fedora.sh").read_text()
+    assert fedora.index("check_node_engine.py") < fedora.index("stage_npm_tar8_candidate.sh")
+    assert "config/npm-runtime/package.json" not in workflow
+    assert "stage_npm_tar8_candidate.sh" in workflow
     assert 'node-version: "24.18.0"' in workflow

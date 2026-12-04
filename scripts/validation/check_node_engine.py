@@ -18,7 +18,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-LOCK = ROOT / "config/npm-runtime/package-lock.json"
+LOCK = ROOT / "config/npm-tar8-candidate/package-lock.json"
 VERSION = re.compile(r"v?([0-9]+)\.([0-9]+)\.([0-9]+)")
 COMPARATOR = re.compile(r"(>=|<=|>|<|=)?v?([0-9]+)(?:\.([0-9]+))?(?:\.([0-9]+))?")
 FEDORA_HINT = (

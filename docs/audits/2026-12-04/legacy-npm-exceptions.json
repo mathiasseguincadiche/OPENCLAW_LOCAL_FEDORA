@@ -1,0 +1,351 @@
+{
+  "schema": 1,
+  "exceptions": [
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-xjj6-f33q-929c",
+      "package": "undici",
+      "reason": "Copie undici 6.29.0 embarquée dans npm 12.2.1 (dépendance d'OpenClaw) : aucune version publiée de npm n'embarque 6.29.1 et une copie embarquée ne peut pas être remplacée. Utilisée seulement quand OpenClaw installe des plugins, à la configuration, sur des versions figées.",
+      "reviewed": "2026-11-02",
+      "expires": "2027-02-01",
+      "doc": "docs/audits/2026-11-02/README.md"
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-2m5v-pch6-74hx",
+      "package": "undici",
+      "reason": "Même copie undici embarquée dans npm 12.2.1 ; même analyse.",
+      "reviewed": "2026-11-02",
+      "expires": "2027-02-01",
+      "doc": "docs/audits/2026-11-02/README.md"
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-qrxm-fqhp-jwvm",
+      "package": "undici",
+      "reason": "Même copie undici embarquée dans npm 12.2.1 ; même analyse.",
+      "reviewed": "2026-11-02",
+      "expires": "2027-02-01",
+      "doc": "docs/audits/2026-11-02/README.md"
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-fc5q-39xc-vjpf",
+      "package": "picomatch",
+      "reason": "Copie 4.0.5 embarquée dans npm 12.2.1. Aucune version corrigée publiée. L’installation verrouillée désactive les scripts npm et configure Parallel par lien local. Le risque reste ouvert hors de ce parcours.",
+      "reviewed": "2026-11-17",
+      "expires": "2026-12-17",
+      "doc": "docs/audits/2026-11-17/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tinyglobby/node_modules/picomatch",
+        "version": "4.0.5",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      }
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-25mm-r35j-6hgm",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-3wwj-8j6r-q339",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-4pf9-5fpx-xmr6",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-6wwr-g865-f46r",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-72fp-85cc-g945",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-7c32-79xj-j3jp",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-98v3-7xjr-fg83",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-ffhw-4r4q-5cwv",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-gvrf-jx37-rjv5",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-hqgx-p3r3-2cfg",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-jmj2-9c5q-vw73",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-mhqm-9wj8-w7r4",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-mpg7-vg3p-wc3m",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-ph3c-p786-j4rp",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-qv2w-fc3h-pm27",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-rgjp-p5j7-w36x",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-wpwg-r92p-fjjh",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-9hmx-4f52-v64x",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    },
+    {
+      "ecosystem": "npm",
+      "id": "GHSA-xm6h-2993-3ch9",
+      "package": "tar",
+      "reason": "Quarantaine de code uniquement : copie tar 7.5.22 embarquée dans npm 12.2.1, sans correction amont complète identifiée. Installation et démarrage gérés interdits jusqu'à remédiation. Aucune acceptation du risque en production.",
+      "reviewed": "2026-12-02",
+      "expires": "2026-12-09",
+      "doc": "docs/audits/2026-12-02/README.md",
+      "npm_bundle": {
+        "path": "node_modules/npm/node_modules/tar",
+        "version": "7.5.22",
+        "npm_version": "12.2.1",
+        "severity": "high"
+      },
+      "deployment_blocked": true
+    }
+  ]
+}

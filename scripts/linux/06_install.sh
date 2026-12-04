@@ -52,6 +52,10 @@ if ((EUID == 0)); then
   exit 2
 fi
 
+# Refuse absent or invalid candidate delivery before installing any packages or services.
+DELIVERY="$RUNTIME_ROOT/runtime/downloads/npm-tar8-candidate"
+bash "$LINUX/18_npm_closure.sh" --verify-candidate "$DELIVERY"
+
 if [[ -f "$RUNTIME_ROOT/.openclaw-fedora-runtime" ]]; then
   claw_lock_worker
 fi

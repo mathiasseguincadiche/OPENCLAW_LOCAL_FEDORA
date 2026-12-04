@@ -8,50 +8,16 @@ on:
         type: boolean
         required: false
         default: false
+  schedule:
+    - cron: "11 3 * * 1"
   push:
     branches: [main]
     paths:
       - "config/npm-tar8-candidate/**"
-      - "scripts/validation/check_npm_tar8_policy.py"
-      - "scripts/validation/pack_npm_tar8_delivery.py"
+      - "scripts/validation/**"
       - ".github/workflows/npm-tar8-distribution-rebuild.yml"
   pull_request:
     branches: [main]
-    paths:
-      - "scripts/validation/regenerate_npm_tar8_lock.py"
-      - "scripts/validation/stage_npm_tar8_source.py"
-      - "scripts/validation/adapt_pacote_tar8_prototype.py"
-      - "scripts/validation/prepare_npm_tar8_prototype.py"
-      - "tests/test_npm_tar8_lock_regeneration.py"
-      - "scripts/validation/verify_npm_tar8_rebuild.py"
-      - "scripts/validation/smoke_npm_tar8_rebuild.cjs"
-      - "scripts/validation/smoke_npm_tar8_prototype.cjs"
-      - "tests/test_npm_tar8_rebuild.py"
-      - "scripts/validation/audit_npm_tar8_archive.py"
-      - "tests/test_npm_tar8_archive_audit.py"
-      - "scripts/validation/qualify_npm_tar8_closure.py"
-      - "scripts/validation/qualify_npm_tar8_fedora.sh"
-      - "scripts/validation/prepare_npm_tar8_delivery.py"
-      - "scripts/validation/check_npm_tar8_policy.py"
-      - "scripts/validation/pack_npm_tar8_delivery.py"
-      - "tests/test_npm_tar8_policy.py"
-      - "scripts/validation/seed_npm_tar8_cache.cjs"
-      - "scripts/validation/stage_npm_tar8_candidate.sh"
-      - "scripts/validation/activate_npm_tar8_candidate.py"
-      - "tests/test_npm_tar8_activation.py"
-      - "scripts/linux/06_install.sh"
-      - "scripts/linux/09_repair.sh"
-      - "scripts/linux/12_upgrade.sh"
-      - "scripts/linux/15_verified_installer.sh"
-      - "scripts/linux/03_configure_openclaw.sh"
-      - "scripts/validation/npm_tar8_release_pointer.py"
-      - "tests/test_npm_tar8_release_pointer.py"
-      - "scripts/linux/18_npm_closure.sh"
-      - "tests/test_npm_tar8_delivery.py"
-      - "config/npm-tar8-candidate/**"
-      - "tests/test_npm_tar8_closure_qualification.py"
-      - "config/npm-runtime/**"
-      - ".github/workflows/npm-tar8-distribution-rebuild.yml"
 
 permissions:
   contents: read
@@ -463,7 +429,7 @@ jobs:
 
   draft-candidate-release:
     name: Prepare candidate draft release (main only)
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.prepare_draft_release == true))
+    if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.prepare_draft_release == true
     needs: distribution-rebuild
     runs-on: ubuntu-latest
     timeout-minutes: 10

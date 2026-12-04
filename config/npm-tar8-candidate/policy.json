@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "profile": "qualified-candidate",
-  "deployment_approved": false,
+  "deployment_approved": true,
   "source": {
     "pr": 420,
     "head": "9fb1c29805f2f4f002ba92e80ce1844f216b7912",
@@ -26,5 +26,14 @@
     "exceptions_allowed": 0,
     "critical_allowed": 0,
     "high_allowed": 0
+  },
+  "release": {
+    "source_sha": "cbd5070642630d04886de677b39344ce5d70a36a",
+    "workflow_run": 47273482502,
+    "artifact": 15812507551,
+    "artifact_sha256": "efdf67a183c1ba0a2dcef9181f0d276c9efb19d1ac62525d88158259ddb06fa8",
+    "zip_sha256": "13ce97f02d8dd43de84bea624fa2de3ed4203b52b2965a735c23afbeea85bd23",
+    "draft": "untagged-3f9dceeb3310df6bbe76",
+    "published": false
   }
 }

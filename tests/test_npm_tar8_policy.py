@@ -33,12 +33,12 @@ def test_tampered_candidate_bytes_refused(tmp_path: Path, filename: str) -> None
         policy["checked"](tmp_path)
 
 
-@pytest.mark.parametrize("field", ["deployment_approved", "source", "audit"])
+@pytest.mark.parametrize("field", ["deployment_approved", "source", "audit", "release"])
 def test_policy_does_not_authorize_unreviewed_state(tmp_path: Path, field: str) -> None:
     shutil.copytree(ROOT / "config", tmp_path / "config")
     path = tmp_path / "config/npm-tar8-candidate/policy.json"
     data = json.loads(path.read_text())
-    data[field] = True
+    data[field] = "unreviewed"
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="unapproved candidate policy"):
         policy["checked"](tmp_path)

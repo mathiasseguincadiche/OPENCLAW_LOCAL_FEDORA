@@ -36,10 +36,11 @@ def test_known_or_unreviewed_bundle_versions_remain_blocked(version: str) -> Non
 
 
 def test_a_candidate_fixed_bundle_is_only_a_necessary_condition() -> None:
-    # The dependency audit and outstanding quarantine entries still block install.
+    # A tar version alone is not an approval: the exact release policy is required.
     assert unresolved(packages("8.0.5")) is False
     assert unresolved(packages("8.1.0")) is False
-    assert gate["blocked"](ROOT)
+    assert not gate["blocked"](ROOT)
+    assert unresolved(packages("7.5.22"))
 
 
 def test_missing_or_unbundled_tar_fails_closed() -> None:

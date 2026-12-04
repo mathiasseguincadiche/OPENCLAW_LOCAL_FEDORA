@@ -127,7 +127,7 @@ source, prefix = Path(sys.argv[1]), Path(sys.argv[2])
 name = activation["install"](source, prefix)
 assert (prefix / "bin/openclaw").resolve().is_relative_to(prefix / "releases" / name)
 assert (prefix / "lib/node_modules/@openclaw/parallel-plugin/package.json").is_file()
-activation["validate"]((prefix / "current").resolve())
+activation["verify_active"](prefix)
 print("FEDORA45_MANAGED_LAYOUT_ACTIVATION=PASS deployment_approved=false")
 PY
 # No runtime activation, package publication, or quarantine change.

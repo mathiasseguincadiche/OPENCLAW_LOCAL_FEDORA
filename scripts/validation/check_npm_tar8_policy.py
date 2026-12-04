@@ -1,7 +1,7 @@
 """Verify the versioned candidate policy and audit its entire locked closure.
 
 The historical registry lock is retained solely for reconstruction and code-only
-audit. This policy does not grant deployment permission.
+audit. Deployment additionally requires the explicit release approval in policy.json.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def checked(root: Path = ROOT) -> dict[str, Any]:
     if (
         policy.get("schema") != 1
         or policy.get("profile") != "qualified-candidate"
-        or policy.get("deployment_approved") is not False
+        or not isinstance(policy.get("deployment_approved"), bool)
         or policy.get("legacy") != {
             "role": "reference-only-quarantined", "deployment_approved": False,
         }
@@ -41,6 +41,15 @@ def checked(root: Path = ROOT) -> dict[str, Any]:
             "exceptions_allowed": 0, "critical_allowed": 0, "high_allowed": 0,
         }
         or policy.get("candidate") != expected
+        or policy.get("release") != {
+            "source_sha": "cbd5070642630d04886de677b39344ce5d70a36a",
+            "workflow_run": 47273482502,
+            "artifact": 15812507551,
+            "artifact_sha256": "efdf67a183c1ba0a2dcef9181f0d276c9efb19d1ac62525d88158259ddb06fa8",
+            "zip_sha256": "13ce97f02d8dd43de84bea624fa2de3ed4203b52b2965a735c23afbeea85bd23",
+            "draft": "untagged-3f9dceeb3310df6bbe76",
+            "published": False,
+        }
         or policy.get("source") != {
             "pr": 420,
             "head": "9fb1c29805f2f4f002ba92e80ce1844f216b7912",
@@ -89,7 +98,7 @@ def main() -> int:
     if args.mode == "request":
         args.evidence.mkdir(mode=0o700)
         audit["write_json"](args.evidence / "request.json", payload)
-        print("VERSIONED_CANDIDATE_LOCK=PASS deployment_approved=false")
+        print("VERSIONED_CANDIDATE_LOCK=PASS audit_alone_authorizes_deployment=false")
         return 0
     report = audit["assess"](audit["read_object"](args.evidence / "response.json"), payload)
     report["lock_sha256"] = LOCK
