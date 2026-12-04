@@ -46,13 +46,42 @@ Le verdict `NPM_CANDIDATE_VERIFICATION=PASS deployment_approved=false`
 n'autorise pas `--apply`. Ne pas recopier le candidat dans
 `config/npm-runtime`, ni modifier les exceptions de quarantaine.
 
+## Préparation du candidat (sans activation)
+
+La commande suivante prend un instantané des trois entrées, vérifie
+l'archive et le SHA-256 exact du verrou qualifié par #418, refait
+l'audit strict puis réhydrate uniquement le cache des archives
+officielles épinglées. L'installation utilise le npm reconstruit dans
+un namespace réseau privé, sans scripts de cycle de vie.
+
+```bash
+bash scripts/linux/18_npm_closure.sh --stage-candidate /chemin/prive/candidat
+```
+
+Fedora 45, Node compatible, Python, curl et unshare sont requis.
+Le résultat indique le répertoire temporaire privé sous /tmp.
+Il est conservé en cas de succès pour inspection ; il ne constitue
+ni une installation active ni un stockage durable. En cas d'échec,
+le répertoire de travail est supprimé. Si la création du namespace
+est refusée, l'opération s'arrête sans solution de repli réseau.
+Ne pas déplacer le répertoire dans le préfixe actif.
+
+La CI Fedora utilise le même moteur de staging dans son conteneur
+hors réseau. Elle vérifie aussi le nouveau module transactionnel
+de pointeur atomique : un échec injecté restaure l'état initial ;
+les tests unitaires couvrent le retour à un candidat précédent
+validé, le refus des liens étrangers et les candidats non valides.
+Le module ne prend pas en charge les arrêts brutaux du système,
+le service Gateway ni la migration du préfixe historique.
+La recette du namespace rootless sur le poste physique reste à faire.
+
 ## Avant activation
 
 1. Vérifier les résultats CI de cette livraison sur le commit courant.
 2. Choisir et qualifier un canal durable à provenance vérifiable.
-3. Intégrer le staging hors réseau, la réhydratation du cache verrouillé,
-   le basculement atomique et le rollback dans le chemin de production ;
-   tester également les services, la maintenance et la restauration.
+3. Intégrer le staging et la transaction de pointeur désormais proposés
+   au chemin de production ; qualifier les services, la migration,
+   la maintenance et la restauration réelles.
 4. Mettre à jour le verrou et les contrôles de provenance de production,
    refaire un audit strict sans exception et revoir les quarantaines.
 5. Lever uniquement les quarantaines effectivement résolues après revue.
