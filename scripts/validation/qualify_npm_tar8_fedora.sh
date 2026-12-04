@@ -23,7 +23,7 @@ chmod 700 "$scratch" "$home" "$evidence"
 cp /inputs/closure/package.json /inputs/closure/package-lock.json "$stage/"
 cp -a /inputs/closure/rebuild-inputs "$stage/"
 cp -a /inputs/cache "$home/cache"
-cp /inputs/evidence/{closure-lock,portable-archive,local-inputs,parallel-reviewed-canonical}.json "$evidence/"
+cp /inputs/evidence/{closure-lock,portable-archive,parallel-reviewed-canonical}.json "$evidence/"
 touch "$home/user.npmrc" "$home/global.npmrc"
 
 node_path="$(command -v node)"
