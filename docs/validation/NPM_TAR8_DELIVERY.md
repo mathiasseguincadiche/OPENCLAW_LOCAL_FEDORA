@@ -10,8 +10,8 @@ de #417 est verte. Ces preuves ne lèvent pas la quarantaine.
 Le workflow **npm Tar8 Distribution Rebuild** reconstruit le candidat,
 vérifie son SHA-512 épinglé, effectue les audits stricts, exporte trois
 fichiers et rejoue la recette Fedora depuis ces fichiers indépendamment
-vérifiés. Le cache de test n'est pas publié. Sur déclenchement manuel
-depuis `main` uniquement, après tous les contrôles réussis, il conserve
+vérifiés. Le cache de test n'est pas publié. Sur push `main` affectant la politique de livraison ou déclenchement
+manuel depuis `main`, après tous les contrôles réussis, il conserve
 un artefact `npm-tar8-candidate-<sha>` pendant 90 jours, sous réserve de
 la politique de conservation GitHub. Les PR ne publient aucun candidat.
 
@@ -24,11 +24,14 @@ Contenu attendu après extraction dans un répertoire privé neuf :
 Aucun cache, secret, configuration utilisateur ou arbre installé ne doit
 être livré. La reconstruction depuis la référence Git est répétable ;
 l'artefact Actions n'est pas une distribution pérenne ni une release
-signée. Le déclenchement manuel depuis main avec l'option
-`prepare_draft_release=true` prépare, après qualification complète,
-un brouillon de release GitHub avec ZIP et SHA-256, sans publication.
+signée. Un push `main` affectant la politique, ou le déclenchement manuel
+avec `prepare_draft_release=true`, prépare après qualification complète
+un brouillon de release GitHub avec ZIP reproductible et SHA-256, sans
+publication. Les PR vérifient la reproductibilité du ZIP sans droit
+d'écriture. Le job main vérifie de nouveau le ZIP et le statut brouillon.
 Le job de publication de brouillon est distinct et ne lance aucun code
-candidat. Cette voie manuelle reste à vérifier après fusion.
+candidat. La création effective du brouillon reste à vérifier après fusion.
+Aucun brouillon existant n'est écrasé automatiquement.
 La publication publique et l'autorisation de déploiement restent des
 décisions distinctes.
 
@@ -114,14 +117,33 @@ la fermeture externe est contrôlée par le lock, les identités et
 l'installation hors réseau depuis les archives épinglées. Ce n'est
 pas une attestation exhaustive d'intégrité du disque après installation.
 
+## Politique versionnée du candidat
+
+Le verrou exact de la PR #420 est désormais conservé dans
+`config/npm-tar8-candidate/package-lock.json` avec son manifeste et
+`policy.json`. La provenance correspond au run 47269385313 et à
+l'artefact de preuves 15810341755, dont le SHA-256 a été contrôlé.
+Les entrées livrées doivent être identiques aux entrées versionnées,
+et l'archive correspondre au SHA-512 épinglé. Le workflow Dependency
+Audit ajoute un audit strict de ce verrou sur chaque PR, push et
+exécution planifiée : zéro exception, zéro avis élevé ou critique.
+
+`config/npm-runtime` demeure la référence historique quarantinée de
+reconstruction. Ses exceptions historiques ne s'appliquent jamais au
+candidat. Elles ne sont pas supprimées tant que les anciens contrôles
+code-only en dépendent. Le verrou de production sélectionné ne doit
+pas être confondu avec une autorisation : `deployment_approved=false`
+est vérifié par la politique et par le garde de quarantaine.
+
 ## Avant activation
 
 1. Vérifier les résultats CI de cette livraison sur le commit courant.
 2. Choisir et qualifier un canal durable à provenance vérifiable.
 3. Qualifier les services, la maintenance et la restauration réelles
    avec le nouveau parcours ; traiter séparément toute migration héritée.
-4. Mettre à jour le verrou et les contrôles de provenance de production,
-   refaire un audit strict sans exception et revoir les quarantaines.
+4. Valider le nouveau verrou versionné et le canal de livraison,
+   refaire un audit strict sans exception ; revoir la politique active
+   et les exceptions historiques avant toute autorisation.
 5. Lever uniquement les quarantaines effectivement résolues après revue.
    C11 et C12 restent à réaliser sur Fedora physique.
 

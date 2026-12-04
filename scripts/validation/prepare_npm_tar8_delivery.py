@@ -52,6 +52,13 @@ def verify(source: Path, reviewed: Path, evidence: Path) -> dict[str, Any]:
     expected = closure.read(ROOT / "config/npm-runtime/package.json")
     expected["dependencies"]["npm"] = closure.SPEC
     expected["overrides"]["npm"] = "$npm"
+    # The independently versioned policy inputs are byte-identical to the
+    # delivered inputs; the original registry lock is only a comparison baseline.
+    for filename in ("package.json", "package-lock.json"):
+        if (source / filename).read_bytes() != (
+            ROOT / "config/npm-tar8-candidate" / filename
+        ).read_bytes():
+            raise ValueError("delivery differs from versioned candidate inputs")
     manifest = closure.read(source / "package.json")
     if manifest != expected:
         raise ValueError("unexpected delivery manifest")

@@ -34,7 +34,7 @@ jobs:
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.12"
-      - name: Audit the locked npm closure (registry advisories, nothing installed)
+      - name: Audit historical quarantined registry reference (code-only, never deployable)
         shell: bash
         run: |
           set +e
@@ -50,6 +50,38 @@ jobs:
         with:
           name: npm-audit-evidence-${{ github.sha }}
           path: ${{ runner.temp }}/npm-audit.json
+          if-no-files-found: warn
+          retention-days: 7
+
+  candidate:
+    name: npm-candidate-strict-audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - name: Audit versioned candidate with zero exceptions
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/npm-candidate-policy"
+          python -I scripts/validation/check_npm_tar8_policy.py request "$evidence"
+          curl --disable --fail --silent --show-error --proto '=https' --max-time 60 \
+            --max-filesize 16000000 --header 'Content-Type: application/json' \
+            --data-binary "@$evidence/request.json" \
+            https://registry.npmjs.org/-/npm/v1/security/advisories/bulk \
+            -o "$evidence/response.json"
+          python -I scripts/validation/check_npm_tar8_policy.py assess "$evidence" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Preserve candidate policy audit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-candidate-policy-audit-${{ github.sha }}
+          path: ${{ runner.temp }}/npm-candidate-policy/
           if-no-files-found: warn
           retention-days: 7
 
