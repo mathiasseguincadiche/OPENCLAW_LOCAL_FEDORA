@@ -22,8 +22,7 @@ if [[ "${1:-}" == --stage-candidate ]]; then
   for tool in node curl unshare python3; do command -v "$tool" >/dev/null; done
   python3 -I "$REPO_ROOT/scripts/validation/check_node_engine.py"
   WORK="$(mktemp -d /tmp/clawfedora-candidate-XXXXXXXX)"
-  STAGE_OK=0
-  trap 'if ((STAGE_OK == 0)); then rm -rf -- "$WORK"; fi' EXIT
+  trap 'rm -rf -- "$WORK"' EXIT
   umask 077
   python3 -I "$REPO_ROOT/scripts/validation/prepare_npm_tar8_delivery.py" export \
     --source "$2" --destination "$WORK/delivery"
@@ -47,7 +46,8 @@ if [[ "${1:-}" == --stage-candidate ]]; then
     unshare --user --map-current-user --net -- \
     bash "$REPO_ROOT/scripts/validation/stage_npm_tar8_candidate.sh" \
     "$REPO_ROOT" "$WORK/delivery" "$WORK/reviewed" "$WORK/home" "$WORK/evidence" "$WORK/staged"
-  STAGE_OK=1
+  # Preserve the private staged candidate only after all checks succeed.
+  trap - EXIT
   printf 'NPM_CANDIDATE_STAGED path=%s deployment_approved=false\n' "$WORK/staged"
   exit 0
 fi
