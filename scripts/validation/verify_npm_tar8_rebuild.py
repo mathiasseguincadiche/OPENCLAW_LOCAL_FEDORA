@@ -88,7 +88,10 @@ def inspect_archive(archive: Path, target: Path, evidence: Path, *, portable: bo
     for name, artifact in inputs.items():
         spec = artifact["spec"]
         declaration = artifact["version"] if portable else spec
-        if manifest["dependencies"][name] != declaration or name not in manifest["bundleDependencies"]:
+        if (
+            manifest["dependencies"][name] != declaration
+            or name not in manifest["bundleDependencies"]
+        ):
             raise ValueError("unexpected archive dependency declaration")
         if lock["integrity"](target / spec.removeprefix("file:")) != artifact["derived_integrity"]:
             raise ValueError("archive missing verified local input")
@@ -131,4 +134,6 @@ if __name__ == "__main__":
     else:
         if args.archive is None:
             parser.error("--archive required")
-        inspect_archive(args.archive, args.source, args.evidence, portable=args.mode == "portable-archive")
+        inspect_archive(
+            args.archive, args.source, args.evidence, portable=args.mode == "portable-archive",
+        )
