@@ -22,6 +22,11 @@ ARCHIVE = (
     "sha512-xzEFs6vMMkMpfnVSQAMU16zhndzQX59jb96NC5Y8PdQ9cU4UDtoau3H2QZY"
     "+cOI6NrokOGgdlw3OMScgF0TM4w=="
 )
+# Exact portable archive qualified by PR 416. Changes require a new review.
+PORTABLE_ARCHIVE = (
+    "sha512-qF1kzZ22ZiUXiI+Tz/XsuJhZgcfrAFLXcv1H1164D/cRXkFnpls/zN1QmLl"
+    "Bfe9gqBQKpEzP4D7XaTYoZgqqFg=="
+)
 PINS = {"openclaw": "2026.12.1", "@openclaw/parallel-plugin": "2026.12.1"}
 
 
@@ -101,7 +106,7 @@ def expected_archive(evidence: Path) -> str:
     candidate = report["archive_integrity"]
     if (
         report["baseline_integrity"] != ARCHIVE
-        or not re.fullmatch(r"sha512-[A-Za-z0-9+/]{86}==", candidate)
+        or candidate != PORTABLE_ARCHIVE
     ):
         raise ValueError("invalid portable archive provenance")
     return candidate
@@ -417,6 +422,8 @@ def main() -> int:
         ):
             raise ValueError("baseline strict audit required")
         candidate = portable_archive(args.baseline, args.archive)
+        if candidate != PORTABLE_ARCHIVE:
+            raise ValueError("portable archive differs from qualified PR 416")
         with tempfile.TemporaryDirectory() as directory:
             if portable_archive(args.baseline, Path(directory) / "repeat.tgz") != candidate:
                 raise ValueError("portable derivation not reproducible")

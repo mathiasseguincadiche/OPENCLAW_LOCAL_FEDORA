@@ -17,6 +17,7 @@ on:
       - "scripts/validation/audit_npm_tar8_archive.py"
       - "tests/test_npm_tar8_archive_audit.py"
       - "scripts/validation/qualify_npm_tar8_closure.py"
+      - "scripts/validation/qualify_npm_tar8_fedora.sh"
       - "tests/test_npm_tar8_closure_qualification.py"
       - "config/npm-runtime/**"
       - ".github/workflows/npm-tar8-distribution-rebuild.yml"
@@ -547,6 +548,38 @@ jobs:
           jq -e '.plugin.enabled == true and .plugin.status == "loaded"' "$evidence/parallel-inspect.json"
           run_claw config validate --json > "$evidence/openclaw-config-final.json"
           printf '%s\n' 'OPENCLAW_PARALLEL_OFFLINE_QUALIFICATION=PASS' | tee "$evidence/closure-smoke.txt"
+      - name: Rehearse pinned candidate release staging on Fedora 45 without network
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Build OS prerequisites before mounting candidate data; no runtime
+          # code, repository secrets or package cache are available to the build.
+          docker build --pull \
+            --build-arg "CI_UID=$(id -u)" --build-arg "CI_GID=$(id -g)" \
+            -t clawfedora-tar8-qualification:local - <<'DOCKERFILE'
+          FROM quay.io/fedora/fedora:45
+          ARG CI_UID
+          ARG CI_GID
+          RUN dnf install -y nodejs24 nodejs24-npm nodejs24-bin nodejs24-npm-bin python3 jq diffutils shadow-utils \
+              && dnf clean all \
+              && groupadd -o -g "$CI_GID" claw-ci \
+              && useradd -o -u "$CI_UID" -g "$CI_GID" -m claw-ci
+          DOCKERFILE
+          evidence="$RUNNER_TEMP/npm-lock-evidence"
+          docker image inspect clawfedora-tar8-qualification:local \
+            --format '{{.Id}}' > "$evidence/fedora-image-id.txt"
+          docker run --rm --network none --cap-drop ALL \
+            --security-opt no-new-privileges --read-only \
+            --user "$(id -u):$(id -g)" --workdir /tmp \
+            --tmpfs /tmp:rw,exec,nosuid,nodev,size=3g,mode=1777 \
+            --mount "type=bind,src=$GITHUB_WORKSPACE,dst=/repo,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/openclaw-tar8-closure,dst=/inputs/closure,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/npm-build-smoke/rebuilt,dst=/inputs/reviewed,readonly" \
+            --mount "type=bind,src=$RUNNER_TEMP/openclaw-tar8-home/cache,dst=/inputs/cache,readonly" \
+            --mount "type=bind,src=$evidence,dst=/inputs/evidence,readonly" \
+            clawfedora-tar8-qualification:local \
+            env -i HOME=/tmp PATH=/usr/bin:/bin bash /repo/scripts/validation/qualify_npm_tar8_fedora.sh \
+            2>&1 | tee "$evidence/fedora-release-qualification.log"
       - name: Preserve evidence only (no derived package publication)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
