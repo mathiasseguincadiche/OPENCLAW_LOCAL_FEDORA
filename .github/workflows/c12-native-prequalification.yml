@@ -1,0 +1,111 @@
+name: C12 Native Prequalification
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/c12-native-prequalification.yml"
+      - "tests/test_atlas_office_reception.py"
+      - "tests/test_document_reception.py"
+      - "tests/test_presentation_pdf.py"
+      - "tests/test_encrypted_backup.py"
+      - "src/clawfedora/atlas_office_reception.py"
+      - "src/clawfedora/document_reception.py"
+      - "src/clawfedora/presentation_pdf.py"
+      - "src/clawfedora/document_bundle.py"
+      - "src/clawfedora/encrypted_backup.py"
+
+permissions:
+  contents: read
+
+jobs:
+  native-rehearsal:
+    name: Fedora 45 synthetic Office and encrypted backup
+    runs-on: ubuntu-latest
+    container: quay.io/fedora/fedora:45
+    timeout-minutes: 20
+    steps:
+      - name: Install native tools and managed Python
+        run: |
+          dnf install -y git gcc gcc-c++ python3 python3.13 python3.13-devel \
+            python3-pip shadow-utils util-linux libreoffice-writer libreoffice-calc \
+            libreoffice-impress poppler-utils age dejavu-sans-fonts liberation-fonts
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Prepare reviewed Python environment and isolated synthetic workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          source /etc/os-release
+          test "$ID" = fedora
+          test "$VERSION_ID" = 45
+          useradd -m -U claw-rehearsal
+          python3.13 -m venv /tmp/claw-c12-venv
+          /tmp/claw-c12-venv/bin/python -m pip install \
+            --constraint config/python-runtime-constraints.txt -e ".[dev]"
+          /tmp/claw-c12-venv/bin/python -m pip check
+          install -d -m 0700 -o claw-rehearsal -g claw-rehearsal /tmp/claw-c12-evidence
+          {
+            git rev-parse HEAD
+            cat /etc/fedora-release
+            rpm -q libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils age
+            /tmp/claw-c12-venv/bin/python -V
+          } > /tmp/claw-c12-evidence/environment.txt
+      - name: Execute the four previously skipped native checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -x /usr/bin/libreoffice
+          test -x /usr/bin/pdftoppm
+          command -v age
+          command -v age-keygen
+          runuser -u claw-rehearsal -- env CLAWFEDORA_RUN_ATLAS_OFFICE=1 \
+            PYTHONDONTWRITEBYTECODE=1 /tmp/claw-c12-venv/bin/python -m pytest \
+            -q -p no:cacheprovider --junitxml=/tmp/claw-c12-evidence/native-junit.xml \
+            tests/test_atlas_office_reception.py::test_atlas_native_rehearsal \
+            tests/test_document_reception.py::test_local_png_render_if_poppler_present \
+            tests/test_presentation_pdf.py::test_native_impress_conversion_when_available \
+            tests/test_encrypted_backup.py::test_real_age_roundtrip_and_wrong_identity
+          python3 -I - <<'PY'
+          import json
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          evidence = Path("/tmp/claw-c12-evidence")
+          tests = ET.parse(evidence / "native-junit.xml").getroot().findall(".//testcase")
+          names = {
+              "test_atlas_native_rehearsal",
+              "test_local_png_render_if_poppler_present",
+              "test_native_impress_conversion_when_available",
+              "test_real_age_roundtrip_and_wrong_identity",
+          }
+          if len(tests) != 4 or {t.attrib["name"] for t in tests} != names or any(
+              t.find("failure") is not None or t.find("error") is not None
+              or t.find("skipped") is not None for t in tests
+          ):
+              raise SystemExit("Required native test missing, skipped or failed")
+          report = {
+              "commit": (evidence / "environment.txt").read_text().splitlines()[0],
+              "workflow_sha": os.environ["GITHUB_SHA"],
+              "required_tests": sorted(names),
+              "passed": 4,
+              "native_synthetic": "PASS",
+              "target_workstation": "NOT_TESTED",
+              "human_review": "NOT_RUN",
+              "C11_physical": "NOT_RUN",
+              "C12_physical": "NOT_RUN",
+          }
+          (evidence / "report.json").write_text(json.dumps(report, indent=2) + "\n")
+          print("C12_NATIVE_SYNTHETIC=PASS tests=4 target_workstation=NOT_TESTED")
+          PY
+      - name: Preserve synthetic test evidence only
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: c12-native-prequalification-${{ github.sha }}
+          path: /tmp/claw-c12-evidence/
+          retention-days: 7
+          if-no-files-found: warn
