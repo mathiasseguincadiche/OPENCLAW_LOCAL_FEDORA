@@ -37,6 +37,8 @@ python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py"
 # The lock is held until the end and reused by the backup and configuration steps.
 claw_lock_worker
 "$LINUX/08_backup_restore.sh" backup
+# Repair revalidates and reinstalls the pinned candidate, never registry npm.
+bash "$LINUX/15_verified_installer.sh" openclaw --apply
 PYTHON="$(claw_python)"
 if "$PYTHON" -c 'import clawfedora' >/dev/null 2>&1; then
   "$PYTHON" -m clawfedora.cli --root "$REPO_ROOT" validate
