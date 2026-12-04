@@ -48,8 +48,11 @@ jobs:
             --constraint config/python-runtime-constraints.txt -e ".[dev]"
           /tmp/claw-c12-venv/bin/python -m pip check
           install -d -m 0700 -o claw-rehearsal -g claw-rehearsal /tmp/claw-c12-evidence
+          # Trust only the specific Actions checkout, for this read-only command.
+          checked_sha="$(git -c safe.directory="$GITHUB_WORKSPACE" -C "$GITHUB_WORKSPACE" rev-parse HEAD)"
+          test "$checked_sha" = "$GITHUB_SHA"
           {
-            git rev-parse HEAD
+            printf '%s\n' "$checked_sha"
             cat /etc/fedora-release
             rpm -q libreoffice-writer libreoffice-calc libreoffice-impress poppler-utils age
             /tmp/claw-c12-venv/bin/python -V
