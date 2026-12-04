@@ -42,15 +42,20 @@ BUNDLE_FILES = {
 }
 
 
-def check_specs(manifest: dict[str, Any], allowed: dict[str, str]) -> None:
-    for group in GROUPS:
+def check_specs(
+    manifest: dict[str, Any], allowed: dict[str, str], *, consumer: bool = False,
+) -> None:
+    # Installed dependencies do not resolve their own devDependencies.
+    # Keep checking all groups for the application manifest and lock.
+    groups = GROUPS[:-1] if consumer else GROUPS
+    for group in groups:
         for name, spec in manifest.get(group, {}).items():
             if not isinstance(spec, str):
                 raise ValueError(f"invalid dependency spec: {name}")
             if allowed.get(name) == spec:
                 continue
             if not RANGE.fullmatch(spec):
-                raise ValueError(f"unapproved dependency spec: {name}")
+                raise ValueError(f"unapproved dependency spec: {name} ({group})")
 
 
 def preflight(root: Path, reviewed: Path, evidence: Path) -> None:
@@ -74,7 +79,7 @@ def preflight(root: Path, reviewed: Path, evidence: Path) -> None:
     if digest(root / SPEC.removeprefix("file:")) != ARCHIVE:
         raise ValueError("local npm archive changed")
     for path in audit["package_paths"](reviewed):
-        check_specs(read(path), BUNDLE_FILES if path.parent == reviewed else {})
+        check_specs(read(path), BUNDLE_FILES if path.parent == reviewed else {}, consumer=True)
     inputs = read(evidence / "local-inputs.json")
     for name, spec in BUNDLE_FILES.items():
         local = reviewed / spec.removeprefix("file:")
