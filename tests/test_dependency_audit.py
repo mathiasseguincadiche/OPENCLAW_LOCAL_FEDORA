@@ -9,6 +9,7 @@ import datetime as dt
 import json
 import re
 import runpy
+import shutil
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +19,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 audit = runpy.run_path(str(ROOT / "scripts/validation/check_dependency_audit.py"))
 TODAY = dt.date(2026, 11, 3)
+LEGACY_EXCEPTIONS = ROOT / "docs/audits/2026-12-04/legacy-npm-exceptions.json"
 
 
 def npm_report(*vias: dict[str, Any]) -> dict[str, Any]:
@@ -30,16 +32,22 @@ def via(advisory: str, severity: str, name: str = "undici") -> dict[str, Any]:
             "name": name, "title": "titre"}
 
 
-def run(tmp_path: Path, ecosystem: str, report: Any, today: dt.date = TODAY) -> int:
+def run(
+    tmp_path: Path, ecosystem: str, report: Any, today: dt.date = TODAY,
+    *, historical: bool = False,
+) -> int:
     path = tmp_path / "report.json"
     path.write_text(json.dumps(report))
-    return int(audit["main"]([ecosystem, str(path), "--today", today.isoformat()]))
+    args = [ecosystem, str(path), "--today", today.isoformat()]
+    if historical:
+        args.extend(["--exceptions", str(LEGACY_EXCEPTIONS)])
+    return int(audit["main"](args))
 
 
 def test_the_reviewed_undici_residual_passes_until_its_expiry(tmp_path: Path) -> None:
     report = npm_report(via("GHSA-xjj6-f33q-929c", "high"), via("GHSA-3g3m-2fjr-6pw4", "moderate"))
-    assert run(tmp_path, "npm", report) == 0
-    assert run(tmp_path, "npm", report, dt.date(2027, 2, 2)) == 1  # expired: re-review
+    assert run(tmp_path, "npm", report, historical=True) == 0
+    assert run(tmp_path, "npm", report, dt.date(2027, 2, 2), historical=True) == 1  # expired: re-review
 
 
 PICOMATCH_ADVISORY = "GHSA-fc5q-39xc-vjpf"
@@ -51,14 +59,14 @@ def test_only_the_reviewed_picomatch_copy_passes_until_expiry(tmp_path: Path) ->
     report = npm_report(via(PICOMATCH_ADVISORY, "high", "picomatch"))
     entry = report["vulnerabilities"].pop("pkg")
     report["vulnerabilities"]["picomatch"] = entry
-    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY) == 1  # no evidence of location
+    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY, historical=True) == 1  # no evidence of location
     entry["nodes"] = [PICOMATCH_BUNDLE, "node_modules/picomatch"]
-    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY) == 1  # extra affected copy
+    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY, historical=True) == 1  # extra affected copy
     entry["nodes"] = [PICOMATCH_BUNDLE]
-    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY) == 0
-    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY + dt.timedelta(days=1)) == 1
+    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY, historical=True) == 0
+    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY + dt.timedelta(days=1), historical=True) == 1
     entry["via"][0]["severity"] = "critical"
-    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY) == 1
+    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY, historical=True) == 1
 
 
 @pytest.mark.parametrize(("parent", "version", "bundled"), [
@@ -79,7 +87,7 @@ def test_picomatch_exception_is_bound_to_locked_versions_and_bundle(
     report["vulnerabilities"]["picomatch"] = {
         **report["vulnerabilities"].pop("pkg"), "nodes": [PICOMATCH_BUNDLE],
     }
-    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY) == 1
+    assert run(tmp_path, "npm", report, PICOMATCH_EXPIRY, historical=True) == 1
 
 
 def test_a_new_high_or_critical_npm_advisory_fails(
@@ -118,7 +126,8 @@ def test_an_unreadable_report_fails_closed(tmp_path: Path, report: Any) -> None:
 
 
 def test_the_exception_file_is_complete_and_dated() -> None:
-    exceptions = audit["load_exceptions"]()
+    assert audit["load_exceptions"]() == {}
+    exceptions = audit["load_exceptions"](LEGACY_EXCEPTIONS)
     historical = {
         "GHSA-xjj6-f33q-929c", "GHSA-2m5v-pch6-74hx", "GHSA-qrxm-fqhp-jwvm",
         "GHSA-fc5q-39xc-vjpf",
@@ -145,12 +154,14 @@ def test_the_weekly_audit_and_dependabot_are_configured() -> None:
         assert evidence["uses"].startswith("actions/upload-artifact@")
     assert workflow["permissions"] == {"contents": "read"}
     text = (ROOT / ".github/workflows/dependency-audit.yml").read_text(encoding="utf-8")
-    assert "check_dependency_audit.py npm" in text and "check_dependency_audit.py python" in text
+    assert "check_npm_tar8_policy.py" in text and "check_dependency_audit.py python" in text
+    assert "--code-only" not in text
     assert "pip-audit==" in text
     dependabot = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
     ecosystems = {item["package-ecosystem"]: item for item in dependabot["updates"]}
     assert set(ecosystems) == {"github-actions", "npm", "pip"}
     assert ecosystems["npm"]["directory"] == "/config/npm-runtime"
+    assert ecosystems["npm"]["open-pull-requests-limit"] == 0
 
     # Dependabot must not advance either package independently of the reviewed pair.
     ignored = {item["dependency-name"]: item["versions"] for item in ecosystems["npm"]["ignore"]}
@@ -202,7 +213,7 @@ def test_tar_quarantine_is_code_only_and_never_waives_extra_copies(
     entry["nodes"] = [TAR_BUNDLE]
     path = tmp_path / "report.json"
     path.write_text(json.dumps(report))
-    args = ["npm", str(path), "--today", "2026-12-02"]
+    args = ["npm", str(path), "--today", "2026-12-02", "--exceptions", str(LEGACY_EXCEPTIONS)]
     assert audit["main"](args) == 1
     assert audit["main"]([*args, "--code-only"]) == 0
     entry["nodes"].append("node_modules/tar")
@@ -216,13 +227,15 @@ def test_tar_quarantine_is_code_only_and_never_waives_extra_copies(
     path.write_text(json.dumps(report))
     assert audit["main"]([
         "npm", str(path), "--today", "2026-12-10", "--code-only",
+        "--exceptions", str(LEGACY_EXCEPTIONS),
     ]) == 1
 
 
-def test_runtime_remains_blocked_until_quarantine_is_removed() -> None:
+def test_only_the_approved_candidate_can_clear_quarantine() -> None:
     gate = runpy.run_path(str(ROOT / "scripts/validation/check_runtime_quarantine.py"))
-    assert gate["blocked"](ROOT)
-    entries = audit["load_exceptions"]()
+    assert not gate["blocked"](ROOT)
+    assert audit["load_exceptions"]() == {}
+    entries = audit["load_exceptions"](LEGACY_EXCEPTIONS)
     quarantined = [item for item in entries.values() if item.get("deployment_blocked")]
     assert len(quarantined) == 19
     assert all(item["npm_bundle"]["path"] == TAR_BUNDLE for item in quarantined)
@@ -232,3 +245,22 @@ def test_runtime_remains_blocked_until_quarantine_is_removed() -> None:
     ):
         text = (ROOT / "scripts/linux" / name).read_text()
         assert "check_runtime_quarantine.py" in text
+
+
+def test_revoked_approval_and_reintroduced_waivers_block(tmp_path: Path) -> None:
+    gate = runpy.run_path(str(ROOT / "scripts/validation/check_runtime_quarantine.py"))
+    shutil.copytree(ROOT / "config", tmp_path / "config")
+    record = tmp_path / "config/npm-tar8-candidate/policy.json"
+    data = json.loads(record.read_text())
+    data["deployment_approved"] = False
+    record.write_text(json.dumps(data))
+    assert gate["blocked"](tmp_path)
+    data["deployment_approved"] = True
+    record.write_text(json.dumps(data))
+    shutil.copyfile(LEGACY_EXCEPTIONS, tmp_path / "config/dependency_audit_exceptions.json")
+    assert gate["blocked"](tmp_path)
+
+
+def test_old_tar_and_undici_advisories_have_no_active_waivers(tmp_path: Path) -> None:
+    assert run(tmp_path, "npm", npm_report(via(QUARANTINED_TAR, "high", "tar"))) == 1
+    assert run(tmp_path, "npm", npm_report(via("GHSA-xjj6-f33q-929c", "high"))) == 1
