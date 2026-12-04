@@ -1,0 +1,65 @@
+from __future__ import annotations
+
+import copy
+import runpy
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+probe = runpy.run_path(
+    str(Path(__file__).resolve().parents[1] / "scripts/validation/qualify_npm_tar8_closure.py")
+)
+
+
+def fixture() -> tuple[dict[str, Any], dict[str, Any]]:
+    packages = {
+        "": {"dependencies": {**probe["PINS"], "npm": probe["SPEC"]}},
+        "node_modules/npm": {
+            "version": "12.2.3",
+            "resolved": probe["SPEC"],
+            "integrity": probe["ARCHIVE"],
+        },
+        "node_modules/npm/node_modules/tar": {"version": "8.1.1", "inBundle": True},
+        "node_modules/openclaw": {
+            "version": "2026.12.1",
+            "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.1.tgz",
+            "integrity": "sha512-test",
+        },
+    }
+    lock = {"lockfileVersion": 3, "packages": packages}
+    original = copy.deepcopy(lock)
+    original["packages"]["node_modules/npm"]["version"] = "12.2.1"
+    return lock, original
+
+
+def test_candidate_lock() -> None:
+    lock, original = fixture()
+    probe["validate_lock"](lock, original)
+
+
+@pytest.mark.parametrize("defect", ["application", "archive", "old-tar", "escaped-bundle"])
+def test_candidate_lock_rejects_drift(defect: str) -> None:
+    lock, original = fixture()
+    packages = lock["packages"]
+    if defect == "application":
+        packages["node_modules/openclaw"]["version"] = "2026.12.2"
+    elif defect == "archive":
+        packages["node_modules/npm"]["integrity"] = "sha512-other"
+    elif defect == "old-tar":
+        packages["node_modules/npm/node_modules/tar"]["version"] = "7.5.22"
+    else:
+        packages["node_modules/npm/node_modules/tar"]["inBundle"] = False
+    with pytest.raises(ValueError):
+        probe["validate_lock"](lock, original)
+
+
+def test_installed_bundle_bytes(tmp_path: Path) -> None:
+    first, second = tmp_path / "installed", tmp_path / "reviewed"
+    for root in (first, second):
+        root.mkdir()
+        (root / "file.js").write_text("same")
+    probe["same_bundle"](first, second)
+    (first / "file.js").write_text("changed")
+    with pytest.raises(ValueError, match="differs"):
+        probe["same_bundle"](first, second)
