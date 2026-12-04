@@ -150,7 +150,8 @@ def verify_installed(root: Path, reviewed: Path, evidence: Path) -> None:
     for key, entry in lock["packages"].items():
         if not key:
             continue
-        if key not in actual and not any(entry.get(flag) for flag in ("optional", "dev", "devOptional")):
+        optional = any(entry.get(flag) for flag in ("optional", "dev", "devOptional"))
+        if key not in actual and not optional:
             raise ValueError(f"missing required package: {key}")
     # Include every locked version, even optional packages for another platform.
     locked_rows = [
@@ -158,7 +159,10 @@ def verify_installed(root: Path, reviewed: Path, evidence: Path) -> None:
         for key, entry in sorted(lock["packages"].items()) if key
     ]
     for row in locked_rows:
-        if not audit["NAME"].fullmatch(row["name"]) or not audit["VERSION"].fullmatch(row["version"]):
+        if (
+            not audit["NAME"].fullmatch(row["name"])
+            or not audit["VERSION"].fullmatch(row["version"])
+        ):
             raise ValueError("noncanonical locked identity")
     write(evidence / "closure-installed-inventory.json", rows)
     write(evidence / "closure-locked-inventory.json", locked_rows)
