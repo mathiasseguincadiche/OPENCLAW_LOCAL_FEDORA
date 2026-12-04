@@ -1,0 +1,186 @@
+name: npm Tar8 Distribution Rebuild
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/validation/regenerate_npm_tar8_lock.py"
+      - "scripts/validation/stage_npm_tar8_source.py"
+      - "scripts/validation/adapt_pacote_tar8_prototype.py"
+      - "scripts/validation/prepare_npm_tar8_prototype.py"
+      - "tests/test_npm_tar8_lock_regeneration.py"
+      - "scripts/validation/verify_npm_tar8_rebuild.py"
+      - "scripts/validation/smoke_npm_tar8_rebuild.cjs"
+      - "scripts/validation/smoke_npm_tar8_prototype.cjs"
+      - "tests/test_npm_tar8_rebuild.py"
+      - ".github/workflows/npm-tar8-distribution-rebuild.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  distribution-rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24.22.3"
+      - name: Fetch pinned sources and archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/npm-upstream-source"
+          downloads="$RUNNER_TEMP/npm-rebuild-downloads"
+          mkdir -m 700 "$downloads"
+          git init "$source"
+          git -C "$source" -c protocol.file.allow=never fetch --depth=1 --no-tags \
+            https://github.com/npm/cli.git cfd03796843cc9ae26c7034ab99bae6c002a4ba4
+          git -C "$source" -c core.hooksPath=/dev/null checkout --detach FETCH_HEAD
+          for spec in npm/-/npm-12.2.3.tgz pacote/-/pacote-22.0.1.tgz node-gyp/-/node-gyp-13.0.0.tgz; do
+            curl --fail --silent --show-error --proto '=https' --max-time 60 \
+              --max-filesize 16000000 "https://registry.npmjs.org/$spec" \
+              -o "$downloads/${spec%%/*}.tgz"
+          done
+      - name: Prepare verified local inputs without network
+        shell: bash
+        run: |
+          set -euo pipefail
+          python_path="$(command -v python)"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            env -i PATH=/usr/bin:/bin "$python_path" -I \
+            scripts/validation/regenerate_npm_tar8_lock.py prepare \
+            --source "$RUNNER_TEMP/npm-upstream-source" \
+            --downloads "$RUNNER_TEMP/npm-rebuild-downloads" \
+            --evidence "$RUNNER_TEMP/npm-lock-evidence"
+          python -I - "$RUNNER_TEMP/npm-rebuild-downloads" <<'PY'
+          import runpy
+          import sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          helper = runpy.run_path("scripts/validation/prepare_npm_tar8_prototype.py")
+          helper["unpack"](root / "npm.tgz", root / "bootstrap", helper["NPM_HASH"], "npm", "12.2.3")
+          PY
+      - name: Regenerate disposable lock only
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_path="$(command -v node)"
+          home="$RUNNER_TEMP/npm-rebuild-home"
+          mkdir -m 700 "$home"
+          touch "$home/user.npmrc" "$home/global.npmrc"
+          cd "$RUNNER_TEMP/npm-upstream-source"
+          env -i HOME="$home" PATH="$(dirname "$node_path"):/usr/bin:/bin" \
+            CI=true npm_config_cache="$home/cache" \
+            npm_config_userconfig="$home/user.npmrc" npm_config_globalconfig="$home/global.npmrc" \
+            "$node_path" "$RUNNER_TEMP/npm-rebuild-downloads/bootstrap/bin/npm-cli.js" \
+            install --package-lock-only --ignore-scripts --no-audit --no-fund \
+            --registry=https://registry.npmjs.org/ --allow-git=none --allow-remote=none \
+            --allow-file=root --update-notifier=false
+      - name: Verify experimental lock and provenance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -I scripts/validation/regenerate_npm_tar8_lock.py verify \
+            --source "$RUNNER_TEMP/npm-upstream-source" \
+            --downloads "$RUNNER_TEMP/npm-rebuild-downloads" \
+            --evidence "$RUNNER_TEMP/npm-lock-evidence"
+      - name: Verify frozen lock and prepare adapted bootstrap
+        shell: bash
+        run: |
+          set -euo pipefail
+          downloads="$RUNNER_TEMP/npm-rebuild-downloads"
+          source="$RUNNER_TEMP/npm-upstream-source"
+          evidence="$RUNNER_TEMP/npm-lock-evidence"
+          python -I scripts/validation/verify_npm_tar8_rebuild.py lock \
+            --source "$source" --evidence "$evidence"
+          curl --fail --silent --show-error --proto '=https' --max-time 60 \
+            --max-filesize 16000000 https://registry.npmjs.org/tar/-/tar-8.1.1.tgz \
+            -o "$downloads/tar.tgz"
+          curl --fail --silent --show-error --proto '=https' --max-time 60 \
+            --max-filesize 8388608 https://registry.npmjs.org/tar/8.1.1 \
+            -o "$downloads/tar.json"
+          python_path="$(command -v python)"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            env -i PATH=/usr/bin:/bin "$python_path" -I \
+            scripts/validation/prepare_npm_tar8_prototype.py \
+            --root "$RUNNER_TEMP/npm-build-smoke" --npm "$downloads/npm.tgz" \
+            --tar "$downloads/tar.tgz" --metadata "$downloads/tar.json"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            env -i PATH=/usr/bin:/bin "$python_path" -I \
+            scripts/validation/adapt_pacote_tar8_prototype.py --root "$RUNNER_TEMP/npm-build-smoke"
+      - name: Install frozen production graph with adapted bootstrap
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_path="$(command -v node)"
+          home="$RUNNER_TEMP/npm-rebuild-home"
+          cd "$RUNNER_TEMP/npm-upstream-source"
+          env -i HOME="$home" PATH="$(dirname "$node_path"):/usr/bin:/bin" \
+            CI=true npm_config_cache="$home/cache" \
+            npm_config_userconfig="$home/user.npmrc" npm_config_globalconfig="$home/global.npmrc" \
+            "$node_path" "$RUNNER_TEMP/npm-build-smoke/adapted/bin/npm-cli.js" \
+            ci --omit=dev --ignore-scripts --no-audit --no-fund \
+            --registry=https://registry.npmjs.org/ --allow-git=none --allow-remote=none \
+            --allow-file=root --update-notifier=false
+      - name: Verify installed graph and package offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          source="$RUNNER_TEMP/npm-upstream-source"
+          evidence="$RUNNER_TEMP/npm-lock-evidence"
+          home="$RUNNER_TEMP/npm-rebuild-home"
+          node_path="$(command -v node)"
+          python -I scripts/validation/verify_npm_tar8_rebuild.py lock \
+            --source "$source" --evidence "$evidence"
+          python -I scripts/validation/verify_npm_tar8_rebuild.py runtime \
+            --source "$source" --evidence "$evidence"
+          python -I - "$source/package.json" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          path = Path(sys.argv[1])
+          data = json.loads(path.read_bytes())
+          data["files"].append("rebuild-inputs/")
+          path.write_text(json.dumps(data, indent=2) + "\n")
+          PY
+          mkdir -m 700 "$RUNNER_TEMP/npm-runtime-archive"
+          cd "$source"
+          isolated() {
+            sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+              env -i HOME="$home" PATH="$(dirname "$node_path"):/usr/bin:/bin" \
+              CI=true npm_config_cache="$home/cache" \
+              npm_config_userconfig="$home/user.npmrc" npm_config_globalconfig="$home/global.npmrc" \
+              "$node_path" "$source/bin/npm-cli.js" "$@"
+          }
+          isolated ls --all --omit=dev --offline --json > "$evidence/installed-tree.json"
+          isolated pack --offline --ignore-scripts --workspaces=false \
+            --pack-destination "$RUNNER_TEMP/npm-runtime-archive"
+      - name: Inspect archive and exercise actual extracted runtime offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/npm-lock-evidence"
+          smoke="$RUNNER_TEMP/npm-build-smoke"
+          node_path="$(command -v node)"
+          python -I scripts/validation/verify_npm_tar8_rebuild.py archive \
+            --source "$smoke/rebuilt" --evidence "$evidence" \
+            --archive "$RUNNER_TEMP/npm-runtime-archive/npm-12.2.3.tgz"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            env -i PATH=/usr/bin:/bin "$node_path" \
+            scripts/validation/smoke_npm_tar8_rebuild.cjs "$smoke" "$evidence"
+      - name: Preserve evidence only (no derived package publication)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: npm-tar8-rebuild-evidence-${{ github.sha }}
+          path: ${{ runner.temp }}/npm-lock-evidence/
+          if-no-files-found: warn
+          retention-days: 7

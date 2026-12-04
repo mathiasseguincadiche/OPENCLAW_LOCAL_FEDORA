@@ -316,4 +316,4 @@ if (require.main === module) {
     key === "debug_log" ? value.slice(-6000) : value));
 }
 
-module.exports = { isolatedConfig, debugLog };
+module.exports = { isolatedConfig, debugLog, run };

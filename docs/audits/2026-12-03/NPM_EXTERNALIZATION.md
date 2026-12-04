@@ -497,3 +497,38 @@ fermeture réelle avant toute décision de déploiement. Aucun paquet
 dérivé publié, aucun verrou de production modifié. Quarantaine
 maintenue. Les résultats effectifs de cette expérience restent
 à confirmer en CI.
+
+### Résultat de l'expérience 12
+
+Le [workflow de la PR #413](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47234907806)
+confirme EXPERIMENTAL_LOCK_REGENERATED_REQUIRES_BUILD.
+Aucun ajout au graphe, cinq entrées modifiées et trois supprimées :
+@isaacs/fs-minipass, chownr et yallist. Les archives dérivées ont
+une intégrité distincte de celle des archives amont. Le verrou
+expérimental est désormais épinglé par SHA-512. Les cinq workflows
+sont réussis et la PR est fusionnée dans main.
+
+## Reconstruction du runtime npm — expérience 13
+
+Le workflow npm Tar8 Distribution Rebuild reproduit la préparation
+et la résolution précédentes et refuse toute dérive du verrou
+épinglé ou des intégrités locales. L'installation du graphe de
+production utilise le bootstrap tar 8 adapté, sans scripts de
+cycle de vie ni secrets hérités. L'installation nécessite le
+registre ; le packaging et la recette sont isolés du réseau.
+Le bootstrap amont n'est employé que pour la résolution du verrou.
+
+Le runtime reconstruit doit conserver les six empreintes de code
+migré, les deux CLI npm/npx et l'unique tar 8.1.1. Le packaging
+expérimental utilise npm pack et inclut les archives d'entrée
+locales afin de ne pas perdre leur provenance. L'archive est
+inspectée, extraite sans liens ni chemins non canoniques, puis
+soumise aux 24 scénarios fonctionnels, avec échec bloquant en cas
+de régression. Seules les preuves sont conservées par la CI.
+
+Il ne s'agit pas encore d'une distribution approuvée pour le
+registre ou Fedora : documentation générée, portabilité des
+références locales, reproductibilité binaire, audit de la
+fermeture et intégration OpenClaw/Parallel restent à qualifier.
+Aucun changement du verrou de production, aucun paquet publié
+et aucune levée de quarantaine. Résultats à confirmer en CI.
