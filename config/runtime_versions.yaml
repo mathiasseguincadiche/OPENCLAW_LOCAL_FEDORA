@@ -20,7 +20,7 @@ openclaw:
 # de config/npm-runtime/package.json. La politique active est
 # config/npm-tar8-candidate/policy.json (npm 12.2.3 reconstruit, tar 8.1.1).
 npm_security_overrides:
-  cross-spawn: "7.1.0"
+  cross-spawn: "7.1.2"
   npm: "12.2.1"
   undici: "8.12.3"
   ws: "8.23.0"

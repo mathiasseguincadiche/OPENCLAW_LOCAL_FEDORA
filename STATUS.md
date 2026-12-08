@@ -18,21 +18,25 @@ Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures
 B580, la qualité des réponses, la restauration et les essais avec les
 comptes réels GitHub et Notion relèvent de C12.
 
-## Remédiation npm/tar — 4 décembre 2026
+## Remédiation npm/tar — mise à jour du 8 décembre 2026
 
-Les PR #416 à #421 sont fusionnées. La reconstruction reproductible de
-npm 12.2.3 avec tar 8.1.1, le verrou exact, le staging et le rollback
-Fedora 45, l'activation du préfixe et le ZIP ont passé leur CI.
-Le [run main 47273482502](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47273482502)
-a créé et vérifié un brouillon privé de release.
-L'audit strict du candidat porte sur 543 packages, 578 couples nom/version,
-zéro avis critique ou élevé, cinq modérés, zéro exception.
+Les PR #416 à #422 sont fusionnées : le runtime npm 12.2.3 reconstruit
+avec tar 8.1.1 est désormais le seul verrou actif, et les 23 exceptions
+historiques sont archivées. Les PR #423 à #426 (mises à jour Dependabot
+et recette C12-A des essais natifs) sont également fusionnées.
 
-La PR #422 propose la transition vers ce verrou exclusivement et
-l'archivage des 23 exceptions historiques, avec garde d'approbation,
-contrôle de l'installation active et audit frais avant installation.
-La transition est conditionnée à sa validation et fusion. Aucun paquet
-n'est publié publiquement ; C11 et C12 restent NOT_RUN sur le PC Fedora.
+Le 7 décembre 2026, l'audit strict planifié a bloqué ce verrou :
+cross-spawn 7.1.0 est concerné par
+[GHSA-w3gc-668g-rf8f](https://github.com/advisories/GHSA-w3gc-668g-rf8f)
+(sévérité élevée, corrigé en 7.1.1). Le verrou passe à cross-spawn 7.1.2
+(empreinte du registre vérifiée) ; l'audit strict local repasse sans avis
+critique ou élevé, avec six avis modérés à suivre.
+
+Le brouillon de release du run main 47273482502 contient l'ancien verrou.
+`deployment_approved` est donc remis à `false` dans
+`config/npm-tar8-candidate/policy.json` : l'installation reste refusée
+jusqu'à un nouveau brouillon construit sur main depuis ce verrou, puis une
+réapprobation humaine. C11 et C12 restent NOT_RUN sur le PC Fedora.
 Voir [le contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md).
 
 ## Consolidation documentaire Premium — 3 décembre 2026
@@ -107,7 +111,7 @@ natives, la maintenance et la recette consolidée sont intégrées. Voir
 | **Contrôle local du 9 novembre 2026** | Vérifié, portée locale | `pytest -q` : 1 215 réussis, 4 ignorés ; `ruff check src tests scripts/validation plugins`, `mypy src` (78 fichiers), `shellcheck menu.sh scripts/linux/*.sh scripts/linux/lib/*.sh` et `clawfedora validate` sans erreur. Exécutés dans un conteneur Linux (Python 3.13), **pas sur Fedora 45 ni sur le PC cible**. |
 | **Analyse statique** | Succès sur cette référence | [CodeQL après fusion](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/41573194538) ; chaque nouvelle PR repasse ce contrôle |
 | **Audit du 27 octobre** | 12 défauts sur 13 corrigés, avec tests de régression | A01–A12 corrigés par les PR #157 à #163. Reste A13 (installation lancée depuis une session Live), sans effet sur une installation Fedora normale. Des tests verts ne couvrent pas tous les scénarios de panne réels. |
-| **Dépendances npm** | **Candidat qualifié ; transition #422** | npm 12.2.3 reconstruit, tar 8.1.1 ; audit strict sans avis critique/élevé ni exception. Brouillon vérifié, passage au candidat soumis à la CI et à la fusion de #422 ; qualification physique à réaliser. [Contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). |
+| **Dépendances npm** | **Verrou unique depuis #422 ; réapprobation requise** | npm 12.2.3 reconstruit, tar 8.1.1, cross-spawn 7.1.2 ; audit strict sans avis critique/élevé ni exception. Nouveau brouillon de release et réapprobation humaine à faire après le correctif cross-spawn ; qualification physique à réaliser. [Contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). |
 | **Réception sur le PC** | **À faire** | [Recette globale native](docs/RECETTE_GLOBALE.md) et [préqualification Live USB facultative](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
 | **Interface de l’Atelier** | Discussions, Projets, GitHub, Notion et diagnostic de performance. Suivi de mission et autorisations visuelles intégrés. | [CI navigateur sur données synthétiques](docs/RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) et [protocole de réception visuelle sur Fedora](docs/validation/VISUAL_RECEPTION_NATIVE.md) |
 | **Montage et stockage `/data/IA/Openclaw/`** | Configuration commune Bash/Python/services, à qualifier sur le poste | EXT4 distinct du système, absence du disque refusée, UUID optionnel, liens interdits, stockage Podman dédié ; [procédure](docs/STOCKAGE_DATA.md) |
@@ -128,7 +132,7 @@ Ces tests du dépôt **ne sont pas des essais sur le PC cible**. Le projet **n�
 | --- | --- |
 | Hôte | Fedora 45 Workstation, GNOME 51, Wayland ; Python système 3.15 |
 | Runtime Python IA | Venv isolé Python 3.13 fourni par Fedora (compatibilité voix) |
-| OpenClaw + plugin Parallel | `2026.12.1` (verrou candidat exact, transition #422) |
+| OpenClaw + plugin Parallel | `2026.12.1` (verrou candidat exact, actif depuis #422) |
 | Node.js | Fedora `nodejs24` (24.18.0) ; le `nodejs` par défaut (22) est refusé par OpenClaw |
 | Ollama | `0.40.19` |
 | Modèles locaux | `qwen3.5:9b-q4_K_M`, `ornith-1.5:9b` et `gemma4:12b-it-q4_K_M` |

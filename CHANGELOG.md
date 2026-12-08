@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Sécurité npm et outillage
+
+- cross-spawn 7.1.0 → 7.1.2 dans les verrous npm (GHSA-w3gc-668g-rf8f) ;
+  approbation de déploiement suspendue jusqu'à un nouveau brouillon de release.
+- `make install` applique les contraintes Python du dépôt, comme la CI.
+- `STATUS.md` : #422 à #426 fusionnées, état npm actualisé.
+
 ### Consolidation fonctionnelle avant réception Fedora
 
 - Audits documentaires Notion et GitHub liés aux preuves et corrections
