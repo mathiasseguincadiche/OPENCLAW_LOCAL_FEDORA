@@ -9,7 +9,7 @@ help: ## Afficher cette aide
 
 install: ## Créer .venv et installer le dépôt avec ses outils de développement
 	python3 -m venv .venv
-	.venv/bin/python -m pip install -e ".[dev]"
+	.venv/bin/python -m pip install --constraint config/python-runtime-constraints.txt -e ".[dev]"
 
 validate: ## Vérifier la cohérence des fichiers de configuration
 	.venv/bin/clawfedora validate

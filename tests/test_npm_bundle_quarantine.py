@@ -39,7 +39,10 @@ def test_a_candidate_fixed_bundle_is_only_a_necessary_condition() -> None:
     # A tar version alone is not an approval: the exact release policy is required.
     assert unresolved(packages("8.0.5")) is False
     assert unresolved(packages("8.1.0")) is False
-    assert not gate["blocked"](ROOT)
+    # The versioned candidate lock carries a fixed bundle; release approval in
+    # policy.json remains a separate, human decision.
+    policy = runpy.run_path(str(ROOT / "scripts/validation/check_npm_tar8_policy.py"))
+    assert unresolved(policy["checked"](ROOT)["packages"]) is False
     assert unresolved(packages("7.5.22"))
 
 

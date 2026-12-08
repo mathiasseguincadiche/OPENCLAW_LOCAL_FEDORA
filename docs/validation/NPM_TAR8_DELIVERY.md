@@ -154,9 +154,26 @@ OpenClaw, toolkit et prompt depuis un artefact main vérifié, hors réseau
 externe. Les artefacts main sont rafraîchis chaque semaine ; une absence
 d'artefact valable bloque la CI, sans repli vers le verrou historique.
 
+## Correctif cross-spawn — 8 décembre 2026
+
+L'audit strict planifié du 7 décembre a bloqué le verrou : cross-spawn
+7.1.0 relève de GHSA-w3gc-668g-rf8f (sévérité élevée, corrigé en 7.1.1).
+L'override et les deux verrous passent à cross-spawn 7.1.2, dont
+l'empreinte SHA-512 a été recalculée sur l'archive du registre. Les
+empreintes du manifeste et du verrou candidat sont mises à jour dans la
+politique et les scripts de contrôle.
+
+Le brouillon untagged-3f9dceeb3310df6bbe76 contient l'ancien verrou : la
+vérification de livraison le refuse désormais, et `deployment_approved`
+vaut `false`. Pour rétablir l'installation : relancer
+`npm Tar8 Distribution Rebuild` sur main avec un brouillon privé, puis
+mettre à jour le bloc `release` de la politique et la réapprouver par revue
+humaine.
+
 ## Avant installation physique
 
-1. Vérifier la fusion de #422 et tous les contrôles du commit courant.
+1. Vérifier que `policy.json` est réapprouvé pour un brouillon construit
+   depuis le verrou courant, et tous les contrôles du commit courant.
 2. Télécharger le ZIP du brouillon avec le compte propriétaire du dépôt.
 3. Vérifier son SHA-256 exact, puis son contenu ; suivre
    [l'installation simple](../INSTALLATION_SIMPLE_FEDORA45.md).
@@ -165,5 +182,5 @@ d'artefact valable bloque la CI, sans repli vers le verrou historique.
 5. Lancer C12 : Gateway réel, GNOME, matériel, maintenance et restauration.
 
 La comparaison de manifeste Parallel repose sur la référence amont
-`6a27c35`. Les cinq avis modérés restent à suivre ; les audits bloquent
+`6a27c35`. Les six avis modérés restent à suivre ; les audits bloquent
 tout nouvel avis élevé ou critique. Aucun déploiement réel n'est attesté.

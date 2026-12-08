@@ -233,9 +233,17 @@ def test_tar_quarantine_is_code_only_and_never_waives_extra_copies(
     ]) == 1
 
 
-def test_only_the_approved_candidate_can_clear_quarantine() -> None:
+def test_only_the_approved_candidate_can_clear_quarantine(tmp_path: Path) -> None:
     gate = runpy.run_path(str(ROOT / "scripts/validation/check_runtime_quarantine.py"))
-    assert not gate["blocked"](ROOT)
+    # The versioned lock changed after the last approved release: deployment stays
+    # refused until a human re-approves a release built from this exact lock.
+    assert gate["blocked"](ROOT)
+    shutil.copytree(ROOT / "config", tmp_path / "config")
+    record = tmp_path / "config/npm-tar8-candidate/policy.json"
+    data = json.loads(record.read_text())
+    data["deployment_approved"] = True
+    record.write_text(json.dumps(data))
+    assert not gate["blocked"](tmp_path)
     assert audit["load_exceptions"]() == {}
     entries = audit["load_exceptions"](LEGACY_EXCEPTIONS)
     quarantined = [item for item in entries.values() if item.get("deployment_blocked")]
