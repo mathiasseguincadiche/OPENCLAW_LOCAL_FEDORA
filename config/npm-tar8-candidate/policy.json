@@ -1,13 +1,13 @@
 {
   "schema": 1,
   "profile": "qualified-candidate",
-  "deployment_approved": false,
+  "deployment_approved": true,
   "source": {
-    "pr": 420,
-    "head": "9fb1c29805f2f4f002ba92e80ce1844f216b7912",
-    "workflow_run": 47269385313,
-    "evidence_artifact": 15810341755,
-    "evidence_sha256": "dcf0203dd94c6e07557f2f63243cfdb9ab1899756283531a5442d3eebaa14b5a"
+    "pr": 431,
+    "head": "82da638ecc0966b9e93f986b6138944da81fa142",
+    "workflow_run": 47979418161,
+    "evidence_artifact": 16130704801,
+    "evidence_sha256": "52e438524c7cbff7c1b02919f256d3bf8890a58d5c6355723907414e14b1eb1f"
   },
   "candidate": {
     "manifest_sha256": "d2e59b20a9497a6db4e496c56f00e541a95c872e2c181c7800ae679fe915a125",
@@ -28,12 +28,12 @@
     "high_allowed": 0
   },
   "release": {
-    "source_sha": "cbd5070642630d04886de677b39344ce5d70a36a",
-    "workflow_run": 47273482502,
-    "artifact": 15812507551,
-    "artifact_sha256": "efdf67a183c1ba0a2dcef9181f0d276c9efb19d1ac62525d88158259ddb06fa8",
-    "zip_sha256": "13ce97f02d8dd43de84bea624fa2de3ed4203b52b2965a735c23afbeea85bd23",
-    "draft": "untagged-3f9dceeb3310df6bbe76",
+    "source_sha": "c2501181adf65c47064d84e27d0649269fa4f38f",
+    "workflow_run": 47980369741,
+    "artifact": 16131979437,
+    "artifact_sha256": "69b522d6a00845d76e31bcdc5e0675c88ab965c73936abac20af70323ba7210f",
+    "zip_sha256": "d12fc0ce2cca5f4cf3637e59c7309160981b593b1dfd4e7d85e37b29d27bff6d",
+    "draft": "untagged-0a21e843a6a8e2d6c8cf",
     "published": false
   }
 }

@@ -32,11 +32,11 @@ cross-spawn 7.1.0 est concerné par
 (empreinte du registre vérifiée) ; l'audit strict local repasse sans avis
 critique ou élevé, avec six avis modérés à suivre.
 
-Le brouillon de release du run main 47273482502 contient l'ancien verrou.
-`deployment_approved` est donc remis à `false` dans
-`config/npm-tar8-candidate/policy.json` : l'installation reste refusée
-jusqu'à un nouveau brouillon construit sur main depuis ce verrou, puis une
-réapprobation humaine. C11 et C12 restent NOT_RUN sur le PC Fedora.
+Le run main 47980369741 a reconstruit le candidat depuis ce verrou et créé
+un nouveau brouillon privé de release, auquel la politique est rattachée.
+Le propriétaire a réapprouvé ce brouillon le 8 décembre 2026 :
+`deployment_approved` vaut de nouveau `true` dans
+`config/npm-tar8-candidate/policy.json`. C11 et C12 restent NOT_RUN sur le PC Fedora.
 Voir [le contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md).
 
 ## Consolidation documentaire Premium — 3 décembre 2026

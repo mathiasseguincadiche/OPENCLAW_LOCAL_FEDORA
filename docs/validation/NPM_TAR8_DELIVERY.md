@@ -32,8 +32,9 @@ un brouillon de release GitHub avec ZIP reproductible et SHA-256, sans
 publication. Les PR vérifient la reproductibilité du ZIP sans droit
 d'écriture. Le job main vérifie de nouveau le ZIP et le statut brouillon.
 Le job de création du brouillon est distinct et ne lance aucun code
-candidat. Le brouillon de #421 a été créé et vérifié par le run
-[47273482502](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47273482502).
+candidat. Le brouillon courant (verrou avec cross-spawn 7.1.2, PR #431) a été
+créé et vérifié par le run
+[47980369741](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47980369741).
 Aucun brouillon existant n'est écrasé automatiquement.
 La publication publique et l'autorisation de déploiement restent des
 décisions distinctes.
@@ -123,10 +124,10 @@ pas une attestation exhaustive d'intégrité du disque après installation.
 
 ## Politique versionnée du candidat
 
-Le verrou exact de la PR #420 est désormais conservé dans
+Le verrou exact (PR #420, puis correctif cross-spawn de la PR #431) est conservé dans
 `config/npm-tar8-candidate/package-lock.json` avec son manifeste et
-`policy.json`. La provenance correspond au run 47269385313 et à
-l'artefact de preuves 15810341755, dont le SHA-256 a été contrôlé.
+`policy.json`. La provenance correspond au run de reconstruction 47979418161 de la PR #431
+et à l'artefact de preuves 16130704801, dont le SHA-256 a été contrôlé.
 Les entrées livrées doivent être identiques aux entrées versionnées,
 et l'archive correspondre au SHA-512 épinglé. Le workflow Dependency
 Audit ajoute un audit strict de ce verrou sur chaque PR, push et
@@ -139,11 +140,11 @@ et retirées du registre actif. Les audits de production utilisent
 exclusivement le verrou candidat et n'acceptent aucune exception npm.
 
 La politique lie l'autorisation au brouillon privé
-[untagged-3f9dceeb3310df6bbe76](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases/tag/untagged-3f9dceeb3310df6bbe76),
-au run de reconstruction main 47273482502 et à l'empreinte ZIP :
+[untagged-0a21e843a6a8e2d6c8cf](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases/tag/untagged-0a21e843a6a8e2d6c8cf),
+au run de reconstruction main 47980369741 et à l'empreinte ZIP :
 
 ```text
-13ce97f02d8dd43de84bea624fa2de3ed4203b52b2965a735c23afbeea85bd23
+d12fc0ce2cca5f4cf3637e59c7309160981b593b1dfd4e7d85e37b29d27bff6d
 ```
 
 Le fichier `policy.json` permet aussi de révoquer l'autorisation.
@@ -163,12 +164,12 @@ l'empreinte SHA-512 a été recalculée sur l'archive du registre. Les
 empreintes du manifeste et du verrou candidat sont mises à jour dans la
 politique et les scripts de contrôle.
 
-Le brouillon untagged-3f9dceeb3310df6bbe76 contient l'ancien verrou : la
-vérification de livraison le refuse désormais, et `deployment_approved`
-vaut `false`. Pour rétablir l'installation : relancer
-`npm Tar8 Distribution Rebuild` sur main avec un brouillon privé, puis
-mettre à jour le bloc `release` de la politique et la réapprouver par revue
-humaine.
+L'ancien brouillon untagged-3f9dceeb3310df6bbe76 contient l'ancien verrou
+et n'est plus accepté. Le run main 47980369741 a reconstruit le candidat et
+créé le brouillon privé untagged-0a21e843a6a8e2d6c8cf ; son ZIP contient
+exactement le manifeste et le verrou versionnés. Les blocs `source` et
+`release` de la politique pointent vers ces preuves. Le propriétaire a
+réapprouvé ce brouillon le 8 décembre 2026 (`deployment_approved: true`).
 
 ## Avant installation physique
 
