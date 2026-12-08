@@ -23,7 +23,8 @@ comptes réels GitHub et Notion relèvent de C12.
 Les PR #416 à #422 sont fusionnées : le runtime npm 12.2.3 reconstruit
 avec tar 8.1.1 est désormais le seul verrou actif, et les 23 exceptions
 historiques sont archivées. Les PR #423 à #426 (mises à jour Dependabot
-et recette C12-A des essais natifs) sont également fusionnées.
+et recette C12-A des essais natifs) sont également fusionnées, ainsi que
+la #433 (mises à jour Dependabot #427 à #430 regroupées).
 
 Le 7 décembre 2026, l'audit strict planifié a bloqué ce verrou :
 cross-spawn 7.1.0 est concerné par
@@ -111,7 +112,7 @@ natives, la maintenance et la recette consolidée sont intégrées. Voir
 | **Contrôle local du 9 novembre 2026** | Vérifié, portée locale | `pytest -q` : 1 215 réussis, 4 ignorés ; `ruff check src tests scripts/validation plugins`, `mypy src` (78 fichiers), `shellcheck menu.sh scripts/linux/*.sh scripts/linux/lib/*.sh` et `clawfedora validate` sans erreur. Exécutés dans un conteneur Linux (Python 3.13), **pas sur Fedora 45 ni sur le PC cible**. |
 | **Analyse statique** | Succès sur cette référence | [CodeQL après fusion](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/41573194538) ; chaque nouvelle PR repasse ce contrôle |
 | **Audit du 27 octobre** | 12 défauts sur 13 corrigés, avec tests de régression | A01–A12 corrigés par les PR #157 à #163. Reste A13 (installation lancée depuis une session Live), sans effet sur une installation Fedora normale. Des tests verts ne couvrent pas tous les scénarios de panne réels. |
-| **Dépendances npm** | **Verrou unique depuis #422 ; réapprobation requise** | npm 12.2.3 reconstruit, tar 8.1.1, cross-spawn 7.1.2 ; audit strict sans avis critique/élevé ni exception. Nouveau brouillon de release et réapprobation humaine à faire après le correctif cross-spawn ; qualification physique à réaliser. [Contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). |
+| **Dépendances npm** | **Verrou unique depuis #422 ; réapprouvé le 8 décembre (#432)** | npm 12.2.3 reconstruit, tar 8.1.1, cross-spawn 7.1.2 ; audit strict sans avis critique/élevé ni exception, six avis modérés suivis. Brouillon de release `untagged-0a21e843a6a8e2d6c8cf` rattaché à la politique, `deployment_approved: true` ; qualification physique à réaliser. [Contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). |
 | **Réception sur le PC** | **À faire** | [Recette globale native](docs/RECETTE_GLOBALE.md) et [préqualification Live USB facultative](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
 | **Interface de l’Atelier** | Discussions, Projets, GitHub, Notion et diagnostic de performance. Suivi de mission et autorisations visuelles intégrés. | [CI navigateur sur données synthétiques](docs/RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) et [protocole de réception visuelle sur Fedora](docs/validation/VISUAL_RECEPTION_NATIVE.md) |
 | **Montage et stockage `/data/IA/Openclaw/`** | Configuration commune Bash/Python/services, à qualifier sur le poste | EXT4 distinct du système, absence du disque refusée, UUID optionnel, liens interdits, stockage Podman dédié ; [procédure](docs/STOCKAGE_DATA.md) |
