@@ -64,7 +64,7 @@ def verify(source: Path, reviewed: Path, evidence: Path) -> dict[str, Any]:
         raise ValueError("unexpected delivery manifest")
     lock_path = source / "package-lock.json"
     if hashlib.sha256(lock_path.read_bytes()).hexdigest() != QUALIFIED_LOCK_SHA256:
-        raise ValueError("delivery lock differs from qualified PR 418")
+        raise ValueError("delivery lock differs from the qualified candidate lock")
     lock = closure.read(lock_path)
     closure.validate_lock(lock, original, closure.PORTABLE_ARCHIVE)
     prototype.unpack(
