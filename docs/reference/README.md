@@ -4,10 +4,10 @@ Cette section s’adresse à une personne souhaitant vérifier **pourquoi** l’
 
 | Sujet | Document et source de vérité |
 | --- | --- |
-| Architecture des deux moteurs | [Architecture hybride](../ARCHITECTURE_HYBRIDE.md) · [Politique de routage](../../config/core/model_routing.yaml) |
+| Choix des trois modèles locaux | [Décision de modèles](../DECISION_MODELE.md) · [Politique de routage](../../config/core/model_routing.yaml) |
 | OpenClaw et Ollama | [Intégrité de l’installation](../INSTALLATION_INTEGRITE.md) · [Versions déclarées](../../config/runtime_versions.yaml) |
 | Dépendances Python | [Verrou des versions de production](../PYTHON_RUNTIME_LOCK.md) |
-| Passerelle DeepSeek et budget | [Passerelle cloud](../PASSERELLE_CLOUD.md) · [Contrat cloud](../../config/core/cloud_policy.yaml) |
+| Ancienne passerelle cloud (retirée) | [Archive de la passerelle](../PASSERELLE_CLOUD.md) · [Contrat de retrait](../../config/core/cloud_policy.yaml) |
 | Recherche Web privée | [Mode Web privé](../WEB_ACCESS_PRIVATE_MODE.md) |
 | Recherche, preuves et citations | [Recherche locale et sources](../RECHERCHE_LOCALE_SOURCES.md) |
 | Taille des prompts et outils | [Prompts](../PROMPTS.md) · [Sept rôles](../../config/core/agents.yaml) |

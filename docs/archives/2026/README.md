@@ -13,6 +13,8 @@ Ces documents décrivent la **construction historique** du projet. Ils restent a
 | [Recette FinOps](../../validation/FINOPS.md) | Mesures et scénarios du profil cloud d’origine |
 | [Audit complémentaire d’octobre](AUDIT_COMPLEMENTAIRE_2026_10.md) | Anomalies antérieures et correctifs correspondants |
 | [Revue documentaire du 20 octobre](AUDIT_DOCUMENTATION_2026_10.md) | Instantané des 43 pages alors présentes |
+| [Historique de l'état du projet](STATUS_HISTORIQUE.md) | Références datées retirées de STATUS le 9 décembre 2026 |
+| [Schéma des deux routes d'inférence](diagrams/routes-inference.svg) ([source](diagrams/routes-inference.drawio)) | Route cloud DeepSeek retirée en novembre 2026 |
 
 **Rangement du 3 novembre 2026** : ces documents, auparavant laissés à la racine de `docs/`, sont désormais regroupés ici. Les liens du dépôt ont été mis à jour et aucune issue ouverte ne les cite. Leur contenu décrit l'état de leur époque, pas les versions actuellement installées.
 

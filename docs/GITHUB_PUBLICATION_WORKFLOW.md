@@ -119,7 +119,7 @@ contenir de notes Notion privées.
 sur le contenu et les PR selon la politique du compte), présent **dans
 l'environnement local** via `GITHUB_TOKEN`. Ne jamais transmettre le token
 dans le chat, dans une commande à arguments, dans Git ni dans un log.
-La connexion GitHub de ChatGPT ne fournit **pas automatiquement** ce secret
+La connexion GitHub d'une autre application ne fournit **pas automatiquement** ce secret
 au Fedora de l'utilisateur.
 
 Préparer un fichier local de description de PR et inspecter le contenu du

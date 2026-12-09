@@ -131,7 +131,7 @@ existants et importation en lecture seule de sources choisies via
 **Ajout ciblé :** le module local [`clawfedora-notion-write`](NOTION_CONTROLLED_WRITES.md)
 permet désormais de prévisualiser puis de remplacer un bloc textuel simple existant,
 uniquement sous approbation exacte. Cette action utilise une intégration Notion
-locale dotée du droit adapté, pas la connexion Notion de ChatGPT.
+locale dotée du droit adapté, pas la connexion Notion d'une autre application.
 
 **Toujours non livré :** éditeur Notion autonome multi-blocs, synchronisation en
 direct depuis le chat, mise à jour de la base de suivi, pilotage graphique du

@@ -1,82 +1,63 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 790" role="img" aria-labelledby="title desc">
-<title id="title">Atelier local Fedora : Qwen et Ornith</title>
-<desc id="desc">Atelier natif Discussions, Projets, GitHub et Notion, contrôles worker et sept rôles OpenClaw. Ollama route Qwen 3.5 9B sur six rôles et Ornith 1.5 9B sur le DevOps, un modèle chargé à la fois. Aucun fournisseur de modèle cloud ; les preuves et approbations humaines restent obligatoires.</desc>
-<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#648398"/></marker><marker id="cloudArrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#b6783a"/></marker></defs>
-<rect width="1280" height="790" rx="18" fill="#f6f9fc"/>
-<g font-family="DejaVu Sans,Arial,sans-serif">
-<text x="36" y="48" font-size="29" font-weight="700" fill="#14374c">Sept agents, deux moteurs locaux</text>
-<text x="36" y="78" font-size="15" fill="#416477">Qwen analyse · Ornith code · Aucun cloud</text>
-<g font-size="14" font-weight="700"><text x="37" y="132" fill="#116b74">1 · ESPACES</text><text x="334" y="132" fill="#284659">2 · CONTRÔLES</text><text x="633" y="132" fill="#284659">3 · MISSIONS</text><text x="922" y="132" fill="#234d64">4 · MODÈLES</text></g>
-<!-- Interfaces -->
-<rect x="34" y="158" width="244" height="108" rx="15" fill="#126b74"/>
-<text x="156" y="193" fill="#fff" text-anchor="middle" font-weight="700" font-size="21">Discussions</text>
-<text x="156" y="221" fill="#e5f8f6" text-anchor="middle" font-size="14">Chat · rôles · fichiers</text>
-<text x="156" y="243" fill="#e5f8f6" text-anchor="middle" font-size="13">Qwen · six agents</text>
-<rect x="34" y="332" width="244" height="107" rx="15" fill="#126b74"/>
-<text x="156" y="368" fill="#fff" text-anchor="middle" font-weight="700" font-size="21">Projets · GitHub · Notion</text>
-<text x="156" y="395" fill="#e5f8f6" text-anchor="middle" font-size="14">Tâches · sources · accords</text>
-<text x="156" y="417" fill="#e5f8f6" text-anchor="middle" font-size="13">Choix du rôle approuvé</text>
-<rect x="34" y="535" width="244" height="111" rx="15" fill="#ffffff" stroke="#a3becb" stroke-width="2"/>
-<text x="156" y="567" fill="#183d50" text-anchor="middle" font-size="19" font-weight="700">Tu gardes la décision</text>
-<text x="156" y="593" fill="#436579" text-anchor="middle" font-size="14">Valider le plan et la mission</text>
-<text x="156" y="616" fill="#436579" text-anchor="middle" font-size="14">Approuver · vérifier · tester</text>
-<!-- Control plane -->
-<rect x="332" y="158" width="250" height="108" rx="15" fill="#284659"/>
-<text x="457" y="193" fill="#fff" text-anchor="middle" font-weight="700" font-size="20">Pont de chat</text>
-<text x="457" y="219" fill="#e0eef2" text-anchor="middle" font-size="14">Pont natif en mémoire</text>
-<text x="457" y="240" fill="#e0eef2" text-anchor="middle" font-size="14">Commandes et historique</text>
-<rect x="332" y="332" width="250" height="107" rx="15" fill="#284659"/>
-<text x="457" y="368" fill="#fff" text-anchor="middle" font-weight="700" font-size="20">Moteur de projets</text>
-<text x="457" y="395" fill="#e0eef2" text-anchor="middle" font-size="14">Plan · verrou · collecte</text>
-<text x="457" y="417" fill="#e0eef2" text-anchor="middle" font-size="13">Garde-fous et confirmations</text>
-<rect x="332" y="535" width="250" height="111" rx="15" fill="#e4f0f3" stroke="#87aabb" stroke-width="2"/>
-<text x="457" y="569" fill="#254d5f" text-anchor="middle" font-size="20" font-weight="700">Projet central</text>
-<text x="457" y="595" fill="#416576" text-anchor="middle" font-size="14">Sources · livrables · preuves</text>
-<text x="457" y="618" fill="#416576" text-anchor="middle" font-size="13">Collecte vérifiée, non libre</text>
-<!-- Orchestration -->
-<rect x="633" y="248" width="232" height="131" rx="16" fill="#163449"/>
-<text x="749" y="284" fill="#fff" text-anchor="middle" font-size="23" font-weight="700">OpenClaw</text>
-<text x="749" y="315" fill="#e2eef4" text-anchor="middle" font-size="15">Un des sept rôles</text>
-<text x="749" y="340" fill="#e2eef4" text-anchor="middle" font-size="14">Consignes et outils</text>
-<text x="749" y="361" fill="#e2eef4" text-anchor="middle" font-size="13">Modèle lié à la mission</text>
-<rect x="633" y="535" width="232" height="111" rx="15" fill="#e4f0f3" stroke="#87aabb" stroke-width="2"/>
-<text x="749" y="569" fill="#254d5f" text-anchor="middle" font-size="19" font-weight="700">Outils métier</text>
-<text x="749" y="594" fill="#416576" text-anchor="middle" font-size="14">Recherche · statique</text>
-<text x="749" y="617" fill="#416576" text-anchor="middle" font-size="13">Exports et schémas locaux</text>
-<!-- Local model -->
-<rect x="916" y="155" width="330" height="155" rx="15" fill="#dbeef3" stroke="#6097a8" stroke-width="2.5"/>
-<text x="939" y="184" fill="#1d6579" font-size="16" font-weight="700">A · LOCAL · ANALYSE</text>
-<text x="1081" y="222" text-anchor="middle" fill="#173d4e" font-size="23" font-weight="700">Ollama + Qwen 3.5 9B</text>
-<text x="1081" y="251" text-anchor="middle" fill="#315c70" font-size="14">Fedora · Intel Arc B580</text>
-<text x="1081" y="278" text-anchor="middle" fill="#315c70" font-size="14">Six agents · analyse · pédagogie</text>
-<!-- Cloud gateway and model -->
-<rect x="916" y="365" width="330" height="118" rx="15" fill="#fff1de" stroke="#bd8749" stroke-width="2.5"/>
-<text x="939" y="392" fill="#906029" font-size="16" font-weight="700">B · LOCAL · CODE</text>
-<text x="1081" y="426" text-anchor="middle" fill="#815428" font-size="21" font-weight="700">Exécution Ollama locale</text>
-<text x="1081" y="451" text-anchor="middle" fill="#815428" font-size="14">Permissions · contexte · tests</text>
-<rect x="916" y="535" width="330" height="111" rx="15" fill="#fae7cd" stroke="#bd8749" stroke-width="2.5"/>
-<text x="1081" y="570" text-anchor="middle" fill="#784b22" font-size="21" font-weight="700">Ollama · Ornith 1.5 9B</text>
-<text x="1081" y="597" text-anchor="middle" fill="#84572b" font-size="16">IaC · code · diagnostics</text>
-<text x="1081" y="620" text-anchor="middle" fill="#84572b" font-size="13">Ingénieur DevOps uniquement</text>
-<!-- arrows -->
-<g fill="none" stroke="#648398" stroke-width="3" marker-end="url(#arrow)">
-<path d="M278 208H332"/><path d="M278 386H332"/>
-<path d="M582 208H607V280H633"/><path d="M582 386H608V342H633"/>
-<path d="M457 266V332"/><path d="M457 439V535"/>
-<path d="M865 282H891V229H916"/>
-<path d="M749 379V535"/>
-</g>
-<g fill="none" stroke="#b6783a" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#cloudArrow)">
-<path d="M865 340H891V426H916"/><path d="M1081 483V535"/>
-</g>
-<path d="M278 590H332" fill="none" stroke="#648398" stroke-width="2" stroke-dasharray="5 6" marker-end="url(#arrow)"/>
-<text x="599" y="495" font-size="12" fill="#496779">Fichiers contrôlés</text>
-<text x="877" y="349" font-size="12" fill="#8a5a2b">Rôle approuvé</text>
-<line x1="42" y1="699" x2="91" y2="699" stroke="#648398" stroke-width="3" marker-end="url(#arrow)"/>
-<text x="108" y="703" font-size="14" fill="#3c6074">Qwen · 6 rôles</text>
-<line x1="290" y1="699" x2="339" y2="699" stroke="#b6783a" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#cloudArrow)"/>
-<text x="358" y="703" font-size="14" fill="#8c5b2d">Ornith · DevOps</text>
-<text x="661" y="703" font-size="14" fill="#3c6074">Une seule génération à la fois · permissions et preuves</text>
-<text x="40" y="754" font-size="13" fill="#4a6272">Schéma logique, pas preuve de déploiement. Aucune route externe active.</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 580" width="1280" height="580" role="img" aria-labelledby="title desc">
+<title id="title">Une demande traverse quatre couches, toutes sur le poste</title>
+<desc id="desc">Vue de présentation de l'atelier IA local. L'Atelier natif transmet la demande au worker ClawFedora, qui applique le plan approuvé et les permissions, puis à l'un des sept rôles OpenClaw. Ollama exécute trois modèles locaux sur l'Intel Arc B580 : Qwen 3.5 9B pour le mentor, Ornith 1.5 9B pour l'ingénieur DevOps, Gemma 4 12B pour les cinq autres rôles, un seul chargé à la fois. L'opérateur envoie les demandes, approuve et exécute les actions réelles. Aucun modèle cloud. La réception sur le PC cible est prévue.</desc>
+<defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker><marker id="fll" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F766E"/></marker></defs>
+<rect width="1280" height="580" rx="16" fill="#FFFFFF"/>
+<g font-family="'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif">
+<text x="32" y="50" font-size="30" font-weight="600" fill="#0F2A44">Une demande traverse quatre couches, toutes sur le poste</text>
+<text x="32" y="80" font-size="16" fill="#475569">Vue de présentation · état au 9 décembre 2026</text>
+<rect x="24" y="98" width="1232" height="306" rx="14" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="44" y="130" font-size="15" fill="#475569">Poste Fedora 45 · réception sur le PC prévue</text>
+<rect x="38" y="152" width="278" height="226" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
+<circle cx="292" cy="176" r="14" fill="#0F766E"/>
+<text x="292" y="181" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">1</text>
+<text x="58" y="182" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">INTERFACE</text>
+<text x="58" y="216" font-size="21" font-weight="600" fill="#0F2A44">Atelier natif</text>
+<line x1="58" y1="236" x2="296" y2="236" stroke="#CBD5E1"/>
+<text x="58" y="268" font-size="16" fill="#1E293B">127.0.0.1:18890</text>
+<text x="58" y="298" font-size="16" fill="#1E293B">Discussions · Projets</text>
+<text x="58" y="328" font-size="16" fill="#1E293B">GitHub · Notion</text>
+<text x="58" y="358" font-size="16" fill="#1E293B">Écoute locale uniquement</text>
+<path d="M316 265.0H344" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="346" y="152" width="278" height="226" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
+<circle cx="600" cy="176" r="14" fill="#0F766E"/>
+<text x="600" y="181" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">2</text>
+<text x="366" y="182" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">CONTRÔLE</text>
+<text x="366" y="216" font-size="21" font-weight="600" fill="#0F2A44">Worker ClawFedora</text>
+<line x1="366" y1="236" x2="604" y2="236" stroke="#CBD5E1"/>
+<text x="366" y="268" font-size="16" fill="#1E293B">Plan approuvé avant action</text>
+<text x="366" y="298" font-size="16" fill="#1E293B">Permissions par rôle</text>
+<text x="366" y="328" font-size="16" fill="#1E293B">Preuves et reçus datés</text>
+<text x="366" y="358" font-size="16" fill="#1E293B">Une génération à la fois</text>
+<path d="M624 265.0H652" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="654" y="152" width="278" height="226" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
+<circle cx="908" cy="176" r="14" fill="#0F766E"/>
+<text x="908" y="181" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">3</text>
+<text x="674" y="182" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">AGENTS</text>
+<text x="674" y="216" font-size="21" font-weight="600" fill="#0F2A44">OpenClaw 2026.12.1</text>
+<line x1="674" y1="236" x2="912" y2="236" stroke="#CBD5E1"/>
+<text x="674" y="268" font-size="16" fill="#1E293B">Mentor · Recherche</text>
+<text x="674" y="298" font-size="16" fill="#1E293B">Architecte · DevOps</text>
+<text x="674" y="328" font-size="16" fill="#1E293B">Sécurité · Rédacteur</text>
+<text x="674" y="358" font-size="16" fill="#1E293B">Auditeur, lecture seule</text>
+<path d="M932 265.0H960" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="962" y="152" width="278" height="226" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
+<circle cx="1216" cy="176" r="14" fill="#0F766E"/>
+<text x="1216" y="181" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">4</text>
+<text x="982" y="182" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">MODÈLES</text>
+<text x="982" y="216" font-size="21" font-weight="600" fill="#0F2A44">Ollama 0.40.19</text>
+<line x1="982" y1="236" x2="1220" y2="236" stroke="#CBD5E1"/>
+<text x="982" y="268" font-size="16" fill="#1E293B">Qwen 3.5 9B · mentor, vision</text>
+<text x="982" y="298" font-size="16" fill="#1E293B">Ornith 1.5 9B · DevOps</text>
+<text x="982" y="328" font-size="16" fill="#1E293B">Gemma 4 12B · cinq rôles</text>
+<text x="982" y="358" font-size="16" fill="#1E293B">Arc B580 12 Go, un à la fois</text>
+<rect x="24" y="444" width="1232" height="62" rx="12" fill="#E6F4F2" stroke="#0F766E" stroke-width="1.5"/>
+<text x="48" y="482" font-size="17" fill="#1E293B"><tspan font-weight="600" fill="#0F2A44">Opérateur</tspan> envoie les demandes, approuve les plans et les publications, puis exécute les actions réelles. Aucun modèle cloud.</text>
+<path d="M177.0 444V380" stroke="#0F766E" stroke-width="1.5" marker-end="url(#fll)"/>
+<text x="187.0" y="416" font-size="15" fill="#0F766E">demande</text>
+<path d="M485.0 444V380" stroke="#0F766E" stroke-width="1.5" marker-end="url(#fll)"/>
+<text x="495.0" y="416" font-size="15" fill="#0F766E">approbation</text>
+<line x1="32" y1="543" x2="72" y2="543" stroke="#0F766E" stroke-width="2"/><text x="82" y="548" font-size="15" fill="#475569">Implémenté dans le code, contrôlé en CI</text>
+<line x1="470" y1="543" x2="510" y2="543" stroke="#475569" stroke-width="2" stroke-dasharray="8 6"/><text x="520" y="548" font-size="15" fill="#475569">Prévu : réception sur le PC cible</text>
 </g>
 </svg>

@@ -37,7 +37,7 @@ processus Fedora ; ne jamais les entrer dans un prompt, des arguments CLI, Git,
 une page publiée ou un fichier de configuration versionné. Deux variables sont
 nécessaires : `NOTION_API_TOKEN` pour **lire** pendant le plan et les contrôles,
 `NOTION_WRITE_TOKEN` pour l'écriture. Idéalement, utiliser deux intégrations Notion
-avec droits et pages partagées minimaux. La connexion Notion de ChatGPT ne fournit
+avec droits et pages partagées minimaux. La connexion Notion d'une autre application ne fournit
 aucun jeton à Fedora.
 
 Les fichiers de plan contiennent le **texte de remplacement** et sont strictement

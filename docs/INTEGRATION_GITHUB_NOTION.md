@@ -34,7 +34,7 @@ des données non fiables.
    dans Git, dans la documentation ni dans les dossiers des projets.
 4. Pour Notion, créer une intégration Notion avec **capacité de lecture
    uniquement**, et partager explicitement avec elle les pages à consulter.
-   La connexion Notion existant dans une autre application (comme ChatGPT)
+   La connexion Notion existant dans une autre application
    **ne fournit pas automatiquement un jeton à l'atelier Fedora**.
 5. Sur les pages Notion personnelles, préférer le mode Web privé de l'atelier
    avant tout usage. Un modèle local n'empêche pas, à lui seul, un outil

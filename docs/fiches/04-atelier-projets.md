@@ -101,9 +101,9 @@ Un modèle de cette taille fait des erreurs, en local comme en cloud. L'atelier 
 - **Une tâche attend celles dont elle dépend.** Elle ne reçoit leur travail qu'une fois relu.
 - **Deux tentatives maximum par tâche**, pour ne pas tourner en rond.
 
-## Pourquoi deux modèles locaux peuvent servir le même projet
+## Pourquoi trois modèles locaux peuvent servir le même projet
 
-**Qwen 3.5 9B** assure six rôles (mentor, recherche, architecture, sécurité, rédaction, audit) et **Ornith 1.5 9B** prend en charge l'ingénieur DevOps. Le worker choisit l'agent habilité et Ollama charge le modèle correspondant, un seul à la fois.
+**Qwen 3.5 9B** assure le mentor, **Ornith 1.5 9B** l'ingénieur DevOps et **Gemma 4 12B** les cinq autres rôles (recherche, architecture, sécurité, rédaction, audit). Le worker choisit l'agent habilité et Ollama charge le modèle correspondant, un seul à la fois.
 
 Les anciens accords OpenRouter sont historiques et ne déclenchent plus de route facturée. Aucun repli distant ne peut être activé depuis un projet. Les rapports et preuves sont conservés.
 

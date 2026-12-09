@@ -30,7 +30,7 @@ pas encore les API directement.
 
 [Programme de consolidation documentaire multiformat](DOCUMENTARY_CONSOLIDATION.md) : périmètre, priorités et critères de réception des prochains lots. Les capacités cibles ne sont pas des fonctions livrées.
 
-Le [standard d'excellence éditoriale V2](EXCELLENCE_EDITORIALE.md) réunit la grille pondérée, les critères bloquants, la séparation GitHub/Notion et les [démonstrations](editorial-demo/README.md). La [direction artistique Premium V2](EDITORIAL_PREMIUM_V2.md) ajoute un moteur d'identité graphique et de nouveaux blocs Notion. Le rendu natif reste une réception distincte.
+Le [socle éditorial](SOCLE_EDITORIAL.md) fixe la palette, la typographie, les statuts et les règles communes à GitHub, Notion, Word, ODT, PowerPoint et aux tableurs. Le [standard d'excellence éditoriale V2](EXCELLENCE_EDITORIALE.md) réunit la grille pondérée, les critères bloquants, la séparation GitHub/Notion et les [démonstrations](editorial-demo/README.md). La [direction artistique Premium V2](EDITORIAL_PREMIUM_V2.md) ajoute un moteur d'identité graphique et de nouveaux blocs Notion. Le rendu natif reste une réception distincte.
 
 ## Construire un wiki Notion premium
 
@@ -173,7 +173,8 @@ Les pages ci-dessous sont classées par **ce que tu cherches à faire**.
 ### Comprendre pourquoi c’est construit ainsi
 
 - [Architecture de l’inférence locale](ARCHITECTURE_LOCALE_QWEN_ORNITH.md) avec trois modèles, sept rôles et un modèle résident à la fois.
-- Archives de conception : [ancienne architecture hybride](ARCHITECTURE_HYBRIDE.md), [ancienne décision](DECISION_MODELE.md) et [ancienne passerelle](PASSERELLE_CLOUD.md). Ces documents ne décrivent pas les routes actives.
+- Décision active : [choix des trois modèles locaux](DECISION_MODELE.md).
+- Archives de conception : [ancienne architecture hybride](ARCHITECTURE_HYBRIDE.md) et [ancienne passerelle](PASSERELLE_CLOUD.md). Ces documents ne décrivent pas les routes actives.
 - [Schémas éditables](diagrams/) : les fichiers `.drawio` sont la source, les `.svg` des aperçus.
 
 ### Faire une opération précise
