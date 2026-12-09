@@ -1,6 +1,6 @@
 # Qualification pédagogique : objectif 20/20, sans inventer de résultat
 
-[← Évaluation des sept agents](EVALUATION_AGENTS.md) · [Apprendre](fiches/05-apprendre.md) · [Modèle cloud](DECISION_MODELE.md)
+[← Évaluation des sept agents](EVALUATION_AGENTS.md) · [Apprendre](fiches/05-apprendre.md) · [Décision de modèles](DECISION_MODELE.md)
 
 L'atelier possède **deux suites complémentaires**. La suite technique historique
 (clawfedora-evals) juge les sept rôles sur quatre aspects professionnels, de 0 à 4.

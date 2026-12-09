@@ -18,6 +18,8 @@ models:
     - research
     approximate_weight_gib: 6.15
     required: true
+  # Ornith 1.5 et Gemma 4 acceptent aussi des images selon la bibliothèque Ollama.
+  # L'atelier les déclare en texte seul : la vision est confiée à Qwen (imageModel).
   ornith-code:
     provider: ollama
     runtime_id: ornith-1.5:9b

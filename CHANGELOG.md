@@ -4,6 +4,15 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Cohérence documentaire et refonte du README
+
+- README réécrit pour une lecture en une minute : bannière claire et sombre, rôles et modèles, démarrage, état à deux axes (avancement, contrôle).
+- `STATUS.md` limité à l'état courant ; les références datées passent dans `docs/archives/2026/STATUS_HISTORIQUE.md`.
+- Schémas `atelier-architecture` et `atelier-roles` redessinés avec le routage réel (Qwen, Ornith, Gemma) ; le schéma de l'ancienne route cloud est archivé.
+- Fiche 11 « Comment ça marche » réécrite pour l'Atelier natif et les trois modèles ; `DECISION_MODELE.md` redevient la décision active.
+- Mentions périmées corrigées : « deux modèles », « six rôles sur Qwen », Open WebUI comme interface principale du mentor, cible `make native-cloud` absente du Makefile, ligne `CLOUD=` de `quick-check`.
+- Nouveau `docs/SOCLE_EDITORIAL.md` : palette, typographie, statuts et règles communes à GitHub, Notion, Word, ODT, PowerPoint et tableurs.
+
 ### Sécurité npm et outillage
 
 - cross-spawn 7.1.0 → 7.1.2 dans les verrous npm (GHSA-w3gc-668g-rf8f) ;

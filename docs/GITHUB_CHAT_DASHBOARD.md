@@ -23,7 +23,7 @@ L'interface ne demande jamais un jeton dans un champ navigateur.
 Le programme local qui sert le tableau de bord doit disposer de
 `GITHUB_TOKEN` dans son environnement uniquement pour les actions
 distantes. Il s'agit d'un secret de la machine locale et non d'une
-permission transférée de la connexion ChatGPT.
+permission transférée d'une autre application connectée.
 
 Aucune création ou publication n'est lancée en ouvrant cette page. Les
 requêtes d'écriture sont limitées au serveur `127.0.0.1`, au même

@@ -76,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{'PASS' if value else 'FAIL'} {name}")
     print(f"{'PASS' if payload['projects_directory'] else 'FAIL'} projects_directory")
     print("RECEPTION=" + str(payload["verdict"]))
-    print("CLOUD=NOT_TESTED (opt-in separate) GPU_STRESS=NOT_TESTED (optional)")
+    print("CLOUD=RETIRED (local only) GPU_STRESS=NOT_TESTED (optional)")
     return 0 if payload["verdict"] == "READY_FOR_FIRST_PROJECT" else 1
 
 

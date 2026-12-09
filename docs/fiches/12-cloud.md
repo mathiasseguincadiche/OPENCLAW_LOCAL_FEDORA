@@ -4,7 +4,7 @@
 
 > **Ne pas utiliser les anciennes commandes d'activation.** Cette page remplace l'ancien guide DeepSeek/OpenRouter du dépôt : le routage cloud n'est plus disponible.
 
-L'atelier utilise dorénavant seulement Qwen 3.5 9B (six agents) et Ornith 1.5 9B (ingénieur DevOps) via Ollama local, avec des règles de permissions inchangées.
+L'atelier utilise dorénavant seulement Qwen 3.5 9B (mentor), Ornith 1.5 9B (ingénieur DevOps) et Gemma 4 12B (cinq autres rôles) via Ollama local, avec des règles de permissions inchangées.
 
 [Architecture locale complète](../ARCHITECTURE_LOCALE_QWEN_ORNITH.md) · [Sept agents](07-roles-et-outils.md).
 
@@ -23,7 +23,7 @@ Le retrait arrête l'ancienne passerelle et retire les clés et l'activation du 
 
 ## Ce que le local permet — et ses limites
 
-**Zéro facturation API pour les inférences exécutées localement**, pas de garantie d'équivalence avec les meilleurs modèles cloud. Les performances et la mémoire réelle des deux modèles doivent être réceptionnées sur la B580. Les permissions système restent strictes, l'exécution autonome générale n'est pas encore activée.
+**Zéro facturation API pour les inférences exécutées localement**, pas de garantie d'équivalence avec les meilleurs modèles cloud. Les performances et la mémoire réelle des trois modèles doivent être réceptionnées sur la B580. Les permissions système restent strictes, l'exécution autonome générale n'est pas encore activée.
 
 L'historique Git conserve la description de l'ancien mode hybride. Les commandes `cloud-enable` et `cloud-set-key` ne font plus partie du menu actuel.
 

@@ -13,7 +13,7 @@
 
 ## Orchestration et modèles
 
-Le routage continue d'assigner Qwen aux six rôles généralistes et Ornith à l'ingénieur DevOps. Le worker garde le graphe de dépendances et la limite à une tâche concurrente. Parmi les tâches **déjà prêtes**, il privilégie celles dont le modèle correspond au modèle de la tâche précédente. Les tâches dépendantes n'ont jamais la priorité sur leurs prérequis.
+Le routage assigne Qwen au mentor, Ornith à l'ingénieur DevOps et Gemma aux cinq autres rôles. Le worker garde le graphe de dépendances et la limite à une tâche concurrente. Parmi les tâches **déjà prêtes**, il privilégie celles dont le modèle correspond au modèle de la tâche précédente. Les tâches dépendantes n'ont jamais la priorité sur leurs prérequis.
 
 Le raisonnement natif Ollama n'est plus désactivé par `params.think=false`. Pour les tâches du plan, le niveau d'effort explicite dépend du niveau **approuvé** par l'opérateur :
 

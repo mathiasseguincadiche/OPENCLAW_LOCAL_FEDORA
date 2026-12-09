@@ -1,63 +1,55 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 790" role="img" aria-labelledby="title desc">
-<title id="title">Les sept rôles de l'atelier local Qwen et Ornith</title>
-<desc id="desc">Le mentor, la recherche, l'architecte, la sécurité, le rédacteur et l'auditeur utilisent Qwen 3.5 9B ; le DevOps utilise Ornith 1.5 9B. Le worker distribue les missions et vérifie les permissions. Un seul modèle est chargé à la fois.</desc>
-<defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#698698"/></marker></defs>
-<rect x="0" y="0" width="1200" height="790" rx="20" fill="#f6f9fc"/>
-<text x="42" y="48" fill="#193b4d" font-family="DejaVu Sans,Arial,sans-serif" font-size="28" font-weight="700">Sept métiers, deux modèles, un travail à la fois</text>
-<text x="42" y="79" fill="#4b6879" font-family="DejaVu Sans,Arial,sans-serif" font-size="15">Sept missions et outils autorisés · tout en local</text>
-<!-- specialist cards left -->
-<g font-family="DejaVu Sans,Arial,sans-serif">
-<rect x="43" y="207" width="325" height="98" rx="14" fill="#e3eef4" stroke="#8fb2c1" stroke-width="2"/>
-<text x="64" y="240" fill="#23495b" font-size="20" font-weight="700">Expert recherche</text>
-<text x="64" y="265" fill="#406275" font-size="15">Documentation officielle, versions</text>
-<text x="64" y="286" fill="#406275" font-size="14">Recherche Web • sources datées</text>
-<rect x="43" y="347" width="325" height="98" rx="14" fill="#e3eef4" stroke="#8fb2c1" stroke-width="2"/>
-<text x="64" y="380" fill="#23495b" font-size="20" font-weight="700">Architecte solutions</text>
-<text x="64" y="405" fill="#406275" font-size="15">Flux, compromis, ADR</text>
-<text x="64" y="426" fill="#406275" font-size="14">Draw.io / SVG • fichiers techniques</text>
-<rect x="43" y="487" width="325" height="98" rx="14" fill="#e3eef4" stroke="#8fb2c1" stroke-width="2"/>
-<text x="64" y="520" fill="#23495b" font-size="20" font-weight="700">Ingénieur DevOps</text>
-<text x="64" y="545" fill="#406275" font-size="15">Terraform, Ansible, CI et runbooks</text>
-<text x="64" y="566" fill="#406275" font-size="14">Contrôles statiques • rollback</text>
-<!-- specialist cards right -->
-<rect x="832" y="207" width="325" height="98" rx="14" fill="#e3eef4" stroke="#8fb2c1" stroke-width="2"/>
-<text x="852" y="240" fill="#23495b" font-size="20" font-weight="700">Ingénieur sécurité</text>
-<text x="852" y="265" fill="#406275" font-size="15">Droits, secrets, risques, remèdes</text>
-<text x="852" y="286" fill="#406275" font-size="14">Lint • Gitleaks • vérifications</text>
-<rect x="832" y="347" width="325" height="98" rx="14" fill="#e3eef4" stroke="#8fb2c1" stroke-width="2"/>
-<text x="852" y="380" fill="#23495b" font-size="20" font-weight="700">Rédacteur pédagogique</text>
-<text x="852" y="405" fill="#406275" font-size="15">Expliquer et mettre en forme</text>
-<text x="852" y="426" fill="#406275" font-size="14">Markdown • PDF • DOCX • ODT</text>
-<rect x="832" y="487" width="325" height="98" rx="14" fill="#e3eef4" stroke="#8fb2c1" stroke-width="2"/>
-<text x="852" y="520" fill="#23495b" font-size="20" font-weight="700">Auditeur qualité</text>
-<text x="852" y="545" fill="#406275" font-size="15">Critères, preuves et écarts</text>
-<text x="852" y="566" fill="#406275" font-size="14">Lecture seule · preuves</text>
-<!-- mentor, core and worker -->
-<rect x="436" y="120" width="328" height="88" rx="14" fill="#126b74"/>
-<text x="600" y="155" text-anchor="middle" fill="#fff" font-size="21" font-weight="700">Mentor infrastructure/OPS</text>
-<text x="600" y="180" text-anchor="middle" fill="#e4faf8" font-size="15">Expliquer • cadrer • accompagner</text>
-<rect x="436" y="332" width="328" height="128" rx="18" fill="#173a50"/>
-<text x="600" y="373" text-anchor="middle" fill="#fff" font-size="24" font-weight="700">Qwen / Ornith</text>
-<text x="600" y="403" text-anchor="middle" fill="#e1edf6" font-size="16">Deux modèles · zéro API</text>
-<text x="600" y="428" text-anchor="middle" fill="#b8dae6" font-size="14">Routage selon le rôle</text>
-<rect x="436" y="505" width="328" height="80" rx="14" fill="#e5f0f2" stroke="#8eb2c1" stroke-width="2"/>
-<text x="600" y="539" text-anchor="middle" fill="#23495b" font-size="20" font-weight="700">Worker de projet</text>
-<text x="600" y="562" text-anchor="middle" fill="#406275" font-size="14">Choisit l'ordre et collecte les preuves</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 684" width="1280" height="684" role="img" aria-labelledby="title desc">
+<title id="title">Sept rôles, trois modèles locaux, un seul chargé à la fois</title>
+<desc id="desc">Carte des rôles de l'atelier. Le mentor infrastructure/OPS utilise Qwen 3.5 9B, l'ingénieur DevOps utilise Ornith 1.5 9B, l'expert recherche, l'architecte solutions, l'ingénieur sécurité, le rédacteur pédagogique et l'auditeur qualité utilisent Gemma 4 12B. Ollama 0.40.19 charge un seul modèle à la fois sur l'Intel Arc B580 de 12 Go. Aucun modèle cloud.</desc>
+<defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker><marker id="fll" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F766E"/></marker></defs>
+<rect width="1280" height="684" rx="16" fill="#FFFFFF"/>
+<g font-family="'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif">
+<text x="32" y="50" font-size="30" font-weight="600" fill="#0F2A44">Sept rôles, trois modèles locaux, un seul chargé à la fois</text>
+<text x="32" y="80" font-size="16" fill="#475569">Routage de config/core/model_routing.yaml · état au 9 décembre 2026</text>
+<text x="40" y="120" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">RÔLES OPENCLAW</text>
+<text x="820" y="120" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">MODÈLES OLLAMA</text>
+<rect x="820" y="136" width="420" height="58" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
+<text x="840" y="161" font-size="18" font-weight="600" fill="#0F2A44">Qwen 3.5 9B</text>
+<text x="840" y="182" font-size="14" fill="#475569">qwen3.5:9b-q4_K_M · environ 6,2 Gio</text>
+<rect x="820" y="202" width="420" height="58" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
+<text x="840" y="227" font-size="18" font-weight="600" fill="#0F2A44">Ornith 1.5 9B</text>
+<text x="840" y="248" font-size="14" fill="#475569">ornith-1.5:9b · environ 6,2 Gio</text>
+<rect x="820" y="268" width="420" height="322" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
+<text x="840" y="304" font-size="21" font-weight="600" fill="#0F2A44">Gemma 4 12B</text>
+<text x="840" y="330" font-size="14" fill="#475569">gemma4:12b-it-q4_K_M · environ 7,5 Gio</text>
+<line x1="840" y1="350" x2="1220" y2="350" stroke="#CBD5E1"/>
+<text x="840" y="380" font-size="16" fill="#1E293B" font-weight="600">Cinq rôles</text>
+<text x="840" y="406" font-size="16" fill="#1E293B" font-weight="400">Recherche, architecture, sécurité,</text>
+<text x="840" y="432" font-size="16" fill="#1E293B" font-weight="400">rédaction et audit</text>
+<rect x="40" y="136" width="440" height="58" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+<text x="60" y="161" font-size="17" font-weight="600" fill="#0F2A44">Mentor infrastructure/OPS</text>
+<text x="60" y="182" font-size="14" fill="#475569">Expliquer, cadrer, planifier la progression</text>
+<path d="M480 165.0H818" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="40" y="202" width="440" height="58" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+<text x="60" y="227" font-size="17" font-weight="600" fill="#0F2A44">Ingénieur DevOps</text>
+<text x="60" y="248" font-size="14" fill="#475569">Terraform, Ansible, conteneurs, CI/CD</text>
+<path d="M480 231.0H818" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="40" y="268" width="440" height="58" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+<text x="60" y="293" font-size="17" font-weight="600" fill="#0F2A44">Expert recherche</text>
+<text x="60" y="314" font-size="14" fill="#475569">Sources officielles, versions, compatibilités</text>
+<path d="M480 297.0H818" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="40" y="334" width="440" height="58" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+<text x="60" y="359" font-size="17" font-weight="600" fill="#0F2A44">Architecte solutions</text>
+<text x="60" y="380" font-size="14" fill="#475569">Flux, ADR, schémas Draw.io</text>
+<path d="M480 363.0H818" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="40" y="400" width="440" height="58" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+<text x="60" y="425" font-size="17" font-weight="600" fill="#0F2A44">Ingénieur sécurité</text>
+<text x="60" y="446" font-size="14" fill="#475569">Risques, durcissement, revue des scans</text>
+<path d="M480 429.0H818" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="40" y="466" width="440" height="58" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+<text x="60" y="491" font-size="17" font-weight="600" fill="#0F2A44">Rédacteur pédagogique</text>
+<text x="60" y="512" font-size="14" fill="#475569">README, wiki Notion, runbooks</text>
+<path d="M480 495.0H818" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="40" y="532" width="440" height="58" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5"/>
+<text x="60" y="557" font-size="17" font-weight="600" fill="#0F2A44">Auditeur qualité</text>
+<text x="60" y="578" font-size="14" fill="#475569">Critères, preuves, lecture seule</text>
+<path d="M480 561.0H818" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="40" y="604" width="1200" height="52" rx="12" fill="#E6F4F2" stroke="#0F766E" stroke-width="1.5"/>
+<text x="64" y="636" font-size="16" fill="#1E293B">Ollama 0.40.19 · Intel Arc B580 12 Go · un seul modèle en VRAM à la fois · aucun modèle cloud</text>
 </g>
-<!-- dashed profile links -->
-<g fill="none" stroke="#698698" stroke-width="2.5" stroke-dasharray="8 6">
-<path d="M600 208V332" marker-end="url(#arr)"/>
-<path d="M368 256H394V372H436" marker-end="url(#arr)"/>
-<path d="M368 396H436" marker-end="url(#arr)"/>
-<path d="M368 536H394V425H436" marker-end="url(#arr)"/>
-<path d="M832 256H806V372H764" marker-end="url(#arr)"/>
-<path d="M832 396H764" marker-end="url(#arr)"/>
-<path d="M832 536H806V425H764" marker-end="url(#arr)"/>
-</g>
-<path d="M600 505V461" stroke="#698698" stroke-width="3" fill="none" marker-end="url(#arr)"/>
-<rect x="41" y="633" width="1117" height="100" rx="14" fill="#fff" stroke="#c3d5df" stroke-width="2"/>
-<text x="64" y="664" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="700" fill="#1c4154">Quel modèle pour quelle mission ?</text>
-<text x="64" y="690" font-family="DejaVu Sans,Arial,sans-serif" font-size="15" fill="#466878">Qwen pour six rôles ; Ornith pour le DevOps. Le worker applique les permissions.</text>
-<text x="64" y="713" font-family="DejaVu Sans,Arial,sans-serif" font-size="14" fill="#466878">Traits pointillés = sélection de consignes, pas communication directe entre agents. Aucun rôle n'exécute des commandes sur Fedora.</text>
-<text x="44" y="768" font-family="DejaVu Sans,Arial,sans-serif" font-size="13" fill="#4a6272">Inférence Ollama locale ; tests et preuves humaines. Aucune route cloud.</text>
 </svg>

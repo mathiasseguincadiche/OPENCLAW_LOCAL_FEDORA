@@ -68,8 +68,8 @@ graphique réelle et les tests sur Fedora restent distincts.
 | Auditeur | Validation avant de déclarer un livrable ou un exercice réussi | Confrontation des critères et des preuves, refus du PASS fictif |
 
 **Le modèle est choisi après le besoin et le rôle**, non l'inverse.
-Qwen 3.5 9B assure six rôles ; Ornith 1.5 9B produit et corrige le code
-avec les validateurs autorisés. Aucun repli cloud. Une aide du modèle ne
+Qwen 3.5 9B assure le mentorat, Gemma 4 12B les cinq rôles d'analyse ;
+Ornith 1.5 9B produit et corrige le code avec les validateurs autorisés. Aucun repli cloud. Une aide du modèle ne
 démontre pas une compétence personnelle.
 
 ## Autonomie et modalités d'aide
@@ -139,7 +139,7 @@ substituer à un test sur les VM réelles.
    d'essai uniquement. Autorisation humaine avant chaque modification
    sensible, isolation des secrets et contrôle du réseau réel.
 4. Une évaluation pédagogique InfraOps sur plusieurs tours, puis
-   qualification des deux modèles locaux.
+   qualification des trois modèles locaux.
 
 Ces évolutions sont **des pistes**, pas des fonctionnalités
 déjà livrées par cette adaptation. Ne pas mettre de réponses complètes
