@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"LIFECYCLE_CONTRACT_RESULT={'PASS' if not failures else 'FAIL'}")
         return 0 if not failures else 2
     if args.command == "web-access":
-        from clawfedora.web_access import private_mode, set_private_mode
+        from clawfedora.web_access import indicator, private_mode, set_private_mode
 
         try:
             current = "private" if private_mode(runtime_root) else "connected"
@@ -129,6 +129,7 @@ def main(argv: list[str] | None = None) -> int:
                     f"WEB_ACCESS_DESIRED={current} "
                     "GATEWAY_APPLIED=NOT_VERIFIED RESTART=NOT_VERIFIED"
                 )
+                print(f"Recherche Web des agents : {indicator(runtime_root)['label']}")
                 return 0
             target = args.mode
             if not args.apply:

@@ -58,7 +58,7 @@ h2 {
 }
 .resources {
   display: grid;
-  grid-template-columns: 1fr 1fr 1.5fr;
+  grid-template-columns: 1fr 1fr 1.5fr 1.5fr;
   gap: 16px;
   margin: 24px 0;
 }
@@ -72,6 +72,12 @@ h2 {
   display: block;
   color: var(--muted);
   font-size: 13px;
+}
+#web-access[data-mode="connected"] {
+  color: #8a5a00;
+}
+#web-access[data-mode="invalid"] {
+  color: #b42318;
 }
 .resources strong {
   display: block;

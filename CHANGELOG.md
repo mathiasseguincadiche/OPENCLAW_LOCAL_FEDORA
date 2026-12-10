@@ -4,6 +4,10 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Recherche Web : indicateur visible (#126)
+
+- Accueil de l'Atelier : case « Recherche Web des agents » (privée, connectée, ou à vérifier si le marqueur est altéré) avec explication au survol ; `clawfedora-ops web-access status` imprime la même ligne. Un marqueur ambigu n'affirme aucun mode et bloque la génération de la configuration OpenClaw.
+
 ### OpenClaw et Parallel 2026.12.7
 
 - OpenClaw et le plugin Parallel passent de 2026.12.1 à 2026.12.7 (dernière version stable du registre npm au 10 décembre 2026) ; SHA-512 de l'archive, verrous historique et candidat, Dependabot et contrôles de version mis à jour.

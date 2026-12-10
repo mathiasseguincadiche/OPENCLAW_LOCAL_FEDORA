@@ -63,3 +63,26 @@ def set_private_mode(runtime: Path, enabled: bool) -> bool:
     else:
         path.unlink()
     return True
+
+
+INDICATOR = {
+    "private": ("Privée · outils Web coupés",
+                "Les sept agents n'ont ni web_search ni web_fetch. Configuration voulue, "
+                "pas une preuve d'absence de trafic réseau."),
+    "connected": ("Connectée · requêtes hors du PC",
+                  "Recherche et consultation Web autorisées : requêtes et URL peuvent "
+                  "partir vers des services externes, même avec un modèle local."),
+    "invalid": ("À vérifier · marqueur refusé",
+                "Le marqueur du mode Web est altéré ou lié : aucun mode n'est affirmé. "
+                "Relancer web-private ou web-connected depuis le menu."),
+}
+
+
+def indicator(runtime: Path) -> dict[str, str]:
+    """Visible state for the Atelier and the CLI; never guesses when the marker is invalid."""
+    try:
+        mode = "private" if private_mode(runtime) else "connected"
+    except (OSError, ValueError):
+        mode = "invalid"
+    label, detail = INDICATOR[mode]
+    return {"mode": mode, "label": label, "detail": detail}
