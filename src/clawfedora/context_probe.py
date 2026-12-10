@@ -16,7 +16,7 @@ from clawfedora.core_config import daily_limits
 from clawfedora.lifecycle import model_plan
 
 ENDPOINT = "http://127.0.0.1:11434"
-ALLOWED_CONTEXTS = (8192, 16384, 32768)
+ALLOWED_CONTEXTS = (8192, 16384, 32768, 65536)
 Request = Callable[..., dict[str, Any]]
 
 # One French sentence is about 30 tokens; the exact count comes from the server.
