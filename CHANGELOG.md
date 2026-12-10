@@ -8,6 +8,11 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 - Accueil de l'Atelier : case « Recherche Web des agents » (privée, connectée, ou à vérifier si le marqueur est altéré) avec explication au survol ; `clawfedora-ops web-access status` imprime la même ligne. Un marqueur ambigu n'affirme aucun mode et bloque la génération de la configuration OpenClaw.
 
+### Actions Fedora en lecture seule (#235, lot 3, premier volet)
+
+- `clawfedora fedora-read plan|run` : quatre lectures allowlistées (ressources, services de session, état réseau sans adresses, journal d'un service de l'atelier), arguments typés, commande fixe, sans shell ni `sudo`. Le plan affiche la commande et sa portée ; l'exécution exige son empreinte, une seule fois ; reçu avec sortie bornée et expurgée.
+- `exec` reste refusé aux sept agents ; aucune action qui modifie le système. Non qualifié sur le vrai Fedora 45.
+
 ### Notion : parcours entre pages du wiki
 
 - Option `"sequence": true` de la navigation du studio : chaque nouvelle sous-page reçoit un paragraphe « Parcours » avec ses liens précédent et suivant (l'accueil avant la première), vers les seules pages créées par le plan. Chaque lien est relu après écriture et listé dans le reçu ; la maquette HTML l'affiche. Activée dans la démonstration du parcours.
