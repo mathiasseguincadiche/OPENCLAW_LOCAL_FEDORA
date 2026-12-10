@@ -9,6 +9,10 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `clawfedora project queue` : file FIFO enregistrée de quatre projets au plus, servie par le worker GPU unique, passage par passage et à la demande de l'opérateur. Rotation après chaque passage, refus explicite d'un cinquième projet, réponse `BUSY` si le GPU est occupé.
 - Accord cloud contrôlé à la sortie de file (accord périmé : `BLOCKED` avec motif). Pause, reprise et retrait idempotents ; un passage interrompu par un arrêt est remis en file.
 
+### Notion : parcours entre pages du wiki
+
+- Option `"sequence": true` de la navigation du studio : chaque nouvelle sous-page reçoit un paragraphe « Parcours » avec ses liens précédent et suivant (l'accueil avant la première), vers les seules pages créées par le plan. Chaque lien est relu après écriture et listé dans le reçu ; la maquette HTML l'affiche. Activée dans la démonstration du parcours.
+
 ### OpenClaw et Parallel 2026.12.7
 
 - OpenClaw et le plugin Parallel passent de 2026.12.1 à 2026.12.7 (dernière version stable du registre npm au 10 décembre 2026) ; SHA-512 de l'archive, verrous historique et candidat, Dependabot et contrôles de version mis à jour.

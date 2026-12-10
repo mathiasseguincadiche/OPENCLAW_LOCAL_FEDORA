@@ -139,6 +139,7 @@
     ]
   },
   "navigation": {
-    "title": "Explorer le parcours"
+    "title": "Explorer le parcours",
+    "sequence": true
   }
 }

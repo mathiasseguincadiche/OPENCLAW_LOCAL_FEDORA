@@ -118,9 +118,17 @@ def render(spec: dict[str, Any], records: list[dict[str, Any]],
             for item in page.get("images", [])
         )
         title = escape(page["title"])
+        path = ""
+        if index and spec.get("navigation", {}).get("sequence") is True:
+            links = " · ".join(
+                f'{label} <a href="#page-{target}">{escape(pages[target]["title"])}</a>'
+                for label, target in (("← Précédent :", index - 1), ("Suivant :", index + 1))
+                if target < len(pages)
+            )
+            path = f'<p class="path"><strong>Parcours</strong> — {links}</p>'
         sections.append(
             f'<article id="page-{index}">{cover}<h2>{title}</h2>'
-            f'{_blocks(page["blocks"])}{media}{synced}</article>',
+            f'{_blocks(page["blocks"])}{media}{synced}{path}</article>',
         )
     tracker = spec["tracker"]
     if tracker:

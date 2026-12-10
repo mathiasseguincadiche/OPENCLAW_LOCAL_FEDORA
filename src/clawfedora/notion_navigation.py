@@ -1,4 +1,4 @@
-"""Native synced navigation for freshly created wiki pages only."""
+"""Native synced navigation and reading path for freshly created wiki pages only."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -11,9 +11,29 @@ Request = Callable[..., dict[str, Any]]
 
 
 def validate(value: object) -> str:
-    if not isinstance(value, dict) or set(value) != {"title"}:
+    if (
+        not isinstance(value, dict) or "title" not in value
+        or not set(value) <= {"title", "sequence"}
+    ):
         raise nw.NotionWriteError("navigation : titre uniquement, aucun ID externe")
+    if "sequence" in value and type(value["sequence"]) is not bool:
+        raise nw.NotionWriteError("navigation : parcours booléen requis")
     return nw._text(value["title"])
+
+
+def _url(page_id: str) -> str:
+    return f"https://www.notion.so/{page_id}"
+
+
+def sequence_spans(labels: list[str], index: int) -> list[dict[str, Any]]:
+    """Previous/next links for page ``index`` (the home page is index 0)."""
+    spans: list[dict[str, Any]] = [{"text": "Parcours — ", "bold": True},
+                                   {"text": "← Précédent : "},
+                                   {"text": labels[index - 1], "url": labels[index - 1]}]
+    if index + 1 < len(labels):
+        spans += [{"text": " · Suivant : "}, {"text": labels[index + 1], "url": labels[index + 1]},
+                  {"text": " →"}]
+    return spans
 
 
 def _id(value: object) -> str:
@@ -34,7 +54,8 @@ def _read(request: Request, page: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _append(request: Request, page: str, block: dict[str, Any]) -> dict[str, Any]:
+def _append(request: Request, page: str, block: dict[str, Any],
+            kind: str = "synced_block") -> dict[str, Any]:
     before_ids = [_id(row.get("id")) for row in _read(request, page)]
     result = request("PATCH", f"/v1/blocks/{page}/children", body={"children": [block]})
     rows = result.get("results")
@@ -46,7 +67,7 @@ def _append(request: Request, page: str, block: dict[str, Any]) -> dict[str, Any
         len(after) != len(before_ids) + 1
         or [_id(row.get("id")) for row in after[:-1]] != before_ids
         or _id(after[-1].get("id")) != ident
-        or after[-1].get("type") != "synced_block"
+        or after[-1].get("type") != kind
         or after[-1].get("in_trash") is True or after[-1].get("archived") is True
     ):
         raise nw.NotionWriteError("navigation : ajout non confirmé")
@@ -64,7 +85,7 @@ def create(request: Request, home: str, pages: dict[str, str],
     links = []
     for label, page_id in pages.items():
         links.append(ne._block("bulleted_list_item", {
-            "rich_text": ne._spans([{"text": label, "url": f"https://www.notion.so/{page_id}"}]),
+            "rich_text": ne._spans([{"text": label, "url": _url(page_id)}]),
         }))
     children = [ne._block("paragraph", {"rich_text": ne._spans([
         {"text": title, "bold": True},
@@ -92,5 +113,27 @@ def create(request: Request, home: str, pages: dict[str, str],
         copies.append({"page_id": page_id, "block_id": _id(duplicate.get("id"))})
     if not ne._matches(children, _read(request, origin)):
         raise nw.NotionWriteError("navigation : original modifié pendant la création")
-    return {"original_block_id": origin, "copies": copies,
-            "verified_links": len(links), "mode": "SYNC_POINTERS_READBACK"}
+    receipt: dict[str, Any] = {"original_block_id": origin, "copies": copies,
+                               "verified_links": len(links), "mode": "SYNC_POINTERS_READBACK"}
+    if navigation.get("sequence") is True:
+        receipt["sequence"] = _sequence(request, pages)
+    return receipt
+
+
+def _sequence(request: Request, pages: dict[str, str]) -> list[dict[str, Any]]:
+    """Append one previous/next paragraph to each new sub-page, then read it back."""
+    labels, ids = list(pages), list(pages.values())
+    result = []
+    for index in range(1, len(ids)):
+        spans = sequence_spans(labels, index)
+        for span in spans:
+            if "url" in span:
+                span["url"] = _url(pages[span["url"]])
+        block = ne._block("paragraph", {"rich_text": ne._spans(spans)})
+        added = _append(request, ids[index], block, kind="paragraph")
+        if not ne._matches(block, added):
+            raise nw.NotionWriteError("navigation : liens de parcours différents")
+        targets = [span["url"].rsplit("/", 1)[1] for span in spans if "url" in span]
+        result.append({"page_id": ids[index], "block_id": _id(added.get("id")),
+                       "targets": targets})
+    return result
