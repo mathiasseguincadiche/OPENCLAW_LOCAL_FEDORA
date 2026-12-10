@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from clawfedora import project_cloud, source_connectors
+from clawfedora import source_connectors
 from clawfedora.project_intake import create_project, validate_input_integrity
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -73,7 +73,6 @@ def test_github_snapshot_is_pinned_read_only_and_integrated_in_immutable_intake(
     assert (directory / "infra/main.tf").read_bytes() == terraform
     assert validate_input_integrity(project) == []
     assert len(called) == 4
-    assert project_cloud.consent_state(ROOT, runtime, project)["state"] == "none"
     with pytest.raises(ValueError, match="déjà présent"):
         source_connectors.import_snapshot(
             ROOT, runtime, "connector-test", github="example/OpsDesk", commit=COMMIT,
@@ -120,17 +119,6 @@ def test_notion_training_notes_are_imported_as_local_only(
     assert (project / "intake" / ("Notion-" + NOTION_ROOT) /
             f"page-{NOTION_CHILD}.md").is_file()
     assert validate_input_integrity(project) == []
-    assert project_cloud.consent_state(ROOT, runtime, project)["state"] == "none"
-    with pytest.raises(ValueError, match="notes Notion privées"):
-        project_cloud.grant(ROOT, runtime, project, acknowledged=True)
-
-    # Even a legacy consent file cannot turn an imported personal notebook into cloud data.
-    path = project_cloud.consent_path(runtime, project)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"project_id": "connector-test",
-                                "sources_digest": project_cloud.sources_digest(project)}))
-    assert project_cloud.consent_state(ROOT, runtime, project)["state"] == "none"
-    # An older consent record is ignored in local-only mode.
 
 
 def test_a_notion_page_without_children_does_not_fetch_the_children_content(

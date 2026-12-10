@@ -9,7 +9,6 @@ from typing import Any
 import pytest
 
 from clawfedora import github_refresh, source_connectors
-from clawfedora.project_cloud import consent_path, sources_digest
 from clawfedora.project_common import read_json, sha256_file
 from clawfedora.project_intake import create_project, validate_input_integrity
 from clawfedora.project_roadmap import initialize
@@ -73,7 +72,6 @@ def test_preview_and_apply_keep_intake_plan_and_proofs_unchanged(
     proof = project / "context/operator-proofs" / "manual.txt"
     proof.write_text("declared, not certified")
     (project / "context/project_plan.json").write_text('{"tasks":[]}')
-    first_consent_fingerprint = sources_digest(project)
 
     preview = github_refresh.refresh(runtime, "refresh-test", REPO, SECOND)
     assert preview["status"] == "PREVIEW"
@@ -87,7 +85,6 @@ def test_preview_and_apply_keep_intake_plan_and_proofs_unchanged(
     assert preview["needs_requalification"]["plan_to_review"] is True
     assert preview["needs_requalification"]["operator_proofs_to_review"] is True
     assert github_refresh.inspect(project) == []
-    assert sources_digest(project) == first_consent_fingerprint
 
     with pytest.raises(ValueError, match="empreinte"):
         github_refresh.refresh(
@@ -105,7 +102,6 @@ def test_preview_and_apply_keep_intake_plan_and_proofs_unchanged(
     assert status["initial_commit"] == FIRST and status["current_commit"] == SECOND
     assert status["revision_count"] == 1
     assert status["needs_requalification"]["verification"] == "NOT_VERIFIED"
-    assert sources_digest(project) != first_consent_fingerprint
     assert read_json(project / "project.json") == original
     assert validate_input_integrity(project) == []
     assert sha256_file(initial / "README.md") == old_hash
@@ -136,20 +132,11 @@ def test_second_revision_and_deletion_are_versioned_without_overwrite(
         github_refresh.refresh(runtime, "refresh-test", REPO, SECOND)
 
 
-def test_cloud_consent_and_tampering_fail_closed(
+def test_tampering_fails_closed(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     runtime, project, _ = fixture(tmp_path, monkeypatch)
     preview = github_refresh.refresh(runtime, "refresh-test", REPO, SECOND)
-    path = consent_path(runtime, project)
-    path.parent.mkdir(parents=True)
-    path.write_text('{"authorization":"operator"}')
-    with pytest.raises(ValueError, match="révoquer l'accord cloud"):
-        github_refresh.refresh(
-            runtime, "refresh-test", REPO, SECOND,
-            approve=preview["approve_sha256"], apply=True,
-        )
-    path.unlink()
     github_refresh.refresh(
         runtime, "refresh-test", REPO, SECOND,
         approve=preview["approve_sha256"], apply=True,

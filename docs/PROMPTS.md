@@ -79,7 +79,7 @@ Les consignes communes doivent rester **indépendantes du fournisseur**, car les
 
 La règle pédagogique a été précisée : **trois notions nouvelles par séquence guidée**, mais aucune limite arbitraire à la profondeur d'une **explication directe demandée**. Le contexte, les droits aux outils, l'accord cloud et le budget restent définis par l'application, jamais par un prompt.
 
-Les valeurs actuelles sont dans `config/core/openclaw_policy.yaml` et `config/core/cloud_policy.yaml`, non dans les fichiers `agents/_shared/`. La qualité réelle doit être contrôlée sur les scénarios d'évaluation, pas déduite de la formulation des instructions.
+Les valeurs actuelles sont dans `config/core/openclaw_policy.yaml` et `config/model_catalog.yaml`, non dans les fichiers `agents/_shared/`. La qualité réelle doit être contrôlée sur les scénarios d'évaluation, pas déduite de la formulation des instructions.
 
 ## Ajustement du 20 octobre 2026 — pédagogie et sobriété
 

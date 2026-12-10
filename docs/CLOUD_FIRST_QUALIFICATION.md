@@ -1,3 +1,5 @@
+> **Archive de conception 2026.** Stratégie de l'ancien profil cloud. Le code cloud et la commande `clawfedora-model-qualify` ont été supprimés : ce document ne décrit plus rien d'exécutable. Voir [architecture locale](ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
+
 # Stratégie cloud-first et qualification des trois moteurs
 
 [← Architecture hybride](ARCHITECTURE_HYBRIDE.md) · [Sept agents](fiches/07-roles-et-outils.md) · [Recette FinOps](validation/FINOPS.md)

@@ -4,10 +4,16 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Simplification : suppression du code cloud dormant
+
+- Supprimés : passerelle OpenRouter, budget, filtre de confidentialité, accord cloud par projet, CLI `cloud`, `clawfedora-model-qualify`, `14_cloud.sh` et l'action `local-retire-cloud`, routes `/api/cloud*` du tableau de bord, commande `!budget` du chat, comparaisons cloud/FinOps de `clawfedora-evals`, ancien contrat `cloud_policy.yaml`. Le worker ne connaît plus que la route locale.
+- Garde conservée et testée : `fleet_policy.local_only`, routage Ollama seul, `cloudgw` retiré d'une ancienne configuration, service `clawfedora-cloud-gateway` désactivé à chaque configuration, variables OpenRouter jamais transmises aux agents, validation en échec si `cloud_policy.yaml` réapparaît, modèle `openclaw-cloud/*` refusé par le chat.
+- La file de projets n'a plus d'état `BLOCKED` lié à un accord cloud.
+
 ### Projets : file d'attente persistante (#124)
 
 - `clawfedora project queue` : file FIFO enregistrée de quatre projets au plus, servie par le worker GPU unique, passage par passage et à la demande de l'opérateur. Rotation après chaque passage, refus explicite d'un cinquième projet, réponse `BUSY` si le GPU est occupé.
-- Accord cloud contrôlé à la sortie de file (accord périmé : `BLOCKED` avec motif). Pause, reprise et retrait idempotents ; un passage interrompu par un arrêt est remis en file.
+- Pause, reprise et retrait idempotents ; un passage interrompu par un arrêt est remis en file.
 
 ### Recherche Web : indicateur visible (#126)
 

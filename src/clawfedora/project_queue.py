@@ -23,11 +23,10 @@ from clawfedora.project_engine import current_status
 
 MAX_PROJECTS = 4
 RUNNABLE = {"ASSIGNED", "IN_PROGRESS"}
-STATES = {"QUEUED", "PAUSED", "RUNNING", "BLOCKED"}
+STATES = {"QUEUED", "PAUSED", "RUNNING"}
 SCHEMA = 1
 
 Runner = Callable[[Path, Path, Path], list[dict[str, Any]]]
-Consent = Callable[[Path, Path, Path], dict[str, Any]]
 
 
 def queue_path(runtime: Path) -> Path:
@@ -126,13 +125,13 @@ def pause(runtime: Path, project_id: str) -> dict[str, Any]:
 
 
 def resume(runtime: Path, project_id: str) -> dict[str, Any]:
-    """Make a paused or blocked entry eligible again, keeping its position."""
+    """Make a paused entry eligible again, keeping its position."""
     project_id = validate_project_id(project_id)
     with _locked(runtime) as entries:
         entry = _find(entries, project_id)
         if entry is None:
             raise ValueError("projet absent de la file")
-        if entry["state"] in {"PAUSED", "BLOCKED"}:
+        if entry["state"] == "PAUSED":
             entry["state"] = "QUEUED"
             entry.pop("reason", None)
         return _view(entries)
@@ -156,12 +155,6 @@ def _default_runner(repo_root: Path, runtime: Path, project: Path) -> list[dict[
     return run_project_tasks(repo_root, runtime, project, resume=True)
 
 
-def _default_consent(repo_root: Path, runtime: Path, project: Path) -> dict[str, Any]:
-    from clawfedora.project_cloud import consent_state
-
-    return consent_state(repo_root, runtime, project)
-
-
 def _worker_busy(runtime: Path) -> bool:
     from clawfedora.project_worker import worker_lock
 
@@ -176,7 +169,7 @@ def _worker_busy(runtime: Path) -> bool:
 
 def run_next(
     repo_root: Path, runtime: Path, *, apply: bool = False,
-    runner: Runner | None = None, consent: Consent | None = None,
+    runner: Runner | None = None,
 ) -> dict[str, Any]:
     """Serve the head of the queue once. Without ``apply``, only say what would run."""
     busy = _worker_busy(runtime)
@@ -196,16 +189,8 @@ def run_next(
             entries.remove(head)
             return {"result": "REMOVED", "project_id": head["project_id"],
                     "reason": f"projet {status} : plus rien à exécuter", **_view(entries)}
-        # Checked at dequeue time, not at enqueue time: sources or consent may have changed.
-        state = (consent or _default_consent)(repo_root, runtime, project)
-        if state.get("state") not in {"none", "granted"}:
-            head["state"] = "BLOCKED"
-            head["reason"] = str(state.get("reason", "accord cloud à revoir"))
-            return {"result": "BLOCKED", "project_id": head["project_id"],
-                    "consent": state, **_view(entries)}
         if not apply:
-            return {"result": "PLAN", "project_id": head["project_id"],
-                    "consent": state, **_view(entries)}
+            return {"result": "PLAN", "project_id": head["project_id"], **_view(entries)}
         head["state"] = "RUNNING"
         head["started_at"] = now()
         head.pop("reason", None)
@@ -238,4 +223,4 @@ def run_next(
         return {"result": outcome, "project_id": project_id,
                 "tasks": [{"task_id": r.get("task_id"), "status": r.get("status")}
                           for r in results],
-                "consent": state, **_view(entries)}
+                **_view(entries)}

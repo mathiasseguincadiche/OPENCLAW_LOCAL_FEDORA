@@ -5,20 +5,18 @@ retirée. Les outils spécialisés des sept agents et les validations restent in
 """
 from __future__ import annotations
 
+import importlib.util
+import shutil
+import tomllib
 from pathlib import Path
 
 import pytest
 
 from clawfedora.agents import load_agent_specs
-from clawfedora.cloud_activation import enable, set_key
-from clawfedora.cloud_cli import main as legacy_cloud_main
-from clawfedora.cloud_gateway import make_server as legacy_gateway
-from clawfedora.cloud_state import cloud_status
 from clawfedora.core_config import core_contract, openclaw_environment, root_contract
 from clawfedora.core_contracts import validate_core_contracts
 from clawfedora.lifecycle import model_plan
 from clawfedora.openclaw_config import build_openclaw_patch, prepare_migration_patch
-from clawfedora.project_cloud import consent_state
 from clawfedora.project_worker import openclaw_runner
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,7 +32,7 @@ def test_local_only_contracts_have_exactly_three_ollama_models() -> None:
     assert {model["runtime_id"] for model in catalog["models"].values()} == {QWEN, ORNITH, GEMMA}
     assert catalog["fleet_policy"]["exact_required_model_count"] == 3
     assert catalog["fleet_policy"]["local_only"] is True
-    assert core_contract(ROOT, "cloud_policy.yaml")["policy"]["retired"] is True
+    assert catalog["fleet_policy"]["cloud_models_supported"] is False
     assert core_contract(ROOT, "model_routing.yaml")["policy"]["local_only"] is True
     assert [model["runtime_id"] for model in model_plan(ROOT)] == [QWEN, ORNITH, GEMMA]
     failures, _warnings = validate_core_contracts(ROOT)
@@ -63,8 +61,6 @@ def test_generated_openclaw_patch_cannot_register_a_remote_provider(tmp_path: Pa
         expected = {"ingenieur-devops": ORNITH, "chef-operations": QWEN}.get(agent_id, GEMMA)
         assert spec["model"]["primary"] == f"ollama/{expected}"
         assert spec["model"]["fallbacks"] == []
-    with pytest.raises(ValueError, match="OpenRouter retiré"):
-        build_openclaw_patch(ROOT, tmp_path, cloud_enabled=True)
     assert "openrouter.ai" not in str(config).lower()
 
 
@@ -74,26 +70,34 @@ def test_legacy_cloud_approval_cannot_reactivate_remote_inference(tmp_path: Path
     project.mkdir()
     (runtime / "state/cloud").mkdir(parents=True)
     (runtime / "state/cloud/activation.json").write_text('{"approved":true}')
-    assert cloud_status(runtime, ROOT)[0] is False
-    assert consent_state(ROOT, runtime, project)["state"] == "none"
     runner = openclaw_runner(runtime, ROOT)
     with pytest.raises(ValueError, match="route inconnue"):
         runner("chef-operations", "bonjour", "test", route="cloud")
 
 
-def test_legacy_cloud_cli_and_direct_api_fail_closed(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str],
-) -> None:
-    assert legacy_cloud_main(["--root", str(ROOT), "status"]) == 2
-    assert "OpenRouter retiré" in capsys.readouterr().out
-    with pytest.raises(ValueError, match="OpenRouter retiré"):
-        set_key(ROOT, tmp_path, "sk-or-placeholder-1234567890")
-    with pytest.raises(ValueError, match="OpenRouter retiré"):
-        enable(ROOT, tmp_path, key_limit_usd=1.0, prepaid=True, apply=True)
-    with pytest.raises(ValueError, match="OpenRouter retiré"):
-        legacy_gateway(
-            ROOT, tmp_path, budget=None, activation_check=lambda: None,
-        )
+RETIRED_MODULES = (
+    "cloud_activation", "cloud_budget", "cloud_cli", "cloud_gateway", "cloud_privacy",
+    "cloud_profiles", "cloud_routing", "cloud_state", "cloud_usage", "project_cloud",
+)
+
+
+def test_retired_cloud_code_and_entry_points_stay_removed() -> None:
+    for name in RETIRED_MODULES:
+        assert importlib.util.find_spec(f"clawfedora.{name}") is None, name
+    scripts = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["scripts"]
+    assert not [name for name in scripts if "cloud" in name]
+    assert not (ROOT / "scripts/linux/14_cloud.sh").exists()
+
+
+def test_an_old_cloud_contract_fails_validation(tmp_path: Path) -> None:
+    copy = tmp_path / "repo"
+    shutil.copytree(ROOT, copy, ignore=shutil.ignore_patterns(
+        ".git", ".venv", "node_modules", "__pycache__", ".pytest_cache", ".mypy_cache",
+    ))
+    assert validate_core_contracts(copy)[0] == ()
+    (copy / "config/core/cloud_policy.yaml").write_text("cloud_enabled: true\n")
+    failures, _warnings = validate_core_contracts(copy)
+    assert "core/local: ancien contrat cloud à supprimer" in failures
 
 
 def test_openclaw_environment_never_inherits_remote_credentials(

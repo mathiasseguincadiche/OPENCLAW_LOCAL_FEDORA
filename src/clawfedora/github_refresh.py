@@ -217,10 +217,6 @@ def refresh(
             _, old_files = _snapshot(project, repository, old_commit)
         else:
             old_files = _files(initial_dir, exclude_provenance=True)
-        from clawfedora.project_cloud import consent_path
-
-        if apply and consent_path(runtime, project).exists():
-            raise ValueError("révoquer l'accord cloud avant la mise à jour GitHub")
         with tempfile.TemporaryDirectory(prefix="clawfedora-github-update-") as work:
             incoming = Path(work) / "files"
             incoming.mkdir()

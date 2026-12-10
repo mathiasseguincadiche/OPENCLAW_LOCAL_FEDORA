@@ -292,7 +292,7 @@ sorties et ne pas consommer des tentatives sans signaler la cause.
 
 ### A10 — Confidentialité : ne pas perdre silencieusement une règle configurée
 
-[PrivacyFilter._terms, ligne 153](../src/clawfedora/cloud_privacy.py#L153) transforme
+`PrivacyFilter._terms` (`cloud_privacy.py`, supprimé depuis avec le code cloud) transforme
 un `OSError` en liste vide. Une liste contenant un nom interne synthétique le bloque ;
 la remplacer par un répertoire supprime silencieusement cette protection au scan
 suivant. Les détecteurs génériques de secrets continuent à fonctionner.
@@ -305,7 +305,7 @@ relecture après remplacement/erreur. Aucun contenu n'a été envoyé au fournis
 
 ### A11 — Budget : réparer une écriture tronquée avant le prochain ajout
 
-[cloud_budget.py, lignes 103 et 117](../src/clawfedora/cloud_budget.py#L103) ignore
+`cloud_budget.py` (supprimé depuis avec le code cloud) ignore
 un dernier fragment JSON incomplet à la lecture, puis ajoute la réservation suivante
 directement derrière. Le `summary()` suivant échoue `BudgetRefused` : un crash
 peut laisser démarrer un appel de reprise avant de bloquer les suivants.

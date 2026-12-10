@@ -13,24 +13,20 @@ from typing import Any
 import pytest
 from test_daily_worker import planned as planned
 
-from clawfedora import chat_projects, chat_proposals, project_cloud, project_engine
-from clawfedora.cloud_state import write_activation
+from clawfedora import chat_projects, chat_proposals, project_engine
 from clawfedora.project_common import read_json, sha256_file, write_json
 from clawfedora.project_worker import worker_lock
 from clawfedora.webui_bridge import (
-    CLOUD_MODEL_IDS,
     MODEL_IDS,
-    STICKY_MARKER,
     chat_prompt,
     leading_banners,
-    local_sticky,
     make_server,
     strip_banners,
 )
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = "c" * 64
-BOTH = {"privacy_filter": "2026-10-09T10:00:00Z", "budget_guard": "2026-10-09T10:00:00Z"}
+RETIRED_CLOUD_MODEL = "openclaw-cloud/" + MODEL_IDS[0].split("/", 1)[1]
 PROJECT = "daily-project"
 
 
@@ -50,8 +46,7 @@ def chat(planned: tuple[Path, Path]) -> Iterator[tuple[Any, Runner, Path, Path]]
     runtime, project = planned
     (runtime / "state").mkdir(exist_ok=True)
     runner = Runner()
-    server = make_server(ROOT, runtime, TOKEN, 0, runner=runner,
-                         cloud_ready=lambda: project_cloud.cloud_status(runtime, ROOT)[0])
+    server = make_server(ROOT, runtime, TOKEN, 0, runner=runner)
     threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.02},
                      daemon=True).start()
     yield server, runner, runtime, project
@@ -83,7 +78,6 @@ def tree_hash(root: Path) -> str:
 def test_commands_are_parsed_from_one_line_messages_only() -> None:
     assert chat_projects.parse_command("!projets") == ("projets", "")
     assert chat_projects.parse_command("!modele iac") == ("modele", "iac")
-    assert chat_projects.parse_command("!budget") == ("budget", "")
     assert chat_projects.parse_command("/modele") == ("modele", "")
     assert chat_projects.parse_command("  !Projet  Daily ") == ("projet", "Daily")
     assert chat_projects.parse_command("!état") == ("etat", "")
@@ -120,43 +114,6 @@ def test_model_advice_never_calls_an_agent(chat: tuple[Any, Runner, Path, Path])
         assert runner.calls == []
 
 
-def test_budget_command_never_bills_or_uses_a_model(
-    chat: tuple[Any, Runner, Path, Path],
-) -> None:
-    server, runner, runtime, _ = chat
-    with worker_lock(runtime):
-        code, response = ask(server, MODEL_IDS[0], ("user", "!budget"))
-    assert code == 200
-    assert "aucun budget API" in response
-    assert runner.calls == []
-    code, response = ask(server, MODEL_IDS[0], ("user", "!budget avec secret"))
-    assert code == 200 and "sans argument" in response
-    assert runner.calls == []
-
-
-def test_historical_budget_ledger_is_not_read_or_leaked(
-    chat: tuple[Any, Runner, Path, Path], tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    from clawfedora import cloud_budget
-
-    server, runner, runtime, _ = chat
-    old_path = runtime / "state/cloud/ledger-2026-11.jsonl"
-    old_path.parent.mkdir(parents=True, exist_ok=True)
-    private_file = tmp_path / "private-budget.jsonl"
-    private_file.write_text('{"secret":"DO_NOT_DISCLOSE"}')
-    old_path.symlink_to(private_file)
-
-    def disallow_ledger(*_args: Any, **_kwargs: Any) -> None:
-        raise AssertionError("Une commande locale ne doit jamais lire l'ancien budget cloud")
-
-    monkeypatch.setattr(cloud_budget, "load_ledger", disallow_ledger)
-    code, response = ask(server, MODEL_IDS[0], ("user", "!budget"))
-    assert code == 200 and "aucun budget API" in response
-    assert "DO_NOT_DISCLOSE" not in response
-    assert not runner.calls
-
-
 def test_help_and_unknown_commands(chat: tuple[Any, Runner, Path, Path]) -> None:
     server, runner, *_ = chat
     _, text = ask(server, MODEL_IDS[0], ("user", "!aide"))
@@ -171,7 +128,7 @@ def test_selecting_a_project_sets_a_marker_and_shows_its_state(
     server, runner, *_ = chat
     _, text = ask(server, MODEL_IDS[0], ("user", f"!projet {PROJECT}"))
     assert text.startswith(f"📁 Projet : {PROJECT} · pont")
-    assert "prêt à travailler" in text and "Tâches : 0 sur 2" in text and "💻 local" in text
+    assert "prêt à travailler" in text and "Tâches : 0 sur 2" in text
     assert "design-choice" in text and runner.calls == []
     _, partial = ask(server, MODEL_IDS[0], ("user", "!projet daily"))
     assert partial.startswith(f"📁 Projet : {PROJECT} · pont")
@@ -372,74 +329,25 @@ def test_the_busy_worker_refuses_a_question_but_not_the_listing(
                    ("user", "!etat"))[0] == 200
 
 
-def test_old_cloud_activation_never_changes_a_local_project(
-    chat: tuple[Any, Runner, Path, Path],
-) -> None:
-    server, runner, runtime, project = chat
-    write_activation(runtime, BOTH)
-    with pytest.raises(ValueError, match="cloud indisponible"):
-        project_cloud.grant(ROOT, runtime, project, acknowledged=True)
-    assert project_cloud.consent_state(ROOT, runtime, project)["state"] == "none"
-    _, text = ask(server, MODEL_IDS[0], ("user", f"!projet {PROJECT}"))
-    assert "💻 local" in text and "cloud autorisé" not in text
-    assert not runner.calls
-
-
-def test_legacy_cloud_model_is_refused_for_project_and_fresh_chat(
-    chat: tuple[Any, Runner, Path, Path],
-) -> None:
-    server, runner, runtime, _ = chat
-    write_activation(runtime, BOTH)
-    selected = ask(server, MODEL_IDS[0], ("user", f"!projet {PROJECT}"))[1]
-    for history in (
-        (("user", "x"), ("assistant", selected), ("user", "Explique le plan")),
-        (("user", "Question publique"),),
-    ):
-        code, text = ask(server, CLOUD_MODEL_IDS[0], *history)
-        assert code == 400 and "rôles locaux" in text
-    assert runner.calls == []
-
-
-def test_quitting_project_cannot_unlock_a_retired_cloud_model(
+def test_retired_cloud_model_is_refused_for_project_and_fresh_chat(
     chat: tuple[Any, Runner, Path, Path],
 ) -> None:
     server, runner, _, _ = chat
     selected = ask(server, MODEL_IDS[0], ("user", f"!projet {PROJECT}"))[1]
-    left = ask(
-        server, MODEL_IDS[0], ("user", "x"), ("assistant", selected),
-        ("user", "!quitter"),
-    )[1]
-    code, text = ask(
-        server, CLOUD_MODEL_IDS[0], ("user", "x"), ("assistant", selected),
-        ("user", "!quitter"), ("assistant", left), ("user", "Question publique"),
-    )
-    assert code == 400 and "rôles locaux" in text and not runner.calls
-
-
-def test_modified_sources_remain_private_after_legacy_activation(
-    chat: tuple[Any, Runner, Path, Path],
-) -> None:
-    server, runner, runtime, project = chat
-    write_activation(runtime, BOTH)
-    selected = ask(server, MODEL_IDS[0], ("user", f"!projet {PROJECT}"))[1]
-    source = next((project / "intake").rglob("*.md"))
-    # Simulate a local modification without weakening runtime permissions.
-    source.chmod(source.stat().st_mode | 0o200)
-    source.write_text(source.read_text() + "\nModification locale.")
-    code, text = ask(
-        server, CLOUD_MODEL_IDS[0], ("user", "x"),
-        ("assistant", selected), ("user", "Question"),
-    )
-    assert code == 400 and "rôles locaux" in text
-    assert not runner.calls
+    for history in (
+        (("user", "x"), ("assistant", selected), ("user", "Explique le plan")),
+        (("user", "Question publique"),),
+        (("user", "!budget"),),
+    ):
+        code, text = ask(server, RETIRED_CLOUD_MODEL, *history)
+        assert code == 400 and "rôles locaux" in text
+    assert runner.calls == []
 
 
 # -- markers ------------------------------------------------------------------------
-def test_banners_are_stripped_as_a_group_and_the_sticky_marker_is_found_behind_the_project() -> None:
-    reply = f"📁 Projet : {PROJECT}\n\n{STICKY_MARKER} : secret.\n\n📁 Autre\n\nTexte"
+def test_banners_are_stripped_as_a_group() -> None:
+    reply = f"📁 Projet : {PROJECT}\n\n💻 *Rôle local*\n\n📁 Autre\n\nTexte"
     assert strip_banners(reply) == "Texte"
-    assert local_sticky([{"role": "assistant", "content": reply}])
-    assert not local_sticky([{"role": "user", "content": reply}])
     assert strip_banners("Pas de bandeau\n\nsuite") == "Pas de bandeau\n\nsuite"
 
 

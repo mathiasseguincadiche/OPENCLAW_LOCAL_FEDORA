@@ -88,7 +88,7 @@ def test_chat_draft_timeout_is_a_visible_failure(
     def timed_out(*_args: Any, **_kwargs: Any) -> None:
         raise TIMEOUT
 
-    monkeypatch.setattr(chat_flow.project_cloud, "project_runner", lambda *_a, **_k: None)
+    monkeypatch.setattr(chat_flow.project_worker, "project_runner", lambda *_a, **_k: None)
     monkeypatch.setattr(chat_flow.project_ui, "propose", timed_out)
     flow = chat_flow.Flow(tmp_path, runtime, project.name, None, lambda **_k: {})
     chat_flow._draft_job(flow, project, "analysis")

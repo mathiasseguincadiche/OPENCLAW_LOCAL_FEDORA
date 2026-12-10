@@ -182,11 +182,11 @@ def _binding(record: dict[str, Any]) -> dict[str, Any]:
 
 def bind_snapshot(
     runtime: Path, project: str, task: dict[str, Any], snapshot: Path,
-    *, local: bool, direct: bool,
+    *, direct: bool,
 ) -> dict[str, Any] | None:
     from clawfedora.project_common import write_json
 
-    if not local or not direct:
+    if not direct:
         return None
     path = _path(runtime, project, task["id"])
     if not path.exists() and not path.is_symlink():

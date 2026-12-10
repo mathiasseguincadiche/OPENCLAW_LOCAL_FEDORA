@@ -49,13 +49,11 @@ Les résultats de la CI d'OpsDesk ne sont pas des preuves d'un déploiement sur 
 
 ## Sécurité et retrait d'OpenRouter
 
-Le catalogue ne déclare **que** Ollama ; le routage local est obligatoire ; le cloud est retiré dans le contrat. `cloud_status` doit toujours refuser l'activation et `build_openclaw_patch(..., cloud_enabled=True)` refuser de générer un fournisseur. Les anciennes commandes cloud ne doivent jamais réactiver une passerelle ou enregistrer une nouvelle clé.
+Le catalogue ne déclare **que** Ollama ; le routage local est obligatoire ; le cloud est retiré dans le contrat. Le code cloud (passerelle, budget, accord par projet) est supprimé : `build_openclaw_patch` ne génère que le fournisseur Ollama, retire `cloudgw` d'une ancienne configuration, et la validation échoue si `config/core/cloud_policy.yaml` réapparaît (`tests/test_local_only_contracts.py`).
 
 Pour une ancienne installation gérée, après sauvegarde vérifiée :
 
 ```bash
-./menu.sh --action local-retire-cloud
-./menu.sh --action local-retire-cloud --apply
 ./menu.sh --action models
 ./menu.sh --action models --apply
 ./menu.sh --action configure-openclaw --apply

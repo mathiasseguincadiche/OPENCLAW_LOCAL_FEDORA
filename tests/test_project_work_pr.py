@@ -239,7 +239,7 @@ def test_chat_bridge_prepares_and_approves_active_work_without_completion(
     command = "travail-pr " + " ".join([
         REPO, SHA, BRANCH, "step-04", "infra/main.tf",
     ])
-    preview = chat_github.run(runtime, "opsdesk-lab", command, local=True)
+    preview = chat_github.run(runtime, "opsdesk-lab", command)
     assert "PR technique en cours" in preview
     pending = read_json(project / "context/github-work-pr-pending.json")
     assert pending["state"] == "PREVIEWED"
@@ -251,16 +251,12 @@ def test_chat_bridge_prepares_and_approves_active_work_without_completion(
         return {"url": "https://github.com/example/OpsDesk/pull/99"}
 
     monkeypatch.setattr(project_work_pr, "publish", fake)
-    assert "rôle local" in chat_github.run(
-        runtime, "opsdesk-lab", f"publier-travail {REPO} {digest}", local=False
-    )
-    assert calls == []
     assert "approbation différente" in chat_github.run(
-        runtime, "opsdesk-lab", f"publier-travail {REPO} {'0' * 64}", local=True
+        runtime, "opsdesk-lab", f"publier-travail {REPO} {'0' * 64}"
     )
     assert calls == []
     accepted = chat_github.run(
-        runtime, "opsdesk-lab", f"publier-travail {REPO} {digest}", local=True
+        runtime, "opsdesk-lab", f"publier-travail {REPO} {digest}"
     )
     assert "brouillon" in accepted and "pull/99" in accepted
     assert calls[0]["approve_sha256"] == digest
@@ -268,7 +264,7 @@ def test_chat_bridge_prepares_and_approves_active_work_without_completion(
     assert calls[0]["args"][5] == "step-04"
     assert read_json(project / "context/github-work-pr-pending.json")["state"] == "CREATED"
     assert "déjà tenté" in chat_github.run(
-        runtime, "opsdesk-lab", f"publier-travail {REPO} {digest}", local=True
+        runtime, "opsdesk-lab", f"publier-travail {REPO} {digest}"
     )
 
 
@@ -277,5 +273,5 @@ def test_project_completion_gate_of_legacy_chat_pr_is_unchanged(
 ) -> None:
     runtime, _project, _p = _setup(tmp_path, monkeypatch)
     command = f"pr {REPO} {SHA} atelier/traditional deliverables/docs"
-    refused = chat_github.run(runtime, "opsdesk-lab", command, local=True)
+    refused = chat_github.run(runtime, "opsdesk-lab", command)
     assert "projet non terminé" in refused

@@ -104,10 +104,9 @@ def test_local_documentation_matches_seven_agents_and_three_models() -> None:
     models = yaml.safe_load((ROOT / "config/model_catalog.yaml").read_text())["models"]
     routing = yaml.safe_load((ROOT / "config/core/model_routing.yaml").read_text())
     agents = yaml.safe_load((ROOT / "config/core/agents.yaml").read_text())["agents"]
-    cloud = yaml.safe_load((ROOT / "config/core/cloud_policy.yaml").read_text())
     assert set(models) == {"qwen-max", "ornith-code", "gemma-expert"}
     assert all(spec["provider"] == "ollama" for spec in models.values())
-    assert cloud["policy"]["retired"] is True
+    assert not (ROOT / "config/core/cloud_policy.yaml").exists()
     assert routing["policy"]["local_only"] is True
     assert routing["policy"]["local_to_cloud_fallback"] == "forbidden"
     assert set(routing["agents"]) == set(agents)

@@ -116,7 +116,7 @@ def save(
         "number": number,
         "title": clean_title(title, body),
         "created_at": now(),
-        "route": route if route in {"local", "cloud"} else "local",
+        "route": "local",
         "model": re.sub(r"[^\w .:/·()+-]", "", model)[:60],
         "sha256": digest(body),
         "size": len(body.encode()),

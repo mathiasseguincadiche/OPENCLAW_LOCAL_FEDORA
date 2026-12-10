@@ -36,7 +36,7 @@ UNIT = re.compile(r"^[a-z0-9][a-z0-9@._-]{0,80}\.(?:service|timer)$")
 JOURNAL_UNITS = frozenset({
     "openclaw-gateway.service", "clawfedora-dashboard.service",
     "clawfedora-webui.service", "clawfedora-webui-bridge.service",
-    "clawfedora-speech.service", "clawfedora-cloud-gateway.service",
+    "clawfedora-speech.service",
     "clawfedora-night-watch.service", "clawfedora-night-watch.timer",
 })
 SECRET_ASSIGNMENT = re.compile(

@@ -228,11 +228,11 @@ def _json_size(value: dict[str, Any]) -> int:
 
 
 def bind_snapshot(
-    runtime: Path, project_id: str, task: dict[str, Any], snapshot: Path, *, local: bool,
+    runtime: Path, project_id: str, task: dict[str, Any], snapshot: Path,
 ) -> dict[str, Any] | None:
     """Stage only the authorized envelope fingerprint in the worker snapshot."""
     role = task.get("role")
-    if not local or not isinstance(role, str) or role not in ROLES:
+    if not isinstance(role, str) or role not in ROLES:
         return None
     task_id = validate_task_id(str(task["id"]))
     path = _task_dir(runtime, project_id, task_id) / "approval.json"

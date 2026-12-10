@@ -19,10 +19,9 @@ AGENT_IDS = (
 )
 
 
-# Provider id under which OpenClaw sees the local cloud gateway (config/core/cloud_policy.yaml).
-CLOUD_PROVIDER_ID = "cloudgw"
-# Variable holding the local token between OpenClaw and the gateway (never an upstream key).
-CLOUD_TOKEN_ENV = "CLAWFEDORA_CLOUD_GATEWAY_TOKEN"
+# Credentials of the retired cloud route. They are stripped from every agent process so that
+# a leftover variable can never reach OpenClaw (inference is local only).
+RETIRED_CLOUD_ENV = ("CLAWFEDORA_CLOUD_GATEWAY_TOKEN", "OPENROUTER_API_KEY")
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -136,7 +135,7 @@ def openclaw_environment(runtime: Path | None = None) -> dict[str, str]:
         OPENCLAW_LOCAL_FEDORA_ROOT=str(root),
         OLLAMA_API_KEY="ollama-local",
     )
-    # A retired OpenRouter credential must never be inherited by an agent process.
-    env.pop(CLOUD_TOKEN_ENV, None)
-    env.pop("OPENROUTER_API_KEY", None)
+    # A retired cloud credential must never be inherited by an agent process.
+    for name in RETIRED_CLOUD_ENV:
+        env.pop(name, None)
     return env

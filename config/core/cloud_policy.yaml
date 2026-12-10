@@ -1,9 +1,0 @@
-schema_version: 2.0.0
-platform_version: 0.2.0
-# Contrat de retrait (fail-closed). Aucune URL, clé, passerelle ou modèle externe.
-policy:
-  retired: true
-  enabled_by_default: false
-  local_to_cloud_fallback: forbidden
-  cloud_models_supported: false
-  local_only: true

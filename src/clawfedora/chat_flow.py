@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from clawfedora import chat_approvals, chat_projects, project_cloud, project_ui
+from clawfedora import chat_approvals, chat_projects, project_ui, project_worker
 from clawfedora.chat_projects import BUSY, _cell, bridge_reply, open_project
 from clawfedora.chat_proposals import confined
 from clawfedora.project_common import failure_message, read_json, validate_project_id, write_json
@@ -106,14 +106,11 @@ def _draft_job(flow: Flow, project: Path, kind: str) -> None:
     runtime = flow.runtime
     started = time.time()
     try:
-        runner = project_cloud.project_runner(
+        runner = project_worker.project_runner(
             flow.repo_root, runtime, project, base=flow.runner
         )
         project_ui.propose(flow.repo_root, runtime, project, kind, runner=runner)
         _record(runtime, project.name, kind=kind, status="done", started=started, ended=time.time())
-    except project_cloud.CloudPause as exc:
-        _record(runtime, project.name, kind=kind, status="paused", message=str(exc)[:300],
-                started=started, ended=time.time())
     except Exception as exc:  # a background draft must end in a visible state
         _record(runtime, project.name, kind=kind, status="failed",
                 message=failure_message(exc)[:300], started=started, ended=time.time())

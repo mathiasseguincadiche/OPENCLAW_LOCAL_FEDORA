@@ -20,7 +20,7 @@ from typing import Any
 import pytest
 from test_daily_worker import planned as planned
 
-from clawfedora.webui_bridge import CLOUD_MODEL_IDS, MODEL_IDS, make_server
+from clawfedora.webui_bridge import MODEL_IDS, make_server
 from clawfedora.webui_folder_binding import resolve
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -290,7 +290,7 @@ def test_new_unsaved_chat_can_still_use_explicit_project_selection(
     assert calls == []
 
 
-def test_folder_context_never_bypasses_cloud_consent(
+def test_folder_context_never_reaches_a_retired_cloud_model(
     native_filter: tuple[Any, SimpleNamespace],
     planned: tuple[Path, Path],
 ) -> None:
@@ -303,7 +303,7 @@ def test_folder_context_never_bypasses_cloud_consent(
         return {"text": "Should not be sent to the cloud."}
 
     server = make_server(
-        ROOT, runtime, TOKEN, 0, runner=runner, cloud_ready=lambda: True,
+        ROOT, runtime, TOKEN, 0, runner=runner,
     )
     thread = threading.Thread(
         target=server.serve_forever, kwargs={"poll_interval": 0.02}, daemon=True,
@@ -311,7 +311,7 @@ def test_folder_context_never_bypasses_cloud_consent(
     thread.start()
     try:
         body = _filter(filter_instance, _body("Mes fichiers privés ?"))
-        body["model"] = CLOUD_MODEL_IDS[0]
+        body["model"] = "openclaw-cloud/" + MODEL_IDS[0].split("/", 1)[1]
         code, response = _request(server, body)
         assert code == 400
         assert "rôles locaux" in response

@@ -182,7 +182,7 @@ La commande refait le contrôle court puis demande à Qwen une réponse sur un c
 ├── workspaces/        Espace de travail de chaque agent
 ├── state/openclaw/    Configuration et état OpenClaw
 ├── state/webui/data/  Base et paramètres Open WebUI
-├── state/cloud/       Paramètres locaux de la passerelle cloud
+├── state/cloud/       Ancienne passerelle cloud (plus lue, exclue des sauvegardes)
 ├── runtime/venv/      Python isolé du projet
 ├── runtime/generated/ Configurations générées
 ├── runtime/podman/storage/ Images et couches Open WebUI

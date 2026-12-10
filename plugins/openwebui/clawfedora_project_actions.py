@@ -36,7 +36,6 @@ READ_ONLY_ACTIONS = {
     "sources": "!sources",
     "help": "!aide",
     "models": "!modele",
-    "budget": "!budget",
 }
 
 PROJECT_MENU = {
@@ -48,7 +47,7 @@ PROJECT_MENU = {
 }
 RESOURCE_MENU = {
     "projects": "Lister les projets", "sources": "Voir les sources du projet",
-    "models": "Quel modèle choisir ?", "budget": "Consulter le budget cloud",
+    "models": "Quel modèle choisir ?",
     "help": "Toutes les commandes",
 }
 

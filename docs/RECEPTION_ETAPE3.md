@@ -251,8 +251,6 @@ cd /data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA
 **Sur une ancienne installation gérée :**
 
 ```bash
-./menu.sh --action local-retire-cloud
-./menu.sh --action local-retire-cloud --apply
 ./menu.sh --action models --apply
 ./menu.sh --action configure-openclaw --apply
 ./menu.sh --action health

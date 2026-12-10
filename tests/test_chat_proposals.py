@@ -14,7 +14,7 @@ from test_daily_worker import planned as planned
 
 from clawfedora import chat_approvals, chat_projects, chat_proposals
 from clawfedora.project_worker import worker_lock
-from clawfedora.webui_bridge import CLOUD_BANNER, MODEL_IDS, defang
+from clawfedora.webui_bridge import MODEL_IDS, defang
 
 DOC = "# Runbook de déploiement\n\n1. Sauvegarder\n2. Déployer\n3. Vérifier"
 Chat = tuple[Any, Runner, Path, Path]
@@ -98,15 +98,15 @@ def test_keep_never_stores_a_reply_written_by_the_bridge(chat: Chat) -> None:
     assert chat_proposals.get(runtime, project, 1)["text"] == "Le vrai document"
 
 
-def test_keep_remembers_a_cloud_origin_and_drops_banners_and_links(chat: Chat) -> None:
+def test_keep_drops_banners_and_links_and_records_the_local_route(chat: Chat) -> None:
     server, _, runtime, project = chat
-    answer = f"📁 Projet : {PROJECT}\n\n{CLOUD_BANNER}\n\nTexte du cloud" + (
+    answer = f"📁 Projet : {PROJECT}\n\n💻 *Rôle local*\n\nTexte du rôle" + (
         "\n\nFichiers produits localement (liens valables 24 h) :\n\n[Télécharger a.md](http://x)"
     )
     messages = [("user", f"!projet {PROJECT}"), ("assistant", answer), ("user", "!garder")]
     ask(server, MODEL_IDS[0], *messages)
     record = chat_proposals.get(runtime, project, 1)
-    assert record["route"] == "cloud" and record["text"] == "Texte du cloud"
+    assert record["route"] == "local" and record["text"] == "Texte du rôle"
 
 
 def test_keep_refuses_empty_oversized_and_too_many_proposals(chat: Chat) -> None:
@@ -155,7 +155,7 @@ def test_list_view_and_refuse(chat: Chat) -> None:
     server, _, runtime, project = chat
     messages, _ = keep(server, "Runbook")
     _, listing = ask(server, MODEL_IDS[0], *messages, ("user", "!propositions"))
-    assert "| 1 | Runbook | ⏳ en attente | 💻 local |" in listing
+    assert "| 1 | Runbook | ⏳ en attente | 1 Ko |" in listing
     _, shown = ask(server, MODEL_IDS[0], *messages, ("user", "!voir 1"))
     assert "Runbook de déploiement" in shown and "Sauvegarder" in shown
     _, bad = ask(server, MODEL_IDS[0], *messages, ("user", "!voir 9"))
@@ -315,7 +315,7 @@ def test_a_model_answer_cannot_select_a_project_for_the_next_write(chat: Chat) -
 
 def test_defang_only_touches_text_that_looks_like_a_bridge_head() -> None:
     assert defang("Bonjour\n\nsuite") == "Bonjour\n\nsuite"
-    heads = ("📁 Projet : x", CLOUD_BANNER, "🔒 Conversation passée en local", "*Contexte allégé")
+    heads = ("📁 Projet : x", "💻 *Rôle local*", "*Contexte allégé")
     for forged in heads:
         assert defang(forged + "\n\nsuite").startswith("​")
         assert defang("\n\n" + forged).startswith("​")

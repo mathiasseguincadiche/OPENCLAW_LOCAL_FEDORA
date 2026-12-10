@@ -756,12 +756,11 @@ def test_notion_approval_is_bound_to_worker_task_and_role(planned: tuple[Path, P
                        {"inventory": inventory}, replace_sha256="f" * 64)
     snapshot = runtime / "workspaces/auditeur-qualite/projects/temporary"
     original = contract["task"]
-    assert notion.bind_snapshot(runtime, project.name, original, snapshot, local=False) is None
-    marker = notion.bind_snapshot(runtime, project.name, original, snapshot, local=True)
+    marker = notion.bind_snapshot(runtime, project.name, original, snapshot)
     assert marker is not None and marker["approval_sha256"] == digest
     with pytest.raises(ValueError, match="périmée"):
         notion.bind_snapshot(
-            runtime, project.name, {**original, "objective": "Autre"}, snapshot, local=True,
+            runtime, project.name, {**original, "objective": "Autre"}, snapshot,
         )
 
 
@@ -851,13 +850,11 @@ def test_github_worker_approval_is_local_scoped_and_revision_bound(
     digest = github_audit.approve(*args, inventory, [report], share_findings=["links"])
     task = read_json(project / "context/tasks/design-choice.json")["task"]
     snapshot = runtime / "workspaces/architecte-solutions/projects/temporary"
-    assert github_audit.bind_snapshot(runtime, project.name, task, snapshot, local=False) is None
-    assert not (snapshot / github_audit.MARKER).exists()
-    marker = github_audit.bind_snapshot(runtime, project.name, task, snapshot, local=True)
+    marker = github_audit.bind_snapshot(runtime, project.name, task, snapshot)
     assert marker is not None and marker["approval_sha256"] == digest
     with pytest.raises(ValueError, match="périmée"):
         github_audit.bind_snapshot(
-            runtime, project.name, {**task, "objective": "Autre"}, snapshot, local=True,
+            runtime, project.name, {**task, "objective": "Autre"}, snapshot,
         )
 
 
@@ -975,12 +972,9 @@ def test_browser_worker_shares_observation_and_collects_non_executable_proposal(
     args = (runtime, project.name, "browser-review")
     digest = browser_worker.approve(*args, directory, observed["observation_sha256"])
     task = read_json(project / "context/tasks/browser-review.json")["task"]
-    assert browser_worker.bind_snapshot(
-        runtime, project.name, task, output / "unused", local=False,
-    ) is None
     with pytest.raises(ValueError, match="périmée"):
         browser_worker.bind_snapshot(
-            runtime, project.name, {**task, "objective": "Autre"}, output / "unused", local=True,
+            runtime, project.name, {**task, "objective": "Autre"}, output / "unused",
         )
     proposals = []
 
