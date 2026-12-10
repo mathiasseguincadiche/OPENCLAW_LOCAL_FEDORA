@@ -123,7 +123,6 @@ Les benchmarks poussés, les cycles de veille et reprise et les canaries (voix, 
 | --- | --- |
 | Réception sur le PC | Mesures et essais réels selon la [recette globale](docs/RECETTE_GLOBALE.md) |
 | [#122](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/122) | Qualification réelle Fedora 45 / B580 |
-| [#123](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/123) | Périmètre historique WebUI/OpenRouter. Voix et restauration à vérifier dans la recette native. |
 | [#126](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/126) | Intégrité réseau et verrouillage transitif complet |
 | [#124](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/124) | File persistante multi-projets facultative |
 
