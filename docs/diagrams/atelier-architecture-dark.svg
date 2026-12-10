@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 580" width="1280" height="580" role="img" aria-labelledby="title desc">
+<title id="title">Une demande traverse quatre couches, toutes sur le poste</title>
+<desc id="desc">Vue de présentation de l'atelier IA local. L'Atelier natif transmet la demande au worker ClawFedora, qui applique le plan approuvé et les permissions, puis à l'un des sept rôles OpenClaw. Ollama exécute trois modèles locaux sur l'Intel Arc B580 : Qwen 3.5 9B pour le mentor, Ornith 1.5 9B pour l'ingénieur DevOps, Gemma 4 12B pour les cinq autres rôles, un seul chargé à la fois. L'opérateur envoie les demandes, approuve et exécute les actions réelles. Aucun modèle cloud. La réception sur le PC cible est prévue.</desc>
+<defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#94A3B8"/></marker><marker id="fll" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#2DD4BF"/></marker></defs>
+<rect width="1280" height="580" rx="16" fill="#0F172A"/>
+<g font-family="'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif">
+<text x="32" y="50" font-size="30" font-weight="600" fill="#F8FAFC">Une demande traverse quatre couches, toutes sur le poste</text>
+<text x="32" y="80" font-size="16" fill="#94A3B8">Vue de présentation · état au 9 décembre 2026</text>
+<rect x="24" y="98" width="1232" height="306" rx="14" fill="none" stroke="#94A3B8" stroke-width="1.5"/>
+<text x="44" y="130" font-size="15" fill="#94A3B8">Poste Fedora 45</text>
+<rect x="38" y="152" width="278" height="226" rx="12" fill="#1E293B" stroke="#2DD4BF" stroke-width="1.5"/>
+<circle cx="292" cy="176" r="14" fill="#2DD4BF"/>
+<text x="292" y="181" font-size="14" font-weight="600" fill="#0F172A" text-anchor="middle">1</text>
+<text x="58" y="182" font-size="13" font-weight="600" fill="#2DD4BF" letter-spacing="1.2">INTERFACE</text>
+<text x="58" y="216" font-size="21" font-weight="600" fill="#F8FAFC">Atelier natif</text>
+<line x1="58" y1="236" x2="296" y2="236" stroke="#334155"/>
+<text x="58" y="268" font-size="16" fill="#E2E8F0">127.0.0.1:18890</text>
+<text x="58" y="298" font-size="16" fill="#E2E8F0">Discussions · Projets</text>
+<text x="58" y="328" font-size="16" fill="#E2E8F0">GitHub · Notion</text>
+<text x="58" y="358" font-size="16" fill="#E2E8F0">Écoute locale uniquement</text>
+<path d="M316 265.0H344" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="346" y="152" width="278" height="226" rx="12" fill="#1E293B" stroke="#2DD4BF" stroke-width="1.5"/>
+<circle cx="600" cy="176" r="14" fill="#2DD4BF"/>
+<text x="600" y="181" font-size="14" font-weight="600" fill="#0F172A" text-anchor="middle">2</text>
+<text x="366" y="182" font-size="13" font-weight="600" fill="#2DD4BF" letter-spacing="1.2">CONTRÔLE</text>
+<text x="366" y="216" font-size="21" font-weight="600" fill="#F8FAFC">Worker ClawFedora</text>
+<line x1="366" y1="236" x2="604" y2="236" stroke="#334155"/>
+<text x="366" y="268" font-size="16" fill="#E2E8F0">Plan approuvé avant action</text>
+<text x="366" y="298" font-size="16" fill="#E2E8F0">Permissions par rôle</text>
+<text x="366" y="328" font-size="16" fill="#E2E8F0">Preuves et reçus datés</text>
+<text x="366" y="358" font-size="16" fill="#E2E8F0">Une génération à la fois</text>
+<path d="M624 265.0H652" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="654" y="152" width="278" height="226" rx="12" fill="#1E293B" stroke="#2DD4BF" stroke-width="1.5"/>
+<circle cx="908" cy="176" r="14" fill="#2DD4BF"/>
+<text x="908" y="181" font-size="14" font-weight="600" fill="#0F172A" text-anchor="middle">3</text>
+<text x="674" y="182" font-size="13" font-weight="600" fill="#2DD4BF" letter-spacing="1.2">AGENTS</text>
+<text x="674" y="216" font-size="21" font-weight="600" fill="#F8FAFC">OpenClaw 2026.12.1</text>
+<line x1="674" y1="236" x2="912" y2="236" stroke="#334155"/>
+<text x="674" y="268" font-size="16" fill="#E2E8F0">Mentor · Recherche</text>
+<text x="674" y="298" font-size="16" fill="#E2E8F0">Architecte · DevOps</text>
+<text x="674" y="328" font-size="16" fill="#E2E8F0">Sécurité · Rédacteur</text>
+<text x="674" y="358" font-size="16" fill="#E2E8F0">Auditeur, lecture seule</text>
+<path d="M932 265.0H960" stroke="#94A3B8" stroke-width="1.5" marker-end="url(#fl)"/>
+<rect x="962" y="152" width="278" height="226" rx="12" fill="#1E293B" stroke="#2DD4BF" stroke-width="1.5"/>
+<circle cx="1216" cy="176" r="14" fill="#2DD4BF"/>
+<text x="1216" y="181" font-size="14" font-weight="600" fill="#0F172A" text-anchor="middle">4</text>
+<text x="982" y="182" font-size="13" font-weight="600" fill="#2DD4BF" letter-spacing="1.2">MODÈLES</text>
+<text x="982" y="216" font-size="21" font-weight="600" fill="#F8FAFC">Ollama 0.40.19</text>
+<line x1="982" y1="236" x2="1220" y2="236" stroke="#334155"/>
+<text x="982" y="268" font-size="16" fill="#E2E8F0">Qwen 3.5 9B · mentor, vision</text>
+<text x="982" y="298" font-size="16" fill="#E2E8F0">Ornith 1.5 9B · DevOps</text>
+<text x="982" y="328" font-size="16" fill="#E2E8F0">Gemma 4 12B · cinq rôles</text>
+<text x="982" y="358" font-size="16" fill="#E2E8F0">Arc B580 12 Go, un à la fois</text>
+<rect x="24" y="444" width="1232" height="62" rx="12" fill="#134E4A" stroke="#2DD4BF" stroke-width="1.5"/>
+<text x="48" y="482" font-size="17" fill="#E2E8F0"><tspan font-weight="600" fill="#F8FAFC">Opérateur</tspan> envoie les demandes, approuve les plans et les publications, puis exécute les actions réelles. Aucun modèle cloud.</text>
+<path d="M177.0 444V380" stroke="#2DD4BF" stroke-width="1.5" marker-end="url(#fll)"/>
+<text x="187.0" y="416" font-size="15" fill="#2DD4BF">demande</text>
+<path d="M485.0 444V380" stroke="#2DD4BF" stroke-width="1.5" marker-end="url(#fll)"/>
+<text x="495.0" y="416" font-size="15" fill="#2DD4BF">approbation</text>
+<text x="32" y="548" font-size="15" fill="#94A3B8">État : réalisé dans le code et contrôlé en CI · réception sur le PC cible à faire</text>
+</g>
+</svg>

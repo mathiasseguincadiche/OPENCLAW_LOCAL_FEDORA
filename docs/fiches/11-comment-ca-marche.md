@@ -26,7 +26,7 @@ Le schéma représente l'architecture **prévue par le code**, pas un test réus
 
 ![Les sept rôles et leurs trois modèles locaux](../diagrams/atelier-roles.svg)
 
-**Sources éditables :** [architecture de l'atelier](../diagrams/atelier-architecture.drawio) et [sept rôles](../diagrams/atelier-roles.drawio). Pour modifier un schéma, éditer sa source, réexporter l'aperçu SVG correspondant et vérifier les deux dans la même PR ; conserver le titre et la description accessibles du SVG.
+**Sources éditables :** [architecture de l'atelier](../diagrams/atelier-architecture.drawio) et [sept rôles](../diagrams/atelier-roles.drawio). Pour modifier un schéma, éditer sa source, réexporter l'aperçu SVG correspondant et vérifier les deux dans la même PR ; conserver le titre et la description accessibles du SVG. L'aperçu `atelier-architecture-dark.svg`, affiché par le README en thème sombre, reprend le même SVG avec la palette sombre : le mettre à jour en même temps.
 
 ## À quoi servent les composants ?
 

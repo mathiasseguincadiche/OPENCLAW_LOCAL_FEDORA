@@ -32,7 +32,7 @@
 
 La demande part de l'Atelier natif, passe par le worker, atteint l'agent choisi, puis le modèle local. Aucune action sensible n'a lieu sans l'approbation de l'opérateur.
 
-<p align="center"><img src="docs/diagrams/atelier-architecture.svg" alt="Vue de présentation : Atelier natif, worker ClawFedora, sept rôles OpenClaw et trois modèles Ollama sur l'Intel Arc B580, tous sur le poste Fedora. L'opérateur envoie les demandes et approuve les plans." width="100%"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/atelier-architecture-dark.svg"><img src="docs/diagrams/atelier-architecture.svg" alt="Vue de présentation : Atelier natif, worker ClawFedora, sept rôles OpenClaw et trois modèles Ollama sur l'Intel Arc B580, tous sur le poste Fedora. L'opérateur envoie les demandes et approuve les plans." width="100%"></picture></p>
 
 | Rôle | Modèle local | Mission |
 | --- | --- | --- |

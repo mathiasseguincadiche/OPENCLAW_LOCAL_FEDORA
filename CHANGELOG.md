@@ -4,6 +4,10 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### README en thème sombre
+
+- Schéma d'architecture du README décliné en thème sombre (`atelier-architecture-dark.svg`, mêmes textes, palette sombre, contrastes d'au moins 6,9:1) ; GitHub l'affiche selon le thème du lecteur, comme la bannière.
+
 ### Schémas publiables et signaux de rédaction
 
 - `clawfedora_diagram` : palette V3 corrigée (allure OpsDesk V3, contrastes mesurés) avec les familles `access` et `storage`, police Inter non intégrée, pointes de flèche à la couleur du flux, légende des seules familles de flux utilisées ; traits pleins, l'état global passant par le badge ; `audience` (une vue publique refuse adresses privées, domaines internes et courriels), `subtitle`, `status_badge` et `footnote` éditables, lisibilité rapportée à 950, 760 et 375 px.
