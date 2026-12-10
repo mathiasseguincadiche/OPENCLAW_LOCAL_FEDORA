@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 from clawfedora.agents import deploy_workspaces, validate_agent_assets
 from clawfedora.audit import collect_audit
@@ -230,6 +231,20 @@ def build_parser() -> argparse.ArgumentParser:
     add_browser_parser(subparsers)
     add_desktop_parser(subparsers)
     add_portal_parser(subparsers)
+    fedora = subparsers.add_parser(
+        "fedora-read", help="lectures Fedora allowlistées : plan, approbation unique, reçu",
+    )
+    fedora_commands = fedora.add_subparsers(dest="fedora_command", required=True)
+    fedora_plan = fedora_commands.add_parser("plan", help="montrer la commande et sa portée")
+    fedora_plan.add_argument(
+        "--action", required=True, choices=("resources", "user-services", "network", "journal"),
+    )
+    fedora_plan.add_argument("--unit", help="journal : unité de l'atelier")
+    fedora_plan.add_argument("--lines", type=int, help="journal : 1 à 200 lignes")
+    fedora_plan.add_argument("--runtime-root")
+    fedora_run = fedora_commands.add_parser("run", help="exécuter une fois le plan approuvé")
+    fedora_run.add_argument("--plan-sha256", required=True)
+    fedora_run.add_argument("--runtime-root")
     dashboard = subparsers.add_parser("dashboard", help="suivi local des projets et des ressources")
     dashboard.add_argument("--runtime-root")
     dashboard.add_argument("--serve", action="store_true")
@@ -267,6 +282,25 @@ def main(argv: list[str] | None = None) -> int:
         return run_desktop_command(args)
     if args.command == "desktop-portal":
         return run_portal_command()
+    if args.command == "fedora-read":
+        from clawfedora import fedora_readonly
+
+        runtime = resolve_runtime_root(args.runtime_root)
+        try:
+            if args.fedora_command == "plan":
+                raw: dict[str, Any] = {}
+                if args.action == "journal":
+                    raw = {"unit": args.unit, "lines": args.lines}
+                elif args.unit is not None or args.lines is not None:
+                    raise ValueError("--unit et --lines réservés au journal")
+                value = fedora_readonly.plan(runtime, str(args.action), raw)
+            else:
+                value = fedora_readonly.run(runtime, str(args.plan_sha256))
+        except (OSError, ValueError) as exc:
+            print(f"FEDORA_READ_RESULT=REFUSED error={exc}")
+            return 2
+        print(json.dumps(value, ensure_ascii=False))
+        return 0 if value.get("state", "DONE") == "DONE" else 2
     if args.command == "dashboard":
         from clawfedora.dashboard import serve, snapshot
 
