@@ -32,9 +32,9 @@ un brouillon de release GitHub avec ZIP reproductible et SHA-256, sans
 publication. Les PR vérifient la reproductibilité du ZIP sans droit
 d'écriture. Le job main vérifie de nouveau le ZIP et le statut brouillon.
 Le job de création du brouillon est distinct et ne lance aucun code
-candidat. Le brouillon courant (verrou avec cross-spawn 7.1.2, PR #431) a été
+candidat. Le brouillon courant (OpenClaw et Parallel 2026.12.7, PR #441) a été
 créé et vérifié par le run
-[47980369741](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/47980369741).
+[48607793451](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48607793451).
 Aucun brouillon existant n'est écrasé automatiquement.
 La publication publique et l'autorisation de déploiement restent des
 décisions distinctes.
@@ -124,10 +124,10 @@ pas une attestation exhaustive d'intégrité du disque après installation.
 
 ## Politique versionnée du candidat
 
-Le verrou exact (PR #420, puis correctif cross-spawn de la PR #431) est conservé dans
+Le verrou exact (PR #420, correctif cross-spawn de la PR #431, puis OpenClaw 2026.12.7 de la PR #441) est conservé dans
 `config/npm-tar8-candidate/package-lock.json` avec son manifeste et
-`policy.json`. La provenance correspond au run de reconstruction 47979418161 de la PR #431
-et à l'artefact de preuves 16130704801, dont le SHA-256 a été contrôlé.
+`policy.json`. La provenance correspond au run de reconstruction 48604019655 de la PR #441
+et à l'artefact de preuves 16433946278, dont le SHA-256 a été contrôlé.
 Les entrées livrées doivent être identiques aux entrées versionnées,
 et l'archive correspondre au SHA-512 épinglé. Le workflow Dependency
 Audit ajoute un audit strict de ce verrou sur chaque PR, push et
@@ -140,11 +140,11 @@ et retirées du registre actif. Les audits de production utilisent
 exclusivement le verrou candidat et n'acceptent aucune exception npm.
 
 La politique lie l'autorisation au brouillon privé
-[untagged-0a21e843a6a8e2d6c8cf](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases/tag/untagged-0a21e843a6a8e2d6c8cf),
-au run de reconstruction main 47980369741 et à l'empreinte ZIP :
+[untagged-ca978e8de950f5a714c5](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases/tag/untagged-ca978e8de950f5a714c5),
+au run de reconstruction main 48607793451 et à l'empreinte ZIP :
 
 ```text
-d12fc0ce2cca5f4cf3637e59c7309160981b593b1dfd4e7d85e37b29d27bff6d
+e9f76343744d5472a4ffeb4a0cbbff7ee1c5843e6308618034fa11d34c11261b
 ```
 
 Le fichier `policy.json` permet aussi de révoquer l'autorisation.
@@ -170,6 +170,14 @@ créé le brouillon privé untagged-0a21e843a6a8e2d6c8cf ; son ZIP contient
 exactement le manifeste et le verrou versionnés. Les blocs `source` et
 `release` de la politique pointent vers ces preuves. Le propriétaire a
 réapprouvé ce brouillon le 8 décembre 2026 (`deployment_approved: true`).
+
+Le 10 décembre 2026, OpenClaw et Parallel passent à 2026.12.7 (PR #441,
+undici 8.14.1) ; le brouillon untagged-0a21e843a6a8e2d6c8cf n'est plus
+accepté. Le run main 48607793451 a reconstruit le candidat et créé le
+brouillon privé untagged-ca978e8de950f5a714c5, dont le ZIP contient
+exactement le manifeste et le verrou versionnés. Les blocs `source` et
+`release` de la politique pointent vers ces preuves. Le propriétaire a
+réapprouvé ce brouillon le 10 décembre 2026 (`deployment_approved: true`).
 
 ## Avant installation physique
 
