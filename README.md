@@ -18,7 +18,7 @@
 ## En une minute
 
 - **Besoin** : apprendre et pratiquer l'InfraOps avec une IA, sans payer d'API ni exposer ses notes.
-- **Réponse** : sept rôles OpenClaw servis par trois modèles locaux. Un worker impose un plan approuvé, des permissions par rôle et des preuves.
+- **Réponse** : sept rôles OpenClaw (mentor, recherche, architecte, DevOps, sécurité, rédacteur, auditeur) servis par trois modèles locaux. Un worker impose un plan approuvé, des permissions par rôle et des preuves.
 - **Compétences mises en œuvre** : Linux Fedora, systemd, Podman, Python, GitHub Actions, dépendances verrouillées par empreintes SHA-256, moindre privilège.
 
 **Ce que l'atelier permet**
@@ -44,7 +44,7 @@ La demande part de l'Atelier natif, passe par le worker, atteint l'agent choisi,
 | Rédacteur pédagogique | Gemma 4 12B | README, wiki Notion, runbooks |
 | Auditeur qualité | Gemma 4 12B | Critères, preuves, lecture seule |
 
-Un seul modèle est chargé à la fois sur les 12 Go de la carte. Détail des composants, des ports et des permissions : [comment ça marche](docs/fiches/11-comment-ca-marche.md). Choix des modèles : [décision de modèles](docs/DECISION_MODELE.md).
+Un seul modèle est chargé à la fois sur les 12 Go de la carte. Détail des composants, des ports et des permissions : [comment ça marche](docs/fiches/11-comment-ca-marche.md). Choix des modèles : [décision de modèles](docs/DECISION_MODELE.md). Source éditable du schéma : [`atelier-architecture.drawio`](docs/diagrams/atelier-architecture.drawio).
 
 ## Démarrage rapide
 
