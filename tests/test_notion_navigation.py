@@ -32,6 +32,10 @@ class NavigationAPI(FakeAPI):
         self.counter += 1
         ident = f"{self.counter:032x}"
         block["id"] = ident
+        if block["type"] == "paragraph":
+            block["has_children"] = False
+            self.children[page].append(block)
+            return {"results": [block]}
         original = block["synced_block"]["synced_from"] is None
         nested = block["synced_block"].pop("children", [])
         block["has_children"] = True
@@ -50,12 +54,12 @@ class NavigationAPI(FakeAPI):
         return {"results": [block]}
 
 
-def prepared(tmp_path, monkeypatch):
+def prepared(tmp_path, monkeypatch, navigation=None):
     spec, media, plan = _setup(tmp_path)
     value = json.loads(spec.read_text())
     # The legacy fake assigns the same id to every original block.
     value["pages"][0].pop("images")
-    value["navigation"] = {"title": "Explorer le wiki"}
+    value["navigation"] = navigation or {"title": "Explorer le wiki"}
     spec.write_text(json.dumps(value, ensure_ascii=False))
     api = NavigationAPI()
     monkeypatch.setattr(ns, "_request", api)
@@ -95,7 +99,32 @@ def test_wrong_pointer_refuses_receipt_and_replay(tmp_path, monkeypatch):
     assert len(api.writes) == count
 
 
-@pytest.mark.parametrize("value", [{"title": "Navigation", "block_id": "a" * 32}, {}, []])
+def test_reading_path_links_new_pages(tmp_path, monkeypatch):
+    spec, media, plan, api = prepared(
+        tmp_path, monkeypatch, {"title": "Explorer le wiki", "sequence": True},
+    )
+    result = ns.preview(PARENT, spec, media, plan)
+    html = plan.with_name(plan.name + ".preview.html").read_text()
+    assert html.count('class="path"') == 1 and 'href="#page-0"' in html
+    receipt = ns.apply(plan, PARENT, result["manifest_sha256"])
+    path = receipt["navigation"]["sequence"]
+    assert path == [{"page_id": CHILD, "block_id": path[0]["block_id"], "targets": [HOME]}]
+    block = api.children[CHILD][-1]
+    assert block["type"] == "paragraph"
+    spans = block["paragraph"]["rich_text"]
+    assert [s["text"]["content"] for s in spans][:2] == ["Parcours — ", "← Précédent : "]
+    assert spans[2]["text"]["link"]["url"] == f"https://www.notion.so/{HOME}"
+    assert len([p for p in api.writes if p.endswith("/children")]) == 3
+
+
+def test_sequence_labels_for_middle_page():
+    spans = nn.sequence_spans(["Accueil", "A", "B"], 1)
+    assert [s.get("url") for s in spans if "url" in s] == ["Accueil", "B"]
+    assert spans[-1]["text"] == " →"
+
+
+@pytest.mark.parametrize("value", [{"title": "Navigation", "block_id": "a" * 32}, {}, [],
+                                   {"title": "Navigation", "sequence": "oui"}])
 def test_no_external_reference(value):
     with pytest.raises(nw.NotionWriteError):
         nn.validate(value)
