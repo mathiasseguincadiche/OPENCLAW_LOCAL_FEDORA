@@ -9,6 +9,10 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `clawfedora fedora-read plan|run` : quatre lectures allowlistées (ressources, services de session, état réseau sans adresses, journal d'un service de l'atelier), arguments typés, commande fixe, sans shell ni `sudo`. Le plan affiche la commande et sa portée ; l'exécution exige son empreinte, une seule fois ; reçu avec sortie bornée et expurgée.
 - `exec` reste refusé aux sept agents ; aucune action qui modifie le système. Non qualifié sur le vrai Fedora 45.
 
+### Notion : parcours entre pages du wiki
+
+- Option `"sequence": true` de la navigation du studio : chaque nouvelle sous-page reçoit un paragraphe « Parcours » avec ses liens précédent et suivant (l'accueil avant la première), vers les seules pages créées par le plan. Chaque lien est relu après écriture et listé dans le reçu ; la maquette HTML l'affiche. Activée dans la démonstration du parcours.
+
 ### OpenClaw et Parallel 2026.12.7
 
 - OpenClaw et le plugin Parallel passent de 2026.12.1 à 2026.12.7 (dernière version stable du registre npm au 10 décembre 2026) ; SHA-512 de l'archive, verrous historique et candidat, Dependabot et contrôles de version mis à jour.
