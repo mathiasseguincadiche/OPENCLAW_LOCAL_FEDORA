@@ -28,9 +28,9 @@ updates:
       # exact lock, runtime_versions.yaml and install_artifact_integrity.json.
       # Do not let a proposal independently advance either package.
       - dependency-name: "openclaw"
-        versions: [">=2026.12.2"]
+        versions: [">=2026.12.8"]
       - dependency-name: "@openclaw/parallel-plugin"
-        versions: [">=2026.12.2"]
+        versions: [">=2026.12.8"]
   - package-ecosystem: pip
     directory: "/"
     schedule:

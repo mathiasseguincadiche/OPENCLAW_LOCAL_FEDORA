@@ -27,7 +27,7 @@ PORTABLE_ARCHIVE = (
     "sha512-qF1kzZ22ZiUXiI+Tz/XsuJhZgcfrAFLXcv1H1164D/cRXkFnpls/zN1QmLl"
     "Bfe9gqBQKpEzP4D7XaTYoZgqqFg=="
 )
-PINS = {"openclaw": "2026.12.1", "@openclaw/parallel-plugin": "2026.12.1"}
+PINS = {"openclaw": "2026.12.7", "@openclaw/parallel-plugin": "2026.12.7"}
 
 
 def helper(name: str) -> dict[str, Any]:

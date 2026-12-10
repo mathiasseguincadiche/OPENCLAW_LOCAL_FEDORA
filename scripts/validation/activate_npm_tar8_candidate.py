@@ -85,7 +85,7 @@ def health(root: Path) -> None:
                 "HOME": directory, "PATH": "/usr/bin:/bin", "CI": "true", "NO_COLOR": "1",
             }, capture_output=True, text=True, timeout=60, check=True,
         )
-        if "2026.12.1" not in result.stdout.split():
+        if "2026.12.7" not in result.stdout.split():
             raise ValueError("unexpected candidate CLI version")
 
 
