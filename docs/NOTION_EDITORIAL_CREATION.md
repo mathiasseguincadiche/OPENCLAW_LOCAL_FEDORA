@@ -48,7 +48,25 @@ Paragraphes, titres, listes, citations, encadrés à palette limitée, code,
 séparateur, sommaire, deux colonnes, toggle, tableaux simples.
 30 blocs directs au plus, sous-groupes bornés. Le format refuse toute URL
 de média non approuvée, base de données, opération destructive, champ arbitraire ou
-imbrication non supportée. Les champs facultatifs cover et icon, les blocs image
+imbrication non supportée.
+
+Les encadrés portent un sens fixe, celui de la norme V26, par le champ `tone` :
+
+| `tone` | Icône | Couleur | Sens |
+|---|---|---|---|
+| `objectif` | 🎯 | bleu | ce que l'on va apprendre ou obtenir |
+| `en_bref` | ✅ | vert | « En bref », « À retenir » |
+| `analogie` | 💡 | gris | analogie ou image mentale |
+| `attention` | ⚠️ | jaune | piège ou précaution |
+| `irreversible` | 🛑 | rouge | action irréversible ou destructive |
+| `preuve` | 🔍 | violet | ce que la preuve montre et ne montre pas |
+
+`{"type": "callout", "tone": "en_bref", "text": "En bref", "items": ["…"]}` produit un
+encadré vert suivi de une à cinq puces, relues après création. L'icône et la couleur ne
+se choisissent pas à côté d'un ton. Avec `icon` et `color` explicites, une icône de ton
+garde sa couleur : un 🛑 sur fond vert est refusé.
+
+Les champs facultatifs cover et icon, les blocs image
 avec url/caption et les blocs textuels avec spans sont pris en charge.
 Les URL d'images sont strictement des ressources publiques raw.githubusercontent.com
 épinglées sur un SHA de 40 caractères, sans query ni identifiants. Les liens de

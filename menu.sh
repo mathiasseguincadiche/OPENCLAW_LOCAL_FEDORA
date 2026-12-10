@@ -30,7 +30,7 @@ Installer et utiliser:
   acceptance-inspect     Précontrôle du poste installé, sans inférence
   acceptance-32k         Réception des modèles locaux près de 32K (--apply explicite)
   context-probe          Mesurer si le contexte tient sur le GPU, et la vitesse
-                         (--context 8192|16384|32768 pour comparer une autre taille)
+                         (--context 8192|16384|32768|65536 pour comparer une autre taille)
   gpu-profile-status     Lire le profil GPU configuré (sans inférence)
   gpu-reference          Cache f16, Flash Attention désactivé
   gpu-flash              Candidat Flash Attention + f16
@@ -52,6 +52,10 @@ Installer et utiliser:
 Entretenir:
   backup                 Sauvegarder l'état, les projets et les workspaces
   upgrade                Passer aux versions prévues par le dépôt
+  night-watch            Veille en lecture seule : versions, disque, preuves (--apply enregistre)
+  night-watch-install    Programmer la veille chaque nuit à 03:30 (minuteur utilisateur)
+  night-watch-remove     Retirer le minuteur de veille
+  night-watch-status     Prochaine exécution de la veille
   repair                 Sauvegarde, reconfiguration et vérification
   uninstall              Désinstaller; --purge-data supprime aussi les données
 
@@ -155,6 +159,16 @@ case "$ACTION" in
     [[ -z "$CONTEXT" ]] || args+=(--context "$CONTEXT")
     ((APPLY == 1)) && args+=(--apply)
     run_ops "${args[@]}"
+    ;;
+  night-watch)
+    args=(run)
+    ((APPLY == 0)) || args+=(--apply)
+    bash "$LINUX/25_night_watch.sh" "${args[@]}"
+    ;;
+  night-watch-install|night-watch-remove|night-watch-status)
+    args=("${ACTION#night-watch-}")
+    ((APPLY == 0)) || args+=(--apply)
+    bash "$LINUX/25_night_watch.sh" "${args[@]}"
     ;;
   gpu-profile-status)
     bash "$LINUX/24_gpu_profiles.sh" status

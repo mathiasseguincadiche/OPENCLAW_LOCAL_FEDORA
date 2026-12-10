@@ -15,7 +15,9 @@ from typing import Any
 
 from clawfedora.devops_lab import IMAGE_RE, LabRefusal
 
-BINARIES = {"terraform", "shellcheck", "actionlint", "hadolint", "kubeconform"}
+BINARIES = {
+    "terraform", "shellcheck", "actionlint", "hadolint", "kubeconform", "helm", "promtool", "k6",
+}
 REQUIRED_DIRS = {"bin", "wheels", "terraform-providers", "schemas"}
 SHA256 = re.compile(r"[0-9a-f]{64}")
 LOCAL_ID = re.compile(r"sha256:[0-9a-f]{64}")

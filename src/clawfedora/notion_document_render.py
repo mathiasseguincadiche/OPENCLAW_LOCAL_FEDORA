@@ -6,6 +6,7 @@ from typing import Any
 
 from clawfedora import editorial_notion, notion_editorial, notion_premium_tools
 from clawfedora.document_spec import canonical_bytes, normalize
+from clawfedora.document_theme import signature_line
 from clawfedora.structured_response import parse_response
 
 SPACES = {
@@ -41,11 +42,20 @@ def _page(spec: dict[str, Any], icon: str) -> dict[str, Any]:
             if block["language"] not in notion_editorial.LANGUAGES:
                 raise ValueError("Notion : langage non pris en charge par le studio")
             blocks.append({"type": "code", "language": block["language"], "text": block["text"]})
+        elif kind == "callout":
+            callout = {"type": "callout", "tone": block["tone"], "text": block["text"]}
+            if block.get("items"):
+                callout["items"] = block["items"]
+            blocks.append(callout)
         else:
             raise ValueError("Notion : liens et images nécessitent le parcours studio dédié")
         if block["sources"]:
             label = "Références déclarées" if french else "Declared references"
             blocks.append({"type": "paragraph", "text": label + " : " + ", ".join(block["sources"])})
+    if "signature" in spec:
+        blocks.append({
+            "type": "paragraph", "text": signature_line(spec["signature"], spec["language"]),
+        })
     if spec["sources"]:
         label = "Sources déclarées (non vérifiées)" if french else "Declared sources (unverified)"
         blocks.append({"type": "heading_2", "text": label})

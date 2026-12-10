@@ -15,6 +15,10 @@ SUPPORTS = frozenset({"github", "notion", "docx", "pdf", "odt", "pptx", "xlsx"})
 KEY = re.compile(r"[a-z][a-z0-9_-]{0,63}")
 SHA = re.compile(r"[0-9a-f]{64}")
 PATH = re.compile(r"[a-zA-Z0-9_.-]+(?:/[a-zA-Z0-9_.-]+)*")
+DATE = re.compile(r"20\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])")
+CALLOUT_TONES = frozenset({
+    "objectif", "en_bref", "analogie", "attention", "irreversible", "preuve",
+})
 
 
 def _object(value: object, fields: set[str]) -> dict[str, Any]:
@@ -73,16 +77,18 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("contrat documentaire : bloc invalide")
     kind = _choice(value.get("kind"), {
-        "heading", "paragraph", "list", "table", "code", "image", "link",
+        "heading", "paragraph", "list", "table", "code", "image", "link", "callout",
     })
     common = {"id", "kind", "visibility", "sources"}
     specific = {
         "heading": {"level", "text"}, "paragraph": {"text"},
         "list": {"ordered", "items"}, "table": {"headers", "rows"},
         "code": {"language", "text"}, "image": {"asset", "caption", "alt", "placement"},
-        "link": {"text", "target"},
+        "link": {"text", "target"}, "callout": {"tone", "text"},
     }
     fields = common | specific[kind]
+    if kind == "callout" and "items" in value:
+        fields = fields | {"items"}
     if kind == "image" and "diagram" in value:
         fields = fields | {"diagram"}
     block = _object(value, fields)
@@ -130,11 +136,30 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
             result["diagram"] = {"editable": editable, "vector": vector}
     elif kind == "link":
         result.update(text=_text(block["text"], 150), target=_key(block["target"]))
+    elif kind == "callout":
+        result.update(tone=_choice(block["tone"], CALLOUT_TONES), text=_text(block["text"], 300))
+        if "items" in block:
+            result["items"] = [_text(item, 400) for item in _list(block["items"], 1, 5)]
     else:
         result.update(
             language=_key(block["language"]),
             text=_text(block["text"], 8000, multiline=True),
         )
+    return result
+
+
+def _signature(value: object) -> dict[str, str]:
+    """Who signs the document; the date is declared, never taken from the clock."""
+    if not isinstance(value, dict) or "author" not in value or not set(value) <= {
+        "author", "role", "date",
+    }:
+        raise ValueError("contrat documentaire : signature author, role, date")
+    result = {key: _text(value[key], 120) for key in ("author", "role") if key in value}
+    if "date" in value:
+        date = _text(value["date"], 10)
+        if DATE.fullmatch(date) is None:
+            raise ValueError("contrat documentaire : date de signature AAAA-MM-JJ")
+        result["date"] = date
     return result
 
 
@@ -148,10 +173,12 @@ def normalize(content: str) -> dict[str, Any]:
     """Validate syntax, structure, palette and declared data classification."""
     if not isinstance(content, str) or not 0 < len(content.encode()) <= MAX_BYTES:
         raise ValueError("contrat documentaire : budget source dépassé")
-    raw = _object(parse_response(content, {"type": "object"}), {
+    parsed = parse_response(content, {"type": "object"})
+    fields = {
         "schema_version", "document_id", "title", "language", "visibility",
         "identity", "sources", "blocks",
-    })
+    }
+    raw = _object(parsed, fields | ({"signature"} & set(parsed)))
     if raw["schema_version"] != "1.0.0":
         raise ValueError("contrat documentaire : version inconnue")
     visibility = _choice(raw["visibility"], {"public", "private"})
@@ -194,6 +221,8 @@ def normalize(content: str) -> dict[str, Any]:
         "title": _text(raw["title"], 180), "language": _choice(raw["language"], {"fr", "en"}),
         "visibility": visibility, "identity": identity, "sources": sources, "blocks": blocks,
     }
+    if "signature" in raw:
+        result["signature"] = _signature(raw["signature"])
     if len(canonical_bytes(result)) > MAX_BYTES:
         raise ValueError("contrat documentaire : source normalisée hors limites")
     return result

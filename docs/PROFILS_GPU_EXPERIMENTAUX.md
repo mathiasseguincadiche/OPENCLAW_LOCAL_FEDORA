@@ -16,7 +16,8 @@ prend réellement en charge la fonctionnalité. Aucune accélération annoncée.
 | `gpu-flash` | 1 | f16 |
 | `gpu-q8` | 1 | q8_0 |
 
-Les trois profils conservent la politique 32 768 tokens, le keep-alive de
+Les trois profils conservent le contexte du contrat (32 768 tokens par
+défaut, 65 536 après la bascule décrite dans la fiche Réglages), le keep-alive de
 3 minutes, le parallélisme de 1, le maximum d'un modèle et la file de 4.
 Le profil de référence est installé par défaut, sans opt-in expérimental.
 La variable historique `CLAWFEDORA_KV_CACHE_TYPE=q8_0` reste une option

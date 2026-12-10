@@ -4,6 +4,25 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Suite OpsDesk : modèles, veille, bac à sable, skills
+
+- Réflexion par modèle : `thinking_default` dans `config/model_catalog.yaml`, `low` pour Ornith seulement ; l'ingénieur DevOps raisonne, les six autres rôles restent à `off` dans OpenClaw comme dans les tâches de l'atelier. Un niveau sur un modèle sans capacité `thinking` est refusé.
+- Le profil GPU lit le contexte attendu dans le contrat au lieu de 32 768 en dur ; la sonde de contexte accepte 65 536. Bascule 64K + cache `q8_0` documentée dans la fiche Réglages, contrôlée avec le vrai OpenClaw 2026.12.7 (`PROMPT_SIZE=PASS context=65536`) ; 32K reste le défaut tant que la mémoire vidéo n'est pas mesurée.
+- Veille de nuit `clawfedora-night-watch` : versions figées comparées aux publiées, place disque, preuves de jalons à requalifier ; lecture seule, sans agent ni mise à jour. Minuteur utilisateur à 03:30 (`./menu.sh --action night-watch-install --apply`) ; le planificateur d'OpenClaw reste désactivé.
+- Bac à sable Podman : validateurs hors ligne `helm-lint`, `promtool-rules` et `k6-inspect` (aucune charge envoyée) ; l'image des validateurs attend `helm`, `promtool` et `k6`.
+- Skill `charge-k6` pour le DevOps : paliers bornés, seuil p95 écrit d'avance, arrêt automatique si le service se dégrade.
+- Skills complétés : HTTPS par l'AC interne (`compose-exploitation`), migrations Alembic et retour arrière (`contrat-de-service`), lecture de « must be replaced » et reprise d'une VM par import (`terraform-libvirt`).
+- Fiche projet OpsDesk publique (`docs/projets/OPSDESK_FICHE_PROJET.md`) à joindre à la création du projet : architecture V3 figée à trois VM, GitHub public et Notion privé, signature, pas de corrigé, l'agent guide sans faire l'exercice.
+
+### Socle documentaire pour OpsDesk
+
+- Notion : encadrés par ton V26 (`tone` : objectif, en_bref, analogie, attention, irreversible, preuve), qui posent l'icône et la couleur ; verts et rouges acceptés ; « En bref » suivi de une à cinq puces relues après création ; une icône de ton refuse une couleur contraire.
+- Nouveau module `clawfedora.public_boundary`, commun aux schémas, au Markdown GitHub et aux PR : adresses privées (dont 192.168.150.x), domaines internes (`.lan`…) et courriels refusés dans les fichiers Markdown et texte d'une proposition, dans le titre et la description d'une PR ; le refus nomme la nature, jamais la valeur. Une adresse privée en fin de phrase est désormais détectée.
+- Word, PDF et ODT : auteur des métadonnées = signataire déclaré ou projet (plus « Atelier IA local ») ; page 1 avec le seul bandeau de titre, en-tête courant à partir de la page 2 ; premier titre identique au titre du document non répété ; plus de « Réf. déclarées » sous chaque bloc ; encadrés V26 colorés ; états Avancement et Contrôle colorés dans les tableaux ; signature facultative en fin de texte.
+- Contrat documentaire : bloc `callout` et champ `signature` facultatifs, rendus aussi sur GitHub et Notion.
+- Feuille de route de projet en version 2 : axes Avancement (Prévu, En cours, Réalisé, Abandonné) et Contrôle (Non vérifié, Vérifié, Échec constaté) ; « Vérifié » exige une preuve de jalon ; `BLOCKED` devient En cours bloqué ; fichiers v1 lus sans migration, réécrits au premier changement. Nouvelle commande `clawfedora project roadmap-control` ; `roadmap-set` prend `--blocked`.
+- Deux skills : `k3s-exploitation` (namespaces, quotas, sondes, Helm, ingress HTTPS) pour le DevOps, `supervision-alertes` (Prometheus, Grafana, règles testées, courriel, port-forward) pour le DevOps et la sécurité.
+
 ### Audit A13 : installation refusée depuis une session Live
 
 - `00_bootstrap.sh --apply` s'arrête avant toute modification quand la ligne de démarrage contient `rd.live.image` ou `root=live:` ; nouvelle fonction `claw_is_live_session` dans `scripts/linux/lib/runtime.sh`.
@@ -13,6 +32,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 ### README en thème sombre
 
 - Schéma d'architecture du README décliné en thème sombre (`atelier-architecture-dark.svg`, mêmes textes, palette sombre, contrastes d'au moins 6,9:1) ; GitHub l'affiche selon le thème du lecteur, comme la bannière.
+
 
 ### Schémas publiables et signaux de rédaction
 

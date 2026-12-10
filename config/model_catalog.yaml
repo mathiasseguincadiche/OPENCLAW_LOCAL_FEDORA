@@ -33,6 +33,8 @@ models:
     - tools
     - coding
     - orchestration
+    # Only model with reasoning enabled: short ("low") to stay inside the output budget.
+    thinking_default: low
     approximate_weight_gib: 6.2
     required: true
   gemma-expert:

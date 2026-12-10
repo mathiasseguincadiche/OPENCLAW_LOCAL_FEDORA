@@ -94,7 +94,7 @@ def build_parser() -> argparse.ArgumentParser:
     probe = sub.add_parser(
         "context-probe", help="mesurer si un contexte tient entièrement sur le GPU"
     )
-    probe.add_argument("--context", type=int, choices=(8192, 16384, 32768))
+    probe.add_argument("--context", type=int, choices=(8192, 16384, 32768, 65536))
     probe.add_argument("--fill-ratio", type=float, default=0.6)
     probe.add_argument("--verify-near-limit", action="store_true")
     probe.add_argument("--apply", action="store_true")

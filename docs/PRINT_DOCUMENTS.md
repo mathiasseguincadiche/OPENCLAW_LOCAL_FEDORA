@@ -21,10 +21,22 @@ calcule les exports en mémoire, sans les publier.
 
 ## Composition
 
-- Titre et sous-titre éditables, hiérarchie, palette propre au projet.
-- En-tête, pied de page avec classification, numéros de page.
-- Listes par groupe, tableaux à en-têtes répétés, code littéral et
-  références déclarées.
+- Bandeau de titre en page 1 : titre, sous-titre et un seul filet d'accent.
+  La page 1 n'a pas d'en-tête courant ; il commence en page 2 avec le titre
+  (ou « projet · titre » si le titre ne nomme pas le projet). Un premier titre
+  de section identique au titre du document n'est pas répété.
+- Pied de page avec classification et numéro, dès la page 1.
+- Auteur des métadonnées : le signataire déclaré, sinon le projet ; jamais
+  l'outil qui produit le fichier.
+- Encadrés V26 : libellé coloré sur fond clair avec filet à gauche ; pas
+  d'emoji, que les polices d'impression ne garantissent pas.
+- États colorés : une cellule qui contient exactement un état Avancement
+  (Prévu, En cours, Réalisé, Abandonné) ou Contrôle (Non vérifié, Vérifié,
+  Échec constaté) prend sa couleur, en gras. Le mot reste toujours écrit.
+- Listes par groupe, tableaux à en-têtes répétés, code littéral.
+- Les références restent dans la source ; l'imprimé les liste une seule
+  fois, en fin de document, sans mention « Réf. déclarées » sous chaque bloc.
+- Signature en fin de texte : « Rédigé par … · rôle · 9 décembre 2026 ».
 - DOCX natif, ODT natif et PDF ReportLab, avec source conservée.
 
 Le manifeste ne certifie ni la vérité des références ni la qualité visuelle.

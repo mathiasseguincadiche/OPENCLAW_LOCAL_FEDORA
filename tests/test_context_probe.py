@@ -50,9 +50,15 @@ def test_probe_detects_cpu_offload_truncation_and_bad_input() -> None:
     truncated = probe_context(ROOT, 16384, request=_server(8 * 1024**3, prompt_tokens=16384))
     assert truncated["verdict"] == "PROMPT_TRUNCATED"
     with pytest.raises(ValueError, match="contexte autorisé"):
-        probe_context(ROOT, 65536, request=_server(1))
+        probe_context(ROOT, 131072, request=_server(1))
     with pytest.raises(ValueError, match="tokens d'entrée"):
         probe_context(ROOT, request=_server(1, prompt_tokens=0))
+
+
+def test_the_documented_64k_switch_can_be_measured() -> None:
+    measure = probe_context(ROOT, 65536, request=_server(6 * 1024**3))
+    assert measure["context_tokens"] == 65536
+    assert measure["daily_context_tokens"] == 32768
 
 
 def test_probe_cli_is_a_plan_without_apply(

@@ -198,3 +198,49 @@ def test_terraform_lockfile_is_included_but_other_hidden_files_are_not(tmp_path:
     (tmp_path / ".terraform.lock.hcl").write_text("# provider lock")
     (tmp_path / ".hidden.tf").write_text("not included")
     assert lab.snapshot_manifest(tmp_path) == (Path(".terraform.lock.hcl"), Path("main.tf"))
+
+
+def test_helm_lint_targets_the_unique_root_chart(tmp_path: Path) -> None:
+    files = (Path("deploy/Chart.yaml"), Path("deploy/charts/redis/Chart.yaml"),
+             Path("deploy/templates/_helpers.tpl"))
+    assert lab.command_for("helm-lint", tmp_path, files) == [
+        "helm", "lint", "--strict", "/workspace/deploy",
+    ]
+    with pytest.raises(lab.LabRefusal, match="ambigu"):
+        lab.command_for("helm-lint", tmp_path, (Path("a/Chart.yaml"), Path("b/Chart.yaml")))
+    with pytest.raises(lab.LabRefusal, match="absent"):
+        lab.command_for("helm-lint", tmp_path, (Path("values.yaml"),))
+
+
+def test_promtool_checks_rule_files_never_the_scrape_config(tmp_path: Path) -> None:
+    files = (Path("prometheus/prometheus.yml"), Path("prometheus/rules/node.yml"),
+             Path("api.rules.yaml"), Path("k8s/alerts.yaml"))
+    assert lab.command_for("promtool-rules", tmp_path, files) == [
+        "promtool", "check", "rules",
+        "/workspace/prometheus/rules/node.yml", "/workspace/api.rules.yaml",
+    ]
+    with pytest.raises(lab.LabRefusal, match="Aucune règle"):
+        lab.command_for("promtool-rules", tmp_path, (Path("prometheus/prometheus.yml"),))
+
+
+def test_k6_inspect_parses_scripts_without_sending_load(tmp_path: Path) -> None:
+    files = (Path("k6/smoke.js"), Path("web/app.js"), Path("tests/charge/pic.js"))
+    command = lab.command_for("k6-inspect", tmp_path, files)
+    assert command[:2] == ["sh", "-eu"]
+    assert "k6 inspect --execution-requirements" in command[3]
+    assert " run " not in command[3]
+    assert command[4:] == ["clawfedora-k6", "/workspace/k6/smoke.js",
+                           "/workspace/tests/charge/pic.js"]
+    with pytest.raises(lab.LabRefusal, match="Aucun script k6"):
+        lab.command_for("k6-inspect", tmp_path, (Path("web/app.js"),))
+
+
+def test_load_scripts_and_helm_templates_enter_the_snapshot(tmp_path: Path) -> None:
+    (tmp_path / "k6").mkdir()
+    (tmp_path / "k6" / "smoke.js").write_text("export default function () {}\n")
+    (tmp_path / "chart" / "templates").mkdir(parents=True)
+    helpers = tmp_path / "chart" / "templates" / "_helpers.tpl"
+    helpers.write_text('{{- define "x" -}}{{- end -}}\n')
+    manifest = lab.snapshot_manifest(tmp_path)
+    assert Path("k6/smoke.js") in manifest
+    assert Path("chart/templates/_helpers.tpl") in manifest

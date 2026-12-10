@@ -43,7 +43,7 @@ plutôt que modifier un code valide. Les dossiers exclus et chemins non canoniqu
 
 ## Limites et sécurité
 
-Les validateurs disponibles sont `terraform-fmt`, `terraform-validate`, `ansible-lint`, `actionlint`, `shellcheck`, `hadolint`, `kubeconform` et `pytest` (tests Python du répertoire `tests/`). Ce sont des commandes prédéfinies : aucune commande shell arbitraire fournie par l'agent, `terraform apply`, déploiement ou accès direct aux secrets. Les conteneurs sont éphémères, sans réseau, avec limites CPU/RAM/PID/temps. Trois tentatives maximum par snapshot, chacune comprenant un à trois contrôles. Les tests de référence existants et les
+Les validateurs disponibles sont `terraform-fmt`, `terraform-validate`, `ansible-lint`, `actionlint`, `shellcheck`, `hadolint`, `kubeconform`, `helm-lint`, `promtool-rules`, `k6-inspect` et `pytest` (tests Python du répertoire `tests/`). Ce sont des commandes prédéfinies : aucune commande shell arbitraire fournie par l'agent, `terraform apply`, déploiement ou accès direct aux secrets. Les conteneurs sont éphémères, sans réseau, avec limites CPU/RAM/PID/temps. Trois tentatives maximum par snapshot, chacune comprenant un à trois contrôles. Les tests de référence existants et les
 fichiers de configuration de tests sont protégés contre les corrections du producteur ;
 les nouveaux tests restent possibles. Ce garde-fou ne remplace pas une recette
 indépendante. Pytest exécute le code des tests dans le conteneur isolé.

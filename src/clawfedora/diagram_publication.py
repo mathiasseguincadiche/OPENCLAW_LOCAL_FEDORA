@@ -21,29 +21,14 @@ from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
 from clawfedora.diagram_layouts import _absolute
+from clawfedora.public_boundary import PRIVATE_PATTERNS as PRIVATE_PATTERNS
+from clawfedora.public_boundary import private_markers as private_markers
 
 AUDIENCES = ("public", "private")
 SUPPORT_WIDTHS = {"github_readme": 950, "notion": 760, "telephone": 375}
 MIN_TEXT_PX = 11.0
 ANNOTATION = "annotation-"
-PRIVATE_PATTERNS = {
-    "adresse_ipv4_privee": re.compile(
-        r"(?<![\w.])(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}"
-        r"|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})(?:/\d{1,2})?(?![\w.])"
-    ),
-    "adresse_ipv6_locale": re.compile(r"(?<![\w:])(?:fd[0-9a-f]{2}|fe80):[0-9a-f:]{2,}", re.I),
-    "domaine_interne": re.compile(
-        r"(?<![\w-])[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:lan|local|internal|corp|home\.arpa)(?![\w-])",
-        re.I,
-    ),
-    "courriel": re.compile(r"(?<![\w.+-])[\w.+-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+", re.I),
-}
 UNCONFIRMED = re.compile(r"à confirmer|a confirmer|TBD|TODO", re.I)
-
-
-def private_markers(text: str) -> list[str]:
-    """Kinds of private information found in visible text (never the values themselves)."""
-    return sorted(kind for kind, pattern in PRIVATE_PATTERNS.items() if pattern.search(text))
 
 
 def _bounded(data: dict[str, Any], key: str, limit: int) -> str | None:

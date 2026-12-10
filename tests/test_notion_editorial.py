@@ -113,3 +113,72 @@ def test_media_refuses_mutable_or_unsafe_reference(url):
     with pytest.raises(nw.NotionWriteError):
         ne.compile_spec({"title": "Test", "cover": url,
                          "blocks": [{"type": "paragraph", "text": "Test"}]}, PARENT)
+
+
+@pytest.mark.parametrize(("tone", "icon", "color"), [
+    ("objectif", "🎯", "blue_background"),
+    ("en_bref", "✅", "green_background"),
+    ("analogie", "💡", "gray_background"),
+    ("attention", "⚠️", "yellow_background"),
+    ("irreversible", "🛑", "red_background"),
+    ("preuve", "🔍", "purple_background"),
+])
+def test_v26_tones_set_fixed_icon_and_colour(tone, icon, color):
+    block = ne.compile_spec(
+        {"title": "Fiche", "blocks": [{"type": "callout", "tone": tone, "text": "x"}]}, PARENT,
+    )["children"][0]["callout"]
+    assert block["icon"] == {"type": "emoji", "emoji": icon}
+    assert block["color"] == color
+
+
+def test_en_bref_callout_holds_up_to_five_bullets():
+    spec = {"title": "Fiche", "blocks": [{
+        "type": "callout", "tone": "en_bref", "text": "En bref",
+        "items": ["Plan avant apply", "Lire « must be replaced »", "terraform plan"],
+    }]}
+    callout = ne.compile_spec(spec, PARENT)["children"][0]["callout"]
+    assert [child["type"] for child in callout["children"]] == ["bulleted_list_item"] * 3
+    spec["blocks"][0]["items"] = ["x"] * 6
+    with pytest.raises(nw.NotionWriteError, match="1 à 5 puces"):
+        ne.compile_spec(spec, PARENT)
+
+
+@pytest.mark.parametrize("block", [
+    {"type": "callout", "tone": "succes", "text": "x"},
+    {"type": "callout", "tone": "en_bref", "text": "x", "color": "red_background"},
+    {"type": "callout", "text": "x", "icon": "🛑", "color": "green_background"},
+    {"type": "callout", "text": "x", "icon": "✅", "color": "red_background"},
+    {"type": "toggle", "text": "Indices", "children": [
+        {"type": "callout", "tone": "en_bref", "text": "x", "items": ["a"]},
+    ]},
+])
+def test_callout_meaning_cannot_be_mixed(block):
+    with pytest.raises(nw.NotionWriteError):
+        ne.compile_spec({"title": "Fiche", "blocks": [block]}, PARENT)
+
+
+def test_legacy_explicit_callout_accepts_green_and_red_pairs():
+    for icon, color in (("✅", "green_background"), ("🛑", "red_background")):
+        spec = {"title": "F", "blocks": [
+            {"type": "callout", "text": "x", "icon": icon, "color": color},
+        ]}
+        assert ne.compile_spec(spec, PARENT)["children"][0]["callout"]["color"] == color
+
+
+def test_readback_verifies_callout_bullets(monkeypatch):
+    payload = ne.compile_spec({"title": "F", "blocks": [
+        {"type": "callout", "tone": "en_bref", "text": "En bref", "items": ["a", "b"]},
+    ]}, PARENT)
+    seen = []
+
+    def children(page_id: str) -> list[dict[str, Any]]:
+        seen.append(page_id)
+        if page_id == PAGE:
+            block = dict(payload["children"][0])
+            return [{**block, "id": "3" * 32, "has_children": True}]
+        bullets = payload["children"][0]["callout"]["children"]
+        return [dict(child, has_children=False) for child in bullets]
+
+    monkeypatch.setattr(ne.source_connectors, "_notion_children", children)
+    ne._verify_children(PAGE, payload["children"])
+    assert seen == [PAGE, "3" * 32]

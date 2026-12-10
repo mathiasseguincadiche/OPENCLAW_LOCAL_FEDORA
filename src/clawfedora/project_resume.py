@@ -42,22 +42,26 @@ def _roadmap(project: Path) -> dict[str, Any]:
         doc = project_roadmap.load(project)
         entries = doc["milestones"]
         counts = {
-            state: sum(entry["state"] == state for entry in entries)
-            for state in ("PLANNED", "IN_PROGRESS", "BLOCKED", "IMPLEMENTED")
+            state: sum(entry["progress"] == state for entry in entries)
+            for state in project_roadmap.PROGRESS
+        } | {"BLOCKED": sum(entry["blocked"] for entry in entries)} | {
+            value: sum(entry["control"] == value for entry in entries)
+            for value in ("VERIFIED", "FAILED")
         }
-        done = {entry["id"] for entry in entries if entry["state"] == "IMPLEMENTED"}
+        done = {entry["id"] for entry in entries if entry["progress"] == "IMPLEMENTED"}
         active = [
-            entry for entry in entries if entry["state"] in {"IN_PROGRESS", "BLOCKED"}
+            entry for entry in entries if entry["progress"] == "IN_PROGRESS"
         ][:MAX_ACTIVE]
         ready = [
-            entry for entry in entries if entry["state"] == "PLANNED"
+            entry for entry in entries if entry["progress"] == "PLANNED"
             and all(dependency in done for dependency in entry["depends_on"])
         ][:MAX_READY]
 
         def brief(entry: dict[str, Any]) -> dict[str, str]:
             return {
                 "id": entry["id"], "title": _display(entry["title"]),
-                "state": entry["state"], "verification": "NOT_VERIFIED",
+                "state": entry["progress"], "control": entry["control"],
+                "label": project_roadmap.label(entry),
             }
 
         return {
@@ -69,9 +73,9 @@ def _roadmap(project: Path) -> dict[str, Any]:
             "active": [brief(item) for item in active],
             "ready": [brief(item) for item in ready],
             "truncated": {
-                "active": counts["IN_PROGRESS"] + counts["BLOCKED"] > MAX_ACTIVE,
+                "active": counts["IN_PROGRESS"] > MAX_ACTIVE,
                 "ready": sum(
-                    item["state"] == "PLANNED"
+                    item["progress"] == "PLANNED"
                     and all(dep in done for dep in item["depends_on"])
                     for item in entries
                 ) > MAX_READY,
@@ -509,14 +513,15 @@ def render(report: dict[str, Any]) -> str:
         counts = roadmap["counts"]
         lines += [
             "Feuille de route (états déclarés, non certifiés) : "
-            f"{counts['IMPLEMENTED']} réalisés déclarés / {roadmap['total']} ; "
-            f"{counts['IN_PROGRESS']} en cours ; {counts['BLOCKED']} bloqués.",
+            f"{counts['IMPLEMENTED']} réalisés / {roadmap['total']} ; "
+            f"{counts['IN_PROGRESS']} en cours, dont {counts['BLOCKED']} bloqués ; "
+            f"{counts['VERIFIED']} vérifiés ; {counts['FAILED']} échecs constatés.",
         ]
         for label, key in (("Jalons actifs", "active"), ("Jalons possibles ensuite", "ready")):
             rows = roadmap[key]
             lines.append(label + " :")
             lines.extend(
-                f"- `{item['id']}` — {item['title']} ({item['state']}, NOT_VERIFIED)"
+                f"- `{item['id']}` — {item['title']} ({item['label']})"
                 for item in rows
             )
             if not rows:
@@ -577,7 +582,7 @@ def render(report: dict[str, Any]) -> str:
     lines.append(
         "Cette vue ne reprend pas l'historique d'un autre fil. Aucun agent, test, "
         "déploiement, validation ni jalon n'a été lancé ou modifié. "
-        "Les états IMPLEMENTED restent déclaratifs ; consulter les preuves et le "
-        "SHA source avant toute conclusion."
+        "Un jalon « Réalisé » reste déclaratif ; « Vérifié » renvoie à une preuve de "
+        "jalon. Consulter les preuves et le SHA source avant toute conclusion."
     )
     return "\n".join(lines)

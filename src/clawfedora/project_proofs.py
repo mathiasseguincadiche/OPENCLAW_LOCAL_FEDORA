@@ -174,6 +174,9 @@ def collect_operator_proof(
             ),
             "actionlint": any(p.parts[:2] == (".github", "workflows")
                               and p.suffix in {".yaml", ".yml"} for p in filenames),
+            "helm-lint": any(p.name == "Chart.yaml" for p in filenames),
+            "promtool-rules": bool(devops_lab.rule_files(tuple(filenames))),
+            "k6-inspect": bool(devops_lab.load_scripts(tuple(filenames))),
         }
         if not applicable[spec[1]]:
             raise ValueError("les fichiers choisis ne conviennent pas au validateur")
