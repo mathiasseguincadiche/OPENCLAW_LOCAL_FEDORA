@@ -43,6 +43,16 @@ done
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 # shellcheck source=scripts/linux/lib/runtime.sh
 source "$REPO_ROOT/scripts/linux/lib/runtime.sh"
+if claw_is_live_session; then
+  if ((APPLY == 1)); then
+    echo "ERREUR: session Live USB détectée (rd.live.image ou root=live:) ; installation refusée." >&2
+    echo "Installer d'abord Fedora 45 sur le SSD, puis relancer depuis le système installé." >&2
+    echo "Pour observer le matériel sans rien installer : scripts/linux/16_live_usb_preflight.sh" >&2
+    exit 2
+  fi
+  echo "AVERTISSEMENT: session Live USB détectée ; --apply y sera refusé." >&2
+fi
+
 [[ -n "$RUNTIME_ROOT" ]] || RUNTIME_ROOT="$(claw_runtime_root)"
 
 if [[ ! -r /etc/os-release ]]; then

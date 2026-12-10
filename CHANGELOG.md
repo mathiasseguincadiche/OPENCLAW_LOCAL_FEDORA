@@ -30,6 +30,17 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Feuille de route de projet en version 2 : axes Avancement (Prévu, En cours, Réalisé, Abandonné) et Contrôle (Non vérifié, Vérifié, Échec constaté) ; « Vérifié » exige une preuve de jalon ; `BLOCKED` devient En cours bloqué ; fichiers v1 lus sans migration, réécrits au premier changement. Nouvelle commande `clawfedora project roadmap-control` ; `roadmap-set` prend `--blocked`.
 - Deux skills : `k3s-exploitation` (namespaces, quotas, sondes, Helm, ingress HTTPS) pour le DevOps, `supervision-alertes` (Prometheus, Grafana, règles testées, courriel, port-forward) pour le DevOps et la sécurité.
 
+### Audit A13 : installation refusée depuis une session Live
+
+- `00_bootstrap.sh --apply` s'arrête avant toute modification quand la ligne de démarrage contient `rd.live.image` ou `root=live:` ; nouvelle fonction `claw_is_live_session` dans `scripts/linux/lib/runtime.sh`.
+- Précontrôle d'installation : ligne bloquante `not-live`, donc `PRECHECK=BLOCKED` dans une session Live.
+- Audit du 27 octobre : treize défauts sur treize corrigés.
+
+### README en thème sombre
+
+- Schéma d'architecture du README décliné en thème sombre (`atelier-architecture-dark.svg`, mêmes textes, palette sombre, contrastes d'au moins 6,9:1) ; GitHub l'affiche selon le thème du lecteur, comme la bannière.
+
+
 ### Schémas publiables et signaux de rédaction
 
 - `clawfedora_diagram` : palette V3 corrigée (allure OpsDesk V3, contrastes mesurés) avec les familles `access` et `storage`, police Inter non intégrée, pointes de flèche à la couleur du flux, légende des seules familles de flux utilisées ; traits pleins, l'état global passant par le badge ; `audience` (une vue publique refuse adresses privées, domaines internes et courriels), `subtitle`, `status_badge` et `footnote` éditables, lisibilité rapportée à 950, 760 et 375 px.
