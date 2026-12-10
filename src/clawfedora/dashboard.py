@@ -28,6 +28,7 @@ from clawfedora import (
     project_cloud,
     project_resume,
     project_ui,
+    web_access,
 )
 from clawfedora.core_config import root_contract
 from clawfedora.knowledge import build_index, search, store_note
@@ -124,6 +125,7 @@ def snapshot(repo_root: Path, runtime: Path) -> dict[str, Any]:
         "projects": projects,
         "mentor": profile(runtime),
         "webui_installed": (runtime / "state/webui/enabled").is_file(),
+        "web_access": web_access.indicator(runtime),
         "versions": {
             "openclaw": versions["openclaw"]["version"],
             "ollama": versions["ollama"]["version"],

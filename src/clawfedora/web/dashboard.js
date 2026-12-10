@@ -194,6 +194,10 @@ async function refresh() {
       : "Ollama arrêté";
     $("model").textContent =
       data.models.map((m) => m.name).join(", ") || "Aucun modèle chargé";
+    const web = data.web_access || { mode: "invalid", label: "État inconnu", detail: "" };
+    $("web-access").textContent = web.label;
+    $("web-access").title = web.detail;
+    $("web-access").dataset.mode = web.mode;
     const worker = data.worker;
     workerBusy = worker.active;
     gamingProfile = data.profile === "gaming";

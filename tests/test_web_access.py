@@ -182,3 +182,40 @@ def test_private_mode_switch_is_dry_run_and_requires_explicit_apply() -> None:
     )
     assert "WEB_ACCESS_RESULT=PASS" in shell
     assert "claw_lock_worker" in shell
+
+
+def test_visible_indicator_names_each_mode_and_never_guesses(tmp_path: Path) -> None:
+    from clawfedora.web_access import indicator
+
+    runtime = managed(tmp_path)
+    assert indicator(runtime)["mode"] == "connected"
+    assert "hors du PC" in indicator(runtime)["label"]
+    set_private_mode(runtime, True)
+    # A restart rereads the same persistent marker: private mode is not lost.
+    assert indicator(runtime)["mode"] == "private"
+    (runtime / MARKER).write_text("oui\n", encoding="utf-8")
+    shown = indicator(runtime)
+    assert shown["mode"] == "invalid" and "À vérifier" in shown["label"]
+    # An ambiguous marker never renders a config, neither private nor connected.
+    with pytest.raises(ValueError, match="non reconnu"):
+        build_openclaw_patch(ROOT, runtime)
+
+
+def test_dashboard_status_exposes_web_indicator(tmp_path: Path) -> None:
+    from clawfedora.dashboard import snapshot
+
+    runtime = managed(tmp_path)
+    set_private_mode(runtime, True)
+    assert snapshot(ROOT, runtime)["web_access"]["mode"] == "private"
+    html = (ROOT / "src/clawfedora/web/dashboard.html").read_text(encoding="utf-8")
+    assert 'id="web-access"' in html
+
+
+def test_cli_status_prints_visible_label(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(ops_cli, "require_storage", lambda *_args: None)
+    runtime = managed(tmp_path)
+    args = ["--root", str(ROOT), "--runtime-root", str(runtime), "web-access", "status"]
+    assert ops_cli.main(args) == 0
+    assert "Recherche Web des agents : Connectée" in capsys.readouterr().out
