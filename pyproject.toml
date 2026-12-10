@@ -56,7 +56,7 @@ clawfedora-doc-bundle = "clawfedora.document_bundle:main"
 
 [project.optional-dependencies]
 visual = [
-  "playwright==1.65.2",
+  "playwright==1.65.3",
 ]
 # Exact versions observed green in CI on 3 November 2026: a new release of a linter, type
 # checker or test runner must arrive through a reviewed change (Dependabot), never alone.
