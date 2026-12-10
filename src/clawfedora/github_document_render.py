@@ -7,6 +7,7 @@ from pathlib import PurePosixPath
 
 from clawfedora import public_boundary
 from clawfedora.document_spec import normalize
+from clawfedora.document_theme import signature_line
 from clawfedora.github_pr import SUSPECT_CONTENT, _safe_relative
 
 # Encode markup punctuation in prose, including mention and autolink delimiters.
@@ -60,12 +61,20 @@ def render_markdown(content: str) -> str:
             lines.extend([fence + block["language"], text.rstrip("\n"), fence])
         elif kind == "link":
             lines.append(f'[{_literal(block["text"])}](#doc-{block["target"]})')
+        elif kind == "callout":
+            lines.append("> **" + _literal(block["text"]) + "**")
+            if block.get("items"):
+                lines.append(">")
+                lines.extend("> - " + _literal(item) for item in block["items"])
         else:
             raise ValueError("GitHub : bloc non pris en charge")
         if block["sources"]:
             label = "Références déclarées" if french else "Declared references"
             lines.extend(["", label + " : " + ", ".join(map(_literal, block["sources"]))])
         lines.append("")
+    if "signature" in spec:
+        signed = signature_line(spec["signature"], spec["language"])
+        lines.extend(["*" + _literal(signed) + "*", ""])
     if spec["sources"]:
         label = "Sources déclarées (non vérifiées)" if french else "Declared sources (unverified)"
         lines.extend(["## " + label, ""])

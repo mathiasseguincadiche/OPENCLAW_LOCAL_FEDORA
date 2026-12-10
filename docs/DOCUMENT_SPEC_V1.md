@@ -18,12 +18,19 @@ Un document JSON UTF-8 de 60 000 octets au maximum comprend exactement :
 | identity | Contrat graphique existant, palette et contraste validés |
 | sources | Registre de 0 à 40 références locales avec SHA-256 déclaré |
 | blocks | 1 à 200 blocs identifiés, dans l'ordre de lecture |
+| signature | Facultatif : `author`, `role` et `date` (AAAA-MM-JJ) déclarés |
 
 Chaque bloc possède un identifiant unique, un type, une visibilité et
 une liste de références au registre. Les types initiaux sont titre
 hiérarchique, paragraphe, liste ordonnée ou non, tableau rectangulaire
 et code littéral. C2 ajoute image (asset, caption, alt, placement) et
-link (text, target : identifiant de titre interne). Voir [exports](PRINT_DOCUMENTS.md).
+link (text, target : identifiant de titre interne). Le type callout porte un
+ton V26 fixe (`objectif`, `en_bref`, `analogie`, `attention`, `irreversible`,
+`preuve`), un texte et de une à cinq puces facultatives (`items`). Voir
+[exports](PRINT_DOCUMENTS.md).
+
+La signature est déclarée, jamais tirée de l'horloge : le rendu reste
+déterministe. Sans signature, l'auteur des métadonnées est le projet.
 
 Le module `clawfedora.document_spec` normalise les données et calcule une
 empreinte SHA-256 du JSON canonique, commune aux sept supports. Le moteur

@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 from clawfedora import document_exports, odt_documents
 from clawfedora.document_media import Figure, load_figures
 from clawfedora.document_spec import normalize
-from clawfedora.document_theme import DocumentTheme
+from clawfedora.document_theme import DocumentTheme, signature_line
 
 PRINT_FORMATS = frozenset({"docx", "pdf", "odt"})
 
@@ -19,8 +20,12 @@ def _parts(spec: dict[str, Any], figures: dict[str, Figure]) -> list[tuple[str, 
         ("subtitle", spec["identity"]["tagline"]),
     ]
     french = spec["language"] == "fr"
-    for block in spec["blocks"]:
+    for index, block in enumerate(spec["blocks"]):
         kind = block["kind"]
+        if kind == "heading" and index == 0 and (
+            block["text"].casefold() == spec["title"].casefold()
+        ):
+            continue  # the title banner already says it: never print it twice
         if kind == "heading":
             parts.append(("anchor", block["id"]))
             parts.append((f"h{block['level']}", block["text"]))
@@ -34,13 +39,15 @@ def _parts(spec: dict[str, Any], figures: dict[str, Figure]) -> list[tuple[str, 
             parts.append(("figure", figures[block["id"]]))
         elif kind == "link":
             parts.append(("internal-link", (block["text"], block["target"])))
+        elif kind == "callout":
+            parts.append(("callout", (block["tone"], block["text"], block.get("items", []))))
         elif kind in {"paragraph", "code"}:
             parts.append((kind, block["text"]))
         else:
             raise ValueError("type de bloc non pris en charge")
-        if block["sources"]:
-            prefix = "Réf. déclarées : " if french else "Declared refs: "
-            parts.append(("reference", prefix + ", ".join(block["sources"])))
+    # Block references stay in the source contract; print lists the sources once, at the end.
+    if "signature" in spec:
+        parts.append(("signature", signature_line(spec["signature"], spec["language"])))
     if spec["sources"]:
         title = "Sources déclarées (non vérifiées)" if french else "Declared sources (unverified)"
         parts.append(("h2", title))
@@ -63,6 +70,8 @@ def render_validated(
     if kind not in PRINT_FORMATS:
         raise ValueError("format imprimé docx/pdf/odt requis")
     theme = DocumentTheme.from_spec(spec)
+    if "signature" in spec:
+        theme = replace(theme, author=spec["signature"]["author"])
     parts = _parts(spec, figures)
     try:
         if kind == "docx":

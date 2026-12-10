@@ -17,7 +17,13 @@ from xml.etree import ElementTree as ET
 
 from defusedxml.ElementTree import fromstring
 
-from clawfedora.document_theme import DocumentTheme
+from clawfedora.document_theme import (
+    CALLOUT_TONES,
+    STATE_COLORS,
+    DocumentTheme,
+    running_header,
+    state_color,
+)
 
 MIME = "application/vnd.oasis.opendocument.text"
 MAX_INPUT = 8 * 1024 * 1024
@@ -137,7 +143,12 @@ def _styles(theme: DocumentTheme | None = None) -> bytes:
                 "style:name": name, "style:family": "paragraph",
                 "style:parent-style-name": "Standard",
             })
-            if name != "Reference":
+            if name == "Subtitle":
+                _node(style, "style:paragraph-properties", {
+                    "fo:keep-with-next": "always", "fo:border-bottom": f"1pt solid {theme.accent}",
+                    "fo:padding-bottom": "0.15cm", "fo:margin-bottom": "0.6cm",
+                })
+            elif name != "Reference":
                 _node(style, "style:paragraph-properties", {"fo:keep-with-next": "always"})
             _node(style, "style:text-properties", {
                 "fo:font-size": size, "fo:color": color,
@@ -160,7 +171,9 @@ def _styles(theme: DocumentTheme | None = None) -> bytes:
         masters, "style:master-page", {"style:name": "Standard", "style:page-layout-name": "A4"}
     )
     if theme:
-        _literal(_node(_node(master, "style:header"), "text:p"), theme.project)
+        # Page 1 carries the title banner alone; the running header starts on page 2.
+        _literal(_node(_node(master, "style:header"), "text:p"), running_header(theme))
+        _node(_node(master, "style:header-first"), "text:p")
     footer = _node(master, "style:footer")
     paragraph = _node(footer, "text:p")
     footer_text = theme.footer + "  ·  " if theme else "Atelier IA local · Infrastructure & OPS"
@@ -195,6 +208,39 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
             if theme:
                 text_attrs["fo:color"] = "#ffffff"
             _node(cell, "style:text-properties", text_attrs)
+    for tone, (ink, fill) in CALLOUT_TONES.items():
+        box = _node(auto, "style:style", {
+            "style:name": f"Callout_{tone}", "style:family": "paragraph",
+            "style:parent-style-name": "Standard",
+        })
+        _node(box, "style:paragraph-properties", {
+            "fo:background-color": fill, "fo:border-left": f"3pt solid {ink}",
+            "fo:padding-left": "0.3cm", "fo:margin-bottom": "0cm",
+            "fo:keep-with-next": "always",
+        })
+        ink_style = _node(auto, "style:style", {
+            "style:name": f"Ink_{tone}", "style:family": "text",
+        })
+        _node(ink_style, "style:text-properties", {"fo:color": ink, "fo:font-weight": "bold"})
+    for index, color in enumerate(dict.fromkeys(STATE_COLORS.values())):
+        state_style = _node(auto, "style:style", {
+            "style:name": f"State{index}", "style:family": "text",
+        })
+        _node(state_style, "style:text-properties", {"fo:color": color, "fo:font-weight": "bold"})
+    state_names = {
+        color: f"State{i}" for i, color in enumerate(dict.fromkeys(STATE_COLORS.values()))
+    }
+    signature = _node(auto, "style:style", {
+        "style:name": "Signature", "style:family": "paragraph",
+        "style:parent-style-name": "Standard",
+    })
+    _node(signature, "style:paragraph-properties", {
+        "fo:margin-top": "0.6cm", "fo:padding-top": "0.15cm",
+        "fo:border-top": f"0.5pt solid {theme.accent if theme else '#8497a0'}",
+    })
+    _node(signature, "style:text-properties", {
+        "fo:font-style": "italic", "fo:color": theme.secondary if theme else "#1E293B",
+    })
     body = _node(_node(root, "office:body"), "office:text")
     listing: ET.Element | None = None
     tables = 0
@@ -240,6 +286,18 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
                 _literal(_node(_node(group, "text:list-item"), "text:p"), item)
         elif kind in {"title", "subtitle", "reference"}:
             _literal(_node(body, "text:p", {"text:style-name": kind.title()}), value)
+        elif kind == "callout":
+            tone, label, items = value
+            lines = [label, *("• " + item for item in items)]
+            for position, line in enumerate(lines):
+                paragraph = _node(body, "text:p", {"text:style-name": f"Callout_{tone}"})
+                if position == 0:
+                    _literal(_node(paragraph, "text:span", {"text:style-name": f"Ink_{tone}"}), line)
+                else:
+                    _literal(paragraph, line)
+            _node(body, "text:p")
+        elif kind == "signature":
+            _literal(_node(body, "text:p", {"text:style-name": "Signature"}), value)
         elif kind == "table":
             tables += 1
             columns = max(map(len, value))
@@ -276,7 +334,13 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
                             "table:style-name": "HeaderCell" if index == 0 else "Cell",
                         },
                     )
-                    _literal(_node(cell, "text:p"), cell_text)
+                    cell_ink = state_color(cell_text) if index else None
+                    target = _node(cell, "text:p")
+                    if cell_ink:
+                        target = _node(
+                            target, "text:span", {"text:style-name": state_names[cell_ink]},
+                        )
+                    _literal(target, cell_text)
         else:
             heading = kind.startswith("h") and kind[1:].isdigit()
             attrs = (
