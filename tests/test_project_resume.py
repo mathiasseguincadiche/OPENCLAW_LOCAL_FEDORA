@@ -48,19 +48,23 @@ def test_continuity_selects_ready_and_active_without_claiming_verification(tmp_p
     initialize(project, milestones(), apply=True)
     change(project, "m1-roadmap", "IMPLEMENTED", "Déclaré terminé", apply=True)
     change(project, "m2-terraform", "IN_PROGRESS", "Travail de laboratoire", apply=True)
-    change(project, "m3-ansible", "BLOCKED", "Dépendance en cours", apply=True)
+    change(project, "m3-ansible", "IN_PROGRESS", "Dépendance en cours", blocked=True, apply=True)
     report = project_resume.overview(tmp_path, project)
     assert report["project_id"] == "opsdesk"
     assert report["roadmap"]["status"] == "AVAILABLE"
     assert report["roadmap"]["counts"] == {
-        "PLANNED": 1, "IN_PROGRESS": 1, "BLOCKED": 1, "IMPLEMENTED": 1,
+        "PLANNED": 1, "IN_PROGRESS": 2, "IMPLEMENTED": 1, "ABANDONED": 0,
+        "BLOCKED": 1, "VERIFIED": 0, "FAILED": 0,
     }
     assert [item["id"] for item in report["roadmap"]["active"]] == [
         "m2-terraform", "m3-ansible",
     ]
     assert [item["id"] for item in report["roadmap"]["ready"]] == ["m4-docs"]
-    assert all(item["verification"] == "NOT_VERIFIED"
+    assert all(item["control"] == "NOT_VERIFIED"
                for item in report["roadmap"]["ready"] + report["roadmap"]["active"])
+    assert [item["label"] for item in report["roadmap"]["active"]] == [
+        "En cours · Non vérifié", "En cours (bloqué) · Non vérifié",
+    ]
     assert "Dépendance en cours" not in json.dumps(report)
     assert report["milestone_evidence"] == {"status": "NOT_CHECKED_IN_CHAT"}
 

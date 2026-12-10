@@ -21,11 +21,24 @@ TEXT_TYPES = frozenset({
     "paragraph", "heading_1", "heading_2", "heading_3", "bulleted_list_item",
     "numbered_list_item", "quote",
 })
+# The six V26 callouts have a fixed meaning: one icon, one colour, one use
+# (skill espace-notion, docs/SOCLE_EDITORIAL.md). A tone sets both, so a page
+# cannot show a red "En bref" or a green point of no return.
+TONES: dict[str, tuple[str, str]] = {
+    "objectif": ("🎯", "blue_background"),
+    "en_bref": ("✅", "green_background"),
+    "analogie": ("💡", "gray_background"),
+    "attention": ("⚠️", "yellow_background"),
+    "irreversible": ("🛑", "red_background"),
+    "preuve": ("🔍", "purple_background"),
+}
+TONE_OF_ICON = {icon: color for icon, color in TONES.values()}
 COLORS = frozenset({
     "default", "gray_background", "blue_background", "yellow_background",
-    "purple_background",
+    "purple_background", "green_background", "red_background",
 })
-ICONS = frozenset({"🧭", "🔎", "🧰", "🛠️", "📈", "📚", "💡", "⚠️"})
+ICONS = frozenset({"🧭", "🔎", "🧰", "🛠️", "📈", "📚"}) | frozenset(TONE_OF_ICON)
+MAX_CALLOUT_ITEMS = 5
 LANGUAGES = frozenset({"plain text", "bash", "json", "yaml", "python", "sql"})
 
 
@@ -109,12 +122,16 @@ def _compile(entry: object, *, nested: bool = False) -> dict[str, Any]:
         })
     if kind in {"divider", "table_of_contents"} and set(entry) == {"type"}:
         return _block(kind, {})
+    if kind == "callout" and "tone" in entry:
+        return _tone_callout(entry, nested=nested)
     if kind == "callout" and set(entry) == {"type", "text", "icon", "color"}:
         icon, color = entry["icon"], entry["color"]
         if not isinstance(icon, str) or icon not in ICONS:
             raise nw.NotionWriteError("icône non prise en charge")
         if not isinstance(color, str) or color not in COLORS:
             raise nw.NotionWriteError("couleur non prise en charge")
+        if icon in TONE_OF_ICON and color != TONE_OF_ICON[icon]:
+            raise nw.NotionWriteError("couleur incohérente avec le sens de l'icône")
         return _block(kind, {
             "rich_text": _rich(entry["text"]), "icon": {"type": "emoji", "emoji": icon},
             "color": color,
@@ -149,6 +166,34 @@ def _compile(entry: object, *, nested: bool = False) -> dict[str, Any]:
             "has_row_header": False, "children": children,
         })
     raise nw.NotionWriteError("type de bloc ou champs non autorisés")
+
+
+def _tone_callout(entry: dict[str, Any], *, nested: bool) -> dict[str, Any]:
+    """V26 callout: fixed icon and colour, text or spans, optional short bullet list."""
+    keys = set(entry)
+    if keys not in ({"type", "tone", "text"}, {"type", "tone", "spans"},
+                 {"type", "tone", "text", "items"}, {"type", "tone", "spans", "items"}):
+        raise nw.NotionWriteError("encadré : tone, text ou spans, items facultatif")
+    tone = entry["tone"]
+    if not isinstance(tone, str) or tone not in TONES:
+        raise nw.NotionWriteError("ton d'encadré inconnu : " + ", ".join(TONES))
+    icon, color = TONES[tone]
+    text = _spans(entry["spans"]) if "spans" in entry else _rich(entry["text"])
+    payload: dict[str, Any] = {
+        "rich_text": text, "icon": {"type": "emoji", "emoji": icon}, "color": color,
+    }
+    if "items" in entry:
+        items = entry["items"]
+        if nested:
+            raise nw.NotionWriteError("liste d'encadré hors d'un groupe seulement")
+        if not isinstance(items, list) or not 1 <= len(items) <= MAX_CALLOUT_ITEMS:
+            raise nw.NotionWriteError(
+                f"encadré : 1 à {MAX_CALLOUT_ITEMS} puces, comme « En bref »"
+            )
+        payload["children"] = [
+            _block("bulleted_list_item", {"rich_text": _rich(item)}) for item in items
+        ]
+    return _block("callout", payload)
 
 
 def _children(value: object) -> list[dict[str, Any]]:

@@ -13,7 +13,12 @@ from typing import Any
 
 from markdown_it import MarkdownIt
 
-from clawfedora.document_theme import DocumentTheme
+from clawfedora.document_theme import (
+    CALLOUT_TONES,
+    DocumentTheme,
+    running_header,
+    state_color,
+)
 
 EXPORT_PREFIX = "@document-export:"
 EXPORT_KINDS = frozenset({"pdf", "docx", "odt", "txt"})
@@ -176,6 +181,31 @@ def output_bytes(relative: str, files: dict[str, str]) -> bytes:
     return content.encode()
 
 
+# OOXML keeps pPr children in a fixed order; Word refuses a file that breaks it.
+_AFTER_PBDR = (
+    "w:shd", "w:tabs", "w:suppressAutoHyphens", "w:kinsoku", "w:wordWrap",
+    "w:overflowPunct", "w:topLinePunct", "w:autoSpaceDE", "w:autoSpaceDN", "w:bidi",
+    "w:adjustRightInd", "w:snapToGrid", "w:spacing", "w:ind", "w:contextualSpacing",
+    "w:mirrorIndents", "w:suppressOverlap", "w:jc", "w:textDirection", "w:textAlignment",
+    "w:textboxTightWrap", "w:outlineLvl", "w:divId", "w:cnfStyle", "w:rPr", "w:sectPr",
+    "w:pPrChange",
+)
+
+
+def _border(
+    paragraph: Any, edge: str, color: str, element: Any, qn: Any, *, size: int = 6,
+) -> None:
+    """A thin rule above or below a paragraph (title banner, header, signature)."""
+    properties = paragraph.get_or_add_pPr()
+    borders = element("w:pBdr")
+    line = element(f"w:{edge}")
+    for key, item in (("val", "single"), ("sz", str(size)), ("space", "4"),
+                      ("color", color[1:])):
+        line.set(qn(f"w:{key}"), item)
+    borders.append(line)
+    properties.insert_element_before(borders, *_AFTER_PBDR)
+
+
 def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> bytes:
     from docx import Document
     from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -185,7 +215,9 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> b
 
     doc = Document()
     doc.core_properties.created = doc.core_properties.modified = datetime(2000, 1, 1)
-    doc.core_properties.author = "Atelier IA local"
+    # The author is the project or the declared signatory, never the tool that renders.
+    doc.core_properties.author = theme.author if theme else ""
+    doc.core_properties.last_modified_by = doc.core_properties.author
     section = doc.sections[0]
     section.page_width, section.page_height = Cm(21), Cm(29.7)
     section.top_margin = section.bottom_margin = Cm(2)
@@ -206,12 +238,19 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> b
         doc.core_properties.title = theme.title
         doc.core_properties.language = theme.language
         section.left_margin = section.right_margin = Cm(2)
-        section.header.paragraphs[0].text = theme.project
-        footer = section.footer.paragraphs[0]
-        footer.text = theme.footer + "  ·  "
-        field = OxmlElement("w:fldSimple")
-        field.set(qn("w:instr"), "PAGE")
-        footer._p.append(field)
+        # Page 1 carries the title banner alone; the running header starts on page 2.
+        section.different_first_page_header_footer = True
+        header = section.header.paragraphs[0]
+        header.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+        header_run = header.add_run(running_header(theme))
+        header_run.font.size = Pt(8.5)
+        header_run.font.color.rgb = RGBColor.from_string(theme.secondary[1:])
+        _border(header._p, "bottom", theme.accent, OxmlElement, qn)
+        for footer in (section.footer.paragraphs[0], section.first_page_footer.paragraphs[0]):
+            footer.text = theme.footer + "  ·  "
+            field = OxmlElement("w:fldSimple")
+            field.set(qn("w:instr"), "PAGE")
+            footer._p.append(field)
         for style_name, size, color in (
             ("Title", 27, theme.primary), ("Subtitle", 12, theme.secondary),
         ):
@@ -220,6 +259,10 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> b
             style.font.size = Pt(size)
             style.font.color.rgb = RGBColor.from_string(color[1:])
             style.paragraph_format.keep_with_next = True
+        # The banner keeps a single accent rule, under the subtitle.
+        title_properties = doc.styles["Title"].element.pPr
+        for rule in title_properties.findall(qn("w:pBdr")) if title_properties is not None else []:
+            title_properties.remove(rule)
 
     bookmark_id = 0
     pending_anchor: str | None = None
@@ -254,7 +297,44 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> b
             link.append(run_element)
             paragraph._p.append(link)
         elif kind in {"title", "subtitle"}:
-            doc.add_paragraph(value, style=kind.title())
+            banner = doc.add_paragraph(value, style=kind.title())
+            if theme and kind == "subtitle":
+                banner.paragraph_format.space_after = Pt(18)
+                _border(banner._p, "bottom", theme.accent, OxmlElement, qn, size=12)
+        elif kind == "callout":
+            tone, label, items = value
+            ink, fill = CALLOUT_TONES[tone]
+            box = doc.add_table(rows=1, cols=1)
+            cell = box.cell(0, 0)
+            properties = cell._tc.get_or_add_tcPr()
+            borders = OxmlElement("w:tcBorders")
+            for edge in ("top", "left", "bottom", "right"):
+                line = OxmlElement(f"w:{edge}")
+                line.set(qn("w:val"), "single" if edge == "left" else "nil")
+                if edge == "left":
+                    line.set(qn("w:sz"), "24")
+                    line.set(qn("w:color"), ink[1:])
+                borders.append(line)
+            properties.append(borders)  # tcBorders precedes shd in tcPr
+            shade = OxmlElement("w:shd")
+            shade.set(qn("w:val"), "clear")
+            shade.set(qn("w:fill"), fill[1:])
+            properties.append(shade)
+            heading_run = cell.paragraphs[0].add_run(label)
+            heading_run.bold = True
+            heading_run.font.color.rgb = RGBColor.from_string(ink[1:])
+            for item in items:
+                cell.add_paragraph("• " + item).paragraph_format.space_after = Pt(2)
+            doc.add_paragraph().paragraph_format.space_after = Pt(2)
+        elif kind == "signature":
+            signed = doc.add_paragraph()
+            signed.paragraph_format.space_before = Pt(18)
+            signed.paragraph_format.keep_together = True
+            signed_run = signed.add_run(value)
+            signed_run.italic = True
+            if theme:
+                signed_run.font.color.rgb = RGBColor.from_string(theme.secondary[1:])
+                _border(signed._p, "top", theme.accent, OxmlElement, qn)
         elif kind in {"numbered-group", "bullet-group"}:
             style_name = "List Number" if kind == "numbered-group" else "List Bullet"
             numbering: Any = doc.part.numbering_part.element
@@ -296,11 +376,15 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> b
                             "F1F4F7" if index % 2 == 0 else "FFFFFF"
                         ))
                         cells[i]._tc.get_or_add_tcPr().append(shade)
+                        state = state_color(cell) if index else None
                         for run in cells[i].paragraphs[0].runs:
                             run.font.size = Pt(9.5)
                             if index == 0:
                                 run.bold = True
                                 run.font.color.rgb = RGBColor(255, 255, 255)
+                            elif state:
+                                run.bold = True
+                                run.font.color.rgb = RGBColor.from_string(state[1:])
         elif kind == "reference":
             run = doc.add_paragraph().add_run(value)
             run.italic = True
@@ -435,6 +519,16 @@ def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> by
         styles["group_item"] = ParagraphStyle(
             "group_item", parent=styles["body"], leftIndent=15, firstLineIndent=-12,
         )
+        styles["signature"] = ParagraphStyle(
+            "signature", parent=styles["body"], fontName="Atelier", spaceBefore=18,
+            textColor=colors.HexColor(theme.secondary),
+        )
+    styles.setdefault("signature", ParagraphStyle(
+        "signature", parent=styles["body"], spaceBefore=18,
+    ))
+    styles["callout_item"] = ParagraphStyle(
+        "callout_item", parent=styles["body"], spaceAfter=2, leftIndent=10, firstLineIndent=-8,
+    )
     story = []
     pending_anchor = None
     for kind, value in parts:
@@ -453,16 +547,49 @@ def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> by
             story.append(Paragraph(markup, styles["body"]))
         elif kind in {"title", "subtitle", "reference"}:
             story.append(Paragraph(escape(value), styles[kind]))
+            if theme and kind == "subtitle":
+                rule = Table([[""]], colWidths=[170 * mm], rowHeights=[1])
+                rule.setStyle(TableStyle([
+                    ("LINEBELOW", (0, 0), (-1, -1), 1.2, colors.HexColor(theme.accent)),
+                ]))
+                story.extend([rule, Spacer(1, 12)])
+        elif kind == "callout":
+            tone, label, items = value
+            ink, fill = CALLOUT_TONES[tone]
+            heading = ParagraphStyle(
+                "callout_head", parent=styles["body"], fontName="AtelierBold",
+                textColor=colors.HexColor(ink), spaceAfter=3,
+            )
+            rows = [[Paragraph(escape(label), heading)]] + [
+                [Paragraph("• " + escape(item), styles["callout_item"])] for item in items
+            ]
+            box = Table(rows, colWidths=[170 * mm])
+            box.setStyle(TableStyle([
+                ("BACKGROUND", (0, 0), (-1, -1), colors.HexColor(fill)),
+                ("LINEBEFORE", (0, 0), (0, -1), 3, colors.HexColor(ink)),
+                ("LEFTPADDING", (0, 0), (-1, -1), 9),
+                ("TOPPADDING", (0, 0), (-1, 0), 6),
+                ("BOTTOMPADDING", (0, -1), (-1, -1), 6),
+            ]))
+            story.extend([KeepTogether([box]), Spacer(1, 8)])
+        elif kind == "signature":
+            story.append(Paragraph("<i>" + escape(value) + "</i>", styles["signature"]))
         elif kind in {"numbered-group", "bullet-group"}:
             for index, item in enumerate(value, 1):
                 prefix = f"{index}. " if kind == "numbered-group" else "• "
                 story.append(Paragraph(prefix + escape(item), styles["group_item"]))
         elif kind == "table":
             columns = max(len(r) for r in value)
+            def cell_markup(text: str, header: bool) -> str:
+                state = None if header else state_color(text)
+                if state:
+                    return f'<font color="{state}"><b>{escape(text)}</b></font>'
+                return escape(text)
+
             table = Table(
                 [
                     [
-                        Paragraph(escape(c), styles[
+                        Paragraph(cell_markup(c, index == 0), styles[
                             ("table_header" if index == 0 else "table_cell") if theme else "body"
                         ])
                         for c in row
@@ -519,7 +646,7 @@ def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> by
         topMargin=20 * mm,
         bottomMargin=20 * mm,
         title=theme.title if theme else "Atelier IA local",
-        author="Atelier IA local",
+        author=theme.author if theme else "",
     )
 
     def footer(canvas: Any, document: Any) -> None:
@@ -528,9 +655,10 @@ def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> by
         canvas.setFont("Atelier", 8)
         if theme:
             canvas.setFillColor(colors.HexColor(theme.primary))
-            canvas.drawString(20 * mm, 287 * mm, theme.project)
-            canvas.setStrokeColor(colors.HexColor(theme.accent))
-            canvas.line(20 * mm, 283 * mm, 190 * mm, 283 * mm)
+            if document.page > 1:  # page 1 carries the title banner alone
+                canvas.drawRightString(190 * mm, 287 * mm, running_header(theme))
+                canvas.setStrokeColor(colors.HexColor(theme.accent))
+                canvas.line(20 * mm, 283 * mm, 190 * mm, 283 * mm)
             canvas.drawString(20 * mm, 12 * mm, theme.footer)
         else:
             canvas.drawString(20 * mm, 12 * mm, "Atelier IA local · Infrastructure & OPS")
