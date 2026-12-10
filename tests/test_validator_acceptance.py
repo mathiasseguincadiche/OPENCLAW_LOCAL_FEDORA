@@ -14,7 +14,7 @@ def test_smoke_plan_never_runs_lab(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(acceptance, "run_lab", lambda *_a, **_kw: pytest.fail("no lab"))
     report = acceptance.qualify(None, apply=False)
     assert set(acceptance.CASES) == devops_lab.TOOLS
-    assert len(report["cases"]) == 16
+    assert len(report["cases"]) == 2 * len(devops_lab.TOOLS) == 22
     assert all(row["status"] == "NOT_RUN" for row in report["cases"])
     assert report["qualified"] is False and report["approved"] is False
     with pytest.raises(devops_lab.LabRefusal, match="immuable"):
@@ -41,7 +41,7 @@ def test_smoke_never_confuses_negative_or_runtime_failure_with_qualification(
 
     monkeypatch.setattr(acceptance, "run_lab", fake_lab)
     result = acceptance.qualify(IMAGE, apply=True)
-    assert len(seen) == 16 and result["qualified"] is False and result["approved"] is False
+    assert len(seen) == 22 and result["qualified"] is False and result["approved"] is False
     assert result["status"] == ("SMOKE_REVIEW_REQUIRED" if failure is None else "SMOKE_FAILED")
     negatives = [row for row in result["cases"] if row["case"] == "negative"]
     if failure is None:
