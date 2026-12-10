@@ -135,8 +135,8 @@ def test_generated_configuration_contains_references_without_credential_values(
 
 
 def test_no_cloud_provider_can_be_enabled_even_by_a_legacy_caller(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="OpenRouter retiré"):
-        build_openclaw_patch(ROOT, tmp_path, cloud_enabled=True)
+    with pytest.raises(TypeError):
+        build_openclaw_patch(ROOT, tmp_path, cloud_enabled=True)  # type: ignore[call-arg]
 
 
 def test_only_the_ornith_role_reasons(tmp_path: Path) -> None:

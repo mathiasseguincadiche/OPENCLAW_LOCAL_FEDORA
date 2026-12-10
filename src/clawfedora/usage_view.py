@@ -99,7 +99,6 @@ def overview(repo: Path, runtime: Path, current: str | None = None) -> dict[str,
                 "id": identifier,
                 "title": chat_projects._cell(row["title"], 120),
                 "state": chat_projects._cell(row["state"], 60),
-                "cloud": row["cloud"],
             }
         )
     selected: dict[str, Any] | None = None

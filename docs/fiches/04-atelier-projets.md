@@ -89,11 +89,11 @@ explicitement approuvé.
 L'atelier peut consigner les sorties réellement recueillies par l'utilisateur,
 avec la cible, le SHA et la date, sans déclarer automatiquement une réussite :
 [preuve par jalon et environnement](../PREUVES_JALONS_INFRAOPS.md).
-Les observations privées ne sont pas envoyées aux modèles cloud.
+Les observations privées restent sur le poste : aucun modèle distant n'existe.
 
 ## Pourquoi ces garde-fous
 
-Un modèle de cette taille fait des erreurs, en local comme en cloud. L'atelier limite leurs conséquences :
+Un modèle de cette taille fait des erreurs. L'atelier limite leurs conséquences :
 
 - **Tes documents d'origine sont en lecture seule.** Les rôles travaillent sur des copies.
 - **Les rôles n'écrivent pas directement.** Ils proposent le contenu des fichiers ; un collecteur vérifie les chemins et les formats avant d'écrire.
@@ -105,7 +105,7 @@ Un modèle de cette taille fait des erreurs, en local comme en cloud. L'atelier 
 
 **Qwen 3.5 9B** assure le mentor, **Ornith 1.5 9B** l'ingénieur DevOps et **Gemma 4 12B** les cinq autres rôles (recherche, architecture, sécurité, rédaction, audit). Le worker choisit l'agent habilité et Ollama charge le modèle correspondant, un seul à la fois.
 
-Les anciens accords OpenRouter sont historiques et ne déclenchent plus de route facturée. Aucun repli distant ne peut être activé depuis un projet. Les rapports et preuves sont conservés.
+Le code des anciens accords OpenRouter est supprimé ; d'anciens fichiers d'accord ne sont plus lus. Aucun repli distant ne peut être activé depuis un projet. Les rapports et preuves sont conservés.
 
 [Voir les rôles et leurs outils](07-roles-et-outils.md) · [Architecture locale](../ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
 
@@ -218,9 +218,8 @@ clawfedora project queue --action cancel --project-id projet-1
   qui a encore du travail repart en fin de file ; un projet terminé en sort.
 - **Un seul worker** : le passage prend le même verrou que `project run`. Si le
   GPU est occupé, la file répond `BUSY` et ne change pas.
-- **Accord cloud vérifié au moment du passage**, pas à l'inscription. Un accord
-  périmé met le projet en `BLOCKED` avec le motif ; `resume` le remet dans la
-  file après correction. Aucun passage ne bascule vers le cloud sans accord.
+- **Inférence locale uniquement** : chaque passage utilise le runner local
+  OpenClaw ; il n'existe ni accord cloud ni repli distant à vérifier.
 - **Pause, reprise et retrait idempotents** : les répéter ne change rien. La
   pause garde la place et arrête un passage en cours à la fin de sa tâche. Le
   retrait sort le projet de la file sans toucher à ses fichiers.

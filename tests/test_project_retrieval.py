@@ -9,7 +9,7 @@ from typing import Any
 
 import pytest
 
-from clawfedora import github_refresh, project_cloud, source_connectors
+from clawfedora import github_refresh, source_connectors
 from clawfedora.chat_projects import project_context
 from clawfedora.knowledge import build_index, search
 from clawfedora.project_intake import create_project
@@ -156,12 +156,10 @@ def test_tampered_current_snapshot_is_never_cited(
         retrieve(ROOT, project, "Terraform bridge_network")
 
 
-def test_corrupt_notion_refuses_cross_source_search_and_cloud_grant(
+def test_corrupt_notion_refuses_cross_source_search(
     workspace: tuple[Path, Path],
 ) -> None:
-    runtime, project = workspace
-    with pytest.raises(ValueError, match="Notion"):
-        project_cloud.grant(ROOT, runtime, project, acknowledged=True)
+    _runtime, project = workspace
     private = next((project / "intake").glob("Notion-*/architecture.md"))
     private.chmod(0o600)
     private.write_text("private document tampered")
@@ -179,7 +177,7 @@ def test_limits_invalid_query_and_no_spurious_result(
     assert retrieve(ROOT, project, "nonexistent_token_xyz") == []
 
 
-def test_cli_exposes_no_remote_fetch_or_silent_cloud_transfer() -> None:
+def test_cli_exposes_no_remote_fetch() -> None:
     from clawfedora.project_retrieval import build_parser
 
     parser = build_parser()

@@ -37,10 +37,6 @@ def ids(view: dict) -> list[tuple[str, str]]:
     return [(e["project_id"], e["state"]) for e in view["entries"]]
 
 
-def local(*_args) -> dict:
-    return {"state": "none", "reason": "inférence locale seule"}
-
-
 def test_fifo_is_bounded_persistent_and_idempotent(runtime: Path) -> None:
     for ident in IDS[:4]:
         pq.enqueue(runtime, ident)
@@ -79,20 +75,20 @@ def test_single_worker_serves_head_then_rotates(runtime: Path) -> None:
             calls.append(project.name)
         return [{"task_id": "t1", "status": "PASS"}]
 
-    plan = pq.run_next(ROOT, runtime, consent=local)
+    plan = pq.run_next(ROOT, runtime)
     assert plan["result"] == "PLAN" and plan["project_id"] == "projet-b" and not calls
-    done = pq.run_next(ROOT, runtime, apply=True, runner=runner, consent=local)
+    done = pq.run_next(ROOT, runtime, apply=True, runner=runner)
     assert done["result"] == "ROTATED" and calls == ["projet-b"]
     assert [e[0] for e in ids(done)] == ["projet-a", "projet-c", "projet-d", "projet-b"]
     STATUS["projet-c"] = "DELIVERED"
-    removed = pq.run_next(ROOT, runtime, apply=True, runner=runner, consent=local)
+    removed = pq.run_next(ROOT, runtime, apply=True, runner=runner)
     assert removed["result"] == "REMOVED" and calls == ["projet-b"]
 
 
 def test_busy_worker_leaves_queue_untouched(runtime: Path) -> None:
     pq.enqueue(runtime, "projet-a")
     with worker_lock(runtime):
-        result = pq.run_next(ROOT, runtime, apply=True, runner=pytest.fail, consent=local)
+        result = pq.run_next(ROOT, runtime, apply=True, runner=pytest.fail)
     assert result["result"] == "BUSY"
     assert ids(result) == [("projet-a", "QUEUED")]
 
@@ -104,21 +100,11 @@ def test_crash_while_running_is_recovered(runtime: Path) -> None:
         raise KeyboardInterrupt
 
     with pytest.raises(KeyboardInterrupt):
-        pq.run_next(ROOT, runtime, apply=True, runner=crash, consent=local)
+        pq.run_next(ROOT, runtime, apply=True, runner=crash)
     assert ids(pq.list_queue(runtime)) == [("projet-a", "RUNNING")]
-    plan = pq.run_next(ROOT, runtime, consent=local)
+    plan = pq.run_next(ROOT, runtime)
     assert plan["result"] == "PLAN"
     assert plan["entries"][0]["reason"].startswith("passage interrompu")
-
-
-def test_consent_is_checked_at_dequeue(runtime: Path) -> None:
-    pq.enqueue(runtime, "projet-a")
-    stale = {"state": "stale", "reason": "les sources du projet ont changé"}
-    result = pq.run_next(ROOT, runtime, apply=True, runner=pytest.fail,
-                         consent=lambda *_: stale)
-    assert result["result"] == "BLOCKED"
-    assert ids(result) == [("projet-a", "BLOCKED")]
-    assert ids(pq.resume(runtime, "projet-a")) == [("projet-a", "QUEUED")]
 
 
 def test_pause_during_pass_is_kept(runtime: Path) -> None:
@@ -129,7 +115,7 @@ def test_pause_during_pass_is_kept(runtime: Path) -> None:
         pq.pause(rt, project.name)
         return [{"task_id": "t1", "status": "PASS"}]
 
-    result = pq.run_next(ROOT, runtime, apply=True, runner=runner, consent=local)
+    result = pq.run_next(ROOT, runtime, apply=True, runner=runner)
     assert result["result"] == "PAUSED"
     assert ids(result) == [("projet-b", "QUEUED"), ("projet-a", "PAUSED")]
 
@@ -142,7 +128,7 @@ def test_cancel_during_pass(runtime: Path) -> None:
         assert is_paused(rt, project)
         return []
 
-    assert pq.run_next(ROOT, runtime, apply=True, runner=runner, consent=local)["result"] == (
+    assert pq.run_next(ROOT, runtime, apply=True, runner=runner)["result"] == (
         "CANCELLED"
     )
 

@@ -396,14 +396,10 @@ def import_snapshot(
         _safe_page(notion_page)
         if commit is not None:
             raise SourceImportError("--commit réservé à GitHub")
-    from clawfedora.project_cloud import consent_path
-
     with worker_lock(runtime, allow_gaming=True):
         project = project_path(runtime, project_id)
         if read_json(project / "project.json").get("status") != "INTAKE_READY":
             raise SourceImportError("sources figées : créer un nouveau projet ou repartir du début")
-        if consent_path(runtime, project).exists():
-            raise SourceImportError("révoquer l'accord cloud avant d'importer de nouvelles sources")
         if github is not None and commit is not None:
             slug = "GitHub-" + github.replace("/", "-") + "-" + commit[:12]
         else:
@@ -419,14 +415,13 @@ def import_snapshot(
                 manifest = _notion_snapshot(snapshot, notion_page or "", include_children)
             write_json(snapshot / ".source-provenance.json", manifest)
             if notion_page is not None:
-                # Fail closed BEFORE intake changes: no approval can enable cloud
-                # for a project containing private training notes.
+                # Recorded BEFORE intake changes: private training notes stay local.
                 policy_path = project / "context" / "connected_sources.json"
                 if policy_path.is_symlink():
                     raise SourceImportError("politique de sources liée interdite")
                 old = read_json(policy_path) if policy_path.is_file() else {}
                 old["local_only"] = True
-                old["reason"] = "notes Notion personnelles : cloud interdit"
+                old["reason"] = "notes Notion personnelles : traitement local uniquement"
                 write_json(policy_path, old)
                 policy_path.chmod(0o600)
             append_intake_items(repo_root, runtime, project, [snapshot])

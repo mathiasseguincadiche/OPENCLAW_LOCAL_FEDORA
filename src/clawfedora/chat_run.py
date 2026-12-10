@@ -1,7 +1,7 @@
 """Drive an approved project from Open WebUI without giving the model control-plane rights.
 
 Every command below is parsed by the bridge, not by the LLM. Long work runs in a background
-thread but still goes through the same project worker, locks, cloud consent, audit and human gates
+thread but still goes through the same project worker, locks, audit and human gates
 as the dashboard. Destructive revisions and final delivery need a single-use approval phrase.
 """
 
@@ -18,7 +18,6 @@ from typing import Any
 from clawfedora import chat_approvals, chat_files
 from clawfedora.learning import awaiting, checkpoint_path, pending_feedback, submit
 from clawfedora.learning_feedback import review_submission
-from clawfedora.project_cloud import project_runner
 from clawfedora.project_common import (
     assert_no_symlinks,
     failure_message,
@@ -32,6 +31,7 @@ from clawfedora.project_engine import current_status, transition_project
 from clawfedora.project_revision import impact, revise
 from clawfedora.project_ui import _complete_locked
 from clawfedora.project_worker import (
+    project_runner,
     review_project,
     run_project_tasks,
     worker_lock,

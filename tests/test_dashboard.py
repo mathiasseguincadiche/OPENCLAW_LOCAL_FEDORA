@@ -190,45 +190,17 @@ def test_missing_ollama_is_reported_and_does_not_load_anything(
     assert snapshot(ROOT, runtime)["ollama_available"] is False
 
 
-def test_workshop_shows_only_local_project_state_even_with_old_activation(
+def test_retired_cloud_endpoints_are_gone(
     server: DashboardServer, planned: tuple[Path, Path],
 ) -> None:
-    from clawfedora import project_cloud
-    from clawfedora.cloud_state import write_activation
-
-    runtime, project = planned
+    runtime, _project = planned
     (runtime / "state").mkdir(exist_ok=True)
     _, data = request(server, "/api/status")
-    assert data["cloud"]["ready"] is False
-    assert "local" in data["cloud"]["reason"]
-    assert data["projects"][0]["cloud"]["state"] == "none"
-    write_activation(runtime, {"privacy_filter": "x", "budget_guard": "x"})
-    with pytest.raises(ValueError, match="cloud indisponible"):
-        project_cloud.grant(ROOT, runtime, project, acknowledged=True)
-    _, data = request(server, "/api/status")
-    assert data["cloud"]["ready"] is False
-    assert data["projects"][0]["cloud"]["state"] == "none"
-
-
-def test_legacy_cloud_approval_api_cannot_reactivate_any_provider(
-    server: DashboardServer, planned: tuple[Path, Path],
-) -> None:
-    from clawfedora import project_cloud
-    from clawfedora.cloud_state import write_activation
-
-    runtime, project = planned
-    (runtime / "state").mkdir(exist_ok=True)
+    assert "cloud" not in data
+    assert all("cloud" not in project for project in data["projects"])
     body = {"project_id": "daily-project", "human_approved": True, "acknowledged": True}
-    assert request(server, "/api/cloud-approve", body, origin=False)[0] == 403
-    for partial in ({"human_approved": True}, {"acknowledged": True}, {}):
-        status, _ = request(server, "/api/cloud-approve", {"project_id": "daily-project", **partial})
-        assert status == 400
-    status, answer = request(server, "/api/cloud-approve", body)
-    assert status == 400 and "cloud indisponible" in answer["error"]
-    write_activation(runtime, {"privacy_filter": "x", "budget_guard": "x"})
-    status, answer = request(server, "/api/cloud-approve", body)
-    assert status == 400 and "cloud indisponible" in answer["error"]
-    assert project_cloud.consent_state(ROOT, runtime, project)["state"] == "none"
+    for path in ("/api/cloud-approve", "/api/cloud-revoke"):
+        assert request(server, path, body)[0] == 404
 
 
 def test_dashboard_page_has_no_cloud_activation_controls(server: DashboardServer) -> None:

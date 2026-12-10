@@ -118,9 +118,9 @@ def _binding(record: dict[str, Any]) -> dict[str, Any]:
 
 
 def bind_snapshot(
-    runtime: Path, project_id: str, task: dict[str, Any], snapshot: Path, *, local: bool,
+    runtime: Path, project_id: str, task: dict[str, Any], snapshot: Path,
 ) -> dict[str, Any] | None:
-    if not local or task.get("role") not in ROLES:
+    if task.get("role") not in ROLES:
         return None
     task_id = validate_task_id(str(task["id"]))
     path = _path(runtime, project_id, task_id)

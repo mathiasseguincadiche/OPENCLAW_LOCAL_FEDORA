@@ -25,14 +25,9 @@ from clawfedora import (
     chat_github,
     chat_projects,
     chat_run,
-    project_cloud,
 )
 from clawfedora.agents import load_agent_specs
-from clawfedora.cloud_budget import BudgetRefused, load_ledger
-from clawfedora.cloud_privacy import LABELS, PrivacyFilter, describe
-from clawfedora.cloud_profiles import ProfileRefused, chosen_upstream_model
-from clawfedora.cloud_state import CLOUD_STATE, cloud_status, recent_events
-from clawfedora.core_config import AGENT_IDS, core_contract, daily_limits
+from clawfedora.core_config import AGENT_IDS, daily_limits
 from clawfedora.local_http import LocalServer
 from clawfedora.mentor import context as mentor_context
 from clawfedora.project_common import failure_message
@@ -43,20 +38,9 @@ from clawfedora.webui_folder_binding import resolve as resolve_folder_binding
 from clawfedora.webui_stream import progressive_completion
 
 MODEL_IDS = tuple(f"openclaw/{role}" for role in AGENT_IDS)
-# "Apprendre" mode: the same roles answered by the cloud model, listed only when the cloud is
-# activated. "Travail" mode is simply the local list: choosing the model is choosing the mode.
-CLOUD_PREFIX = "openclaw-cloud/"
-CLOUD_MODEL_IDS = tuple(f"{CLOUD_PREFIX}{role}" for role in AGENT_IDS)
-CLOUD_BANNER = (
-    "☁️ *Réponse du modèle cloud. "
-    "Pour des données qui ne sont pas publiques, choisissez le modèle « local ».*"
-)
-# Once a conversation has been moved to local, every later answer repeats this marker, so the
-# conversation stays local even though the chat gateway keeps no state of its own.
-STICKY_MARKER = "🔒 Conversation passée en local"
 CONTEXT_NOTE = "*Contexte allégé"
 # Paragraphs the bridge puts at the head of an answer: they are never fed back to the model.
-BANNER_PREFIXES = ("☁️ *", "💻 *", STICKY_MARKER, "📁", CONTEXT_NOTE)
+BANNER_PREFIXES = ("💻 *", "📁", CONTEXT_NOTE)
 ATTACHMENTS_MARK = "\n\nFichiers produits localement (liens valables 24 h) :"
 
 
@@ -64,6 +48,7 @@ DEFAULT_MAX_TOKENS = 4096
 DEFAULT_HISTORY_BYTES = 32000
 MAX_CHAT_REQUEST_BYTES = 4_194_304
 MAX_LOCAL_REQUEST_BYTES = 1_048_576
+MAX_RESPONSE_BYTES = 64_000
 
 
 def leading_banners(content: str) -> list[str]:
@@ -116,20 +101,9 @@ def last_answer(messages: list[dict[str, Any]], model: str) -> chat_projects.Ans
             continue
         if chat_projects.is_bridge_reply(content):
             continue
-        route = "cloud" if any(b.startswith("☁️ *") for b in leading_banners(content)) else "local"
         text = strip_banners(content).partition(ATTACHMENTS_MARK)[0].strip()
-        return chat_projects.Answer(text, route, model.rsplit("/", 1)[-1])
+        return chat_projects.Answer(text, "local", model.rsplit("/", 1)[-1])
     return None
-
-
-def local_sticky(messages: list[dict[str, Any]]) -> bool:
-    return any(
-        item.get("role") == "assistant"
-        and isinstance(item.get("content"), str)
-        and any(b.startswith(STICKY_MARKER) for b in leading_banners(item["content"]))
-        for item in messages
-        if isinstance(item, dict)
-    )
 
 
 def bounded_history(history: list[dict[str, str]], max_bytes: int) -> tuple[str, int]:
@@ -155,11 +129,10 @@ def chat_prompt(
     *,
     max_tokens: int = DEFAULT_MAX_TOKENS,
     max_history_bytes: int = DEFAULT_HISTORY_BYTES,
-    allow_cloud: bool = False,
     allow_project_media: bool = False,
 ) -> tuple[str, str]:
     model = data.get("model")
-    if model not in MODEL_IDS + (CLOUD_MODEL_IDS if allow_cloud else ()):
+    if model not in MODEL_IDS:
         raise ValueError("seuls les sept rôles locaux sont disponibles")
     # Open WebUI sends its built-in tool catalog even for a plain chat. Discard it:
     # only the validated model id and text history become an OpenClaw prompt.
@@ -224,9 +197,6 @@ class BridgeServer(LocalServer):
     runner: AgentRunner
     model_names: dict[str, str]
     limits: dict[str, Any]
-    cloud_limits: dict[str, Any]
-    cloud_ready: Callable[[], bool]
-    privacy: PrivacyFilter
     stream_runner: Callable[[str, str, str], Generator[str, None, None]] | None
     native_thread: tuple[str, str | None] | None
     artifact_sink: Callable[[list[dict[str, Any]]], None] | None
@@ -257,113 +227,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
 
     def _models(self) -> dict[str, str]:
         names = self.server.model_names
-        if not self.server.cloud_ready():
-            return {model: names[model] for model in MODEL_IDS}
-        listed = {model: f"{names[model]} · local" for model in MODEL_IDS}
-        listed.update(
-            {
-                f"{CLOUD_PREFIX}{role}": f"{names[f'openclaw/{role}']} · cloud"
-                for role in AGENT_IDS
-            }
-        )
-        return listed
-
-    def _answer(
-        self,
-        role: str,
-        context: str,
-        prompt: str,
-        session: str,
-        cloud: bool,
-        messages: list[dict[str, Any]],
-    ) -> tuple[dict[str, Any], str]:
-        """Answer locally, or in the cloud with a visible, sticky fallback to local."""
-        runner = self.server.runner
-        full_prompt = context + "\n" + prompt
-        if not cloud:
-            return runner(role, full_prompt, session), ""
-        if local_sticky(messages):
-            return runner(role, full_prompt, session), (
-                f"{STICKY_MARKER} (le filtre de confidentialité s'est déclenché plus tôt dans "
-                "ce fil)."
-            )
-        started = time.time()
-        # Early notice, on the decoded messages and the whole added context. The gateway
-        # filters again whatever OpenClaw really sends, tool results included.
-        findings = self.server.privacy.scan_request(
-            {"messages": [*messages, {"role": "system", "content": context}]}
-        )
-        if findings:
-            return self._local_after(role, full_prompt, runner), self._sticky_banner(
-                describe(findings)
-            )
-        try:
-            answer = runner(role, full_prompt, session, route="cloud")
-            return answer, CLOUD_BANNER + self._model_note(answer) + self._budget_note()
-        except (ValueError, RuntimeError, OSError, subprocess.SubprocessError):
-            # The gateway records whole UTC seconds, while 'started' is fractional.
-            # Allow a small clock/timestamp skew after a failed cloud call. Since
-            # the worker is serialized, conservative false positives only force
-            # a local answer; they can never leak content to the cloud.
-            events = recent_events(self.server.runtime, started - 2.0)
-            blocked = [e for e in events if e.get("decision") == "blocked"]
-            if blocked:
-                kinds = sorted({str(c) for e in blocked for c in e.get("categories", [])})
-                summary = "; ".join(LABELS.get(kind, kind) for kind in kinds)
-                banner = self._sticky_banner(summary)
-            else:
-                banner = f"💻 *Réponse locale : {self._unavailable_reason(events)}.*"
-            return self._local_after(role, full_prompt, runner), banner
-
-    def _model_note(self, answer: dict[str, Any]) -> str:
-        """Show the requested upstream route, not a claim about its real provider endpoint."""
-        model_name, profile = answer.get("cloud_model"), answer.get("cloud_profile")
-        if isinstance(model_name, str) and isinstance(profile, str):
-            return f"\n☁️ *Modèle : {model_name} (route demandée, profil {profile}).*"
-        try:
-            policy = core_contract(self.server.repo_root, "cloud_policy.yaml")
-            _name, model = chosen_upstream_model(self.server.runtime, policy)
-        except (ProfileRefused, OSError, ValueError, KeyError):
-            return ""
-        return f"\n☁️ *Modèle : {model['display_name']}.*"
-
-    def _budget_note(self) -> str:
-        """One line under the banner once the month's spending passes the alert threshold."""
-        try:
-            ledger = load_ledger(self.server.runtime, self.server.repo_root)
-            summary = ledger.summary()
-        except (BudgetRefused, OSError, ValueError, KeyError):
-            return "\n⚠️ *Le journal du budget cloud est illisible : les appels cloud sont refusés.*"
-        if summary.level(ledger.alert_ratio) == "ok":
-            return ""
-        return (
-            f"\n⚠️ *Budget cloud du mois : {summary.effective_eur:.2f} € sur "
-            f"{summary.cap_eur:.0f} € ; il reste {summary.remaining_eur:.2f} €.*"
-        )
-
-    @staticmethod
-    def _sticky_banner(summary: str) -> str:
-        return (
-            f"{STICKY_MARKER} : le filtre de confidentialité a détecté {summary}. "
-            "Les réponses suivantes de ce fil restent en local."
-        )
-
-    @staticmethod
-    def _unavailable_reason(events: list[dict[str, Any]]) -> str:
-        decisions = {str(e.get("decision")) for e in events}
-        if "budget_refused" in decisions:
-            if any(e.get("decision") == "budget_refused" and e.get("scope") == "model"
-                   for e in events):
-                return "l'enveloppe mensuelle du modèle demandé est atteinte"
-            return "le plafond du budget cloud est atteint"
-        if decisions & {"upstream_error", "upstream_unreachable"}:
-            return "le fournisseur cloud est indisponible"
-        return "le cloud est indisponible"
-
-    @staticmethod
-    def _local_after(role: str, full_prompt: str, runner: AgentRunner) -> dict[str, Any]:
-        # A new session: the failed cloud turn must not leave a half-finished one behind.
-        return runner(role, full_prompt, str(uuid.uuid4()))
+        return {model: names[model] for model in MODEL_IDS}
 
     def do_GET(self) -> None:
         if self.path.startswith("/artifacts/"):
@@ -519,18 +383,6 @@ class BridgeHandler(BaseHTTPRequestHandler):
         finally:
             pieces.close()
 
-    def _cloud_without_consent(self, referenced: set[str]) -> list[str]:
-        """Projects this thread touched that may not be sent to the cloud."""
-        refused = []
-        for project_id in sorted(referenced):
-            project = chat_projects.open_project(self.server.runtime, project_id)
-            if project is None:
-                continue
-            state = project_cloud.consent_state(self.server.repo_root, self.server.runtime, project)
-            if state["state"] != "granted":
-                refused.append(project_id)
-        return refused
-
     def do_POST(self) -> None:
         if not self._authorized():
             self._send(401, {"error": {"message": "authentification locale requise"}})
@@ -580,8 +432,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     raise ValueError("Marqueur historique hors du projet canonique")
                 if bound[1] and chat_projects.open_project(self.server.runtime, bound[1]) is None:
                     raise ValueError("Projet du fil introuvable")
-            cloud_request = str(data.get("model", "")).startswith(CLOUD_PREFIX)
-            if not cloud_request and length > MAX_LOCAL_REQUEST_BYTES:
+            if length > MAX_LOCAL_REQUEST_BYTES:
                 raise ValueError("requête locale supérieure à 1 Mio")
             # A native folder is trusted only when the owner-scoped WebUI filter
             # signed the current chat/message and the bridge verified that claim.
@@ -603,17 +454,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
             allow_project_media = bool(thread_project or native_project)
             role, prompt = chat_prompt(
                 data,
-                max_tokens=(
-                    int(self.server.cloud_limits["max_output_tokens"])
-                    if cloud_request
-                    else int(self.server.limits["max_output_tokens"])
-                ),
-                max_history_bytes=(
-                    int(self.server.cloud_limits["max_history_bytes"])
-                    if cloud_request
-                    else int(self.server.limits["max_history_bytes"])
-                ),
-                allow_cloud=self.server.cloud_ready(),
+                max_tokens=int(self.server.limits["max_output_tokens"]),
+                max_history_bytes=int(self.server.limits["max_history_bytes"]),
                 allow_project_media=allow_project_media,
             )
             omitted = len(data["messages"]) - len(json.loads(prompt.split("\n", 1)[1]))
@@ -627,7 +469,6 @@ class BridgeHandler(BaseHTTPRequestHandler):
             referenced = {current} if current else set()
         if native_project is not None:
             current = native_project
-            # The cloud safety gate must see folder-derived context too.
             referenced.add(native_project)
         last = messages[-1] if messages[-1].get("role") == "user" else {}
         file_descriptors = data.get("clawfedora_files")
@@ -674,7 +515,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                         if current else None
                     )
             if project is None:
-                if cloud_request or command is not None:
+                if command is not None:
                     self._completion(
                         data,
                         chat_projects.bridge_reply(
@@ -758,9 +599,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             name, args = command
             try:
                 if name == "github":
-                    body = chat_github.run(
-                        self.server.runtime, current, args, local=not cloud_request,
-                    )
+                    body = chat_github.run(self.server.runtime, current, args)
                     reply = chat_projects.bridge_reply(current, body)
                 elif name in chat_projects.FLOW_COMMANDS:
                     flow = chat_flow.Flow(
@@ -801,22 +640,6 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 reply = chat_projects.bridge_reply(current, f"Commande impossible : {exc}")
             self._completion(data, reply)
             return
-        cloud = str(data["model"]).startswith(CLOUD_PREFIX)
-        if cloud and referenced:
-            refused = self._cloud_without_consent(referenced)
-            if refused:
-                names = ", ".join(f"`{name}`" for name in refused)
-                self._completion(
-                    data,
-                    chat_projects.bridge_reply(
-                        current,
-                        f"Ce fil a touché le projet {names}, qui n'a pas d'accord cloud valide : "
-                        "rien n'est envoyé au cloud. Choisissez le modèle « · local », ou donnez "
-                        "l'accord cloud du projet dans l'atelier, ou ouvrez une nouvelle "
-                        "conversation pour une question sans rapport avec ce projet.",
-                    ),
-                )
-                return
         context = mentor_context(self.server.runtime)
         if standalone_attachment_context:
             context += "\n" + standalone_attachment_context
@@ -830,15 +653,14 @@ class BridgeHandler(BaseHTTPRequestHandler):
             else:
                 context += "\n" + chat_projects.project_context(
                     self.server.repo_root, self.server.runtime, project,
-                    str(last.get("content", "")), include_revisions=not cloud,
+                    str(last.get("content", "")), include_revisions=True,
                 )
         # Legacy callers keep the v1 Mentor-only gate. The v2 native bridge is
         # privately bound to the immutable stored role/project before admission.
-        # Neither streaming path admits a command, approval, upload or cloud route.
+        # Neither streaming path admits a command, approval or upload.
         if (
             data.get("stream") is True
             and self.server.stream_runner is not None
-            and not cloud
             and (
                 self.server.native_thread is not None
                 or (role == "chef-operations" and current is None and not referenced)
@@ -881,14 +703,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 workspace = self.server.runtime / "workspaces" / role
                 before = _tool_receipts(workspace)
                 try:
-                    response, banner = self._answer(
-                        role,
-                        context,
-                        prompt,
-                        session,
-                        cloud,
-                        chat_projects.sanitize_history(messages),
-                    )
+                    response = self.server.runner(role, context + "\n" + prompt, session)
                     attachments = self._chat_files(role, before)
                 finally:
                     write_progress(self.server.runtime, None, "idle")
@@ -903,17 +718,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     )
                 # Order matters: the thread is read back from the head of each answer.
                 heads = [chat_projects.model_marker(current)] if current else []
-                if banner:
-                    heads.append(banner)
                 text = "\n\n".join([*heads, text])
-            # The cloud may legitimately return much more French text than Qwen's 4K
-            # output budget. A fixed 64 KiB ceiling silently defeated the 16K cloud cap.
-            output_bytes = (
-                int(self.server.cloud_limits["max_response_bytes"])
-                if cloud
-                else 64_000
-            )
-            if not isinstance(text, str) or len(text.encode()) > output_bytes:
+            if not isinstance(text, str) or len(text.encode()) > MAX_RESPONSE_BYTES:
                 raise ValueError("réponse du modèle absente ou supérieure à la limite")
         except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
             self._send(409, {"error": {"message": failure_message(exc)}})
@@ -928,7 +734,6 @@ def make_server(
     port: int = 18891,
     *,
     runner: AgentRunner | None = None,
-    cloud_ready: Callable[[], bool] | None = None,
     stream_runner: Callable[[str, str, str], Generator[str, None, None]] | None = None,
     native_thread: tuple[str, str | None] | None = None,
 ) -> BridgeServer:
@@ -949,13 +754,6 @@ def make_server(
     server.runtime, server.token = runtime, token
     server.repo_root = repo_root
     server.limits = daily_limits(repo_root)
-    # Legacy Cloud-completions clients remain rejected by cloud_ready=False.
-    # Keep a bounded shape for old chat bridges without consulting retired policy fields.
-    server.cloud_limits = {
-        "max_output_tokens": int(server.limits["max_output_tokens"]),
-        "max_history_bytes": int(server.limits["max_history_bytes"]),
-        "max_response_bytes": min(524_288, int(server.limits["max_output_tokens"]) * 16),
-    }
     server.model_names = {
         f"openclaw/{spec.agent_id}": spec.name for spec in load_agent_specs(repo_root)
     }
@@ -963,14 +761,6 @@ def make_server(
     # One runner for the service: model identity is verified on every message; software
     # versions and the roster are rechecked when the CLI or its configuration change.
     server.runner = runner or openclaw_runner(runtime, repo_root, plain_text=True)
-    from clawfedora.core_config import root_contract
-
-    local_only = root_contract(repo_root, "model_catalog.yaml")["fleet_policy"]["local_only"]
-    server.cloud_ready = (
-        (lambda: False) if local_only
-        else (cloud_ready or (lambda: cloud_status(runtime, repo_root)[0]))
-    )
-    server.privacy = PrivacyFilter(runtime / CLOUD_STATE / "denylist.txt")
     # Production remains on the established CLI path unless a private canary
     # opt-in exists. Only this server can access the Gateway operator bearer.
     if stream_runner is not None:

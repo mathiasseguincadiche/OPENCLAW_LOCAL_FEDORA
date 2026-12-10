@@ -13,7 +13,6 @@ import pytest
 from clawfedora.document_exports import export
 from clawfedora.project_worker import worker_lock
 from clawfedora.webui_bridge import (
-    CLOUD_MODEL_IDS,
     MODEL_IDS,
     bounded_history,
     chat_prompt,
@@ -228,7 +227,8 @@ def test_setup_pins_limits_preserves_secrets_and_closes_registration(tmp_path: P
     assert source == (ROOT / "plugins/openwebui/clawfedora_project_actions.py").read_text()
     resources = next(n.value for n in module.body if isinstance(n, ast.Assign)
                      and any(isinstance(t, ast.Name) and t.id == "RESOURCE_MENU" for t in n.targets))
-    assert {"budget", "models", "help", "sources"} <= ast.literal_eval(resources).keys()
+    assert {"models", "help", "sources"} <= ast.literal_eval(resources).keys()
+    assert "budget" not in ast.literal_eval(resources)
     assert all(
         settings[key] == "false"
         for key in (
@@ -344,12 +344,12 @@ def test_project_images_are_sanitized_and_never_forward_media_urls() -> None:
     assert "image_url" not in prompt
 
 
-def test_local_bridge_cannot_enable_cloud_by_injected_callback(tmp_path: Path) -> None:
-    with make_server(
-        ROOT, tmp_path, TOKEN, 0, cloud_ready=lambda: True,
-        runner=lambda *_args: {"text": "test"},
-    ) as server:
-        assert server.cloud_ready() is False
+def test_the_bridge_takes_no_cloud_switch(tmp_path: Path) -> None:
+    with pytest.raises(TypeError):
+        make_server(  # type: ignore[call-arg]
+            ROOT, tmp_path, TOKEN, 0, cloud_ready=lambda: True,
+            runner=lambda *_args: {"text": "test"},
+        )
 
 
 @pytest.mark.parametrize("extension", ["tf", "odt"])
@@ -369,7 +369,7 @@ def test_standalone_uploads_reach_only_the_local_chat(tmp_path: Path, extension:
         "path": "/app/backend/data/uploads/" + upload.name, "size": upload.stat().st_size,
     }
     with make_server(
-        ROOT, tmp_path, TOKEN, 0, runner=runner, cloud_ready=lambda: True
+        ROOT, tmp_path, TOKEN, 0, runner=runner
     ) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
@@ -382,7 +382,7 @@ def test_standalone_uploads_reach_only_the_local_chat(tmp_path: Path, extension:
         assert status == 200 and "Terraform" in answer
         assert len(prompts) == 1 and "null_resource" in prompts[0]
         assert not (tmp_path / "projects").exists()
-        payload["model"] = CLOUD_MODEL_IDS[0]
+        payload["model"] = "openclaw-cloud/" + MODEL_IDS[0].split("/", 1)[1]
         status, answer = request(server, "/v1/chat/completions", payload)
         assert status == 400 and "rôles locaux" in answer
         assert len(prompts) == 1

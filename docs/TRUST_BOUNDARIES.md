@@ -8,11 +8,11 @@
 | Atelier natif, quatre espaces | Interface quotidienne | Actif |
 | Pont Python WebUI | Contrôleur partagé par l'Atelier natif | Conserver |
 | Open WebUI, scripts et plugins associés | Reprise facultative des anciens fils | Compatibilité, pas une seconde interface obligatoire |
-| Configuration cloud et commandes de retrait | Contrats fail-closed et nettoyage opérateur | Conserver les refus et les procédures de retrait |
+| Garde « local uniquement » | Contrats fail-closed (`fleet_policy.local_only`, routage Ollama seul) | Conserver les refus ; le code cloud est supprimé |
 | Journaux de facturation et anciens documents cloud | Historique | Ne pas supprimer ni présenter comme configuration active |
 
 Références : [Atelier natif](ATELIER_UNIQUE_CHAT_OLLAMA.md),
-[politique cloud](../config/core/cloud_policy.yaml),
+[catalogue des modèles](../config/model_catalog.yaml),
 [routage](../config/core/model_routing.yaml) et [état](../STATUS.md).
 Ne pas supprimer les composants utilisés par le pont natif, ni les anciens
 fils, reçus ou journaux avant sauvegarde, migration explicite et restauration.

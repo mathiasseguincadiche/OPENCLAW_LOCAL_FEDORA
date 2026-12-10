@@ -15,7 +15,8 @@ def test_security_documentation_matches_local_only_policy() -> None:
     assert "Inférence exclusivement locale" in security
     assert "désactivé tant que tu ne l'actives pas" not in security
     assert "Quand le cloud est actif" not in security
-    assert "local-retire-cloud" in security
+    assert "local-retire-cloud" not in security
+    assert "cloud_policy.yaml" in security
 
 
 def test_ornith_guide_does_not_describe_retired_agent_mapping() -> None:

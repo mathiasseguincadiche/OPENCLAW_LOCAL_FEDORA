@@ -99,7 +99,8 @@ def test_documented_menu_actions_exist_in_the_shipped_menu() -> None:
     choices = set()
     for match in re.finditer(r"^  ([a-z][a-z0-9_-]*(?:\|[a-z0-9_-]+)*)\)", action_block, re.M):
         choices.update(match.group(1).split("|"))
-    assert {"install", "quick-check", "local-retire-cloud", "validate"} <= choices
+    assert {"install", "quick-check", "validate"} <= choices
+    assert "local-retire-cloud" not in choices
     pattern = re.compile(r"\./menu\.sh\s+--action\s+([a-z][a-z0-9_-]*)")
     stale = []
     for path in DOCS:

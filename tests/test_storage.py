@@ -182,11 +182,11 @@ def test_missing_or_invalid_storage_contract_fails_closed(tmp_path: Path) -> Non
             storage.load_settings(tmp_path)
 
 
-@pytest.mark.parametrize("entrypoint", ["agents", "project", "backup", "cloud"])
+@pytest.mark.parametrize("entrypoint", ["agents", "project", "backup"])
 def test_public_commands_cannot_write_outside_the_declared_mount(
     tmp_path: Path, entrypoint: str,
 ) -> None:
-    from clawfedora import cli, cloud_cli, ops_cli
+    from clawfedora import cli, ops_cli
 
     runtime = tmp_path / "must-not-be-created"
     common = ["--root", str(ROOT)]
@@ -195,11 +195,8 @@ def test_public_commands_cannot_write_outside_the_declared_mount(
     elif entrypoint == "project":
         result = cli.main([*common, "project", "create", "--runtime-root", str(runtime),
                            "--project-id", "test-project", "--title", "Read-only check"])
-    elif entrypoint == "backup":
-        result = ops_cli.main([*common, "--runtime-root", str(runtime), "backup"])
     else:
-        result = cloud_cli.main([*common, "--runtime-root", str(runtime),
-                                 "reconcile", "--eur", "1"])
+        result = ops_cli.main([*common, "--runtime-root", str(runtime), "backup"])
     assert result == 2
     assert not runtime.exists()
 

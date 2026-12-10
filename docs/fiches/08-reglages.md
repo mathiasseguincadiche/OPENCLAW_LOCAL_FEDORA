@@ -8,7 +8,7 @@ Chaque réglage appartient à une couche précise (interface, pont, moteur de pr
 
 Qwen 3.5 9B sert le mentor, Ornith 1.5 9B l'ingénieur DevOps et Gemma 4 12B les cinq autres rôles. Le modèle utilisé ne change **pas** les outils autorisés au rôle. Aucune route d'inférence OpenRouter n'est active.
 
-Le choix des modèles est fixé dans `config/model_catalog.yaml` et `config/core/model_routing.yaml`. `config/core/cloud_policy.yaml` garde l'ancienne route cloud au statut retiré : aucune ne peut être réactivée. [Décision de modèles](../DECISION_MODELE.md).
+Le choix des modèles est fixé dans `config/model_catalog.yaml` et `config/core/model_routing.yaml`. Le catalogue déclare `local_only: true` et `cloud_models_supported: false` : aucune route cloud ne peut être réactivée. [Décision de modèles](../DECISION_MODELE.md).
 
 ## Les valeurs en place
 
@@ -23,8 +23,6 @@ Le choix des modèles est fixé dans `config/model_catalog.yaml` et `config/core
 | Raisonnement (« thinking ») | court (`low`) pour l'ingénieur DevOps sur Ornith, désactivé pour les six autres rôles | `config/model_catalog.yaml` (`thinking_default`) |
 | Recherche Web | 4 résultats, 4 000 caractères par page | `config/core/web_policy.yaml` |
 | Versions d'OpenClaw et d'Ollama | exactes, sans mise à jour automatique | `config/runtime_versions.yaml` |
-
-Les réglages du cloud (budget, limite de clé, modèle, garde-fous) sont dans `config/core/cloud_policy.yaml` ; ils sont décrits plus bas.
 
 Un token est un fragment de mot. En français, compte environ 3 caractères par token.
 
@@ -98,7 +96,7 @@ Les mesures de référence d'Ornith ont été faites sans raisonnement. Ce régl
 
 `config/model_catalog.yaml` définit les trois modèles obligatoires et leur quantification. `config/core/model_routing.yaml` définit le modèle de chaque agent. Ils sont chargés alternativement par Ollama ; ne pas forcer plusieurs modèles sur la B580 de 12 Go.
 
-Après sauvegarde, `./menu.sh --action local-retire-cloud --apply` arrête l'ancien service OpenRouter et retire ses anciens secrets locaux. Les anciennes commandes d'activation n'existent plus.
+`./menu.sh --action configure-openclaw --apply` désactive un ancien service OpenRouter éventuel. Le code cloud et ses commandes n'existent plus.
 
 [Architecture et critères de qualification](../ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
 

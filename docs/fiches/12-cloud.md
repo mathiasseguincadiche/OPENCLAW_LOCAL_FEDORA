@@ -13,18 +13,16 @@ L'atelier utilise dorénavant seulement Qwen 3.5 9B (mentor), Ornith 1.5 9B (ing
 Sur une installation Fedora **déjà gérée**, après une sauvegarde vérifiée :
 
 ```bash
-./menu.sh --action local-retire-cloud
-./menu.sh --action local-retire-cloud --apply
 ./menu.sh --action models --apply
 ./menu.sh --action configure-openclaw --apply
 ```
 
-Le retrait arrête l'ancienne passerelle et retire les clés et l'activation du runtime géré, après contrôle des chemins. L'historique des dépenses est conservé. Cette opération ne résilie pas un abonnement externe, ne supprime pas automatiquement les crédits OpenRouter sur son site, et ne modifie pas les données personnelles GitHub/Notion.
+La reconfiguration désactive l'ancienne passerelle et retire `cloudgw` de la configuration OpenClaw. Le code cloud n'existe plus dans le dépôt ; d'anciens fichiers `state/cloud/*.key` ne sont plus lus et peuvent être effacés à la main (ils sont déjà exclus des sauvegardes). L'historique des dépenses n'est pas touché. Cette opération ne résilie pas un abonnement externe, ne supprime pas automatiquement les crédits OpenRouter sur son site, et ne modifie pas les données personnelles GitHub/Notion.
 
 ## Ce que le local permet — et ses limites
 
 **Zéro facturation API pour les inférences exécutées localement**, pas de garantie d'équivalence avec les meilleurs modèles cloud. Les performances et la mémoire réelle des trois modèles doivent être réceptionnées sur la B580. Les permissions système restent strictes, l'exécution autonome générale n'est pas encore activée.
 
-L'historique Git conserve la description de l'ancien mode hybride. Les commandes `cloud-enable` et `cloud-set-key` ne font plus partie du menu actuel.
+L'historique Git conserve la description de l'ancien mode hybride. Les commandes `cloud-enable`, `cloud-set-key` et `local-retire-cloud` ne font plus partie du menu actuel.
 
 Pour évaluer l'accompagnement pédagogique, utiliser [EVALUATION_PEDAGOGIE.md](../EVALUATION_PEDAGOGIE.md), une grille humaine et non un score attribué automatiquement par le modèle.

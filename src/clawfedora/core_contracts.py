@@ -7,20 +7,14 @@ from typing import Any
 from clawfedora.agents import validate_agent_assets
 from clawfedora.core_config import (
     AGENT_IDS,
-    CLOUD_PROVIDER_ID,
-    CLOUD_TOKEN_ENV,
     core_contract,
     daily_limits,
     root_contract,
 )
 
-# The user's real monthly budget: a configuration can never raise it.
-MAX_MONTHLY_CAP_EUR = 35
-
 CORE_FILES = (
     "agents.yaml",
     "model_routing.yaml",
-    "cloud_policy.yaml",
     "tool_policy.yaml",
     "web_policy.yaml",
     "openclaw_policy.yaml",
@@ -154,184 +148,6 @@ def _validate_project_contracts(
 
 
 
-def _validate_cloud_contracts(
-    repo_root: Path,
-    contracts: dict[str, dict[str, Any]],
-    catalog: dict[str, Any],
-    routing_policy: dict[str, Any],
-    failures: list[str],
-) -> None:
-    """The cloud is an opt-in route through one loopback gateway; it is never a default."""
-    cloud = contracts["cloud_policy.yaml"]
-    policy = _mapping(cloud.get("policy"))
-    gateway = _mapping(cloud.get("gateway"))
-    model = _mapping(cloud.get("model"))
-    models = _mapping(catalog.get("models"))
-    fleet = _mapping(catalog.get("fleet_policy"))
-
-    if (
-        routing_policy.get("cloud_enabled_by_default") is not False
-        or policy.get("enabled_by_default") is not False
-        or fleet.get("cloud_enabled_by_default") is not False
-    ):
-        failures.append("core/cloud: le cloud doit rester désactivé par défaut")
-    if (
-        routing_policy.get("local_to_cloud_fallback") != "forbidden"
-        or policy.get("local_to_cloud_fallback") != "forbidden"
-        or routing_policy.get("no_hidden_small_model_fallback") is not True
-        or fleet.get("cloud_model_as_local_fallback") is not False
-    ):
-        failures.append("core/cloud: aucun repli du local vers le cloud ni vers un modèle caché")
-    if policy.get("cloud_to_local_fallback") != "visible_only":
-        failures.append("core/cloud: le repli cloud vers local doit rester visible")
-    if set(policy.get("requires", [])) != {"privacy_filter", "budget_guard"}:
-        failures.append("core/cloud: confidentialité et budget sont tous deux requis")
-
-    if policy.get("provider_id") != CLOUD_PROVIDER_ID or policy.get("upstream") != "openrouter":
-        failures.append("core/cloud: fournisseur cloudgw vers openrouter requis")
-    host = str(gateway.get("host", ""))
-    port = gateway.get("port")
-    if host != "127.0.0.1" or type(port) is not int or not 1024 <= port <= 65535:
-        failures.append("core/cloud: la passerelle doit écouter sur 127.0.0.1 (port valide)")
-    if port in {3000, 11434, 18789, 18890, 18891}:
-        failures.append("core/cloud: port de passerelle déjà utilisé par un autre service")
-    if gateway.get("token_env") != CLOUD_TOKEN_ENV or not re.fullmatch(
-        r"[A-Z][A-Z0-9_]{2,63}", str(gateway.get("token_env", ""))
-    ):
-        failures.append("core/cloud: token_env doit nommer la variable d'environnement du jeton")
-    key_file = str(gateway.get("upstream_key_file", ""))
-    if not key_file or key_file.startswith(("/", "~")) or ".." in Path(key_file).parts:
-        failures.append("core/cloud: upstream_key_file doit être relatif à l'état d'exécution")
-    elif not key_file.startswith("cloud/") or not key_file.endswith(".key"):
-        # The backup leaves out state/cloud/*.key: the key must stay inside that rule.
-        failures.append(
-            "core/cloud: upstream_key_file doit être cloud/<nom>.key (exclu des sauvegardes)"
-        )
-    if gateway.get("api") != "openai-completions" or not str(
-        gateway.get("path_prefix", "")
-    ).startswith("/"):
-        failures.append("core/cloud: passerelle openai-completions avec path_prefix requis")
-
-    upstream = _mapping(cloud.get("upstream"))
-    base_url = str(upstream.get("base_url", ""))
-    if not re.fullmatch(r"https://openrouter\.ai(?:/[A-Za-z0-9_./\-]*)?", base_url):
-        failures.append("core/cloud: base_url du fournisseur doit être https://openrouter.ai")
-    cloud_limits = _mapping(cloud.get("limits"))
-    if not all(
-        type(cloud_limits.get(key)) is int and cloud_limits[key] > 0
-        for key in ("max_request_bytes", "max_messages", "max_tools")
-    ) or int(upstream.get("timeout_seconds", 0) or 0) <= 0:
-        failures.append("core/cloud: limites de requête et délai du fournisseur requis")
-
-    budget = _mapping(cloud.get("budget"))
-    cap = budget.get("monthly_cap_eur")
-    factor = budget.get("eur_per_usd")
-    ratio = budget.get("alert_ratio")
-    hint = budget.get("recommended_key_limit_usd")
-    numbers = all(isinstance(v, int | float) and not isinstance(v, bool)
-                  for v in (cap, factor, ratio, hint))
-    if not numbers or not 0 < float(cap) <= MAX_MONTHLY_CAP_EUR:  # type: ignore[arg-type]
-        failures.append(f"core/cloud: plafond mensuel entre 0 et {MAX_MONTHLY_CAP_EUR} € requis")
-    elif (
-        float(factor) < 1.0  # type: ignore[arg-type]
-        or not 0 < float(ratio) < 1  # type: ignore[arg-type]
-        or float(hint) * float(factor) > float(cap)  # type: ignore[arg-type]
-    ):
-        failures.append(
-            "core/cloud: eur_per_usd >= 1, alert_ratio entre 0 et 1, "
-            "limite de clé recommandée compatible avec le plafond"
-        )
-    ledger = str(budget.get("ledger_file", ""))
-    if "{month}" not in ledger or ledger.startswith(("/", "~")) or ".." in Path(ledger).parts:
-        failures.append("core/cloud: journal de budget relatif à l'état, avec {month}")
-
-    alias = str(model.get("alias", ""))
-    entry = _mapping(models.get(alias))
-    if (
-        alias != routing_policy.get("cloud_alias")
-        or entry.get("provider") != "cloud-gateway"
-        or entry.get("required") is True
-        or entry.get("runtime_id") != model.get("upstream_id")
-    ):
-        failures.append("core/cloud: le modèle cloud doit être déclaré, optionnel, au catalogue")
-    try:
-        limits = daily_limits(repo_root)
-    except (FileNotFoundError, ValueError):
-        limits = {}
-    cloud_context = model.get("context_tokens")
-    cloud_output = model.get("max_output_tokens")
-    if (
-        type(cloud_context) is not int
-        or type(cloud_output) is not int
-        or not 32768 <= cloud_context <= 1048576
-        or not 4096 <= cloud_output <= 32768
-        or (limits and cloud_context < int(limits["context_tokens"]))
-        or (limits and cloud_output < int(limits["max_output_tokens"]))
-    ):
-        failures.append(
-            "core/cloud: DeepSeek doit garder un contexte >= local (32K..1M) "
-            "et une sortie >= locale (4K..32K)"
-        )
-    pricing = _mapping(model.get("pricing_usd_per_million"))
-    if not all(
-        isinstance(pricing.get(key), int | float) and pricing[key] > 0
-        for key in ("input", "output")
-    ):
-        failures.append("core/cloud: tarifs de référence requis")
-    # Reviewed upstream models behind the alias: exact ids, enabled flag, own price ceilings,
-    # only narrower provider filters; the default one is the contracted model above.
-    from clawfedora.cloud_budget import BudgetRefused, model_caps
-    from clawfedora.cloud_profiles import ProfileRefused, upstream_models
-    from clawfedora.cloud_routing import role_routes
-
-    try:
-        reviewed = upstream_models(cloud)
-        role_routes(cloud)
-        caps = model_caps(cloud)
-        if isinstance(cap, int | float) and not isinstance(cap, bool) and sum(caps.values()) > cap:
-            failures.append("core/cloud: enveloppes modèles supérieures au plafond mensuel")
-    except (ProfileRefused, BudgetRefused) as exc:
-        failures.append(f"core/cloud: {exc}")
-    else:
-        if cloud.get("default_upstream_model") != "standard" or not any(
-            spec.get("allowed_efforts") is None
-            or "xhigh" in (spec.get("allowed_efforts") or [])
-            for spec in reviewed.values()
-        ):
-            failures.append("core/cloud: modèle standard par défaut et effort xhigh possible")
-    upstream_params = _mapping(cloud.get("upstream_params"))
-    provider = _mapping(upstream_params.get("provider"))
-    if provider.get("data_collection") != "deny":
-        failures.append("core/cloud: data_collection=deny requis")
-    if provider.get("require_parameters") is not True:
-        failures.append("core/cloud: require_parameters=true requis")
-    if provider.get("sort") != "throughput":
-        failures.append("core/cloud: routage throughput requis pour la route de capacité")
-    max_price = _mapping(provider.get("max_price"))
-    if (
-        max_price.get("prompt") != pricing.get("input")
-        or max_price.get("completion") != pricing.get("output")
-    ):
-        failures.append("core/cloud: max_price doit égaler le pire tarif réservé")
-    reasoning = _mapping(upstream_params.get("reasoning"))
-    if reasoning.get("effort") != "medium":
-        failures.append("core/cloud: raisonnement medium requis pour le profil equilibre")
-    profiles = _mapping(cloud.get("reasoning_profiles"))
-    required_profiles = {
-        "rapide": {"effort": "low", "max_output_tokens": 4096},
-        "equilibre": {"effort": "medium", "max_output_tokens": 8192},
-        "soutenu": {"effort": "high", "max_output_tokens": 16384},
-        "approfondi": {"effort": "xhigh", "max_output_tokens": 32768},
-    }
-    if (
-        cloud.get("default_reasoning_profile") != "equilibre"
-        or profiles != required_profiles
-        or (isinstance(cloud_output, int) and cloud_output < 32768)
-    ):
-        failures.append("core/cloud: profils d'effort cloud validés, bornés et non modifiables")
-
-
-
 def _validate_webui_contracts(repo_root: Path, failures: list[str]) -> None:
     try:
         policy = root_contract(repo_root, "webui_policy.yaml")
@@ -427,12 +243,8 @@ def validate_core_contracts(
         for raw in _mapping(catalog.get("models")).values()
     ):
         failures.append("core/local: un fournisseur non Ollama est interdit")
-    cloud_contract = _mapping(contracts["cloud_policy.yaml"].get("policy"))
-    if (
-        cloud_contract.get("retired") is not True
-        or cloud_contract.get("enabled_by_default") is not False
-    ):
-        failures.append("core/local: ancienne route OpenRouter non retirée")
+    if (repo_root / "config/core/cloud_policy.yaml").exists():
+        failures.append("core/local: ancien contrat cloud à supprimer")
     tools = _mapping(contracts["tool_policy.yaml"].get("agents"))
     if set(routing) != expected or set(tools) != expected:
         failures.append("core: routage et politique outils doivent couvrir tous les agents")

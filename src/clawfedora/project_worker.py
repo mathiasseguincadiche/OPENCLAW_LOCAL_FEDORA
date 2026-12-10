@@ -25,11 +25,8 @@ from clawfedora.artifact_exchange import (
     stage_task_inputs,
     validate_exchange_completeness,
 )
-from clawfedora.cloud_routing import Route, agent_route, automatic_routes
 from clawfedora.core_config import (
     AGENT_IDS,
-    CLOUD_PROVIDER_ID,
-    CLOUD_TOKEN_ENV,
     core_contract,
     daily_limits,
     openclaw_environment,
@@ -39,7 +36,6 @@ from clawfedora.core_config import (
 from clawfedora.knowledge import build_index, search
 from clawfedora.learning import awaiting, instructions, pending_feedback, stage, task_mode
 from clawfedora.mentor import copy_profile
-from clawfedora.project_cloud import CloudPause, ProjectRunner, consent_state, project_runner
 from clawfedora.project_common import (
     assert_no_symlinks,
     read_json,
@@ -47,7 +43,7 @@ from clawfedora.project_common import (
     validate_task_id,
     write_json,
 )
-from clawfedora.project_control import clear_pause, is_paused, request_pause, write_progress
+from clawfedora.project_control import clear_pause, is_paused, write_progress
 from clawfedora.project_engine import (
     all_tasks_pass,
     current_status,
@@ -65,8 +61,8 @@ from clawfedora.structured_response import (
     validate_response,
 )
 
-# runner(role, prompt, session) runs the local model; a caller that has decided to use the cloud
-# passes route="cloud" explicitly. Nothing falls back from local to cloud.
+# runner(role, prompt, session) runs the local model through OpenClaw and Ollama.
+# Inference is local only: there is no other route and no fallback.
 AgentRunner = Callable[..., dict[str, Any]]
 ROUTES = ("local",)
 
@@ -107,7 +103,7 @@ def maintenance_lock(
 ) -> Iterator[None]:
     """The worker lock for maintenance (backup...), refused while a generation runs (A04).
 
-    A maintenance script that already holds the lock (12_upgrade, 09_repair, 14_cloud...)
+    A maintenance script that already holds the lock (12_upgrade, 09_repair...)
     passes it as descriptor 9 to the commands it starts. flock on that same open file
     description succeeds, so a child reuses its parent's lock instead of deadlocking.
     """
@@ -144,43 +140,8 @@ def _guard(root: Path) -> dict[str, str]:
     }
 
 
-def _verify_cloud_config(
-    repo_root: Path, agents: dict[str, Any], providers: dict[str, Any]
-) -> None:
-    """The cloud provider must still be exactly the loopback gateway of the policy."""
-    cloud = core_contract(repo_root, "cloud_policy.yaml")
-    gateway = cloud["gateway"]
-    expected_url = f"http://{gateway['host']}:{gateway['port']}{gateway['path_prefix']}"
-    provider = providers.get(CLOUD_PROVIDER_ID)
-    if not isinstance(provider, dict) or provider.get("baseUrl") != expected_url:
-        raise ValueError("passerelle cloud divergente du contrat: route cloud refusée")
-    if provider.get("api") != gateway["api"]:
-        raise ValueError("transport de la passerelle cloud divergent: route cloud refusée")
-    listed = provider.get("models")
-    if not isinstance(listed, list) or [
-        item.get("id") for item in listed if isinstance(item, dict)
-    ] != [cloud["model"]["upstream_id"], *automatic_routes(cloud)]:
-        raise ValueError("modèle de la passerelle cloud divergent: route cloud refusée")
-    # `config get` redacts the reference name but keeps its shape: an environment reference is
-    # an object, a literal credential would be a plain string.
-    key = provider.get("apiKey")
-    if not (
-        isinstance(key, dict)
-        and key.get("source") == "env"
-        and key.get("id") in {CLOUD_TOKEN_ENV, "__OPENCLAW_REDACTED__"}
-    ):
-        raise ValueError("la passerelle cloud ne doit référencer que le jeton local (jeton local)")
-    from clawfedora.openclaw_config import cloud_model_refs
-
-    defaults = agents.get("defaults")
-    allowed = defaults.get("modelPolicy", {}).get("allow") if isinstance(defaults, dict) else None
-    if not isinstance(allowed, list) or not set(cloud_model_refs(cloud)).issubset(allowed):
-        raise ValueError("liste d'autorisation des modèles divergente: route cloud refusée")
-
-
 def _record_model_run(
     runtime: Path, session: str, role: str, route: str, envelope: dict[str, Any],
-    decision: Route | None = None,
 ) -> dict[str, Any]:
     """Keep which model really answered. No content is stored."""
     result = envelope.get("result")
@@ -200,12 +161,6 @@ def _record_model_run(
         },
         "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
     }
-    if decision is not None:
-        record.update(
-            upstream_requested=str(decision.upstream["upstream_id"]),
-            reasoning_profile=decision.profile_name,
-            routing_reason=decision.reason,
-        )
     name = re.sub(r"[^A-Za-z0-9_.-]", "_", session)[:120] or "session"
     write_json(runtime / "state/model-runs" / f"{name}.json", record)
     return record
@@ -217,16 +172,12 @@ def openclaw_runner(
 ) -> AgentRunner:
     checked_binary: tuple[str, int, int] | None = None
     roster_stamp: tuple[int, int] | None = None
-    cloud_stamp: tuple[int, int] | None = None
 
     def run(
         role: str, prompt: str, session: str, *, route: str = "local",
-        escalation_reason: str = "routine",
-        task_tier: str | None = None,
     ) -> dict[str, Any]:
-        nonlocal checked_binary, roster_stamp, cloud_stamp
+        nonlocal checked_binary, roster_stamp
         from clawfedora import ollama_api
-        from clawfedora.cloud_state import require_cloud_ready
         from clawfedora.lifecycle import model_plan
         from clawfedora.model_identity import verify_model_lock
         from clawfedora.version_lock import extract_openclaw_version
@@ -235,17 +186,6 @@ def openclaw_runner(
             raise ValueError(f"route inconnue: {route}")
         if role not in AGENT_IDS:
             raise ValueError("rôle OpenClaw non autorisé")
-        if preflight_only and route != "local":
-            raise ValueError("prévalidation SSE réservée au modèle local")
-        cloud = route == "cloud"
-        decision: Route | None = None
-        if cloud:
-            # Cheapest check first: no process starts unless filter and budget are verified.
-            require_cloud_ready(runtime, repo_root)
-            decision = agent_route(
-                runtime, core_contract(repo_root, "cloud_policy.yaml"), role, escalation_reason,
-                task_tier=task_tier,
-            )
         env = openclaw_environment(runtime)
         # Versions are rechecked when the CLI binary changes, not on every message:
         # each check is a full process start.
@@ -261,9 +201,8 @@ def openclaw_runner(
         except OSError:
             binary_stamp = None
         pins = root_contract(repo_root, "runtime_versions.yaml")
-        # A local HTTP call is cheap: the Ollama version is verified on every local message.
-        # A cloud turn does not need Ollama at all.
-        if not cloud and (
+        # A local HTTP call is cheap: the Ollama version is verified on every message.
+        if (
             ollama_api.request_json("http://127.0.0.1:11434/api/version").get("version")
             != pins["ollama"]["version"]
         ):
@@ -289,11 +228,10 @@ def openclaw_runner(
         model_alias = str(routing["local_primary"])
         catalog_models = root_contract(repo_root, "model_catalog.yaml")["models"]
         daily_model = str(catalog_models[model_alias]["runtime_id"])
-        if not cloud:
-            identities = ollama_api.model_inventory(
-                ollama_api.request_json("http://127.0.0.1:11434/api/tags"), plan
-            )
-            verify_model_lock(runtime, identities)
+        identities = ollama_api.model_inventory(
+            ollama_api.request_json("http://127.0.0.1:11434/api/tags"), plan
+        )
+        verify_model_lock(runtime, identities)
         # The roster check starts a full CLI process. Repeat it only when the
         # configuration file changed, not before every single message.
         config_file = runtime / "state/openclaw/openclaw.json"
@@ -303,7 +241,7 @@ def openclaw_runner(
         except OSError:
             stamp = None
         roster_payload: dict[str, Any] = {}
-        if stamp is None or stamp != roster_stamp or (cloud and stamp != cloud_stamp):
+        if stamp is None or stamp != roster_stamp:
             roster_result = subprocess.run(
                 ["openclaw", "config", "get", "agents", "--json"],
                 env=env,
@@ -337,29 +275,13 @@ def openclaw_runner(
                 if entry.get("model") != {"primary": expected_model, "fallbacks": []}:
                     raise ValueError(f"routage quotidien divergent: {agent_id}")
             roster_stamp = stamp
-            if cloud:
-                providers_result = subprocess.run(
-                    ["openclaw", "config", "get", "models.providers", "--json"],
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    check=False,
-                    timeout=30,
-                )
-                if providers_result.returncode != 0:
-                    raise ValueError("fournisseurs cloud non vérifiables: route cloud refusée")
-                _verify_cloud_config(repo_root, roster_payload, json.loads(providers_result.stdout))
-                cloud_stamp = stamp
         # Reuse the *same* pinned version, model digest, roster and tool-policy
         # checks before an HTTP SSE turn. No CLI agent inference is launched.
         if preflight_only:
             return {"text": "", "route": "local"}
-        model_args = (
-            ["--model", f"{CLOUD_PROVIDER_ID}/{decision.model_id}"] if decision else []
-        )
         # Local reasoning is a per-model contract (model_catalog thinking_default):
         # only the Ornith role reasons; every other local role stays "off".
-        thinking = role_thinking(repo_root, role) if not cloud else None
+        thinking = role_thinking(repo_root, role)
         thinking_args = ["--thinking", thinking] if thinking is not None else []
         completed = subprocess.run(
             [
@@ -371,7 +293,6 @@ def openclaw_runner(
                 session,
                 "--message",
                 prompt,
-                *model_args,
                 *thinking_args,
                 "--json",
                 "--timeout",
@@ -388,43 +309,16 @@ def openclaw_runner(
         envelope = json.loads(completed.stdout)
         from clawfedora.openclaw_reply import assert_agent_success, visible_text
 
-        if decision is not None:
-            assert_agent_success(envelope, CLOUD_PROVIDER_ID, decision.model_id)
-        else:
-            assert_agent_success(envelope, "ollama")
-        _record_model_run(runtime, session, role, route, envelope, decision)
+        assert_agent_success(envelope, "ollama")
+        _record_model_run(runtime, session, role, route, envelope)
         text = visible_text(envelope)
         if plain_text:
-            answer = {"text": text, "route": route}
-            if decision is not None:
-                answer.update(
-                    cloud_model=str(decision.upstream["display_name"]),
-                    cloud_profile=decision.profile_name,
-                )
-            return answer
+            return {"text": text, "route": route}
         schema = response_schema(prompt)
         try:
             value = parse_response(text, schema)
         except json.JSONDecodeError:
-            # Syntax-only repair, always by the local model: the text already came back, so
-            # nothing leaves the machine and nothing is billed. If the local model is not
-            # available the task fails instead of paying for a second cloud call.
-            if cloud:
-                unavailable = ValueError(
-                    "réponse cloud invalide et réparation locale indisponible: relancer la tâche"
-                )
-                try:
-                    local_version = ollama_api.request_json(
-                        "http://127.0.0.1:11434/api/version"
-                    ).get("version")
-                    identities = ollama_api.model_inventory(
-                        ollama_api.request_json("http://127.0.0.1:11434/api/tags"), plan
-                    )
-                except OSError:
-                    raise unavailable from None
-                if local_version != pins["ollama"]["version"]:
-                    raise unavailable from None
-                verify_model_lock(runtime, identities)
+            # Syntax-only repair by the same local model; nothing leaves the machine.
             limits = daily_limits(repo_root)
             value = repair_response(
                 text,
@@ -447,6 +341,15 @@ def openclaw_runner(
         return value
 
     return run
+
+
+def project_runner(
+    repo_root: Path, runtime: Path, project: Path, *, plain_text: bool = False,
+    base: AgentRunner | None = None,
+) -> AgentRunner:
+    """The runner of a project's agent calls: always the local OpenClaw runner."""
+    del project  # every project uses the same local route
+    return base or openclaw_runner(runtime, repo_root, plain_text=plain_text)
 
 
 def _collection_targets(
@@ -803,8 +706,6 @@ def _editorial_revision(
     if not (auditor / ".openclaw-fedora-managed").is_file():
         raise ValueError("revue éditoriale : auditeur non déployé")
     assert_no_symlinks(auditor, label="workspace auditeur")
-    if consent_state(repo_root, runtime, project)["state"] != "none":
-        raise ValueError("revue éditoriale intermédiaire réservée à la route locale")
     head = prompt.split("\n", 1)[0]
 
     def check_guards() -> None:
@@ -1027,10 +928,8 @@ def run_project_tasks(
             raise ValueError("worker: projet ASSIGNED ou IN_PROGRESS requis")
         if _await_validation(repo_root, runtime, project) or not ready_tasks(repo_root, project):
             return results
-        # A project approved for the cloud does not need Ollama to start; a project without
-        # approval is verified exactly as before.
         previous_model: str | None = None
-        if runner is None and consent_state(repo_root, runtime, project)["state"] == "none":
+        if runner is None:
             from clawfedora import ollama_api
             from clawfedora.lifecycle import model_plan
             from clawfedora.model_identity import verify_model_lock
@@ -1128,7 +1027,6 @@ def run_project_tasks(
 
             browser_binding = browser_worker.bind_snapshot(
                 runtime, str(project_meta["project_id"]), task, snapshot,
-                local=consent_state(repo_root, runtime, project)["state"] == "none",
             )
             browser_hint = ""
             if browser_binding is not None:
@@ -1143,7 +1041,6 @@ def run_project_tasks(
 
             github_binding = github_worker_audit.bind_snapshot(
                 runtime, str(project_meta["project_id"]), task, snapshot,
-                local=consent_state(repo_root, runtime, project)["state"] == "none",
             )
             github_hint = ""
             if github_binding is not None:
@@ -1160,7 +1057,6 @@ def run_project_tasks(
 
             notion_binding = notion_worker_audit.bind_snapshot(
                 runtime, str(project_meta["project_id"]), task, snapshot,
-                local=consent_state(repo_root, runtime, project)["state"] == "none",
             )
             notion_hint = ""
             if notion_binding is not None:
@@ -1185,7 +1081,6 @@ def run_project_tasks(
 
             media_binding = mdm.bind_snapshot(
                 runtime, str(project_meta["project_id"]), task, snapshot,
-                local=consent_state(repo_root, runtime, project)["state"] == "none",
                 direct=task_mode(project, task) == "direct",
             )
             media_hint = ""
@@ -1248,12 +1143,6 @@ def run_project_tasks(
             receipts_before = _tool_receipts(workspace)
             if hasattr(invoke, "task"):
                 invoke.task = task_id
-            if isinstance(invoke, ProjectRunner):
-                # The tier is part of the human-approved plan, not an LLM guess.
-                invoke.task_tier = task.get("task_tier")
-                invoke.escalation_reason = (
-                    "approved_revision" if assignment.get("revision_reason") else "routine"
-                )
             no_progress = False
             try:
                 from clawfedora import editorial_graphics as eg
@@ -1261,8 +1150,6 @@ def run_project_tasks(
                 graphic_profile = None
                 if ec.requested(task) and task_mode(project, task) == "direct":
                     ec.validate_task(task)
-                    if consent_state(repo_root, runtime, project)["state"] != "none":
-                        raise ValueError("revue éditoriale intermédiaire réservée à la route locale")
                     graphic_profile = eg.profile(task)
                     if graphic_profile:
                         tool = ("clawfedora_diagram, une seule vue" if graphic_profile == "diagram"
@@ -1350,16 +1237,6 @@ def run_project_tasks(
                     break
                 outputs = _collect(repo_root, project, task, response) + receipts + editorial_receipts
                 status, summary = "PASS", str(response.get("summary", "artefacts collectés"))
-            except CloudPause as pause:
-                # The cloud cannot serve this task: stop and say why. The task stays ready and
-                # is neither failed nor silently redone locally; that is a separate decision.
-                request_pause(runtime, project)
-                write_progress(runtime, project, "paused", task=task_id, role=role, session=session)
-                results.append(
-                    {"task_id": task_id, "status": "PAUSED", "code": pause.code,
-                     "summary": pause.message}
-                )
-                break
             except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as exc:
                 # A violated guard cannot be repaired by accepting another model answer.
                 if _guard(project) != central_guard:
@@ -1483,8 +1360,6 @@ def review_project(
         )
         write_progress(runtime, project, "reviewing", role=role, session=session)
         invoke = runner or project_runner(repo_root, runtime, project)
-        if isinstance(invoke, ProjectRunner):
-            invoke.escalation_reason = "final_review" if kind == "review" else "routine"
         response = invoke(role, prompt, session)
         if _guard(snapshot) != guard or _guard(project) != central_guard:
             raise ValueError("Workspace Guard: modification pendant l'audit")

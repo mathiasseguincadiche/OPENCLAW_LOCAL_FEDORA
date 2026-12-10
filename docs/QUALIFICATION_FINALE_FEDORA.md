@@ -129,7 +129,6 @@ manuellement la forme et la couleur retournées et l'absence de cloud.
 ```bash
 ./menu.sh --action models
 ./menu.sh --action health
-./menu.sh --action local-retire-cloud
 ```
 
 Confirmer que Qwen 3.5 9B et Ornith 1.5 9B figurent dans l'inventaire, que

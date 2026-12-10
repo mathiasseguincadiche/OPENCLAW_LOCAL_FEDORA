@@ -18,7 +18,7 @@ from clawfedora.project_common import read_json, write_json
 from clawfedora.project_control import request_pause, write_progress
 from clawfedora.project_worker import worker_lock
 from clawfedora.usage_view import activity, project_hint
-from clawfedora.webui_bridge import MODEL_IDS, STICKY_MARKER, local_sticky, strip_banners
+from clawfedora.webui_bridge import MODEL_IDS, strip_banners
 
 
 def get(server: Any, query: str = "", token: str = TOKEN, host: str = "") -> tuple[int, Any]:
@@ -124,12 +124,12 @@ def test_pause_and_guided_steps_have_the_same_guidance_as_the_chat(chat: Any) ->
     assert get(server, "?project=" + project.name)[1]["selected"]["next_step"] == hint
 
 
-def test_visual_selection_is_persisted_without_erasing_the_answer_or_sticky_local(
+def test_visual_selection_is_persisted_without_erasing_the_answer(
     chat: Any,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     server, runner, runtime, project = chat
-    source = STICKY_MARKER + "\n\nRéponse utile et privée."
+    source = "Réponse utile et privée."
     body = {
         "id": "message-1",
         "messages": [
@@ -162,7 +162,6 @@ def test_visual_selection_is_persisted_without_erasing_the_answer_or_sticky_loca
     assert body["messages"][-1]["content"] == source
     assert result["messages"][0]["content"].endswith(source)
     assert chat_projects.thread_state(result["messages"])[0] == project.name
-    assert local_sticky(result["messages"])
     assert strip_banners(result["messages"][0]["content"]) == "Réponse utile et privée."
     assert runner.calls == [] and tree_hash(runtime) == before
 
@@ -324,7 +323,7 @@ def test_activity_shortcut_and_resources_menu_do_not_call_a_model(
 
     async def choose_resource(event: dict[str, Any]) -> str:
         assert event["data"]["input"]["type"] == "select"
-        return "budget"
+        return "models"
 
     asyncio.run(
         API["Action"]().action(
@@ -335,7 +334,7 @@ def test_activity_shortcut_and_resources_menu_do_not_call_a_model(
             __event_emitter__=notice,
         )
     )
-    assert "budget" in notices[-1]["data"]["content"].lower()
+    assert "qwen" in notices[-1]["data"]["content"].lower()
     assert runner.calls == []
 
 

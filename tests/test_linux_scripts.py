@@ -29,7 +29,6 @@ def test_shell_entrypoints_are_strict() -> None:
         "scripts/linux/11_daily_profile.sh",
         "scripts/linux/12_upgrade.sh",
         "scripts/linux/13_openwebui.sh",
-        "scripts/linux/14_cloud.sh",
         "scripts/linux/15_verified_installer.sh",
         "scripts/linux/lib/runtime.sh",
     ):
@@ -155,7 +154,6 @@ def test_menu_exposes_daily_actions_and_no_retired_machinery() -> None:
         "health",
         "context-probe",
         "webui-install",
-        "local-retire-cloud",
         "dashboard",
         "gaming",
         "daily",
@@ -212,18 +210,9 @@ def test_openclaw_toolkit_inventory_matches_the_plugin() -> None:
     assert declared == plugin
 
 
-def test_cloud_script_is_retirement_only_and_cannot_activate_openrouter() -> None:
-    text = _read("scripts/linux/14_cloud.sh")
-    assert "LOCAL_RETIRE_RESULT=PASS" in text
-    assert "systemctl --user disable --now" in text
-    assert "upstream.key" in text and "gateway.token" in text
-    assert "case \"$ACTION\" in" in text
-    assert "  enable)" not in text and "cloud set-key" not in text
-    assert "--key-limit-usd" not in text
-
 def test_legacy_cloud_menu_actions_are_refused_without_side_effects() -> None:
     env = {**os.environ, "OPENCLAW_LOCAL_FEDORA_ROOT": "/nonexistent-runtime"}
-    for action in ("cloud-enable", "cloud-set-key", "cloud-reconcile"):
+    for action in ("cloud-enable", "cloud-set-key", "cloud-reconcile", "local-retire-cloud"):
         result = subprocess.run(
             [str(ROOT / "menu.sh"), "--action", action],
             capture_output=True, text=True, env=env, timeout=60, check=False,

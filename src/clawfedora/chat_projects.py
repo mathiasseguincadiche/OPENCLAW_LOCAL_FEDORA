@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from clawfedora import chat_approvals, chat_proposals, project_cloud, project_resume
+from clawfedora import chat_approvals, chat_proposals, project_resume
 from clawfedora.github_refresh import inspect as github_updates
 from clawfedora.knowledge import search
 from clawfedora.milestone_evidence import report as milestone_evidence_report
@@ -43,7 +43,7 @@ RUN_COMMANDS = (
     "soumettre", "importer",
 )
 COMMANDS = (
-    "aide", "projets", "projet", "etat", "continuer", "sources", "quitter", "modele", "budget",
+    "aide", "projets", "projet", "etat", "continuer", "sources", "quitter", "modele",
     "garder", "propositions", "voir", "accepter", "refuser", "github",
     *FLOW_COMMANDS, *RUN_COMMANDS,
 )
@@ -66,12 +66,6 @@ STATES = {
     "REVIEW": "relecture attendue",
     "PACKAGING": "livraison en préparation",
     "COMPLETE": "terminé",
-}
-CLOUD_LABELS = {
-    "granted": "☁️ cloud autorisé",
-    "stale": "☁️ accord à renouveler (sources modifiées)",
-    "inactive": "☁️ accord en attente (cloud désactivé)",
-    "none": "💻 local",
 }
 
 
@@ -279,17 +273,12 @@ def list_projects(repo_root: Path, runtime: Path) -> list[dict[str, str]]:
         if project is None or not manifest.get("project_id"):
             continue
         tasks = _tasks(project)
-        try:
-            cloud = str(project_cloud.consent_state(repo_root, runtime, project)["state"])
-        except (OSError, ValueError, KeyError):
-            cloud = "none"
         rows.append(
             {
                 "id": str(manifest["project_id"]),
                 "title": str(manifest.get("title", "")),
                 "state": STATES.get(str(manifest.get("status", "")), str(manifest.get("status", ""))),
                 "done": f"{sum(t['status'] == 'PASS' for t in tasks)}/{len(tasks)}",
-                "cloud": CLOUD_LABELS.get(cloud, CLOUD_LABELS["none"]),
             }
         )
     return rows
@@ -312,21 +301,6 @@ def status_text(repo_root: Path, runtime: Path, project: Path) -> str:
                          f"{_cell(task['title'])}")
     else:
         lines.append("Aucune tâche planifiée pour l'instant.")
-    try:
-        view = project_cloud.view(repo_root, runtime, project)
-    except (OSError, ValueError, KeyError):
-        view = {}
-    if view:
-        lines.append(CLOUD_LABELS.get(str(view.get("state")), CLOUD_LABELS["none"]))
-        last = view.get("last")
-        if isinstance(last, dict) and last.get("model"):
-            model, route = _cell(last["model"], 60), _cell(last.get("route"), 10)
-            lines.append(f"Dernier modèle utilisé : {model} ({route})")
-        if view.get("calls_cloud"):
-            lines.append(f"Coût cloud estimé : {float(view.get('cost_eur', 0.0)):.4f} €")
-        pause = view.get("pause")
-        if isinstance(pause, dict):
-            lines.append(f"**Pause cloud** : {_cell(pause.get('message', ''), 300)}")
     try:
         rows = chat_proposals.load_all(runtime, project)
     except (OSError, ValueError):
@@ -533,10 +507,9 @@ def _proposal_command(
             return bridge_reply(
                 current, "Aucune proposition. Demandez un document au rôle, puis `!garder`."
             )
-        table = ["| N° | Titre | État | Origine | Taille |", "|---|---|---|---|---|"]
+        table = ["| N° | Titre | État | Taille |", "|---|---|---|---|"]
         table += [
             f"| {r['number']} | {_cell(r['title'])} | {PROPOSAL_ICONS[r['status']]} | "
-            f"{'☁️ cloud' if r.get('route') == 'cloud' else '💻 local'} | "
             f"{r['size'] // 1000 + 1} Ko |"
             for r in rows[-30:]
         ]
@@ -664,12 +637,11 @@ HELP = """Commandes du pont (comprises par le programme, jamais par le modèle) 
 
 - `!projets` : liste vos projets, avec leur état
 - `!projet <id>` : sélectionne un projet (un morceau d'identifiant ou de titre suffit s'il est unique)
-- `!etat` : état du projet sélectionné (tâches, pause, cloud, traitement en cours)
+- `!etat` : état du projet sélectionné (tâches, pause, traitement en cours)
 - `!continuer` : état de la mission et de la feuille de route en lecture seule
 - `!sources` : liste en lecture seule les sources et leur état d'ingestion
-- `!modele [catégorie]` : conseille Qwen ou DeepSeek selon la tâche,
+- `!modele [catégorie]` : conseille l'agent et le modèle local (Qwen, Ornith ou Gemma),
   sans transmettre de conversation à un modèle
-- `!budget` : affiche les dépenses et réservations cloud du mois, sans appel au modèle
 - `!quitter` : n'utilise plus de projet
 - `!garder [titre]` : garde la dernière réponse du rôle comme **proposition** du projet
 - `!propositions` : liste les propositions ; `!voir <n>` en affiche une
@@ -739,77 +711,13 @@ def run_command(
         from clawfedora.model_advice import advise
 
         return bridge_reply(current, advise(args))
-    if name == "budget":
-        if args:
-            return bridge_reply(current, "Utilisez seulement `!budget` sans argument.")
-        from clawfedora.core_config import root_contract
-
-        if root_contract(repo_root, "model_catalog.yaml")["fleet_policy"]["local_only"] is True:
-            return bridge_reply(current, "Inférence entièrement locale : aucun budget API.")
-        import time
-
-        from clawfedora.cloud_budget import BudgetRefused, load_ledger, month_key
-        from clawfedora.cloud_profiles import (
-            chosen_profile,
-            chosen_routing_mode,
-            chosen_upstream_model,
-        )
-        from clawfedora.core_config import core_contract
-
-        try:
-            ledger = load_ledger(runtime, repo_root)
-            ledger_file = ledger.path(month_key(time.time()))
-            if ledger_file.is_symlink() or (
-                ledger_file.exists() and ledger_file.stat().st_mode & 0o077
-            ):
-                raise BudgetRefused("journal non privé")
-            report = ledger.summary()
-            policy = core_contract(repo_root, "cloud_policy.yaml")
-            profile_name, profile = chosen_profile(runtime, policy)
-            model_name, model = chosen_upstream_model(runtime, policy)
-            mode = chosen_routing_mode(runtime, policy)
-            spend = ledger.model_spend(report.month)
-            envelopes = "\n".join(
-                f"- {identifier} : {spend.get(identifier, 0.0):.2f} / {cap:.2f} €"
-                for identifier, cap in ledger.model_caps_eur.items()
-            )
-        except (OSError, ValueError, KeyError, BudgetRefused):
-            return bridge_reply(
-                current,
-                "Budget cloud indisponible : journal absent, invalide ou permissions à vérifier. "
-                "Cette commande ne déclenche aucun appel facturable.",
-            )
-        level = report.level(ledger.alert_ratio)
-        return bridge_reply(
-            current,
-            f"**Budget cloud — {report.month} (UTC)**\n\n"
-            f"- Plafond : **{report.cap_eur:.2f} €**\n"
-            f"- Total conservateur engagé ou facturé : **{report.effective_eur:.2f} €**\n"
-            f"- Reste selon ce journal : **{report.remaining_eur:.2f} €**\n"
-            f"- Estimation : {report.spent_eur:.2f} € ; relevé saisi : "
-            f"{report.billed_eur:.2f} €\n"
-            f"- Appels terminés : {report.calls_ok}, incertains : "
-            f"{report.calls_uncertain}, réservations non réglées : {report.pending}\n"
-            f"- Niveau : **{level}**\n"
-            f"- Routage : **{mode}**\n"
-            f"{envelopes}\n"
-            f"- Profil manuel : **{profile_name}** (effort {profile['effort']}, "
-            f"sortie max {profile['max_output_tokens']} tokens)\n"
-            f"- Modèle manuel : **{model_name}** ({model['display_name']}, plafond "
-            f"{model['pricing_usd_per_million']['input']} $ / "
-            f"{model['pricing_usd_per_million']['output']} $ par million de tokens)\n\n"
-            "**Attention :** montant estimé localement et rapproché des relevés saisis, "
-            "**pas une facture en temps réel**. Les crédits prépayés et la limite de clé "
-            "OpenRouter doivent rester contrôlés séparément. "
-            "Aucun appel cloud n'a été lancé par cette consultation.",
-        )
     if name == "projets":
         rows = list_projects(repo_root, runtime)
         if not rows:
             return bridge_reply(current, "Aucun projet pour l'instant. Créez-en un dans l'atelier.")
-        table = ["| Identifiant | Titre | État | Tâches | Cloud |", "|---|---|---|---|---|"]
+        table = ["| Identifiant | Titre | État | Tâches |", "|---|---|---|---|"]
         table += [
-            f"| `{r['id']}` | {_cell(r['title'])} | {r['state']} | {r['done']} | {r['cloud']} |"
+            f"| `{r['id']}` | {_cell(r['title'])} | {r['state']} | {r['done']} |"
             for r in rows
         ]
         return bridge_reply(current, "\n".join(table) + "\n\nChoisissez avec `!projet <id>`.")

@@ -5,9 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora.agents import load_agent_specs
-from clawfedora.cloud_routing import automatic_routes
 from clawfedora.core_config import (
-    CLOUD_PROVIDER_ID,
     core_contract,
     daily_limits,
     model_thinking,
@@ -90,79 +88,13 @@ def _ollama_provider(catalog: dict[str, Any], limits: dict[str, Any]) -> dict[st
     }
 
 
-def cloud_model_ref(cloud: dict[str, Any]) -> str:
-    """OpenClaw reference of the cloud model, as served by the local gateway."""
-    gateway_policy = _mapping(cloud.get("policy"))
-    model = _mapping(cloud.get("model"))
-    return f"{gateway_policy['provider_id']}/{model['upstream_id']}"
+# Provider ids of retired experiments. A migration removes them from an older installation,
+# so no residual remote or experimental provider survives: Ollama is the only provider.
+RETIRED_PROVIDERS = ("intel-vulkan", "cloudgw")
 
 
-def cloud_model_refs(cloud: dict[str, Any]) -> list[str]:
-    provider = str(cloud["policy"]["provider_id"])
-    return [cloud_model_ref(cloud), *(
-        f"{provider}/{model_id}" for model_id in automatic_routes(cloud)
-    )]
-
-
-def _cloud_provider(cloud: dict[str, Any], limits: dict[str, Any]) -> dict[str, Any]:
-    """The cloud is reached through the loopback gateway only, never directly.
-
-    The provider holds no credential of the upstream service: OpenClaw sends a local token
-    taken from the environment. The gateway alone reads the upstream key.
-    """
-    gateway = _mapping(cloud.get("gateway"))
-    model = _mapping(cloud.get("model"))
-    pricing = _mapping(model.get("pricing_usd_per_million"))
-    context_tokens = int(model["context_tokens"])
-    max_tokens = int(model["max_output_tokens"])
-    routes = automatic_routes(cloud)
-    return {
-        "baseUrl": f"http://{gateway['host']}:{gateway['port']}{gateway['path_prefix']}",
-        "apiKey": _environment_reference(str(gateway["token_env"])),
-        "api": str(gateway["api"]),
-        "timeoutSeconds": int(gateway["timeout_seconds"]),
-        "models": [
-            {
-                "id": str(model["upstream_id"]),
-                "name": str(model["display_name"]),
-                "reasoning": False,
-                "input": ["text"],
-                "cost": {
-                    "input": float(pricing["input"]),
-                    "output": float(pricing["output"]),
-                    "cacheRead": 0,
-                    "cacheWrite": 0,
-                },
-                "contextWindow": context_tokens,
-                "contextTokens": context_tokens,
-                "maxTokens": max_tokens,
-            },
-            *(
-                {
-                    "id": alias,
-                    "name": f"{route.upstream['display_name']} ({route.profile['effort']})",
-                    "reasoning": False,
-                    "input": ["text"],
-                    "cost": {
-                        "input": float(route.upstream["pricing_usd_per_million"]["input"]),
-                        "output": float(route.upstream["pricing_usd_per_million"]["output"]),
-                        "cacheRead": 0,
-                        "cacheWrite": 0,
-                    },
-                    "contextWindow": context_tokens,
-                    "contextTokens": context_tokens,
-                    "maxTokens": int(route.profile["max_output_tokens"]),
-                }
-                for alias, route in routes.items()
-            ),
-        ],
-    }
-
-
-def build_openclaw_patch(
-    repo_root: Path, runtime_root: Path, *, cloud_enabled: bool = False
-) -> dict[str, Any]:
-    """OpenClaw configuration. The cloud provider exists only when explicitly enabled."""
+def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
+    """OpenClaw configuration: Ollama is the only model provider."""
     catalog = root_contract(repo_root, "model_catalog.yaml")
     routing = core_contract(repo_root, "model_routing.yaml")
     tools = core_contract(repo_root, "tool_policy.yaml")
@@ -171,8 +103,6 @@ def build_openclaw_patch(
     openclaw_policy = core_contract(repo_root, "openclaw_policy.yaml")
     limits = daily_limits(repo_root)
     providers: dict[str, Any] = {"ollama": _ollama_provider(catalog, limits)}
-    if cloud_enabled:
-        raise ValueError("OpenRouter retiré : atelier exclusivement local")
 
     routes = _mapping(routing.get("agents"))
     agent_list: list[dict[str, Any]] = []
@@ -349,10 +279,10 @@ def prepare_migration_patch(patch: dict[str, Any]) -> dict[str, Any]:
     result["talk"] = {"agentId": "chef-operations"}
     defaults["pdfMaxBytesMb"] = None
     defaults["compaction"].update(reserveTokens=None, reserveTokensFloor=None)
-    # Remove the provider of the former llama.cpp experiment from older installations.
-    result["models"]["providers"]["intel-vulkan"] = None
-    # Switching the cloud off must remove its provider from an installation that had it on.
-    result["models"]["providers"].setdefault(CLOUD_PROVIDER_ID, None)
+    # Remove the providers of retired experiments (llama.cpp, cloud gateway) from older
+    # installations: a residual remote provider must not survive an upgrade.
+    for provider in RETIRED_PROVIDERS:
+        result["models"]["providers"][provider] = None
     for entry in result["agents"]["entries"].values():
         entry["default"] = None
     for retired in ("main", "redacteur-technique", "ingenieur-release-forges"):

@@ -33,9 +33,9 @@ def test_all_readonly_entrypoints_exist_without_cloud_permission() -> None:
         "sources": "!sources",
         "help": "!aide",
         "models": "!modele",
-        "budget": "!budget",
     }
-    assert {"modele", "budget"} <= set(chat_projects.COMMANDS)
+    assert "modele" in chat_projects.COMMANDS
+    assert "budget" not in chat_projects.COMMANDS
     assert "modifier" not in actions["READ_ONLY_ACTIONS"].values()
     assert "livrer" not in actions["READ_ONLY_ACTIONS"].values()
 
@@ -65,13 +65,13 @@ def test_provenance_and_local_guidance_cannot_claim_production_validation(
         assert "sans analyse des documents" in hint
 
 
-def test_budget_hint_is_local_and_cannot_mutate_project_state(tmp_path: Path) -> None:
+def test_model_hint_is_local_and_cannot_mutate_project_state(tmp_path: Path) -> None:
     (tmp_path / "state").mkdir()
     before = sorted(
         (p.relative_to(tmp_path).as_posix(), p.read_bytes())
         for p in tmp_path.rglob("*") if p.is_file()
     )
-    for command, arg in (("modele", "iac"), ("modele", ""), ("budget", "")):
+    for command, arg in (("modele", "iac"), ("modele", "")):
         reply = chat_projects.run_command(ROOT, tmp_path, command, arg, None)
         assert reply.startswith("📁 Aucun projet · pont")
         assert "local" in reply.lower() or "Ornith" in reply
@@ -80,6 +80,3 @@ def test_budget_hint_is_local_and_cannot_mutate_project_state(tmp_path: Path) ->
         for p in tmp_path.rglob("*") if p.is_file()
     )
     assert before == after
-    assert "aucun budget API" in chat_projects.run_command(
-        ROOT, tmp_path, "budget", "", None
-    )

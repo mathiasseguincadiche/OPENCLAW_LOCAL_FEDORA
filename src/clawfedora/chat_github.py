@@ -94,7 +94,7 @@ def _pending(project: Path, kind: str) -> dict[str, Any]:
     return record
 
 
-def run(runtime: Path, current: str | None, arguments: str, *, local: bool) -> str:
+def run(runtime: Path, current: str | None, arguments: str) -> str:
     try:
         words = shlex.split(arguments)
     except ValueError:
@@ -137,8 +137,6 @@ def run(runtime: Path, current: str | None, arguments: str, *, local: bool) -> s
                 f"{plan['manifest_sha256']}"
             )
         if action == "creer" and len(words) == 3:
-            if not local:
-                raise ValueError("choisir un rôle local pour publier sur GitHub")
             name, digest = words[1:]
             if SHA256.fullmatch(digest) is None:
                 raise ValueError("empreinte SHA-256 requise")
@@ -175,8 +173,6 @@ def run(runtime: Path, current: str | None, arguments: str, *, local: bool) -> s
                 f"{proposed['approval_sha256']}"
             )
         if action == "publier-travail" and len(words) == 3:
-            if not local:
-                raise ValueError("choisir un rôle local pour publier sur GitHub")
             repo, digest = words[1:]
             if SHA256.fullmatch(digest) is None:
                 raise ValueError("empreinte SHA-256 requise")
@@ -222,8 +218,6 @@ def run(runtime: Path, current: str | None, arguments: str, *, local: bool) -> s
                 f"!github publier {repo} {plan['manifest_sha256']}"
             )
         if action == "publier" and len(words) == 3:
-            if not local:
-                raise ValueError("choisir un rôle local pour publier sur GitHub")
             repo, digest = words[1:]
             if SHA256.fullmatch(digest) is None:
                 raise ValueError("empreinte SHA-256 requise")

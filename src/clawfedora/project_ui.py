@@ -17,7 +17,6 @@ from clawfedora.github_refresh import inspect as github_updates
 from clawfedora.learning import checkpoints, contract
 from clawfedora.mentor import copy_profile
 from clawfedora.milestone_evidence import report as milestone_evidence_report
-from clawfedora.project_cloud import project_runner
 from clawfedora.project_common import assert_no_symlinks, read_json, write_json
 from clawfedora.project_control import write_progress
 from clawfedora.project_engine import (
@@ -37,7 +36,13 @@ from clawfedora.project_intake import create_project, validate_input_integrity
 from clawfedora.project_revision import audit_corrections
 from clawfedora.project_roadmap import load as load_roadmap
 from clawfedora.project_work_pr import history as github_work_pr_history
-from clawfedora.project_worker import AgentRunner, _guard, openclaw_runner, worker_lock
+from clawfedora.project_worker import (
+    AgentRunner,
+    _guard,
+    openclaw_runner,
+    project_runner,
+    worker_lock,
+)
 
 UPLOAD_FORMATS = {
     ".txt": ".txt",

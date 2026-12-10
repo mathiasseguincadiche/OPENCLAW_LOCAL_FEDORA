@@ -8,11 +8,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from test_chat_projects import PROJECT, ROOT, ask
+from test_chat_projects import PROJECT, ask
 from test_chat_projects import chat as chat
 from test_daily_worker import planned as planned
 
-from clawfedora import chat_approvals, chat_flow, chat_projects, project_cloud
+from clawfedora import chat_approvals, chat_flow, chat_projects
 from clawfedora.project_common import read_json
 from clawfedora.project_worker import worker_lock
 from clawfedora.webui_bridge import MODEL_IDS
@@ -137,7 +137,6 @@ def test_create_needs_the_phrase_and_uses_the_previous_message(
     assert read_json(project / "project.json")["status"] == "INTAKE_READY"
     assert BRIEF in next((project / "intake").glob("*.md")).read_text()
     assert drafter.drafts == []
-    assert project_cloud.consent_state(ROOT, runtime, project)["state"] == "none"
 
 
 def test_create_skips_commands_and_phrases_when_looking_for_the_request(
@@ -317,7 +316,7 @@ def test_a_planned_project_cannot_be_analysed_again(chat: Chat) -> None:
     assert read_json(project / "project.json")["status"] == "ASSIGNED"
 
 
-def test_a_failed_or_paused_draft_is_reported(
+def test_a_failed_draft_is_reported(
     flow: tuple[Conversation, Drafter, Path, Path],
 ) -> None:
     talk, drafter, runtime, _ = flow
@@ -326,10 +325,6 @@ def test_a_failed_or_paused_draft_is_reported(
     talk.say("!analyser")
     chat_flow.wait_idle()
     assert "a échoué" in talk.say("!etat") and "réponse invalide" in talk.say("!etat")
-    drafter.fail = project_cloud.CloudPause("budget_refused", "Budget du mois atteint")
-    talk.say("!analyser")
-    chat_flow.wait_idle()
-    assert "en pause" in talk.say("!etat") and "Budget" in talk.say("!etat")
     drafter.fail = None
     talk.say("!analyser")
     chat_flow.wait_idle()

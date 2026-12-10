@@ -44,7 +44,6 @@ Installer et utiliser:
   web-status             Mode Web désiré (ne certifie pas le réseau)
   web-private            Couper la recherche Web des sept rôles, appliquer et vérifier
   web-connected          Réactiver volontairement la recherche Web des rôles
-  local-retire-cloud     Arrêter et retirer OpenRouter (--apply ; clés locales supprimées)
   dashboard              Ouvrir l'atelier Projets dans ce terminal
   gaming                 Libérer le GPU pour jouer
   daily                  Reprendre les services IA
@@ -191,7 +190,6 @@ case "$ACTION" in
     ((APPLY == 0)) || args+=(--apply)
     bash "$LINUX/17_web_access.sh" "${ACTION#web-}" "${args[@]}"
     ;;
-  local-retire-cloud) with_apply 14_cloud.sh retire ;;
   dashboard) claw_require_storage "$(claw_runtime_root)"; run_cli dashboard --serve ;;
   gaming) with_apply 11_daily_profile.sh gaming ;;
   daily) with_apply 11_daily_profile.sh daily ;;
