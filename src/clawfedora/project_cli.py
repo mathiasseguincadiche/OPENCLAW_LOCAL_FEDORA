@@ -28,6 +28,7 @@ from clawfedora.project_engine import (
 from clawfedora.project_intake import create_project
 from clawfedora.project_revision import audit_corrections, impact, revise
 from clawfedora.project_roadmap import change as roadmap_change
+from clawfedora.project_roadmap import control as roadmap_control_record
 from clawfedora.project_roadmap import initialize as roadmap_initialize
 from clawfedora.project_roadmap import load as roadmap_load
 from clawfedora.project_worker import review_project, run_project_tasks, worker_lock
@@ -113,10 +114,26 @@ def add_project_parser(
     roadmap_set.add_argument("--project-id", required=True)
     roadmap_set.add_argument("--milestone-id", required=True)
     roadmap_set.add_argument(
-        "--state", choices=("PLANNED", "IN_PROGRESS", "BLOCKED", "IMPLEMENTED"), required=True
+        "--state", choices=("PLANNED", "IN_PROGRESS", "IMPLEMENTED", "ABANDONED"), required=True,
+        help="Avancement : Prévu, En cours, Réalisé, Abandonné",
     )
+    roadmap_set.add_argument("--blocked", action="store_true", help="en cours, mais bloqué")
     roadmap_set.add_argument("--note", required=True)
     roadmap_set.add_argument("--apply", action="store_true")
+
+    roadmap_control = commands.add_parser(
+        "roadmap-control", help="prévisualiser ou noter le contrôle d'un jalon"
+    )
+    roadmap_control.add_argument("--runtime-root")
+    roadmap_control.add_argument("--project-id", required=True)
+    roadmap_control.add_argument("--milestone-id", required=True)
+    roadmap_control.add_argument(
+        "--control", choices=("NOT_VERIFIED", "VERIFIED", "FAILED"), required=True,
+        help="Contrôle : Non vérifié, Vérifié (preuve de jalon requise), Échec constaté",
+    )
+    roadmap_control.add_argument("--evidence", help="identifiant de la preuve de jalon")
+    roadmap_control.add_argument("--note", required=True, help="date, cible, méthode, sortie")
+    roadmap_control.add_argument("--apply", action="store_true")
 
     for name in ("pause", "resume", "index", "search", "remember", "research"):
         command = commands.add_parser(name)
@@ -449,10 +466,27 @@ def run_project_command(repo_root: Path, args: argparse.Namespace) -> int:
             if args.apply:
                 with worker_lock(_runtime(args), allow_gaming=True):
                     value = roadmap_change(
-                        _project(args), args.milestone_id, args.state, args.note, apply=True
+                        _project(args), args.milestone_id, args.state, args.note,
+                        blocked=args.blocked, apply=True,
                     )
             else:
-                value = roadmap_change(_project(args), args.milestone_id, args.state, args.note)
+                value = roadmap_change(
+                    _project(args), args.milestone_id, args.state, args.note,
+                    blocked=args.blocked,
+                )
+            print(json.dumps(value, ensure_ascii=False))
+        elif command == "roadmap-control":
+            if args.apply:
+                with worker_lock(_runtime(args), allow_gaming=True):
+                    value = roadmap_control_record(
+                        _project(args), args.milestone_id, args.control, args.note,
+                        evidence=args.evidence, apply=True,
+                    )
+            else:
+                value = roadmap_control_record(
+                    _project(args), args.milestone_id, args.control, args.note,
+                    evidence=args.evidence,
+                )
             print(json.dumps(value, ensure_ascii=False))
         elif command == "pause":
             request_pause(_runtime(args), _project(args))

@@ -95,7 +95,7 @@ def test_operator_receipt_is_append_only_and_never_certifies(
     assert all("observed" not in item for item in shown["milestones"][1]["recorded"])
     assert validate_input_integrity(project) == []
     assert read_json(project / "project.json") == old_project
-    assert load(project)["milestones"][1]["verification"] == "NOT_VERIFIED"
+    assert load(project)["milestones"][1]["control"] == "NOT_VERIFIED"
 
 
 def test_github_refresh_marks_historical_proof_without_mutation(

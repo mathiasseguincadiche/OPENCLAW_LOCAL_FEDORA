@@ -387,7 +387,8 @@ def report(
         linked = [p for p in milestones if p["milestone_id"] == row["id"]]
         by_milestone.append({
             "milestone_id": row["id"], "title": row["title"],
-            "declared_state": row["state"], "verification": "NOT_VERIFIED",
+            "declared_state": row["progress"], "declared_control": row["control"],
+            "verification": "NOT_VERIFIED",
             "count": len(linked), "to_requalify": sum(bool(p["requalify_reasons"]) for p in linked),
             "recorded": linked[:20],
         })

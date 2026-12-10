@@ -50,6 +50,8 @@ agents:
     - terraform-libvirt
     - ansible-rocky
     - compose-exploitation
+    - k3s-exploitation
+    - supervision-alertes
     - ci-github-actions
     - sauvegarde-restauration
     - scenarios-exploitation
@@ -63,6 +65,7 @@ agents:
     - preuves-infraops
     - durcissement-rocky
     - revue-secrets
+    - supervision-alertes
   auditeur-qualite:
     name: Auditeur qualité
     model: gemma-expert

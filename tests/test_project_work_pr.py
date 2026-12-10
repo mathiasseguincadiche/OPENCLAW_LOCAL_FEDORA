@@ -80,7 +80,7 @@ def test_offline_preview_is_bounded_scoped_and_does_not_modify_project(
     assert (project / "intake" / ("GitHub-example-OpsDesk-" + SHA[:12])
             / "infra/main.tf").read_text() == initial
     assert read_json(project / "context/continuous_roadmap.json")["milestones"][1][
-        "verification"
+        "control"
     ] == "NOT_VERIFIED"
 
 
@@ -198,7 +198,7 @@ def test_draft_published_once_without_changing_milestone(
             title="Terraform update", body="Checked proposal."
         )
     assert read_json(project / "context/continuous_roadmap.json")["milestones"][1][
-        "verification"
+        "control"
     ] == "NOT_VERIFIED"
 
 

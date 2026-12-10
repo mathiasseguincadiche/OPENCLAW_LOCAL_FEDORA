@@ -11,8 +11,8 @@ Un premier lot avait volontairement écarté les skills. En pratique, OpenClaw i
 | Mentor (chef) | preuves-infraops, plan-projet, expliquer-et-guider, contrat-de-service, diagnostic-incident |
 | Recherche | preuves-infraops, veille-officielle |
 | Architecte | preuves-infraops, decision-architecture, contrat-de-service, schemas-drawio, complementarite-github-notion, espace-notion |
-| DevOps | preuves-infraops, commandes-procedures, terraform-libvirt, ansible-rocky, compose-exploitation, ci-github-actions, sauvegarde-restauration, scenarios-exploitation, diagnostic-incident |
-| Sécurité | preuves-infraops, durcissement-rocky, revue-secrets |
+| DevOps | preuves-infraops, commandes-procedures, terraform-libvirt, ansible-rocky, compose-exploitation, k3s-exploitation, supervision-alertes, ci-github-actions, sauvegarde-restauration, scenarios-exploitation, diagnostic-incident |
+| Sécurité | preuves-infraops, durcissement-rocky, revue-secrets, supervision-alertes |
 | Auditeur | preuves-infraops, audit-documentaire, redaction-claire, schemas-drawio, complementarite-github-notion, sauvegarde-restauration |
 | Rédacteur | preuves-infraops, redaction-claire, fiche-cours, espace-notion, depot-github, commandes-procedures, complementarite-github-notion, document-office |
 
