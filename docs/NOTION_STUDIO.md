@@ -113,5 +113,22 @@ et la propagation réelle des modifications restent à qualifier. Aucun
 wiki existant n'est modifié. Le contenu des blocs synchronisés n'est pas
 édité par l'API (voir [référence Notion](https://developers.notion.com/reference/block#synced-block)).
 
+### Parcours précédent / suivant
+
+Ajouter `"sequence": true` à la navigation crée en plus des liens entre pages :
+
+```json
+"navigation": {"title": "Explorer le wiki", "sequence": true}
+```
+
+Chaque sous-page nouvellement créée reçoit, en fin de page, un paragraphe
+« Parcours » avec un lien vers la page précédente (l'accueil pour la première)
+et vers la suivante, dans l'ordre du JSON studio. Les cibles sont uniquement
+les identifiants renvoyés par la création. Chaque paragraphe est relu : type,
+position, texte et URL. Un écart interrompt la création, comme pour la
+navigation synchronisée. Le reçu liste, par page, le bloc ajouté et ses
+cibles. La maquette HTML affiche le même parcours. Ces liens sont des
+paragraphes ordinaires : renommer une page ne change pas le libellé du lien.
+
 
 [Inventaire natif et comparaison hors ligne — lots 2 et 3](NOTION_NATIVE_INVENTORY.md).
