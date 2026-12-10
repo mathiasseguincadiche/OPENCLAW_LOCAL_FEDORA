@@ -5,7 +5,7 @@
 <rect width="1280" height="684" rx="16" fill="#FFFFFF"/>
 <g font-family="'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif">
 <text x="32" y="50" font-size="30" font-weight="600" fill="#0F2A44">Sept rôles, trois modèles locaux, un seul chargé à la fois</text>
-<text x="32" y="80" font-size="16" fill="#475569">Routage de config/core/model_routing.yaml · état au 9 décembre 2026</text>
+<text x="32" y="80" font-size="16" fill="#475569">Modèle de chaque rôle : config/core/agents.yaml · état au 9 décembre 2026</text>
 <text x="40" y="120" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">RÔLES OPENCLAW</text>
 <text x="820" y="120" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">MODÈLES OLLAMA</text>
 <rect x="820" y="136" width="420" height="58" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>

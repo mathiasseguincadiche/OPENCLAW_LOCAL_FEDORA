@@ -9,7 +9,7 @@ from clawfedora.artifact_exchange import (
     publish_task_outputs,
     validate_exchange_completeness,
 )
-from clawfedora.core_config import AGENT_IDS, core_contract
+from clawfedora.core_config import AGENT_IDS, core_contract, role_model
 from clawfedora.document_exports import output_bytes
 from clawfedora.project_common import (
     aggregate_records,
@@ -478,10 +478,7 @@ def ready_tasks(
     if execution.get("model_affinity_for_independent_tasks") is True and prefer_model:
         # Stable order among equal-model tasks. Only already-ready tasks are reordered;
         # dependency constraints and the single-worker concurrency limit remain intact.
-        routes = core_contract(repo_root, "model_routing.yaml")["agents"]
-        ready.sort(
-            key=lambda item: routes[str(item["role"])]["local_primary"] != prefer_model
-        )
+        ready.sort(key=lambda item: role_model(repo_root, str(item["role"])) != prefer_model)
     return ready[:int(execution["max_parallel_tasks"])]
 
 def _outputs_are_namespaced(task_id: str, outputs: list[str]) -> None:

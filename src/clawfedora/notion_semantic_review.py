@@ -12,7 +12,7 @@ from clawfedora import notion_duplicates as dup
 from clawfedora import notion_inventory_diff as nd
 from clawfedora import notion_write as nw
 from clawfedora import ollama_api
-from clawfedora.core_config import core_contract, daily_limits, root_contract
+from clawfedora.core_config import daily_limits, role_model, root_contract
 from clawfedora.model_identity import verify_model_lock
 
 MAX_PASSAGES = 6
@@ -67,7 +67,7 @@ def preview(snapshot: object, evidence: object, root: str) -> dict[str, Any]:
 
 
 def _identity(repo_root: Path, runtime: Path) -> dict[str, Any]:
-    alias = core_contract(repo_root, "model_routing.yaml")["agents"][ROLE]["local_primary"]
+    alias = role_model(repo_root, ROLE)
     catalog = root_contract(repo_root, "model_catalog.yaml")["models"][alias]
     name = catalog["runtime_id"]
     if (
