@@ -4,6 +4,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Audit A13 : installation refusée depuis une session Live
+
+- `00_bootstrap.sh --apply` s'arrête avant toute modification quand la ligne de démarrage contient `rd.live.image` ou `root=live:` ; nouvelle fonction `claw_is_live_session` dans `scripts/linux/lib/runtime.sh`.
+- Précontrôle d'installation : ligne bloquante `not-live`, donc `PRECHECK=BLOCKED` dans une session Live.
+- Audit du 27 octobre : treize défauts sur treize corrigés.
+
 ### README en thème sombre
 
 - Schéma d'architecture du README décliné en thème sombre (`atelier-architecture-dark.svg`, mêmes textes, palette sombre, contrastes d'au moins 6,9:1) ; GitHub l'affiche selon le thème du lecteur, comme la bannière.

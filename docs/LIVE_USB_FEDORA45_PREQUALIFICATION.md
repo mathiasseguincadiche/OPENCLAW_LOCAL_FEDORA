@@ -39,6 +39,11 @@ la préqualification Live.** Le script Live refuse l'exécution avec sudo/root,
 n'installe aucun paquet, ne monte ou formate aucun disque, ne contacte aucun
 fournisseur cloud et ne collecte aucune clé ou conversation.
 
+Garde-fou (audit A13) : dans une session Live, détectée par les options de démarrage
+`rd.live.image` ou `root=live:`, `00_bootstrap.sh --apply` s'arrête avant toute
+modification et le précontrôle d'installation (`19_preinstall_check.sh`, appelé par
+`06_install.sh`) répond `FAIL not-live`, donc `PRECHECK=BLOCKED`.
+
 ### Prérequis
 
 1. Attendre la publication **officielle finale** de Fedora 45 Workstation ;

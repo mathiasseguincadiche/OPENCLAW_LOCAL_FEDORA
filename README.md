@@ -78,7 +78,7 @@ Open WebUI sous Podman reste facultatif : la version Open WebUI 0.12.3 sert seul
 
 Une CI réussie prouve le code sur la révision testée ; elle ne prouve ni le fonctionnement sur le PC, ni la qualité des réponses.
 
-Douze des treize défauts relevés par l'[audit du 27 octobre](docs/AUDIT_SOURCE_2026_10_27.md) sont corrigés et couverts par des tests de régression.
+Les treize défauts relevés par l'[audit du 27 octobre](docs/AUDIT_SOURCE_2026_10_27.md) sont corrigés et couverts par des tests de régression.
 
 ## Sécurité en bref
 

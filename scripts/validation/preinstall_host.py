@@ -40,6 +40,11 @@ def collect() -> list[tuple[str, str, str]]:
                 if "=" in line)
     info = {k: v.strip().strip('"') for k, v in info.items()}
     add("non-root", os.geteuid() != 0, "Compte utilisateur Fedora requis")
+    cmdline = text("/proc/cmdline")
+    # Audit A13: a Live session would leave a persistent runtime on /data pointing at
+    # packages, accounts and services that vanish at reboot.
+    add("not-live", "root=live:" not in cmdline and "rd.live.image" not in cmdline.split(),
+        "Session Live USB refusée : installer Fedora 45 sur le SSD d'abord")
     add("fedora-45", info.get("ID") == "fedora"
         and info.get("VERSION_ID") == "45"
         and info.get("VARIANT_ID") == "workstation"
