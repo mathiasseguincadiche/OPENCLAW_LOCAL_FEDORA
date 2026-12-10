@@ -75,20 +75,19 @@ Chaque tentative est consignée avant l'écriture distante. En cas d'échec
 ambigu, ne relancez pas automatiquement : vérifiez la branche et la PR
 sur GitHub avant de constituer une nouvelle proposition.
 
-## Depuis le chat Open WebUI
+## Depuis le chat de l'Atelier
 
-Dans une conversation ayant un projet ClawFedora sélectionné :
+Dans un fil lié à un projet ClawFedora :
 
 ~~~text
 !github travail-pr owner/repo SHA40 atelier/branche exercice-04 infra/main.tf,docs/architecture.md
 !github publier-travail owner/repo EMPREINTE_SHA256
 ~~~
 
-Le pont gère ces deux commandes lui-même : **le modèle IA ne peut
+La passerelle de chat gère ces deux commandes elle-même : **le modèle IA ne peut
 pas signer l'approbation**. La seconde commande est réservée à un rôle
 local. Pour examiner le diff complet avant publication, utiliser
-la commande CLI. Le classement d'une conversation dans un dossier
-Open WebUI ne sélectionne pas à lui seul le projet ClawFedora.
+la commande CLI.
 
 ## Ce que cette fonction ne prouve pas
 

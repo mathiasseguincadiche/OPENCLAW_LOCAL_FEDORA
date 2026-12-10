@@ -202,7 +202,7 @@ côté logiciel. [PR #338](https://github.com/mathiasseguincadiche/OPENCLAW_LOCA
 démarrage indiquent les trois modèles actifs et le parcours natif.
 Les [preuves de CI par chantier](RECETTE_GLOBALE.md#preuves-logicielles-par-chantier)
 donnent les jobs et artefacts à consulter. Les [archives 2026](archives/2026/README.md)
-conservent les étapes précédentes, dont le parcours Open WebUI et OpenRouter.
+conservent les étapes précédentes, dont les parcours Open WebUI et OpenRouter, retirés.
 
 ### C10 — Recette logicielle globale
 

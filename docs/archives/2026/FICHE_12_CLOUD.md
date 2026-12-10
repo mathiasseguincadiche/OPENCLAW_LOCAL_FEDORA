@@ -1,4 +1,6 @@
-[← Guide](../GUIDE.md)
+[← Archives 2026](README.md)
+
+> **Archive de conception 2026.** Ancienne fiche 12 du guide. Le code cloud a été supprimé ; cette page ne décrit plus rien d'actif.
 
 # OpenRouter — route retirée de l'Atelier Fedora
 
@@ -6,7 +8,7 @@
 
 L'atelier utilise dorénavant seulement Qwen 3.5 9B (mentor), Ornith 1.5 9B (ingénieur DevOps) et Gemma 4 12B (cinq autres rôles) via Ollama local, avec des règles de permissions inchangées.
 
-[Architecture locale complète](../ARCHITECTURE_LOCALE_QWEN_ORNITH.md) · [Sept agents](07-roles-et-outils.md).
+[Architecture locale complète](../../ARCHITECTURE_LOCALE_QWEN_ORNITH.md) · [Sept agents](../../fiches/07-roles-et-outils.md).
 
 ## Retirer une ancienne configuration OpenRouter
 
@@ -25,4 +27,4 @@ La reconfiguration désactive l'ancienne passerelle et retire `cloudgw` de la co
 
 L'historique Git conserve la description de l'ancien mode hybride. Les commandes `cloud-enable`, `cloud-set-key` et `local-retire-cloud` ne font plus partie du menu actuel.
 
-Pour évaluer l'accompagnement pédagogique, utiliser [EVALUATION_PEDAGOGIE.md](../EVALUATION_PEDAGOGIE.md), une grille humaine et non un score attribué automatiquement par le modèle.
+Pour évaluer l'accompagnement pédagogique, utiliser [EVALUATION_PEDAGOGIE.md](../../EVALUATION_PEDAGOGIE.md), une grille humaine et non un score attribué automatiquement par le modèle.

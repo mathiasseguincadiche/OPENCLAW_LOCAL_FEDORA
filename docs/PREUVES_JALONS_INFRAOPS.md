@@ -99,7 +99,7 @@ clawfedora-milestone-evidence --project-id opsdesk report \
 La matrice affiche, pour chaque jalon, les reçus, la date, le dépôt/SHA,
 le type de preuve, la cible et les motifs de requalification. Le tableau
 Projets reprend une **vue récapitulative en lecture seule**. La commande
-'!etat' dans Open WebUI montre uniquement le nombre de reçus et de
+'!etat' du chat de l'Atelier montre uniquement le nombre de reçus et de
 révisions à requalifier, jamais la sortie brute.
 
 ## Conséquences d'un changement de version

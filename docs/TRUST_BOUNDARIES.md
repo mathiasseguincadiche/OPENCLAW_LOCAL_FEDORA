@@ -6,16 +6,16 @@
 | --- | --- | --- |
 | OpenClaw, Ollama, worker Python | Inférence locale et orchestration | Actif |
 | Atelier natif, quatre espaces | Interface quotidienne | Actif |
-| Pont Python WebUI | Contrôleur partagé par l'Atelier natif | Conserver |
-| Open WebUI, scripts et plugins associés | Reprise facultative des anciens fils | Compatibilité, pas une seconde interface obligatoire |
+| Passerelle de chat (`chat_gateway.py`) | Contrôleur d'admission du chat natif, en mémoire et sans port public | Actif |
+| Open WebUI, scripts et plugins associés | Retirés du dépôt | La désinstallation arrête encore d'anciennes unités ; `state/webui` reste exclu des sauvegardes |
 | Garde « local uniquement » | Contrats fail-closed (`fleet_policy.local_only`, routage Ollama seul) | Conserver les refus ; le code cloud est supprimé |
 | Journaux de facturation et anciens documents cloud | Historique | Ne pas supprimer ni présenter comme configuration active |
 
 Références : [Atelier natif](ATELIER_UNIQUE_CHAT_OLLAMA.md),
 [catalogue des modèles](../config/model_catalog.yaml),
 [modèles des rôles](../config/core/agents.yaml), [politique d'inférence](../config/core/model_routing.yaml) et [état](../STATUS.md).
-Ne pas supprimer les composants utilisés par le pont natif, ni les anciens
-fils, reçus ou journaux avant sauvegarde, migration explicite et restauration.
+Ne pas supprimer d'anciens reçus ou journaux avant sauvegarde et essai de
+restauration.
 
 ## Données non fiables
 

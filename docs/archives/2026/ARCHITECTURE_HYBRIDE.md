@@ -2,7 +2,7 @@
 
 > **Archive de conception — ancien fonctionnement.** Cette page représentait la stratégie DeepSeek/Sol via OpenRouter. Depuis la migration Qwen + Ornith, elle n'est plus la politique d'exécution de l'atelier.
 
-La référence actuelle est **[Architecture locale Qwen 3.5 9B + Ornith 1.5 9B + Gemma 4 12B](ARCHITECTURE_LOCALE_QWEN_ORNITH.md)**.
+La référence actuelle est **[Architecture locale Qwen 3.5 9B + Ornith 1.5 9B + Gemma 4 12B](../../ARCHITECTURE_LOCALE_QWEN_ORNITH.md)**.
 
 Les sept agents restent en place. Qwen assure le mentorat, Ornith l'ingénieur DevOps et Gemma les cinq autres rôles. OpenRouter et ses modèles cloud sont retirés de la configuration active, sans repli automatique.
 

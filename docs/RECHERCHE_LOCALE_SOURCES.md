@@ -65,11 +65,9 @@ clawfedora-source-search --project-id opsdesk \
   --query "ancien état du projet" --initial-only
 ~~~
 
-Dans **Open WebUI**, un chat ClawFedora **local** sélectionné reçoit aussi
-ces passages croisés avec sa réponse pédagogique. Les modèles cloud ne
-reçoivent **pas** les nouvelles révisions GitHub via cette fonction, même si
-le chat dispose d'un autre consentement. Les protections préexistantes
-interdisent tout projet contenant des snapshots Notion privés au cloud.
+Dans le **chat de l'Atelier**, un fil lié au projet reçoit aussi ces passages
+croisés avec sa réponse pédagogique. Tout reste sur le PC : aucun modèle
+cloud n'existe.
 
 Il n'y a **aucune recherche transversale entre plusieurs projets** :
 un projet GitHub public et un projet Notion privé séparés ne sont pas
@@ -105,12 +103,11 @@ Une CI verte ne remplace pas l'observation sur la machine Fedora.
   peut donc rester absent malgré la diversification ;
 - aucune affirmation de l'agent ne devient une preuve de CI, un test Terraform
   ou un déploiement réel ;
-- **la recherche reste sur le PC** ; choisir ensuite DeepSeek pour discuter
-  de sources privées demeure interdit sans accord clair et approprié.
+- **la recherche reste sur le PC**, comme l'inférence.
 
 ## Portée pour les explications pédagogiques
 
-La recherche SQLite FTS5 fournit **jusqu'à quatre passages et 4 000 caractères au total**, avec chemins, pages et lignes. Elle aide à retrouver une preuve dans les documents d'un projet ; elle ne constitue ni une mémoire automatique de conversation ni une recherche sémantique garantie. Pour continuer d'une séance à l'autre, l'utilisateur enregistre **volontairement** les acquis utiles dans sa [fiche mentor](fiches/05-apprendre.md), sans envoyer le contenu privé au cloud par défaut. Pour une revue d'exactitude, confronter les citations aux sources et ne pas confondre un extrait trouvé avec un test technique.
+La recherche SQLite FTS5 fournit **jusqu'à quatre passages et 4 000 caractères au total**, avec chemins, pages et lignes. Elle aide à retrouver une preuve dans les documents d'un projet ; elle ne constitue ni une mémoire automatique de conversation ni une recherche sémantique garantie. Pour continuer d'une séance à l'autre, l'utilisateur enregistre **volontairement** les acquis utiles dans sa [fiche mentor](fiches/05-apprendre.md). Pour une revue d'exactitude, confronter les citations aux sources et ne pas confondre un extrait trouvé avec un test technique.
 
 ## Comment qualifier la pertinence, à la fin
 
@@ -121,4 +118,4 @@ taux de citations réellement correspondantes, stabilité après réindexation,
 latence et taille de contexte.
 
 La CI ne vérifie aujourd'hui que des corpus de tests synthétiques et le
-respect des limites. Ce n'est **pas encore un benchmark de réponse Qwen/DeepSeek**.
+respect des limites. Ce n'est **pas encore un benchmark de réponse des modèles**.

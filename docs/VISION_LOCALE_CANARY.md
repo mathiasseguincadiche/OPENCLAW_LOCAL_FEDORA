@@ -2,7 +2,7 @@
 
 Cette fonction est **désactivée par défaut**. Depuis le retrait d'Open WebUI,
 le chat n'accepte plus de pièce jointe : la vision locale sert aux observations
-du navigateur et du bureau, et se contrôle avec `clawfedora-vision-smoke`. Aucun changement de modèle, de coût cloud ou de service n'est
+du navigateur et du bureau, et se contrôle avec `clawfedora-vision-smoke`. Aucun changement de modèle ou de service n'est
 effectué par le code du dépôt tant que l'opérateur ne crée pas le marqueur.
 
 ## Garanties avant inférence

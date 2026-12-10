@@ -4,6 +4,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Documentation : alignée sur l'architecture livrée
+
+- Archivées sous `docs/archives/2026/` (liens mis à jour) : architecture hybride, stratégie cloud-first, passerelle cloud, recette FinOps, ancienne fiche 12 (cloud) et liste de contrôle WebUI/OpenRouter. Le guide compte onze fiches.
+- Pages actives corrigées : plus de DeepSeek, d'accord cloud, d'Open WebUI ni de voix présentés comme disponibles (guide, sommaire, fiches 01 et 02, parcours DevOps, évaluations, recherche locale, qualification, GitHub, Notion, streaming SSE, frontières de confiance, état).
+- Le prompt du mentor ne cite plus l'ancien WebUI.
+
 ### Simplification : un seul endroit pour le modèle de chaque rôle
 
 - `config/core/agents.yaml` est la seule source du modèle de chaque rôle (`model`). `model_routing.yaml` ne garde que la politique (local uniquement, trois alias Ollama, aucun repli) ; la validation échoue si les modèles des rôles y sont recopiés.
@@ -369,7 +375,7 @@ Aucun changement de comportement du code : documentation, schémas, en-têtes de
 
 ## [0.2.0] - 2026-11-03
 
-**Audit corrigé, prêt pour la réception sur le PC.** Cette version corrige les douze défauts relevés par l'audit du 27 octobre (A01 à A12), ajoute un modèle cloud de raisonnement profond et outille la maintenance du dépôt. **Elle n'a pas encore tourné sur le PC cible** : la [liste de contrôle de réception](docs/RECEPTION_ETAPE3.md) décrit cette campagne.
+**Audit corrigé, prêt pour la réception sur le PC.** Cette version corrige les douze défauts relevés par l'audit du 27 octobre (A01 à A12), ajoute un modèle cloud de raisonnement profond et outille la maintenance du dépôt. **Elle n'a pas encore tourné sur le PC cible** : la [liste de contrôle de réception](docs/archives/2026/RECEPTION_ETAPE3.md) décrit cette campagne.
 
 En bref :
 

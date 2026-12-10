@@ -12,7 +12,7 @@ exact** avant de s'y fier.
 La commande `clawfedora-ci-proof` interroge **en lecture seule** les API publiques
 de GitHub et GitLab, en HTTPS, avec des destinations codées en dur.
 Elle **ne lit ni ne télécharge** les journaux (ils peuvent contenir des secrets),
-n'envoie aucune requête à Qwen ou DeepSeek, n'utilise aucune clé, et ne modifie
+n'envoie aucune requête aux modèles, n'utilise aucune clé, et ne modifie
 aucun dépôt, projet ni paramètre.
 
 ## Exemple GitHub
@@ -85,7 +85,7 @@ preuve de statut associée à l'ID et au SHA, ainsi que les métadonnées des jo
 si demandées. **Les agents n'ont pas accès à cette commande** : un opérateur
 doit volontairement l'exécuter.
 
-Ce connecteur CLI n'est pas un connecteur GitHub/GitLab intégré à Open WebUI.
+Ce connecteur CLI n'est pas un connecteur GitHub/GitLab intégré au chat.
 Il ne lit pas les logs, ne télécharge pas d'artefacts et n'assure pas la
 preuve qu'un déploiement a effectivement réussi. Les essais avec de vrais
 jetons et les droits minimaux doivent être qualifiés sur Fedora.
@@ -116,8 +116,7 @@ la commande. L'intégration à l'Atelier Projets devra ajouter une collecte de
 preuves contrôlée, une date d'observation et une validation de provenance
 **avant** de rendre le rapport disponible à un rôle.
 
-Le projet reste soumis à l'approbation humaine, avec Qwen local par défaut et
-DeepSeek seulement si ses sources sont autorisées.
+Le projet reste soumis à l'approbation humaine, avec les modèles locaux seulement.
 
 **Statut actuel :** vérification du run et option `--jobs` codées ; essais contre
 les vraies API publiques reportés à la phase finale.

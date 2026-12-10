@@ -1,14 +1,14 @@
 # Mesurer la qualité des sept agents — sans notes inventées
 
-[← Guide](GUIDE.md) · [Architecture hybride](ARCHITECTURE_HYBRIDE.md) · [Rôles](fiches/07-roles-et-outils.md)
+[← Guide](GUIDE.md) · [Architecture locale](ARCHITECTURE_LOCALE_QWEN_ORNITH.md) · [Rôles](fiches/07-roles-et-outils.md)
 
 **Suite complémentaire :** pour mesurer la clarté, la profondeur, l'interactivité et l'exactitude des **dialogues à plusieurs tours**, utiliser [l'évaluation pédagogique sur 20](EVALUATION_PEDAGOGIE.md) et `clawfedora-pedagogy --plan`. La présente suite historique demeure inchangée pour les sept rôles et la sécurité.
 
 ## Le problème à résoudre
 
-Une CI verte vérifie le **logiciel**, pas la qualité des explications de Qwen ni des analyses DeepSeek ou Sol. Des consignes bien écrites ne suffisent donc pas à conclure « 10/10 ». Pour rendre les améliorations des prompts **mesurables**, le dépôt contient désormais une **suite fixe de sept scénarios DevOps synthétiques**, un par agent.
+Une CI verte vérifie le **logiciel**, pas la qualité des explications des trois modèles locaux. Des consignes bien écrites ne suffisent donc pas à conclure « 10/10 ». Pour rendre les améliorations des prompts **mesurables**, le dépôt contient désormais une **suite fixe de sept scénarios DevOps synthétiques**, un par agent.
 
-Les deux routes doivent répondre **aux mêmes cas**, dans des sessions séparées, **avec accord explicite et budget** lorsqu'une route cloud est utilisée. L'évaluation finale relève de **l'examinateur humain** : cette commande **n'appelle aucun modèle** et ne dépense aucun crédit API.
+Chaque modèle évalué répond **aux mêmes cas**, dans des sessions séparées. La seule route acceptée est `local`. L'évaluation finale relève de **l'examinateur humain** : cette commande **n'appelle aucun modèle** et ne dépense aucun crédit API.
 
 ## Comparer les versions des rôles
 
@@ -64,10 +64,9 @@ Cet exemple contient **un seul résultat** et sera **refusé** tant que les six 
 
 ```bash
 clawfedora-evals --report ./notes_qwen.json
-clawfedora-evals --report ./notes_deepseek.json
 ```
 
-L'outil affiche une moyenne sur 4 par critère, sans jamais annoncer de PASS d'exécution. Son statut est toujours `HUMAN_REVIEWED_UNVERIFIED_BY_RUNTIME` : même une note maximale ne certifie **ni Terraform appliqué ni OpenRouter facturé**. Lier les notes aux preuves d'une CI réelle est un chantier distinct.
+L'outil affiche une moyenne sur 4 par critère, sans jamais annoncer de PASS d'exécution. Son statut est toujours `HUMAN_REVIEWED_UNVERIFIED_BY_RUNTIME` : même une note maximale ne certifie **ni Terraform appliqué ni déploiement réel**. Lier les notes aux preuves d'une CI réelle est un chantier distinct.
 
 ## Comment améliorer les prompts sans régression
 
@@ -75,12 +74,12 @@ L'outil affiche une moyenne sur 4 par critère, sans jamais annoncer de PASS d'e
 - Conserver les réponses, références et éventuels fichiers sous un identifiant de scénario stable.
 - Laisser une personne relire chaque critère ; enregistrer ce qui manque.
 - Modifier seulement les instructions nécessaires, puis vérifier que **les modèles évalués** ne régressent pas.
-- Mesurer aussi la **durée**, la VRAM, les coûts OpenRouter et le nombre de corrections dans la phase de qualification, avec un journal d'exécution séparé.
+- Mesurer aussi la **durée**, la VRAM et le nombre de corrections dans la phase de qualification, avec un journal d'exécution séparé.
 - Ne pas allonger les prompts par principe : **moins de répétitions, plus de consignes vérifiables**.
 
 ## Limites voulues
 
-La suite **prépare** une évaluation ; elle ne la réalise pas d'elle-même. Aucune requête n'est envoyée à Qwen/DeepSeek/Sol, aucun secret n'est stocké dans le dépôt, aucun appel à GitHub ou Podman n'est déclenché. L'évaluation complète et l'ajustement final des prompts sont prévus pour la **dernière phase**, après stabilisation du code et de l'interface.
+La suite **prépare** une évaluation ; elle ne la réalise pas d'elle-même. Aucune requête n'est envoyée aux modèles, aucun secret n'est stocké dans le dépôt, aucun appel à GitHub ou Podman n'est déclenché. L'évaluation complète et l'ajustement final des prompts sont prévus pour la **dernière phase**, après stabilisation du code et de l'interface.
 
 La règle à respecter est : **l'outil peut vérifier la complétude d'un rapport, pas la vérité des jugements humains qu'il contient**.
 

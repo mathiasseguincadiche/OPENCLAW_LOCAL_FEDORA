@@ -11,7 +11,7 @@ make ci
 
 ## Politique de synchronisation documentaire
 
-Lorsqu'une PR touche une version, un rôle, une commande, une limite, la politique cloud ou un parcours d'apprentissage, vérifier les **sources de vérité** (`config/`, `menu.sh`, `src/`) puis mettre à jour dans la même PR : [état et preuves](STATUS.md), [sommaire](docs/README.md), [guides actuels](docs/GUIDE.md), [12 fiches](docs/fiches/), [références](docs/reference/README.md), [validation](docs/validation/README.md) et [historique](CHANGELOG.md) selon ce qui change. Les plans marqués « Archive de conception 2026 » sont des instantanés historiques : ne pas réécrire leurs anciennes versions ; ajouter au besoin un renvoi vers [l'état actuel](STATUS.md).
+Lorsqu'une PR touche une version, un rôle, une commande, une limite, la garde local uniquement ou un parcours d'apprentissage, vérifier les **sources de vérité** (`config/`, `menu.sh`, `src/`) puis mettre à jour dans la même PR : [état et preuves](STATUS.md), [sommaire](docs/README.md), [guides actuels](docs/GUIDE.md), [11 fiches](docs/fiches), [références](docs/reference/README.md), [validation](docs/validation/README.md) et [historique](CHANGELOG.md) selon ce qui change. Les plans marqués « Archive de conception 2026 » sont des instantanés historiques : ne pas réécrire leurs anciennes versions ; ajouter au besoin un renvoi vers [l'état actuel](STATUS.md).
 
 Ne déclarer une qualification du PC, un résultat de modèle ou une facture comme **vérifié** que si la preuve réelle existe. Les liens internes et les actions du menu sont contrôlés par les tests, pas les URL distantes ni l'exécution des commandes sur Fedora.
 

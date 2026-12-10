@@ -22,7 +22,7 @@ Les [frontières de confiance et composants historiques](TRUST_BOUNDARIES.md) di
 [Importer un commit GitHub ou des pages Notion en lecture seule](INTEGRATION_GITHUB_NOTION.md)
 explique comment créer des snapshots vérifiables, conserver la séparation
 code/portfolio et formation personnelle, et protéger les notes Notion
-contre un envoi cloud involontaire. L'intégration nécessite un projet
+sur le PC, sans aucun modèle cloud. L'intégration nécessite un projet
 `INTAKE_READY` et une action explicite en CLI ; le chat n'interroge
 pas encore les API directement.
 
@@ -84,7 +84,7 @@ Le rendu sur Fedora doit encore être réceptionné réellement.
 
 ## GitHub dans le tableau de bord et le chat
 
-[Guide de l'intégration GitHub dans l'atelier](GITHUB_CHAT_DASHBOARD.md) : panneau local et manifestes approuvés. Les commandes Open WebUI y sont conservées pour la compatibilité. Aucun mot de passe n'est demandé dans le navigateur.
+[Guide de l'intégration GitHub dans l'atelier](GITHUB_CHAT_DASHBOARD.md) : panneau local et manifestes approuvés. Aucun mot de passe n'est demandé dans le navigateur.
 
 ## Réception graphique réelle : navigateur Fedora, Notion et GitHub
 
@@ -139,8 +139,8 @@ Commencer par le mentor pour comprendre ou co-construire ; demander directement
 un schéma, une recherche ou une rédaction si le besoin est borné. Ne mobiliser
 que les spécialistes nécessaires. Pour une réalisation, approuver un plan court,
 observer les preuves sur la cible et publier seulement après revue. Les anciens
-parcours cloud (y compris FinOps) et Open WebUI sont historiques ou de migration,
-pas des prérequis pour l'atelier natif. La qualification graphique et matérielle
+parcours cloud (y compris FinOps) et Open WebUI ont été retirés ; leurs pages
+sont dans les [archives de 2026](archives/2026/README.md). La qualification graphique et matérielle
 reste celle de la recette globale.
 
 ## Commencer simplement
@@ -156,9 +156,9 @@ reste celle de la recette globale.
 | Créer ou reprendre un projet | [Fiche 04 — Atelier Projets](fiches/04-atelier-projets.md) |
 | Savoir ce qui est réellement testé | [État et limites](../STATUS.md) |
 
-## Les 12 fiches pédagogiques
+## Les 11 fiches pédagogiques
 
-Les fiches sont un **parcours de référence**, pas douze étapes obligatoires à exécuter.
+Les fiches sont un **parcours de référence**, pas onze étapes obligatoires à exécuter.
 
 | Découverte et utilisation | Configuration et maintenance |
 | --- | --- |
@@ -167,11 +167,9 @@ Les fiches sont un **parcours de référence**, pas douze étapes obligatoires �
 | [03 — Discuter](fiches/03-discuter.md) | [09 — Entretenir et sauvegarder](fiches/09-entretenir.md) |
 | [04 — Atelier Projets](fiches/04-atelier-projets.md) | [10 — Dépanner](fiches/10-depanner.md) |
 | [05 — Apprendre](fiches/05-apprendre.md) | [11 — Architecture expliquée](fiches/11-comment-ca-marche.md) |
-| [06 — Fichiers et schémas](fiches/06-fichiers-et-schemas.md) | [12 — Retrait du cloud (historique)](fiches/12-cloud.md) |
+| [06 — Fichiers et schémas](fiches/06-fichiers-et-schemas.md) | |
 
 ## Approfondir, sans alourdir le premier démarrage
-
-- [Recette finale FinOps (historique)](validation/FINOPS.md) : budget, routage, cache et coût par tâche acceptée.
 
 Les pages ci-dessous sont classées par **ce que tu cherches à faire**.
 
@@ -179,8 +177,8 @@ Les pages ci-dessous sont classées par **ce que tu cherches à faire**.
 
 - [Architecture de l’inférence locale](ARCHITECTURE_LOCALE_QWEN_ORNITH.md) avec trois modèles, sept rôles et un modèle résident à la fois.
 - Décision active : [choix des trois modèles locaux](DECISION_MODELE.md).
-- Archives de conception : [ancienne architecture hybride](ARCHITECTURE_HYBRIDE.md) et [ancienne passerelle](PASSERELLE_CLOUD.md). Ces documents ne décrivent pas les routes actives.
-- [Schémas éditables](diagrams/) : les fichiers `.drawio` sont la source, les `.svg` des aperçus.
+- Archives de conception : [ancienne architecture hybride](archives/2026/ARCHITECTURE_HYBRIDE.md), [ancienne passerelle cloud](archives/2026/PASSERELLE_CLOUD.md) et [recette FinOps](archives/2026/FINOPS.md). Ces documents décrivent des fonctions retirées.
+- [Schémas éditables](diagrams) : les fichiers `.drawio` sont la source, les `.svg` des aperçus.
 
 ### Faire une opération précise
 
@@ -192,13 +190,13 @@ Les pages ci-dessous sont classées par **ce que tu cherches à faire**.
 
 ### Consulter une référence
 
-- [Références d’ingénierie](reference/README.md) : intégrité des composants, sécurité, cloud, prompts, fonctionnement interne.
+- [Références d’ingénierie](reference/README.md) : intégrité des composants, sécurité, prompts, fonctionnement interne.
 - [Verrou Python et empreintes](PYTHON_RUNTIME_LOCK.md) et [intégrité de l’installation](INSTALLATION_INTEGRITE.md).
 - [Consignes pédagogiques et contrôles](PROMPTS.md).
 
 ### Vérifier et prouver
 
-- [Réception native et diagnostics facultatifs](validation/README.md) pour le GPU, la voix, les sauvegardes et la qualité des agents.
+- [Réception native et diagnostics facultatifs](validation/README.md) pour le GPU, les sauvegardes et la qualité des agents.
 - [Rapports et captures des chantiers C01 à C08](RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) et [feuille de route de consolidation](NOTION_PREMIUM_AGENT_TOOLS.md#feuille-de-route-et-reprise).
 - [Audit du code source — 27 octobre 2026](AUDIT_SOURCE_2026_10_27.md) : maturité, anomalies reproduites, priorités et périmètre du test Live.
 - [Qualification pédagogique et comparaison des conversations](EVALUATION_PEDAGOGIE.md) : score humain /20, sans validation d’un modèle par la CI.
@@ -206,11 +204,9 @@ Les pages ci-dessous sont classées par **ce que tu cherches à faire**.
 
 ### Expérimental ou historique
 
-- [Ancienne liste de contrôle WebUI/OpenRouter](RECEPTION_ETAPE3.md) pour les installations historiques.
-
 - Canaries facultatifs : [streaming SSE](STREAMING_SSE_PREPARATION.md), [vision locale](VISION_LOCALE_CANARY.md), [laboratoire DevOps isolé](LABORATOIRE_DEVOPS.md).
 - [Plans, audits et décisions historiques de 2026](archives/2026/README.md), dont la [revue documentaire du 20 octobre 2026](archives/2026/AUDIT_DOCUMENTATION_2026_10.md) : un instantané des 43 pages alors présentes ; l’état courant est dans `STATUS.md`.
 
 ## Contribuer et vérifier
 
-[Contribuer](../CONTRIBUTING.md) · [Politique de sécurité](../SECURITY.md) · [Historique des changements](../CHANGELOG.md) · [Code source](../src/) · [Scripts](../scripts/) · [Tests](../tests/)
+[Contribuer](../CONTRIBUTING.md) · [Politique de sécurité](../SECURITY.md) · [Historique des changements](../CHANGELOG.md) · [Code source](../src) · [Scripts](../scripts) · [Tests](../tests)

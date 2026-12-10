@@ -62,8 +62,7 @@ complète active normalement le service. Sur une installation plus ancienne :
 ./menu.sh --action atelier-install --apply
 ```
 
-Open WebUI est désormais **facultatif et transitoire** pour consulter les
-anciens fils. Ne pas le supprimer avant sauvegarde et vérification de restauration.
+L'Atelier natif est la seule interface : Open WebUI a été retiré.
 
 ## Ce que fait l'installation, dans l'ordre
 
@@ -89,7 +88,7 @@ Les versions installées sont écrites dans `config/runtime_versions.yaml`. L'in
 ├── models/       le modèle Qwen
 ├── workspaces/   un espace de travail par rôle
 ├── projects/     tes projets de l'atelier
-├── state/        configuration, conversations, et état du cloud (state/cloud, state/project-cloud)
+├── state/        configuration OpenClaw et conversations de l'Atelier
 ├── backups/      sauvegardes
 ├── proofs/       rapports des contrôles matériels
 └── runtime/      environnement Python et fichiers générés
@@ -100,7 +99,7 @@ projets, conversations et autres données du runtime restent en dehors de ce dé
 
 ## Ce que l'installation ne fait pas
 
-- Elle n'active pas le cloud et ne demande aucune clé : c'est une étape séparée et facultative ([Le cloud, facultatif](12-cloud.md)).
+- Elle ne demande aucune clé d'API : aucun modèle cloud n'existe dans l'atelier, même en repli.
 - Elle n'ouvre aucun port sur le réseau : tout écoute sur `127.0.0.1`, donc uniquement depuis ton PC.
 - Elle ne désactive ni SELinux ni le pare-feu.
 - Elle ne touche pas au noyau.

@@ -1,6 +1,6 @@
 # DeepSeek V4 Pro sur OpenRouter — relevé du 2 novembre 2026
 
-[← Revue npm du 2 novembre](README.md) · [Guide cloud](../../fiches/12-cloud.md)
+[← Revue npm du 2 novembre](README.md) · [Guide cloud](../../archives/2026/FICHE_12_CLOUD.md)
 
 Ce relevé vient de la page publique OpenRouter « DeepSeek V4 Pro 0423 », enregistrée par l'opérateur le 2 novembre 2026. Les valeurs ont été extraites des fiches des fournisseurs intégrées à la page. **Les prix et les fournisseurs changent : revérifier sur openrouter.ai avant un usage régulier.** La page brute n'est pas conservée dans le dépôt.
 

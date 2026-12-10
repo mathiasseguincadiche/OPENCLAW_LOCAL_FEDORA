@@ -88,7 +88,7 @@ Pour une application Linux à déployer, l'intérêt est de ne pas mélanger arc
 
 **Premier essai prévu :** démarrer Fedora 45 Workstation / GNOME 51 en Live USB
 et suivre le [contrôle matériel autonome](LIVE_USB_FEDORA45_PREQUALIFICATION.md).
-Cette étape ne teste pas encore OpenClaw, Qwen ou WebUI ; elle ne nécessite aucune
+Cette étape ne teste pas encore OpenClaw, les modèles ou l'Atelier ; elle ne nécessite aucune
 installation de l'atelier ni écriture sur les SSD internes par le script.
 
 **Pour l'atelier complet :** suivre ensuite le [guide d'installation unique](INSTALLATION_SIMPLE_FEDORA45.md)
@@ -130,11 +130,11 @@ Les benchmarks et canaries restent facultatifs.
 
 Les modèles sont exécutés localement, l'un après l'autre. Un autre spécialiste peut être sollicité après un plan approuvé ; aucun changement de modèle n'augmente les permissions d'outils.
 
-→ [Architecture locale Qwen/Ornith](ARCHITECTURE_LOCALE_QWEN_ORNITH.md) · [Retrait de l'ancien OpenRouter](fiches/12-cloud.md).
+→ [Architecture locale Qwen/Ornith](ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
 
 ## 9. Quel est le vrai niveau de maturité ?
 
-Le code et les tests automatiques existent. Les performances GPU, la vraie compatibilité du chat natif, la voix, les uploads, la restauration et les trois modèles locaux doivent encore être **essayés sur le PC Fedora**. Le streaming SSE est préparé mais désactivé par défaut ; aucune installation ou migration Open WebUI n'est requise pour une installation neuve de l'atelier natif.
+Le code et les tests automatiques existent. Les performances GPU, la vraie compatibilité du chat natif, la restauration et les trois modèles locaux doivent encore être **essayés sur le PC Fedora**. Le streaming SSE est préparé mais désactivé par défaut ; l'Atelier natif est la seule interface.
 
 → [État actuel](../STATUS.md) · [Validation facultative](validation/README.md) · [Historique des plans](archives/2026/README.md).
 
@@ -153,6 +153,5 @@ Le code et les tests automatiques existent. Les performances GPU, la vraie compa
 | Sauvegarder et mettre à jour | [09 — Entretenir](fiches/09-entretenir.md) |
 | Diagnostiquer | [10 — Dépanner](fiches/10-depanner.md) |
 | Comprendre les composants et flux | [11 — Comment ça marche](fiches/11-comment-ca-marche.md) |
-| Comprendre le retrait des modèles cloud | [12 — Historique du cloud](fiches/12-cloud.md) |
 
 **Pour retenir l'essentiel :** **le modèle propose ; le moteur encadre et collecte ; tu vérifies et approuves.**

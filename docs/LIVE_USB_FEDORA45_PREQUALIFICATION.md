@@ -5,7 +5,7 @@
 ## Ce que cet essai peut valider
 
 **Première étape prévue : essayer Fedora sur la machine depuis la clé Live.**
-Le programme ci-dessous observe le matériel ; il ne lance pas OpenClaw, Qwen et Open WebUI.
+Le programme ci-dessous observe le matériel ; il ne lance ni OpenClaw, ni les modèles, ni l'Atelier.
 Il n'existe pas, dans cette version, de procédure qualifiée pour tester tout l'atelier
 sur une simple Live USB sans installation. Ne pas remplacer ce contrôle par
 `install --apply` dans l'espoir d'obtenir un essai temporaire équivalent : l'installateur
@@ -29,7 +29,6 @@ GNOME Shell 51 / Wayland **sans modifier l'installation actuelle**.
 
 Le contrôle Live est volontairement distinct de :
 - `scripts/linux/00_bootstrap.sh --apply` (installation de paquets et configuration hôte) ;
-- `scripts/linux/13_openwebui.sh install --apply` (déploiement Podman) ;
 - `clawfedora-fedora-precheck` (sonde des services installés, inutilisable comme
   validation d'une session Live vierge) ;
 - `clawfedora-gpu-benchmark --apply` (nécessite Ollama et le modèle installés).
@@ -138,9 +137,9 @@ reste explicitement humain ; le script n'exécute pas l'installateur.
 Après installation, consulter
 [Qualification finale Fedora](QUALIFICATION_FINALE_FEDORA.md) :
 - vérifier SELinux, pilotes, services et modules persistants ;
-- installer OpenClaw, Ollama et Open WebUI via le runbook standard ;
+- installer OpenClaw, Ollama et l'Atelier via le runbook standard ;
 - tester la B580 à 8K/16K/32K (mode `--near-limit` pour la vraie capacité) ;
-- vérifier sept agents, projets 1–4, SSE, voix, cloud optionnel à budget borné ;
+- vérifier sept agents, projets 1–4 et SSE, sans aucun modèle cloud ;
 - pratiquer la sauvegarde/restauration réelle dans un dossier distinct.
 
 **Statut final jusqu'à cette réception :** `NOT_INSTALLED_NOT_END_TO_END_QUALIFIED`.

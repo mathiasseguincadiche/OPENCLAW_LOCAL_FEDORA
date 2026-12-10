@@ -1,8 +1,8 @@
-> **Archive de conception 2026.** Stratégie de l'ancien profil cloud. Le code cloud et la commande `clawfedora-model-qualify` ont été supprimés : ce document ne décrit plus rien d'exécutable. Voir [architecture locale](ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
+> **Archive de conception 2026.** Stratégie de l'ancien profil cloud. Le code cloud et la commande `clawfedora-model-qualify` ont été supprimés : ce document ne décrit plus rien d'exécutable. Voir [architecture locale](../../ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
 
 # Stratégie cloud-first et qualification des trois moteurs
 
-[← Architecture hybride](ARCHITECTURE_HYBRIDE.md) · [Sept agents](fiches/07-roles-et-outils.md) · [Recette FinOps](validation/FINOPS.md)
+[← Architecture hybride](ARCHITECTURE_HYBRIDE.md) · [Sept agents](../../fiches/07-roles-et-outils.md) · [Recette FinOps](FINOPS.md)
 
 ## Objectif métier
 
@@ -79,14 +79,14 @@ En plus des sept cas génériques historiques, la commande
 synthétiques** : Terraform/libvirt, Ansible Rocky, Compose/K3s, sécurité
 SELinux/firewalld, GitHub Actions/GHCR et restauration PostgreSQL. Les mêmes
 règles d'autorisation, de budget et de qualification humaine s'appliquent.
-Lire [le cas d'étude OpsDesk](CAS_USAGE_INFRAOPS_OPSDESK.md).
+Lire [le cas d'étude OpsDesk](../../CAS_USAGE_INFRAOPS_OPSDESK.md).
 
 ## Évaluer chaque modèle au lieu de lui attribuer arbitrairement un rôle
 
 La répartition est une **hypothèse technique**, pas un classement universel.
 Utiliser d'abord les sept cas synthétiques de
-[`EVALUATION_AGENTS.md`](EVALUATION_AGENTS.md), puis, si nécessaire,
-les dialogues de [`EVALUATION_PEDAGOGIE.md`](EVALUATION_PEDAGOGIE.md).
+[`EVALUATION_AGENTS.md`](../../EVALUATION_AGENTS.md), puis, si nécessaire,
+les dialogues de [`EVALUATION_PEDAGOGIE.md`](../../EVALUATION_PEDAGOGIE.md).
 Pour une comparaison InfraOps utile, ajouter à la campagne des cas publics
 identiques : Terraform+Ansible, revue de CI, manifestes K3s, incident de
 stockage et restauration PostgreSQL.

@@ -4,11 +4,10 @@
 
 ## Périmètre : indépendant de l'atelier IA
 
-**Ce module ne sert pas à faire fonctionner OpenClaw, Qwen, DeepSeek,
-Ollama ou Open WebUI.** Ces composants s'exécutent côté **Fedora**, avec
-Open WebUI dans Podman rootless sur Fedora. Aucune VM ou distribution
-Rocky Linux n'est nécessaire pour installer, démarrer ou faire fonctionner
-le système hybride.
+**Ce module ne sert pas à faire fonctionner OpenClaw, les modèles,
+Ollama ou l'Atelier.** Ces composants s'exécutent côté **Fedora**. Aucune VM
+ou distribution Rocky Linux n'est nécessaire pour installer, démarrer ou
+faire fonctionner l'atelier.
 
 Le validateur `clawfedora-lab` est un **outil annexe, à la demande**,
 destiné à vérifier statiquement des fichiers DevOps fournis par
@@ -19,9 +18,9 @@ Les exercices sur une VM Rocky Linux sont un **projet pédagogique séparé**.
 
 ## Pourquoi ce module existe
 
-Aujourd'hui, l'agent DevOps **rédige** Terraform, Ansible, Bash ou GitHub Actions ; ses outils intégrés **n'exécutent pas** `terraform validate`, `ansible-lint` ou `actionlint`. Le laboratoire est une première étape vers une **preuve technique authentique** sans donner un terminal à Qwen ni à DeepSeek.
+Aujourd'hui, l'agent DevOps **rédige** Terraform, Ansible, Bash ou GitHub Actions ; ses outils intégrés **n'exécutent pas** `terraform validate`, `ansible-lint` ou `actionlint`. Le laboratoire est une première étape vers une **preuve technique authentique** sans donner un terminal aux modèles.
 
-La nouvelle commande `clawfedora-lab` est **indépendante des agents et d'Open WebUI** : **seul l'utilisateur** peut déclencher le contrôle avec `--apply`. Elle exécute un validateur statique précis dans un conteneur **Podman rootless**, sur une **copie temporaire limitée du projet**, avec réseau désactivé.
+La nouvelle commande `clawfedora-lab` est **indépendante des agents et de l'Atelier** : **seul l'utilisateur** peut déclencher le contrôle avec `--apply`. Elle exécute un validateur statique précis dans un conteneur **Podman rootless**, sur une **copie temporaire limitée du projet**, avec réseau désactivé.
 
 > **Ce qui est prêt :** moteur CLI, restriction des arguments, collecte défensive, vérifications d'isolation testées en CI.
 > **Ce qui manque si cet outil facultatif est utilisé :** une image OCI de validateurs de confiance, construite et qualifiée (Rocky **ou une autre base au choix**), avec versions épinglées, puis des essais Podman réels sur Fedora. Le code **n'installe aucun outil**, **ne construit pas d'image** et **ne certifie pas que les validateurs existent** dans l'image fournie.
@@ -91,7 +90,6 @@ compatibles** accessibles en lecture seule à `/schemas` : aucun
 téléchargement de schémas, aucune résolution distant implicite. Le programme
 refuse un projet sans manifeste sous les répertoires prévus. Une vérification
 positive ne remplace ni un serveur API Kubernetes réel ni un test de déploiement.
-Voir [la stratégie cloud-first](CLOUD_FIRST_QUALIFICATION.md).
 
 Tous les binaires doivent **déjà exister dans l'image**. Si un outil manque, le contrôle échoue ; aucun PASS n'est inventé. Pour `terraform validate`, les dépendances nécessaires doivent être préparées **dans l'image ou l'instantané approuvé** : la politique hors ligne ne doit jamais être contournée pour obtenir une réussite.
 

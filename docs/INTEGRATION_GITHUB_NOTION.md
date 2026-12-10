@@ -1,6 +1,6 @@
 # GitHub + Notion dans l'atelier — importation contrôlée
 
-[← Atelier Projets](fiches/04-atelier-projets.md) · [Cas métier OpsDesk](CAS_USAGE_INFRAOPS_OPSDESK.md) · [Protection du cloud](fiches/12-cloud.md)
+[← Atelier Projets](fiches/04-atelier-projets.md) · [Cas métier OpsDesk](CAS_USAGE_INFRAOPS_OPSDESK.md) · [Sécurité](../SECURITY.md)
 
 ## Deux sources complémentaires, une seule session d'apprentissage
 
@@ -71,9 +71,8 @@ inventaire de contenu SHA-256. Les résultats de CI et les PR ne sont **pas
 récupérés** par ce mécanisme : ils demandent des preuves distinctes.
 
 Un dépôt public peut contenir des éléments non publiables (configurations
-d'environnement, données personnelles). L'importation ne rend pas
-automatiquement le contenu autorisé pour OpenRouter. L'accord cloud du
-projet est toujours un acte séparé, lié à la version exacte de ses sources.
+d'environnement, données personnelles). Ils restent sur le PC : les sept
+rôles n'utilisent que les modèles Ollama locaux.
 
 ## Importer Notion — lecture seule, privé par défaut
 
@@ -102,14 +101,10 @@ mais **pas les pièces jointes, fichiers, images ou vues de bases de données**.
 Leur absence est signalée. Les pages de suivi de Notion ne sont jamais
 automatiquement mises à jour par cette commande.
 
-**Protection ajoutée : toute importation Notion est classée
-`private_local_only`.** Le projet concerné ne peut pas obtenir d'accord
-cloud et reste sur la route locale. Même un ancien accord cloud ne peut pas
-contourner cette politique ; le moteur refuse et met le projet en pause
-plutôt que d'envoyer ces notes. Si le cloud est nécessaire pour un
-travail publiable, créer **un projet distinct contenant uniquement les
-sources GitHub révisées**, sans notes privées. Il n'existe pas à ce stade
-de déclassement automatique des pages Notion en contenu publiable.
+**Toute importation Notion est classée `private_local_only`.** Les notes
+importées ne quittent pas le PC : l'atelier n'a aucun modèle cloud, et
+aucun réglage ne peut en ajouter un. Il n'existe pas de déclassement
+automatique des pages Notion en contenu publiable.
 
 ## Conception premium des wikis Notion
 
@@ -199,6 +194,6 @@ automatiquement dans le plan multi-agent.
   politique de sécurité ou une preuve sur la cible.
 
 **Évolution suivante** : qualifier la lecture en conditions réelles sur
-Fedora, puis concevoir la consultation ciblée depuis l'interface WebUI
+Fedora, puis concevoir la consultation ciblée depuis l'Atelier
 et, séparément, une proposition de mise à jour de la base Notion validée
 ligne par ligne avant l'écriture.

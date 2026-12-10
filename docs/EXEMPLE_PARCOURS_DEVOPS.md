@@ -4,23 +4,13 @@
 
 **Cet exemple est fictif** : il illustre le fonctionnement du dépôt, pas un test réellement effectué ni des fichiers déjà produits dans ton atelier.
 
-## D'abord : quel moteur IA pour ce projet ?
+## D'abord : quel modèle pour ce projet ?
 
-Cet atelier utilise **Qwen local et DeepSeek cloud comme deux moteurs complémentaires**, et pas seulement sept rôles distincts. **La route est un choix de confidentialité et de capacité avant d'être une question de spécialiste.**
+Tout se passe **en local**, sur trois modèles Ollama. Le modèle suit le rôle, déclaré une seule fois dans [`agents.yaml`](../config/core/agents.yaml) : Qwen 3.5 9B pour le mentor, Ornith 1.5 9B pour l'ingénieur DevOps, Gemma 4 12B pour les cinq autres rôles. Un seul modèle est chargé à la fois sur la B580 ; aucun modèle cloud n'existe, même en repli.
 
-Dans le scénario ci-dessous, deux variantes sont possibles :
+Un projet complexe se traite donc en **tâches plus petites**, chacune confiée au rôle adapté, plutôt qu'en une seule demande géante.
 
-| Variante | Comment le moteur est choisi | Conséquence |
-|---|---|---|
-| **Projet contenant des configurations privées** | **Qwen local**, sans accord cloud | Les sept rôles travaillent dans le périmètre local ; le travail complexe peut être découpé en tâches plus petites |
-| **Démonstration sur une architecture et des fichiers fictifs/publics** | **DeepSeek V4.1 Flash**, après activation et **accord cloud de tout le projet** | Le même architecte, DevOps, rédacteur ou auditeur peut utiliser un contexte plus large et une capacité de raisonnement supérieure, avec facturation et contrôles |
-| **Une seule question complexe dans le chat** | Tu choisis « · cloud (DeepSeek) » sur une nouvelle discussion autorisée | Tu utilises le moteur de capacité sans faire croire qu'un projet entier s'est routé tout seul |
-
-**Attention :** le worker ne choisit pas automatiquement DeepSeek pour « DevOps » et Qwen pour « Rédacteur ». Un accord cloud de projet autorise les étapes concernées du projet ; il n'est **pas** une délégation automatique intelligente par rôle.
-
-**Pourquoi choisir DeepSeek pour le scénario public ?** Parce que plusieurs modules d'infrastructure, des flux réseau, le pipeline, la sécurité et le rollback demandent un raisonnement transversal ; **le gain effectif par rapport à Qwen reste à mesurer** sur des cas réels.
-
-→ [Stratégie de choix des moteurs](ARCHITECTURE_HYBRIDE.md).
+→ [Décision de modèles](DECISION_MODELE.md) · [Architecture locale](ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
 
 ## Le problème
 
@@ -76,7 +66,7 @@ Un **ADR** peut comparer un service systemd natif et un conteneur. Le schéma `.
 
 ## Étape 3 — le DevOps prépare des fichiers distincts
 
-**Rôle : Ingénieur DevOps.** Il s'appuie sur les flux validés plutôt que de deviner. **Route :** Qwen pour une version locale privée, DeepSeek si le projet public a été autorisé au cloud. **Ses droits ne changent pas** avec le modèle utilisé.
+**Rôle : Ingénieur DevOps.** Il s'appuie sur les flux validés plutôt que de deviner. **Modèle :** Ornith 1.5 9B, en local. **Ses droits restent ceux du rôle**, quel que soit le contenu.
 
 Exemple de **structure souhaitée** (illustration, aucun fichier ci-dessous n'est déjà généré) :
 
@@ -163,9 +153,9 @@ Si tu souhaites ensuite exécuter les commandes, fais-le sur ton laboratoire/ta 
 
 ## Faire ce parcours dans l'interface
 
-Pour une **discussion simple**, ouvre Open WebUI sur `127.0.0.1:3000` et choisis le rôle adéquat. Pour le **projet complet**, utilise le tableau de bord `127.0.0.1:18890`, ou les commandes déterministes du chat : `!creer`, `!analyser`, `!planifier`, `!valider`, `!lancer`, `!auditer`, `!relire` et `!livrer`. Les confirmations fournies par le pont doivent être saisies **par toi**, dans les étapes appropriées.
+Tout passe par l'Atelier, sur `127.0.0.1:18890`. Pour une **discussion simple**, ouvre **Discussions** et choisis le rôle adéquat. Pour le **projet complet**, utilise l'onglet **Projets**, ou les commandes déterministes du chat : `!creer`, `!analyser`, `!planifier`, `!valider`, `!lancer`, `!auditer`, `!relire` et `!livrer`. Les confirmations affichées par l'Atelier doivent être saisies **par toi**, dans les étapes appropriées.
 
-Les raccourcis visuels Open WebUI **Voir les projets**, **État du projet** et **Commandes disponibles** sont uniquement **en lecture seule**. Ils ne peuvent pas approuver une livraison.
+Les commandes de lecture (`!projets`, `!etat`, `!aide`) ne peuvent pas approuver une livraison.
 
 → [Commandes et confirmations détaillées](fiches/03-discuter.md) · [Atelier Projets](fiches/04-atelier-projets.md).
 

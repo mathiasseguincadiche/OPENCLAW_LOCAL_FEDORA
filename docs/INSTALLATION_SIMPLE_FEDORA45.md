@@ -10,7 +10,7 @@ les [corrections ouvertes de l'audit](AUDIT_SOURCE_2026_10_27.md) avant la réce
 
 Fedora 45 Workstation / GNOME 51 est installé **normalement sur le SSD système**.
 Le Python 3.15 du système n'est pas modifié : l'atelier utilise un venv isolé
-en **Python 3.13** (fourni par Fedora) pour rester compatible avec la voix.
+en **Python 3.13** (fourni par Fedora), dont les dépendances sont verrouillées par empreinte.
 Le deuxième disque, formaté en EXT4, est
 monté au démarrage sous **`/data`**. L'atelier utilise **`/data/IA/Openclaw/`**.
 La clé Live constitue l'étape matérielle préalable retenue ; les benchmarks longs restent facultatifs.

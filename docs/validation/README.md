@@ -10,9 +10,9 @@ d'un résultat vert du contrôle Live. Voir l'[audit et ses priorités](../AUDIT
 ## Recette globale de l’Atelier natif
 
 Suivre la [recette globale](../RECETTE_GLOBALE.md) pour les preuves de CI,
-l’installation et les contrôles sur le poste Fedora. La
-[liste WebUI et OpenRouter d’origine](../RECEPTION_ETAPE3.md) est conservée
-dans les [archives](../archives/2026/README.md).
+l’installation et les contrôles sur le poste Fedora. L'ancienne
+[liste WebUI et OpenRouter](../archives/2026/RECEPTION_ETAPE3.md) est conservée
+dans les [archives](../archives/2026/README.md) ; ces fonctions ont été retirées.
 
 ## Réception minimale : une fois Fedora installé
 

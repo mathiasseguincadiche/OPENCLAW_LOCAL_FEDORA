@@ -88,23 +88,20 @@ hash source peut être revérifié : le statut global devient alors
 Après validation des tests automatisés de la PR, compléter la qualification
 sur l'atelier installé :
 
-1. Dans Open WebUI, ouvrir un chat enregistré dans le dossier natif du projet.
-   Vérifier que ClawFedora active **le bon contexte**, et refuser un fil
-   contenant un marqueur d'un autre projet.
+1. Dans le chat de l'Atelier, ouvrir un fil lié au projet. Vérifier que
+   ClawFedora active **le bon contexte**, et refuse un changement de projet
+   dans le même fil.
 2. Interroger localement la recherche sur une configuration réelle
    Terraform, un fichier Ansible et une page Notion privée du même projet.
    Vérifier les SHA, chemins et lignes remontés dans la CLI.
 3. Actualiser un dépôt **de test** avec un SHA approuvé, puis vérifier
    que les anciens extraits ne remplacent pas les nouveaux. Ne pas
    modifier OpsDesk simplement pour exécuter ce contrôle.
-4. Tenter une consultation en mode cloud sur le projet contenant Notion
-   privé : elle doit être **refusée**. Le succès de la recette locale
-   n'implique aucune autorisation de transfert.
-5. Vérifier les logs et la configuration réseau réellement déployée
+4. Vérifier les logs et la configuration réseau réellement déployée
    pour qualifier l'absence d'envoi non autorisé. Les tests unitaires ne
    démontrent **pas** à eux seuls l'absence d'egress de la machine.
-6. Contrôler un cas de réponse pédagogique : la présence de bons extraits
-   n'implique pas que Qwen/DeepSeek explique correctement les fichiers.
+5. Contrôler un cas de réponse pédagogique : la présence de bons extraits
+   n'implique pas que le modèle explique correctement les fichiers.
    Cette évaluation doit être menée séparément, par observation.
 
 ### Interprétation honnête

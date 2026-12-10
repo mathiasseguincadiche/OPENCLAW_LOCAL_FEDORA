@@ -2,16 +2,15 @@
 
 > **Archive de compatibilité :** cette page conserve des étapes historiques.
 > **Référence actuelle et seule procédure prioritaire :** [recette globale native](RECETTE_GLOBALE.md).
-> Les passages historiques Open WebUI / OpenRouter ci-dessous ne sont pas
-> des exigences de réception de l'Atelier natif local. Ne pas activer de
-> modèle cloud. Le plan et le précontrôle natif sont prioritaires.
+> Open WebUI et OpenRouter ont été retirés : l'Atelier natif local est la
+> seule interface, sans modèle cloud. Le plan et le précontrôle natif sont prioritaires.
 
 > **Parcours retenu :** [préqualification matérielle en Live USB](LIVE_USB_FEDORA45_PREQUALIFICATION.md), puis [installation Fedora 45 + `/data/IA/Openclaw` + contrôle rapide](INSTALLATION_SIMPLE_FEDORA45.md). Les vérifications ci-dessous portent sur l'atelier installé. Le contrôle Live seul ne les remplace pas. Consulter les [défauts ouverts](AUDIT_SOURCE_2026_10_27.md) avant de prononcer la réception.
 
 
 Ce dossier distingue **précontrôle logiciel** et **réception sur le PC fixe**.
-Les tests GitHub ne prouvent ni les performances de la B580, ni un appel
-OpenRouter, ni la récupération d'une sauvegarde.
+Les tests GitHub ne prouvent ni les performances de la B580, ni la
+récupération d'une sauvegarde.
 
 ## 1. Précontrôle local sans mutation
 
@@ -112,9 +111,8 @@ manuellement la forme et la couleur retournées et l'absence de cloud.
 ```
 
 Confirmer que Qwen 3.5 9B et Ornith 1.5 9B figurent dans l'inventaire, que
-l'atelier n'expose que le fournisseur Ollama et que l'ancienne passerelle
-OpenRouter est arrêtée. Sur une ancienne installation, exécuter le retrait
-avec `--apply` après sauvegarde. Mesurer séparément la VRAM, le contexte,
+l'atelier n'expose que le fournisseur Ollama et que l'ancien service
+`clawfedora-cloud-gateway` est désactivé (la reconfiguration s'en charge). Mesurer séparément la VRAM, le contexte,
 les réponses et les validations d'outils sur Fedora / B580. Un résultat
 syntactiquement correct n'est pas une preuve d'exécution InfraOps.
 
@@ -153,13 +151,12 @@ source et manifeste SHA-256. L'inspection visuelle est obligatoire.
 | Atelier natif / navigateur | Tests logiciels, essai réel manquant |
 | Streaming SSE / annulation | Code intégré, essai réel manquant |
 | Vision des images et PDF scannés | Code canary intégré, précision et performances B580 non qualifiées |
-| OpenRouter / coût réel | Essai avec accord manquant |
 | Archive et restauration sur copie | Essai local manquant |
 | Inspection PDF / DOCX / Draw.io | Essai visuel manquant |
 
 ## 8 bis. Qualité pédagogique en conditions réelles
 
-Lancer `clawfedora-pedagogy --plan` **sans appel API**. Dans le chat réel, tester les quatre scénarios à trois tours sur Qwen et, avec accord explicite et budget, sur DeepSeek 1017 et, si nécessaire, Sol. Utiliser [la grille /20](EVALUATION_PEDAGOGIE.md) pour noter clarté, profondeur, interactivité et exactitude. Vérifier la mémorisation **volontaire** des préférences via la fiche mentor. La CI ne produit aucune note authentique ni preuve de performance comparative entre les modèles.
+Lancer `clawfedora-pedagogy --plan` **sans appel API**. Dans le chat réel, tester les quatre scénarios à trois tours sur le mentor (Qwen) et sur les rôles concernés (Ornith, Gemma). Utiliser [la grille /20](EVALUATION_PEDAGOGIE.md) pour noter clarté, profondeur, interactivité et exactitude. Vérifier la mémorisation **volontaire** des préférences via la fiche mentor. La CI ne produit aucune note authentique ni preuve de performance comparative entre les modèles.
 
 ## 8 ter. Vérifier les 32K réellement mesurés
 
