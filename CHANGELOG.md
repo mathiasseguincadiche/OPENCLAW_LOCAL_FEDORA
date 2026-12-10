@@ -4,6 +4,11 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Projets : file d'attente persistante (#124)
+
+- `clawfedora project queue` : file FIFO enregistrée de quatre projets au plus, servie par le worker GPU unique, passage par passage et à la demande de l'opérateur. Rotation après chaque passage, refus explicite d'un cinquième projet, réponse `BUSY` si le GPU est occupé.
+- Accord cloud contrôlé à la sortie de file (accord périmé : `BLOCKED` avec motif). Pause, reprise et retrait idempotents ; un passage interrompu par un arrêt est remis en file.
+
 ### Recherche Web : indicateur visible (#126)
 
 - Accueil de l'Atelier : case « Recherche Web des agents » (privée, connectée, ou à vérifier si le marqueur est altéré) avec explication au survol ; `clawfedora-ops web-access status` imprime la même ligne. Un marqueur ambigu n'affirme aucun mode et bloque la génération de la configuration OpenClaw.
