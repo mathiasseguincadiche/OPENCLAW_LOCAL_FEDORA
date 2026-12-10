@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def prompt_repo(tmp_path: Path) -> Path:
     root = tmp_path / "repo"
     root.mkdir()
-    for folder in ("agents", "config", "plugins"):
+    for folder in ("agents", "config", "plugins", "templates"):
         shutil.copytree(ROOT / folder, root / folder)
     shutil.copy(ROOT / "VERSION", root / "VERSION")
     return root

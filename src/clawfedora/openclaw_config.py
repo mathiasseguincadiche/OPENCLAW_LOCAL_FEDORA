@@ -192,6 +192,8 @@ def build_openclaw_patch(
                 },
                 "experimental": {"localModelLean": False},
                 "subagents": {"allowAgents": []},
+                # A non-empty list replaces OpenClaw's bundled skills for this role.
+                "skills": list(spec.skills),
                 "tools": agent_tools,
             }
         )

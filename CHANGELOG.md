@@ -4,6 +4,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Skills par rôle et référentiel V26
+
+- Vingt-quatre skills versionnés dans `agents/_skills/`, attribués par rôle dans `config/core/agents.yaml` ; la liste de chaque rôle remplace les dix-neuf skills génériques qu'OpenClaw injectait dans tous les prompts.
+- Contenu aligné sur la collection « Prompts de projets » V26 : règles de vérité, niveaux de preuve, cadrage, fiche de cours, README, Notion, procédures, schémas, évaluation.
+- Modèles partagés copiés dans les skills au déploiement : fiche projet, bilan de lot, rapport d'évaluation, fiche du schéma (nouveaux, `templates/projet/`), STATUS (nouveau), README, décision, procédure et fiche de cours (réalignés).
+- Trames `clawfedora_outline` ajoutées : `project_sheet`, `lot_report`, `diagram_sheet`, `course_card`, `evaluation` ; `adr`, `runbook` et `github_readme` suivent la V26.
+- Socle éditorial corrigé : statuts V26 (Réalisé, Abandonné, Échec constaté), encadrés Notion à sens fixe, trois niveaux de diffusion des schémas.
+
 ### Cohérence documentaire et refonte du README
 
 - README réécrit pour une lecture en une minute : bannière claire et sombre, rôles et modèles, démarrage, état à deux axes (avancement, contrôle).

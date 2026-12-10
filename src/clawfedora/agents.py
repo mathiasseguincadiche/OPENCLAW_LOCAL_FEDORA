@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
@@ -18,6 +19,25 @@ MAX_INSTRUCTION_CHARS = 12000
 BOOTSTRAP_FILES = ("AGENTS.md", "IDENTITY.md", "SOUL.md", "TOOLS.md", "HEARTBEAT.md")
 # The complete guide is already in AGENTS; TOOLS is independently injected by OpenClaw.
 TOOLS_POINTER = "# Outils du rôle\n\nGuide complet dans AGENTS.md, section Outils et livrables.\n"
+# Versioned skills, copied into each role workspace: OpenClaw lists them in the prompt and
+# the role reads SKILL.md with `read` (workspace-only file access). The per-role list is also
+# the OpenClaw allowlist, which keeps unrelated bundled skills out of the prompt.
+SKILLS_DIR = "_skills"
+SKILL_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{1,47}$")
+MAX_SKILL_DESCRIPTION_CHARS = 200
+# Repository templates shipped with a skill as `modeles/<file>`: one source of truth, so the
+# template a role reads is the template the scaffolds and the documentation use.
+SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
+    "preuves-infraops": ("templates/github/preuve.md", "templates/github/status.md"),
+    "plan-projet": ("templates/projet/fiche-projet.md", "templates/projet/bilan-lot.md"),
+    "decision-architecture": ("templates/github/architecture-adr.md",),
+    "schemas-drawio": ("templates/projet/fiche-schema.md",),
+    "espace-notion": ("templates/notion/accueil-wiki.md",),
+    "fiche-cours": ("templates/notion/exercice-infraops.md",),
+    "depot-github": ("templates/github/readme-projet.md", "templates/github/status.md"),
+    "commandes-procedures": ("templates/github/runbook.md",),
+    "audit-documentaire": ("templates/projet/rapport-evaluation.md",),
+}
 
 
 def bootstrap_chars(text: str) -> int:
@@ -46,6 +66,7 @@ class AgentSpec:
     model: str
     fallback: str
     mission: str
+    skills: tuple[str, ...] = ()
 
 
 def _agent_map(repo_root: Path) -> dict[str, Any]:
@@ -63,6 +84,9 @@ def load_agent_specs(repo_root: Path) -> tuple[AgentSpec, ...]:
         entry = agents.get(agent_id)
         if not isinstance(entry, dict):
             raise ValueError(f"agents.yaml: agent absent ou invalide: {agent_id}")
+        raw_skills = entry.get("skills", [])
+        if not isinstance(raw_skills, list) or not all(isinstance(s, str) for s in raw_skills):
+            raise ValueError(f"agents.yaml: skills invalides pour {agent_id}")
         result.append(
             AgentSpec(
                 agent_id=agent_id,
@@ -70,9 +94,64 @@ def load_agent_specs(repo_root: Path) -> tuple[AgentSpec, ...]:
                 model=str(entry.get("model", "")),
                 fallback=str(entry.get("fallback", "")),
                 mission=str(entry.get("mission", "")),
+                skills=tuple(raw_skills),
             )
         )
     return tuple(result)
+
+
+def skill_frontmatter(path: Path) -> dict[str, str]:
+    """Name and description of a SKILL.md, read from its YAML frontmatter."""
+    import yaml
+
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---\n") or "\n---\n" not in text[4:]:
+        raise ValueError(f"skill sans en-tête YAML: {path}")
+    header = yaml.safe_load(text[4:].split("\n---\n", 1)[0])
+    if not isinstance(header, dict):
+        raise ValueError(f"en-tête de skill invalide: {path}")
+    return {str(key): str(value) for key, value in header.items()}
+
+
+def validate_skills(repo_root: Path, specs: tuple[AgentSpec, ...]) -> list[str]:
+    """Every declared skill exists once, is well formed and is used by at least one role."""
+    failures: list[str] = []
+    root = repo_root / "agents" / SKILLS_DIR
+    available = {path.name for path in root.iterdir() if path.is_dir()} if root.is_dir() else set()
+    used: set[str] = set()
+    for spec in specs:
+        if len(set(spec.skills)) != len(spec.skills):
+            failures.append(f"agents: skill en double pour {spec.agent_id}")
+        for name in spec.skills:
+            used.add(name)
+            if not SKILL_NAME.match(name) or name not in available:
+                failures.append(f"agents: skill inconnu pour {spec.agent_id}: {name}")
+    for name in sorted(available):
+        skill = root / name / "SKILL.md"
+        if not skill.is_file() or skill.is_symlink():
+            failures.append(f"agents: SKILL.md absent ou lien refusé: {name}")
+            continue
+        try:
+            header = skill_frontmatter(skill)
+        except (OSError, ValueError) as exc:
+            failures.append(f"agents: {exc}")
+            continue
+        description = header.get("description", "").strip()
+        body = skill.read_text(encoding="utf-8")
+        for resource in SKILL_RESOURCES.get(name, ()):
+            source = repo_root / resource
+            if (not resource.startswith("templates/") or not resource.endswith(".md")
+                    or not source.is_file() or source.is_symlink()):
+                failures.append(f"agents: modèle de skill invalide: {name}: {resource}")
+            elif f"modeles/{Path(resource).name}" not in body:
+                failures.append(f"agents: modèle non cité par le skill: {name}: {resource}")
+        if header.get("name") != name:
+            failures.append(f"agents: nom de skill divergent du dossier: {name}")
+        if not description or len(description) > MAX_SKILL_DESCRIPTION_CHARS:
+            failures.append(f"agents: description de skill vide ou trop longue: {name}")
+        if name not in used:
+            failures.append(f"agents: skill attribué à aucun rôle: {name}")
+    return failures
 
 
 def validate_agent_assets(repo_root: Path) -> tuple[str, ...]:
@@ -89,6 +168,7 @@ def validate_agent_assets(repo_root: Path) -> tuple[str, ...]:
 
     if tuple(spec.agent_id for spec in specs) != AGENT_IDS:
         failures.append("agents: les rôles attendus ne sont pas exactement présents")
+    failures.extend(validate_skills(repo_root, specs))
 
     for spec in specs:
         if not spec.name or not spec.model or not spec.fallback or not spec.mission:
@@ -158,6 +238,24 @@ def _copy_policy_file(source: Path, destination: Path) -> None:
     destination.chmod(0o640)
 
 
+def _deploy_skills(repo_root: Path, workspace: Path, skills: tuple[str, ...]) -> None:
+    """Replace the managed skills folder with exactly the skills of this role."""
+    target = workspace / "skills"
+    if target.is_symlink() or (target.exists() and not target.is_dir()):
+        raise PermissionError(f"dossier de skills non géré refusé: {target}")
+    if target.exists():
+        shutil.rmtree(target)
+    target.mkdir(mode=0o750)
+    for name in skills:
+        destination = target / name / "SKILL.md"
+        _copy_policy_file(repo_root / "agents" / SKILLS_DIR / name / "SKILL.md", destination)
+        destination.parent.chmod(0o750)
+        for resource in SKILL_RESOURCES.get(name, ()):
+            model = target / name / "modeles" / Path(resource).name
+            _copy_policy_file(repo_root / resource, model)
+            model.parent.chmod(0o750)
+
+
 def deploy_workspaces(repo_root: Path, runtime_root: Path) -> tuple[Path, ...]:
     failures = validate_agent_assets(repo_root)
     if failures:
@@ -193,6 +291,7 @@ def deploy_workspaces(repo_root: Path, runtime_root: Path) -> tuple[Path, ...]:
             else:
                 _copy_policy_file(shared_root / filename, workspace / filename)
 
+        _deploy_skills(repo_root, workspace, spec.skills)
         (workspace / "projects").mkdir(exist_ok=True)
         marker_payload = {
             "schema_version": "1.0.0",

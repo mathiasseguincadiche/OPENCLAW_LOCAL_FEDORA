@@ -65,7 +65,25 @@ OUTLINES = {
             "Démarrage, surveillance, sauvegarde et restauration",
             "Conditions d'échec, diagnostic et retour arrière",
             "Réception sur cible, preuves et validation humaine",
-        ]
+        ],
+        # V26 project memory and lot report: framing, never a substitute for STATUS.md.
+        "project_sheet": [
+            "En deux phrases : service, utilisateurs, démonstration finale",
+            "Buts : service, apprentissage, vitrine",
+            "Fourni ou assisté / à réaliser personnellement",
+            "Décisions prises, raison et date",
+            "Contraintes, supports et sources de vérité",
+            "Conventions et renvoi vers STATUS.md",
+            "Hypothèses, questions ouvertes et liens vérifiés",
+        ],
+        "lot_report": [
+            "Source, révision et périmètre autorisé",
+            "Fait et vérifié : méthode et résultat observé",
+            "Fait, non vérifié : raison",
+            "Pas fait, préservé sans changement",
+            "Supports concernés et synchronisation",
+            "Décisions à prendre et prochaine étape observable",
+        ],
     },
     "expert-recherche": {
         "sources": [
@@ -77,12 +95,13 @@ OUTLINES = {
     },
     "architecte-solutions": {
         "adr": [
-            "Contexte",
-            "Options",
-            "Décision et compromis",
-            "Flux nommés et frontières",
-            "Conséquences",
-            "Réversibilité",
+            "Problème et contexte",
+            "Choix et pourquoi",
+            "Comment ça fonctionne et place dans l'architecture",
+            "Alternatives écartées, compromis et limites",
+            "Quand choisir autrement et risques",
+            "Vérifier que ça marche et preuve attendue",
+            "En cas de panne : premier diagnostic",
         ],
         "service_contract": [
             "Fonction applicative et responsabilités d'exploitation",
@@ -92,16 +111,24 @@ OUTLINES = {
             "Alternatives, limites, pannes et récupération",
             "Critères de réception à faire vérifier par le DevOps",
         ],
+        "diagram_sheet": [
+            "Question, famille et diffusion publique ou privée",
+            "Lecteurs, support, largeur réelle et profondeur",
+            "Éléments et flux, chacun avec sa source et son statut",
+            "Composition retenue et composition écartée",
+            "Valeurs à confirmer et limites",
+            "Recette en cinq volets et preuve de rendu",
+        ],
     },
     "ingenieur-devops": {
         "runbook": [
-            "But",
-            "Machine cible, répertoire, prérequis et droits",
-            "Procédure",
-            "Résultat attendu",
-            "Contrôle et preuve",
-            "Premier écart et condition d’arrêt",
-            "Reprise après échec partiel et retour arrière",
+            "But, cible et autorisation",
+            "Avant de commencer : prérequis, vérifications, état initial, sauvegarde",
+            "Étapes : machine, utilisateur, commande, résultat attendu, arrêt si échec",
+            "Point de non-retour annoncé avant l'étape",
+            "Vérifier : résultat technique puis résultat utile",
+            "En cas de problème : symptôme, cause probable, action sûre",
+            "Revenir en arrière et preuve datée",
         ],
         "incident": ["Symptômes", "Impact", "Diagnostic", "Correction", "Validation", "Prévention"],
         "operations_acceptance": [
@@ -139,6 +166,14 @@ OUTLINES = {
             "Défauts prouvés, risques et améliorations proportionnées",
             "Verdict par critère, limites et droit de s'arrêter",
         ],
+        "evaluation": [
+            "Périmètre examiné et non examiné, révision",
+            "Quatre situations de consultation",
+            "Grille : Atteint, Partiel, Non atteint, Non évaluable, avec preuve",
+            "Points forts à préserver",
+            "Améliorations par priorité : Nécessaire, Forte valeur, Facultative",
+            "Verdict : Prêt, Prêt après corrections nécessaires, À reprendre",
+        ],
     },
     "redacteur-pedagogique": {
         "guide": [
@@ -151,9 +186,21 @@ OUTLINES = {
             "Rendu du document et des illustrations si exportés",
         ],
         "github_readme": [
-            "Pitch et état réel", "Démarrage et installation conditionnelle",
-            "Architecture, source et visuel", "Réalisations, limites et preuves",
-            "Navigation et contribution",
+            "Titre, accroche et accès rapides", "Mon rôle et état réel, avant le grand visuel",
+            "Ce que montre ce projet : état, réalisation, où l'examiner",
+            "Architecture publique, résumé et pourquoi ces choix",
+            "Démarrer vérifiable et documentation par besoin",
+            "Contribuer, licence, provenance et preuves",
+        ],
+        "course_card": [
+            "Objectif, durée, progression et prérequis",
+            "En bref : cinq lignes au plus",
+            "1. Le problème", "2. Comment ça marche et sous le capot",
+            "3. Un exemple complet sur un autre cas",
+            "4. Préparer : vérifications et installation conditionnelle",
+            "5. À toi de jouer : état voulu, livrable, trois indices",
+            "6. Vérifier", "7. Erreurs fréquentes",
+            "8. Ce que tu dois savoir expliquer", "9. Et ailleurs ? et suivi des preuves",
         ],
         "notion_wiki": [
             "Accueil, objectif et état réel", "Comprendre et préparer les outils",

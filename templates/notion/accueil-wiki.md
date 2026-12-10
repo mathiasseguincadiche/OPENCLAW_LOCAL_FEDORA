@@ -59,9 +59,15 @@
 
 [Schéma de présentation avec légende ; source graphique associée. Pas de résultat inventé.]
 
-## Parcours et principales réalisations
+## Le parcours en un coup d'œil
 
-[Ordre réel et étapes, lien vers le suivi ; ne pas attribuer de niveaux.]
+L'ordre suit les dépendances ; les identifiants des fiches restent stables même si l'ordre pédagogique change.
+
+| Étape | Identifiant | Fiche | Ce que tu sauras faire |
+| --- | --- | --- | --- |
+| 01 | [01] | [Titre cohérent : « Exercice 01 — … »] | [Compétence observable] |
+
+[Lien vers le suivi ; aucun niveau attribué sans preuve.]
 
 ## Références techniques
 

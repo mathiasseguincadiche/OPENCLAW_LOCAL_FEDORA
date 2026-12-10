@@ -1,15 +1,15 @@
-"""Contract checks for the seven universal GitHub document templates."""
+"""Contract checks for the universal GitHub document templates."""
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_seven_distinct_github_templates_are_available() -> None:
+def test_distinct_github_templates_are_available() -> None:
     folder = ROOT / "templates/github"
     expected = {
         "readme-projet.md", "architecture-adr.md", "runbook.md", "preuve.md",
-        "pull-request.md", "issue.md", "release-notes.md",
+        "pull-request.md", "issue.md", "release-notes.md", "status.md",
     }
     assert {path.name for path in folder.glob("*.md")} == expected
     for filename in expected:

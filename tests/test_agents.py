@@ -51,6 +51,9 @@ def test_toolkit_assets_are_required_before_workspace_deployment(tmp_path: Path)
     shutil.copytree(ROOT / "config", tmp_path / "config")
     assert any("toolkit" in failure for failure in validate_agent_assets(tmp_path))
     shutil.copytree(ROOT / "plugins", tmp_path / "plugins")
+    # Skills ship repository templates as models: they are deployment assets too.
+    assert any("modèle de skill" in failure for failure in validate_agent_assets(tmp_path))
+    shutil.copytree(ROOT / "templates", tmp_path / "templates")
     assert validate_agent_assets(tmp_path) == ()
     manifest = tmp_path / "plugins/clawfedora-toolkit/openclaw.plugin.json"
     data = json.loads(manifest.read_text())

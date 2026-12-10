@@ -1,25 +1,25 @@
 # Socle éditorial — Notion, GitHub et documents
 
-[Standard transversal](EXCELLENCE_EDITORIALE.md) · [Charte GitHub](GITHUB_REPOSITORY_DESIGN_SYSTEM.md) · [Charte Notion](NOTION_WIKI_DESIGN_SYSTEM.md)
+[Standard transversal](EXCELLENCE_EDITORIALE.md) · [Charte GitHub](GITHUB_REPOSITORY_DESIGN_SYSTEM.md) · [Charte Notion](NOTION_WIKI_DESIGN_SYSTEM.md) · [Méthodes V26 et skills](METHODES_V26_CLAWFEDORA.md)
 
-Une même identité et un même vocabulaire pour tous les livrables : un lecteur passe d'un README à une fiche Notion ou à un rapport Word sans changer de repères. Les chartes GitHub et Notion détaillent chaque support ; ce socle fixe ce qu'ils ont en commun.
+Une même identité et un même vocabulaire pour tous les livrables : un lecteur passe d'un README à une fiche Notion ou à un rapport Word sans changer de repères. Ce socle suit la collection « Prompts de projets » V26 ; les skills des agents en reprennent les règles et les modèles.
 
 ## L'essentiel
 
 1. **Un document, un lecteur, un besoin.** La première phrase dit ce que le lecteur obtient.
-2. **Un ordre d'exposition fixe** : besoin, principe, fonctionnement, application, vérification, limites.
-3. **Une voix neutre** : « Le projet contient… », sans « je » ni nom d'outil d'IA. Signature : Mathias SEGUIN-CADICHE — DevOps / InfraOps.
+2. **Un ordre d'explication** : besoin, mécanisme, exemple, vérification, limites.
+3. **Une voix neutre** : « Le projet contient… », sans nom d'outil d'IA. La première personne est réservée à « Mon rôle ». Signature : Mathias SEGUIN-CADICHE — DevOps / InfraOps.
 4. **Un fait, une preuve datée.** Sinon, l'étiquette le dit. Aucun faux résultat, journal, capture, badge ou déploiement.
-5. **Deux axes d'état** : Avancement (Prévu, En cours, Implémenté) et Contrôle (Non vérifié, Vérifié, Bloqué).
+5. **Deux axes d'état** : Avancement (Prévu, En cours, Réalisé, Abandonné) et Contrôle (Vérifié, Échec constaté, Non vérifié).
 6. **Aucun qualificatif non démontré** : ni « robuste », ni « sécurisé », ni « performant » sans mesure.
-7. **Une source de vérité par sujet.** GitHub porte la technique, Notion la formation et le suivi ; un lien remplace une copie.
+7. **Une source de vérité par sujet.** GitHub porte la réalisation et la documentation opérationnelle, Notion la formation et le suivi personnel ; un lien remplace une copie.
 8. **Des schémas Draw.io exportés en SVG**, jamais Mermaid, avec un texte alternatif sur chaque image.
 9. **Un contraste WCAG AA** (4,5:1 pour le texte), lisible en thème clair, en thème sombre et sur mobile.
 10. **Court.** Un recruteur comprend le projet en une minute ; un débutant suit la procédure sans aide.
 
-## Identité visuelle
+## Identité visuelle des documents
 
-![Nuancier Ardoise et Lagon : quatre couleurs de texte avec leur contraste, trois fonds, six pastilles de statut et les trois polices](assets/nuancier-ardoise-lagon.png)
+![Nuancier Ardoise et Lagon : quatre couleurs de texte avec leur contraste, trois fonds, sept pastilles de statut et les trois polices](assets/nuancier-ardoise-lagon.png)
 
 | Nom | Code | Usage | Contraste sur blanc |
 | --- | --- | --- | --- |
@@ -39,7 +39,7 @@ En thème sombre, le Lagon passe à `#2DD4BF` et le texte à `#E2E8F0`. Un proje
 | Texte | IBM Plex Sans Regular | Arial, Liberation Sans |
 | Code | JetBrains Mono | Consolas, DejaVu Sans Mono |
 
-Les deux polices sont libres (licence SIL OFL). Notion et GitHub imposent leur police : seules la palette et la structure s'y appliquent. Les SVG publiés n'incorporent pas de police ; ils déclarent cette pile de polices.
+Les deux polices sont libres (licence SIL OFL). Notion et GitHub imposent leur police : seules la palette et la structure s'y appliquent. Les SVG publiés n'incorporent pas de police ; ils déclarent une pile de polices.
 
 ## Statuts et preuves
 
@@ -47,39 +47,65 @@ Les deux polices sont libres (licence SIL OFL). Notion et GitHub imposent leur p
 | --- | --- | --- | --- | --- |
 | Avancement | Prévu | Décidé, pas commencé | Décision ou ticket | Gris `#475569` |
 | Avancement | En cours | Commencé, non terminé | Branche ou PR en brouillon | Ambre `#B45309` |
-| Avancement | Implémenté | Présent dans le code ou la documentation | Commit, CI | Bleu `#1D4ED8` |
-| Contrôle | Non vérifié | Aucun essai sur la cible | — | Gris `#475569` |
-| Contrôle | Vérifié | Contrôlé sur la cible, à une date | Date, cible, SHA ou empreinte, sortie observée | Vert `#15803D` |
-| Contrôle | Bloqué | Arrêté par un manque | Cause et action de déblocage | Rouge `#B91C1C` |
+| Avancement | Réalisé | Présent dans le code, la configuration ou la documentation | Commit, fichier | Bleu `#1D4ED8` |
+| Avancement | Abandonné | Arrêté volontairement | Décision datée et raison | Ardoise `#334155` |
+| Contrôle | Non vérifié | Aucun contrôle sur la cible | — | Gris `#475569` |
+| Contrôle | Vérifié | Contrôlé à une date, sur une cible | Date, cible, SHA ou digest, méthode, sortie observée, limites | Vert `#15803D` |
+| Contrôle | Échec constaté | Contrôle en échec, conservé dans l'historique | Date, sortie, suite donnée | Rouge `#B91C1C` |
 
-Six niveaux de preuve InfraOps, du plus faible au plus fort : fichier présent ; syntaxe ou lint réussi ; CI réussie sur un commit identifié ; provisionnement et configuration sur la vraie cible ; service et données vérifiés par un test métier ; incident, sauvegarde et restauration observés. Un niveau ne vaut pas le suivant.
+Un élément réalisé peut rester non vérifié : c'est le cas le plus fréquent. Niveaux de preuve, du plus faible au plus fort : **présent**, **relu**, **exécuté en local**, **exécuté sur la cible**, **en service**. Aucun niveau ne prouve le suivant. Les compétences d'exploitation se démontrent par des mises en situation jouées sur une cible d'essai (reconstruction, idempotence, incident, restauration, rollback, accès, charge, résilience).
 
 ## Rédaction
 
-- Titres : le sujet en clair, jamais une question. Infinitif pour une procédure.
-- Phrases de 25 mots au plus, paragraphes de trois phrases au plus.
-- Un terme technique est défini à sa première apparition ; un sigle est développé une fois.
+- Titres : le sujet en clair, jamais une question. Verbe pour une procédure (« Restaurer la base »).
+- Une idée par phrase, une vingtaine à une trentaine de mots ; voix active ; verbes plutôt que noms.
+- Un terme technique est défini à sa première apparition ; un sigle est développé une fois ; le même mot pour la même chose.
 - Le terme anglais d'usage reste tel quel (pull request, rollback).
+- Typographie française : espace avant `:` `;` `?` `!`, guillemets « », virgule décimale dans le texte, majuscules accentuées.
 - Nombres : `64 000`, `8,6 Gio`, `48 Go`. Dates : « 9 décembre 2026 » dans le texte, `2026-12-09` dans les tableaux et les noms de fichiers.
-- Noms de fichiers techniques en minuscules avec tirets ; documents bureautiques en `projet_type_sujet_vN`.
+- Test de suppression : une phrase qui n'aide ni à comprendre, ni à agir, ni à rester en sécurité disparaît. Avertissements, conditions et limites restent.
 
-## Code, commandes et schémas
+## Code et commandes
 
-- Toujours le langage du bloc ; une ligne de contexte avant (machine, utilisateur, dossier).
-- Quatre blocs distincts : commande, configuration, sortie attendue, résultat vérifié.
+- Toujours le langage du bloc ; pas de `$` ni de numéro de ligne ; une ligne de contexte avant (machine, utilisateur, dossier, effet).
+- Aucune valeur à remplacer cachée dans une commande : une variable définie en tête avec un garde-fou `: "${VAR:?…}"`.
+- Commande, configuration, sortie réelle et sortie type sont séparées ; une sortie non obtenue s'annonce « sortie type ».
 - Commentaires qui expliquent le pourquoi ; aucun commentaire dans un JSON strict ; aucun secret réel.
-- Deux vues par projet : présentation (README, trois à cinq blocs) et technique (`docs/architecture.md`).
-- Source Draw.io et export SVG côte à côte, même nom ; trait plein pour le réalisé, pointillé pour le prévu ; légende ; fond blanc dans le SVG.
+- Un point de non-retour s'annonce avant l'étape, dans un encadré.
+
+## Schémas
+
+Trois familles : **présentation** (c'est quoi, pour qui, où en est-on), **architecture technique** (qu'est-ce qui s'exécute où, qui parle à qui), **pédagogique** (comment ça marche).
+
+| Vue | Diffusion | Contenu |
+| --- | --- | --- |
+| Présentation | Publique : README, accueil Notion | Phases ou fonctions, technologies, état global |
+| Vue globale | Publique : GitHub | Hôte, réseau, machines, composants, familles de flux ; aucune adresse privée |
+| Vue détaillée | Privée : Notion personnel, documents bureautiques | Adresses, ports, ressources, valeurs « à confirmer », note de source datée |
+
+Les schémas suivent le système graphique V25 : huit familles (accès et interface `#2864F0`, traitement `#7549D8`, données `#008D7B`, automatisation `#0E6E86`, observabilité `#B4245B`, résilience `#C66A29`, sécurité `#B42318`, infrastructure `#33445D`), un cadre pour chaque vraie frontière, la couleur pour la nature d'un flux et le trait pour son avancement (plein : réalisé, pointillé : prévu). Quand tout le schéma partage le même état, un badge en haut à droite le dit. Aucun texte sous 11 px à la largeur réelle (README ≈ 950 px, Notion 760 px, téléphone 375 px) : une vue large se consulte en grand, avec un résumé de deux phrases dans la page. Source `.drawio` et export `.svg` côte à côte, même nom ; fond intégré à l'export.
 
 ## Règles par support
 
 | Support | Règles propres |
 | --- | --- |
-| GitHub | README en huit blocs et 120 lignes au plus ; alertes `[!NOTE]` et `[!WARNING]`, deux au plus ; badges vérifiables seulement ; commits `type(portée): message` en français |
-| Notion | Icône, couverture 1500 × 600, ligne d'état en callout gris, objectif en callout bleu ; callouts violet (méthode), jaune (précaution), rouge (interdit), vert (résultat vérifié et daté) ; toggles pour indices et corrigés |
+| GitHub | README dans l'ordre du visiteur : accroche, accès rapides, Mon rôle avant tout grand visuel, ce que montre le projet, architecture, pourquoi ces choix, démarrer, documentation, contribuer, licence et provenance ; tableaux de trois colonnes au plus, colonne d'état en premier ; `[!NOTE]` et `[!WARNING]` avec parcimonie ; badges vérifiables seulement |
+| Notion | Encadrés à sens fixe : bleu 🎯 objectif, vert ✅ en bref et à retenir, gris 💡 analogie, jaune ⚠️ attention, rouge 🛑 irréversible, violet 🔍 prouve / ne prouve pas ; blocs repliés pour indices, approfondissements et corrigés, jamais pour un prérequis ou une consigne de sécurité ; trois encadrés à la suite au plus |
 | Word et ODT | Styles natifs ; A4, marges de 2,5 cm ; corps 11 pt, interligne 1,15 ; titres 18, 14 et 12 pt ; légendes « Figure 1 — … » ; envoi en PDF exporté depuis la source |
 | PowerPoint | 16:9 ; une idée par diapositive, titre en phrase ; texte de 18 pt minimum, cinq puces au plus ; notes de l'orateur ; rendu contrôlé dans ONLYOFFICE |
 | Tableurs | Onglets Lisez-moi, Données, Calculs, Synthèse ; tableaux structurés ; dates `AAAA-MM-JJ` ; listes déroulantes et couleurs des statuts |
+
+## Modèles
+
+| Besoin | Modèle |
+| --- | --- |
+| Mémoire d'un projet | [Fiche projet](../templates/projet/fiche-projet.md) |
+| Fin d'un lot | [Bilan de lot](../templates/projet/bilan-lot.md) |
+| Évaluer un livrable | [Rapport d'évaluation](../templates/projet/rapport-evaluation.md) |
+| Préparer un schéma | [Fiche du schéma](../templates/projet/fiche-schema.md) |
+| README et état | [README](../templates/github/readme-projet.md) · [STATUS](../templates/github/status.md) |
+| Décision et procédure | [Architecture et décision](../templates/github/architecture-adr.md) · [Procédure](../templates/github/runbook.md) |
+| Notion | [Accueil](../templates/notion/accueil-wiki.md) · [Fiche de cours](../templates/notion/exercice-infraops.md) |
 
 ## Contrôle avant publication
 

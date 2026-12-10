@@ -1,0 +1,75 @@
+---
+name: schemas-drawio
+description: "Concevoir ou recetter un schéma Draw.io/SVG : famille, diffusion publique ou privée, composition, grammaire, lisibilité à la largeur réelle et recette en cinq volets."
+---
+# Schémas Draw.io et SVG
+
+Un schéma répond à une question précise et montre ce qu'une phrase ne montre pas : une structure, un trajet, un enchaînement, une décision. Sinon, un tableau fait mieux. Un schéma ne prouve rien.
+
+## Trois familles
+
+| Famille | Question | Où | Ce qu'il évite |
+| --- | --- | --- | --- |
+| Présentation | C'est quoi, pour qui, où en est-on ? | Haut du README, accueil Notion | Ports, versions, configuration |
+| Architecture technique | Qu'est-ce qui s'exécute où, qui parle à qui ? | README (vue globale), page d'architecture | L'exhaustivité illisible : plusieurs vues |
+| Pédagogique | Comment ça marche ? | Fiche de cours | L'inventaire : il montre entrée, traitement, sortie, échec |
+
+## Trois niveaux de diffusion
+
+| Vue | Diffusion | Contenu |
+| --- | --- | --- |
+| Présentation | Publique | Phases ou fonctions, technologies, état global |
+| Vue globale | Publique (GitHub) | Hôte, réseau, machines, composants, familles de flux ; aucune adresse privée, aucun compte, aucune valeur « à confirmer » |
+| Vue détaillée | Privée (Notion personnel, document bureautique) | Adresses, ports, ressources, espaces de noms, valeurs « à confirmer », note de source datée |
+
+La vue détaillée, ses générateurs et les informations réseau privées ne vont jamais sur GitHub.
+
+## Composition d'après le sujet
+
+| À faire comprendre | Composition | Avec `clawfedora_diagram` |
+| --- | --- | --- |
+| Où tourne chaque composant | Vue par zones | `layout=zones` et `boundaries` |
+| Une chaîne d'étapes | Processus progressif | `flow` ou `timeline` |
+| Un service central et ses dépendances | Composition centralisée | `hub` |
+| Échanges dans le temps, diagnostic, états | Séquence, arbre de décision, machine à états | Directement dans Draw.io |
+
+Ne pas reprendre mécaniquement la disposition d'un autre schéma : la cohérence vient du langage, la diversité du sujet.
+
+## Grammaire
+
+- Un cadre est une vraie frontière : hôte, réseau, machine, zone de confiance. Un regroupement de lecture n'a qu'un fond, sans trait.
+- Chaque composant est placé là où il s'exécute. Forme = fonction : carte (composant), cylindre (base), document (fichier), losange (décision), bandeau (machine).
+- Chaque flux a une origine, une destination et un sens nets ; les flux importants portent un libellé (`HTTPS 443`, `SSH 22`, `/metrics 9100`). Couleur = nature du flux ; trait plein = réalisé, pointillé = prévu. Aucune flèche ne traverse un composant.
+- Quand tout le schéma partage le même état (« conception validée · non déployée »), un badge en haut à droite suffit.
+- Légende limitée aux conventions utilisées ; jamais la couleur seule ; deux familles de flux n'ont pas des teintes voisines.
+
+## Familles de couleurs
+
+| Famille | Trait | Fond |
+| --- | --- | --- |
+| Accès et interface | `#2864F0` | `#EDF3FF` |
+| Traitement (API, services) | `#7549D8` | `#F3EFFF` |
+| Données | `#008D7B` (texte `#007C6C`) | `#EAF8F3` |
+| Automatisation | `#0E6E86` | `#E7F5F9` |
+| Observabilité | `#B4245B` | `#FDEFF4` |
+| Résilience | `#C66A29` (texte `#A85A22`) | `#FFF4EC` |
+| Sécurité | `#B42318` | `#FEF1EF` |
+| Infrastructure | `#33445D` (texte `#1D293B`) | `#E9EEF6` |
+
+Texte à 4,5:1 au moins, mesuré. Police non intégrée au fichier.
+
+## Lisibilité à la largeur réelle
+
+README ≈ 950 px, Notion 760/700 px, téléphone 375 px. Taille affichée = taille dans le SVG × largeur affichée ÷ largeur du `viewBox` ; aucun texte sous 11 px à la largeur prévue. Une vue large ne s'intègre pas en ligne : la page montre la vue globale, un résumé de deux phrases et un lien « Voir le schéma en grand ».
+
+## Démarche et recette
+
+Fiche du schéma (`clawfedora_outline` avec `kind=diagram_sheet`, modèle `modeles/fiche-schema.md`) → chaque élément vérifié à sa source → deux compositions comparées pour un schéma structurant → réalisation → examen à la taille réelle.
+
+Recette en cinq volets, chacun vérifié ou déclaré non vérifié : technique, graphique, pédagogique, éditorial et accessibilité, fichiers. Défauts bloquants : erreur technique, élément inventé, frontière trompeuse, cible présentée comme réelle, texte essentiel illisible, chevauchement, contradiction avec les sources, export différent de la source, adresse privée dans une vue publique.
+
+## Fabriquer
+
+Paire `.drawio` et `.svg` sous le même nom dans `docs/diagrams/`, avec une ligne dans `docs/diagrams/README.md` (question, date, commande de régénération, source des faits). Export natif : `drawio --export --format svg --theme light --embed-svg-fonts false --border 0 --output x.svg x.drawio`. Jamais de Mermaid ni de dessin ASCII dans une page publique.
+
+L'architecte produit avec `clawfedora_diagram` (8 nœuds et 12 liens par vue ; au-delà, plusieurs vues). L'auditeur applique la recette sans modifier le schéma.
