@@ -25,7 +25,15 @@ if [[ "$PROFILE" == "status" ]]; then
   systemctl show ollama.service --property=Environment --value | profile_tool status
   exit 0
 fi
-printf 'GPU_PROFILE_PLAN=%s context=32768 keep_alive=3m one_model=1 experimental=true\n' "$PROFILE"
+CONTEXT_TOKENS="$(PYTHONPATH="$REPO_ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$PYTHON" -c '
+import sys
+from pathlib import Path
+from clawfedora.core_config import daily_limits
+print(daily_limits(Path(sys.argv[1]))["context_tokens"])
+' "$REPO_ROOT")"
+[[ "$CONTEXT_TOKENS" =~ ^[0-9]+$ ]] || { echo "ERREUR: contexte du contrat illisible" >&2; exit 2; }
+printf 'GPU_PROFILE_PLAN=%s context=%s keep_alive=3m one_model=1 experimental=true\n' \
+  "$PROFILE" "$CONTEXT_TOKENS"
 ((APPLY == 1)) || { echo "DRY_RUN=PASS"; exit 0; }
 
 # No change while a project, a discussion or another maintenance operation is active.

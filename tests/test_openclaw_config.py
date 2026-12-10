@@ -137,3 +137,29 @@ def test_generated_configuration_contains_references_without_credential_values(
 def test_no_cloud_provider_can_be_enabled_even_by_a_legacy_caller(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="OpenRouter retiré"):
         build_openclaw_patch(ROOT, tmp_path, cloud_enabled=True)
+
+
+def test_only_the_ornith_role_reasons(tmp_path: Path) -> None:
+    agents = _agents_by_id(build_openclaw_patch(ROOT, tmp_path))
+    levels = {agent_id: entry["thinkingDefault"] for agent_id, entry in agents.items()}
+    assert levels.pop("ingenieur-devops") == "low"
+    assert set(levels.values()) == {"off"}
+    assert build_openclaw_patch(ROOT, tmp_path)["agents"]["defaults"]["thinkingDefault"] == "off"
+
+
+def test_reasoning_requires_the_thinking_capability(tmp_path: Path) -> None:
+    import shutil
+
+    from clawfedora.core_config import model_thinking
+
+    shutil.copytree(ROOT / "config", tmp_path / "config")
+    catalog = tmp_path / "config" / "model_catalog.yaml"
+    text = catalog.read_text(encoding="utf-8")
+    gemma = "    approximate_weight_gib: 7.5\n"
+    catalog.write_text(text.replace(gemma, "    thinking_default: low\n" + gemma), encoding="utf-8")
+    with pytest.raises(ValueError, match="sans capacité thinking"):
+        model_thinking(tmp_path, "gemma-expert")
+    catalog.write_text(text.replace("thinking_default: low", "thinking_default: max"),
+                       encoding="utf-8")
+    with pytest.raises(ValueError, match="niveau de réflexion inconnu"):
+        model_thinking(tmp_path, "ornith-code")

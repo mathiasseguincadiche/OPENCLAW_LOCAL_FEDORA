@@ -20,7 +20,7 @@ Le choix des modèles est fixé dans `config/model_catalog.yaml` et `config/core
 | Historique transmis par le chat | 32 000 octets | `config/webui_policy.yaml` |
 | Générations simultanées | une seule | service Ollama et verrou de l'atelier |
 | Déchargement du modèle | après 3 minutes d'inactivité | `config/core/openclaw_policy.yaml` |
-| Raisonnement long (« thinking ») | désactivé | `src/clawfedora/openclaw_config.py` |
+| Raisonnement (« thinking ») | court (`low`) pour l'ingénieur DevOps sur Ornith, désactivé pour les six autres rôles | `config/model_catalog.yaml` (`thinking_default`) |
 | Recherche Web | 4 résultats, 4 000 caractères par page | `config/core/web_policy.yaml` |
 | Versions d'OpenClaw et d'Ollama | exactes, sans mise à jour automatique | `config/runtime_versions.yaml` |
 
@@ -60,6 +60,39 @@ Puis :
 Toutes les générations utilisent le même contexte. C'est voulu : Ollama recharge le modèle à chaque fois que cette valeur change, ce qui prend plusieurs secondes.
 
 À 16K, l'atelier reste utilisable mais le chat a la mémoire courte : il ne transmet plus que 3 000 octets d'historique, environ 500 mots. La raison : OpenClaw réserve un quart du contexte à la réponse, et les consignes fixes occupent déjà environ 10 000 des 12 000 tokens restants. Ces valeurs sont vérifiées avec le vrai OpenClaw ; `make native-prompt` échoue si tu en choisis de trop grandes.
+
+## Passer à 64K avec le cache q8_0
+
+Le contexte de 64K est une option, pas le réglage par défaut : personne ne l'a encore mesuré sur la B580. Il double la mémoire du cache, et seul un cache compressé en `q8_0` peut le faire tenir à côté d'un modèle de 6 à 7,5 Go.
+
+Les valeurs ci-dessous passent déjà les contrôles avec le vrai OpenClaw 2026.12.7 (`PROMPT_SIZE=PASS context=65536`, rôle le plus chargé à environ 31 000 tokens avec l'historique au maximum) :
+
+| Fichier | Clé | 32K | 64K |
+|---|---|---|---|
+| `config/core/openclaw_policy.yaml` | `context_tokens` | 32768 | 65536 |
+| `config/core/openclaw_policy.yaml` | `compaction_reserve_tokens` | 8192 | 16384 |
+| `config/model_catalog.yaml` | `openclaw_agent_context_tokens` | 32768 | 65536 |
+| `config/webui_policy.yaml` | `max_history_bytes` | 32000 | 64000 |
+
+Puis, dans cet ordre :
+
+```bash
+./menu.sh --action validate
+./menu.sh --action install --apply        # réapplique le contexte 64K partout
+./menu.sh --action gpu-q8                 # aperçu : doit annoncer context=65536
+./menu.sh --action gpu-q8 --apply         # cache q8_0 et Flash Attention
+./menu.sh --action context-probe --apply
+```
+
+Si la sonde répond autre chose qu'un chargement complet sur la carte, reviens aux valeurs 32K : le modèle déborderait sur le processeur et chaque réponse deviendrait plusieurs fois plus lente. Le profil GPU lit désormais le contexte attendu dans le contrat : une bascule documentée n'est plus refusée comme une divergence.
+
+## Le raisonnement, réservé à Ornith
+
+Seul Ornith déclare la capacité `thinking` dans le catalogue, et seul son rôle (l'ingénieur DevOps) raisonne avant de répondre, au niveau court `low`. Les six autres rôles restent à `off`, comme la valeur globale d'OpenClaw. Un niveau long consommerait le budget de 4 096 tokens de réponse avant le code lui-même.
+
+Le niveau se change dans `config/model_catalog.yaml`, clé `thinking_default` (`off`, `minimal`, `low`, `medium` ou `high`). La validation refuse un niveau sur un modèle qui n'a pas la capacité `thinking`, et le même niveau sert à la configuration d'OpenClaw et aux tâches lancées par l'atelier.
+
+Les mesures de référence d'Ornith ont été faites sans raisonnement. Ce réglage reste donc à requalifier sur le PC, avec les cas DevOps du [premier essai](02-premier-essai.md) : si les réponses se coupent avant la fin, remets `off`.
 
 ## Modèles locaux et retrait de la passerelle
 

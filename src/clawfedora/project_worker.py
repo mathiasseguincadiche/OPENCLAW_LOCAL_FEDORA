@@ -33,6 +33,7 @@ from clawfedora.core_config import (
     core_contract,
     daily_limits,
     openclaw_environment,
+    role_thinking,
     root_contract,
 )
 from clawfedora.knowledge import build_index, search
@@ -356,9 +357,9 @@ def openclaw_runner(
         model_args = (
             ["--model", f"{CLOUD_PROVIDER_ID}/{decision.model_id}"] if decision else []
         )
-        # The selected local reference profiles were qualified without thinking.
-        # Do not silently enable it on a critical task or switch to another model.
-        thinking = "off" if not cloud else None
+        # Local reasoning is a per-model contract (model_catalog thinking_default):
+        # only the Ornith role reasons; every other local role stays "off".
+        thinking = role_thinking(repo_root, role) if not cloud else None
         thinking_args = ["--thinking", thinking] if thinking is not None else []
         completed = subprocess.run(
             [
