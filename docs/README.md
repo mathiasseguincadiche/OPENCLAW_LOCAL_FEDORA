@@ -186,6 +186,7 @@ Les pages ci-dessous sont classées par **ce que tu cherches à faire**.
 
 - [Stockage EXT4 sur `/data`, permissions et sauvegarde](STOCKAGE_DATA.md).
 - [Mode Web privé ou connecté](WEB_ACCESS_PRIVATE_MODE.md) : couper ou rétablir la recherche Web des rôles.
+- [Actions Fedora en lecture seule](ACTIONS_FEDORA_LECTURE.md) : ressources, services, réseau et journaux, avec plan et approbation unique.
 - [Assemblage de documents professionnels](ASSEMBLAGE_DOCUMENTS.md) : `clawfedora-doc-bundle`, de sections Markdown à un livrable.
 - [Parcours DevOps de démonstration](EXEMPLE_PARCOURS_DEVOPS.md) : exemple pédagogique et non preuve d’un déploiement réel.
 
