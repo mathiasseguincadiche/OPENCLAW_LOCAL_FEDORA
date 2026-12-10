@@ -4,6 +4,15 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Socle documentaire pour OpsDesk
+
+- Notion : encadrés par ton V26 (`tone` : objectif, en_bref, analogie, attention, irreversible, preuve), qui posent l'icône et la couleur ; verts et rouges acceptés ; « En bref » suivi de une à cinq puces relues après création ; une icône de ton refuse une couleur contraire.
+- Nouveau module `clawfedora.public_boundary`, commun aux schémas, au Markdown GitHub et aux PR : adresses privées (dont 192.168.150.x), domaines internes (`.lan`…) et courriels refusés dans les fichiers Markdown et texte d'une proposition, dans le titre et la description d'une PR ; le refus nomme la nature, jamais la valeur. Une adresse privée en fin de phrase est désormais détectée.
+- Word, PDF et ODT : auteur des métadonnées = signataire déclaré ou projet (plus « Atelier IA local ») ; page 1 avec le seul bandeau de titre, en-tête courant à partir de la page 2 ; premier titre identique au titre du document non répété ; plus de « Réf. déclarées » sous chaque bloc ; encadrés V26 colorés ; états Avancement et Contrôle colorés dans les tableaux ; signature facultative en fin de texte.
+- Contrat documentaire : bloc `callout` et champ `signature` facultatifs, rendus aussi sur GitHub et Notion.
+- Feuille de route de projet en version 2 : axes Avancement (Prévu, En cours, Réalisé, Abandonné) et Contrôle (Non vérifié, Vérifié, Échec constaté) ; « Vérifié » exige une preuve de jalon ; `BLOCKED` devient En cours bloqué ; fichiers v1 lus sans migration, réécrits au premier changement. Nouvelle commande `clawfedora project roadmap-control` ; `roadmap-set` prend `--blocked`.
+- Deux skills : `k3s-exploitation` (namespaces, quotas, sondes, Helm, ingress HTTPS) pour le DevOps, `supervision-alertes` (Prometheus, Grafana, règles testées, courriel, port-forward) pour le DevOps et la sécurité.
+
 ### Schémas publiables et signaux de rédaction
 
 - `clawfedora_diagram` : palette V3 corrigée (allure OpsDesk V3, contrastes mesurés) avec les familles `access` et `storage`, police Inter non intégrée, pointes de flèche à la couleur du flux, légende des seules familles de flux utilisées ; traits pleins, l'état global passant par le badge ; `audience` (une vue publique refuse adresses privées, domaines internes et courriels), `subtitle`, `status_badge` et `footnote` éditables, lisibilité rapportée à 950, 760 et 375 px.
