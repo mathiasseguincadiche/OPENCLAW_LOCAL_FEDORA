@@ -30,7 +30,7 @@ Importer la source Notion par le mécanisme existant, puis inventorier la versio
 **Programme de consolidation v1.** ClawFedora accompagne l'apprentissage
 InfraOps avec une interface native, OpenClaw et les trois modèles locaux
 Qwen, Ornith et Gemma. Les choix actifs sont dans
-[`model_routing.yaml`](../config/core/model_routing.yaml). Les preuves CI
+[`agents.yaml`](../config/core/agents.yaml). Les preuves CI
 s'attachent à un SHA. La recette matérielle reste soumise à la décision de
 l'opérateur.
 

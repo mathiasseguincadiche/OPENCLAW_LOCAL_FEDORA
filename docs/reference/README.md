@@ -4,7 +4,7 @@ Cette section s’adresse à une personne souhaitant vérifier **pourquoi** l’
 
 | Sujet | Document et source de vérité |
 | --- | --- |
-| Choix des trois modèles locaux | [Décision de modèles](../DECISION_MODELE.md) · [Politique de routage](../../config/core/model_routing.yaml) |
+| Choix des trois modèles locaux | [Décision de modèles](../DECISION_MODELE.md) · [Modèles des rôles](../../config/core/agents.yaml) · [Politique d'inférence](../../config/core/model_routing.yaml) |
 | OpenClaw et Ollama | [Intégrité de l’installation](../INSTALLATION_INTEGRITE.md) · [Versions déclarées](../../config/runtime_versions.yaml) |
 | Dépendances Python | [Verrou des versions de production](../PYTHON_RUNTIME_LOCK.md) |
 | Ancienne passerelle cloud (retirée) | [Archive de la passerelle](../PASSERELLE_CLOUD.md) · [Garde local uniquement](../../config/model_catalog.yaml) |

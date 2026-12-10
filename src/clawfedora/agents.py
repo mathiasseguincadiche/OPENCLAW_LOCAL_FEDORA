@@ -64,7 +64,6 @@ class AgentSpec:
     agent_id: str
     name: str
     model: str
-    fallback: str
     mission: str
     skills: tuple[str, ...] = ()
 
@@ -92,7 +91,6 @@ def load_agent_specs(repo_root: Path) -> tuple[AgentSpec, ...]:
                 agent_id=agent_id,
                 name=str(entry.get("name", "")),
                 model=str(entry.get("model", "")),
-                fallback=str(entry.get("fallback", "")),
                 mission=str(entry.get("mission", "")),
                 skills=tuple(raw_skills),
             )
@@ -171,7 +169,7 @@ def validate_agent_assets(repo_root: Path) -> tuple[str, ...]:
     failures.extend(validate_skills(repo_root, specs))
 
     for spec in specs:
-        if not spec.name or not spec.model or not spec.fallback or not spec.mission:
+        if not spec.name or not spec.model or not spec.mission:
             failures.append(f"agents: contrat incomplet pour {spec.agent_id}")
         role_root = repo_root / "agents" / spec.agent_id
         for filename in ROLE_FILES:

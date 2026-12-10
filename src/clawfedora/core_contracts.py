@@ -222,7 +222,6 @@ def validate_core_contracts(
     _validate_webui_contracts(repo_root, failures)
     catalog = root_contract(repo_root, "model_catalog.yaml")
     model_aliases = set(_mapping(catalog.get("models")))
-    routing = _mapping(contracts["model_routing.yaml"].get("agents"))
     routing_policy = _mapping(contracts["model_routing.yaml"].get("policy"))
     fleet = _mapping(catalog.get("fleet_policy"))
     if (
@@ -246,20 +245,20 @@ def validate_core_contracts(
     if (repo_root / "config/core/cloud_policy.yaml").exists():
         failures.append("core/local: ancien contrat cloud à supprimer")
     tools = _mapping(contracts["tool_policy.yaml"].get("agents"))
-    if set(routing) != expected or set(tools) != expected:
-        failures.append("core: routage et politique outils doivent couvrir tous les agents")
+    if set(tools) != expected:
+        failures.append("core: la politique outils doit couvrir tous les agents")
+    if "agents" in contracts["model_routing.yaml"]:
+        # agents.yaml is the only source of each role's model: no second copy to drift.
+        failures.append("core/routing: modèles des rôles déclarés seulement dans agents.yaml")
 
     for agent_id, raw in agents.items():
         entry = _mapping(raw)
-        model = str(entry.get("model", ""))
-        fallback = str(entry.get("fallback", ""))
-        if model not in model_aliases or fallback not in model_aliases:
-            failures.append(f"core/agents: modèle ou fallback invalide pour {agent_id}")
-        route = _mapping(routing.get(agent_id))
-        if route.get("local_primary") != model or route.get("local_fallback") != fallback:
-            failures.append(f"core/routing: divergence de routage pour {agent_id}")
-        if "cloud_primary" in route or "cloud_alias" in routing_policy:
-            failures.append(f"core/routing: ancienne route cloud interdite pour {agent_id}")
+        if str(entry.get("model", "")) not in model_aliases:
+            failures.append(f"core/agents: modèle invalide pour {agent_id}")
+        if "fallback" in entry or "cloud_primary" in entry:
+            failures.append(f"core/agents: aucun modèle de repli pour {agent_id}")
+    if "cloud_alias" in routing_policy:
+        failures.append("core/routing: ancienne route cloud interdite")
 
     defaults = _mapping(contracts["tool_policy.yaml"].get("security_defaults"))
     if defaults.get("fs_workspace_only") is not True:

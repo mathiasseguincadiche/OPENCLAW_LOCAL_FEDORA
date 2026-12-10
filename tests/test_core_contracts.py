@@ -43,17 +43,43 @@ def test_default_agent_cannot_change_silently(tmp_path: Path) -> None:
     assert any("agent par défaut" in failure for failure in failures)
 
 
-def test_agent_routing_must_match_declared_model(tmp_path: Path) -> None:
+def test_agent_model_must_exist_in_the_catalog(tmp_path: Path) -> None:
+    root = _sandbox(tmp_path)
+    _mutate_yaml(
+        root,
+        "config/core/agents.yaml",
+        lambda payload: payload["agents"]["ingenieur-devops"].__setitem__(
+            "model", "autre-modele"
+        ),
+    )
+    failures, _ = validate_core_contracts(root)
+    assert any("modèle invalide pour ingenieur-devops" in failure for failure in failures)
+
+
+def test_role_models_cannot_be_copied_back_into_the_routing_policy(tmp_path: Path) -> None:
     root = _sandbox(tmp_path)
     _mutate_yaml(
         root,
         "config/core/model_routing.yaml",
-        lambda payload: payload["agents"]["ingenieur-devops"].__setitem__(
-            "local_primary", "autre-modele"
+        lambda payload: payload.__setitem__(
+            "agents", {"ingenieur-devops": {"local_primary": "ornith-code"}}
         ),
     )
     failures, _ = validate_core_contracts(root)
-    assert any("divergence de routage" in failure for failure in failures)
+    assert any("seulement dans agents.yaml" in failure for failure in failures)
+
+
+def test_a_role_cannot_declare_a_fallback_model(tmp_path: Path) -> None:
+    root = _sandbox(tmp_path)
+    _mutate_yaml(
+        root,
+        "config/core/agents.yaml",
+        lambda payload: payload["agents"]["chef-operations"].__setitem__(
+            "fallback", "gemma-expert"
+        ),
+    )
+    failures, _ = validate_core_contracts(root)
+    assert any("aucun modèle de repli pour chef-operations" in failure for failure in failures)
 
 
 def test_exec_mode_cannot_be_weakened(tmp_path: Path) -> None:

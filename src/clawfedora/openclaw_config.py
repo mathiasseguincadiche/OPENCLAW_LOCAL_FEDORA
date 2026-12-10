@@ -96,7 +96,6 @@ RETIRED_PROVIDERS = ("intel-vulkan", "cloudgw")
 def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
     """OpenClaw configuration: Ollama is the only model provider."""
     catalog = root_contract(repo_root, "model_catalog.yaml")
-    routing = core_contract(repo_root, "model_routing.yaml")
     tools = core_contract(repo_root, "tool_policy.yaml")
     web_policy = core_contract(repo_root, "web_policy.yaml")
     private_web = private_mode(runtime_root)
@@ -104,11 +103,9 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
     limits = daily_limits(repo_root)
     providers: dict[str, Any] = {"ollama": _ollama_provider(catalog, limits)}
 
-    routes = _mapping(routing.get("agents"))
     agent_list: list[dict[str, Any]] = []
     for spec in load_agent_specs(repo_root):
-        route = _mapping(routes.get(spec.agent_id))
-        primary_alias = str(route.get("local_primary", spec.model))
+        primary_alias = spec.model
         agent_tools = _agent_tools(spec.agent_id, tools)
         if private_web:
             agent_tools["alsoAllow"] = [

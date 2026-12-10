@@ -1,4 +1,4 @@
-schema_version: 1.1.0
+schema_version: 2.0.0
 platform_version: 0.2.0
 policy:
   exact_agent_count: 7
@@ -11,7 +11,6 @@ agents:
   chef-operations:
     name: Mentor infrastructure/OPS
     model: qwen-max
-    fallback: qwen-max
     mission: accompagner la progression, cadrer et proposer seulement les spécialistes utiles
     skills:
     - preuves-infraops
@@ -22,7 +21,6 @@ agents:
   expert-recherche:
     name: Expert recherche
     model: gemma-expert
-    fallback: gemma-expert
     mission: établir des faits sourcés et actuels
     skills:
     - preuves-infraops
@@ -30,7 +28,6 @@ agents:
   architecte-solutions:
     name: Architecte solutions
     model: gemma-expert
-    fallback: gemma-expert
     mission: concevoir l’infrastructure, les flux, les schémas et les décisions d’architecture
     skills:
     - preuves-infraops
@@ -42,7 +39,6 @@ agents:
   ingenieur-devops:
     name: Ingénieur DevOps
     model: ornith-code
-    fallback: ornith-code
     mission: implémenter, vérifier et préparer les livraisons avec leurs preuves
     skills:
     - preuves-infraops
@@ -60,7 +56,6 @@ agents:
   ingenieur-securite:
     name: Ingénieur sécurité
     model: gemma-expert
-    fallback: gemma-expert
     mission: identifier les risques et produire des contrôles vérifiables
     skills:
     - preuves-infraops
@@ -70,8 +65,8 @@ agents:
   auditeur-qualite:
     name: Auditeur qualité
     model: gemma-expert
-    fallback: gemma-expert
     mission: évaluer sans corriger silencieusement le livrable audité
+    independence_rule: separate_session_and_no_write_access
     skills:
     - preuves-infraops
     - audit-documentaire
@@ -82,7 +77,6 @@ agents:
   redacteur-pedagogique:
     name: Rédacteur pédagogique
     model: gemma-expert
-    fallback: gemma-expert
     mission: rendre les contributions validées compréhensibles et cohérentes; en
       guidé consenti, ne pas faire l’exercice à la place de l’apprenant
     skills:
