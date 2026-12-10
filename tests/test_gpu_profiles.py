@@ -84,6 +84,9 @@ def test_profile_dry_run_never_restarts_ollama(name: str) -> None:
         capture_output=True, text=True, check=True,
     )
     assert f"GPU_PROFILE_PLAN={name}" in result.stdout
+    from clawfedora.core_config import daily_limits
+
+    assert f"context={daily_limits(ROOT)['context_tokens']} " in result.stdout
     assert "DRY_RUN=PASS" in result.stdout
     assert "GPU_PROFILE_RESULT" not in result.stdout
 
