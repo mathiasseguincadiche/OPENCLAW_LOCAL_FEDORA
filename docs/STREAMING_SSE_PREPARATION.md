@@ -1,30 +1,30 @@
 # Streaming SSE natif OpenClaw → chat de l'Atelier : raccordement canary sécurisé
 
-> Open WebUI a été retiré : le streaming sert désormais le chat natif de l'Atelier, à travers la passerelle privée `chat_gateway.py`. Les mentions d'Open WebUI ci-dessous décrivent la conception d'origine.
+> Le streaming sert le chat natif de l'Atelier, à travers la passerelle privée `chat_gateway.py` (Open WebUI a été retiré).
 
 [← Programme](archives/2026/PROGRAMME_AMELIORATION_2026.md) · [Discussions natives](STREAMING_DISCUSSIONS_NATIVES.md) · [Architecture](fiches/11-comment-ca-marche.md)
 
 ## Situation exacte
 
-Le canary cible OpenClaw **2026.10.5**, version épinglée dans
+Le canary cible la version d'OpenClaw épinglée dans
 `config/runtime_versions.yaml`. L'API Chat Completions native expose le streaming
 `text/event-stream`. **Mais ce point d'entrée dispose de privilèges
 d'opérateur**, y compris sous authentification par jeton. Il ne doit
-**jamais** être exposé directement au navigateur, à Open WebUI, aux sept
+**jamais** être exposé directement au navigateur, aux sept
 agents ou à une machine distante.
 
 Le module `src/clawfedora/stream_transport.py` décode les événements
 SSE du Gateway. Le raccordement de production est désormais proposé par
 `src/clawfedora/native_stream.py` et `chat_gateway.py`, **uniquement en
 activation canary privée**. L'installation normale conserve la réponse
-CLI en un bloc. Les discussions cloud, commandes de projet, pièces jointes
-et rôles autres que le Mentor local restent sur leur chemin habituel.
+CLI en un bloc. Les commandes de projet et les rôles autres que le Mentor
+restent sur leur chemin habituel.
 
-Avant **toute** connexion SSE, le pont réutilise le runner OpenClaw en mode
+Avant **toute** connexion SSE, la passerelle réutilise le runner OpenClaw en mode
 prévalidation seule : version OpenClaw et Ollama exactes, empreinte du modèle
 Qwen, configuration des sept agents, interdictions des outils dangereux et
-absence de repli automatique. Le Gateway ne reçoit jamais le jeton du pont
-Open WebUI. Le jeton d'opérateur existant est lu depuis le fichier privé de
+absence de repli automatique. Le Gateway ne reçoit jamais le jeton d'un seul
+tour de la passerelle. Le jeton d'opérateur existant est lu depuis le fichier privé de
 configuration OpenClaw, jamais depuis une réponse du modèle.
 
 ## Propriétés techniques apportées
@@ -35,7 +35,7 @@ configuration OpenClaw, jamais depuis une réponse du modèle.
 - Cible `openclaw/<agent-id>` validée parmi les sept rôles connus ;
   identifiant de session borné, message texte borné et opérateur
   exclusivement côté serveur.
-- Aucun champ `tools`, `x-openclaw-model` ou fournisseur cloud transmis.
+- Aucun champ `tools`, `x-openclaw-model` ou fournisseur distant transmis.
 - Décodage SSE **fragment par fragment après terminaison de chaque événement** :
   les lignes `data:` incomplètes ne sont jamais affichées, les rôles autres
   qu’`assistant`, les structures d'outils, les doublons de fin et les
@@ -46,8 +46,8 @@ configuration OpenClaw, jamais depuis une réponse du modèle.
 - Fermeture de la connexion réseau lors de l'abandon par le consommateur.
 - Tests hors ligne : premier fragment avant le suivant, erreurs réseau,
   troncature de ligne et d'événement, rôle usurpé, doublon de terminaison,
-  plafonds, fermeture et liaison du **faux Gateway** au vrai pont HTTP
-  Open WebUI sans divulgation du jeton opérateur.
+  plafonds, fermeture et liaison du **faux Gateway** à la vraie passerelle
+  de chat sans divulgation du jeton opérateur.
 
 ## Conditions de qualification et d'activation
 
@@ -56,27 +56,23 @@ configuration OpenClaw, jamais depuis une réponse du modèle.
    des sept rôles, outils interdits et absence de repli automatique
    vers un autre fournisseur. Ne jamais contourner cette étape.
 2. **Garder le verrou partagé du worker pendant toute la génération**,
-   y compris quand Open WebUI coupe la connexion. Tout résultat
+   y compris quand le navigateur coupe la connexion. Tout résultat
    interrompu doit rester `FAILED/INCOMPLETE`, jamais `PASS`.
 3. **Conserver la préparation existante des prompts et documents** :
-   contexte, pièces jointes, accord cloud par projet, filtre des secrets,
-   journaux et liens produits. Aucun contenu sensible ne doit suivre
-   une nouvelle route vers DeepSeek par inadvertance.
+   contexte, filtre des secrets, journaux et fichiers produits. Aucun
+   contenu ne quitte le PC : aucun fournisseur distant n'existe.
 4. **Lire le jeton du Gateway depuis sa configuration privée** (0600), sans
-   jamais l'insérer dans Open WebUI ou une réponse ; garantir que le
+   jamais l'insérer dans le navigateur ou une réponse ; garantir que le
    service écoute en boucle locale et que les mécanismes de provisionnement
    n'exposent pas la valeur.
-5. **Limiter d'abord au chat Qwen purement local**, sans pièces jointes
-   ni projets, puis qualifier les autres cas une fois les barrières
-   vérifiées. La route DeepSeek nécessite en plus la validation de
-   la passerelle, du budget et de l'éventuel échec partiel.
-6. **Ajouter au pont OpenAI-compatible une émission SSE réellement
+5. **Limiter d'abord au chat du Mentor (Qwen)**, sans projet, puis qualifier
+   les autres cas une fois les barrières vérifiées.
+6. **Garder dans la passerelle une émission SSE réellement
    incrémentale** : envoi de fragments au navigateur au fil de l'eau,
    terminaison `finish_reason=stop` seulement après succès,
    erreur visible sinon, aucune injection de faux marqueur projet.
-7. Valider la version OpenClaw épinglée et l'instance Open WebUI actuellement
-   épinglée (**Open WebUI 0.12.3**) en canary ; une ancienne migration ne vaut pas réception de cette version.
-   Réaliser ensuite les essais finaux sur Fedora.
+7. Valider la version OpenClaw épinglée en canary, puis réaliser les essais
+   finaux sur Fedora.
 
 Le code livré n'active pas automatiquement l'API opérateur : le marqueur
 0600, le patch géré et le redémarrage du Gateway constituent une activation
@@ -136,7 +132,7 @@ CI verte, API configurée et streaming confirmé dans le navigateur.**
 ### Retour arrière / restauration nominale
 
 Supprimer **uniquement** le marqueur créé manuellement, puis réappliquer
-le patch validé et redémarrer le Gateway et le pont :
+le patch validé et redémarrer le Gateway et l'Atelier :
 
 ```bash
 rm -- "$RUNTIME_ROOT/state/atelier/native-sse.enabled"
@@ -148,7 +144,6 @@ systemctl --user restart clawfedora-dashboard.service
 Le patch nominal réapplique explicitement `enabled=false` afin de
 fermer l'API opérateur même lorsque le gestionnaire de patch fusionne
 les réglages au lieu de supprimer les champs absents.
-Aucune modification du jeton cloud OpenRouter n'est nécessaire.
 
 **Limites de preuve :** les tests CI vérifient le raccordement à un Gateway
 simulé et les refus avant connexion ; ils ne prouvent pas le comportement

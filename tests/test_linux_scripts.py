@@ -282,7 +282,7 @@ def test_secondary_disk_units_wait_for_mount_before_service_start() -> None:
     assert "ConditionPathIsMountPoint={mount}" in _read("src/clawfedora/storage.py")
     assert "/srv/openclaw-local" not in _read("docs/fiches/03-discuter.md")
     assert "/srv/openclaw-local" not in _read("docs/fiches/06-fichiers-et-schemas.md")
-    assert "/srv/openclaw-local" not in _read("docs/fiches/12-cloud.md")
+    assert "/srv/openclaw-local" not in _read("docs/archives/2026/FICHE_12_CLOUD.md")
 
 
 def test_storage_guard_refuses_ia_path_traversal_before_mount_lookup() -> None:

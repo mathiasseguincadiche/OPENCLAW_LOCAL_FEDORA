@@ -50,9 +50,8 @@ clics sur applications GNOME/Wayland) **ne sont pas activées** par ce lot.
 - Les conversations natives sont conservées dans
   \`state/atelier-chats/<identifiant>.json\` du runtime géré, sous répertoire
   0700 et fichiers 0600, non suivis par Git.
-- Les historiques de LM Studio / Open WebUI et CLI OpenClaw ne sont pas
-  automatiquement importés : **ne pas désinstaller/purger avant sauvegarde,
-  migration explicite et essai de restauration**.
+- Les historiques de LM Studio, de l'ancien Open WebUI et de la CLI OpenClaw
+  ne sont pas importés.
 - Changer de projet ou de rôle impose un nouveau fil. Les commandes
   \`!projet\` et \`!quitter\` ne peuvent pas contourner cette règle.
 - Un appel en cours est enregistré **avant** le traitement ; s'il échoue
@@ -61,8 +60,7 @@ clics sur applications GNOME/Wayland) **ne sont pas activées** par ce lot.
   avant toute reprise dans un nouveau fil.
 - Les réponses ne passent que par le moteur/politiques existants. Aucun
   outil généré par le modèle ne crée une approbation humaine.
-- Le premier chemin natif est **local exclusivement** : pas de sélecteur
-  cloud ni d'accord cloud implicite dans la nouvelle interface.
+- Le chat est **local exclusivement** : aucun modèle cloud n'existe.
 - **Limite de sécurité :** service HTTP de bouclage conçu pour une session
   personnelle locale, pas pour un port réseau exposé, un proxy public
   ou un ordinateur multiutilisateur non fiable.

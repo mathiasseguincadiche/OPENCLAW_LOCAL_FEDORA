@@ -7,12 +7,12 @@ Cette section s’adresse à une personne souhaitant vérifier **pourquoi** l’
 | Choix des trois modèles locaux | [Décision de modèles](../DECISION_MODELE.md) · [Modèles des rôles](../../config/core/agents.yaml) · [Politique d'inférence](../../config/core/model_routing.yaml) |
 | OpenClaw et Ollama | [Intégrité de l’installation](../INSTALLATION_INTEGRITE.md) · [Versions déclarées](../../config/runtime_versions.yaml) |
 | Dépendances Python | [Verrou des versions de production](../PYTHON_RUNTIME_LOCK.md) |
-| Ancienne passerelle cloud (retirée) | [Archive de la passerelle](../PASSERELLE_CLOUD.md) · [Garde local uniquement](../../config/model_catalog.yaml) |
+| Ancienne passerelle cloud (retirée) | [Archive de la passerelle](../archives/2026/PASSERELLE_CLOUD.md) · [Garde local uniquement](../../config/model_catalog.yaml) |
 | Recherche Web privée | [Mode Web privé](../WEB_ACCESS_PRIVATE_MODE.md) |
 | Recherche, preuves et citations | [Recherche locale et sources](../RECHERCHE_LOCALE_SOURCES.md) |
 | Taille des prompts et outils | [Prompts](../PROMPTS.md) · [Sept rôles](../../config/core/agents.yaml) |
 | Préférences d’apprentissage approuvées | [Guide Apprendre](../fiches/05-apprendre.md) · [Fiche mentor dans le code](../../src/clawfedora/mentor.py) |
-| Contrats d’évaluation (technique et pédagogique) | [Sept scénarios techniques](../EVALUATION_AGENTS.md) · [Dialogues pédagogiques /20](../EVALUATION_PEDAGOGIE.md) · [Jeux de tests](../../config/evals/) |
+| Contrats d’évaluation (technique et pédagogique) | [Sept scénarios techniques](../EVALUATION_AGENTS.md) · [Dialogues pédagogiques /20](../EVALUATION_PEDAGOGIE.md) · [Jeux de tests](../../config/evals) |
 | Streaming expérimental | [SSE canary](../STREAMING_SSE_PREPARATION.md) |
 | Justification des modèles | [Décision de modèle](../DECISION_MODELE.md) |
 | Fichiers et responsabilités | [Architecture expliquée](../fiches/11-comment-ca-marche.md) · [Sécurité](../../SECURITY.md) |

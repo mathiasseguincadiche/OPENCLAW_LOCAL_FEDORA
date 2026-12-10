@@ -11,9 +11,8 @@ Le design system commun modernise les **quatre espaces de l'atelier local** :
 - `http://127.0.0.1:18890/github.html` : publication GitHub sous approbation ;
 - `http://127.0.0.1:18890/notion.html` : préparation et revue Notion sous approbation.
 
-Le chat **natif** de l'Atelier devient l'interface principale : aucune
-application WebUI externe n'est requise pour une nouvelle conversation.
-Open WebUI reste temporairement disponible pour récupérer les anciens fils.
+Le chat **natif** de l'Atelier est la seule interface de conversation :
+Open WebUI a été retiré du dépôt.
 
 ## Principes d'expérience retenus
 

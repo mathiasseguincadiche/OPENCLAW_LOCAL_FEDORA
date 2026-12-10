@@ -124,7 +124,6 @@ def test_pedagogy_and_preferences_are_documented_in_public_entrypoints() -> None
         "docs/GUIDE.md",
         "docs/validation/README.md",
         "docs/fiches/05-apprendre.md",
-        "docs/fiches/12-cloud.md",
     ):
         assert "EVALUATION_PEDAGOGIE.md" in (ROOT / name).read_text(encoding="utf-8")
     for field in ("explanation_style", "learning_summary"):
@@ -223,4 +222,4 @@ def test_readme_routes_live_prequalification_and_installation_to_separate_guides
     live = (ROOT / "docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md").read_text(encoding="utf-8")
     assert "\\`" not in live
     assert "INSTALLATION_AUTHORIZED=false" in live
-    assert "OpenClaw, Qwen et Open WebUI" in live
+    assert "ni OpenClaw, ni les modèles, ni l'Atelier" in live

@@ -1,12 +1,12 @@
 # Réception de l'atelier sur le PC — liste de contrôle (étape 3)
 
 > **Archive de compatibilité :** cette liste conserve des étapes historiques.
-> **Référence actuelle et seule procédure prioritaire :** [recette globale native](RECETTE_GLOBALE.md).
+> **Référence actuelle et seule procédure prioritaire :** [recette globale native](../../RECETTE_GLOBALE.md).
 > Les passages historiques Open WebUI / OpenRouter ci-dessous ne sont pas
 > des exigences de réception de l'Atelier natif local. Ne pas activer de
 > modèle cloud. Le plan et le précontrôle natif sont prioritaires.
 
-[← Documentation](README.md) · [Installation simple](INSTALLATION_SIMPLE_FEDORA45.md) · [Dépannage](fiches/10-depanner.md) · [État du projet](../STATUS.md)
+[← Documentation](../../README.md) · [Installation simple](../../INSTALLATION_SIMPLE_FEDORA45.md) · [Dépannage](../../fiches/10-depanner.md) · [État du projet](../../../STATUS.md)
 
 **But :** prouver, sur la vraie machine (Ryzen 7 7700, 48 Go, Arc B580 12 Go), que l'atelier s'installe, répond en local, mène un projet jusqu'à la livraison, survit à une sauvegarde et à un redémarrage, puis, si tu le décides, appelle le cloud dans le budget prévu. Une CI verte ne prouve aucun de ces points ; seule cette campagne le peut.
 
@@ -32,7 +32,7 @@ cd /data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA
 - [ ] Une connexion Internet stable : plusieurs Go à télécharger (paquets, Ollama, OpenClaw, modèles Qwen, Ornith et Gemma).
 - [ ] Facultatif, pour la phase 10 : un compte OpenRouter. Rien n'est à acheter tant que tu n'as pas décidé d'essayer le cloud.
 
-Le contrôle Live USB ([guide](LIVE_USB_FEDORA45_PREQUALIFICATION.md)) est **facultatif** : il observe seulement le matériel. La phase 1 refait les vérifications utiles sur le système installé.
+Le contrôle Live USB ([guide](../../LIVE_USB_FEDORA45_PREQUALIFICATION.md)) est **facultatif** : il observe seulement le matériel. La phase 1 refait les vérifications utiles sur le système installé.
 
 ## Phase 1 — Fedora installée sur le SSD système
 
@@ -68,7 +68,7 @@ ls /dev/dri
 
 ## Phase 2 — Le deuxième SSD monté sur `/data`
 
-Avec **Disques (GNOME Disks)**, identifier le deuxième SSD par sa **capacité et son modèle**. S'il n'est pas déjà formaté en EXT4, le formater en EXT4 **seulement s'il est vide ou sauvegardé**. Dans les options de montage, choisir le montage automatique au démarrage par **UUID** sur `/data`. Détail : [Installation simple, étape 1](INSTALLATION_SIMPLE_FEDORA45.md#1-préparer-le-deuxième-disque-une-seule-fois).
+Avec **Disques (GNOME Disks)**, identifier le deuxième SSD par sa **capacité et son modèle**. S'il n'est pas déjà formaté en EXT4, le formater en EXT4 **seulement s'il est vide ou sauvegardé**. Dans les options de montage, choisir le montage automatique au démarrage par **UUID** sur `/data`. Détail : [Installation simple, étape 1](../../INSTALLATION_SIMPLE_FEDORA45.md#1-préparer-le-deuxième-disque-une-seule-fois).
 
 ```bash
 findmnt --mountpoint /data
@@ -126,7 +126,7 @@ cd /data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA
 | Attendu | Si ça échoue |
 | --- | --- |
 | [ ] `openclaw-cli` en `PASS`, avec le chemin `~/.openclaw/bin/openclaw`, même dans ce terminal neuf | Le CLI n'a pas été installé : revoir la sortie de la phase 4 |
-| [ ] `ollama`, `openclaw-gateway`, `agent-workspaces` (`7 managed`) et `model-inventory` en `PASS` | Lire la ligne `FAIL` ; ne pas réinstaller, appliquer la [fiche Dépannage](fiches/10-depanner.md) |
+| [ ] `ollama`, `openclaw-gateway`, `agent-workspaces` (`7 managed`) et `model-inventory` en `PASS` | Lire la ligne `FAIL` ; ne pas réinstaller, appliquer la [fiche Dépannage](../../fiches/10-depanner.md) |
 
 ## Phase 5 — L'Atelier natif
 
@@ -261,7 +261,7 @@ L'inférence locale ne donne pas accès à un shell arbitraire ni à une applica
 
 - `./menu.sh --action acceptance-32k --apply` : capacité 32K sur la B580 ;
 - cinq cycles de veille et réveil, puis `quick-check` ;
-- la [qualification détaillée Fedora et GPU](QUALIFICATION_FINALE_FEDORA.md) et la [grille pédagogique sur 20](EVALUATION_PEDAGOGIE.md).
+- la [qualification détaillée Fedora et GPU](../../QUALIFICATION_FINALE_FEDORA.md) et la [grille pédagogique sur 20](../../EVALUATION_PEDAGOGIE.md).
 
 ## Journal de réception à remplir
 

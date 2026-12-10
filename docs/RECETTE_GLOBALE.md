@@ -7,8 +7,7 @@ stockage secondaire, la B580, OpenClaw et Ollama, Qwen 3.5 9B, Ornith
 1.5 9B et Gemma 4 12B, les sept rôles, les projets et les cinq pages de l'Atelier.
 L'inférence reste locale. GitHub, Notion et la recherche Web restent
 des intégrations distantes distinctes ; aucune clé de fournisseur de
-modèles cloud n'est nécessaire. Open WebUI n'est pas une dépendance
-de l'Atelier natif.
+modèles cloud n'est nécessaire. L'Atelier natif est la seule interface.
 
 Le dépôt peut être développé, audité et testé en CI avant installation.
 Cette recette ne prétend pas que le PC a déjà été testé.

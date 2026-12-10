@@ -1,6 +1,6 @@
 # Réception intégrée — Notion, GitHub, agents, graphisme et Fedora
 
-[← État](../../STATUS.md) · [Notion contrôlé](../NOTION_CONTROLLED_WRITES.md) · [Notion multi-blocs](../NOTION_MULTI_BLOCK.md) · [Panneau Notion](../NOTION_DASHBOARD.md) · [Mode texte enrichi](../NOTION_RICH_TEXT.md) · [Tableaux et images](../NOTION_TABLES_IMAGES.md) · [GitHub](../GITHUB_CHAT_DASHBOARD.md) · [Réception Fedora](../RECEPTION_ETAPE3.md)
+[← État](../../STATUS.md) · [Notion contrôlé](../NOTION_CONTROLLED_WRITES.md) · [Notion multi-blocs](../NOTION_MULTI_BLOCK.md) · [Panneau Notion](../NOTION_DASHBOARD.md) · [Mode texte enrichi](../NOTION_RICH_TEXT.md) · [Tableaux et images](../NOTION_TABLES_IMAGES.md) · [GitHub](../GITHUB_CHAT_DASHBOARD.md) · [Réception Fedora](../archives/2026/RECEPTION_ETAPE3.md)
 
 Pour préparer les captures sur le poste cible et vérifier leurs preuves,
 suivre la [procédure de réception visuelle native](VISUAL_RECEPTION_NATIVE.md).
@@ -37,8 +37,8 @@ dans les treize exercices personnels OpsDesk ni dans la base de progression.
 ## Ordre opératoire recommandé
 
 1. Installer le projet sur Fedora 45, confirmer le montage `/data` et
-   exécuter `./menu.sh --action quick-check` et les contrôles de
-   `docs/RECEPTION_ETAPE3.md` **avant toute publication externe**.
+   exécuter `./menu.sh --action quick-check` et les contrôles de la
+   [recette globale](../RECETTE_GLOBALE.md) **avant toute publication externe**.
 2. Lancer un projet d'essai avec les sept agents. Documenter **qui fait quoi** :
    chef (cadre et approbations), architecte (structure), expert (sources),
    rédacteur (page/README), DevOps (commandes et dépôt), sécurité (secrets

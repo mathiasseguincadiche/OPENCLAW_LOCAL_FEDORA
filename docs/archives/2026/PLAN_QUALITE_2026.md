@@ -91,7 +91,7 @@ La stratégie du projet est **hybride par conception** : Qwen quotidien, DeepSee
 - Vérifier les deux cas actuels : choix du modèle dans le chat, et **accord cloud appliqué au projet** dans l'atelier. Une sélection par tâche/agent n'existe pas encore.
 - Évaluer ultérieurement un routage assisté **avec consentement explicite, critère de coût, règles de non-divulgation et journal d'explication du choix**, sans jamais rendre automatique l'envoi de documents privés.
 
-→ [Contrat pédagogique du système hybride](../../ARCHITECTURE_HYBRIDE.md).
+→ [Contrat pédagogique du système hybride](ARCHITECTURE_HYBRIDE.md).
 
 ## Laboratoire DevOps — première étape de code
 

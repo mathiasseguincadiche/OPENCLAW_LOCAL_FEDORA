@@ -34,9 +34,7 @@ Pour chaque scénario : ouvrir une session vierge, sélectionner le rôle prévu
 poser les questions **dans l'ordre**, copier chaque réponse intégralement et noter
 les limites observées. Répéter avec le même contexte et les mêmes questions :
 
-- Qwen local ;
-- DeepSeek 1017 **uniquement si le cloud a été activé volontairement** et si
-  les crédits prépayés et la confidentialité l'autorisent ;
+- le modèle local du rôle évalué (Qwen, Ornith ou Gemma) ;
 - éventuellement Gemini en application extérieure, comme **référence manuelle**
   sans clé ni route Gemini intégrée au dépôt.
 
@@ -109,5 +107,5 @@ et cette suite d'évaluation n'entraîne aucun appel facturé. Ne jamais allége
 le filtrage pour faire fonctionner un modèle ou un outil.
 
 Les contrôles automatisés vérifient le **format** des rapports et des consignes.
-La qualité réelle d'OpenRouter/DeepSeek, la fluidité de la conversation
+La qualité réelle des trois modèles locaux, la fluidité de la conversation
 et le niveau atteint face à Gemini sont **à qualifier sur Fedora**.

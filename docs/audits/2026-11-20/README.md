@@ -1,6 +1,6 @@
 # Audit de cohérence préinstallation — 20 novembre 2026
 
-[← État du dépôt](../../../STATUS.md) · [Réception Fedora](../../RECEPTION_ETAPE3.md) · [FinOps](../../validation/FINOPS.md)
+[← État du dépôt](../../../STATUS.md) · [Réception Fedora](../../archives/2026/RECEPTION_ETAPE3.md) · [FinOps](../../archives/2026/FINOPS.md)
 
 **Type :** audit ciblé du dépôt, pas recette matérielle ni certification des modèles.
 
@@ -34,7 +34,7 @@ que DeepSeek, ni que la B580 fonctionne, ni qu'OpenRouter accepte un endpoint r�
 
 1. Fedora 45 / GNOME 51, UEFI, SELinux Enforcing, montage secondaire et pilote Arc `xe`.
 2. Installation gérée, Ollama local, sept agents, OpenClaw et interface WebUI.
-3. Route DeepSeek puis Sol sur données publiques, selon [la recette FinOps](../../validation/FINOPS.md),
+3. Route DeepSeek puis Sol sur données publiques, selon [la recette FinOps](../../archives/2026/FINOPS.md),
    uniquement après activation volontaire et limites de crédits.
 4. Précision du contexte et du cache, latence, coûts réconciliés, qualité et contre-expertise.
 5. Projet de bout en bout, preuves d'audit, sauvegarde/restauration et reprise après redémarrage.

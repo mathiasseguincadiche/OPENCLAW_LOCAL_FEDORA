@@ -89,7 +89,7 @@ Source : [pypdf 6.21.4 sur PyPI](https://pypi.org/project/pypdf/6.21.4/).
 Le contrôle de dépendances de la PR de stockage a signalé huit avis concernant
 `pypdf==6.19.0`, déjà présent dans le dépôt. La version de production passe à
 **`pypdf==6.21.2`**, avec ses deux empreintes SHA-256 PyPI mises à jour dans le
-verrou et les contraintes. Les versions OpenClaw, Parallel, Ollama et WebUI
+verrou et les contraintes. Les versions OpenClaw, Parallel et Ollama
 restent conservées. Aucun avis de sécurité n’est ignoré dans la CI.
 
 Source : [publication officielle pypdf 6.21.2](https://github.com/py-pdf/pypdf/releases/tag/6.21.2).

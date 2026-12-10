@@ -149,8 +149,8 @@ ne sont pas attribués par cet outil.
 La feuille de route est stockée dans
 'projects/<identifiant>/context/continuous_roadmap.json'.
 Elle n'altère pas 'project.json', les tâches du plan multi-agent, les
-sources figées ni les contrôles cloud. Les conversations Open WebUI gardent
-leur propre historique : le contexte du projet doit toujours être sélectionné.
+sources figées. Les conversations du chat gardent leur propre historique :
+le contexte du projet doit toujours être sélectionné.
 
 Le tableau de bord Projets présente les jalons en **lecture seule** dans le
 dossier ouvert ; la création et les changements d'état passent toujours par

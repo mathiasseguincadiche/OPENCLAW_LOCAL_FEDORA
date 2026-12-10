@@ -28,7 +28,7 @@ modifiés. Les cinq espaces du wiki et **la section d'installation des outils** 
 ### Règles de sécurité
 
 Ce composant est une **commande locale d'opérateur**, pas un outil autonome du
-modèle IA et pas une commande `!notion` dans Open WebUI. Les agents peuvent
+modèle IA et pas une commande `!notion` du chat. Les agents peuvent
 préparer le **texte proposé** et la justification dans le dossier local du projet.
 Ils ne peuvent pas approuver ni déclencher une écriture Notion.
 

@@ -132,7 +132,7 @@ et être examinés indépendamment.
    et les captures réelles (clair/sombre/mobile).
 9. L'utilisateur reste responsable de déclarer la PR prête et de la fusionner.
 
-Le [panneau local GitHub et les commandes Open WebUI](GITHUB_CHAT_DASHBOARD.md)
+Le [panneau local GitHub et les commandes de chat](GITHUB_CHAT_DASHBOARD.md)
 permettent également de préparer et de contrôler les opérations par une
 interface dédiée. Les commandes de publication ne sont jamais appelées
 par le modèle lui-même.

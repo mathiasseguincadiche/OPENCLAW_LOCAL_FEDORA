@@ -1,4 +1,4 @@
-> **Archive de conception 2026.** Recette de facturation du fournisseur OpenRouter retiré. Ce test n'appartient plus à la réception active de l'atelier exclusivement local. Voir [architecture locale](../ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
+> **Archive de conception 2026.** Recette de facturation du fournisseur OpenRouter retiré. Ce test n'appartient plus à la réception active de l'atelier exclusivement local. Voir [architecture locale](../../ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
 
 # Recette finale FinOps — atelier hybride
 
@@ -20,7 +20,7 @@ ou transmettre des sources sans accord explicite.
 
 Partir d'un commit Git identifié et d'une CI complète verte. Les scénarios
 synthétiques ne prouvent pas le déploiement d'une infrastructure. Pour la
-machine, suivre [la réception Fedora](../RECEPTION_ETAPE3.md).
+machine, suivre [la réception Fedora](RECEPTION_ETAPE3.md).
 
 ## 2. Préparer sans dépenser
 
@@ -41,7 +41,7 @@ Ne pas partager les clés, identifiants personnels ni sources privées.
 ## 3. Vérifier une route cloud à coût limité
 
 Uniquement après l'installation et consentement : prépaiement sans recharge,
-limite de clé selon [la fiche cloud](../fiches/12-cloud.md), journal rapproché.
+limite de clé selon [la fiche cloud](FICHE_12_CLOUD.md), journal rapproché.
 Commencer par DeepSeek. Une question publique puis une tâche avec outil suffisent
 au test de fumée. Vérifier le statut, l'activité OpenRouter, les compteurs et la
 provenance. Les générations d'outils peuvent facturer plusieurs appels.
@@ -66,7 +66,7 @@ dans le coût, même sans livrable accepté. Arrêter si le budget ou le consent
 ne permet plus de continuer : un rapport incomplet reste incomplet.
 
 Compléter les deux rapports humains décrits dans
-[l'évaluation des agents](../EVALUATION_AGENTS.md) avec, à la racine :
+[l'évaluation des agents](../../EVALUATION_AGENTS.md) avec, à la racine :
 
 - `route: "cloud"`, `model_id` exact, `commit` (40 caractères hexadécimaux),
   `suite_sha256` (valeur de `--plan`).
@@ -113,4 +113,4 @@ utile. Une seule campagne ne prouve pas une supériorité générale. Noter les
 limites, l'état de la confidentialité, les écarts de facturation et les scénarios
 non exécutés. Aucun changement automatique de budget ou de modèle.
 
-[← Validation](README.md) · [Fiche cloud](../fiches/12-cloud.md)
+[← Validation](../../validation/README.md) · [Fiche cloud](FICHE_12_CLOUD.md)

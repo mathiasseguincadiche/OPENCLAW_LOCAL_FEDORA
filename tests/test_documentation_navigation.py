@@ -13,7 +13,7 @@ GUIDES = (
     "README.md",
     "STATUS.md",
     "docs/GUIDE.md",
-    "docs/ARCHITECTURE_HYBRIDE.md",
+    "docs/archives/2026/ARCHITECTURE_HYBRIDE.md",
     "docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md",
     "docs/LABORATOIRE_DEVOPS.md",
     "docs/PREUVES_CI_GITHUB_GITLAB.md",
@@ -35,7 +35,7 @@ GUIDES = (
     "docs/fiches/09-entretenir.md",
     "docs/fiches/10-depanner.md",
     "docs/fiches/11-comment-ca-marche.md",
-    "docs/fiches/12-cloud.md",
+    "docs/archives/2026/FICHE_12_CLOUD.md",
 )
 
 

@@ -63,7 +63,7 @@ devient **pas** une preuve d'absence de vulnérabilité ou de changement.
   'projects/<projet>/context/github-updates/<cle-depot>/<sha>/files/'.
 - Le registre 'ledger.json' conserve les SHAs successifs, la provenance,
   les empreintes, le diff et les risques de requalification.
-- Le tableau de bord Projets et la réponse '!etat' d'Open WebUI affichent
+- Le tableau de bord Projets et la réponse '!etat' du chat de l'Atelier affichent
   le SHA courant ainsi que les changements recensés.
 - Les tâches, décisions, preuves personnelles et états des exercices
   ne sont jamais modifiés ni déclarés automatiquement vérifiés.
@@ -88,7 +88,7 @@ statut d'acquisition ou les pages Notion ne soient réécrits.
 Tests attendus : GitHub simulé, premier snapshot, changements multiples,
 fichier supprimé, refus de secret, tentative d'écriture sans empreinte,
 empreinte périmée, stockage modifié, lien symbolique, arbre tronqué,
-accord cloud existant, non-régression des preuves et des états.
+non-régression des preuves et des états.
 
 **Le test réel sur Fedora et sur un compte GitHub demeure distinct
 des contrôles CI.**

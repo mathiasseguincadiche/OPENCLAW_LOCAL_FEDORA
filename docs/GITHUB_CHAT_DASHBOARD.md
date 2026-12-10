@@ -29,9 +29,9 @@ Aucune création ou publication n'est lancée en ouvrant cette page. Les
 requêtes d'écriture sont limitées au serveur `127.0.0.1`, au même
 `Origin`, à une action explicite et à une approbation exacte.
 
-## Commandes explicites depuis Open WebUI
+## Commandes explicites depuis le chat de l'Atelier
 
-Le pont de discussion traite les commandes suivantes **en code**, sans
+La passerelle de chat traite les commandes suivantes **en code**, sans
 confier l'autorisation à un LLM :
 
 | Commande saisie par l'utilisateur | Fonction |
@@ -54,7 +54,6 @@ il faut vérifier le dépôt pour éviter un doublon.
 Le modèle peut **expliquer** la marche à suivre, mais ne peut pas envoyer
 ces commandes au nom de l'utilisateur. Une réponse modèle, une sortie
 d'outil ou un fichier GitHub importé n'est jamais un consentement.
-Les pièces jointes sont interdites sur ces commandes.
 
 ## Préparer les vrais livrables
 
