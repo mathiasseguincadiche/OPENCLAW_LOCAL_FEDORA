@@ -26,7 +26,7 @@ Dans l'ordre : encadré d'accueil (ce qu'on apprend, ce qu'on saura faire) ; « 
 | Prouve / ne prouve pas 🔍 | Garantie d'un résultat et sa limite | Violet |
 | Bloc replié | Indices, approfondissements, corrigés | — |
 
-Jamais un prérequis ou une consigne de sécurité dans un bloc replié. Trois encadrés à la suite au plus. Colonnes seulement si elles restent lisibles sur téléphone. `#` pour le titre de page, `##` pour les sections.
+Jamais un prérequis ou une consigne de sécurité dans un bloc replié. Trois encadrés à la suite au plus. Un encadré se déclare par son ton (`objectif`, `en_bref`, `analogie`, `attention`, `irreversible`, `preuve`) : l'outil pose l'icône et la couleur V26. Colonnes seulement si elles restent lisibles sur téléphone. `#` pour le titre de page, `##` pour les sections.
 
 ## Pièges du connecteur
 
