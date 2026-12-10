@@ -1,7 +1,9 @@
 """Controlled variants of the existing Ollama GPU service configuration.
 
 These are *candidate* profiles, not evidence of Vulkan support or speed.
-Only two settings may change; the 32K agent contract and isolation remain intact.
+Only two settings may change; the agent context contract and isolation remain intact.
+The expected context is read from the contract (config/core/openclaw_policy.yaml), so a
+documented 16K or 64K switch keeps working instead of being refused as a divergence.
 """
 from __future__ import annotations
 
@@ -10,6 +12,7 @@ import re
 import shlex
 import subprocess
 import sys
+from pathlib import Path
 
 PROFILES: dict[str, tuple[str, str]] = {
     "reference": ("0", "f16"),
@@ -22,7 +25,6 @@ _FIXED = {
     "OLLAMA_NUM_PARALLEL": "1",
     "OLLAMA_MAX_LOADED_MODELS": "1",
     "OLLAMA_MAX_QUEUE": "4",
-    "OLLAMA_CONTEXT_LENGTH": "32768",
     "OLLAMA_KEEP_ALIVE": "3m",
     "OLLAMA_NO_CLOUD": "1",
 }
@@ -40,8 +42,15 @@ def _settings(profile: str) -> dict[str, str]:
     return {_FLASH: flash, _KV: kv}
 
 
+def _expected() -> dict[str, str]:
+    from clawfedora.core_config import daily_limits
+
+    root = Path(__file__).resolve().parents[2]
+    return {**_FIXED, "OLLAMA_CONTEXT_LENGTH": str(daily_limits(root)["context_tokens"])}
+
+
 def _validate_fixed(values: dict[str, str]) -> None:
-    if any(values.get(key) != expected for key, expected in _FIXED.items()):
+    if any(values.get(key) != expected for key, expected in _expected().items()):
         raise ValueError("contrat Ollama local divergent; réinstaller le profil quotidien")
 
 
@@ -100,7 +109,7 @@ def effective_profile(environment: str) -> str:
         key, sep, value = item.partition("=")
         if not sep:
             raise ValueError("environnement systemd illisible")
-        if key in _FIXED or key in _TARGETS:
+        if key in _FIXED or key in _TARGETS or key == "OLLAMA_CONTEXT_LENGTH":
             if key in values:
                 raise ValueError("variable systemd dupliquée")
             values[key] = value

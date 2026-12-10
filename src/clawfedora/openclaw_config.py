@@ -6,7 +6,13 @@ from typing import Any
 
 from clawfedora.agents import load_agent_specs
 from clawfedora.cloud_routing import automatic_routes
-from clawfedora.core_config import CLOUD_PROVIDER_ID, core_contract, daily_limits, root_contract
+from clawfedora.core_config import (
+    CLOUD_PROVIDER_ID,
+    core_contract,
+    daily_limits,
+    model_thinking,
+    root_contract,
+)
 from clawfedora.web_access import WEB_TOOLS, private_mode
 
 OLLAMA_KEY_ENV = "OLLAMA_API_KEY"
@@ -190,6 +196,8 @@ def build_openclaw_patch(
                     "primary": _model_ref(primary_alias, catalog),
                     "fallbacks": [],
                 },
+                # Reasoning follows the role's primary model: only Ornith declares it.
+                "thinkingDefault": model_thinking(repo_root, primary_alias),
                 "experimental": {"localModelLean": False},
                 "subagents": {"allowAgents": []},
                 # A non-empty list replaces OpenClaw's bundled skills for this role.

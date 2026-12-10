@@ -96,6 +96,22 @@ du -sh /data/IA/Openclaw/* | sort -h
 
 Ce qui grossit : `backups/` (supprime les anciennes sauvegardes dont tu n'as plus besoin) et `projects/`.
 
+## La veille de nuit
+
+Chaque nuit, une veille peut faire trois relevés sans rien modifier : les versions figées d'OpenClaw, de son extension de recherche et d'Ollama comparées aux dernières publiées, la place libre sur le disque des données, et les preuves de jalons de tes projets qui sont à requalifier parce que le dépôt ou le plan a changé depuis.
+
+```bash
+./menu.sh --action night-watch                  # relevé immédiat, affiché seulement
+./menu.sh --action night-watch-install          # aperçu du minuteur
+./menu.sh --action night-watch-install --apply  # chaque nuit à 03:30
+./menu.sh --action night-watch-status           # prochaine exécution
+./menu.sh --action night-watch-remove --apply   # retirer le minuteur
+```
+
+Le rapport du matin est dans `/data/IA/Openclaw/state/night-watch/latest.json` ; les quatorze derniers jours sont gardés. Une ligne `NIGHT_WATCH=ATTENTION` liste ce qui demande ton regard : une mise à jour disponible, une version installée qui ne correspond plus au dépôt, moins de 15 % de disque libre, ou un projet dont des preuves sont à requalifier.
+
+La veille ne met jamais rien à jour et ne lance aucun agent. Le planificateur intégré d'OpenClaw reste désactivé (`cron.enabled: false`) : une tâche de nuit lancée par lui démarrerait un rôle avec ses outils pendant que personne ne regarde. La veille est un simple minuteur de ta session Fedora, qui rattrape la nuit manquée au démarrage suivant si le PC était éteint. Une mise à jour signalée suit ensuite la procédure de la fiche [Réglages](08-reglages.md).
+
 ## Désinstaller
 
 ```bash

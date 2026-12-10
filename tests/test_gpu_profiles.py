@@ -84,5 +84,18 @@ def test_profile_dry_run_never_restarts_ollama(name: str) -> None:
         capture_output=True, text=True, check=True,
     )
     assert f"GPU_PROFILE_PLAN={name}" in result.stdout
+    from clawfedora.core_config import daily_limits
+
+    assert f"context={daily_limits(ROOT)['context_tokens']} " in result.stdout
     assert "DRY_RUN=PASS" in result.stdout
     assert "GPU_PROFILE_RESULT" not in result.stdout
+
+
+def test_expected_context_follows_the_contract(monkeypatch: pytest.MonkeyPatch) -> None:
+    import clawfedora.core_config as core_config
+
+    monkeypatch.setattr(core_config, "daily_limits", lambda _root: {"context_tokens": 65536})
+    switched = CONFIG.replace("OLLAMA_CONTEXT_LENGTH=32768", "OLLAMA_CONTEXT_LENGTH=65536")
+    assert "OLLAMA_CONTEXT_LENGTH=65536" in gpu_profiles.patch_config(switched, "q8")
+    with pytest.raises(ValueError):
+        gpu_profiles.patch_config(CONFIG, "q8")

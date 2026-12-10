@@ -52,6 +52,25 @@ CASES: dict[str, tuple[str, str, str]] = {
         'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: fixture\ndata:\n  ready: "yes"\n',
         "apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: fixture\ndata:\n  ready: true\n",
     ),
+    "helm-lint": (
+        "chart/Chart.yaml",
+        "apiVersion: v2\nname: fixture\nversion: 0.1.0\n",
+        "apiVersion: v2\nname: fixture\n",
+    ),
+    "promtool-rules": (
+        "alerts/fixture.rules.yml",
+        "groups:\n  - name: fixture\n    rules:\n      - alert: FixtureDown\n"
+        "        expr: up == 0\n        for: 5m\n",
+        "groups:\n  - name: fixture\n    rules:\n      - alert: FixtureDown\n"
+        "        expr: up ==\n",
+    ),
+    "k6-inspect": (
+        "k6/fixture.js",
+        "export const options = { thresholds: { http_req_duration: ['p(95)<500'] } };\n"
+        "export default function () {}\n",
+        "export const options = { thresholds: { http_req_duration: ['p(95)<'] } };\n"
+        "export default function () {\n",
+    ),
     "pytest": (
         "tests/test_fixture.py",
         "def test_marker():\n    assert 2 + 2 == 4\n",

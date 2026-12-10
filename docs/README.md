@@ -128,6 +128,11 @@ observabilité, restauration et preuves individuelles. La nouvelle suite
 spécialisés ; elle **n'exécute aucun modèle** et ne remplace pas une recette
 sur Fedora.
 
+La [fiche projet OpsDesk](projets/OPSDESK_FICHE_PROJET.md) se joint à la
+création du projet dans l'atelier : architecture V3 figée à trois VM, frontière
+entre GitHub public et Notion privé, signature, et règle « guider sans faire
+l'exercice ».
+
 ## Travailler sans complexité inutile
 
 Commencer par le mentor pour comprendre ou co-construire ; demander directement
