@@ -20,7 +20,7 @@ Pour la procédure quotidienne, suivre [Installer Fedora et vérifier l'atelier]
 
 Le passage à OpenClaw et Parallel 2026.12.1 ne corrige pas la copie de `tar` 7.5.22 embarquée dans `npm` 12.2.1. Le nouveau verrou ne contient plus de copie externe de `tar` ; son override devenu inapplicable est retiré. L’audit strict et la garde de déploiement restent bloquants ; voir [la quarantaine](audits/2026-12-02/README.md).
 
-Le passage à OpenClaw et Parallel 2026.12.7 (10 décembre 2026) garde npm 12.2.1 dans le verrou historique et npm 12.2.3 reconstruit dans le verrou candidat. L’override `undici` passe à 8.14.1, la version qu’OpenClaw 2026.12.7 fixe lui-même, pour ne pas la rabaisser. Audit strict du verrou candidat : aucun avis critique ni élevé, cinq avis modérés (`glob`, `minimatch`). Le schéma, les outils et la taille des consignes ont été validés avec le vrai OpenClaw 2026.12.7. `deployment_approved` repasse à `false` : le brouillon de release existant contient l’ancien verrou.
+Le passage à OpenClaw et Parallel 2026.12.7 (10 décembre 2026) garde npm 12.2.1 dans le verrou historique et npm 12.2.3 reconstruit dans le verrou candidat. L’override `undici` passe à 8.14.1, la version qu’OpenClaw 2026.12.7 fixe lui-même, pour ne pas la rabaisser. Audit strict du verrou candidat : aucun avis critique ni élevé, cinq avis modérés (`glob`, `minimatch`). Le schéma, les outils et la taille des consignes ont été validés avec le vrai OpenClaw 2026.12.7. Le candidat a été reconstruit sur main (brouillon privé untagged-ca978e8de950f5a714c5) et réapprouvé par le propriétaire le 10 décembre 2026 : `deployment_approved` vaut `true`.
 
 ## Pourquoi l'installateur vérifie les archives
 

@@ -18,7 +18,7 @@ Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures B580
 | **Code, règles et installation** | Contrats automatisés réussis ; défauts de l’audit corrigés (A01 à A13) | Tests Python 3.12/3.13, ShellCheck, conteneurs Fedora 44/45, OpenClaw natif ; [audit et corrections](docs/AUDIT_SOURCE_2026_10_27.md) |
 | **Analyse statique** | Succès sur cette référence | [CodeQL après fusion](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/41573194538) ; chaque nouvelle PR repasse ce contrôle |
 | **Audit du 27 octobre** | 13 défauts sur 13 corrigés, avec tests de régression | A01–A12 corrigés par les PR #157 à #163 ; A13 (refus explicite d'une installation depuis une session Live) corrigé le 10 décembre 2026. Des tests verts ne couvrent pas tous les scénarios de panne réels. |
-| **Dépendances npm** | **Verrou candidat OpenClaw 2026.12.7 ; réapprobation à faire** | npm 12.2.3 reconstruit, tar 8.1.1, cross-spawn 7.1.2, undici 8.14.1 ; audit strict sans avis critique/élevé ni exception, cinq avis modérés suivis. `deployment_approved: false` tant qu’une release n’est pas reconstruite depuis ce verrou et réapprouvée ; qualification physique à réaliser. [Contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). |
+| **Dépendances npm** | **Verrou candidat OpenClaw 2026.12.7 ; réapprouvé le 10 décembre (#441)** | npm 12.2.3 reconstruit, tar 8.1.1, cross-spawn 7.1.2, undici 8.14.1 ; audit strict sans avis critique/élevé ni exception, cinq avis modérés suivis. Release reconstruite sur main (brouillon privé untagged-ca978e8de950f5a714c5) et réapprouvée : `deployment_approved: true` ; qualification physique à réaliser. [Contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). |
 | **Réception sur le PC** | **À faire** | [Recette globale native](docs/RECETTE_GLOBALE.md) et [préqualification Live USB facultative](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
 | **Interface de l’Atelier** | Discussions, Projets, GitHub, Notion et diagnostic de performance. Suivi de mission et autorisations visuelles intégrés. | [CI navigateur sur données synthétiques](docs/RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) et [protocole de réception visuelle sur Fedora](docs/validation/VISUAL_RECEPTION_NATIVE.md) |
 | **Montage et stockage `/data/IA/Openclaw/`** | Configuration commune Bash/Python/services, à qualifier sur le poste | EXT4 distinct du système, absence du disque refusée, UUID optionnel, liens interdits, stockage Podman dédié ; [procédure](docs/STOCKAGE_DATA.md) |
@@ -67,10 +67,11 @@ cross-spawn 7.1.0 est concerné par
 (empreinte du registre vérifiée) ; l'audit strict local repasse sans avis
 critique ou élevé, avec six avis modérés à suivre.
 
-Le run main 47980369741 a reconstruit le candidat depuis ce verrou et créé
-un nouveau brouillon privé de release, auquel la politique est rattachée.
-Le propriétaire a réapprouvé ce brouillon le 8 décembre 2026 :
-`deployment_approved` vaut de nouveau `true` dans
+Le 10 décembre 2026, OpenClaw et Parallel passent à 2026.12.7 (PR #441).
+Le run main 48607793451 a reconstruit le candidat depuis le nouveau verrou et
+créé le brouillon privé de release untagged-ca978e8de950f5a714c5, auquel la
+politique est rattachée. Le propriétaire a réapprouvé ce brouillon le
+10 décembre 2026 : `deployment_approved` vaut `true` dans
 `config/npm-tar8-candidate/policy.json`. C11 et C12 restent NOT_RUN sur le PC Fedora.
 Voir [le contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md).
 

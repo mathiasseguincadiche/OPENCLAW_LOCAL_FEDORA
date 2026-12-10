@@ -10,6 +10,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Override `undici` relevé à 8.14.1, la version fixée par OpenClaw 2026.12.7, pour ne jamais la rabaisser.
 - Validé avec le vrai OpenClaw 2026.12.7 : schéma et migration, outils de l'atelier, taille des consignes des sept rôles (32 768 tokens). Audit strict du verrou candidat : aucun avis critique ni élevé.
 - `deployment_approved` repasse à `false` : la release candidate doit être reconstruite sur `main` depuis ce verrou, puis réapprouvée par le propriétaire.
+- Candidat reconstruit sur `main` (run 48607793451, brouillon privé `untagged-ca978e8de950f5a714c5`) ; politique rattachée à ce brouillon et réapprouvée par le propriétaire le 10 décembre 2026 (`deployment_approved: true`).
 
 ### Suite OpsDesk : modèles, veille, bac à sable, skills
 

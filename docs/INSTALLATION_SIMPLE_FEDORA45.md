@@ -70,7 +70,7 @@ cd "/data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA"
 
 **Préparer le runtime npm/tar qualifié avant `--apply`.** Vérifier que `deployment_approved`
 vaut `true` dans `config/npm-tar8-candidate/policy.json` et que les contrôles du commit courant sont verts. Télécharger
-`npm-tar8-candidate.zip` depuis le [brouillon privé de release](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases/tag/untagged-0a21e843a6a8e2d6c8cf)
+`npm-tar8-candidate.zip` depuis le [brouillon privé de release](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases/tag/untagged-ca978e8de950f5a714c5)
 avec le compte propriétaire du dépôt. Depuis le dépôt cloné, après le contrôle
 obligatoire du montage `/data`, exécuter les commandes suivantes en adaptant
 `ZIP` au chemin réellement téléchargé (un répertoire neuf est obligatoire) :
@@ -78,7 +78,7 @@ obligatoire du montage `/data`, exécuter les commandes suivantes en adaptant
 ```bash
 ZIP="$HOME/Téléchargements/npm-tar8-candidate.zip"
 CANDIDATE=/data/IA/Openclaw/runtime/downloads/npm-tar8-candidate
-printf '%s  %s\n' 'd12fc0ce2cca5f4cf3637e59c7309160981b593b1dfd4e7d85e37b29d27bff6d' "$ZIP" | sha256sum -c - &&
+printf '%s  %s\n' 'e9f76343744d5472a4ffeb4a0cbbff7ee1c5843e6308618034fa11d34c11261b' "$ZIP" | sha256sum -c - &&
   python3 -I scripts/validation/pack_npm_tar8_delivery.py verify "$ZIP" &&
   mountpoint -q /data && test "$(stat -c '%d' /data)" != "$(stat -c '%d' /)" &&
   sudo install -d -m 0700 -o "$(id -un)" -g "$(id -gn)" /data/IA/Openclaw/runtime /data/IA/Openclaw/runtime/downloads &&
