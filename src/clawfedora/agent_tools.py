@@ -17,6 +17,7 @@ from clawfedora import browser_rehearsal, github_worker_audit, notion_worker_aud
 from clawfedora.ci_reports import summarize
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.diagram_layouts import style_and_arrange
+from clawfedora.diagram_publication import annotate, publication_check, readability
 from clawfedora.diagram_review import inspect_page
 from clawfedora.document_impact import inspect as inspect_impact
 from clawfedora.document_review import inspect_document
@@ -313,16 +314,22 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("titre de vue invalide")
         pages[0].set("name", title)
     layouts = []
+    publication = []
     for page, view in zip(pages, [data, *views], strict=True):
         decorate_page(page, view)
         layouts.append(style_and_arrange(page, view))
+        annotate(page, view)
+        publication.append(publication_check(page, view))
     drawio = ET.tostring(document, encoding="unicode")
     inspect_diagram(drawio)
     exports = [(page.attrib["name"], export_page_svg(page))
                for page in ET.fromstring(drawio).findall("diagram")]
+    for report, (_name, svg) in zip(publication, exports, strict=True):
+        report["readability"] = readability(svg)
     return {
         "drawio": drawio, "views_generated": len(exports), "svg_views": exports,
         "compositions": layouts,
+        "publication": publication,
         "geometry_review": [inspect_page(page) for page in pages],
         "svg_view": "svg: vue principale uniquement; svg_views couvre toutes les vues",
         "svg": exports[0][1], "renderer": "drawio-xml", "svg_renderer": "clawfedora-svg/1",

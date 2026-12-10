@@ -19,7 +19,7 @@ Aucun modèle n'a le droit d'exécuter du code sur l'hôte, et aucune demande ne
 
 - **Les quatre cadres numérotés** suivent le trajet d'une demande : interface, contrôle, agents, modèles.
 - **Le bandeau du bas** rappelle que l'opérateur envoie les demandes et donne chaque approbation.
-- **Le cadre en pointillé** entoure le poste Fedora : sa réception sur le PC réel reste à faire.
+- **La ligne d'état**, sous le schéma, dit ce qui est réalisé et ce qui reste à faire : la réception sur le PC réel.
 - **Une flèche** indique un échange de données ou de commandes contrôlées, jamais un droit d'écriture ou d'exécution.
 
 Le schéma représente l'architecture **prévue par le code**, pas un test réussi sur le vrai PC.

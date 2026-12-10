@@ -15,6 +15,11 @@ KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "architecture": ("architecture", "fonctionnement", "composant"),
         "evidence": ("preuve", "test", "vérif", "verif"),
         "limitations": ("limite", "risque", "statut", "état", "etat"),
+        # V26 visitor order: the author's role comes before any large visual.
+        "role": ("mon rôle", "mon role", "rôle dans", "role dans"),
+        "choices": ("pourquoi ces choix", "choix techniques"),
+        "contribution": ("contribu", "reprendre"),
+        "provenance": ("licence", "provenance"),
     },
     "procedure": {
         "prerequisites": ("prérequ", "prerequ", "environnement", "préparer", "preparer"),
@@ -29,7 +34,9 @@ KINDS: dict[str, dict[str, tuple[str, ...]]] = {
         "practice": ("pratiq", "exercice", "essai"),
         "verification": ("vérif", "verif", "contrôle", "controle", "résultat", "resultat"),
         "diagnosis": ("dépann", "depann", "erreur", "diagnostic"),
-        "transfer": ("transpos", "réutil", "reutil", "approfond", "variante"),
+        "transfer": ("transpos", "réutil", "reutil", "approfond", "variante", "ailleurs"),
+        "problem": ("problème", "probleme", "situation"),
+        "explain": ("savoir expliquer",),
     },
 }
 # Profiles complement, rather than replace, the original three kinds.
@@ -70,6 +77,64 @@ BLOCKERS = (
     "technical_error", "fabricated_evidence", "private_disclosure",
     "required_content_removed", "unsafe_procedure", "missing_required_review",
 )
+
+# V26 module 05 « Ce qu'il faut éviter » and module 02 command rules, as located signals.
+ABSOLUTE_WORDS = re.compile(
+    r"\b(?:robuste|puissante?s?|moderne|incontournable|révolutionnaire|optimale?s?"
+    r"|parfaite?s?|ultra|garanti(?:e|t)?s?|sans faille)\b|\b100 ?%", re.I)
+FILLER = re.compile(
+    r"(il est important de noter|il convient de|en résumé|concrètement,|cette section vous "
+    r"propose|n'hésitez pas|comme mentionné|dans cette section, nous)", re.I)
+VAGUE_LINK = re.compile(r"\[(ici|cliquez ici|lien|voir la documentation|ce lien)\]\(", re.I)
+WEAK_ALT = re.compile(r"!\[(|image|schéma|schema|capture|diagramme|illustration)\]\(", re.I)
+AUDIT_WORDS = re.compile(r"(NON EXÉCUTÉ|NON VÉRIFIÉ|non revendiqué|attendu/observé|NOT_EVALUATED)")
+AI_TOOLS = re.compile(r"\b(ChatGPT|Claude|Gemini|Copilot|Mistral|Le Chat|Perplexity)\b")
+SHELLS = {"bash", "sh", "shell", "zsh", "console"}
+PLACEHOLDER = re.compile(r"<[A-Za-zÀ-ÿ_][^<>\s]{1,30}>|\b(?:TON|TA|VOTRE|YOUR)_[A-Z_]+\b")
+
+
+def writing_signals(content: str, kind: str) -> list[dict[str, Any]]:
+    """Located signals to examine, never a verdict: a flagged word may be justified."""
+    signals: list[dict[str, Any]] = []
+
+    def add(rule: str, line: int, text: str) -> None:
+        if len(signals) < 40:
+            signals.append({"rule": rule, "line": line, "excerpt": text.strip()[:80]})
+
+    fence: tuple[str, int] | None = None
+    language = ""
+    for number, raw in enumerate(content.splitlines(), 1):
+        marker = re.match(r"^ {0,3}(\x60{3,}|~{3,})(.*)$", raw)
+        if fence is not None:
+            if marker and marker.group(1)[0] == fence[0] and len(marker.group(1)) >= fence[1] \
+                    and not marker.group(2).strip():
+                fence = None
+                continue
+            if language in SHELLS:
+                if raw.lstrip().startswith("$ "):
+                    add("invite_dollar_dans_commande", number, raw)
+                if PLACEHOLDER.search(raw) and "<<" not in raw:
+                    add("valeur_a_remplacer_cachee", number, raw)
+            continue
+        if marker:
+            fence = (marker.group(1)[0], len(marker.group(1)))
+            language = marker.group(2).strip().split(" ")[0].lower()
+            if not language:
+                add("bloc_de_code_sans_langage", number, raw)
+            continue
+        for rule, pattern in (("qualificatif_a_justifier", ABSOLUTE_WORDS),
+                              ("formule_de_remplissage", FILLER),
+                              ("lien_qui_ne_dit_pas_ou_il_mene", VAGUE_LINK),
+                              ("texte_alternatif_absent_ou_vague", WEAK_ALT),
+                              ("nom_d_outil_d_ia", AI_TOOLS)):
+            if pattern.search(raw):
+                add(rule, number, raw)
+        if kind in {"course", "wiki_home"} and AUDIT_WORDS.search(raw):
+            add("vocabulaire_d_audit_dans_un_cours", number, raw)
+        if raw.lstrip().startswith("|") and re.search(r"\bImplémenté\b", raw):
+            add("statut_hors_vocabulaire", number, raw)
+    return signals
+
 
 READERS = (
     ("discovery", "Découvrir le projet et trouver le point d'entrée sans défilement"),
@@ -158,6 +223,7 @@ def inspect_document(content: str, kind: str, support: str = "markdown") -> dict
             "unclosed_code_fence_at": fence[2] if fence else None,
         },
         "indicators": indicators,
+        "writing_signals": writing_signals(content, kind),
         "reader_situations": [
             {"id": key, "question": question, "verdict": "NOT_EVALUATED"}
             for key, question in READERS

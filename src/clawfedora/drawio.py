@@ -75,8 +75,8 @@ def native_diagram(labels: list[str], edges: list[list[int]]) -> str:
                 "value": label,
                 "vertex": "1",
                 "parent": "1",
-                "style": "rounded=1;whiteSpace=wrap;html=0;fillColor=#173a56;"
-                "fontColor=#ffffff;fontSize=13;strokeColor=none;",
+                "style": "rounded=1;whiteSpace=wrap;html=0;fillColor=#FFFFFF;"
+                "fontColor=#1D2950;fontSize=13;strokeColor=#4F5D7E;strokeWidth=1.5;",
             },
         )
         ET.SubElement(
@@ -101,7 +101,7 @@ def native_diagram(labels: list[str], edges: list[list[int]]) -> str:
                 "source": f"n{source}",
                 "target": f"n{target}",
                 "style": "edgeStyle=segmentEdgeStyle;html=0;endArrow=block;endFill=1;"
-                "strokeColor=#367a93;strokeWidth=2;exitX=0;exitY=0.5;entryX=0;entryY=0.5;",
+                "strokeColor=#4F5D7E;strokeWidth=2;exitX=0;exitY=0.5;entryX=0;entryY=0.5;",
             },
         )
         geometry = ET.SubElement(cell, "mxGeometry", {"relative": "1", "as": "geometry"})
@@ -250,7 +250,8 @@ def decorate_page(page: ET.Element, data: dict[str, Any]) -> None:
             group_id = f"group{i}"
             height = len(members) * 70 + 48
             frame = ET.Element("mxCell", id=group_id, value=name, vertex="1", parent="1",
-                               style="rounded=1;html=0;verticalAlign=top;fillColor=#ecf4f8;")
+                               style="rounded=1;html=0;verticalAlign=top;fillColor=#E8F0F8;"
+                               "strokeColor=#94A7C2;fontColor=#1D2950;")
             ET.SubElement(frame, "mxGeometry", {"x": "145", "y": str(cursor), "width": "550",
                           "height": str(height), "as": "geometry"})
             root.insert(2, frame)
@@ -273,6 +274,16 @@ def decorate_page(page: ET.Element, data: dict[str, Any]) -> None:
             point.set("x", str(14 + i * 12))
 
 
+# Never embedded: the reader's first installed font of this stack renders the text.
+FONT_STACK = "Inter, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif"
+FLOW_LEGEND = {
+    "application": "Applicatif",
+    "administration": "Administration et déploiement",
+    "monitoring": "Observabilité",
+    "backup": "Sauvegarde",
+}
+
+
 def export_page_svg(page: ET.Element) -> str:
     """Inert SVG preview of Draw.io cells, typed flows and bounded compositions.
 
@@ -287,11 +298,8 @@ def export_page_svg(page: ET.Element) -> str:
     ET.SubElement(svg, "desc").text = (
         "Schéma de principe : composants, frontières et flux, sans preuve de déploiement."
     )
-    background = ET.SubElement(svg, "rect", fill="#ffffff")
-    marker = ET.SubElement(ET.SubElement(svg, "defs"), "marker", id="arrow",
-                           markerWidth="8", markerHeight="8", refX="8", refY="4",
-                           orient="auto")
-    ET.SubElement(marker, "path", d="M0 0 L8 4 L0 8 Z", fill="#33445D")
+    background = ET.SubElement(svg, "rect", fill="#F5F8FC")
+    defs = ET.SubElement(svg, "defs")
 
     def style(cell: ET.Element, key: str, fallback: str) -> str:
         for field in cell.get("style", "").split(";"):
@@ -300,7 +308,12 @@ def export_page_svg(page: ET.Element) -> str:
                 return value
         return fallback
 
+    annotations = {cell.attrib["id"]: cell.get("value", "")
+                   for cell in root.findall("mxCell[@vertex='1']")
+                   if cell.attrib["id"].startswith("annotation-")}
     for cell in root.findall("mxCell[@vertex='1']"):
+        if cell.attrib["id"].startswith("annotation-"):
+            continue
         g = cell.find("mxGeometry")
         assert g is not None
         x, y, w, h = (int(g.attrib[k]) for k in ("x", "y", "width", "height"))
@@ -309,19 +322,20 @@ def export_page_svg(page: ET.Element) -> str:
         ident = cell.attrib["id"]
         boxes[ident] = x, y, w, h
         frame = ident.startswith("group")
-        fill = "#ecf4f8" if frame else style(cell, "fillColor", "#173a56")
-        stroke = "#367a93" if frame else style(cell, "strokeColor", "#367a93")
-        font = "#173a56" if frame else style(cell, "fontColor", "#ffffff")
+        fill = "#E8F0F8" if frame else style(cell, "fillColor", "#FFFFFF")
+        stroke = "#94A7C2" if frame else style(cell, "strokeColor", "#4F5D7E")
+        font = "#1D2950" if frame else style(cell, "fontColor", "#1D2950")
+        paint = {"fill": fill, "stroke": stroke}
         if cell.get("clawfedoraKind") == "database":
             # Recognizable storage shape even in the SVG preview.
-            ET.SubElement(svg, "rect", x=str(x), y=str(y + 8), width=str(w),
-                          height=str(max(1, h - 16)), fill=fill, stroke=stroke)
+            ET.SubElement(svg, "rect", {"x": str(x), "y": str(y + 8), "width": str(w),
+                          "height": str(max(1, h - 16)), **paint})
             for top in (y + 8, y + h - 8):
-                ET.SubElement(svg, "ellipse", cx=str(x + w // 2), cy=str(top),
-                              rx=str(w // 2), ry="8", fill=fill, stroke=stroke)
+                ET.SubElement(svg, "ellipse", {"cx": str(x + w // 2), "cy": str(top),
+                              "rx": str(w // 2), "ry": "8", **paint})
         else:
-            ET.SubElement(svg, "rect", x=str(x), y=str(y), width=str(w),
-                          height=str(h), rx="8", fill=fill, stroke=stroke)
+            ET.SubElement(svg, "rect", {"x": str(x), "y": str(y), "width": str(w),
+                          "height": str(h), "rx": "8", **paint})
         value = cell.get("value", "")
         # SVG has no automatic wrapping. Keep labels inside the actual card.
         max_chars = max(12, (w - 22) // 7)
@@ -331,7 +345,7 @@ def export_page_svg(page: ET.Element) -> str:
         top = y + 18 if frame else y + (h - 16 * len(lines)) // 2 + 13
         label = ET.SubElement(svg, "text", {"x": str(x + w // 2),
                               "fill": font, "text-anchor": "middle",
-                              "font-family": "sans-serif", "font-size": "13"})
+                              "font-family": FONT_STACK, "font-size": "13"})
         for index, line in enumerate(lines):
             ET.SubElement(label, "tspan", {"x": str(x + w // 2),
                           "y": str(top + index * 16)}).text = line
@@ -341,6 +355,7 @@ def export_page_svg(page: ET.Element) -> str:
     max_x = max(x + w for x, _, w, _ in boxes.values()) + 28
     legend_y = max(y + h for _, y, _, h in boxes.values()) + 24
     markers: list[tuple[str, str, str]] = []
+    flows_used: list[tuple[str, str]] = []
     for index, cell in enumerate(root.findall("mxCell[@edge='1']"), 1):
         sx, sy, sw, sh = boxes[cell.attrib["source"]]
         tx, ty, tw, th = boxes[cell.attrib["target"]]
@@ -367,10 +382,18 @@ def export_page_svg(page: ET.Element) -> str:
         end = anchored(cell, (tx, ty, tw, th), "entry", end)
         points = cell.findall("mxGeometry/Array/mxPoint")
         via = " ".join(f"L {p.attrib['x']} {p.attrib['y']}" for p in points)
-        stroke = style(cell, "strokeColor", "#367a93")
-        ET.SubElement(svg, "path", {"d": f"M {start[0]} {start[1]} {via} "
-                          f"L {end[0]} {end[1]}", "fill": "none", "stroke": stroke,
-                          "stroke-width": "2", "marker-end": "url(#arrow)"})
+        stroke = style(cell, "strokeColor", "#4F5D7E")
+        # One arrowhead per flow colour, so the head matches its line.
+        head = "arrow-" + stroke.lstrip("#").lower()
+        if svg.find(f"defs/marker[@id='{head}']") is None:
+            marker = ET.SubElement(defs, "marker", id=head, markerWidth="8", markerHeight="8",
+                                   refX="8", refY="4", orient="auto")
+            ET.SubElement(marker, "path", d="M0 0 L8 4 L0 8 Z", fill=stroke)
+        ET.SubElement(svg, "path", {"d": f"M {start[0]} {start[1]} {via} L {end[0]} {end[1]}",
+                      "fill": "none", "stroke": stroke, "stroke-width": "2",
+                      "marker-end": f"url(#{head})"})
+        if (flow := cell.get("clawfedoraFlow")) and (flow, stroke) not in flows_used:
+            flows_used.append((flow, stroke))
         if text := cell.get("value"):
             position = points[0].attrib if points else {"x": str(start[0]), "y": str(start[1])}
             markers.append((position["x"], position["y"], str(index)))
@@ -380,23 +403,50 @@ def export_page_svg(page: ET.Element) -> str:
                 legend_y += 19
                 ET.SubElement(svg, "text", {"x": "26" if line_number == 0 else "42",
                               "y": str(legend_y), "fill": stroke,
-                              "font-family": "sans-serif", "font-size": "14"}).text = line
+                              "font-family": FONT_STACK, "font-size": "14"}).text = line
             legend_y += 8
     for lane_x, mid, number in markers:
-        ET.SubElement(svg, "circle", cx=lane_x, cy=mid, r="9", fill="#173a56")
+        ET.SubElement(svg, "circle", cx=lane_x, cy=mid, r="10", fill="#1D2950")
         ET.SubElement(svg, "text", {"x": lane_x, "y": str(int(mid) + 4),
                       "fill": "#ffffff", "text-anchor": "middle",
-                      "font-family": "sans-serif", "font-size": "10"}).text = number
+                      "font-family": FONT_STACK, "font-size": "11"}).text = number
+    # Legend limited to the flow kinds actually used (V26).
+    legend = [(FLOW_LEGEND.get(flow, flow), stroke) for flow, stroke in flows_used]
+    for legend_label, legend_stroke in legend:
+        legend_y += 21
+        ET.SubElement(svg, "line", {"x1": "26", "y1": str(legend_y - 4), "x2": "54",
+                      "y2": str(legend_y - 4), "stroke": legend_stroke, "stroke-width": "2"})
+        ET.SubElement(svg, "text", {"x": "64", "y": str(legend_y), "fill": "#1D2950",
+                      "font-family": FONT_STACK, "font-size": "13"}).text = legend_label
+    if footnote := annotations.get("annotation-footnote"):
+        legend_y += 10
+        for note_line in wrap(footnote, 110):
+            legend_y += 17
+            ET.SubElement(svg, "text", {"x": "26", "y": str(legend_y), "fill": "#4F5D7E",
+                          "font-family": FONT_STACK, "font-size": "12"}).text = note_line
     # The visible title is distinct from the accessible SVG title metadata.
+    subtitle = annotations.get("annotation-subtitle")
+    header = 46 + (24 if subtitle else 0)
     width = max(720, max_x)
-    height = legend_y + (12 if markers else 0) + 46
-    background.attrib.update({"x": "0", "y": "-46", "width": str(width),
+    height = legend_y + (12 if markers or legend else 0) + header
+    background.attrib.update({"x": "0", "y": str(-header), "width": str(width),
                               "height": str(height)})
     ET.SubElement(svg, "text", {
-        "x": "26", "y": "-18", "fill": "#173a56", "font-family": "sans-serif",
+        "x": "26", "y": str(-header + 28), "fill": "#0D1640", "font-family": FONT_STACK,
         "font-size": "20", "font-weight": "700",
     }).text = page.get("name", "Infrastructure")
+    if subtitle:
+        ET.SubElement(svg, "text", {"x": "26", "y": str(-header + 52), "fill": "#4F5D7E",
+                      "font-family": FONT_STACK, "font-size": "13"}).text = subtitle
+    if badge := annotations.get("annotation-status-badge"):
+        badge_width = 24 + 7 * len(badge)
+        ET.SubElement(svg, "rect", x=str(width - 26 - badge_width), y=str(-header + 10),
+                      width=str(badge_width), height="26", rx="13", fill="#ffffff",
+                      stroke="#C9D3E2")
+        ET.SubElement(svg, "text", {"x": str(width - 26 - badge_width // 2),
+                      "y": str(-header + 28), "fill": "#1D2950", "text-anchor": "middle",
+                      "font-family": FONT_STACK, "font-size": "12"}).text = badge
     ET.SubElement(svg, "line", x1="26", y1="-6", x2=str(width - 26), y2="-6",
-                  stroke="#dce3eb")
-    svg.set("viewBox", f"0 -46 {width} {height}")
+                  stroke="#C9D3E2")
+    svg.set("viewBox", f"0 {-header} {width} {height}")
     return ET.tostring(svg, encoding="unicode")

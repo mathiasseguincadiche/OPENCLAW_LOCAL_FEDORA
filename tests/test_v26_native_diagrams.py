@@ -106,8 +106,9 @@ def test_svg_respects_editable_ports_and_has_visible_title() -> None:
     })
     svg = ET.fromstring(result["svg"])
     # Column route leaves the left-hand side at the center of each card.
-    route = svg.find("{*}path[@marker-end='url(#arrow)']")
-    assert route is not None
+    # Arrowheads take their flow colour (one marker per colour).
+    route = next(path for path in svg.findall("{*}path")
+                 if path.get("marker-end", "").startswith("url(#arrow-"))
     assert route.attrib["d"].startswith("M 170 44 L ")
     assert route.attrib["d"].endswith("L 170 114")
     assert any(node.text == "Flux d'exploitation" for node in svg.findall("{*}text"))
@@ -115,7 +116,7 @@ def test_svg_respects_editable_ports_and_has_visible_title() -> None:
     edge = ET.fromstring(flow["drawio"]).find("diagram/mxGraphModel/root/mxCell[@id='e0']")
     assert edge is not None
     assert "exitX=1;" in edge.attrib["style"] and "entryX=0;" in edge.attrib["style"]
-    route = ET.fromstring(flow["svg"]).find("{*}path[@marker-end='url(#arrow)']")
-    assert route is not None
+    route = next(path for path in ET.fromstring(flow["svg"]).findall("{*}path")
+                 if path.get("marker-end", "").startswith("url(#arrow-"))
     assert route.attrib["d"].startswith("M 253 71 L ")
     assert route.attrib["d"].endswith("L 296 71")

@@ -6,8 +6,8 @@
 <g font-family="'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif">
 <text x="32" y="50" font-size="30" font-weight="600" fill="#0F2A44">Une demande traverse quatre couches, toutes sur le poste</text>
 <text x="32" y="80" font-size="16" fill="#475569">Vue de présentation · état au 9 décembre 2026</text>
-<rect x="24" y="98" width="1232" height="306" rx="14" fill="none" stroke="#475569" stroke-width="1.5" stroke-dasharray="8 6"/>
-<text x="44" y="130" font-size="15" fill="#475569">Poste Fedora 45 · réception sur le PC prévue</text>
+<rect x="24" y="98" width="1232" height="306" rx="14" fill="none" stroke="#475569" stroke-width="1.5"/>
+<text x="44" y="130" font-size="15" fill="#475569">Poste Fedora 45</text>
 <rect x="38" y="152" width="278" height="226" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
 <circle cx="292" cy="176" r="14" fill="#0F766E"/>
 <text x="292" y="181" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">1</text>
@@ -57,7 +57,6 @@
 <text x="187.0" y="416" font-size="15" fill="#0F766E">demande</text>
 <path d="M485.0 444V380" stroke="#0F766E" stroke-width="1.5" marker-end="url(#fll)"/>
 <text x="495.0" y="416" font-size="15" fill="#0F766E">approbation</text>
-<line x1="32" y1="543" x2="72" y2="543" stroke="#0F766E" stroke-width="2"/><text x="82" y="548" font-size="15" fill="#475569">Implémenté dans le code, contrôlé en CI</text>
-<line x1="470" y1="543" x2="510" y2="543" stroke="#475569" stroke-width="2" stroke-dasharray="8 6"/><text x="520" y="548" font-size="15" fill="#475569">Prévu : réception sur le PC cible</text>
+<text x="32" y="548" font-size="15" fill="#475569">État : réalisé dans le code et contrôlé en CI · réception sur le PC cible à faire</text>
 </g>
 </svg>

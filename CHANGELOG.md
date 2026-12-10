@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Schémas publiables et signaux de rédaction
+
+- `clawfedora_diagram` : palette V3 corrigée (allure OpsDesk V3, contrastes mesurés) avec les familles `access` et `storage`, police Inter non intégrée, pointes de flèche à la couleur du flux, légende des seules familles de flux utilisées ; traits pleins, l'état global passant par le badge ; `audience` (une vue publique refuse adresses privées, domaines internes et courriels), `subtitle`, `status_badge` et `footnote` éditables, lisibilité rapportée à 950, 760 et 375 px.
+- Nouveau `python -m clawfedora.svg_review` pour un SVG existant : lisibilité, informations privées, police intégrée, ressources externes, `<title>`.
+- `clawfedora_doc_review` : rubriques V26 du README (Mon rôle, Pourquoi ces choix, Contribuer, Licence et provenance) et de la fiche de cours, et signaux de rédaction localisés.
+- Numéros de flux du SVG passés de 10 à 11 px.
+
 ### Skills par rôle et référentiel V26
 
 - Vingt-quatre skills versionnés dans `agents/_skills/`, attribués par rôle dans `config/core/agents.yaml` ; la liste de chaque rôle remplace les dix-neuf skills génériques qu'OpenClaw injectait dans tous les prompts.
@@ -11,6 +18,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Modèles partagés copiés dans les skills au déploiement : fiche projet, bilan de lot, rapport d'évaluation, fiche du schéma (nouveaux, `templates/projet/`), STATUS (nouveau), README, décision, procédure et fiche de cours (réalignés).
 - Trames `clawfedora_outline` ajoutées : `project_sheet`, `lot_report`, `diagram_sheet`, `course_card`, `evaluation` ; `adr`, `runbook` et `github_readme` suivent la V26.
 - Socle éditorial corrigé : statuts V26 (Réalisé, Abandonné, Échec constaté), encadrés Notion à sens fixe, trois niveaux de diffusion des schémas.
+- Schémas : un schéma validé montre l'architecture retenue, en traits pleins, l'état global passant par un badge ; palette V3 corrigée (allure OpsDesk V3, contrastes mesurés). Schéma `atelier-architecture` sans pointillé, avec une ligne d'état.
 
 ### Cohérence documentaire et refonte du README
 

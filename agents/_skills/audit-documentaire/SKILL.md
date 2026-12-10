@@ -31,4 +31,4 @@ Prêt quand aucun défaut bloquant n'est ouvert sur rigueur, transparence, sécu
 
 ## Outils
 
-`clawfedora_doc_review` (structure et grille, jamais un verdict automatique), `clawfedora_doc_links`, `clawfedora_outline` avec `kind=evaluation`, `reader_review` ou `audit`. Modèle de rapport : `modeles/rapport-evaluation.md`. Verdict : Prêt · Prêt après les corrections nécessaires · À reprendre.
+`clawfedora_doc_review` (structure, grille et signaux de rédaction localisés, jamais un verdict automatique), `clawfedora_doc_links`, `clawfedora_outline` avec `kind=evaluation`, `reader_review` ou `audit`. Modèle de rapport : `modeles/rapport-evaluation.md`. Verdict : Prêt · Prêt après les corrections nécessaires · À reprendre.
