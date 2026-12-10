@@ -83,7 +83,7 @@ dans ce projet ; elles ne sont pas toutes des vulnérabilités exploitables à d
 | A10 | P2 | Liste privée illisible traitée comme liste vide | **Corrigé** après l'audit ; régression `tests/test_cloud_privacy.py` |
 | A11 | P2 | Journal budgétaire tronqué non récupéré avant le prochain append | **Corrigé** après l'audit ; régression `tests/test_cloud_budget.py` |
 | A12 | P2 | Lecteur Office des projets autorisant les entités XML internes | **Corrigé** après l'audit ; régression `tests/test_office_intake_xml.py` |
-| A13 | P2 | Installation complète depuis Live non supportée, mais sans garde explicite | Lacune du précontrôle ; aucune installation Live exécutée |
+| A13 | P2 | Installation complète depuis Live non supportée, mais sans garde explicite | **Corrigé** le 10 décembre 2026 ; régressions `tests/test_live_install_guard.py` et `tests/test_storage.py` |
 
 ### A01 — Dépendances npm : les empreintes ne remplacent pas une revue de sécurité
 
@@ -350,6 +350,12 @@ restant dans un système temporaire.
 persistant n'est pas conçu et qualifié. Le [script de préqualification Live](../scripts/linux/16_live_usb_preflight.sh)
 reste adapté à l'observation sans installation. Aucun contournement du précontrôle
 ni essai d'installation Live n'a été réalisé pendant cet audit.
+
+**Corrigé le 10 décembre 2026.** `claw_is_live_session` (bibliothèque `runtime.sh`)
+lit `/proc/cmdline` avec les mêmes marqueurs que la préqualification Live.
+`00_bootstrap.sh --apply` refuse une session Live avant tout appel à `dnf` ou `sudo`,
+et le précontrôle ajoute la ligne bloquante `not-live`. Contrôlé en CI sur des lignes
+de démarrage simulées ; aucun essai sur une vraie session Live.
 
 ## Vérifications exécutées et limites des preuves
 

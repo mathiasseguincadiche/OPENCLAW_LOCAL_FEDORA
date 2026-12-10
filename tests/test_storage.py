@@ -211,3 +211,28 @@ def test_podman_renderer_refuses_linked_storage(settings: storage.StorageSetting
     with pytest.raises(ValueError, match="lié"):
         storage.render_podman_storage(runtime)
     assert not (settings.mountpoint / "other-containers").exists()
+
+
+@pytest.mark.parametrize(
+    ("cmdline", "expected"),
+    [
+        ("BOOT_IMAGE=/vmlinuz root=UUID=1234 ro rhgb quiet", "PASS"),
+        ("quiet root=live:CDLABEL=Fedora-WS-Live-45 rd.live.image", "FAIL"),
+        ("root=live:LABEL=Fedora-WS-Live-45 quiet", "FAIL"),
+    ],
+)
+def test_precheck_refuses_live_usb_session(
+    settings: storage.StorageSettings, mounted: None, monkeypatch: pytest.MonkeyPatch,
+    cmdline: str, expected: str,
+) -> None:
+    # Audit A13: a Live session must block the installer before any package change.
+    ns = runpy.run_path(str(ROOT / "scripts/validation/preinstall_host.py"))
+    real_text = ns["text"]
+    monkeypatch.setitem(ns["collect"].__globals__, "cmd", lambda *_args: (0, ""))
+    monkeypatch.setitem(
+        ns["collect"].__globals__, "text",
+        lambda path: cmdline if str(path) == "/proc/cmdline" else real_text(path),
+    )
+    monkeypatch.setattr(storage, "load_settings", lambda: settings)
+    values = {name: status for name, status, _note in ns["collect"]()}
+    assert values["not-live"] == expected

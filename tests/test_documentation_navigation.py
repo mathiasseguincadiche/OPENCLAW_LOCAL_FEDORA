@@ -167,3 +167,16 @@ def test_current_guides_and_editable_diagrams_are_local_only() -> None:
             assert "Qwen" in content and "Ornith" in content, path
             assert "DeepSeek" not in content and "OpenRouter" not in content, path
 
+
+
+def test_architecture_dark_variant_matches_light_figure() -> None:
+    ns = {"svg": "http://www.w3.org/2000/svg"}
+    light = ElementTree.parse(ROOT / "docs/diagrams/atelier-architecture.svg").getroot()
+    dark = ElementTree.parse(ROOT / "docs/diagrams/atelier-architecture-dark.svg").getroot()
+    tag = f"{{{ns['svg']}}}text"
+    assert [n.text for n in dark.iter(tag)] == [n.text for n in light.iter(tag)]
+    assert dark.findtext("svg:title", namespaces=ns) == light.findtext("svg:title", namespaces=ns)
+    assert dark.findtext("svg:desc", namespaces=ns) == light.findtext("svg:desc", namespaces=ns)
+    assert dark.get("viewBox") == light.get("viewBox")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    assert 'srcset="docs/diagrams/atelier-architecture-dark.svg"' in readme

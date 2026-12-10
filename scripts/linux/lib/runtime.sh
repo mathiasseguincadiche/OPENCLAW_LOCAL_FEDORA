@@ -24,6 +24,15 @@ claw_storage() {
 }
 
 claw_runtime_root() { claw_storage root; }
+
+# Audit A13: a Live USB session is temporary (packages, accounts and services vanish at
+# reboot) while /data would keep a runtime pointing at them. Detected from dracut options,
+# as in live_usb_preflight.py. CLAW_PROC_CMDLINE exists for tests only.
+claw_is_live_session() {
+  local cmdline
+  cmdline="$(cat -- "${CLAW_PROC_CMDLINE:-/proc/cmdline}" 2>/dev/null || true)"
+  [[ " $cmdline " == *" rd.live.image "* || " $cmdline " == *" root=live:"* ]]
+}
 claw_mountpoint() { claw_storage mount; }
 
 claw_extract_openclaw_version() {

@@ -18,7 +18,7 @@
 ## En une minute
 
 - **Besoin** : apprendre et pratiquer l'InfraOps avec une IA, sans payer d'API ni exposer ses notes.
-- **Réponse** : sept rôles OpenClaw servis par trois modèles locaux. Un worker impose un plan approuvé, des permissions par rôle et des preuves.
+- **Réponse** : sept rôles OpenClaw (mentor, recherche, architecte, DevOps, sécurité, rédacteur, auditeur) servis par trois modèles locaux. Un worker impose un plan approuvé, des permissions par rôle et des preuves.
 - **Compétences mises en œuvre** : Linux Fedora, systemd, Podman, Python, GitHub Actions, dépendances verrouillées par empreintes SHA-256, moindre privilège.
 
 **Ce que l'atelier permet**
@@ -32,7 +32,7 @@
 
 La demande part de l'Atelier natif, passe par le worker, atteint l'agent choisi, puis le modèle local. Aucune action sensible n'a lieu sans l'approbation de l'opérateur.
 
-<p align="center"><img src="docs/diagrams/atelier-architecture.svg" alt="Vue de présentation : Atelier natif, worker ClawFedora, sept rôles OpenClaw et trois modèles Ollama sur l'Intel Arc B580, tous sur le poste Fedora. L'opérateur envoie les demandes et approuve les plans." width="100%"></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/atelier-architecture-dark.svg"><img src="docs/diagrams/atelier-architecture.svg" alt="Vue de présentation : Atelier natif, worker ClawFedora, sept rôles OpenClaw et trois modèles Ollama sur l'Intel Arc B580, tous sur le poste Fedora. L'opérateur envoie les demandes et approuve les plans." width="100%"></picture></p>
 
 | Rôle | Modèle local | Mission |
 | --- | --- | --- |
@@ -44,7 +44,7 @@ La demande part de l'Atelier natif, passe par le worker, atteint l'agent choisi,
 | Rédacteur pédagogique | Gemma 4 12B | README, wiki Notion, runbooks |
 | Auditeur qualité | Gemma 4 12B | Critères, preuves, lecture seule |
 
-Un seul modèle est chargé à la fois sur les 12 Go de la carte. Détail des composants, des ports et des permissions : [comment ça marche](docs/fiches/11-comment-ca-marche.md). Choix des modèles : [décision de modèles](docs/DECISION_MODELE.md).
+Un seul modèle est chargé à la fois sur les 12 Go de la carte. Détail des composants, des ports et des permissions : [comment ça marche](docs/fiches/11-comment-ca-marche.md). Choix des modèles : [décision de modèles](docs/DECISION_MODELE.md). Source éditable du schéma : [`atelier-architecture.drawio`](docs/diagrams/atelier-architecture.drawio).
 
 ## Démarrage rapide
 
@@ -78,7 +78,7 @@ Open WebUI sous Podman reste facultatif : la version Open WebUI 0.12.3 sert seul
 
 Une CI réussie prouve le code sur la révision testée ; elle ne prouve ni le fonctionnement sur le PC, ni la qualité des réponses.
 
-Douze des treize défauts relevés par l'[audit du 27 octobre](docs/AUDIT_SOURCE_2026_10_27.md) sont corrigés et couverts par des tests de régression.
+Les treize défauts relevés par l'[audit du 27 octobre](docs/AUDIT_SOURCE_2026_10_27.md) sont corrigés et couverts par des tests de régression.
 
 ## Sécurité en bref
 
