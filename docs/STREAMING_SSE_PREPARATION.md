@@ -1,6 +1,8 @@
-# Streaming SSE natif OpenClaw → Open WebUI : raccordement canary sécurisé
+# Streaming SSE natif OpenClaw → chat de l'Atelier : raccordement canary sécurisé
 
-[← Programme](archives/2026/PROGRAMME_AMELIORATION_2026.md) · [Test WebUI](SMOKE_TEST_WEBUI.md) · [Architecture](fiches/11-comment-ca-marche.md)
+> Open WebUI a été retiré : le streaming sert désormais le chat natif de l'Atelier, à travers la passerelle privée `chat_gateway.py`. Les mentions d'Open WebUI ci-dessous décrivent la conception d'origine.
+
+[← Programme](archives/2026/PROGRAMME_AMELIORATION_2026.md) · [Discussions natives](STREAMING_DISCUSSIONS_NATIVES.md) · [Architecture](fiches/11-comment-ca-marche.md)
 
 ## Situation exacte
 
@@ -13,7 +15,7 @@ agents ou à une machine distante.
 
 Le module `src/clawfedora/stream_transport.py` décode les événements
 SSE du Gateway. Le raccordement de production est désormais proposé par
-`src/clawfedora/native_stream.py` et `webui_bridge.py`, **uniquement en
+`src/clawfedora/native_stream.py` et `chat_gateway.py`, **uniquement en
 activation canary privée**. L'installation normale conserve la réponse
 CLI en un bloc. Les discussions cloud, commandes de projet, pièces jointes
 et rôles autres que le Mentor local restent sur leur chemin habituel.
@@ -103,9 +105,10 @@ CI verte, API configurée et streaming confirmé dans le navigateur.**
    ```bash
    RUNTIME_ROOT="/data/IA/Openclaw"
    # Adapter RUNTIME_ROOT si l'installation utilise le chemin utilisateur.
-   install -m 0600 /dev/null "$RUNTIME_ROOT/state/webui/native-sse.enabled"
-   printf 'local-mentor-sse-v1\n' > "$RUNTIME_ROOT/state/webui/native-sse.enabled"
-   chmod 0600 "$RUNTIME_ROOT/state/webui/native-sse.enabled"
+   install -d -m 0700 "$RUNTIME_ROOT/state/atelier"
+   install -m 0600 /dev/null "$RUNTIME_ROOT/state/atelier/native-sse.enabled"
+   printf 'local-mentor-sse-v1\n' > "$RUNTIME_ROOT/state/atelier/native-sse.enabled"
+   chmod 0600 "$RUNTIME_ROOT/state/atelier/native-sse.enabled"
    ```
 
 3. Revalider et appliquer la configuration épinglée, puis redémarrer les
@@ -114,7 +117,7 @@ CI verte, API configurée et streaming confirmé dans le navigateur.**
    ```bash
    bash scripts/linux/03_configure_openclaw.sh --apply
    systemctl --user restart openclaw-gateway.service
-   systemctl --user restart clawfedora-webui-bridge.service
+   systemctl --user restart clawfedora-dashboard.service
    ```
 
    Le patch géré ajoute alors **uniquement**
@@ -122,13 +125,13 @@ CI verte, API configurée et streaming confirmé dans le navigateur.**
    `bind=loopback`. Si le mode/token n'est pas conforme, le pont refuse
    **avant** l'appel HTTP. Aucun jeton n'est renvoyé au navigateur.
 
-4. Depuis Open WebUI, choisir **Mentor infrastructure/OPS · local** et
-   une nouvelle discussion sans projet ni fichier. Envoyer une longue
+4. Depuis le chat de l'Atelier, choisir **Mentor infrastructure/OPS** et
+   une nouvelle discussion sans projet. Envoyer une longue
    question DevOps : vérifier le premier fragment avant le dernier, la
    fermeture au bouton Annuler, l'absence de requête vers le cloud, le
    verrou du worker et l'absence de texte de réponse complète en cas de
    terminaison interrompue. Refaire les tests de refus (outil, commande,
-   projet, fichier, changement de modèle) du smoke test.
+   projet, changement de modèle).
 
 ### Retour arrière / restauration nominale
 
@@ -136,10 +139,10 @@ Supprimer **uniquement** le marqueur créé manuellement, puis réappliquer
 le patch validé et redémarrer le Gateway et le pont :
 
 ```bash
-rm -- "$RUNTIME_ROOT/state/webui/native-sse.enabled"
+rm -- "$RUNTIME_ROOT/state/atelier/native-sse.enabled"
 bash scripts/linux/03_configure_openclaw.sh --apply
 systemctl --user restart openclaw-gateway.service
-systemctl --user restart clawfedora-webui-bridge.service
+systemctl --user restart clawfedora-dashboard.service
 ```
 
 Le patch nominal réapplique explicitement `enabled=false` afin de

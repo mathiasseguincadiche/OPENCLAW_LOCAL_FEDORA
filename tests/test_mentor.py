@@ -8,11 +8,11 @@ from test_daily_worker import planned as planned
 from test_dashboard import request
 from test_dashboard import server as server
 
+from clawfedora.chat_gateway import MODEL_IDS, chat_prompt
 from clawfedora.dashboard import DashboardServer
 from clawfedora.mentor import context, copy_profile, profile, save_profile
 from clawfedora.project_common import read_json
 from clawfedora.project_worker import worker_lock
-from clawfedora.webui_bridge import MODEL_IDS, chat_prompt
 
 
 def test_personal_notes_are_bounded_approved_and_shared_with_live_project(

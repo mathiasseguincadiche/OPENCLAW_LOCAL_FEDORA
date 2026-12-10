@@ -9,14 +9,14 @@ import pytest
 from PIL import Image
 from reportlab.pdfgen import canvas
 
-from clawfedora import chat_files, local_vision
+from clawfedora import local_vision
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def _runtime(tmp_path: Path) -> Path:
     runtime = tmp_path / "runtime"
-    (runtime / "state/webui").mkdir(parents=True)
+    (runtime / "state/atelier").mkdir(parents=True)
     (runtime / ".openclaw-fedora-runtime").touch()
     return runtime
 
@@ -33,32 +33,29 @@ def _png() -> bytes:
     return target.getvalue()
 
 
-def _upload(runtime: Path, name: str, data: bytes) -> dict[str, Any]:
-    path = runtime / "state/webui/data/uploads" / name
+def _upload(runtime: Path, name: str, data: bytes) -> Path:
+    path = runtime / "uploads" / name
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
-    return {
-        "filename": name,
-        "path": "/app/backend/data/uploads/" + name,
-        "size": len(data),
-    }
+    return path
+
+
+def _see(runtime: Path, path: Path) -> str:
+    return json.dumps(local_vision.local_vision(
+        ROOT, runtime, path, path.name, maximum_output=12_000,
+    ), ensure_ascii=False)
 
 
 def test_default_vision_disabled_and_marker_must_be_private(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     assert local_vision.enabled(runtime) is False
-    preview = chat_files.standalone_texts(
-        runtime, [_upload(runtime, "image.png", _png())], repo_root=ROOT
-    )
-    assert "image-metadata-only" in preview
-    assert "image-vision-local-qwen" not in preview
+    with pytest.raises(ValueError, match="non activée"):
+        _see(runtime, _upload(runtime, "image.png", _png()))
     _enable(runtime)
     assert local_vision.enabled(runtime)
     (runtime / local_vision.MARKER).chmod(0o644)
     with pytest.raises(ValueError, match="privée"):
-        chat_files.standalone_texts(
-            runtime, [_upload(runtime, "image.png", _png())], repo_root=ROOT
-        )
+        _see(runtime, _upload(runtime, "image.png", _png()))
 
 
 def test_vision_uses_exact_local_model_and_preflight_under_worker_lock(
@@ -96,7 +93,7 @@ def test_vision_uses_exact_local_model_and_preflight_under_worker_lock(
 
     monkeypatch.setattr(local_vision, "openclaw_runner", fake_preflight)
     monkeypatch.setattr(local_vision, "_local_json", fake_http)
-    output = chat_files.standalone_texts(runtime, [upload], repo_root=ROOT)
+    output = _see(runtime, upload)
     assert "image-vision-local-qwen" in output
     assert "Une architecture réseau." in output
     assert calls == ["preflight", "/api/show", "/api/chat"]
@@ -134,9 +131,7 @@ def test_vision_refuses_unverified_capabilities_and_model(
 
     monkeypatch.setattr(local_vision, "_local_json", mock)
     with pytest.raises(ValueError):
-        chat_files.standalone_texts(
-            runtime, [_upload(runtime, "photo.png", _png())], repo_root=ROOT
-        )
+        _see(runtime, _upload(runtime, "photo.png", _png()))
     assert calls[0] == "/api/show"
     assert all(route in {"/api/show", "/api/chat"} for route in calls)
 
@@ -157,7 +152,7 @@ def test_scanned_pdf_canary_is_local_only_and_bounded(
     ))
     monkeypatch.setattr(local_vision, "_describe",
                         lambda *_args: "Texte visuel local, à confirmer")
-    result = chat_files.standalone_texts(runtime, [pdf], repo_root=ROOT)
+    result = _see(runtime, pdf)
     assert "scanned-pdf-vision-local-qwen" in result
     assert "Texte visuel local, à confirmer" in result
 

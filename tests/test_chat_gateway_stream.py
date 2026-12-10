@@ -11,8 +11,8 @@ from typing import Any
 
 import pytest
 
+from clawfedora.chat_gateway import MODEL_IDS, make_server
 from clawfedora.project_worker import worker_lock
-from clawfedora.webui_bridge import MODEL_IDS, make_server
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = "a" * 64

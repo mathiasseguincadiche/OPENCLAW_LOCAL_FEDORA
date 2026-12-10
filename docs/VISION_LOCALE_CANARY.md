@@ -1,14 +1,13 @@
 # Canary de compréhension visuelle — Qwen local seulement
 
-Cette fonction est **désactivée par défaut**. Sans activation, le chat libre
-continue d'afficher les métadonnées d'images et de refuser les PDF scannés
-sans texte. Aucun changement de modèle, de coût cloud ou de service n'est
+Cette fonction est **désactivée par défaut**. Depuis le retrait d'Open WebUI,
+le chat n'accepte plus de pièce jointe : la vision locale sert aux observations
+du navigateur et du bureau, et se contrôle avec `clawfedora-vision-smoke`. Aucun changement de modèle, de coût cloud ou de service n'est
 effectué par le code du dépôt tant que l'opérateur ne crée pas le marqueur.
 
 ## Garanties avant inférence
 
-- Chat **local**, sans projet et sans route DeepSeek ; l'authentification et
-  les chemins de fichiers restent ceux du pont Open WebUI.
+- Inférence **locale** uniquement, sans projet et sans route distante.
 - Même prévalidation que le runner normal : version OpenClaw/Ollama, digest
   du Qwen `qwen3.5:9b-q4_K_M`, roster des sept agents et outils refusés.
 - Appel **uniquement** à `127.0.0.1:11434` avec l'API Ollama native,
@@ -33,24 +32,24 @@ vérifié que le modèle installé supporte réellement les images :
 
 ```bash
 RUNTIME_ROOT="/chemin/vers/le/runtime-gere"
-install -m 0600 /dev/null "$RUNTIME_ROOT/state/webui/local-vision.enabled"
+install -d -m 0700 "$RUNTIME_ROOT/state/atelier"
+install -m 0600 /dev/null "$RUNTIME_ROOT/state/atelier/local-vision.enabled"
 printf 'qwen-local-vision-v1\n' \
-  > "$RUNTIME_ROOT/state/webui/local-vision.enabled"
-chmod 0600 "$RUNTIME_ROOT/state/webui/local-vision.enabled"
-systemctl --user restart clawfedora-webui-bridge.service
+  > "$RUNTIME_ROOT/state/atelier/local-vision.enabled"
+chmod 0600 "$RUNTIME_ROOT/state/atelier/local-vision.enabled"
+systemctl --user restart clawfedora-dashboard.service
 ```
 
-Dans **une conversation locale sans projet**, joindre une image publique
-ou un PDF scanné synthétique et demander une description. Vérifier le nom
-du Qwen, la réponse de la bonne image, l'absence de requête cloud et le
-verrou. Comparer sur un jeu de références visuelles à correction humaine
+Lancer `clawfedora-vision-smoke --root "$PWD" --runtime-root "$RUNTIME_ROOT"`
+(aperçu), puis avec `--apply`. Vérifier le nom du Qwen, la description de la
+bonne image, l'absence de requête distante et le verrou. Comparer sur un jeu de références visuelles à correction humaine
 avant de déclarer le résultat fiable.
 
 ## Retour arrière
 
 ```bash
-rm -- "$RUNTIME_ROOT/state/webui/local-vision.enabled"
-systemctl --user restart clawfedora-webui-bridge.service
+rm -- "$RUNTIME_ROOT/state/atelier/local-vision.enabled"
+systemctl --user restart clawfedora-dashboard.service
 ```
 
 Les images redeviennent **métadonnées uniquement** ; les PDF scannés sont

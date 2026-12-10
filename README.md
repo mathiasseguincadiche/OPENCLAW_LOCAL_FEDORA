@@ -64,7 +64,7 @@ bash scripts/linux/16_live_usb_preflight.sh
 
 Guides : [installation sur Fedora 45](docs/INSTALLATION_SIMPLE_FEDORA45.md) · [essai en Live USB](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) · [découverte](docs/GUIDE.md).
 
-Open WebUI sous Podman reste facultatif : la version Open WebUI 0.12.3 sert seulement à relire les anciennes conversations.
+L'Atelier natif est la seule interface : chat et projets.
 
 ## État et preuves
 

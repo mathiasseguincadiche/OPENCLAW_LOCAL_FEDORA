@@ -14,9 +14,9 @@ import pytest
 
 from clawfedora import atelier_chat, atelier_chat_stream, dashboard, native_stream
 from clawfedora.agents import deploy_workspaces
+from clawfedora.chat_gateway import make_server
 from clawfedora.file_artifacts import produce
 from clawfedora.project_worker import _tool_receipts
-from clawfedora.webui_bridge import make_server
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLE = "redacteur-pedagogique"

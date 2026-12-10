@@ -2,12 +2,10 @@ from __future__ import annotations
 
 import io
 import json
-import re
 import threading
 from http.client import HTTPConnection
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
 
 import pytest
 from docx import Document
@@ -17,13 +15,14 @@ from test_guided_learning import reviewer
 
 from clawfedora.agent_tools import invoke
 from clawfedora.agents import deploy_workspaces
+from clawfedora.chat_artifacts import native_bytes
+from clawfedora.chat_gateway import make_server
 from clawfedora.document_exports import EXPORT_PREFIX, export, output_bytes
 from clawfedora.file_artifacts import produce, read_artifact
 from clawfedora.learning import checkpoints, initialize, submit
 from clawfedora.odt_documents import extract_text
 from clawfedora.project_common import read_json, write_json
 from clawfedora.project_worker import _collect, _resolve_tool_files, run_project_tasks
-from clawfedora.webui_bridge import make_server
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (
@@ -209,7 +208,7 @@ def test_guided_feedback_publishes_exact_reviewed_binary_exports(
     assert pdf.read_bytes() == output_bytes("deliverables/design-choice/report.pdf", files)
 
 
-def test_chat_returns_signed_downloads_without_operator_token(tmp_path: Path) -> None:
+def test_chat_hands_verified_files_to_the_atelier_without_links(tmp_path: Path) -> None:
     deploy_workspaces(ROOT, tmp_path)
     token = "a" * 64
 
@@ -228,7 +227,9 @@ def test_chat_returns_signed_downloads_without_operator_token(tmp_path: Path) ->
         )
         return {"text": "Voici le guide."}
 
+    captured: list[dict[str, Any]] = []
     with make_server(ROOT, tmp_path, token, 0, runner=runner) as server:
+        server.artifact_sink = captured.extend
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         conn = HTTPConnection("127.0.0.1", server.server_port)
@@ -246,26 +247,16 @@ def test_chat_returns_signed_downloads_without_operator_token(tmp_path: Path) ->
         response = conn.getresponse()
         assert response.status == 200
         text = json.loads(response.read())["choices"][0]["message"]["content"]
-        assert token not in text
-        urls = re.findall(r"\]\((http://[^)]+)\)", text)
-        assert len(urls) == 5
-        pdf_url = next(urlsplit(url) for url in urls if "/pdf?" in url)
-        conn.request("GET", pdf_url.path + "?" + pdf_url.query)
-        result = conn.getresponse()
-        assert result.status == 200 and result.read().startswith(b"%PDF-")
-        assert "fiche-ops.pdf" in result.getheader("Content-Disposition")
-        odt_url = next(urlsplit(url) for url in urls if "/odt?" in url)
-        conn.request("GET", odt_url.path + "?" + odt_url.query)
-        odt_response = conn.getresponse()
-        assert odt_response.status == 200
-        assert odt_response.getheader("Content-Type") == "application/vnd.oasis.opendocument.text"
-        assert "Déploiement OPS" in extract_text(odt_response.read())
-        conn.request(
-            "GET", pdf_url.path + "?" + pdf_url.query.replace("signature=", "signature=wrong")
-        )
-        result = conn.getresponse()
-        assert result.status == 403
-        result.read()
+        assert token not in text and "http://" not in text
+        assert len(captured) == 5
+        pdf = next(item for item in captured if item["format"] == "pdf")
+        raw, name = native_bytes(tmp_path, "redacteur-pedagogique", pdf)
+        assert raw.startswith(b"%PDF-") and name == "fiche-ops.pdf"
+        odt = next(item for item in captured if item["format"] == "odt")
+        raw, _ = native_bytes(tmp_path, "redacteur-pedagogique", odt)
+        assert "Déploiement OPS" in extract_text(raw)
+        with pytest.raises(ValueError):
+            native_bytes(tmp_path, "redacteur-pedagogique", {**pdf, "sha256": "0" * 64})
         conn.close()
         server.shutdown()
         thread.join(timeout=5)

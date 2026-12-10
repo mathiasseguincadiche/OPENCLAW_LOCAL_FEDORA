@@ -12,12 +12,11 @@ Le deuxième Crucial T705 peut conserver simultanément :
 ├── Jeux/
 ├── IA/Openclaw/
 │   ├── sources/OPENCLAW_LOCAL_FEDORA/
-│   ├── models/                 # Ollama et transcription
+│   ├── models/                 # modèles Ollama
 │   ├── projects/               # projets internes de l’atelier
 │   ├── workspaces/             # espaces des sept rôles
-│   ├── state/                  # OpenClaw, conversations et données WebUI
+│   ├── state/                  # OpenClaw et conversations de l'Atelier
 │   ├── runtime/venv/
-│   ├── runtime/podman/storage/ # images et couches du conteneur WebUI
 │   ├── proofs/
 │   └── backups/
 └── libvirt/
@@ -76,32 +75,17 @@ d’atteindre `models/ollama` sans lui donner la lecture des projets ni des secr
 Son répertoire de modèles appartient au compte Ollama ; son service reçoit les
 groupes GPU `render` et `video`.
 
-SELinux doit rester **Enforcing**. Open WebUI conserve le montage privé de ses
-données avec l’option `:Z`. Le stockage Podman dédié reçoit une équivalence de
-contexte SELinux limitée à `runtime/podman`, suivie de `restorecon`. La réception
-sur le vrai Fedora doit encore vérifier les accès et les éventuels refus SELinux.
+SELinux doit rester **Enforcing**. La réception sur le vrai Fedora doit encore
+vérifier les accès et les éventuels refus SELinux.
 
-## Open WebUI et les autres conteneurs
-
-L’installation produit `runtime/generated/webui-storage.conf`. Seuls les appels
-Podman de l’atelier et son service utilisent cette configuration via
-`CONTAINERS_STORAGE_CONF`. Les images et couches sont stockées dans
-`runtime/podman/storage`, les téléchargements temporaires sous `runtime/podman/tmp`,
-et les données transitoires de fonctionnement sous `/run/user/UID/`.
-
-La configuration personnelle `~/.config/containers/storage.conf` et le stockage
-des autres conteneurs ne sont pas remplacés. Les appels gérés imposent le mode
-local de Podman. Une ancienne image située dans le stockage personnel n’est pas
-migrée automatiquement. Le canary utilise le même stockage dédié, avec un
-conteneur et une copie des données séparés.
+L'atelier ne gère plus de stockage Podman dédié : Open WebUI a été retiré et
+l'Atelier natif tourne comme service utilisateur. La configuration personnelle
+`~/.config/containers/storage.conf` et les autres conteneurs ne sont pas touchés.
 
 Les paquets système et le binaire Ollama restent sur le SSD système ; OpenClaw
 et Parallel restent sous `~/.openclaw`. Les scripts ne déplacent pas les logiciels
 Fedora. Le dépôt Git doit rester à un chemin stable car Python est installé en
 mode éditable depuis ses sources.
-
-Références : [configuration de stockage officielle](https://github.com/containers/storage/blob/main/docs/containers-storage.conf.5.md),
-[documentation Podman](https://docs.podman.io/en/stable/markdown/podman.1.html).
 
 ## Sauvegarde et restauration
 
@@ -116,11 +100,11 @@ restauration dans un dossier vide. Voir [la procédure complète](fiches/09-entr
 
 Conserver aussi les réglages locaux (UUID et chemins) avant de réinstaller.
 
-Les modèles, l’environnement Python, les sources Git et les couches Podman ne
+Les modèles, l’environnement Python, et les sources Git ne
 font pas partie de la sauvegarde des données : conserver la référence Git et
 réinstaller les composants prévus. Les sauvegardes ne sont pas chiffrées et
 certains secrets sont exclus ; suivre la procédure de régénération des secrets.
 
-Après installation, exécuter `quick-check`, essayer réellement Open WebUI et
+Après installation, exécuter `quick-check`, essayer réellement le chat de l'Atelier et
 effectuer une restauration isolée. La réception près de 32K reste un contrôle
 distinct sur la B580 ; aucun de ces essais ne dépense de crédit cloud.

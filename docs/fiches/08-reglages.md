@@ -17,7 +17,7 @@ Le choix des modèles est fixé dans `config/model_catalog.yaml` (les trois mod�
 | Modèle | Qwen 3.5 9B, quantification Q4_K_M, environ 6,6 Go | `config/model_catalog.yaml` |
 | Contexte | 32 768 tokens | `config/core/openclaw_policy.yaml` |
 | Longueur maximale d'une réponse | 4 096 tokens | `config/core/openclaw_policy.yaml` |
-| Historique transmis par le chat | 32 000 octets | `config/webui_policy.yaml` |
+| Historique transmis par le chat | 32 000 octets | `config/core/openclaw_policy.yaml` (`chat`) |
 | Générations simultanées | une seule | service Ollama et verrou de l'atelier |
 | Déchargement du modèle | après 3 minutes d'inactivité | `config/core/openclaw_policy.yaml` |
 | Raisonnement (« thinking ») | court (`low`) pour l'ingénieur DevOps sur Ornith, désactivé pour les six autres rôles | `config/model_catalog.yaml` (`thinking_default`) |
@@ -45,7 +45,7 @@ Si la sonde répond `PARTIAL_CPU_OFFLOAD`, réduis à 16 384. Modifie ces valeur
 | `config/core/openclaw_policy.yaml` | `context_tokens` | 32768 | 16384 |
 | `config/core/openclaw_policy.yaml` | `compaction_reserve_tokens` | 8192 | 4096 |
 | `config/model_catalog.yaml` | `openclaw_agent_context_tokens` | 32768 | 16384 |
-| `config/webui_policy.yaml` | `max_history_bytes` | 32000 | 3000 |
+| `config/core/openclaw_policy.yaml` | `chat.max_history_bytes` | 32000 | 3000 |
 
 Puis :
 
@@ -70,7 +70,7 @@ Les valeurs ci-dessous passent déjà les contrôles avec le vrai OpenClaw 2026.
 | `config/core/openclaw_policy.yaml` | `context_tokens` | 32768 | 65536 |
 | `config/core/openclaw_policy.yaml` | `compaction_reserve_tokens` | 8192 | 16384 |
 | `config/model_catalog.yaml` | `openclaw_agent_context_tokens` | 32768 | 65536 |
-| `config/webui_policy.yaml` | `max_history_bytes` | 32000 | 64000 |
+| `config/core/openclaw_policy.yaml` | `chat.max_history_bytes` | 32000 | 64000 |
 
 Puis, dans cet ordre :
 
@@ -103,14 +103,6 @@ Les mesures de référence d'Ornith ont été faites sans raisonnement. Ce régl
 ## Préférences d'apprentissage et mémoire approuvée
 
 Dans l'Atelier Projets, **Mon accompagnement et la continuité du chat** comporte cinq notes de suivi et deux champs de pédagogie : `explanation_style` (manière souhaitée d'apprendre) et `learning_summary` (acquis qu'on veut conserver). Les sept champs sont facultatifs, chacun limité à 500 caractères ; seul l'utilisateur peut valider leur enregistrement. La fiche est injectée au mentor comme donnée de contexte, sans certifier d'acquis et sans création automatique d'une mémoire par l'IA. Voir [Apprendre](05-apprendre.md) et [qualification pédagogique /20](../EVALUATION_PEDAGOGIE.md).
-
-## Voix locale
-
-`config/webui_policy.yaml` fixe Whisper `small` sur **CPU/int8**, français, port 18893 en
-loopback, audio limité à 25 MiB. Ce choix préserve la B580 pour Qwen. Le modèle Whisper est
-préchargé pendant `webui-install --apply`, pas au premier message. La synthèse utilise
-`espeak-ng` localement. La qualité et la latence se mesurent avec
-[SMOKE_TEST_WEBUI.md](../SMOKE_TEST_WEBUI.md).
 
 ## Mode jeu
 

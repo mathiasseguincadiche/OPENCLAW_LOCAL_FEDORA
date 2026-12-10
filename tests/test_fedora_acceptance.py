@@ -53,7 +53,7 @@ def test_precheck_fails_closed_on_stopped_service(tmp_path: Path) -> None:
     (runtime / ".openclaw-fedora-runtime").touch()
     report = accept.readiness(
         ROOT, runtime,
-        command=lambda args: args[-1] != "clawfedora-webui.service",
+        command=lambda args: args[-1] != "clawfedora-dashboard.service",
         health=lambda _: True,
     )
     assert report["precheck"] == "INCOMPLETE"

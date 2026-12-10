@@ -1,4 +1,4 @@
-"""Read-only guidance shared by the WebUI shortcuts and the project dashboard."""
+"""Read-only guidance shared by the chat and the project dashboard."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from clawfedora import chat_flow, chat_projects
+from clawfedora import chat_flow
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.project_common import validate_project_id
 from clawfedora.project_control import is_paused, progress
@@ -82,30 +82,3 @@ def project_hint(runtime: Path, project: Path) -> str:
     if pending_feedback(project):
         return "Votre travail est reçu : demandez le retour du spécialiste."
     return chat_flow.next_step(runtime, project)
-
-
-def overview(repo: Path, runtime: Path, current: str | None = None) -> dict[str, Any]:
-    """Small metadata only. No prompt, source text, secret, write, model or network call."""
-    rows = []
-    for row in chat_projects.list_projects(repo, runtime):
-        try:
-            identifier = validate_project_id(row["id"])
-        except ValueError:
-            continue
-        if chat_projects.open_project(runtime, identifier) is None:
-            continue
-        rows.append(
-            {
-                "id": identifier,
-                "title": chat_projects._cell(row["title"], 120),
-                "state": chat_projects._cell(row["state"], 60),
-            }
-        )
-    selected: dict[str, Any] | None = None
-    if current:
-        validate_project_id(current)
-        project = chat_projects.open_project(runtime, current)
-        if project is None:
-            raise ValueError("Ce projet est introuvable. Choisissez un projet dans la liste.")
-        selected = {"id": current, "next_step": project_hint(runtime, project)}
-    return {"projects": rows, "selected": selected, "activity": activity(runtime)}

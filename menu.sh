@@ -35,12 +35,8 @@ Installer et utiliser:
   gpu-reference          Cache f16, Flash Attention désactivé
   gpu-flash              Candidat Flash Attention + f16
   gpu-q8                 Candidat Flash Attention + q8_0
-  atelier-install        Installer l'interface unique native (sans WebUI)
+  atelier-install        Installer l'interface unique native
   atelier-start|atelier-stop|atelier-status  Piloter l'interface Atelier
-  webui-install          Installer le chat Open WebUI
-  webui-seal             Fermer les inscriptions après le premier compte
-  webui-start|webui-stop Démarrer ou arrêter le chat
-  webui-status           État du chat et de l'atelier
   web-status             Mode Web désiré (ne certifie pas le réseau)
   web-private            Couper la recherche Web des sept rôles, appliquer et vérifier
   web-connected          Réactiver volontairement la recherche Web des rôles
@@ -181,9 +177,6 @@ case "$ACTION" in
     args=("${ACTION#atelier-}")
     ((APPLY == 0)) || { claw_require_storage "$(claw_runtime_root)"; args+=(--apply); }
     bash "$LINUX/21_atelier.sh" "${args[@]}"
-    ;;
-  webui-install|webui-start|webui-stop|webui-seal|webui-status)
-    with_apply 13_openwebui.sh "${ACTION#webui-}"
     ;;
   web-status|web-private|web-connected)
     args=()

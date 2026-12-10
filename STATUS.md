@@ -1,6 +1,6 @@
 # État du projet — Atelier IA local Fedora
 
-**Le code est implémenté et contrôlé en CI ; la réception sur le PC cible reste à faire.** L'Atelier natif réunit sept rôles OpenClaw et trois modèles locaux exécutés par Ollama : Qwen 3.5 9B pour le mentor et la vision, Ornith 1.5 9B pour l'ingénieur DevOps, Gemma 4 12B pour les cinq autres rôles. OpenRouter a été retiré du routage actif. Open WebUI (`v0.12.3`, [politique de compatibilité](config/webui_policy.yaml)) reste disponible pour la reprise d'anciens fils.
+**Le code est implémenté et contrôlé en CI ; la réception sur le PC cible reste à faire.** L'Atelier natif réunit sept rôles OpenClaw et trois modèles locaux exécutés par Ollama : Qwen 3.5 9B pour le mentor et la vision, Ornith 1.5 9B pour l'ingénieur DevOps, Gemma 4 12B pour les cinq autres rôles. OpenRouter a été retiré du routage actif. Open WebUI a été retiré : l'Atelier natif est la seule interface.
 
 | Étape | État | Où vérifier |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ Voir [le contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md).
 | Couche | Version/configuration dans le dépôt |
 | --- | --- |
 | Hôte | Fedora 45 Workstation, GNOME 51, Wayland ; Python système 3.15 |
-| Runtime Python IA | Venv isolé Python 3.13 fourni par Fedora (compatibilité voix) |
+| Runtime Python IA | Venv isolé Python 3.13 fourni par Fedora (verrous de wheels) |
 | OpenClaw + plugin Parallel | `2026.12.7` (verrou candidat exact ; release à reconstruire et réapprouver) |
 | Node.js | Fedora `nodejs24` (24.18.0) ; le `nodejs` par défaut (22) est refusé par OpenClaw |
 | Ollama | `0.40.19` |
@@ -103,7 +103,7 @@ Audit de cohérence préinstallation : [constats et corrections du 20 novembre 2
 - **Cloud retiré du routage actif** ; aucune bascule cachée, y compris en cas d'échec. Les consentements historiques ne peuvent pas réactiver OpenRouter. La recherche Web de sources est distincte de l'inférence.
 - Les outils `web_search` et `web_fetch` peuvent accéder à Internet même en mode local ; un [mode Web privé](docs/WEB_ACCESS_PRIVATE_MODE.md) est pilotable par `web-private --apply`, avec contrôle de la configuration enregistrée et du redémarrage du Gateway. L’absence réelle de trafic réseau reste à vérifier.
 - Le streaming SSE et la vision avancée sont disponibles sous **canary contrôlé**, ni activés ni qualifiés par défaut.
-- Le verrou Python fixe les versions et les hashes SHA-256 des artefacts de production ; le verrou npm SHA-512 est appliqué par `npm ci`, avec les correctifs imposés contrôlés. Les **21 dépendances de voix** sont aussi épinglées par versions et SHA-256 ; leur installation sous Fedora 45/Python 3.13 est vérifiée en CI. L'outil de construction setuptools (84.2.1, le paquet `wheel` n'étant plus nécessaire) est fixé par SHA-256 ; le runtime refuse les distributions sources et toute isolation PEP 517 non verrouillée. Les RPM Fedora et les extras de développement restent hors de ce verrou. Voir [les limites de reproductibilité](docs/PYTHON_RUNTIME_LOCK.md).
+- Le verrou Python fixe les versions et les hashes SHA-256 des artefacts de production ; le verrou npm SHA-512 est appliqué par `npm ci`, avec les correctifs imposés contrôlés. L'outil de construction setuptools (84.2.1, le paquet `wheel` n'étant plus nécessaire) est fixé par SHA-256 ; le runtime refuse les distributions sources et toute isolation PEP 517 non verrouillée. Les RPM Fedora et les extras de développement restent hors de ce verrou. Voir [les limites de reproductibilité](docs/PYTHON_RUNTIME_LOCK.md).
 - Les sauvegardes locales ne sont **pas chiffrées** et résident sur le même volume ; garder une copie externe protégée.
 - Les fichiers proposés par les agents ne prouvent pas qu’un déploiement Terraform/Ansible a réussi.
 
@@ -116,7 +116,7 @@ Audit de cohérence préinstallation : [constats et corrections du 20 novembre 2
 
 **Fedora 45 :** d’après la presse spécialisée, la version finale a été déclarée « GO » le 29 octobre (RC 1.4), pour une sortie le 3 novembre ([Phoronix](https://phoronix.com/news/Fedora-45-Ships-Next-Week)). Vérifier l’annonce officielle sur [fedoraproject.org](https://fedoraproject.org/) avant de choisir l’ISO.
 
-Les benchmarks poussés, les cycles de veille et reprise et les canaries (voix, streaming, vision) sont dans [les diagnostics avancés](docs/validation/README.md), **sans obligation au premier lancement**.
+Les benchmarks poussés, les cycles de veille et reprise et les canaries (streaming, vision) sont dans [les diagnostics avancés](docs/validation/README.md), **sans obligation au premier lancement**.
 
 ## Travaux restant ouverts
 

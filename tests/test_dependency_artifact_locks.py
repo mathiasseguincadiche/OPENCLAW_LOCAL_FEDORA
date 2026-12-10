@@ -35,10 +35,6 @@ def test_build_hash_removal_is_refused(tmp_path: Path) -> None:
         lock["check_build"](tmp_path)
 
 
-def test_speech_artifacts_are_locked_for_python_313() -> None:
-    assert lock["check_speech"](ROOT) == 21
-
-
 def test_locked_npm_packages_come_from_registry_or_verified_bundle() -> None:
     direct, bundled = lock["check_npm"](ROOT)
     assert direct >= 400
@@ -96,23 +92,10 @@ def test_locked_npm_installer_preserves_verified_archive_and_cli() -> None:
     assert "plugins update" not in configure
 
 
-def test_speech_hash_tampering_fails_closed(tmp_path: Path) -> None:
-    (tmp_path / "config").mkdir()
-    (tmp_path / "config/python-speech-constraints.txt").write_text(
-        (ROOT / "config/python-speech-constraints.txt").read_text()
-    )
-    original = (ROOT / "config/python-speech-hashes.txt").read_text()
-    (tmp_path / "config/python-speech-hashes.txt").write_text(
-        original.replace("--hash=sha256:", "--sha256:", 1)
-    )
-    with pytest.raises(ValueError, match="SHA256|directive"):
-        lock["check_speech"](tmp_path)
-
 def test_runtime_installers_never_build_unhashed_source_distributions() -> None:
     bootstrap = (ROOT / "scripts/linux/00_bootstrap.sh").read_text()
-    voice = (ROOT / "scripts/linux/13_openwebui.sh").read_text()
     ci = (ROOT / ".github/workflows/ci.yml").read_text()
-    for source in (bootstrap, voice, ci):
+    for source in (bootstrap, ci):
         assert "python-build-hashes.txt" in source
         assert "--require-hashes --only-binary=:all:" in source
         assert "--no-build-isolation --no-deps -e" in source

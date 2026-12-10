@@ -28,7 +28,6 @@ def test_shell_entrypoints_are_strict() -> None:
         "scripts/linux/10_uninstall.sh",
         "scripts/linux/11_daily_profile.sh",
         "scripts/linux/12_upgrade.sh",
-        "scripts/linux/13_openwebui.sh",
         "scripts/linux/15_verified_installer.sh",
         "scripts/linux/lib/runtime.sh",
     ):
@@ -153,7 +152,6 @@ def test_menu_exposes_daily_actions_and_no_retired_machinery() -> None:
         "install",
         "health",
         "context-probe",
-        "webui-install",
         "dashboard",
         "gaming",
         "daily",
@@ -231,7 +229,6 @@ def test_bootstrap_avoids_unbounded_toolchain_upgrade_and_checks_prod_deps() -> 
 
 def test_fedora_45_gnome_51_are_required_by_all_installation_entrypoints() -> None:
     bootstrap = _read("scripts/linux/00_bootstrap.sh")
-    webui = _read("scripts/linux/13_openwebui.sh")
     install = _read("scripts/linux/06_install.sh")
     workflow = _read(".github/workflows/ci.yml")
     assert 'VERSION_ID:-}" != "45"' in bootstrap
@@ -239,7 +236,6 @@ def test_fedora_45_gnome_51_are_required_by_all_installation_entrypoints() -> No
     assert "Fedora 45 stable requis" in bootstrap
     assert "édition Fedora Workstation requise" in bootstrap
     assert 'XDG_SESSION_TYPE:-}' in bootstrap
-    assert '"${VERSION_ID:-}" == 45' in webui
     assert "INSTALL_PLAN Fedora=45 GNOME=51" in install
     assert "fedora-45-contract:" in workflow
     assert "fedora-44-rejection:" in workflow
@@ -279,9 +275,9 @@ def test_default_runtime_is_on_secondary_volume() -> None:
 
 
 def test_secondary_disk_units_wait_for_mount_before_service_start() -> None:
-    webui = _read("src/clawfedora/webui_setup.py")
+    atelier = _read("src/clawfedora/atelier_setup.py")
     daily = _read("scripts/linux/11_daily_profile.sh")
-    assert "mount_unit_lines(runtime, repo_root)" in webui
+    assert "mount_unit_lines(runtime, repo_root)" in atelier
     assert daily.count('claw_storage units --runtime-root "$RUNTIME_ROOT"') == 2
     assert "ConditionPathIsMountPoint={mount}" in _read("src/clawfedora/storage.py")
     assert "/srv/openclaw-local" not in _read("docs/fiches/03-discuter.md")
@@ -316,8 +312,8 @@ def test_storage_guard_checks_all_sensitive_directory_redirects() -> None:
 
     for directory in (
         "models/ollama", "projects", "workspaces", "state/openclaw",
-        "state/webui/data", "state/cloud", "runtime/venv",
-        "runtime/generated", "runtime/podman/storage", "proofs", "backups",
+        "state/cloud", "runtime/venv",
+        "runtime/generated", "proofs", "backups",
     ):
         assert directory in SENSITIVE_DIRECTORIES
     assert 'claw_storage check --runtime-root' in _read("scripts/linux/lib/runtime.sh")

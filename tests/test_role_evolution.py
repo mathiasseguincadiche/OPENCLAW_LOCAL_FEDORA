@@ -12,7 +12,7 @@ from test_daily_worker import planned as planned
 from clawfedora import project_proofs
 from clawfedora.agent_tools import invoke
 from clawfedora.agents import deploy_workspaces
-from clawfedora.chat_artifacts import links
+from clawfedora.chat_artifacts import references
 from clawfedora.ci_reports import summarize
 from clawfedora.document_links import check_links
 from clawfedora.project_common import read_json, write_json
@@ -229,7 +229,7 @@ def test_two_diagram_downloads_match_editable_views(tmp_path: Path) -> None:
         labels = ET.fromstring(svg).findall("{*}text")
         assert any(label.text == expected and "stroke" not in label.attrib for label in labels)
         assert any(" → " in (label.text or "") for label in labels)
-    chat = links(tmp_path, role, set(), 8000, "local")
+    chat = " ".join(item["name"] for item in references(tmp_path, role, set()))
     assert "vue-1.svg" in chat and "vue-2.svg" in chat and "architecture.drawio" in chat
 
 @pytest.mark.parametrize(

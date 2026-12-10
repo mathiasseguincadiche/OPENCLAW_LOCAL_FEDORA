@@ -120,7 +120,7 @@ cd "/data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA"
 ```
 
 L'installation principale a déjà créé le service utilisateur de l'Atelier
-sans avoir besoin d'Open WebUI. Ouvrir **`http://127.0.0.1:18890`**,
+Ouvrir **`http://127.0.0.1:18890`**,
 puis utiliser la section **Discussions** pour les sept agents et les projets.
 Si nécessaire après une installation plus ancienne :
 
@@ -129,9 +129,7 @@ Si nécessaire après une installation plus ancienne :
 ./menu.sh --action atelier-install --apply     # installer/démarrer
 ```
 
-**Open WebUI est facultatif et transitoire** : ne l'installer que pour
-consulter ou récupérer d'anciennes conversations, sans fusion automatique
-ni suppression de la base de données historique.
+L'Atelier natif est la seule interface : Open WebUI a été retiré.
 
 ## 3. Un seul contrôle rapide
 
@@ -181,11 +179,9 @@ La commande refait le contrôle court puis demande à Qwen une réponse sur un c
 ├── projects/          Projet 1, Projet 2, Projet 3, Projet 4…
 ├── workspaces/        Espace de travail de chaque agent
 ├── state/openclaw/    Configuration et état OpenClaw
-├── state/webui/data/  Base et paramètres Open WebUI
 ├── state/cloud/       Ancienne passerelle cloud (plus lue, exclue des sauvegardes)
 ├── runtime/venv/      Python isolé du projet
 ├── runtime/generated/ Configurations générées
-├── runtime/podman/storage/ Images et couches Open WebUI
 ├── proofs/            Rapports
 └── backups/           Archives de sauvegarde
 ```

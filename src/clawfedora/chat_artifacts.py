@@ -1,26 +1,17 @@
-"""Short-lived signed download links for artifacts from the current personal chat turn."""
+"""Verified references to the files a chat turn produced, and their checked bytes."""
 
 from __future__ import annotations
 
 import hashlib
-import hmac
 import os
 import re
 import stat
-import time
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlencode
 
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.file_artifacts import read_artifact
 from clawfedora.project_common import read_json
-
-
-def signature(secret: str, role: str, identifier: str, extension: str, expires: int) -> str:
-    message = f"{role}/{identifier}/{extension}/{expires}".encode()
-    return hmac.new(secret.encode(), message, hashlib.sha256).hexdigest()
-
 
 MAX_FILE_BYTES = 2_000_000
 MAX_FILES_PER_TURN = 80
@@ -79,23 +70,6 @@ def references(runtime: Path, role: str, before: set[Path]) -> list[dict[str, An
     return result
 
 
-def links(runtime: Path, role: str, before: set[Path], port: int, secret: str) -> str:
-    lines = []
-    expires = int(time.time()) + 86400
-    for item in references(runtime, role, before):
-        identifier, extension = item["receipt"], item["format"]
-        query = urlencode({
-            "expires": expires,
-            "signature": signature(secret, role, identifier, extension, expires),
-        })
-        url = f"http://127.0.0.1:{port}/artifacts/{role}/{identifier}/{extension}?{query}"
-        lines.append(f'[Télécharger {item["name"]}]({url})')
-    return (
-        "\n\nFichiers produits localement (liens valables 24 h) :\n\n" + "\n\n".join(lines)
-        if lines else ""
-    )
-
-
 def native_bytes(
     runtime: Path, role: str, reference: dict[str, Any],
 ) -> tuple[bytes, str]:
@@ -118,24 +92,3 @@ def native_bytes(
     if len(raw) != reference["size"] or hashlib.sha256(raw).hexdigest() != reference["sha256"]:
         raise ValueError("intégrité du fichier non vérifiée")
     return raw, reference["name"]
-
-
-def download(runtime: Path, secret: str, path: str, expires: str, supplied: str) -> tuple[Path, str]:
-    parts = path.split("/")
-    if len(parts) != 5 or parts[:2] != ["", "artifacts"]:
-        raise ValueError("lien d’artefact invalide")
-    _, _, role, identifier, extension = parts
-    expiry = int(expires)
-    if not int(time.time()) <= expiry <= int(time.time()) + 86400:
-        raise ValueError("lien expiré")
-    if not hmac.compare_digest(supplied, signature(secret, role, identifier, extension, expiry)):
-        raise ValueError("signature invalide")
-    # Select a contract-owned workspace; the URL never contributes a filesystem path.
-    workspaces = {name: runtime / "workspaces" / name for name in AGENT_IDS}
-    if role not in workspaces:
-        raise ValueError("rôle inconnu")
-    target, proof = read_artifact(workspaces[role], role, identifier, extension)
-    name = proof["artifacts"][extension]["download_name"]
-    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", name):
-        raise ValueError("nom de fichier invalide")
-    return target, name

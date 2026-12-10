@@ -12,7 +12,6 @@ from typing import Any
 import pytest
 
 from clawfedora import storage
-from clawfedora.webui_setup import render
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -150,30 +149,6 @@ def test_precheck_reports_data_and_system_capacity(
     assert not settings.runtime_root.exists()
 
 
-def test_all_webui_services_keep_the_mount_and_private_podman_store(
-    settings: storage.StorageSettings, monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    runtime = settings.runtime_root
-    runtime.mkdir(parents=True)
-    (runtime / ".openclaw-fedora-runtime").touch()
-    monkeypatch.setenv("OPENCLAW_LOCAL_FEDORA_MOUNT", str(settings.mountpoint))
-    monkeypatch.setenv("OPENCLAW_LOCAL_FEDORA_ROOT", str(runtime))
-    units = settings.mountpoint / "units"
-    render(ROOT, runtime, units,
-           image_digest="ghcr.io/open-webui/open-webui@sha256:" + "a" * 64)
-    for unit in units.glob("*.service"):
-        text = unit.read_text()
-        assert f"ConditionPathIsMountPoint={settings.mountpoint}" in text
-        assert "ExecStartPre=/usr/bin/python3 -I -S" in text
-    service = (units / "clawfedora-webui.service").read_text()
-    config = storage.podman_config(runtime)
-    assert f"Environment=CONTAINERS_STORAGE_CONF={config}" in service
-    assert str(runtime / "runtime/podman/storage") in config.read_text()
-    assert str(runtime / "runtime/podman/tmp") in service
-    assert config.stat().st_mode & 0o077 == 0
-    assert "--remote=false" in service
-
-
 def test_missing_or_invalid_storage_contract_fails_closed(tmp_path: Path) -> None:
     (tmp_path / "config").mkdir()
     for value in ({}, {"schema_version": 99}):
@@ -199,15 +174,6 @@ def test_public_commands_cannot_write_outside_the_declared_mount(
         result = ops_cli.main([*common, "--runtime-root", str(runtime), "backup"])
     assert result == 2
     assert not runtime.exists()
-
-
-def test_podman_renderer_refuses_linked_storage(settings: storage.StorageSettings) -> None:
-    runtime = settings.runtime_root
-    (runtime / "runtime").mkdir(parents=True)
-    (runtime / "runtime/podman").symlink_to(settings.mountpoint / "other-containers")
-    with pytest.raises(ValueError, match="lié"):
-        storage.render_podman_storage(runtime)
-    assert not (settings.mountpoint / "other-containers").exists()
 
 
 @pytest.mark.parametrize(

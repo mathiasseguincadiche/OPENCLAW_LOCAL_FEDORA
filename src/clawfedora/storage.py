@@ -13,12 +13,11 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SENSITIVE_DIRECTORIES = (
-    "models", "models/ollama", "models/whisper", "projects", "workspaces",
-    "state", "state/openclaw", "state/webui", "state/webui/data", "state/cloud",
+    "models", "models/ollama", "projects", "workspaces",
+    "state", "state/openclaw", "state/cloud",
     "state/web-access", "state/atelier-chats", "state/performance",
     "runtime", "runtime/venv", "runtime/generated",
-    "runtime/extensions", "runtime/downloads", "runtime/podman", "runtime/podman/storage",
-    "runtime/podman/tmp", "proofs", "backups",
+    "runtime/extensions", "runtime/downloads", "proofs", "backups",
 )
 
 
@@ -140,36 +139,10 @@ def service_storage_check(runtime: Path, repo: Path = REPO_ROOT) -> str:
     )
 
 
-def podman_config(runtime: Path) -> Path:
-    return runtime / "runtime/generated/webui-storage.conf"
-
-
-def render_podman_storage(runtime: Path) -> Path:
-    """Only the managed WebUI process receives this config; personal Podman is unchanged."""
-    graph = runtime / "runtime/podman/storage"
-    for path in (graph, *graph.parents):
-        if path.is_symlink():
-            raise ValueError("stockage Podman lié interdit")
-    graph.mkdir(parents=True, exist_ok=True, mode=0o700)
-    (graph.parent / "tmp").mkdir(exist_ok=True, mode=0o700)
-    config = podman_config(runtime)
-    config.parent.mkdir(parents=True, exist_ok=True)
-    if config.is_symlink():
-        raise ValueError("configuration Podman liée interdite")
-    config.write_text(
-        '[storage]\ndriver = "overlay"\n'
-        f'graphroot = "{graph}"\nrootless_storage_path = "{graph}"\n'
-        f'runroot = "/run/user/{os.getuid()}/clawfedora-webui-storage"\n',
-        encoding="utf-8",
-    )
-    config.chmod(0o600)
-    return config
-
-
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--repo-root", type=Path, default=REPO_ROOT)
-    parser.add_argument("action", choices=("root", "mount", "check", "units", "service", "podman"))
+    parser.add_argument("action", choices=("root", "mount", "check", "units", "service"))
     parser.add_argument("--runtime-root", type=Path)
     args = parser.parse_args()
     try:
@@ -185,8 +158,6 @@ def main() -> int:
             print(service_storage_check(runtime, args.repo_root), end="")
         else:
             require_storage(runtime, settings)
-            if args.action == "podman":
-                print(render_podman_storage(runtime))
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
         print(f"STORAGE_RESULT=REFUSED: {exc}", file=sys.stderr)
         return 2

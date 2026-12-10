@@ -17,8 +17,7 @@ La réception sur le poste reste à faire (C12).
 | `journal` | Dernières lignes d'un service de l'atelier (1 à 200) | `journalctl --user -u <unité> -n <lignes>` |
 
 Le journal n'accepte que les unités utilisateur installées par l'atelier :
-`openclaw-gateway`, `clawfedora-dashboard`, `clawfedora-webui`,
-`clawfedora-webui-bridge`, `clawfedora-speech`, `clawfedora-cloud-gateway` et
+`openclaw-gateway`, `clawfedora-dashboard` et
 `clawfedora-night-watch` (service et minuteur). Ollama tourne comme service
 système : son journal n'est pas une lecture de session.
 

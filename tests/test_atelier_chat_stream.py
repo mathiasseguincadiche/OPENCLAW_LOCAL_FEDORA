@@ -192,7 +192,7 @@ def test_dashboard_sse_is_same_origin_scoped_and_persists(
 def test_native_stream_reuses_bridge_preflight_and_validated_sse_frames(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from clawfedora.webui_bridge import make_server
+    from clawfedora.chat_gateway import make_server
 
     runtime, identifier = _prepare(tmp_path)
     _permit(monkeypatch)
@@ -300,7 +300,7 @@ def test_v2_project_stream_has_canonical_context_and_no_cli_fallback(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from clawfedora import chat_projects
-    from clawfedora.webui_bridge import make_server
+    from clawfedora.chat_gateway import make_server
 
     runtime, _ = _prepare(tmp_path)
     _extended(runtime)
@@ -342,7 +342,7 @@ def test_v2_project_stream_has_canonical_context_and_no_cli_fallback(
 def test_v2_refuses_history_switch_and_missing_project(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from clawfedora.webui_bridge import make_server
+    from clawfedora.chat_gateway import make_server
 
     runtime, _ = _prepare(tmp_path)
     _extended(runtime)

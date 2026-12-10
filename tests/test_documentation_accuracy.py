@@ -39,15 +39,11 @@ def test_current_versions_documented_without_updating_history() -> None:
     versions = yaml.safe_load(
         (ROOT / "config/runtime_versions.yaml").read_text(encoding="utf-8")
     )
-    webui = yaml.safe_load(
-        (ROOT / "config/webui_policy.yaml").read_text(encoding="utf-8")
-    )
     status = (ROOT / "STATUS.md").read_text(encoding="utf-8")
     integrity = (ROOT / "docs/INSTALLATION_INTEGRITE.md").read_text(encoding="utf-8")
     for text in (status, integrity):
         assert versions["openclaw"]["version"] in text
         assert versions["ollama"]["version"] in text
-        assert str(webui["release"]) in text
         assert "/data/IA/Openclaw" in text
     assert "32K" not in (ROOT / "docs/INSTALLATION_SIMPLE_FEDORA45.md").read_text(
         encoding="utf-8"
@@ -185,14 +181,12 @@ def test_menu_is_executable_and_invokes_the_expected_installation_stages() -> No
     assert launcher.stat().st_mode & stat.S_IXUSR
     menu = launcher.read_text(encoding="utf-8")
     install = (ROOT / "scripts/linux/06_install.sh").read_text(encoding="utf-8")
-    webui = (ROOT / "scripts/linux/13_openwebui.sh").read_text(encoding="utf-8")
     for step in (
         (
             "  install)\n"
             '    ((APPLY == 0)) || "$LINUX/19_preinstall_check.sh"\n'
             "    with_apply 06_install.sh"
         ),
-        "with_apply 13_openwebui.sh",
         "claw_require_storage",
     ):
         assert step in menu
@@ -202,8 +196,7 @@ def test_menu_is_executable_and_invokes_the_expected_installation_stages() -> No
         '"$LINUX/03_configure_openclaw.sh"',
     ):
         assert step in install
-    assert "command -v podman" in webui
-    assert "systemctl --user restart clawfedora-webui-bridge.service" in webui
+    assert "13_openwebui" not in menu and "webui-" not in menu
 
 
 def test_install_guide_has_precheck_install_smoke_and_32k_acceptance_in_order() -> None:

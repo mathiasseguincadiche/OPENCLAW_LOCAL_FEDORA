@@ -13,8 +13,8 @@ from test_chat_projects import chat as chat
 from test_daily_worker import planned as planned
 
 from clawfedora import chat_approvals, chat_projects, chat_proposals
+from clawfedora.chat_gateway import MODEL_IDS, defang
 from clawfedora.project_worker import worker_lock
-from clawfedora.webui_bridge import MODEL_IDS, defang
 
 DOC = "# Runbook de déploiement\n\n1. Sauvegarder\n2. Déployer\n3. Vérifier"
 Chat = tuple[Any, Runner, Path, Path]
@@ -98,11 +98,9 @@ def test_keep_never_stores_a_reply_written_by_the_bridge(chat: Chat) -> None:
     assert chat_proposals.get(runtime, project, 1)["text"] == "Le vrai document"
 
 
-def test_keep_drops_banners_and_links_and_records_the_local_route(chat: Chat) -> None:
+def test_keep_drops_banners_and_records_the_local_route(chat: Chat) -> None:
     server, _, runtime, project = chat
-    answer = f"📁 Projet : {PROJECT}\n\n💻 *Rôle local*\n\nTexte du rôle" + (
-        "\n\nFichiers produits localement (liens valables 24 h) :\n\n[Télécharger a.md](http://x)"
-    )
+    answer = f"📁 Projet : {PROJECT}\n\n💻 *Rôle local*\n\nTexte du rôle"
     messages = [("user", f"!projet {PROJECT}"), ("assistant", answer), ("user", "!garder")]
     ask(server, MODEL_IDS[0], *messages)
     record = chat_proposals.get(runtime, project, 1)

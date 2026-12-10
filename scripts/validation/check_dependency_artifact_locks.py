@@ -92,39 +92,6 @@ def check_build(root: Path) -> int:
     return len(hashes)
 
 
-def check_speech(root: Path) -> int:
-    config = root / "config"
-    pins = {}
-    for line in (config / "python-speech-constraints.txt").read_text().splitlines():
-        line = line.strip()
-        if line and not line.startswith("#"):
-            match = PIN.fullmatch(line)
-            if match is None:
-                raise ValueError("invalid speech version pin")
-            pins[canonical(match[1])] = match[2]
-    hashed = (config / "python-speech-hashes.txt").read_text()
-    rows = hashed.replace("\\\n", " ").splitlines()
-    checked = {}
-    for line in rows:
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        match = PIN.match(line)
-        if match is None or not HASH.search(line):
-            raise ValueError("speech package without version or SHA256")
-        if HASH.sub("", line[match.end():]).strip():
-            raise ValueError("unexpected speech lock directive")
-        key = canonical(match[1])
-        if key in checked:
-            raise ValueError("duplicate speech package")
-        checked[key] = match[2]
-    if checked != pins or len(pins) < 15:
-        raise ValueError("speech SHA256 hashes do not cover reviewed closure")
-    if pins.get("faster-whisper") != "1.2.1" or "ctranslate2" not in pins:
-        raise ValueError("required speech packages not pinned")
-    return len(pins)
-
-
 def reviewed_overrides(versions: str) -> dict[str, str]:
     """The reviewed security overrides of config/runtime_versions.yaml (stdlib parsing)."""
     block = OVERRIDES.search(versions)
@@ -213,7 +180,6 @@ def main() -> int:
     try:
         python_count = check_python(ROOT)
         build_count = check_build(ROOT)
-        speech_count = check_speech(ROOT)
         npm_count, bundled = check_npm(ROOT)  # historical reconstruction baseline
         candidate = runpy.run_path(str(ROOT / "scripts/validation/check_npm_tar8_policy.py"))
         candidate["checked"](ROOT)
@@ -222,7 +188,7 @@ def main() -> int:
         return 2
     print(
         f"DEPENDENCY_LOCK_RESULT=PASS python={python_count} "
-        f"build={build_count} speech={speech_count} legacy_npm_hashed={npm_count} "
+        f"build={build_count} legacy_npm_hashed={npm_count} "
         f"legacy_npm_bundled={bundled} candidate_lock=PASS"
     )
     return 0

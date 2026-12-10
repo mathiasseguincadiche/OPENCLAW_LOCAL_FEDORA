@@ -29,7 +29,7 @@ cd /data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA
 - [ ] La somme de contrôle de l'ISO est vérifiée selon la page de téléchargement.
 - [ ] Les données éventuellement présentes sur le **deuxième SSD** sont sauvegardées ailleurs. L'installation ne le formate pas, mais une erreur de disque dans l'installateur Fedora reste possible.
 - [ ] Dans l'UEFI : démarrage UEFI, **Resizable BAR / Above 4G decoding activés** (recommandé pour la B580), Secure Boot selon ton choix (pris en charge).
-- [ ] Une connexion Internet stable : plusieurs Go à télécharger (paquets, Ollama, OpenClaw, modèle Qwen d'environ 6 Go, image Open WebUI).
+- [ ] Une connexion Internet stable : plusieurs Go à télécharger (paquets, Ollama, OpenClaw, modèles Qwen, Ornith et Gemma).
 - [ ] Facultatif, pour la phase 10 : un compte OpenRouter. Rien n'est à acheter tant que tu n'as pas décidé d'essayer le cloud.
 
 Le contrôle Live USB ([guide](LIVE_USB_FEDORA45_PREQUALIFICATION.md)) est **facultatif** : il observe seulement le matériel. La phase 1 refait les vérifications utiles sur le système installé.
@@ -128,24 +128,14 @@ cd /data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA
 | [ ] `openclaw-cli` en `PASS`, avec le chemin `~/.openclaw/bin/openclaw`, même dans ce terminal neuf | Le CLI n'a pas été installé : revoir la sortie de la phase 4 |
 | [ ] `ollama`, `openclaw-gateway`, `agent-workspaces` (`7 managed`) et `model-inventory` en `PASS` | Lire la ligne `FAIL` ; ne pas réinstaller, appliquer la [fiche Dépannage](fiches/10-depanner.md) |
 
-## Phase 5 — Le chat Open WebUI
+## Phase 5 — L'Atelier natif
 
-```bash
-./menu.sh --action webui-install --apply
-```
-
-Ouvrir `http://127.0.0.1:3000`, créer **l'unique compte** local, puis fermer les inscriptions :
-
-```bash
-./menu.sh --action webui-seal --apply
-./menu.sh --action webui-status
-```
+Ouvrir `http://127.0.0.1:18890`. L'Atelier est la seule interface : chat et projets.
 
 | Attendu | Si ça échoue |
 | --- | --- |
-| [ ] La page de WebUI s'ouvre et le compte est créé | `webui-status` ; vérifier que `/data` est monté |
-| [ ] Après `webui-seal`, une fenêtre privée ne propose plus de créer de compte | Relancer `webui-seal --apply` et noter la sortie |
-| [ ] Les **sept rôles** apparaissent dans la liste des modèles | `./menu.sh --action health` |
+| [ ] La page de l'Atelier s'ouvre | `./menu.sh --action atelier-install --apply`, puis `./menu.sh --action health` |
+| [ ] Les **sept rôles** sont proposés dans le chat | `./menu.sh --action health` |
 
 ## Phase 6 — Le contrôle rapide
 
@@ -170,20 +160,19 @@ ollama ps
 
 ## Phase 7 — Discuter en local
 
-Dans WebUI, choisir un rôle **local**, par exemple le mentor (`chef-operations`), puis :
+Dans le chat de l'Atelier, choisir un rôle, par exemple le mentor (`chef-operations`), puis :
 
 - [ ] Poser une vraie question : « Explique-moi la différence entre `terraform plan` et `terraform apply`, avec un exemple. » La réponse arrive en local, sans bandeau ☁️.
-- [ ] Joindre un **petit fichier** texte ou YAML et demander de l'expliquer. Le contenu est bien lu.
 - [ ] Pendant une réponse, ouvrir `http://127.0.0.1:18890` (Atelier Projets). L'activité indique un traitement en cours, puis revient au repos.
 
 **À noter :** le temps de la première réponse (chargement du modèle) et celui des suivantes.
 
 ## Phase 8 — Un premier projet jusqu'à la livraison
 
-Dans une nouvelle conversation, suivre le parcours de la [réception WebUI, section 3](SMOKE_TEST_WEBUI.md#3-commandes-projet-de-bout-en-bout) :
+Dans une nouvelle conversation, suivre ce parcours :
 
 1. `!creer essai-reception`, puis taper la phrase de confirmation ;
-2. `!projet essai-reception` et joindre un petit `README.md` ;
+2. `!projet essai-reception`, puis ajouter un petit `README.md` aux sources depuis l'onglet Projets ;
 3. `!analyser` puis approuver ; `!planifier` puis `!valider` ;
 4. `!lancer` puis suivre avec `!etat` ;
 5. `!auditer`, puis `!relire` ;
@@ -282,7 +271,7 @@ L'inférence locale ne donne pas accès à un shell arbitraire ni à une applica
 | 2. `/data` | | | |
 | 3. Pré-contrôle | | | |
 | 4. Installation | | | |
-| 5. WebUI | | | |
+| 5. Atelier | | | |
 | 6. quick-check | | | |
 | 7. Chat local | | | |
 | 8. Projet | | | |

@@ -112,7 +112,6 @@ def snapshot(repo_root: Path, runtime: Path) -> dict[str, Any]:
         "activity": activity(runtime),
         "projects": projects,
         "mentor": profile(runtime),
-        "webui_installed": (runtime / "state/webui/enabled").is_file(),
         "web_access": web_access.indicator(runtime),
         "versions": {
             "openclaw": versions["openclaw"]["version"],

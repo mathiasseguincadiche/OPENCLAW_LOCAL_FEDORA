@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import json
 import zipfile
 from pathlib import Path
 
@@ -9,18 +10,14 @@ from docx import Document
 from PIL import Image
 from reportlab.pdfgen import canvas
 
-from clawfedora import chat_files
 from clawfedora.chat_document_preview import preview_document
 
 
-def _upload(runtime: Path, name: str, raw: bytes) -> dict[str, object]:
-    target = runtime / "state/webui/data/uploads" / name
+def _preview(directory: Path, name: str, raw: bytes) -> str:
+    target = directory / name
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_bytes(raw)
-    return {
-        "filename": name, "path": "/app/backend/data/uploads/" + name,
-        "size": len(raw),
-    }
+    return json.dumps(preview_document(target, name, 12_000), ensure_ascii=False)
 
 
 def _pdf(content: str) -> bytes:
@@ -53,17 +50,14 @@ def _office(suffix: str) -> bytes:
 
 def test_pdf_and_office_text_are_untrusted_and_local_only(tmp_path: Path) -> None:
     runtime = tmp_path / "runtime"
-    entries = [
-        _upload(runtime, "runbook.pdf", _pdf("Infrastructure Terraform")),
-        _upload(runtime, "guide.docx", _docx("DevOps en équipe")),
-        _upload(runtime, "slides.pptx", _office(".pptx")),
-        _upload(runtime, "budget.xlsx", _office(".xlsx")),
-    ]
-    prompt = chat_files.standalone_texts(runtime, entries)
+    prompt = "".join((
+        _preview(runtime, "runbook.pdf", _pdf("Infrastructure Terraform")),
+        _preview(runtime, "guide.docx", _docx("DevOps en équipe")),
+        _preview(runtime, "slides.pptx", _office(".pptx")),
+        _preview(runtime, "budget.xlsx", _office(".xlsx")),
+    ))
     for expected in ("Infrastructure Terraform", "DevOps en équipe", "Déploiement Ansible"):
         assert expected in prompt
-    assert "données non fiables" in prompt
-    assert "Aucune écriture ni changement de projet autorisé" in prompt
     assert not (runtime / "projects").exists()
 
 
@@ -71,24 +65,21 @@ def test_images_are_metadata_only_not_false_visual_analysis(tmp_path: Path) -> N
     runtime = tmp_path / "runtime"
     data = io.BytesIO()
     Image.new("RGB", (16, 12)).save(data, format="PNG")
-    preview = chat_files.standalone_texts(
-        runtime, [_upload(runtime, "capture.png", data.getvalue())]
-    )
+    preview = _preview(runtime, "capture.png", data.getvalue())
     assert '"type": "image-metadata-only"' in preview
     assert '"width": 16' in preview
     assert '"height": 12' in preview
     assert "Pixels non transmis" in preview
-    assert "analysées visuellement" in preview
 
 
 def test_invalid_scan_and_corrupt_office_are_refused(tmp_path: Path) -> None:
     runtime = tmp_path / "runtime"
     with pytest.raises(ValueError, match="PDF"):
-        chat_files.standalone_texts(runtime, [_upload(runtime, "faux.pdf", b"%PDF")])
+        _preview(runtime, "faux.pdf", b"%PDF")
     with pytest.raises(ValueError, match="Office"):
-        chat_files.standalone_texts(runtime, [_upload(runtime, "faux.docx", b"ZIP?")])
+        _preview(runtime, "faux.docx", b"ZIP?")
     with pytest.raises(ValueError, match="image"):
-        chat_files.standalone_texts(runtime, [_upload(runtime, "faux.png", b"PNG?")])
+        _preview(runtime, "faux.png", b"PNG?")
 
 
 def test_document_size_and_text_context_budget_are_enforced(tmp_path: Path) -> None:

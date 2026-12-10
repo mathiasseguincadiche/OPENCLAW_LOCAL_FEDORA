@@ -8,12 +8,11 @@ aucune mise à jour automatique des dépendances n'est effectuée.
 
 Fedora 45 conserve son Python système, sans rétrogradation. Le runtime IA,
 séparé dans `/data/IA/Openclaw/runtime/venv/`, utilise le Python 3.13 distribué
-par Fedora pour rester compatible avec les composants optionnels de voix.
+par Fedora, cible des verrous de wheels ci-dessous.
 
 | Ensemble | Verrou de versions | Empreintes |
 | --- | --- | --- |
 | Production (23 packages) | [Contraintes Python](../config/python-runtime-constraints.txt) | [SHA-256 runtime](../config/python-runtime-hashes.txt) |
-| Voix facultative (21 packages) | [Contraintes voix](../config/python-speech-constraints.txt) | [SHA-256 voix](../config/python-speech-hashes.txt) |
 | Outil de construction (setuptools) | [Contraintes de build](../config/python-build-constraints.txt) | [SHA-256 de build](../config/python-build-hashes.txt) |
 
 Le bootstrap installe d'abord **setuptools depuis sa wheel
@@ -23,10 +22,6 @@ les distributions sources qui auraient pu télécharger implicitement d'autres
 outils de construction. Le projet local est ensuite installé avec
 `pip install --no-build-isolation --no-deps -e .` : le backend de build
 n'est ni téléchargé ni mis à niveau dans un environnement PEP 517 temporaire.
-
-L'installation optionnelle de la voix suit le même principe, en ajoutant
-sa fermeture indépendante de 21 paquets. Elle reste **désactivable**, sans
-modifier les sept rôles ni le premier démarrage normal de Qwen.
 
 Pour contrôler le dépôt, sans réseau ni installation :
 
@@ -69,7 +64,7 @@ L'installation et la restauration sur le PC réel restent à vérifier.
 
 Une nouvelle version impose une PR qui réactualise les contraintes et leurs
 SHA, le lock npm, les empreintes directes des archives, puis passe :
-CI Python 3.12/3.13, conteneur Fedora 45 (runtime Python 3.13 et voix),
+CI Python 3.12/3.13, conteneur Fedora 45 (runtime Python 3.13),
 installation native OpenClaw/Parallel, ShellCheck, CodeQL et Dependency Review.
 
 **Ne jamais contourner un refus de hash avec un `pip install` ou

@@ -17,7 +17,7 @@ from clawfedora.core_config import AGENT_IDS
 from clawfedora.project_worker import AgentRunner, openclaw_runner
 from clawfedora.stream_transport import GATEWAY_PORT, gateway_local_deltas
 
-MARKER = Path("state/webui/native-sse.enabled")
+MARKER = Path("state/atelier/native-sse.enabled")
 APPROVAL = "local-mentor-sse-v1"
 EXTENDED_APPROVAL = "local-seven-role-project-sse-v2"
 
@@ -124,7 +124,7 @@ def native_source(
 
     This factory returns a normal function, not a generator: failures before
     HTTP headers yield a 409 without streaming an untrusted partial answer.
-    The WebUI handler keeps the shared worker lock through generator closure.
+    The chat gateway keeps the shared worker lock through generator closure.
     """
     checker = preflight or openclaw_runner(runtime, repo_root, preflight_only=True)
 

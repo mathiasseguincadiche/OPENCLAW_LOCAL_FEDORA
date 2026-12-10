@@ -176,13 +176,7 @@ def test_the_weekly_audit_and_dependabot_are_configured() -> None:
     assert actions["codeql-action"]["patterns"] == ["github/codeql-action*"]
     codeql = (ROOT / ".github/workflows/codeql.yml").read_text(encoding="utf-8")
     assert len(set(re.findall(r"github/codeql-action/\w+@([0-9a-f]{40})", codeql))) == 1
-    # Packages pinned to each other's exact version are always proposed together.
-    groups = ecosystems["pip"]["groups"]
-    assert set(groups["httpx2-httpcore2"]["patterns"]) == {"httpx2", "httpcore2"}
-    speech = (ROOT / "config/python-speech-constraints.txt").read_text(encoding="utf-8")
-    linked = ("httpx2==", "httpcore2==")
-    versions = dict(line.split("==") for line in speech.splitlines() if line.startswith(linked))
-    assert versions["httpx2"] == versions["httpcore2"]
+    assert not (ROOT / "config/python-speech-constraints.txt").exists()
 
 
 def test_an_artifact_listed_by_several_locks_is_reported_once() -> None:

@@ -40,7 +40,7 @@ MAX_LISTED = 50
 FLOW_COMMANDS = ("creer", "analyser", "planifier", "valider", "questions", "repondre")
 RUN_COMMANDS = (
     "lancer", "pause", "reprendre", "auditer", "relire", "livrer", "modifier", "pratique",
-    "soumettre", "importer",
+    "importer",
 )
 COMMANDS = (
     "aide", "projets", "projet", "etat", "continuer", "sources", "quitter", "modele",
@@ -48,7 +48,7 @@ COMMANDS = (
     *FLOW_COMMANDS, *RUN_COMMANDS,
 )
 # Commands whose argument is a sentence the user writes: a longer single line is accepted.
-LONG_COMMANDS = ("repondre", "modifier", "soumettre", "github")
+LONG_COMMANDS = ("repondre", "modifier", "github")
 MAX_COMMAND_CHARS = 200
 MAX_LONG_COMMAND_CHARS = 1700
 
@@ -653,8 +653,7 @@ HELP = """Commandes du pont (comprises par le programme, jamais par le modèle) 
 - `!valider` : montre le brouillon prêt et la phrase qui l'approuve
 - `!questions`, `!repondre <n°> <réponse>` : les précisions demandées par l'analyse
 - `!lancer` / `!pause` / `!reprendre` : conduit le plan approuvé en arrière-plan
-- `!pratique [tâche]` : affiche une étape guidée qui attend votre travail
-- `!soumettre <tâche> <explication>` + fichiers joints : soumet votre travail et lance le retour
+- `!pratique [tâche]` : étape guidée qui attend votre travail (à soumettre dans l'onglet Projets)
 - `!importer` : consomme le dossier local de secours du projet avant l'analyse
 - `!auditer` : validation indépendante quand toutes les tâches sont terminées
 - `!relire` : seconde relecture indépendante après la validation

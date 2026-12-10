@@ -45,7 +45,7 @@ def verify_backup_restore(archive: Path) -> dict[str, Any]:
             "sqlite_databases_checked": sqlite_count,
             "destination": "private_temporary_directory_deleted",
             "production_runtime_modified": False,
-            "gpu_webui_browser_tested": False,
+            "gpu_atelier_browser_tested": False,
         }
 
 

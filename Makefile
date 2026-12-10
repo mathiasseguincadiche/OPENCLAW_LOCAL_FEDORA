@@ -17,7 +17,6 @@ validate: ## Vérifier la cohérence des fichiers de configuration
 lint: ## Style (ruff) et typage (mypy) du code Python
 	.venv/bin/ruff check src tests scripts/validation plugins
 	.venv/bin/mypy src
-	.venv/bin/mypy plugins/openwebui
 
 shellcheck: ## Syntaxe et analyse statique des scripts shell
 	bash -n menu.sh

@@ -84,7 +84,7 @@ def progressive_completion(
             send(b"data: [DONE]\n\n")
             return "PASS"
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
-            # Closing pieces is mandatory even if Open WebUI disappears.
+            # Closing pieces is mandatory even if the client disappears.
             return "CANCELLED"
         except (OSError, ValueError, RuntimeError):
             try:

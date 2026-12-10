@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from clawfedora import chat_run
+from clawfedora import chat_projects, chat_run
 from clawfedora.project_common import write_json
 
 
@@ -55,40 +55,12 @@ def test_run_pause_and_audit_commands_use_existing_project_engine(
     assert started[-1] == "validation"
 
 
-def test_guided_submission_uses_uploads_then_background_feedback(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_guided_submission_is_no_longer_a_chat_command(tmp_path: Path) -> None:
     runtime, project = _project(tmp_path, "IN_PROGRESS")
-    monkeypatch.setattr(
-        chat_run.chat_files,
-        "practice_files",
-        lambda *_args: {"deliverables/task/result.md": "# résultat\n"},
-    )
-    submitted: list[dict[str, Any]] = []
-
-    def fake_submit(
-        _repo: Path,
-        _runtime: Path,
-        _project: Path,
-        task_id: str,
-        data: dict[str, Any],
-    ) -> dict[str, str]:
-        submitted.append(data)
-        return {"task_id": task_id, "status": "AWAITING_FEEDBACK"}
-
-    monkeypatch.setattr(chat_run, "submit", fake_submit)
-    monkeypatch.setattr(chat_run, "_start", lambda *_args, **_kwargs: "feedback")
-    reply = chat_run.run_command(
-        tmp_path,
-        runtime,
-        project,
-        "soumettre",
-        "task J'ai complété la configuration et vérifié le lint.",
-        attachments=[{"id": "x"}],
-    )
-    assert "Soumission reçue" in reply
-    assert submitted[0]["human_approved"] is True
-    assert submitted[0]["files"]["deliverables/task/result.md"].startswith("# résultat")
+    assert "soumettre" not in chat_run.COMMANDS
+    assert "soumettre" not in chat_projects.RUN_COMMANDS
+    with pytest.raises(ValueError):
+        chat_run.run_command(tmp_path, runtime, project, "soumettre", "task fait")
 
 
 def test_revision_and_final_delivery_require_single_use_human_phrases(
