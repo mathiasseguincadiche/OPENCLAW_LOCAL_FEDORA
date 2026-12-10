@@ -4,6 +4,11 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Projets : file d'attente persistante (#124)
+
+- `clawfedora project queue` : file FIFO enregistrée de quatre projets au plus, servie par le worker GPU unique, passage par passage et à la demande de l'opérateur. Rotation après chaque passage, refus explicite d'un cinquième projet, réponse `BUSY` si le GPU est occupé.
+- Accord cloud contrôlé à la sortie de file (accord périmé : `BLOCKED` avec motif). Pause, reprise et retrait idempotents ; un passage interrompu par un arrêt est remis en file.
+
 ### OpenClaw et Parallel 2026.12.7
 
 - OpenClaw et le plugin Parallel passent de 2026.12.1 à 2026.12.7 (dernière version stable du registre npm au 10 décembre 2026) ; SHA-512 de l'archive, verrous historique et candidat, Dependabot et contrôles de version mis à jour.

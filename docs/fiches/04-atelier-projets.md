@@ -192,7 +192,37 @@ le tableau de projets et les commandes affichées avant confirmation.
 **Limite matérielle volontaire :** plusieurs projets peuvent exister et être
 consultés en alternance, mais le worker est **unique** pour la B580 12 Go.
 Une deuxième génération lancée alors qu'une première tourne reçoit un refus
-explicite ; les travaux ne sont pas exécutés en parallèle et ne sont pas encore
-placés dans une file d'attente durable. Ne pas confondre multi-projets et
-multi-inférences. Toute évolution vers une file séquentielle doit garder ce
-verrou et vérifier l'accord cloud au démarrage effectif de chaque tâche.
+explicite ; les travaux ne sont pas exécutés en parallèle. Ne pas confondre
+multi-projets et multi-inférences.
+
+### File d'attente des projets (quatre au plus)
+
+Pour enchaîner plusieurs projets sans les relancer un par un, place-les dans la
+file. Elle est enregistrée sur le disque (`state/project-queue.json`) et survit
+à un redémarrage. Elle ne lance **rien toute seule** : chaque passage est
+demandé par toi.
+
+```bash
+clawfedora project queue --action add    --project-id projet-1
+clawfedora project queue                  # ordre, état et motif de chaque projet
+clawfedora project queue --action next   # quel projet passerait, sans rien lancer
+clawfedora project queue --action next --apply
+clawfedora project queue --action pause  --project-id projet-1
+clawfedora project queue --action resume --project-id projet-1
+clawfedora project queue --action cancel --project-id projet-1
+```
+
+- **Quatre projets au plus**, avec un plan approuvé (`ASSIGNED` ou
+  `IN_PROGRESS`). Un cinquième est refusé, jamais écarté en silence.
+- **Premier arrivé, premier servi**, avec rotation : après un passage, un projet
+  qui a encore du travail repart en fin de file ; un projet terminé en sort.
+- **Un seul worker** : le passage prend le même verrou que `project run`. Si le
+  GPU est occupé, la file répond `BUSY` et ne change pas.
+- **Accord cloud vérifié au moment du passage**, pas à l'inscription. Un accord
+  périmé met le projet en `BLOCKED` avec le motif ; `resume` le remet dans la
+  file après correction. Aucun passage ne bascule vers le cloud sans accord.
+- **Pause, reprise et retrait idempotents** : les répéter ne change rien. La
+  pause garde la place et arrête un passage en cours à la fin de sa tâche. Le
+  retrait sort le projet de la file sans toucher à ses fichiers.
+- **Après un arrêt brutal**, un passage resté `RUNNING` est remis dans la file
+  au passage suivant ; la reprise des tâches du worker fait le reste.

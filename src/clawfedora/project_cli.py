@@ -191,6 +191,16 @@ def add_project_parser(
     ready.add_argument("--runtime-root")
     ready.add_argument("--project-id", required=True)
 
+    queue = commands.add_parser(
+        "queue", help="file persistante de quatre projets au plus, un seul worker GPU",
+    )
+    queue.add_argument("--runtime-root")
+    queue.add_argument(
+        "--action", choices=("list", "add", "pause", "resume", "cancel", "next"), default="list",
+    )
+    queue.add_argument("--project-id", help="requis sauf pour list et next")
+    queue.add_argument("--apply", action="store_true", help="next : exécuter le passage")
+
     run = commands.add_parser("run", help="exécuter le plan séquentiellement via OpenClaw")
     run.add_argument("--runtime-root")
     run.add_argument("--project-id", required=True)
@@ -578,6 +588,23 @@ def run_project_command(repo_root: Path, args: argparse.Namespace) -> int:
                 print(f"PROJECT_REVIEW={path}")
                 if read_json(path)["verdict"] != "PASS":
                     return 2
+        elif command == "queue":
+            from clawfedora import project_queue
+
+            action = str(args.action)
+            if action == "next":
+                value = project_queue.run_next(repo_root, _runtime(args), apply=bool(args.apply))
+            elif action == "list":
+                value = project_queue.list_queue(_runtime(args))
+            else:
+                if not args.project_id:
+                    raise ValueError("--project-id requis pour cette action")
+                operation = {"add": project_queue.enqueue, "pause": project_queue.pause,
+                             "resume": project_queue.resume, "cancel": project_queue.cancel}
+                value = operation[action](_runtime(args), str(args.project_id))
+            print(json.dumps(value, ensure_ascii=False))
+            if value.get("result") in {"BUSY", "BLOCKED", "NOT_RUN"}:
+                return 3
         elif command == "run":
             if not args.apply:
                 print(
