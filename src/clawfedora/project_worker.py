@@ -30,6 +30,7 @@ from clawfedora.core_config import (
     core_contract,
     daily_limits,
     openclaw_environment,
+    role_model,
     role_thinking,
     root_contract,
 )
@@ -224,8 +225,7 @@ def openclaw_runner(
             checked_binary = binary_stamp
 
         plan = model_plan(repo_root)
-        routing = core_contract(repo_root, "model_routing.yaml")["agents"][role]
-        model_alias = str(routing["local_primary"])
+        model_alias = role_model(repo_root, role)
         catalog_models = root_contract(repo_root, "model_catalog.yaml")["models"]
         daily_model = str(catalog_models[model_alias]["runtime_id"])
         identities = ollama_api.model_inventory(
@@ -268,9 +268,8 @@ def openclaw_runner(
                     != (runtime / "workspaces" / agent_id).resolve()
                 ):
                     raise ValueError(f"workspace divergent: {agent_id}")
-                routes_config = core_contract(repo_root, "model_routing.yaml")["agents"]
                 model_catalog = root_contract(repo_root, "model_catalog.yaml")["models"]
-                expected_alias = routes_config[agent_id]["local_primary"]
+                expected_alias = role_model(repo_root, agent_id)
                 expected_model = "ollama/" + str(model_catalog[expected_alias]["runtime_id"])
                 if entry.get("model") != {"primary": expected_model, "fallbacks": []}:
                     raise ValueError(f"routage quotidien divergent: {agent_id}")
@@ -1259,9 +1258,7 @@ def run_project_tasks(
             )
             if status == "PASS":
                 # Reuse the loaded Ollama model when another independent task is ready.
-                previous_model = core_contract(repo_root, "model_routing.yaml")["agents"][role][
-                    "local_primary"
-                ]
+                previous_model = role_model(repo_root, role)
             if status == "FAIL":
                 _write_task_failure(repo_root, runtime, project, results[-1], session=session)
                 break

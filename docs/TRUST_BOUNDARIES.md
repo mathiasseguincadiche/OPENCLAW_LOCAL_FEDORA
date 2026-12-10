@@ -13,7 +13,7 @@
 
 Références : [Atelier natif](ATELIER_UNIQUE_CHAT_OLLAMA.md),
 [catalogue des modèles](../config/model_catalog.yaml),
-[routage](../config/core/model_routing.yaml) et [état](../STATUS.md).
+[modèles des rôles](../config/core/agents.yaml), [politique d'inférence](../config/core/model_routing.yaml) et [état](../STATUS.md).
 Ne pas supprimer les composants utilisés par le pont natif, ni les anciens
 fils, reçus ou journaux avant sauvegarde, migration explicite et restauration.
 

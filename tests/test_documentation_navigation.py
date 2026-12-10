@@ -106,10 +106,10 @@ def test_local_documentation_matches_seven_agents_and_three_models() -> None:
     assert not (ROOT / "config/core/cloud_policy.yaml").exists()
     assert routing["policy"]["local_only"] is True
     assert routing["policy"]["local_to_cloud_fallback"] == "forbidden"
-    assert set(routing["agents"]) == set(agents)
-    assert routing["agents"]["ingenieur-devops"]["local_primary"] == "ornith-code"
-    assert routing["agents"]["chef-operations"]["local_primary"] == "qwen-max"
-    assert all(spec["local_primary"] == "gemma-expert" for role, spec in routing["agents"].items()
+    assert "agents" not in routing
+    assert agents["ingenieur-devops"]["model"] == "ornith-code"
+    assert agents["chef-operations"]["model"] == "qwen-max"
+    assert all(spec["model"] == "gemma-expert" for role, spec in agents.items()
                if role not in {"ingenieur-devops", "chef-operations"})
     for name in ("README.md", "docs/GUIDE.md",
                  "docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md",

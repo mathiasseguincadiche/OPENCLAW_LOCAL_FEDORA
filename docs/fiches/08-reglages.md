@@ -8,7 +8,7 @@ Chaque réglage appartient à une couche précise (interface, pont, moteur de pr
 
 Qwen 3.5 9B sert le mentor, Ornith 1.5 9B l'ingénieur DevOps et Gemma 4 12B les cinq autres rôles. Le modèle utilisé ne change **pas** les outils autorisés au rôle. Aucune route d'inférence OpenRouter n'est active.
 
-Le choix des modèles est fixé dans `config/model_catalog.yaml` et `config/core/model_routing.yaml`. Le catalogue déclare `local_only: true` et `cloud_models_supported: false` : aucune route cloud ne peut être réactivée. [Décision de modèles](../DECISION_MODELE.md).
+Le choix des modèles est fixé dans `config/model_catalog.yaml` (les trois modèles) et `config/core/agents.yaml` (le modèle de chaque rôle) ; `config/core/model_routing.yaml` ne garde que la politique. Le catalogue déclare `local_only: true` et `cloud_models_supported: false` : aucune route cloud ne peut être réactivée. [Décision de modèles](../DECISION_MODELE.md).
 
 ## Les valeurs en place
 
@@ -94,7 +94,7 @@ Les mesures de référence d'Ornith ont été faites sans raisonnement. Ce régl
 
 ## Modèles locaux et retrait de la passerelle
 
-`config/model_catalog.yaml` définit les trois modèles obligatoires et leur quantification. `config/core/model_routing.yaml` définit le modèle de chaque agent. Ils sont chargés alternativement par Ollama ; ne pas forcer plusieurs modèles sur la B580 de 12 Go.
+`config/model_catalog.yaml` définit les trois modèles obligatoires et leur quantification. `config/core/agents.yaml` définit le modèle de chaque agent, sans modèle de repli. Ils sont chargés alternativement par Ollama ; ne pas forcer plusieurs modèles sur la B580 de 12 Go.
 
 `./menu.sh --action configure-openclaw --apply` désactive un ancien service OpenRouter éventuel. Le code cloud et ses commandes n'existent plus.
 

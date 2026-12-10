@@ -4,6 +4,11 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Simplification : un seul endroit pour le modèle de chaque rôle
+
+- `config/core/agents.yaml` est la seule source du modèle de chaque rôle (`model`). `model_routing.yaml` ne garde que la politique (local uniquement, trois alias Ollama, aucun repli) ; la validation échoue si les modèles des rôles y sont recopiés.
+- Le champ `fallback`, toujours égal au modèle principal et jamais transmis à OpenClaw (`fallbacks: []`), est supprimé ; un rôle qui déclare un repli est refusé.
+- Nouveau test de parité : le greffon `clawfedora-toolkit` (JavaScript) propose chaque outil exactement aux rôles autorisés par `agent_tools.TOOL_ROLES` (Python). Exigé en CI là où Node est installé.
 ### Simplification : retrait d'Open WebUI
 
 - L'Atelier natif (`127.0.0.1:18890`) est la seule interface. Supprimés : greffon `plugins/openwebui`, scripts `13_openwebui.sh` et `14_webui_canary.sh`, actions `webui-*` du menu, option `--with-webui`, `webui_setup`, audit de migration, liaison de dossiers WebUI, serveur vocal et ses verrous, `webui_policy.yaml`, stockage Podman dédié.

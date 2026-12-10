@@ -144,7 +144,7 @@ STATUS.md                    vérifié / restant à vérifier
 |---|---|
 | Missions et identifiants | `config/core/agents.yaml` |
 | Outils autorisés | `config/core/tool_policy.yaml` |
-| Modèle de chaque rôle | `config/core/model_routing.yaml`, `config/model_catalog.yaml` |
+| Modèle de chaque rôle | `config/core/agents.yaml`, `config/model_catalog.yaml` |
 | États et dépendances des tâches | `config/core/orchestration_policy.yaml` |
 | Recherche Web et documents | `config/core/web_policy.yaml`, `config/core/knowledge_policy.yaml` |
 

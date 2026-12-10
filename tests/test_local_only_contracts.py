@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 from clawfedora.agents import load_agent_specs
-from clawfedora.core_config import core_contract, openclaw_environment, root_contract
+from clawfedora.core_config import core_contract, openclaw_environment, role_model, root_contract
 from clawfedora.core_contracts import validate_core_contracts
 from clawfedora.lifecycle import model_plan
 from clawfedora.openclaw_config import build_openclaw_patch, prepare_migration_patch
@@ -45,11 +45,9 @@ def test_exactly_one_specialist_uses_ornith() -> None:
     assert {a.agent_id for a in agents if a.model == "ornith-code"} == {"ingenieur-devops"}
     assert {a.agent_id for a in agents if a.model == "qwen-max"} == {"chef-operations"}
     assert len([a for a in agents if a.model == "gemma-expert"]) == 5
-    routes = core_contract(ROOT, "model_routing.yaml")["agents"]
-    assert set(routes) == {agent.agent_id for agent in agents}
     for agent in agents:
-        assert routes[agent.agent_id]["local_primary"] == agent.model
-        assert "cloud_primary" not in routes[agent.agent_id]
+        assert role_model(ROOT, agent.agent_id) == agent.model
+    assert "agents" not in core_contract(ROOT, "model_routing.yaml")
 
 
 def test_generated_openclaw_patch_cannot_register_a_remote_provider(tmp_path: Path) -> None:

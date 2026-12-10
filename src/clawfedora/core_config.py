@@ -96,13 +96,18 @@ def model_thinking(repo_root: Path, alias: str) -> str:
     return level
 
 
+def role_model(repo_root: Path, agent_id: str) -> str:
+    """Local model alias of a role: declared once, in agents.yaml."""
+    agents = core_contract(repo_root, "agents.yaml").get("agents") or {}
+    entry = agents.get(agent_id)
+    if not isinstance(entry, dict) or not entry.get("model"):
+        raise ValueError(f"modèle absent pour le rôle {agent_id}")
+    return str(entry["model"])
+
+
 def role_thinking(repo_root: Path, agent_id: str) -> str:
-    """Return the reasoning level of a role, derived from its primary local model."""
-    routes = core_contract(repo_root, "model_routing.yaml").get("agents") or {}
-    route = routes.get(agent_id)
-    if not isinstance(route, dict) or not route.get("local_primary"):
-        raise ValueError(f"routage absent pour le rôle {agent_id}")
-    return model_thinking(repo_root, str(route["local_primary"]))
+    """Return the reasoning level of a role, derived from its local model."""
+    return model_thinking(repo_root, role_model(repo_root, agent_id))
 
 
 def resolve_runtime_root(explicit: str | Path | None = None) -> Path:
