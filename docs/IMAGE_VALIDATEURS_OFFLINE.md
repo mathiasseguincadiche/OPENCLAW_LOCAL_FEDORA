@@ -17,7 +17,7 @@ Préparer un répertoire privé **extérieur au dépôt**, contenant uniquement 
 
 | Chemin | Contenu |
 | --- | --- |
-| bin/ | terraform, shellcheck, actionlint, hadolint, kubeconform |
+| bin/ | terraform, shellcheck, actionlint, hadolint, kubeconform, helm, promtool, k6 |
 | wheels/ | Wheels Python compatibles avec la base, dépendances transitives incluses |
 | requirements.lock | Versions exactes et hashes pip de ansible-lint, pytest et dépendances |
 | terraform-providers/ | Miroir de providers, dont libvirt si requis, avec versions verrouillées |

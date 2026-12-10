@@ -4,6 +4,16 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Suite OpsDesk : modèles, veille, bac à sable, skills
+
+- Réflexion par modèle : `thinking_default` dans `config/model_catalog.yaml`, `low` pour Ornith seulement ; l'ingénieur DevOps raisonne, les six autres rôles restent à `off` dans OpenClaw comme dans les tâches de l'atelier. Un niveau sur un modèle sans capacité `thinking` est refusé.
+- Le profil GPU lit le contexte attendu dans le contrat au lieu de 32 768 en dur ; la sonde de contexte accepte 65 536. Bascule 64K + cache `q8_0` documentée dans la fiche Réglages, contrôlée avec le vrai OpenClaw 2026.12.7 (`PROMPT_SIZE=PASS context=65536`) ; 32K reste le défaut tant que la mémoire vidéo n'est pas mesurée.
+- Veille de nuit `clawfedora-night-watch` : versions figées comparées aux publiées, place disque, preuves de jalons à requalifier ; lecture seule, sans agent ni mise à jour. Minuteur utilisateur à 03:30 (`./menu.sh --action night-watch-install --apply`) ; le planificateur d'OpenClaw reste désactivé.
+- Bac à sable Podman : validateurs hors ligne `helm-lint`, `promtool-rules` et `k6-inspect` (aucune charge envoyée) ; l'image des validateurs attend `helm`, `promtool` et `k6`.
+- Skill `charge-k6` pour le DevOps : paliers bornés, seuil p95 écrit d'avance, arrêt automatique si le service se dégrade.
+- Skills complétés : HTTPS par l'AC interne (`compose-exploitation`), migrations Alembic et retour arrière (`contrat-de-service`), lecture de « must be replaced » et reprise d'une VM par import (`terraform-libvirt`).
+- Fiche projet OpsDesk publique (`docs/projets/OPSDESK_FICHE_PROJET.md`) à joindre à la création du projet : architecture V3 figée à trois VM, GitHub public et Notion privé, signature, pas de corrigé, l'agent guide sans faire l'exercice.
+
 ### Socle documentaire pour OpsDesk
 
 - Notion : encadrés par ton V26 (`tone` : objectif, en_bref, analogie, attention, irreversible, preuve), qui posent l'icône et la couleur ; verts et rouges acceptés ; « En bref » suivi de une à cinq puces relues après création ; une icône de ton refuse une couleur contraire.

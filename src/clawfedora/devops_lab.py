@@ -30,12 +30,20 @@ TOOLS = {
     "hadolint",
     "kubeconform",
     "pytest",
+    "helm-lint",
+    "promtool-rules",
+    "k6-inspect",
 }
+LOAD_DIRS = {"k6", "load", "charge"}
+RULE_DIRS = {"rules", "alerts", "alertes"}
 IGNORED_DIRS = {
     ".git", ".terraform", ".venv", "venv", "node_modules", "__pycache__",
     ".mypy_cache", ".pytest_cache", "dist", "build",
 }
-SAFE_SUFFIXES = {".tf", ".yaml", ".yml", ".json", ".sh", ".py", ".md", ".ini", ".j2", ".toml", ".cfg"}
+SAFE_SUFFIXES = {
+    ".tf", ".yaml", ".yml", ".json", ".sh", ".py", ".md", ".ini", ".j2", ".toml", ".cfg",
+    ".js", ".tpl",
+}
 SENSITIVE_NAMES = {".env", ".env.local", ".npmrc", ".pypirc", "credentials", "id_rsa", "id_ed25519"}
 SENSITIVE_SUFFIXES = {".tfvars", ".tfstate", ".key", ".pem", ".p12", ".pfx"}
 MAX_FILES = 300
@@ -113,6 +121,32 @@ def terraform_root(manifest: tuple[Path, ...]) -> str:
     return "/workspace/" + candidates[0].as_posix() if candidates[0] != Path(".") else "/workspace"
 
 
+def helm_chart_root(manifest: tuple[Path, ...]) -> str:
+    """Select the unique chart; a sub-chart under charts/ belongs to its parent."""
+    charts = {path.parent for path in manifest if path.name == "Chart.yaml"}
+    tops = [c for c in charts if not any(o != c and o in c.parents for o in charts)]
+    if len(tops) != 1:
+        raise LabRefusal("Chart Helm absent ou ambigu : isoler un seul Chart.yaml racine")
+    return "/workspace/" + tops[0].as_posix() if tops[0] != Path(".") else "/workspace"
+
+
+def rule_files(manifest: tuple[Path, ...]) -> list[str]:
+    """Prometheus rule files only: never a scrape configuration or another YAML."""
+    return [
+        "/workspace/" + p.as_posix() for p in manifest
+        if p.suffix in {".yaml", ".yml"}
+        and (p.name.endswith((".rules.yml", ".rules.yaml"))
+             or any(part in RULE_DIRS for part in p.parts[:-1]))
+    ]
+
+
+def load_scripts(manifest: tuple[Path, ...]) -> list[str]:
+    return [
+        "/workspace/" + p.as_posix() for p in manifest
+        if p.suffix == ".js" and any(part in LOAD_DIRS for part in p.parts[:-1])
+    ]
+
+
 def command_for(tool: str, snapshot: Path, manifest: tuple[Path, ...]) -> list[str]:
     """Fixed argv only; no project-supplied shell command or executable script."""
     if tool == "pytest":
@@ -172,6 +206,25 @@ def command_for(tool: str, snapshot: Path, manifest: tuple[Path, ...]) -> list[s
         # /schemas must be packaged INSIDE the pre-installed immutable validator image.
         # Never use the default Kubeconform remote schema URL.
         return ["kubeconform", "-strict", "-summary", "-schema-location", "/schemas", *manifests]
+    if tool == "helm-lint":
+        # Lint and render offline: dependencies must already sit under charts/.
+        return ["helm", "lint", "--strict", helm_chart_root(manifest)]
+    if tool == "promtool-rules":
+        rules = rule_files(manifest)
+        if not rules:
+            raise LabRefusal("Aucune règle Prometheus (*.rules.yml ou sous rules/, alerts/)")
+        return ["promtool", "check", "rules", *rules]
+    if tool == "k6-inspect":
+        scripts = load_scripts(manifest)
+        if not scripts:
+            raise LabRefusal("Aucun script k6 .js sous k6/, load/ ou charge/")
+        # Parses each script and its options (thresholds, scenarios); no load is sent.
+        return [
+            "sh", "-eu", "-c",
+            'for script; do printf "LAB_SCRIPT=%s\\n" "$script"; '
+            'k6 inspect --execution-requirements "$script" >/dev/null; done',
+            "clawfedora-k6", *scripts,
+        ]
     if tool == "hadolint":
         dockerfiles = ["/workspace/" + str(p) for p in manifest if p.name == "Dockerfile"]
         if not dockerfiles:

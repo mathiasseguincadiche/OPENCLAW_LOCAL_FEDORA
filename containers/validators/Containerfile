@@ -11,6 +11,7 @@ COPY payload/sources.md /opt/clawfedora/sources.md
 COPY payload/manifest.json /opt/clawfedora/manifest.json
 RUN chmod 0755 /usr/local/bin/terraform /usr/local/bin/shellcheck \
     /usr/local/bin/actionlint /usr/local/bin/hadolint /usr/local/bin/kubeconform \
+    /usr/local/bin/helm /usr/local/bin/promtool /usr/local/bin/k6 \
     && python3 -m venv /opt/clawfedora/venv \
     && /opt/clawfedora/venv/bin/pip install --no-index --require-hashes \
        --only-binary=:all: --find-links=/opt/clawfedora/wheels \
@@ -19,6 +20,7 @@ RUN chmod 0755 /usr/local/bin/terraform /usr/local/bin/shellcheck \
 ENV PATH="/opt/clawfedora/venv/bin:/usr/local/bin:/usr/bin:/bin"
 RUN terraform version && shellcheck --version && actionlint -version \
     && hadolint --version && kubeconform -v && ansible-lint --version \
+    && helm version --short && promtool --version && k6 version \
     && python3 -m pytest --version
 ENTRYPOINT []
 CMD ["sh"]

@@ -25,7 +25,11 @@ if [[ "$PROFILE" == "status" ]]; then
   systemctl show ollama.service --property=Environment --value | profile_tool status
   exit 0
 fi
-printf 'GPU_PROFILE_PLAN=%s context=32768 keep_alive=3m one_model=1 experimental=true\n' "$PROFILE"
+# Plain read for the dry-run line; the Python check below stays authoritative on apply.
+CONTEXT_TOKENS="$(awk '/^  context_tokens:/ {print $2; exit}' "$REPO_ROOT/config/core/openclaw_policy.yaml")"
+[[ "$CONTEXT_TOKENS" =~ ^[0-9]+$ ]] || { echo "ERREUR: contexte du contrat illisible" >&2; exit 2; }
+printf 'GPU_PROFILE_PLAN=%s context=%s keep_alive=3m one_model=1 experimental=true\n' \
+  "$PROFILE" "$CONTEXT_TOKENS"
 ((APPLY == 1)) || { echo "DRY_RUN=PASS"; exit 0; }
 
 # No change while a project, a discussion or another maintenance operation is active.

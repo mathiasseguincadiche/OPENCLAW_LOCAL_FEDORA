@@ -52,6 +52,7 @@ agents:
     - compose-exploitation
     - k3s-exploitation
     - supervision-alertes
+    - charge-k6
     - ci-github-actions
     - sauvegarde-restauration
     - scenarios-exploitation

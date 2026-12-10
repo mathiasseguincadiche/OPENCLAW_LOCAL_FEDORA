@@ -78,6 +78,36 @@ def daily_limits(repo_root: Path) -> dict[str, Any]:
     return limits
 
 
+THINKING_LEVELS = frozenset({"off", "minimal", "low", "medium", "high"})
+
+
+def model_thinking(repo_root: Path, alias: str) -> str:
+    """Return the reasoning level declared for one catalog model ("off" by default).
+
+    Only a model whose capabilities list ``thinking`` may declare another level, so a
+    role served by a non-reasoning model can never be switched on by mistake.
+    """
+    models = root_contract(repo_root, "model_catalog.yaml").get("models") or {}
+    spec = models.get(alias)
+    if not isinstance(spec, dict):
+        raise ValueError(f"alias modèle absent du catalogue: {alias}")
+    level = str(spec.get("thinking_default", "off"))
+    if level not in THINKING_LEVELS:
+        raise ValueError(f"niveau de réflexion inconnu pour {alias}: {level}")
+    if level != "off" and "thinking" not in (spec.get("capabilities") or []):
+        raise ValueError(f"réflexion déclarée sans capacité thinking: {alias}")
+    return level
+
+
+def role_thinking(repo_root: Path, agent_id: str) -> str:
+    """Return the reasoning level of a role, derived from its primary local model."""
+    routes = core_contract(repo_root, "model_routing.yaml").get("agents") or {}
+    route = routes.get(agent_id)
+    if not isinstance(route, dict) or not route.get("local_primary"):
+        raise ValueError(f"routage absent pour le rôle {agent_id}")
+    return model_thinking(repo_root, str(route["local_primary"]))
+
+
 def resolve_runtime_root(explicit: str | Path | None = None) -> Path:
     if explicit is not None:
         return Path(explicit).expanduser()

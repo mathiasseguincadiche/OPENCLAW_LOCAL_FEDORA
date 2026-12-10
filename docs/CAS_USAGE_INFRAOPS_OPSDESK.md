@@ -1,6 +1,6 @@
 # Cas de référence InfraOps — enseignements du dépôt OpsDesk
 
-[← Architecture locale](ARCHITECTURE_LOCALE_QWEN_ORNITH.md) · [Sept agents](fiches/07-roles-et-outils.md) · [Laboratoire](LABORATOIRE_DEVOPS.md)
+[← Architecture locale](ARCHITECTURE_LOCALE_QWEN_ORNITH.md) · [Sept agents](fiches/07-roles-et-outils.md) · [Laboratoire](LABORATOIRE_DEVOPS.md) · [Fiche projet OpsDesk](projets/OPSDESK_FICHE_PROJET.md)
 
 **Source consultée :** dépôt public [OpsDesk](https://github.com/mathiasseguincadiche/OpsDesk),
 branche `main`, commit de référence `623fcd69626e78ec856033e4dc82a9b6aec08ad2`.
