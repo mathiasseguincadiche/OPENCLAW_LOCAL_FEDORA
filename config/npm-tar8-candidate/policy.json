@@ -11,7 +11,7 @@
   },
   "candidate": {
     "manifest_sha256": "c374f1612fd4784d4695868e7017e78ceca930d3ec95cf2184f6b03744b30181",
-    "lock_sha256": "cc719d4ad35ba34404f8a316e46d094a7f70d417417fe8ecef366dd0f961cf08",
+    "lock_sha256": "ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c",
     "archive_integrity": "sha512-qF1kzZ22ZiUXiI+Tz/XsuJhZgcfrAFLXcv1H1164D/cRXkFnpls/zN1QmLlBfe9gqBQKpEzP4D7XaTYoZgqqFg==",
     "npm": "12.2.3",
     "tar": "8.1.1",
