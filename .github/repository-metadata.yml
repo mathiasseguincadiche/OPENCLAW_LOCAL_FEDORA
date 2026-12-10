@@ -1,6 +1,6 @@
 schema_version: 1
 repository:
-  description: "Atelier IA hybride DevOps sur Fedora 45 : Qwen 3.5 local, DeepSeek cloud facultatif, 7 rôles OpenClaw, Intel Arc B580 et projets sur /data/IA/Openclaw."
+  description: "Atelier IA local DevOps sur Fedora 45 : 7 rôles OpenClaw, 3 modèles Ollama locaux, Intel Arc B580, aucun modèle cloud, projets sur /data/IA/Openclaw."
   homepage: null
   topics:
     - fedora
@@ -15,8 +15,6 @@ repository:
     - intel-arc
     - intel-arc-b580
     - ollama
-    - openrouter
-    - open-webui
     - devops
     - python
     - systemd

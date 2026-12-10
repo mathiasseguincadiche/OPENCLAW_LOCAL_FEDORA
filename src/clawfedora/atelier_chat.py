@@ -1,7 +1,6 @@
-"""Private, durable Atelier chats using the existing OpenClaw policy bridge.
+"""Private, durable Atelier chats through the private chat gateway.
 
-No Open WebUI account/container or LM Studio plugin is needed. Browser input never
-selects a model, injects history, or obtains the internal bridge bearer.
+Browser input never selects a model, injects history, or obtains the gateway's one-turn bearer.
 """
 from __future__ import annotations
 
@@ -24,10 +23,10 @@ from typing import Any
 
 from clawfedora import chat_artifacts, chat_projects
 from clawfedora.chat_context import select_history
+from clawfedora.chat_gateway import make_server as make_policy_bridge
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.project_common import PROJECT_ID_RE
 from clawfedora.project_worker import worker_lock
-from clawfedora.webui_bridge import make_server as make_policy_bridge
 
 CHAT_ID = re.compile(r"^[a-f0-9]{32}$")
 MAX_CHAT_BYTES = 850_000

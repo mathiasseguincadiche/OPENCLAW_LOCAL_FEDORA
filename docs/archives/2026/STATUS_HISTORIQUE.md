@@ -64,6 +64,6 @@ natives, la maintenance et la recette consolidée sont intégrées. Voir
 | 5 | [#200](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/200) | Prompts et guide d'outils dédupliqués |
 | 6 | [#201](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/201) | Prévalidation des audits et intégrité |
 
-La [recette FinOps historique](../../../docs/validation/FINOPS.md) conserve les vérifications du profil cloud de l’époque. La migration [#240](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/240) a retiré OpenRouter et introduit le duo local Qwen–Ornith. L’adoption de Gemma a suivi dans la [#297](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/297). Les [guides de compatibilité WebUI](../../../docs/OPENWEBUI_NATIVE_PROJECT_FOLDERS.md) et les [anciennes listes de contrôle](../../../docs/RECEPTION_ETAPE3.md) restent consultables.
+La [recette FinOps historique](../../../docs/validation/FINOPS.md) conserve les vérifications du profil cloud de l’époque. La migration [#240](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/240) a retiré OpenRouter et introduit le duo local Qwen–Ornith. L’adoption de Gemma a suivi dans la [#297](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/297). Les guides de compatibilité WebUI (supprimés avec Open WebUI) et les [anciennes listes de contrôle](../../../docs/RECEPTION_ETAPE3.md) restent consultables.
 
 [← État actuel](../../../STATUS.md) · [Archives 2026](README.md)

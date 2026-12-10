@@ -199,9 +199,9 @@ as_root restorecon -RF "$RUNTIME_ROOT" || true
 
 VENV="$RUNTIME_ROOT/runtime/venv"
 if [[ ! -x "$VENV/bin/python" ]]; then
-  # Fedora 45 uses Python 3.15 for the OS. The optional speech engine
-  # ctranslate2 currently lacks cp315 artifacts. Keep the atelier isolated in
-  # a Fedora-packaged Python 3.13 venv, without changing system Python.
+  # Fedora 45 uses Python 3.15 for the OS. The reviewed wheel locks target
+  # Python 3.13: keep the atelier isolated in a Fedora-packaged Python 3.13
+  # venv, without changing system Python.
   as_target python3.13 -m venv "$VENV"
 fi
 # Keep Fedora's isolated venv pip: an unbounded upgrade of pip/setuptools/wheel

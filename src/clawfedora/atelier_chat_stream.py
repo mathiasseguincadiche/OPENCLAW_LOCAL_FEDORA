@@ -18,8 +18,8 @@ from typing import Any
 
 from clawfedora import atelier_chat, chat_approvals, chat_projects, native_stream
 from clawfedora.chat_context import select_history
+from clawfedora.chat_gateway import make_server as make_policy_bridge
 from clawfedora.stream_transport import MAX_SSE_EVENT_BYTES, content_deltas
-from clawfedora.webui_bridge import make_server as make_policy_bridge
 
 MAX_OUTPUT_BYTES = 64_000
 
@@ -68,7 +68,7 @@ def _bridge_deltas(
     }
     bearer = secrets.token_hex(32)
     # Only the server can bind the ephemeral bridge to the stored role/project.
-    # The public WebUI bridge keeps the original Mentor-only streaming scope.
+    # Without the extended opt-in, the stream keeps the original Mentor-only scope.
     if not enabled(runtime):
         raise ValueError("Activation SSE retirée avant génération")
     if native_stream.extended_opted_in(runtime):

@@ -58,9 +58,6 @@ clawfedora-doc-bundle = "clawfedora.document_bundle:main"
 visual = [
   "playwright==1.65.2",
 ]
-speech = [
-  "faster-whisper==1.2.1",
-]
 # Exact versions observed green in CI on 3 November 2026: a new release of a linter, type
 # checker or test runner must arrive through a reviewed change (Dependabot), never alone.
 dev = [
@@ -89,11 +86,6 @@ select = ["E", "F", "I", "UP", "B", "SIM"]
 python_version = "3.12"
 strict = true
 packages = ["clawfedora"]
-
-# Open WebUI functions run inside the WebUI container, where open_webui exists.
-[[tool.mypy.overrides]]
-module = ["open_webui", "open_webui.*"]
-ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

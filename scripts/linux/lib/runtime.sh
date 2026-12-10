@@ -206,13 +206,3 @@ claw_require_storage() {
   claw_storage check --runtime-root "${1:-$(claw_runtime_root)}"
 }
 
-claw_podman() {
-  local runtime_root config
-  runtime_root="$(claw_runtime_root)"
-  config="$runtime_root/runtime/generated/webui-storage.conf"
-  [[ -f "$config" && ! -L "$config" ]] || {
-    echo "ERREUR: stockage Podman WebUI non préparé" >&2; return 2;
-  }
-  TMPDIR="$runtime_root/runtime/podman/tmp" \
-    CONTAINERS_STORAGE_CONF="$config" command podman --remote=false "$@"
-}

@@ -99,14 +99,14 @@ ollama --version
 
 - Une génération est déjà en cours, dans le chat ou l'atelier : attends sa fin.
 - Le mode jeu est actif : `./menu.sh --action daily --apply`.
-- Sinon : `./menu.sh --action webui-status`, puis `journalctl --user -u clawfedora-webui-bridge.service -n 100 --no-pager`.
+- Sinon : `./menu.sh --action health`, puis `journalctl --user -u clawfedora-dashboard.service -n 100 --no-pager`.
 
 ## Le chat ne s'ouvre pas
 
 ```bash
-./menu.sh --action webui-status
-podman ps -a --filter name=clawfedora-webui
-journalctl --user -u clawfedora-webui.service -n 100 --no-pager
+./menu.sh --action health
+systemctl --user status clawfedora-dashboard.service --no-pager
+journalctl --user -u clawfedora-dashboard.service -n 100 --no-pager
 ```
 
 ## SELinux bloque quelque chose

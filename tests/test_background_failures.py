@@ -126,10 +126,10 @@ def test_bridge_answers_a_model_timeout_with_a_clear_409_and_frees_the_lock(
     import json
     import threading
 
-    from test_webui_bridge import TOKEN, request
+    from test_chat_gateway import TOKEN, request
 
+    from clawfedora.chat_gateway import MODEL_IDS, make_server
     from clawfedora.project_worker import worker_lock
-    from clawfedora.webui_bridge import MODEL_IDS, make_server
 
     def runner(_role: str, _prompt: str, _session: str) -> dict[str, Any]:
         raise TIMEOUT

@@ -13,9 +13,9 @@ from typing import Any
 import pytest
 
 from clawfedora import native_stream
+from clawfedora.chat_gateway import MODEL_IDS, make_server
 from clawfedora.openclaw_config import build_openclaw_patch
 from clawfedora.project_worker import worker_lock
-from clawfedora.webui_bridge import MODEL_IDS, make_server
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB_TOKEN = "b" * 64
@@ -24,7 +24,7 @@ OPERATOR_TOKEN = "operator-only-" + "z" * 48
 
 def _runtime(tmp_path: Path) -> Path:
     runtime = tmp_path / "runtime"
-    (runtime / "state/webui").mkdir(parents=True)
+    (runtime / "state/atelier").mkdir(parents=True)
     (runtime / "state/openclaw").mkdir(parents=True)
     (runtime / ".openclaw-fedora-runtime").touch()
     marker = runtime / native_stream.MARKER

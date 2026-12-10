@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Atelier Projets autonome, sans conteneur WebUI ni LM Studio.
+# Atelier Projets autonome : interface native, sans conteneur ni LM Studio.
 set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "$0")" && pwd -P)"
 # shellcheck source=scripts/linux/lib/runtime.sh

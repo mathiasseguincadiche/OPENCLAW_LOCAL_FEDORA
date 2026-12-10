@@ -1,12 +1,13 @@
-"""Personal OpenAI-compatible adapter; same worker, preflight and admission as projects.
+"""Private chat gateway of the native Atelier: same worker, preflight and admission as projects.
 
-The native CLI finishes before sending the response. SSE compatibility is buffered,
-not token-by-token streaming. Disconnects never release admission during inference.
+Each Atelier turn starts this OpenAI-compatible handler on an ephemeral loopback port with a
+one-turn bearer, sends one request, then stops it. Commands and approval phrases are understood
+here, by code; only free text reaches a local role. Disconnects never release admission during
+inference.
 """
 
 from __future__ import annotations
 
-import argparse
 import hmac
 import json
 import subprocess
@@ -20,28 +21,23 @@ from typing import Any
 
 from clawfedora import (
     chat_approvals,
-    chat_files,
     chat_flow,
     chat_github,
     chat_projects,
     chat_run,
 )
-from clawfedora.agents import load_agent_specs
+from clawfedora.chat_gateway_stream import progressive_completion
 from clawfedora.core_config import AGENT_IDS, daily_limits
 from clawfedora.local_http import LocalServer
 from clawfedora.mentor import context as mentor_context
 from clawfedora.project_common import failure_message
 from clawfedora.project_control import write_progress
 from clawfedora.project_worker import AgentRunner, openclaw_runner, worker_lock
-from clawfedora.storage import load_settings, require_storage
-from clawfedora.webui_folder_binding import resolve as resolve_folder_binding
-from clawfedora.webui_stream import progressive_completion
 
 MODEL_IDS = tuple(f"openclaw/{role}" for role in AGENT_IDS)
 CONTEXT_NOTE = "*Contexte allégé"
 # Paragraphs the bridge puts at the head of an answer: they are never fed back to the model.
 BANNER_PREFIXES = ("💻 *", "📁", CONTEXT_NOTE)
-ATTACHMENTS_MARK = "\n\nFichiers produits localement (liens valables 24 h) :"
 
 
 DEFAULT_MAX_TOKENS = 4096
@@ -101,7 +97,7 @@ def last_answer(messages: list[dict[str, Any]], model: str) -> chat_projects.Ans
             continue
         if chat_projects.is_bridge_reply(content):
             continue
-        text = strip_banners(content).partition(ATTACHMENTS_MARK)[0].strip()
+        text = strip_banners(content).strip()
         return chat_projects.Answer(text, "local", model.rsplit("/", 1)[-1])
     return None
 
@@ -129,13 +125,11 @@ def chat_prompt(
     *,
     max_tokens: int = DEFAULT_MAX_TOKENS,
     max_history_bytes: int = DEFAULT_HISTORY_BYTES,
-    allow_project_media: bool = False,
 ) -> tuple[str, str]:
     model = data.get("model")
     if model not in MODEL_IDS:
         raise ValueError("seuls les sept rôles locaux sont disponibles")
-    # Open WebUI sends its built-in tool catalog even for a plain chat. Discard it:
-    # only the validated model id and text history become an OpenClaw prompt.
+    # Only the validated model id and text history become an OpenClaw prompt.
     # No caller-supplied tool, URL, header, user/session id or model override is forwarded.
     maximum = data.get("max_tokens", data.get("max_completion_tokens", max_tokens))
     if type(maximum) is not int or not 1 <= maximum <= max_tokens:
@@ -154,18 +148,6 @@ def chat_prompt(
         ):
             raise ValueError("historique du chat invalide")
         content = item.get("content")
-        if allow_project_media and item["role"] == "user" and isinstance(content, list):
-            # Open WebUI replays image_url objects. Never forward binary, remote URLs or
-            # base64 to Qwen/DeepSeek: the original image is read through project ingestion.
-            if len(content) > 20 or any(
-                not isinstance(part, dict) or part.get("type") not in {"text", "image_url"}
-                for part in content
-            ):
-                raise ValueError("parties multimodales inconnues")
-            pieces = [part.get("text", "") for part in content if part["type"] == "text"]
-            if not all(isinstance(piece, str) for piece in pieces):
-                raise ValueError("texte multimodal invalide")
-            content = "\n".join(pieces).strip() + "\n(image conservée parmi les sources du projet)"
         if not isinstance(content, str):
             raise ValueError("texte uniquement; importer les documents dans l’atelier Projets")
         history.append(
@@ -195,7 +177,6 @@ class BridgeServer(LocalServer):
     repo_root: Path
     token: str
     runner: AgentRunner
-    model_names: dict[str, str]
     limits: dict[str, Any]
     stream_runner: Callable[[str, str, str], Generator[str, None, None]] | None
     native_thread: tuple[str, str | None] | None
@@ -225,91 +206,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
-    def _models(self) -> dict[str, str]:
-        names = self.server.model_names
-        return {model: names[model] for model in MODEL_IDS}
-
     def do_GET(self) -> None:
-        if self.path.startswith("/artifacts/"):
-            from urllib.parse import parse_qs, urlsplit
-
-            from clawfedora.chat_artifacts import download
-
-            if self.headers.get("Host") != f"127.0.0.1:{self.server.server_port}":
-                self._send(403, {"error": {"message": "hôte local requis"}})
-                return
-            try:
-                url = urlsplit(self.path)
-                query = parse_qs(url.query)
-                target, filename = download(
-                    self.server.runtime,
-                    self.server.token,
-                    url.path,
-                    query.get("expires", [""])[0],
-                    query.get("signature", [""])[0],
-                )
-                raw = target.read_bytes()
-                self.send_response(200)
-                self.send_header(
-                    "Content-Type",
-                    {
-                        ".odt": "application/vnd.oasis.opendocument.text",
-                        ".pptx": (
-                            "application/vnd.openxmlformats-officedocument."
-                            "presentationml.presentation"
-                        ),
-                        ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    }.get(Path(filename).suffix.lower(), "application/octet-stream"),
-                )
-                self.send_header(
-                    "Content-Disposition", 'attachment; filename="' + filename + '"'
-                )
-                self.send_header("Content-Length", str(len(raw)))
-                self.send_header("Cache-Control", "no-store")
-                self.send_header("X-Content-Type-Options", "nosniff")
-                self.send_header("Content-Security-Policy", "default-src 'none'; sandbox")
-                self.end_headers()
-                self.wfile.write(raw)
-            except (OSError, ValueError, KeyError, TypeError):
-                self._send(403, {"error": {"message": "artefact absent, modifié ou lien expiré"}})
-            return
-        if not self._authorized():
-            self._send(401, {"error": {"message": "authentification locale requise"}})
-        elif self.path.split("?", 1)[0] == "/v1/atelier":
-            from urllib.parse import parse_qs, urlsplit
-
-            from clawfedora.usage_view import overview
-
-            try:
-                query = parse_qs(urlsplit(self.path).query, keep_blank_values=True)
-                if set(query) - {"project"} or len(query.get("project", [])) > 1:
-                    raise ValueError("Choisissez un seul projet.")
-                self._send(200, overview(
-                    self.server.repo_root, self.server.runtime,
-                    query.get("project", [""])[0] or None,
-                ))
-            except (OSError, ValueError, KeyError, TypeError):
-                self._send(400, {"error": {"message":
-                    "État indisponible. Actualisez la liste et choisissez un projet existant."}})
-        elif self.path == "/v1/models":
-            self._send(
-                200,
-                {
-                    "object": "list",
-                    "data": [
-                        {
-                            "id": model,
-                            "name": name,
-                            "object": "model",
-                            "owned_by": "clawfedora",
-                            "created": 0,
-                        }
-                        for model, name in self._models().items()
-                    ],
-                },
-            )
-        else:
-            self._send(404, {"error": {"message": "endpoint absent"}})
+        self._send(404, {"error": {"message": "endpoint absent"}})
 
     def _completion(self, data: dict[str, Any], text: str) -> None:
         """Send one assistant message, as a plain answer or as a one-chunk stream."""
@@ -350,15 +248,12 @@ class BridgeHandler(BaseHTTPRequestHandler):
         with suppress(BrokenPipeError, ConnectionResetError):
             self.wfile.write(raw.encode())
 
-    def _chat_files(self, role: str, before: set[Path]) -> str:
-        from clawfedora.chat_artifacts import links, references
+    def _chat_files(self, role: str, before: set[Path]) -> None:
+        """Hand the verified files of this turn to the Atelier; nothing is linked in the text."""
+        from clawfedora.chat_artifacts import references
 
         if self.server.artifact_sink is not None:
             self.server.artifact_sink(references(self.server.runtime, role, before))
-            return ""
-        return links(
-            self.server.runtime, role, before, self.server.server_port, self.server.token
-        )
 
     def _native_pieces(
         self, role: str, pieces: Generator[str, None, None],
@@ -376,10 +271,8 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 yield piece
             if not visible:
                 raise ValueError("Réponse du modèle vide")
-            # Preserve the existing receipt verification and link contract.
-            attachments = self._chat_files(role, before)
-            if attachments:
-                yield attachments
+            # Preserve the existing receipt verification.
+            self._chat_files(role, before)
         finally:
             pieces.close()
 
@@ -434,29 +327,10 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     raise ValueError("Projet du fil introuvable")
             if length > MAX_LOCAL_REQUEST_BYTES:
                 raise ValueError("requête locale supérieure à 1 Mio")
-            # A native folder is trusted only when the owner-scoped WebUI filter
-            # signed the current chat/message and the bridge verified that claim.
-            native_project = resolve_folder_binding(
-                data, self.server.token, self.server.runtime
-            )
-            candidates = data.get("messages")
-            thread_project = (
-                chat_projects.thread_state(
-                    [item for item in candidates if isinstance(item, dict)]
-                )[0]
-                if isinstance(candidates, list) else None
-            )
-            if native_project and thread_project and native_project != thread_project:
-                raise ValueError(
-                    "Dossier WebUI et ancien projet du fil incompatibles : "
-                    "reclasser explicitement la conversation avant de continuer."
-                )
-            allow_project_media = bool(thread_project or native_project)
             role, prompt = chat_prompt(
                 data,
                 max_tokens=int(self.server.limits["max_output_tokens"]),
                 max_history_bytes=int(self.server.limits["max_history_bytes"]),
-                allow_project_media=allow_project_media,
             )
             omitted = len(data["messages"]) - len(json.loads(prompt.split("\n", 1)[1]))
         except (ValueError, TypeError) as exc:
@@ -467,102 +341,13 @@ class BridgeHandler(BaseHTTPRequestHandler):
         if self.server.native_thread is not None:
             current = self.server.native_thread[1]
             referenced = {current} if current else set()
-        if native_project is not None:
-            current = native_project
-            referenced.add(native_project)
         last = messages[-1] if messages[-1].get("role") == "user" else {}
-        file_descriptors = data.get("clawfedora_files")
-        standalone_attachment_context = ""
         # Commands come from the user's last message only, and are understood by this code.
         typed = str(last.get("content", "")) if last else ""
         # An approval phrase counts only as the whole last message of the user, never from the
         # model or from earlier in the thread; the code is checked against the bridge's own record.
         approval = chat_approvals.parse_phrase(typed)
-        if approval is not None and file_descriptors:
-            self._completion(
-                data,
-                chat_projects.bridge_reply(
-                    current, "Une confirmation ne peut pas transporter de pièce jointe. "
-                    "Renvoyez la phrase seule."
-                ),
-            )
-            return
         command = chat_projects.parse_command(typed) if last else None
-        if native_project is not None and command is not None and (
-            command[0] == "quitter"
-            or (command[0] == "projet" and command[1] != native_project)
-        ):
-            self._completion(
-                data, chat_projects.bridge_reply(
-                    native_project,
-                    "Le contexte de ce fil suit son dossier ClawFedora authentifié. "
-                    "Pour changer ou quitter ce projet, reclasser d'abord le chat "
-                    "dans Open WebUI, puis sélectionner explicitement le contexte.",
-                ),
-            )
-            return
-        if command is not None and command[0] == "github" and file_descriptors:
-            self._completion(
-                data, chat_projects.bridge_reply(
-                    current, "Commande GitHub : aucune pièce jointe autorisée. "
-                    "Préparer et vérifier les livrables dans le projet avant publication.",
-                ),
-            )
-            return
-        if file_descriptors and not (command is not None and command[0] == "soumettre"):
-            project = (
-                        chat_projects.open_project(self.server.runtime, current)
-                        if current else None
-                    )
-            if project is None:
-                if command is not None:
-                    self._completion(
-                        data,
-                        chat_projects.bridge_reply(
-                            current,
-                            "Les fichiers hors projet sont analysés uniquement en chat local. "
-                            "Choisissez un rôle local et posez une question sans commande, "
-                            "ou créez un projet pour des sources persistantes."
-                        ),
-                    )
-                    return
-                try:
-                    standalone_attachment_context = chat_files.standalone_texts(
-                        self.server.runtime, file_descriptors,
-                        repo_root=self.server.repo_root,
-                    )
-                except (OSError, ValueError, KeyError) as exc:
-                    self._completion(
-                        data, chat_projects.bridge_reply(current, f"Pièces jointes refusées : {exc}.")
-                    )
-                    return
-            else:
-                try:
-                    imported = chat_files.import_files(
-                        self.server.repo_root,
-                        self.server.runtime,
-                        project,
-                        file_descriptors,
-                    )
-                except (OSError, ValueError, KeyError) as exc:
-                    self._completion(
-                        data,
-                        chat_projects.bridge_reply(current, f"Pièces jointes refusées : {exc}."),
-                    )
-                    return
-                if command is None:
-                    names = ", ".join(f"`{name}`" for name in imported)
-                    self._completion(
-                        data,
-                        chat_projects.bridge_reply(
-                            current,
-                            f"✅ {len(imported)} pièce(s) jointe(s) ajoutée(s) "
-                            f"aux sources : {names}. "
-                            "La chaîne d'ingestion canonique a été reconstruite. Lancez `!analyser` "
-                            "pour les lire avec les outils requis."
-                        ),
-                    )
-                    return
         if approval is not None:
             try:
                 if approval[0] == "proposition":
@@ -624,7 +409,6 @@ class BridgeHandler(BaseHTTPRequestHandler):
                             project,
                             name,
                             args,
-                            attachments=file_descriptors,
                         )
                         reply = chat_projects.bridge_reply(current, body)
                 else:
@@ -641,8 +425,6 @@ class BridgeHandler(BaseHTTPRequestHandler):
             self._completion(data, reply)
             return
         context = mentor_context(self.server.runtime)
-        if standalone_attachment_context:
-            context += "\n" + standalone_attachment_context
         if current:
             project = chat_projects.open_project(self.server.runtime, current)
             if project is None:
@@ -655,9 +437,9 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     self.server.repo_root, self.server.runtime, project,
                     str(last.get("content", "")), include_revisions=True,
                 )
-        # Legacy callers keep the v1 Mentor-only gate. The v2 native bridge is
+        # The v1 stream keeps the Mentor-only gate. The v2 native gateway is
         # privately bound to the immutable stored role/project before admission.
-        # Neither streaming path admits a command, approval or upload.
+        # Neither streaming path admits a command or an approval.
         if (
             data.get("stream") is True
             and self.server.stream_runner is not None
@@ -665,7 +447,6 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 self.server.native_thread is not None
                 or (role == "chef-operations" and current is None and not referenced)
             )
-            and not file_descriptors and not standalone_attachment_context
         ):
             try:
                 with worker_lock(self.server.runtime):
@@ -704,12 +485,12 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 before = _tool_receipts(workspace)
                 try:
                     response = self.server.runner(role, context + "\n" + prompt, session)
-                    attachments = self._chat_files(role, before)
+                    self._chat_files(role, before)
                 finally:
                     write_progress(self.server.runtime, None, "idle")
             text = response["text"]
             if isinstance(text, str):
-                text = defang(text) + attachments
+                text = defang(text)
                 if omitted:
                     text = (
                         f"{CONTEXT_NOTE} : {omitted} anciens messages ne sont plus transmis au "
@@ -731,7 +512,7 @@ def make_server(
     repo_root: Path,
     runtime: Path,
     token: str,
-    port: int = 18891,
+    port: int = 0,
     *,
     runner: AgentRunner | None = None,
     stream_runner: Callable[[str, str, str], Generator[str, None, None]] | None = None,
@@ -754,9 +535,6 @@ def make_server(
     server.runtime, server.token = runtime, token
     server.repo_root = repo_root
     server.limits = daily_limits(repo_root)
-    server.model_names = {
-        f"openclaw/{spec.agent_id}": spec.name for spec in load_agent_specs(repo_root)
-    }
 
     # One runner for the service: model identity is verified on every message; software
     # versions and the roster are rechecked when the CLI or its configuration change.
@@ -773,23 +551,3 @@ def make_server(
         else:
             server.stream_runner = native_source(runtime, repo_root) if opted_in(runtime) else None
     return server
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--runtime-root", type=Path, required=True)
-    args = parser.parse_args()
-    require_storage(args.runtime_root, load_settings(args.root))
-    token_file = args.runtime_root / "state/webui/bridge.token"
-    if token_file.is_symlink() or token_file.stat().st_mode & 0o077:
-        raise PermissionError("jeton privé 0600 requis")
-    with (
-        make_server(args.root, args.runtime_root, token_file.read_text().strip()) as server,
-        suppress(KeyboardInterrupt),
-    ):
-        server.serve_forever()
-
-
-if __name__ == "__main__":
-    main()

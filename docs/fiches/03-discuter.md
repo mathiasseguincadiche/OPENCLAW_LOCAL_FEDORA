@@ -3,7 +3,7 @@
 [← Guide](../GUIDE.md) · [Les sept rôles](07-roles-et-outils.md) · [Atelier natif](../ATELIER_UNIQUE_CHAT_OLLAMA.md)
 
 Ouvre `http://127.0.0.1:18890/discussions.html` après installation.
-ClawFedora est l'interface native unique. Aucun compte Open WebUI,
+ClawFedora est l'interface native unique. Aucun compte externe,
 abonnement cloud ou choix de fournisseur n'est nécessaire.
 
 ## Choisir à qui tu parles
@@ -75,14 +75,6 @@ n'est pas le nombre de tokens du modèle.
 
 ## Anciennes interfaces
 
-Les procédures Open WebUI et les routes cloud des anciennes versions sont
-historiques. Dans l'ancien pont Open WebUI, les limites documentées étaient
-de 32 000 octets d'historique local, quatre pièces jointes texte pour
-12 000 octets cumulés et environ 3 Mio d'historique transmis sur l'ancienne
-route cloud. Ces valeurs ne décrivent pas les fonctions du chat natif.
-La route cloud a été retirée ; aucun historique n'est envoyé à un modèle distant.
-
-Consulter le [retrait du cloud](12-cloud.md) et
-l'[atelier natif](../ATELIER_UNIQUE_CHAT_OLLAMA.md) pour les limites de migration.
-L'ancienne fiche complète reste accessible dans l'[historique Git](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/blob/623a4c4ff58db4ce26a6cc6b62969b350e5285fe/docs/fiches/03-discuter.md).
-Ne pas purger les anciennes conversations sans sauvegarde et test de restauration.
+Open WebUI et la route cloud ont été retirés du dépôt : le chat de l'Atelier
+est la seule interface, et aucun historique n'est envoyé à un modèle distant.
+L'ancienne fiche reste accessible dans l'[historique Git](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/blob/623a4c4ff58db4ce26a6cc6b62969b350e5285fe/docs/fiches/03-discuter.md).

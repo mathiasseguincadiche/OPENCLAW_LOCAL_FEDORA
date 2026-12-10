@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Simplification : retrait d'Open WebUI
+
+- L'Atelier natif (`127.0.0.1:18890`) est la seule interface. Supprimés : greffon `plugins/openwebui`, scripts `13_openwebui.sh` et `14_webui_canary.sh`, actions `webui-*` du menu, option `--with-webui`, `webui_setup`, audit de migration, liaison de dossiers WebUI, serveur vocal et ses verrous, `webui_policy.yaml`, stockage Podman dédié.
+- `webui_bridge` devient `chat_gateway` (et `webui_stream` devient `chat_gateway_stream`) : passerelle privée démarrée en mémoire par le chat natif, port temporaire, jeton d'un seul tour. Même contrôle d'admission, mêmes validations humaines, même refus des modèles cloud ; plus de route HTTP publique (`/v1/models` et les liens signés répondent 404), texte uniquement.
+- Retirés avec l'interface : pièces jointes du chat, commande `!soumettre` (la soumission guidée passe par l'onglet Projets), liens signés de fichiers. La limite d'historique du chat est désormais `chat.max_history_bytes` dans `openclaw_policy.yaml`.
+- Marqueurs déplacés sous `state/atelier/` (streaming natif, vision locale). La désinstallation arrête encore les anciennes unités WebUI si elles existent ; les sauvegardes excluent toujours `state/webui`.
+
 ### Simplification : suppression du code cloud dormant
 
 - Supprimés : passerelle OpenRouter, budget, filtre de confidentialité, accord cloud par projet, CLI `cloud`, `clawfedora-model-qualify`, `14_cloud.sh` et l'action `local-retire-cloud`, routes `/api/cloud*` du tableau de bord, commande `!budget` du chat, comparaisons cloud/FinOps de `clawfedora-evals`, ancien contrat `cloud_policy.yaml`. Le worker ne connaît plus que la route locale.

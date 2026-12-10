@@ -5,13 +5,12 @@
 Une **seule interface graphique** : \`http://127.0.0.1:18890\`.
 Navigation interne : **Discussions · Projets · GitHub · Notion**.
 L'interface utilise les sept agents OpenClaw avec le fournisseur local Ollama
-déjà configuré. Ni LM Studio ni le conteneur Open WebUI ne sont nécessaires
-aux **nouvelles conversations natives**.
+déjà configuré. Ni LM Studio ni conteneur d'interface ne sont nécessaires.
 
 Le dialogue passe par le même contrôleur d'admission et de validation que
-l'ancien pont : \`webui_bridge.make_server\` est démarré en **mémoire** sur un
+la passerelle de chat : \`chat_gateway.make_server\` est démarré en **mémoire** sur un
 port loopback temporaire, avec un jeton éphémère jamais transmis au navigateur.
-Ce module partage le moteur OpenClaw, mais ne démarre **aucun service WebUI**.
+Ce module partage le moteur OpenClaw et ne démarre aucun service séparé.
 L'interface n'a pas accès à un shell et ne peut pas choisir arbitrairement
 le modèle, le projet ou les messages précédents de l'historique.
 
@@ -68,23 +67,21 @@ clics sur applications GNOME/Wayland) **ne sont pas activées** par ce lot.
   personnelle locale, pas pour un port réseau exposé, un proxy public
   ou un ordinateur multiutilisateur non fiable.
 
-## Réception avant retrait d'Open WebUI
+## Réception sur le matériel réel
 
-1. Vérifier \`atelier-status\`, \`ollama.service\`, le Gateway, Fedora 45 et
+1. Vérifier `atelier-status`, `ollama.service`, le Gateway, Fedora 45 et
    SELinux Enforcing sur le matériel réel.
 2. Créer un fil par agent, puis deux projets isolés ; vérifier
    séparation des contextes, conservation après redémarrage et refus
    des changements de projet.
-3. Exercer \`!fedora etat\`, \`!projets\`, \`!etat\` et une planification
+3. Exercer `!fedora etat`, `!projets`, `!etat` et une planification
    sur un projet de test, puis vérifier les journaux et les confirmations.
 4. Vérifier refus d'approbation non humaine, d'action réessayée,
    d'historique altéré et des fichiers/symlinks interdits.
 5. Tester le rendu GNOME bureau/mobile et la performance réelle Ollama
    avec l'Intel Arc B580 ; la CI seule ne prouve pas l'accélération GPU.
-6. Exporter/sauvegarder les anciens fils Open WebUI et tester leur
-   restauration ; seulement alors envisager son retrait, avec procédure
-   de retour arrière.
 
-**Statut : code pilote et tests de CI.** Aucun test sur le PC Fedora,
-aucune automatisation universelle des applications et aucune suppression
-WebUI ne sont déclarés terminés.
+Open WebUI a été retiré du dépôt : l'Atelier natif est la seule interface.
+
+**Statut : code pilote et tests de CI.** Aucun test sur le PC Fedora
+et aucune automatisation universelle des applications ne sont déclarés terminés.

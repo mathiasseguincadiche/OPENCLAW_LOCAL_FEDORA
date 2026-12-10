@@ -1,6 +1,6 @@
 # Installation : provenance et intégrité des composants
 
-**Référence du socle neuf** : Fedora 45 Workstation / GNOME 51, OpenClaw **2026.12.7**, plugin Parallel **2026.12.7**, Ollama **0.40.19**, Open WebUI **v0.12.3-slim**. Ces valeurs correspondent au [manifeste des versions](../config/runtime_versions.yaml) et à la [politique WebUI](../config/webui_policy.yaml). **Elles ne prouvent pas une installation réussie sur le PC cible.**
+**Référence du socle neuf** : Fedora 45 Workstation / GNOME 51, OpenClaw **2026.12.7**, plugin Parallel **2026.12.7**, Ollama **0.40.19**. Ces valeurs correspondent au [manifeste des versions](../config/runtime_versions.yaml). **Elles ne prouvent pas une installation réussie sur le PC cible.**
 
 Pour la procédure quotidienne, suivre [Installer Fedora et vérifier l'atelier](INSTALLATION_SIMPLE_FEDORA45.md) : le second disque doit être monté sur `/data` et le runtime réside sous `/data/IA/Openclaw/`. **Les contrôles ci-dessous décrivent la sécurité de la chaîne d'installation, ils ne forment pas une deuxième installation à exécuter.**
 
@@ -12,7 +12,6 @@ Pour la procédure quotidienne, suivre [Installer Fedora et vérifier l'atelier]
 | Node.js 24 (`nodejs24`, 24.18.0 sur Fedora 45) | Paquets Fedora signés | Le `nodejs` par défaut de Fedora 45 est Node 22, refusé par OpenClaw. `check_node_engine.py` vérifie la contrainte du verrou avant `npm ci` |
 | Plugin Parallel `2026.12.7` | Extension OpenClaw configurée | Version fixée dans `runtime_versions.yaml`, conformité du schéma testée avec OpenClaw natif |
 | Ollama `0.40.19` | [Archive officielle Linux x86_64 et manifeste SHA-256](https://github.com/ollama/ollama/releases/tag/v0.40.19) | SHA-256 vérifié **avant extraction** |
-| Open WebUI `v0.12.3-slim` | Image `ghcr.io/open-webui/open-webui` | Résolution en digest SHA-256 au premier déploiement ; unité systemd enregistrée avec le digest |
 | Python de production | `pip` avec fichier de contraintes | Versions exactes et hashes SHA-256 des distributions de production contrôlées par [le verrou Python](PYTHON_RUNTIME_LOCK.md) |
 | Runtime et données | Second disque monté sous `/data` | Refus avant installation si `/data` n'est pas le montage distinct attendu ; rejet des chemins non canoniques et liens symboliques dans les dossiers gérés ; services conditionnés au montage |
 
@@ -33,9 +32,8 @@ Le bootstrap Python ne fait pas de mise à niveau globale non bornée de `pip` /
 ## Ce qui n'est pas totalement verrouillé
 
 - L'installation Python de production refuse les distributions sources (`--only-binary`) et vérifie les versions ainsi que les SHA-256 des wheels. `setuptools` et `wheel` sont eux aussi fixés par versions et SHA-256 via les [contraintes de construction](../config/python-build-constraints.txt) et leurs [empreintes](../config/python-build-hashes.txt). Le projet est installé avec `--no-build-isolation --no-deps -e .` : aucune dépendance PEP 517 éphémère non verrouillée n'est téléchargée. Les paquets RPM de Fedora et les extras de développement ne sont pas couverts par cette chaîne de verrous.
-- La fermeture transitive npm dispose d'un `package-lock.json` SHA-512 appliqué par `npm ci`. Les **21 dépendances de voix** ont aussi un [verrou de versions et SHA-256](../config/python-speech-hashes.txt) vérifié sur Fedora 45/Python 3.13.
-- L'image Open WebUI est figée **lors de son déploiement**, pas par un digest préétabli et signé dans le dépôt.
-- L'installateur et les services Fedora 45/GNOME 51 doivent encore être observés sur la machine réelle, notamment GPU/Vulkan, SELinux, WebUI et modèle.
+- La fermeture transitive npm dispose d'un `package-lock.json` SHA-512 appliqué par `npm ci`.
+- L'installateur et les services Fedora 45/GNOME 51 doivent encore être observés sur la machine réelle, notamment GPU/Vulkan, SELinux, Atelier et modèles.
 
 Ces limites sont suivies dans [l'état actuel](../STATUS.md) et dans [l'issue de reproductibilité #126](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/126). Aucune documentation ne doit qualifier ces dépendances de « 100 % reproductibles » avant des preuves suffisantes.
 

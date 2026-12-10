@@ -85,15 +85,12 @@ def test_architecture_figures_are_valid_accessible_svg() -> None:
         assert len(picture.findall(".//svg:rect", ns)) >= 7
 
 
-def test_readme_architecture_mentions_really_pinned_webui() -> None:
-    policy = yaml.safe_load((ROOT / "config/webui_policy.yaml").read_text(encoding="utf-8"))
+def test_readme_architecture_describes_the_native_atelier_only() -> None:
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     architecture = (ROOT / "docs/fiches/11-comment-ca-marche.md").read_text(
         encoding="utf-8"
     )
-    release = str(policy["release"]).removeprefix("v")
-    assert f"Open WebUI {release}" in readme
-    assert release in architecture
+    assert "Open WebUI" not in readme
     assert "B580" in readme and "B580" in architecture
     assert "streaming" in architecture.lower()
     assert "cloud" in architecture.lower()
@@ -139,7 +136,7 @@ def test_fedora_is_native_host_and_rocky_validation_is_only_optional() -> None:
     assert "Fedora est le système hôte du projet IA" in readme
     assert "Aucune installation de Rocky" in readme
     assert "l'Atelier natif se lance comme service utilisateur" in readme
-    assert "Open WebUI sous Podman reste facultatif" in readme
+    assert "Open WebUI sous Podman" not in readme
     assert "aucun prérequis Rocky pour OpenClaw" in roadmap
     assert "Streaming canary prêt en code" in roadmap
     assert "Pilotage visuel des projets" in roadmap

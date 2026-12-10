@@ -14,15 +14,15 @@ import pytest
 from test_daily_worker import planned as planned
 
 from clawfedora import chat_projects, chat_proposals, project_engine
-from clawfedora.project_common import read_json, sha256_file, write_json
-from clawfedora.project_worker import worker_lock
-from clawfedora.webui_bridge import (
+from clawfedora.chat_gateway import (
     MODEL_IDS,
     chat_prompt,
     leading_banners,
     make_server,
     strip_banners,
 )
+from clawfedora.project_common import read_json, sha256_file, write_json
+from clawfedora.project_worker import worker_lock
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = "c" * 64

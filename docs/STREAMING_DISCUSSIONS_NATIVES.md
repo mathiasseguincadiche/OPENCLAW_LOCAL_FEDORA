@@ -25,7 +25,7 @@ ou un autre projet mentionné par un ancien marqueur refuse la génération.
 Les commandes et les phrases d'approbation utilisent toujours le chemin JSON.
 Les reçus d'artefacts sont vérifiés comme sur le chemin classique ; les
 fichiers des tours terminés disposent de liens natifs persistants. Voir
-[Téléchargements des discussions](TELECHARGEMENTS_DISCUSSIONS.md). La passerelle Open WebUI ordinaire
+[Téléchargements des discussions](TELECHARGEMENTS_DISCUSSIONS.md). La passerelle de chat ordinaire
 reste limitée au Mentor sans projet, même si le v2 est sélectionné.
 
 Sans activation explicite, l'interface conserve `/api/chat/send` et
@@ -87,7 +87,7 @@ L'activation canary privée est exactement celle décrite dans
 
 1. Préqualifier les versions OpenClaw/Ollama, les outils et les modèles
    locaux épinglés ; s'assurer que le Gateway reste lié à `127.0.0.1`.
-2. Activer manuellement le marqueur privé `state/webui/native-sse.enabled`
+2. Activer manuellement le marqueur privé `state/atelier/native-sse.enabled`
    (mode 0600 et contenu exact `local-mentor-sse-v1`).
 3. Appliquer le patch géré et redémarrer le Gateway et le service
    du tableau de bord sur Fedora, après sauvegarde et tests.

@@ -37,7 +37,6 @@ preuve de fonctionnement.
 bash scripts/linux/07_health.sh
 bash scripts/linux/04_check_hardware.sh system
 bash scripts/linux/04_check_hardware.sh gpu
-bash scripts/linux/13_openwebui.sh status
 ```
 
 Noter les résultats réels de la B580, le pilote, l'AV1, la mémoire GPU,
@@ -69,31 +68,12 @@ pour la sélection bornée des anciens échanges et les limites de cette premiè
 est préférable à 32K ; aucune vitesse ou qualité ne peut être affirmée
 sans les mesures sur la vraie B580.
 
-## 3. Première installation WebUI 0.12.3 et réception navigateur
+## 3. Réception navigateur de l'Atelier
 
-Le socle neuf installe directement **Open WebUI 0.12.3-slim**, sans migration
-historique depuis 0.11.4. Le script `webui-install --apply` télécharge
-l'image du tag stable, obtient son digest de registre et inscrit exclusivement
-la référence `@sha256` dans l'unité systemd. Si aucun digest exploitable
-n'est retourné, l'installation **échoue fermée**.
-
-```bash
-./menu.sh --action webui-install --apply
-./menu.sh --action webui-status
-```
-
-Optionnel : un contrôle isolé sous Podman, sans modifier les données réelles,
-peut être lancé avec `bash scripts/linux/14_webui_canary.sh --apply`.
-`--with-db-copy` ne sert **que si une base préexistante est disponible** :
-ce n'est pas un passage obligatoire pour une machine vierge.
-
-Lors de la réception réelle, constater la connexion, la création du compte
-administrateur unique, le verrouillage des inscriptions, les Functions/Filters,
-les actions de projet, les uploads, les téléchargements, la voix et les
-réponses du chat. Un test conteneur/SQLite de CI n'en prouve pas le bon
-fonctionnement dans un navigateur Fedora. Le canary `--browser` exige
-une base de test existante, utilise un réseau interne unique et publie
-uniquement `127.0.0.1:3001`.
+Ouvrir `http://127.0.0.1:18890` et constater, dans le navigateur Fedora : le chat
+des sept rôles, les commandes de projet, l'ajout de sources, les téléchargements
+des fichiers produits et les réponses. Un test de CI n'en prouve pas le bon
+fonctionnement dans un vrai navigateur.
 
 ## 4. Streaming et contrôle d'accès
 
@@ -170,7 +150,7 @@ source et manifeste SHA-256. L'inspection visuelle est obligatoire.
 | Domaine | État initial |
 |---|---|
 | Fedora / B580 / veille / AV1 | Non qualifié sur la machine |
-| Open WebUI 0.12.3 / nouveau volume / navigateur | Canary logiciel, essai réel manquant |
+| Atelier natif / navigateur | Tests logiciels, essai réel manquant |
 | Streaming SSE / annulation | Code intégré, essai réel manquant |
 | Vision des images et PDF scannés | Code canary intégré, précision et performances B580 non qualifiées |
 | OpenRouter / coût réel | Essai avec accord manquant |
@@ -183,13 +163,13 @@ Lancer `clawfedora-pedagogy --plan` **sans appel API**. Dans le chat réel, test
 
 ## 8 ter. Vérifier les 32K réellement mesurés
 
-Pour qualifier la capacité 32K après la première réception locale `quick-check`, exécuter volontairement `./menu.sh --action acceptance-32k --apply` (uniquement sur Fedora cible, après la création du compte WebUI). Cette mesure est **facultative pour commencer à travailler** ; elle est nécessaire pour déclarer la capacité 32K mesurée sur le PC. Exiger alors `ACCEPTANCE_32K=PASS` et examiner `prompt_tokens`, `allocated_context_tokens`, `resident_vram_gib`, `gpu_share_pct` et les débits. L'ancien diagnostic `context-probe` à 60 % ne prouve pas le 32K proche de la limite. Une réponse du modèle est exigée mais son exactitude n'est pas notée ici : compléter par le protocole pédagogique humain. Aucune génération cloud pendant ce contrôle.
+Pour qualifier la capacité 32K après la première réception locale `quick-check`, exécuter volontairement `./menu.sh --action acceptance-32k --apply` (uniquement sur Fedora cible, après l'installation de l'Atelier). Cette mesure est **facultative pour commencer à travailler** ; elle est nécessaire pour déclarer la capacité 32K mesurée sur le PC. Exiger alors `ACCEPTANCE_32K=PASS` et examiner `prompt_tokens`, `allocated_context_tokens`, `resident_vram_gib`, `gpu_share_pct` et les débits. L'ancien diagnostic `context-probe` à 60 % ne prouve pas le 32K proche de la limite. Une réponse du modèle est exigée mais son exactitude n'est pas notée ici : compléter par le protocole pédagogique humain. Aucune génération cloud pendant ce contrôle.
 
 ## 9. Réception de Fedora 45 Workstation / GNOME 51
 
 Le **système hôte unique** de la première installation est Fedora 45
 Workstation, GNOME Shell 51 sous Wayland. Fedora 44 et GNOME 50 sont
-refusés par le bootstrap, la configuration WebUI et le contrôle matériel.
+refusés par le bootstrap et le contrôle matériel.
 
 La CI exécute les tests sous un conteneur Fedora 45
 (`fedora-45-contract`) et vérifie qu'une installation sous Fedora 44

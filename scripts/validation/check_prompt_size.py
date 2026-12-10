@@ -20,10 +20,10 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora.agents import bootstrap_chars, deploy_workspaces, effective_instructions
+from clawfedora.chat_gateway import chat_prompt
 from clawfedora.core_config import AGENT_IDS, core_contract, daily_limits, root_contract
 from clawfedora.openclaw_config import build_openclaw_patch
 from clawfedora.version_lock import extract_openclaw_version
-from clawfedora.webui_bridge import chat_prompt
 
 repo = Path(__file__).resolve().parents[2]
 MODELS = {

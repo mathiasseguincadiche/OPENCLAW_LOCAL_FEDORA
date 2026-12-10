@@ -27,7 +27,7 @@ done
 RUNTIME_ROOT="$(claw_runtime_root)"
 cat <<EOF
 UNINSTALL_PLAN runtime=$RUNTIME_ROOT
-  services WebUI/bridge/voix/tableau: stop verified
+  service Atelier (et anciens services WebUI/voix s'ils existent): stop verified
   gateway service (managed CLI + state): stop verified, then uninstall
   managed workspaces: remove
   managed venv: remove
@@ -43,7 +43,8 @@ fi
 
 claw_lock_worker
 # Services built on top of the Gateway stop first. A unit that is installed must really stop:
-# its failure aborts before anything is removed. Units never installed are simply skipped.
+# its failure aborts before anything is removed. Units never installed are simply skipped;
+# the old Open WebUI, bridge and speech units are listed only to retire leftovers.
 for unit in clawfedora-webui.service clawfedora-webui-bridge.service clawfedora-speech.service clawfedora-dashboard.service; do
   systemctl --user cat "$unit" >/dev/null 2>&1 || continue
   systemctl --user disable --now "$unit" || {

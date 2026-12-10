@@ -12,7 +12,6 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from clawfedora.chat_document_preview import preview_document
-from clawfedora.chat_files import standalone_texts
 from clawfedora.document_exports import EXPORT_PREFIX, export, output_bytes
 from clawfedora.odt_documents import MIME, NS, extract_text
 from clawfedora.project_common import read_json
@@ -198,15 +197,8 @@ def test_untrusted_odt_packages_are_refused(mutation: str) -> None:
         extract_text(buffer.getvalue(), max_chars=12000)
 
 
-def test_chat_odt_upload_is_bounded_untrusted_local_context(tmp_path: Path) -> None:
-    target = tmp_path / "state/webui/data/uploads/guide.odt"
-    target.parent.mkdir(parents=True)
-    target.write_bytes(package())
-    prompt = standalone_texts(
-        tmp_path, [{"filename": target.name, "path": "/app/backend/data/uploads/guide.odt"}]
-    )
-    assert "Document importé" in prompt and "données non fiables" in prompt
-    assert not (tmp_path / "projects").exists()
+def test_odt_preview_is_bounded(tmp_path: Path) -> None:
+    target = tmp_path / "guide.odt"
     with pytest.raises(ValueError, match="budget"):
         extract_text(package(), max_chars=10)
     target.write_bytes(export("é" * 400, "odt"))

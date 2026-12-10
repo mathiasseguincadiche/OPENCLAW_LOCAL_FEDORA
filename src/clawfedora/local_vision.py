@@ -22,7 +22,7 @@ from clawfedora.chat_document_preview import MAX_INPUT, _image
 from clawfedora.core_config import root_contract
 from clawfedora.project_worker import openclaw_runner, worker_lock
 
-MARKER = Path("state/webui/local-vision.enabled")
+MARKER = Path("state/atelier/local-vision.enabled")
 APPROVAL = "qwen-local-vision-v1"
 BASE = "http://127.0.0.1:11434"
 MAX_RESPONSE_BYTES = 24 * 1024

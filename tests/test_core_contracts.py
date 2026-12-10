@@ -80,11 +80,11 @@ def test_daily_limits_drift_between_contracts_is_rejected(tmp_path: Path) -> Non
     root = _sandbox(tmp_path / "first")
     _mutate_yaml(
         root,
-        "config/webui_policy.yaml",
-        lambda payload: payload.__setitem__("max_response_tokens", 1024),
+        "config/core/openclaw_policy.yaml",
+        lambda payload: payload["chat"].__setitem__("max_history_bytes", 0),
     )
     failures, _ = validate_core_contracts(root)
-    assert any("max_response_tokens" in failure for failure in failures)
+    assert any("limites quotidiennes" in failure for failure in failures)
 
     root = _sandbox(tmp_path / "second")
     _mutate_yaml(

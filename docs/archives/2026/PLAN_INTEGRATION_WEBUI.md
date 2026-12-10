@@ -71,7 +71,7 @@ Une branche et une pull request en brouillon par lot ; aucune fusion automatique
 
 ## 6. Ce qui ne sera pas prouvé ici
 
-Ce qui dépend du vrai poste reste volontairement non déclaré comme acquis : le traitement des préfixes `/` et `@`, le rendu exact des confirmations et liens, le comportement du filtre global de pièces jointes dans l'image Open WebUI épinglée, la qualité du micro, la latence de Whisper et de la synthèse, ainsi que la mémoire réellement utilisée. Ces points sont vérifiés avec [SMOKE_TEST_WEBUI.md](../../SMOKE_TEST_WEBUI.md) sur le PC Fedora.
+Ce qui dépend du vrai poste reste volontairement non déclaré comme acquis : le traitement des préfixes `/` et `@`, le rendu exact des confirmations et liens, le comportement du filtre global de pièces jointes dans l'image Open WebUI épinglée, la qualité du micro, la latence de Whisper et de la synthèse, ainsi que la mémoire réellement utilisée. Ces points sont vérifiés avec `SMOKE_TEST_WEBUI.md` (supprimé avec Open WebUI) sur le PC Fedora.
 
 ## 7. Limites assumées dès maintenant
 

@@ -14,12 +14,12 @@ Avant toute opération de cette fiche, attends la fin effective d'une générati
 
 La sauvegarde est rangée dans `/data/IA/Openclaw/backups`. Elle contient l'état, les projets, les espaces de travail des rôles et tes conversations. Elle ne contient ni les modèles, ni l’environnement Python, ni les sources Git, ni les images Podman : ces composants se réinstallent. Conserve la référence Git utilisée.
 
-Pour éviter les écritures pendant la sauvegarde, arrête d’abord les **quatre services de l’interface** : Open WebUI, son pont, la voix et le tableau de projets. Cette commande n’arrête pas à elle seule le Gateway OpenClaw ou Ollama ; vérifie qu’aucune génération n’est en cours :
+Pour éviter les écritures pendant la sauvegarde, arrête d’abord l’**Atelier** (chat et projets). Cela n’arrête pas le Gateway OpenClaw ni Ollama ; la sauvegarde refuse de toute façon de démarrer pendant une génération :
 
 ```bash
-./menu.sh --action webui-stop --apply
+systemctl --user stop clawfedora-dashboard.service
 ./menu.sh --action backup
-./menu.sh --action webui-start --apply
+systemctl --user start clawfedora-dashboard.service
 ```
 
 Vers un autre disque :
@@ -28,7 +28,7 @@ Vers un autre disque :
 scripts/linux/08_backup_restore.sh backup --output-dir /chemin/vers/le/disque
 ```
 
-Les sauvegardes locales habituelles **ne sont pas chiffrées** : elles peuvent contenir tes conversations et les documents du projet. Protège l'archive comme des données confidentielles. Elles excluent la clé OpenRouter, le jeton de passerelle cloud, les jetons et la clé de session WebUI, le fichier `webui.env` ainsi que les codes d'approbation encore en attente. Après restauration, reconfigure l'Atelier natif et vérifie les trois modèles Ollama Qwen, Ornith et Gemma. La route OpenRouter ne doit pas être réactivée ; les anciens journaux de facturation restent des archives.
+Les sauvegardes locales habituelles **ne sont pas chiffrées** : elles peuvent contenir tes conversations et les documents du projet. Protège l'archive comme des données confidentielles. Elles excluent les anciens secrets OpenRouter et Open WebUI éventuels ainsi que les codes d'approbation encore en attente. Après restauration, reconfigure l'Atelier natif et vérifie les trois modèles Ollama Qwen, Ornith et Gemma. La route OpenRouter ne doit pas être réactivée ; les anciens journaux de facturation restent des archives.
 
 Pour une copie externe chiffrée, suivre la [procédure age](../ENCRYPTED_BACKUPS.md). Le chiffrement est facultatif et ne remplace pas les sauvegardes locales.
 
@@ -40,23 +40,6 @@ scripts/linux/08_backup_restore.sh restore ARCHIVE DESTINATION
 
 La destination doit être un dossier vide : la restauration n'écrase jamais des données existantes. Vérifie le contenu restauré avant de le mettre à la place de `/data/IA/Openclaw`, puis relance `./menu.sh --action install --apply` et `./menu.sh --action health`.
 
-## Vérification isolée facultative d'Open WebUI 0.12.3
-
-Open WebUI 0.12.3 est facultatif pour la reprise des anciens fils. Le
-parcours natif n'en dépend pas. Si l'installation optionnelle est choisie,
-l'image est épinglée par digest ; aucune migration de 0.11.4 ni canary
-n'est nécessaire sur une machine vierge.
-
-Pour examiner la version en conteneur jetable et hors réseau :
-
-```bash
-bash scripts/linux/14_webui_canary.sh --apply
-```
-
-La commande `--with-db-copy` est réservée à l'étude d'une base SQLite
-**déjà existante** et n'a aucun intérêt au premier déploiement. L'essai
-automatisé ne remplace pas les tests navigateur, fichiers, fonctions et voix
-sur le véritable PC Fedora.
 
 ## Mettre à niveau
 
@@ -120,7 +103,7 @@ La veille ne met jamais rien à jour et ne lance aucun agent. Le planificateur i
 ./menu.sh --action uninstall --apply --purge-data  # supprime aussi les données
 ```
 
-Avant toute suppression, la désinstallation arrête les services WebUI, bridge, voix et tableau de bord, puis le Gateway OpenClaw géré (CLI installé et état `/data/IA/Openclaw/state/openclaw`, même depuis un terminal neuf). Elle vérifie que le service est inactif et que son port ne répond plus. Si l'arrêt n'est pas confirmé, elle s'interrompt avec `UNINSTALL_RESULT=FAIL` sans rien effacer.
+Avant toute suppression, la désinstallation arrête l'Atelier (et d'anciens services Open WebUI s'ils existent encore), puis le Gateway OpenClaw géré (CLI installé et état `/data/IA/Openclaw/state/openclaw`, même depuis un terminal neuf). Elle vérifie que le service est inactif et que son port ne répond plus. Si l'arrêt n'est pas confirmé, elle s'interrompt avec `UNINSTALL_RESULT=FAIL` sans rien effacer.
 
 La purge cible les données gérées sous `/data/IA/Openclaw` : projets, preuves, état et modèles. Elle se déroule en trois temps :
 

@@ -36,6 +36,9 @@ agents:
   max_concurrent: 1
   max_output_tokens: 4096
   keep_alive: 3m
+# Atelier chat: newest complete messages kept, in UTF-8 bytes, before the prompt is built.
+chat:
+  max_history_bytes: 32000
 workspace:
   managed_marker: .openclaw-fedora-managed
   refuse_unmanaged_nonempty_workspace: true

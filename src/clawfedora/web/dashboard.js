@@ -816,7 +816,7 @@ async function renderMentor(id) {
     const input = field(form, label, saved[key] || "", true); input.maxLength = 500; input.placeholder = examples[key]; inputs[key] = input;
   }
   const attach = node("input"), attachLabel = node("label"); attach.type = "checkbox"; attach.checked = saved.project_id === id;
-  attachLabel.append(attach, document.createTextNode(" Relier le mentor à ce projet dans Open WebUI")); form.append(attachLabel);
+  attachLabel.append(attach, document.createTextNode(" Relier le mentor à ce projet dans le chat")); form.append(attachLabel);
   const button = node("button", "Enregistrer mes notes"); button.type = "submit"; form.append(button);
   form.addEventListener("submit", async event => {
     event.preventDefault();

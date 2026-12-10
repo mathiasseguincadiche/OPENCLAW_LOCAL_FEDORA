@@ -1,28 +1,23 @@
 from __future__ import annotations
 
-import ast
 import json
 import threading
-from contextlib import closing
 from http.client import HTTPConnection
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from clawfedora.document_exports import export
-from clawfedora.project_worker import worker_lock
-from clawfedora.webui_bridge import (
+from clawfedora.chat_gateway import (
     MODEL_IDS,
     bounded_history,
     chat_prompt,
     make_server,
 )
-from clawfedora.webui_setup import environment, render, seal
+from clawfedora.project_worker import worker_lock
 
 ROOT = Path(__file__).resolve().parents[1]
 TOKEN = "a" * 64
-TEST_IMAGE_DIGEST = "ghcr.io/open-webui/open-webui@sha256:" + "a" * 64
 
 
 def request(server: Any, path: str, data: Any = None, token: str = TOKEN) -> tuple[int, str]:
@@ -56,8 +51,8 @@ def test_bridge_preserves_admission_and_never_exposes_gateway_auth(tmp_path: Pat
             "model": MODEL_IDS[0],
             "messages": [{"role": "user", "content": "Comment diagnostiquer ?"}],
         }
-        assert request(server, "/v1/models", token="wrong")[0] == 401
-        assert len(json.loads(request(server, "/v1/models")[1])["data"]) == 7
+        assert request(server, "/v1/models", token="wrong")[0] == 404
+        assert request(server, "/v1/models")[0] == 404
         assert not called
         assert request(server, "/unknown")[0] == 404
         assert request(server, "/unknown", payload)[0] == 404
@@ -66,7 +61,6 @@ def test_bridge_preserves_admission_and_never_exposes_gateway_auth(tmp_path: Pat
         assert request(server, "/v1/chat/completions", payload, token="wrong")[0] == 401
         with worker_lock(tmp_path):
             assert request(server, "/v1/chat/completions", payload)[0] == 409
-            assert request(server, "/v1/models")[0] == 200
         (tmp_path / "state/gaming-mode").touch()
         assert request(server, "/v1/chat/completions", payload)[0] == 409
         (tmp_path / "state/gaming-mode").unlink()
@@ -98,12 +92,12 @@ def test_bridge_rejects_bypass_and_oversized_context(patch: dict[str, Any]) -> N
 
 
 def test_bridge_defaults_match_the_daily_limits_contract() -> None:
-    from clawfedora import webui_bridge
+    from clawfedora import chat_gateway
     from clawfedora.core_config import daily_limits
 
     budget = daily_limits(ROOT)
-    assert webui_bridge.DEFAULT_MAX_TOKENS == budget["max_output_tokens"] == 4096
-    assert budget["max_history_bytes"] == webui_bridge.DEFAULT_HISTORY_BYTES
+    assert chat_gateway.DEFAULT_MAX_TOKENS == budget["max_output_tokens"] == 4096
+    assert budget["max_history_bytes"] == chat_gateway.DEFAULT_HISTORY_BYTES
     assert budget["context_tokens"] == 32768
     role, _prompt = chat_prompt(
         {"model": MODEL_IDS[0], "max_tokens": 4096, "messages": [{"role": "user", "content": "x"}]}
@@ -111,7 +105,7 @@ def test_bridge_defaults_match_the_daily_limits_contract() -> None:
     assert role == "chef-operations"
 
 
-def test_read_endpoint_remains_responsive_while_chat_is_running(tmp_path: Path) -> None:
+def test_a_second_turn_is_refused_while_a_chat_is_running(tmp_path: Path) -> None:
     entered, release = threading.Event(), threading.Event()
 
     def runner(*_args: Any) -> dict[str, Any]:
@@ -126,118 +120,11 @@ def test_read_endpoint_remains_responsive_while_chat_is_running(tmp_path: Path) 
         chat = threading.Thread(target=request, args=(server, "/v1/chat/completions", payload))
         chat.start()
         assert entered.wait(timeout=2)
-        assert request(server, "/v1/models")[0] == 200
         assert request(server, "/v1/chat/completions", payload)[0] == 409
         release.set()
         chat.join(timeout=3)
         server.shutdown()
         thread.join(timeout=3)
-
-
-def test_setup_pins_limits_preserves_secrets_and_closes_registration(tmp_path: Path) -> None:
-    import sqlite3
-
-    runtime = tmp_path / "runtime"
-    runtime.mkdir()
-    (runtime / ".openclaw-fedora-runtime").touch()
-    units = tmp_path / "units"
-    value = render(ROOT, runtime, units, image_digest=TEST_IMAGE_DIGEST)
-    state = runtime / "state/webui"
-    first = (state / "bridge.token").read_text()
-    render(ROOT, runtime, units, image_digest=TEST_IMAGE_DIGEST)
-    assert first == (state / "bridge.token").read_text()
-    assert (state / "webui.env").stat().st_mode & 0o077 == 0
-    service = (units / "clawfedora-webui.service").read_text()
-    assert "sha256:" in service and "--memory 3g --cpus 2" in service
-    assert "--network host" in service and ":Z" in service and "--privileged" not in service
-    assert "ENABLE_OLLAMA_API=false" in (state / "webui.env").read_text()
-    assert "ENABLE_PLUGINS=true" in (state / "webui.env").read_text()
-    assert "ENABLE_FUNCTIONS=true" in (state / "webui.env").read_text()
-    assert "ENABLE_TOOLS=false" in (state / "webui.env").read_text()
-    assert "ENABLE_TOOL_SERVERS=false" in (state / "webui.env").read_text()
-    assert "ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS=false" in (
-        state / "webui.env"
-    ).read_text()
-    assert value["sealed"] is False
-    with closing(sqlite3.connect(state / "data/webui.db")) as db, db:
-        db.execute('CREATE TABLE "user" (id TEXT, role TEXT)')
-        db.execute(
-            'CREATE TABLE "function" ('
-            'id TEXT PRIMARY KEY, user_id TEXT, name TEXT, type TEXT, content TEXT, '
-            'meta TEXT, valves TEXT, is_active INTEGER, is_global INTEGER, '
-            'updated_at INTEGER, created_at INTEGER)'
-        )
-        db.execute('INSERT INTO "user" VALUES ("admin-id", "pending")')
-    with (
-        pytest.raises(ValueError, match="un seul compte"),
-        sqlite3.connect(state / "data/webui.db") as db,
-    ):
-        seal(ROOT, runtime)
-    with closing(sqlite3.connect(state / "data/webui.db")) as db, db:
-        db.execute('UPDATE "user" SET role="admin"')
-    seal(ROOT, runtime)
-    assert render(ROOT, runtime, units, image_digest=TEST_IMAGE_DIGEST)["sealed"] is True
-    assert "ENABLE_SIGNUP=false" in (state / "webui.env").read_text()
-    settings = environment(ROOT, TOKEN, "b" * 64, "c" * 64, sealed=True)
-    assert settings["HOST"] == "127.0.0.1"
-    assert settings["ENABLE_FOLDERS"] == "true"
-    assert settings["WEBSOCKET_EVENT_CALLER_TIMEOUT"] == "300"
-    assert "WEBSOCKET_EVENT_CALLER_TIMEOUT=300" in (
-        state / "webui.env"
-    ).read_text()
-    assert settings["USER_PERMISSIONS_CHAT_FILE_UPLOAD"] == "true"
-    assert settings["USER_PERMISSIONS_CHAT_STT"] == "true"
-    assert settings["USER_PERMISSIONS_CHAT_TTS"] == "true"
-    assert settings["USER_PERMISSIONS_CHAT_CALL"] == "false"
-    assert settings["AUDIO_STT_OPENAI_API_BASE_URL"] == "http://127.0.0.1:18893/v1"
-    assert settings["AUDIO_TTS_OPENAI_API_BASE_URL"] == "http://127.0.0.1:18893/v1"
-    assert "clawfedora-speech.service" in (units / "clawfedora-webui.service").read_text()
-    with closing(sqlite3.connect(state / "data/webui.db")) as db:
-        row = db.execute(
-            'SELECT type, is_active, is_global FROM "function" WHERE id="clawfedora_files"'
-        ).fetchone()
-        action = db.execute(
-            'SELECT type, is_active, is_global FROM "function" '
-            'WHERE id="clawfedora_project_actions"'
-        ).fetchone()
-    assert row == ("filter", 1, 1)
-    assert action == ("action", 1, 1)
-    with closing(sqlite3.connect(state / "data/webui.db")) as db:
-        row = db.execute(
-            'SELECT name, meta, content FROM "function" '
-            'WHERE id="clawfedora_project_actions"'
-        ).fetchone()
-    assert row is not None
-    name, raw_meta, source = row
-    assert name == "ClawFedora — contrôle des projets"
-    metadata = json.loads(raw_meta)
-    assert "confirmation humaine" in metadata["description"]
-    assert "code à usage unique" in metadata["description"]
-    module = ast.parse(source)
-    action_class = next(n for n in module.body if isinstance(n, ast.ClassDef) and n.name == "Action")
-    toolbar = next(n.value for n in action_class.body if isinstance(n, ast.Assign)
-                   and any(isinstance(t, ast.Name) and t.id == "actions" for t in n.targets))
-    assert {item["id"] for item in ast.literal_eval(toolbar)} == {
-        "choose", "folder_sync", "folder_link", "status", "activity",
-        "create", "project_actions", "resources",
-    }
-    menu = next(n.value for n in module.body if isinstance(n, ast.Assign)
-                and any(isinstance(t, ast.Name) and t.id == "PROJECT_MENU" for t in n.targets))
-    assert {"answer", "revise", "deliver", "validate"} <= ast.literal_eval(menu).keys()
-    assert source == (ROOT / "plugins/openwebui/clawfedora_project_actions.py").read_text()
-    resources = next(n.value for n in module.body if isinstance(n, ast.Assign)
-                     and any(isinstance(t, ast.Name) and t.id == "RESOURCE_MENU" for t in n.targets))
-    assert {"models", "help", "sources"} <= ast.literal_eval(resources).keys()
-    assert "budget" not in ast.literal_eval(resources)
-    assert all(
-        settings[key] == "false"
-        for key in (
-            "ENABLE_CODE_EXECUTION",
-            "ENABLE_AUTOMATIONS",
-            "ENABLE_SUBAGENTS",
-            "ENABLE_PERSISTENT_CONFIG",
-        )
-    )
 
 
 def test_client_tool_catalog_and_overrides_are_never_forwarded() -> None:
@@ -316,32 +203,9 @@ def test_chat_uses_approved_notes_and_displays_history_omission(tmp_path: Path) 
         assert status == 200
         assert "Contexte allégé" in json.loads(raw)["choices"][0]["message"]["content"]
         assert "Administrateur Linux" in captured[0]
-        models = json.loads(request(server, "/v1/models")[1])["data"]
-        assert models[0]["name"] == "Mentor infrastructure/OPS"
         server.shutdown()
         thread.join(timeout=5)
 
-
-
-def test_project_images_are_sanitized_and_never_forward_media_urls() -> None:
-    image = {
-        "type": "image_url",
-        "image_url": {"url": "data:image/png;base64,PRIVATE_IMAGE_PAYLOAD"},
-    }
-    data = {
-        "model": MODEL_IDS[0],
-        "messages": [
-            {"role": "user", "content": [{"type": "text", "text": "Lis cette capture"}, image]}
-        ],
-    }
-    with pytest.raises(ValueError, match="texte uniquement"):
-        chat_prompt(data)
-    role, prompt = chat_prompt(data, allow_project_media=True)
-    assert role == "chef-operations"
-    assert "Lis cette capture" in prompt
-    assert "image conservée parmi les sources du projet" in prompt
-    assert "PRIVATE_IMAGE_PAYLOAD" not in prompt
-    assert "image_url" not in prompt
 
 
 def test_the_bridge_takes_no_cloud_switch(tmp_path: Path) -> None:
@@ -352,59 +216,25 @@ def test_the_bridge_takes_no_cloud_switch(tmp_path: Path) -> None:
         )
 
 
-@pytest.mark.parametrize("extension", ["tf", "odt"])
-def test_standalone_uploads_reach_only_the_local_chat(tmp_path: Path, extension: str) -> None:
+def test_a_retired_cloud_model_is_refused(tmp_path: Path) -> None:
     prompts: list[str] = []
 
     def runner(_role: str, prompt: str, _session: str) -> dict[str, Any]:
         prompts.append(prompt)
-        return {"text": "Ce Terraform déclare une ressource."}
+        return {"text": "Réponse"}
 
-    upload = tmp_path / f"state/webui/data/uploads/example.{extension}"
-    upload.parent.mkdir(parents=True)
-    content = 'resource "null_resource" "example" {}'
-    upload.write_bytes(export(content, "odt") if extension == "odt" else content.encode())
-    descriptor = {
-        "id": "file-example", "filename": upload.name,
-        "path": "/app/backend/data/uploads/" + upload.name, "size": upload.stat().st_size,
-    }
-    with make_server(
-        ROOT, tmp_path, TOKEN, 0, runner=runner
-    ) as server:
+    with make_server(ROOT, tmp_path, TOKEN, 0, runner=runner) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         payload = {
-            "model": MODEL_IDS[0],
+            "model": "openclaw-cloud/" + MODEL_IDS[0].split("/", 1)[1],
             "messages": [{"role": "user", "content": "Explique ce Terraform"}],
-            "clawfedora_files": [descriptor],
         }
         status, answer = request(server, "/v1/chat/completions", payload)
-        assert status == 200 and "Terraform" in answer
-        assert len(prompts) == 1 and "null_resource" in prompts[0]
-        assert not (tmp_path / "projects").exists()
-        payload["model"] = "openclaw-cloud/" + MODEL_IDS[0].split("/", 1)[1]
-        status, answer = request(server, "/v1/chat/completions", payload)
         assert status == 400 and "rôles locaux" in answer
-        assert len(prompts) == 1
+        assert prompts == []
         server.shutdown()
         thread.join(timeout=5)
-
-
-def test_webui_install_requires_resolved_digest_and_rejects_bad_registry(
-    tmp_path: Path,
-) -> None:
-    runtime = tmp_path / "runtime"
-    runtime.mkdir()
-    (runtime / ".openclaw-fedora-runtime").touch()
-    units = tmp_path / "units"
-    with pytest.raises(ValueError, match="digest immuable"):
-        render(ROOT, runtime, units)
-    with pytest.raises(ValueError, match="digest immuable"):
-        render(
-            ROOT, runtime, units,
-            image_digest="ghcr.io/other/repository@sha256:" + "a" * 64,
-        )
-    assert not (units / "clawfedora-webui.service").exists()
 
 
 def test_bounded_history_preserves_complete_utf8_suffix_and_exact_limit() -> None:
@@ -424,7 +254,7 @@ def test_bounded_history_preserves_complete_utf8_suffix_and_exact_limit() -> Non
 
 
 def test_long_history_keeps_newest_messages_without_reserializing(monkeypatch: Any) -> None:
-    from clawfedora import webui_bridge
+    from clawfedora import chat_gateway
 
     history = [{"role": "user", "content": str(i)} for i in range(5000)]
     original = json.dumps
@@ -435,7 +265,7 @@ def test_long_history_keeps_newest_messages_without_reserializing(monkeypatch: A
         calls += 1
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(webui_bridge.json, "dumps", counted)
+    monkeypatch.setattr(chat_gateway.json, "dumps", counted)
     encoded, omitted = bounded_history(history, 1024)
     assert calls == len(history)
     assert omitted > 4900 and json.loads(encoded) == history[omitted:]

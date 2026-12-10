@@ -283,7 +283,7 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-# Backups are not encrypted. Provider credentials, WebUI service tokens/session keys and
+# Backups are not encrypted. Old provider credentials, old WebUI tokens/session keys and
 # outstanding one-use chat approvals are deliberately excluded; regenerate after restore.
 SECRET_BACKUP_SUFFIXES = {".key", ".token", ".tmp"}
 

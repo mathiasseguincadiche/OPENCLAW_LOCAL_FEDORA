@@ -6,7 +6,6 @@ write to project state, or turn an unverified report into a runtime deployment.
 
 from __future__ import annotations
 
-import runpy
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -25,19 +24,9 @@ def test_all_readonly_entrypoints_exist_without_cloud_permission() -> None:
     assert scripts["clawfedora-ci-proof"] == "clawfedora.ci_evidence:main"
     assert scripts["clawfedora-evals"] == "clawfedora.agent_eval:main"
     assert scripts["clawfedora-lab"] == "clawfedora.devops_lab:main"
-
-    actions = runpy.run_path(str(ROOT / "plugins/openwebui/clawfedora_project_actions.py"))
-    assert actions["READ_ONLY_ACTIONS"] == {
-        "projects": "!projets",
-        "status": "!etat",
-        "sources": "!sources",
-        "help": "!aide",
-        "models": "!modele",
-    }
     assert "modele" in chat_projects.COMMANDS
     assert "budget" not in chat_projects.COMMANDS
-    assert "modifier" not in actions["READ_ONLY_ACTIONS"].values()
-    assert "livrer" not in actions["READ_ONLY_ACTIONS"].values()
+    assert not (ROOT / "plugins/openwebui").exists()
 
 
 def test_provenance_and_local_guidance_cannot_claim_production_validation(

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rôle       : Installer l'atelier complet : bootstrap, Ollama, modèle, OpenClaw, agents, configuration et Gateway.
-# Usage      : 06_install.sh [--apply] [--enable-linger] [--with-webui]
+# Usage      : 06_install.sh [--apply] [--enable-linger]
 # Effets     : sans --apply : plan seulement (INSTALL_DRY_RUN=PASS). Avec --apply : installe, active ollama (sudo) et le Gateway OpenClaw (service utilisateur).
 # Prérequis  : compte Fedora normal (refuse root) ; précontrôle réussi (le menu le relance avant --apply).
 # Appelé par : ./menu.sh --action install ; 12_upgrade.sh
@@ -13,13 +13,11 @@ source "$LINUX/lib/runtime.sh"
 
 APPLY=0
 ENABLE_LINGER=0
-WITH_WEBUI=0
 for arg in "$@"; do
   case "$arg" in
     --apply) APPLY=1 ;;
     --enable-linger) ENABLE_LINGER=1 ;;
-    --with-webui) WITH_WEBUI=1 ;;
-    *) echo "Usage: 06_install.sh [--apply] [--enable-linger] [--with-webui]" >&2; exit 2 ;;
+    *) echo "Usage: 06_install.sh [--apply] [--enable-linger]" >&2; exit 2 ;;
   esac
 done
 OPENCLAW_PIN="$(claw_pin openclaw version)"
@@ -36,7 +34,7 @@ INSTALL_PLAN Fedora=45 GNOME=51 runtime=$RUNTIME_ROOT
   5. consignes des sept rôles et configuration OpenClaw
   6. service OpenClaw (Gateway) du compte utilisateur
   7. contrôle de santé avec une courte génération
-  8. interface Atelier native sur 127.0.0.1:18890 (sans Open WebUI)
+  8. interface Atelier native sur 127.0.0.1:18890
 EOF
 
 if ((APPLY == 0)); then
@@ -124,10 +122,6 @@ else
 fi
 
 bash "$LINUX/21_atelier.sh" install --apply
-
-if ((WITH_WEBUI == 1)) || [[ -f "$RUNTIME_ROOT/state/webui/enabled" ]]; then
-  "$LINUX/13_openwebui.sh" install --apply
-fi
 echo "INSTALL_RESULT=PASS"
 echo "OLLAMA_VERSION=$ollama_version"
 echo "OPENCLAW_VERSION=$OPENCLAW_VERSION"

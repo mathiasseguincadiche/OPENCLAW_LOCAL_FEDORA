@@ -38,8 +38,6 @@ Le schéma représente l'architecture **prévue par le code**, pas un test réus
 | **OpenClaw** — Gateway `127.0.0.1:18789` | Charger les consignes et les outils du rôle ; appeler le modèle | `exec`, `write`, `edit`, sous-agents et navigateur refusés aux rôles |
 | **Ollama** — `127.0.0.1:11434` | Exécuter Qwen 3.5 9B, Ornith 1.5 9B et Gemma 4 12B, un seul chargé à la fois | Débit, VRAM et contexte à mesurer sur la B580 |
 | **Toolkit métier** | Recherche locale, trames, lint, fichiers et schémas Draw.io | Un contrôle statique n'est pas un test de déploiement |
-| **Voix locale** — `127.0.0.1:18893` | Transcription et synthèse vocale locales | Microphone et latence à tester |
-| **Open WebUI 0.12.3** — `127.0.0.1:3000` | Relire et récupérer les anciennes conversations | Facultatif, conservé pour la transition |
 | **Projet central** | Sources, index, plans, preuves, exports et décisions approuvées | Les sources deviennent immuables après l'analyse |
 
 Les ports écoutent **en boucle locale** : ce dépôt n'ouvre aucun accès depuis une autre machine.
@@ -133,7 +131,7 @@ docs/diagrams/               schémas : sources Draw.io et aperçus SVG
 agents/<rôle>/               consignes propres à chaque rôle
 agents/_shared/              pédagogie, outils et règles communes
 config/                      modèles, ports, droits, états et limites
-plugins/                     outils métiers et intégration Open WebUI
+plugins/                     outils métiers des rôles (toolkit OpenClaw)
 src/clawfedora/              moteur de projets, Atelier natif et intégrations
 scripts/linux/               installation et entretien
 tests/                       tests du code et des garde-fous
@@ -148,7 +146,6 @@ STATUS.md                    vérifié / restant à vérifier
 | Outils autorisés | `config/core/tool_policy.yaml` |
 | Modèle de chaque rôle | `config/core/model_routing.yaml`, `config/model_catalog.yaml` |
 | États et dépendances des tâches | `config/core/orchestration_policy.yaml` |
-| Ports, Open WebUI et voix | `config/webui_policy.yaml` |
 | Recherche Web et documents | `config/core/web_policy.yaml`, `config/core/knowledge_policy.yaml` |
 
 **Ne pas modifier directement la configuration générée d'OpenClaw.** Changer les sources versionnées du dépôt, exécuter `./menu.sh --action validate`, puis appliquer avec les scripts prévus.

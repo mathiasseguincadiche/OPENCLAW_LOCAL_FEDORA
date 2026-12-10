@@ -16,8 +16,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from clawfedora.core_config import root_contract
-
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """A local /health response must never send a readiness probe to the internet."""
@@ -31,13 +29,9 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 SERVICES = (
     "openclaw-gateway.service",
-    "clawfedora-webui-bridge.service",
-    "clawfedora-webui.service",
     "clawfedora-dashboard.service",
-    "clawfedora-speech.service",
 )
 LOOPBACK = {
-    "webui": "http://127.0.0.1:3000/health",
     "dashboard": "http://127.0.0.1:18890/health",
 }
 
@@ -76,14 +70,13 @@ def readiness(
     health: Callable[[str], bool] = loopback_health,
 ) -> dict[str, Any]:
     """Safe precheck, not evidence of real streaming/GPU/backup/cloud success."""
-    if not (repo_root / "config/webui_policy.yaml").is_file():
-        raise ValueError("Source de configuration WebUI introuvable")
+    if not (repo_root / "config/runtime_versions.yaml").is_file():
+        raise ValueError("Source de configuration introuvable")
     for root in (repo_root, runtime):
         if not root.is_absolute() or any(p.is_symlink() for p in (root, *root.parents)):
             raise ValueError("Chemin relatif ou lien symbolique interdit")
     if not (runtime / ".openclaw-fedora-runtime").is_file():
         raise ValueError("Runtime Fedora géré absent")
-    release = root_contract(repo_root, "webui_policy.yaml")["release"]
     services = {
         service: command(["systemctl", "--user", "is-active", "--quiet", service])
         for service in SERVICES
@@ -109,7 +102,6 @@ def readiness(
     return {
         "schema_version": "1.0.0",
         "observed_at_utc": datetime.now(UTC).isoformat(),
-        "open_webui_policy_release": release,
         "checks": checks,
         "precheck": "READY_FOR_MANUAL_TESTS" if complete else "INCOMPLETE",
         "verdict": "NOT_END_TO_END_QUALIFIED",
@@ -118,8 +110,7 @@ def readiness(
             "SSE_first_chunk_before_end_and_cancel",
             "local_Qwen_exact_model_digest_and_no_fallback",
             "Fedora_B580_real_GPU_AV1_and_sleep",
-            "OpenRouter_opt_in_cost_reconciliation",
-            "WebUI_v0.12.3_first_install_browser_and_storage",
+            "Atelier_native_chat_first_install_and_browser",
             "backup_archive_restore_to_separate_destination",
             "PDF_DOCX_ODT_Drawio_visual_inspection",
             "local_image_and_scanned_PDF_vision_accuracy",

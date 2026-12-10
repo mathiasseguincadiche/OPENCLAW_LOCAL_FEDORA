@@ -13,9 +13,9 @@ from test_chat_projects import chat as chat
 from test_daily_worker import planned as planned
 
 from clawfedora import chat_approvals, chat_flow, chat_projects
+from clawfedora.chat_gateway import MODEL_IDS
 from clawfedora.project_common import read_json
 from clawfedora.project_worker import worker_lock
-from clawfedora.webui_bridge import MODEL_IDS
 
 Chat = tuple[Any, Any, Path, Path]
 BRIEF = "Je veux comparer deux architectures de déploiement puis documenter le choix retenu."
