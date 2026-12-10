@@ -72,4 +72,16 @@ Recette en cinq volets, chacun vérifié ou déclaré non vérifié : technique,
 
 Paire `.drawio` et `.svg` sous le même nom dans `docs/diagrams/`, avec une ligne dans `docs/diagrams/README.md` (question, date, commande de régénération, source des faits). Export natif : `drawio --export --format svg --theme light --embed-svg-fonts false --border 0 --output x.svg x.drawio`. Jamais de Mermaid ni de dessin ASCII dans une page publique.
 
-L'architecte produit avec `clawfedora_diagram` (8 nœuds et 12 liens par vue ; au-delà, plusieurs vues). L'auditeur applique la recette sans modifier le schéma.
+## Avec `clawfedora_diagram` (architecte)
+
+8 nœuds et 12 liens par vue ; au-delà, plusieurs vues. Paramètres utiles :
+
+| Paramètre | Effet |
+| --- | --- |
+| `node_types` | Famille du composant : `person`, `access`, `service`, `database`, `storage`, `pipeline`, `monitoring`, `backup`, `security`, `host`, `component` |
+| `edge_types` | Nature du flux : `application`, `administration`, `monitoring`, `backup` |
+| `node_status`, `edge_status` | `done` ou `planned` : le prévu passe en pointillé, la légende l'explique |
+| `audience` | `public` refuse adresses privées, domaines internes et courriels ; `private` pour la vue détaillée |
+| `subtitle`, `status_badge`, `footnote` | Ce que montre le schéma, l'état global, la source datée |
+
+Le résultat donne, par vue, la diffusion, les informations privées repérées et la plus petite taille de texte à 950, 760 et 375 px : un signal, pas une recette visuelle. L'auditeur applique la recette sans modifier le schéma ; pour un SVG existant, l'opérateur lance `python -m clawfedora.svg_review fichier.svg --audience public`.

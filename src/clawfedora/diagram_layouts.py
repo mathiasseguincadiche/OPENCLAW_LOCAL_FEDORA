@@ -8,22 +8,26 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 LAYOUTS = ("column", "flow", "zones", "timeline", "hub")
+# Graphic system V25 families (stroke on a tinted card). Colour is never the only signal:
+# the label and, for data, the cylinder shape carry the same meaning.
 NODE_TYPES = {
     "component": ("#ffffff", "#33445D"),
-    "person": ("#E9EEF6", "#33445D"),
-    "host": ("#E9EEF6", "#33445D"),
-    "service": ("#E7F5F9", "#0E6E86"),
-    "database": ("#E7F5F9", "#0E6E86"),
+    "person": ("#EDF3FF", "#2864F0"),     # access and interface
+    "access": ("#EDF3FF", "#2864F0"),     # browser, frontend, entry point
+    "host": ("#E9EEF6", "#33445D"),       # infrastructure
+    "service": ("#F3EFFF", "#7549D8"),    # processing: API, services
+    "database": ("#EAF8F3", "#008D7B"),   # data (cylinder)
+    "storage": ("#EAF8F3", "#008D7B"),    # data: volumes, archives
     "security": ("#FEF1EF", "#B42318"),
     "monitoring": ("#FDEFF4", "#B4245B"),
-    "backup": ("#FFF4EC", "#A85A22"),
-    "pipeline": ("#E7F5F9", "#0E6E86"),
+    "backup": ("#FFF4EC", "#C66A29"),     # resilience
+    "pipeline": ("#E7F5F9", "#0E6E86"),   # automation
 }
 EDGE_TYPES = {
     "application": "#33445D",
     "administration": "#0E6E86",
     "monitoring": "#B4245B",
-    "backup": "#A85A22",
+    "backup": "#C66A29",
 }
 
 

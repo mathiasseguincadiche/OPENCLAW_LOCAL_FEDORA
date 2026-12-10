@@ -273,6 +273,14 @@ def decorate_page(page: ET.Element, data: dict[str, Any]) -> None:
             point.set("x", str(14 + i * 12))
 
 
+FLOW_LEGEND = {
+    "application": "Applicatif",
+    "administration": "Administration et déploiement",
+    "monitoring": "Observabilité",
+    "backup": "Sauvegarde",
+}
+
+
 def export_page_svg(page: ET.Element) -> str:
     """Inert SVG preview of Draw.io cells, typed flows and bounded compositions.
 
@@ -300,7 +308,13 @@ def export_page_svg(page: ET.Element) -> str:
                 return value
         return fallback
 
+    annotations = {cell.attrib["id"]: cell.get("value", "")
+                   for cell in root.findall("mxCell[@vertex='1']")
+                   if cell.attrib["id"].startswith("annotation-")}
+    planned_any = False
     for cell in root.findall("mxCell[@vertex='1']"):
+        if cell.attrib["id"].startswith("annotation-"):
+            continue
         g = cell.find("mxGeometry")
         assert g is not None
         x, y, w, h = (int(g.attrib[k]) for k in ("x", "y", "width", "height"))
@@ -312,16 +326,20 @@ def export_page_svg(page: ET.Element) -> str:
         fill = "#ecf4f8" if frame else style(cell, "fillColor", "#173a56")
         stroke = "#367a93" if frame else style(cell, "strokeColor", "#367a93")
         font = "#173a56" if frame else style(cell, "fontColor", "#ffffff")
+        # Planned (V26): dashed outline, the same convention as in the Draw.io source.
+        dash = {"stroke-dasharray": "8 5"} if style(cell, "dashed", "0") == "1" else {}
+        planned_any = planned_any or bool(dash)
+        paint = {"fill": fill, "stroke": stroke, **dash}
         if cell.get("clawfedoraKind") == "database":
             # Recognizable storage shape even in the SVG preview.
-            ET.SubElement(svg, "rect", x=str(x), y=str(y + 8), width=str(w),
-                          height=str(max(1, h - 16)), fill=fill, stroke=stroke)
+            ET.SubElement(svg, "rect", {"x": str(x), "y": str(y + 8), "width": str(w),
+                          "height": str(max(1, h - 16)), **paint})
             for top in (y + 8, y + h - 8):
-                ET.SubElement(svg, "ellipse", cx=str(x + w // 2), cy=str(top),
-                              rx=str(w // 2), ry="8", fill=fill, stroke=stroke)
+                ET.SubElement(svg, "ellipse", {"cx": str(x + w // 2), "cy": str(top),
+                              "rx": str(w // 2), "ry": "8", **paint})
         else:
-            ET.SubElement(svg, "rect", x=str(x), y=str(y), width=str(w),
-                          height=str(h), rx="8", fill=fill, stroke=stroke)
+            ET.SubElement(svg, "rect", {"x": str(x), "y": str(y), "width": str(w),
+                          "height": str(h), "rx": "8", **paint})
         value = cell.get("value", "")
         # SVG has no automatic wrapping. Keep labels inside the actual card.
         max_chars = max(12, (w - 22) // 7)
@@ -341,6 +359,7 @@ def export_page_svg(page: ET.Element) -> str:
     max_x = max(x + w for x, _, w, _ in boxes.values()) + 28
     legend_y = max(y + h for _, y, _, h in boxes.values()) + 24
     markers: list[tuple[str, str, str]] = []
+    flows_used: list[tuple[str, str]] = []
     for index, cell in enumerate(root.findall("mxCell[@edge='1']"), 1):
         sx, sy, sw, sh = boxes[cell.attrib["source"]]
         tx, ty, tw, th = boxes[cell.attrib["target"]]
@@ -368,9 +387,14 @@ def export_page_svg(page: ET.Element) -> str:
         points = cell.findall("mxGeometry/Array/mxPoint")
         via = " ".join(f"L {p.attrib['x']} {p.attrib['y']}" for p in points)
         stroke = style(cell, "strokeColor", "#367a93")
-        ET.SubElement(svg, "path", {"d": f"M {start[0]} {start[1]} {via} "
-                          f"L {end[0]} {end[1]}", "fill": "none", "stroke": stroke,
-                          "stroke-width": "2", "marker-end": "url(#arrow)"})
+        path = {"d": f"M {start[0]} {start[1]} {via} L {end[0]} {end[1]}", "fill": "none",
+                "stroke": stroke, "stroke-width": "2", "marker-end": "url(#arrow)"}
+        if style(cell, "dashed", "0") == "1":
+            path["stroke-dasharray"] = "8 5"
+            planned_any = True
+        ET.SubElement(svg, "path", path)
+        if (flow := cell.get("clawfedoraFlow")) and (flow, stroke) not in flows_used:
+            flows_used.append((flow, stroke))
         if text := cell.get("value"):
             position = points[0].attrib if points else {"x": str(start[0]), "y": str(start[1])}
             markers.append((position["x"], position["y"], str(index)))
@@ -383,20 +407,52 @@ def export_page_svg(page: ET.Element) -> str:
                               "font-family": "sans-serif", "font-size": "14"}).text = line
             legend_y += 8
     for lane_x, mid, number in markers:
-        ET.SubElement(svg, "circle", cx=lane_x, cy=mid, r="9", fill="#173a56")
+        ET.SubElement(svg, "circle", cx=lane_x, cy=mid, r="10", fill="#173a56")
         ET.SubElement(svg, "text", {"x": lane_x, "y": str(int(mid) + 4),
                       "fill": "#ffffff", "text-anchor": "middle",
-                      "font-family": "sans-serif", "font-size": "10"}).text = number
+                      "font-family": "sans-serif", "font-size": "11"}).text = number
+    # Legend limited to the conventions actually used (V26): flow kinds, then progress.
+    legend = [(FLOW_LEGEND.get(flow, flow), stroke, False) for flow, stroke in flows_used]
+    if planned_any:
+        legend.append(("Trait plein : réalisé · pointillé : prévu", "#33445D", True))
+    for legend_label, legend_stroke, dashed in legend:
+        legend_y += 21
+        sample = {"x1": "26", "y1": str(legend_y - 4), "x2": "54", "y2": str(legend_y - 4),
+                  "stroke": legend_stroke, "stroke-width": "2"}
+        if dashed:
+            sample["stroke-dasharray"] = "8 5"
+        ET.SubElement(svg, "line", sample)
+        ET.SubElement(svg, "text", {"x": "64", "y": str(legend_y), "fill": "#1D293B",
+                      "font-family": "sans-serif", "font-size": "13"}).text = legend_label
+    if footnote := annotations.get("annotation-footnote"):
+        legend_y += 10
+        for note_line in wrap(footnote, 110):
+            legend_y += 17
+            ET.SubElement(svg, "text", {"x": "26", "y": str(legend_y), "fill": "#596A80",
+                          "font-family": "sans-serif", "font-size": "12"}).text = note_line
     # The visible title is distinct from the accessible SVG title metadata.
+    subtitle = annotations.get("annotation-subtitle")
+    header = 46 + (24 if subtitle else 0)
     width = max(720, max_x)
-    height = legend_y + (12 if markers else 0) + 46
-    background.attrib.update({"x": "0", "y": "-46", "width": str(width),
+    height = legend_y + (12 if markers or legend else 0) + header
+    background.attrib.update({"x": "0", "y": str(-header), "width": str(width),
                               "height": str(height)})
     ET.SubElement(svg, "text", {
-        "x": "26", "y": "-18", "fill": "#173a56", "font-family": "sans-serif",
+        "x": "26", "y": str(-header + 28), "fill": "#173a56", "font-family": "sans-serif",
         "font-size": "20", "font-weight": "700",
     }).text = page.get("name", "Infrastructure")
+    if subtitle:
+        ET.SubElement(svg, "text", {"x": "26", "y": str(-header + 52), "fill": "#596A80",
+                      "font-family": "sans-serif", "font-size": "13"}).text = subtitle
+    if badge := annotations.get("annotation-status-badge"):
+        badge_width = 24 + 7 * len(badge)
+        ET.SubElement(svg, "rect", x=str(width - 26 - badge_width), y=str(-header + 10),
+                      width=str(badge_width), height="26", rx="13", fill="#ffffff",
+                      stroke="#C9D3E2")
+        ET.SubElement(svg, "text", {"x": str(width - 26 - badge_width // 2),
+                      "y": str(-header + 28), "fill": "#1D293B", "text-anchor": "middle",
+                      "font-family": "sans-serif", "font-size": "12"}).text = badge
     ET.SubElement(svg, "line", x1="26", y1="-6", x2=str(width - 26), y2="-6",
                   stroke="#dce3eb")
-    svg.set("viewBox", f"0 -46 {width} {height}")
+    svg.set("viewBox", f"0 {-header} {width} {height}")
     return ET.tostring(svg, encoding="unicode")

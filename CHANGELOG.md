@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Schémas publiables et signaux de rédaction
+
+- `clawfedora_diagram` : statut `node_status` / `edge_status` (prévu en pointillé dans la source et l'export, légende des seules conventions utilisées), familles V25 `access` et `storage` et couleurs alignées, `audience` (une vue publique refuse adresses privées, domaines internes et courriels), `subtitle`, `status_badge` et `footnote` éditables, lisibilité rapportée à 950, 760 et 375 px.
+- Nouveau `python -m clawfedora.svg_review` pour un SVG existant : lisibilité, informations privées, police intégrée, ressources externes, `<title>`.
+- `clawfedora_doc_review` : rubriques V26 du README (Mon rôle, Pourquoi ces choix, Contribuer, Licence et provenance) et de la fiche de cours, et signaux de rédaction localisés.
+- Numéros de flux du SVG passés de 10 à 11 px.
+
 ### Skills par rôle et référentiel V26
 
 - Vingt-quatre skills versionnés dans `agents/_skills/`, attribués par rôle dans `config/core/agents.yaml` ; la liste de chaque rôle remplace les dix-neuf skills génériques qu'OpenClaw injectait dans tous les prompts.

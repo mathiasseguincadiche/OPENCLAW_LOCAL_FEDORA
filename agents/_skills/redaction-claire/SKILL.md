@@ -45,4 +45,4 @@ Texte alternatif qui dit ce que montre l'image ; jamais l'information par la cou
 
 ## Relire
 
-Trois passes : le fond (faits, états, rien de perdu), la structure (ordre, titres, doublons), la phrase et le rendu. Puis six regards : débutant, apprenant, intermédiaire, ingénieur expérimenté, recruteur (trente secondes), contributeur. Une relecture outillée n'est pas un test avec un vrai lecteur.
+Trois passes : le fond (faits, états, rien de perdu), la structure (ordre, titres, doublons), la phrase et le rendu. Les rôles qui disposent de `clawfedora_doc_review` obtiennent des signaux localisés (qualificatifs, remplissage, liens vagues, textes alternatifs, valeurs cachées dans une commande) : chacun s'examine, aucun n'est un verdict. Puis six regards : débutant, apprenant, intermédiaire, ingénieur expérimenté, recruteur (trente secondes), contributeur. Une relecture outillée n'est pas un test avec un vrai lecteur.

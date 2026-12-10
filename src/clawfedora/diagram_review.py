@@ -33,8 +33,9 @@ def inspect_page(page: ET.Element) -> dict[str, Any]:
     if root is None:
         raise ValueError("Draw.io: page incomplète")
     by_id = {cell.attrib["id"]: cell for cell in root.findall("mxCell[@vertex='1']")}
+    # Frames and editorial annotations (subtitle, badge, note) are not components.
     boxes = {key: _absolute(cell, by_id) for key, cell in by_id.items()
-             if not key.startswith("group")}
+             if not key.startswith(("group", "annotation-"))}
     overlaps = []
     for (first, a), (second, b) in combinations(boxes.items(), 2):
         if max(a[0], b[0]) < min(a[0] + a[2], b[0] + b[2]) and (
