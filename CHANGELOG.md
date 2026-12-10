@@ -9,6 +9,10 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `clawfedora project queue` : file FIFO enregistrée de quatre projets au plus, servie par le worker GPU unique, passage par passage et à la demande de l'opérateur. Rotation après chaque passage, refus explicite d'un cinquième projet, réponse `BUSY` si le GPU est occupé.
 - Accord cloud contrôlé à la sortie de file (accord périmé : `BLOCKED` avec motif). Pause, reprise et retrait idempotents ; un passage interrompu par un arrêt est remis en file.
 
+### Recherche Web : indicateur visible (#126)
+
+- Accueil de l'Atelier : case « Recherche Web des agents » (privée, connectée, ou à vérifier si le marqueur est altéré) avec explication au survol ; `clawfedora-ops web-access status` imprime la même ligne. Un marqueur ambigu n'affirme aucun mode et bloque la génération de la configuration OpenClaw.
+
 ### Actions Fedora en lecture seule (#235, lot 3, premier volet)
 
 - `clawfedora fedora-read plan|run` : quatre lectures allowlistées (ressources, services de session, état réseau sans adresses, journal d'un service de l'atelier), arguments typés, commande fixe, sans shell ni `sudo`. Le plan affiche la commande et sa portée ; l'exécution exige son empreinte, une seule fois ; reçu avec sortie bornée et expurgée.

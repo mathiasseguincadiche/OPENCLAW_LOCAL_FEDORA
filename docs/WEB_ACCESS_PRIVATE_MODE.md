@@ -27,6 +27,22 @@ Sur Fedora 45 installé, avec le disque secondaire **monté sur `/data`** et auc
 
 `web-status` retourne toujours l'état **souhaité**, pas une certification du service actif ni du trafic. Le contrôle de fichier est une preuve de **configuration enregistrée**, pas une preuve d'absence d'egress réseau. Les accès GitHub et Notion et les autres processus du système restent distincts de ce mode.
 
+## Voir le mode en un coup d'œil
+
+L'accueil de l'Atelier affiche une case **Recherche Web des agents** à côté de
+la mémoire et du modèle chargé :
+
+| Affichage | Sens |
+| --- | --- |
+| **Privée · outils Web coupés** | Marqueur privé valide : `web_search` et `web_fetch` refusés aux sept agents. |
+| **Connectée · requêtes hors du PC** | Aucun marqueur : des requêtes et des URL peuvent partir vers des services externes, même avec un modèle local. |
+| **À vérifier · marqueur refusé** | Marqueur altéré, lié ou inconnu : aucun mode n'est affirmé, et la configuration OpenClaw refuse de se générer tant que le menu n'a pas rétabli un état valide. |
+
+Le survol de la case donne l'explication. En terminal,
+`clawfedora-ops web-access status` imprime la même ligne. Comme `web-status`,
+cet affichage reflète la **configuration voulue**, pas une mesure du trafic.
+Le marqueur est persistant : après un redémarrage, le mode privé reste actif.
+
 ## Repasser explicitement au mode connecté
 
 ```bash
