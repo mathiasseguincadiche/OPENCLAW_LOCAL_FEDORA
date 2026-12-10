@@ -318,7 +318,7 @@ jobs:
           plugin="$source/node_modules/@openclaw/parallel-plugin"
           test -d "$plugin" && test ! -L "$plugin"
           test -f "$plugin/openclaw.plugin.json" && test ! -L "$plugin/openclaw.plugin.json"
-          jq -e '.name == "@openclaw/parallel-plugin" and .version == "2026.12.1"' "$plugin/package.json"
+          jq -e '.name == "@openclaw/parallel-plugin" and .version == "2026.12.7"' "$plugin/package.json"
           cp "$GITHUB_WORKSPACE/config/npm-tar8-candidate/parallel-manifest.json" "$evidence/parallel-reviewed-manifest.json"
           jq -S . "$plugin/openclaw.plugin.json" > "$evidence/parallel-installed-manifest.json"
           jq -S . "$evidence/parallel-reviewed-manifest.json" > "$evidence/parallel-reviewed-canonical.json"

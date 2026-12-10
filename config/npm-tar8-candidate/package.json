@@ -1,14 +1,14 @@
 {
   "dependencies": {
-    "@openclaw/parallel-plugin": "2026.12.1",
+    "@openclaw/parallel-plugin": "2026.12.7",
     "npm": "file:rebuild-inputs/npm-12.2.3.tgz",
-    "openclaw": "2026.12.1"
+    "openclaw": "2026.12.7"
   },
   "name": "clawfedora-runtime-closure",
   "overrides": {
     "cross-spawn": "7.1.2",
     "npm": "$npm",
-    "undici": "8.12.3",
+    "undici": "8.14.1",
     "ws": "8.23.0",
     "zod": "4.6.7"
   },

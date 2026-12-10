@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### OpenClaw et Parallel 2026.12.7
+
+- OpenClaw et le plugin Parallel passent de 2026.12.1 à 2026.12.7 (dernière version stable du registre npm au 10 décembre 2026) ; SHA-512 de l'archive, verrous historique et candidat, Dependabot et contrôles de version mis à jour.
+- Override `undici` relevé à 8.14.1, la version fixée par OpenClaw 2026.12.7, pour ne jamais la rabaisser.
+- Validé avec le vrai OpenClaw 2026.12.7 : schéma et migration, outils de l'atelier, taille des consignes des sept rôles (32 768 tokens). Audit strict du verrou candidat : aucun avis critique ni élevé.
+- `deployment_approved` repasse à `false` : la release candidate doit être reconstruite sur `main` depuis ce verrou, puis réapprouvée par le propriétaire.
+
 ### Schémas publiables et signaux de rédaction
 
 - `clawfedora_diagram` : palette V3 corrigée (allure OpsDesk V3, contrastes mesurés) avec les familles `access` et `storage`, police Inter non intégrée, pointes de flèche à la couleur du flux, légende des seules familles de flux utilisées ; traits pleins, l'état global passant par le badge ; `audience` (une vue publique refuse adresses privées, domaines internes et courriels), `subtitle`, `status_badge` et `footnote` éditables, lisibilité rapportée à 950, 760 et 375 px.

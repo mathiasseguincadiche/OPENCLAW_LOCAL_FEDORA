@@ -3,13 +3,13 @@ platform_version: "0.2.0"
 
 # Versions exactes installées et vérifiées. Pour en changer : docs/fiches/08-reglages.md
 openclaw:
-  version: "2026.12.1"
+  version: "2026.12.7"
   lock: exact
   automatic_update: false
   plugins:
     parallel:
       package: "@openclaw/parallel-plugin"
-      version: "2026.12.1"
+      version: "2026.12.7"
       lock: exact
       provider: parallel-free
 
@@ -22,7 +22,7 @@ openclaw:
 npm_security_overrides:
   cross-spawn: "7.1.2"
   npm: "12.2.1"
-  undici: "8.12.3"
+  undici: "8.14.1"
   ws: "8.23.0"
   zod: "4.6.7"
 

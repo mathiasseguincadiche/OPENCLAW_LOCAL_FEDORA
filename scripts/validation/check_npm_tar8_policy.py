@@ -17,8 +17,8 @@ HELPERS = Path(__file__).resolve().parent
 closure = runpy.run_path(str(HELPERS / "qualify_npm_tar8_closure.py"))
 audit = runpy.run_path(str(HELPERS / "audit_npm_tar8_archive.py"))
 
-LOCK = "0c5072272dfae530dfc4378422f37088a199ae75d7d6f05469108f97558dbd4c"
-MANIFEST = "d2e59b20a9497a6db4e496c56f00e541a95c872e2c181c7800ae679fe915a125"
+LOCK = "cc719d4ad35ba34404f8a316e46d094a7f70d417417fe8ecef366dd0f961cf08"
+MANIFEST = "c374f1612fd4784d4695868e7017e78ceca930d3ec95cf2184f6b03744b30181"
 
 
 def checked(root: Path = ROOT) -> dict[str, Any]:
@@ -28,7 +28,7 @@ def checked(root: Path = ROOT) -> dict[str, Any]:
         "manifest_sha256": MANIFEST, "lock_sha256": LOCK,
         "archive_integrity": closure["PORTABLE_ARCHIVE"],
         "npm": "12.2.3", "tar": "8.1.1",
-        "openclaw": "2026.12.1", "parallel": "2026.12.1",
+        "openclaw": "2026.12.7", "parallel": "2026.12.7",
     }
     if (
         policy.get("schema") != 1

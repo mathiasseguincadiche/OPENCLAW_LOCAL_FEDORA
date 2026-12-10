@@ -167,10 +167,10 @@ def test_the_weekly_audit_and_dependabot_are_configured() -> None:
 
     # Dependabot must not advance either package independently of the reviewed pair.
     ignored = {item["dependency-name"]: item["versions"] for item in ecosystems["npm"]["ignore"]}
-    assert ignored == {"openclaw": [">=2026.12.2"], "@openclaw/parallel-plugin": [">=2026.12.2"]}
+    assert ignored == {"openclaw": [">=2026.12.8"], "@openclaw/parallel-plugin": [">=2026.12.8"]}
     pinned = yaml.safe_load((ROOT / "config/runtime_versions.yaml").read_text(encoding="utf-8"))
     version = tuple(int(part) for part in str(pinned["openclaw"]["version"]).split("."))
-    assert version < (2026, 12, 2)  # numeric: "2026.12.10" must not pass as lower
+    assert version < (2026, 12, 8)  # numeric: "2026.12.10" must not pass as lower
     # CodeQL init and analyze steps must always share one version.
     actions = ecosystems["github-actions"]["groups"]
     assert actions["codeql-action"]["patterns"] == ["github/codeql-action*"]
@@ -235,13 +235,15 @@ def test_tar_quarantine_is_code_only_and_never_waives_extra_copies(
 
 def test_only_the_approved_candidate_can_clear_quarantine(tmp_path: Path) -> None:
     gate = runpy.run_path(str(ROOT / "scripts/validation/check_runtime_quarantine.py"))
-    assert not gate["blocked"](ROOT)
+    # The versioned lock changed after the last approved release (OpenClaw 2026.12.7):
+    # deployment stays refused until a human re-approves a release built from this lock.
+    assert gate["blocked"](ROOT)
     shutil.copytree(ROOT / "config", tmp_path / "config")
     record = tmp_path / "config/npm-tar8-candidate/policy.json"
     data = json.loads(record.read_text())
-    data["deployment_approved"] = False
+    data["deployment_approved"] = True
     record.write_text(json.dumps(data))
-    assert gate["blocked"](tmp_path)
+    assert not gate["blocked"](tmp_path)
     assert audit["load_exceptions"]() == {}
     entries = audit["load_exceptions"](LEGACY_EXCEPTIONS)
     quarantined = [item for item in entries.values() if item.get("deployment_blocked")]

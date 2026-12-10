@@ -19,9 +19,9 @@ def test_exact_versioned_candidate() -> None:
     payload = policy["request"](lock)
     assert payload["npm"] == ["12.2.3"]
     assert payload["tar"] == ["8.1.1"]
-    assert len(payload) == 543
-    assert sum(map(len, payload.values())) == 578
-    assert len(lock["packages"]) == 599
+    assert len(payload) == 521
+    assert sum(map(len, payload.values())) == 550
+    assert len(lock["packages"]) == 569
 
 
 @pytest.mark.parametrize("filename", ["package.json", "package-lock.json"])

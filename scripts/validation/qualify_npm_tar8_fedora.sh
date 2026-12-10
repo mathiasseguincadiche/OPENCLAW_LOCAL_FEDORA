@@ -91,7 +91,7 @@ printf '%s\n' 'FEDORA45_RELEASE_RELOCATION_ROLLBACK_REHEARSAL=PASS'
 plugin="$release/node_modules/@openclaw/parallel-plugin"
 test -d "$plugin" && test ! -L "$plugin"
 test -f "$plugin/openclaw.plugin.json" && test ! -L "$plugin/openclaw.plugin.json"
-jq -e '.name == "@openclaw/parallel-plugin" and .version == "2026.12.1"' "$plugin/package.json"
+jq -e '.name == "@openclaw/parallel-plugin" and .version == "2026.12.7"' "$plugin/package.json"
 jq -S . "$plugin/openclaw.plugin.json" > "$evidence/fedora-parallel-manifest.json"
 cmp "$evidence/parallel-reviewed-canonical.json" "$evidence/fedora-parallel-manifest.json"
 mkdir -m 700 "$home/state" "$home/workspace"
