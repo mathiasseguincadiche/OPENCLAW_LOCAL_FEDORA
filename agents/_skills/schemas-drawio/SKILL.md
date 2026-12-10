@@ -39,24 +39,26 @@ Ne pas reprendre mécaniquement la disposition d'un autre schéma : la cohérenc
 
 - Un cadre est une vraie frontière : hôte, réseau, machine, zone de confiance. Un regroupement de lecture n'a qu'un fond, sans trait.
 - Chaque composant est placé là où il s'exécute. Forme = fonction : carte (composant), cylindre (base), document (fichier), losange (décision), bandeau (machine).
-- Chaque flux a une origine, une destination et un sens nets ; les flux importants portent un libellé (`HTTPS 443`, `SSH 22`, `/metrics 9100`). Couleur = nature du flux ; trait plein = réalisé, pointillé = prévu. Aucune flèche ne traverse un composant.
-- Quand tout le schéma partage le même état (« conception validée · non déployée »), un badge en haut à droite suffit.
+- Chaque flux a une origine, une destination et un sens nets ; les flux importants portent un libellé (`HTTPS 443`, `SSH 22`, `/metrics 9100`). Couleur = nature du flux. Aucune flèche ne traverse un composant.
+- Un schéma validé montre l'architecture retenue, en traits pleins : on ne dessine pas de schéma provisoire. L'état global se dit par un badge en haut à droite (« conception validée · non déployée ») ; l'avancement détaillé vit dans `STATUS.md`.
 - Légende limitée aux conventions utilisées ; jamais la couleur seule ; deux familles de flux n'ont pas des teintes voisines.
 
 ## Familles de couleurs
 
-| Famille | Trait | Fond |
-| --- | --- | --- |
-| Accès et interface | `#2864F0` | `#EDF3FF` |
-| Traitement (API, services) | `#7549D8` | `#F3EFFF` |
-| Données | `#008D7B` (texte `#007C6C`) | `#EAF8F3` |
-| Automatisation | `#0E6E86` | `#E7F5F9` |
-| Observabilité | `#B4245B` | `#FDEFF4` |
-| Résilience | `#C66A29` (texte `#A85A22`) | `#FFF4EC` |
-| Sécurité | `#B42318` | `#FEF1EF` |
-| Infrastructure | `#33445D` (texte `#1D293B`) | `#E9EEF6` |
+Palette V3 corrigée : l'allure des schémas OpsDesk V3, avec des contrastes mesurés.
 
-Texte à 4,5:1 au moins, mesuré. Police non intégrée au fichier.
+| Famille | Trait et texte | Fond |
+| --- | --- | --- |
+| Accès et interface, flux applicatif | `#2469FB` | `#E5EEFE` |
+| Traitement (API, services) | `#7B34F0` | `#EFE6FE` |
+| Données | `#15803D` | `#E7F6EC` |
+| Administration et automatisation | `#0B7D73` | `#E2F5F1` |
+| Observabilité | trait `#DD2F7F`, texte `#C51B67` | `#FDE4EF` |
+| Sauvegarde et résilience | trait `#C2410C`, texte `#B45309` | `#FFF0E1` |
+| Sécurité | `#B42318` | `#FEF1EF` |
+| Infrastructure | `#4F5D7E`, titres `#1D2950` | `#E5EDF6` |
+
+Quatre familles de flux : applicatif, administration, observabilité, sauvegarde. Texte à 4,5:1 au moins, mesuré. Police : Inter, puis Segoe UI, Noto Sans, Helvetica, Arial, jamais intégrée au fichier. Dégradés et ombres restent possibles dans Draw.io ; l'outil de l'atelier n'applique que les couleurs.
 
 ## Lisibilité à la largeur réelle
 
@@ -72,4 +74,15 @@ Recette en cinq volets, chacun vérifié ou déclaré non vérifié : technique,
 
 Paire `.drawio` et `.svg` sous le même nom dans `docs/diagrams/`, avec une ligne dans `docs/diagrams/README.md` (question, date, commande de régénération, source des faits). Export natif : `drawio --export --format svg --theme light --embed-svg-fonts false --border 0 --output x.svg x.drawio`. Jamais de Mermaid ni de dessin ASCII dans une page publique.
 
-L'architecte produit avec `clawfedora_diagram` (8 nœuds et 12 liens par vue ; au-delà, plusieurs vues). L'auditeur applique la recette sans modifier le schéma.
+## Avec `clawfedora_diagram` (architecte)
+
+8 nœuds et 12 liens par vue ; au-delà, plusieurs vues. Paramètres utiles :
+
+| Paramètre | Effet |
+| --- | --- |
+| `node_types` | Famille du composant : `person`, `access`, `service`, `database`, `storage`, `pipeline`, `monitoring`, `backup`, `security`, `host`, `component` |
+| `edge_types` | Nature du flux : `application`, `administration`, `monitoring`, `backup` |
+| `audience` | `public` refuse adresses privées, domaines internes et courriels ; `private` pour la vue détaillée |
+| `subtitle`, `status_badge`, `footnote` | Ce que montre le schéma, l'état global (« conception validée · non déployée »), la source datée |
+
+Le résultat donne, par vue, la diffusion, les informations privées repérées et la plus petite taille de texte à 950, 760 et 375 px : un signal, pas une recette visuelle. L'auditeur applique la recette sans modifier le schéma ; pour un SVG existant, l'opérateur lance `python -m clawfedora.svg_review fichier.svg --audience public`.

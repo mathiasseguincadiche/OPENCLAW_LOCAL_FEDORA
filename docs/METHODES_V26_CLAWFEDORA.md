@@ -70,10 +70,12 @@ restent en vigueur.
 
 | Paramètre | Valeurs | Fonction |
 | --- | --- | --- |
-| `layout` | `column`, `flow`, `zones` | Vertical compatible, parcours en grille ou frontières nommées en colonnes |
-| `node_types` | `component`, `person`, `host`, `service`, `database`, `security`, `monitoring`, `backup`, `pipeline` | Formes et couleurs liées au type |
-| `edge_types` | `application`, `administration`, `monitoring`, `backup` | Couleurs de flux différenciées |
+| `layout` | `column`, `flow`, `zones`, `timeline`, `hub` | Vertical compatible, parcours en grille, frontières nommées en colonnes, séquence, service central |
+| `node_types` | `component`, `person`, `access`, `host`, `service`, `database`, `storage`, `security`, `monitoring`, `backup`, `pipeline` | Familles de la palette V3 corrigée : accès et interface, traitement, données, administration et automatisation, observabilité, sauvegarde, sécurité, infrastructure |
+| `edge_types` | `application`, `administration`, `monitoring`, `backup` | Couleur de la nature du flux |
 | `boundaries` | Une vraie zone par nœud, si connue | Le mode `zones` dessine des groupes indépendants |
+| `audience` | `public`, `private` | `public` refuse adresses privées, domaines internes (`.lan`, `.local`, `.internal`) et courriels |
+| `subtitle`, `status_badge`, `footnote` | Textes courts | Ce que montre le schéma, l'état global (« conception validée · non déployée »), la source datée ; cellules éditables dans Draw.io |
 
 Sans paramètres nouveaux, le diagramme historique reste en `column`.
 Chaque vue additionnelle peut choisir sa composition. Le SVG est généré
@@ -93,6 +95,20 @@ Exemple de proposition pour l'architecte :
   "edge_labels": ["commit", "image OCI", "SQL"]
 }
 ~~~
+
+Le résultat ajoute `publication` par vue : diffusion déclarée, informations privées repérées (leur nature, jamais leur valeur), signaux (« valeur à confirmer dans une vue publique ») et lisibilité : plus petite taille de texte affichée à 950 px (README), 760 px (Notion) et 375 px (téléphone), et largeur minimale pour garder 11 px.
+
+Un schéma validé montre l'architecture retenue, en traits pleins ; l'état global passe par `status_badge` et l'avancement détaillé reste dans `STATUS.md`. La palette est celle des schémas OpsDesk V3, corrigée pour que chaque trait et chaque texte coloré atteigne 4,5:1 (le trait d'observabilité, purement graphique, est à 4,39:1).
+
+Trois niveaux de diffusion, repris des schémas OpsDesk V3 : la présentation et la vue globale sont publiques ; la vue détaillée, avec adresses, ressources et valeurs « à confirmer », reste dans la documentation personnelle et ne va jamais sur GitHub.
+
+Pour un SVG existant, y compris un export Draw.io, l'opérateur lance :
+
+~~~bash
+python -m clawfedora.svg_review docs/diagrams/architecture.svg --audience public
+~~~
+
+Code de sortie 1 seulement si une vue publique montre une information privée, ou si le fichier est illisible. Le rapport signale aussi une police intégrée, une ressource externe et l'absence de `<title>`. Ce sont des signaux, pas une recette visuelle.
 
 Le mode `zones` requiert au moins deux groupes effectivement distincts ;
 `flow` refuse les frontières nommées plutôt que les ignorer. Les limites
@@ -138,7 +154,7 @@ accord ciblé, relire le rendu réel.
 ## 4. Quatre situations de consultation documentaire
 
 Le nouvel outil `clawfedora_doc_review`, réservé au rédacteur et à
-l'auditeur, prend un contenu Markdown borné (`content`) et un `kind` parmi
+l'auditeur, relève aussi des **signaux de rédaction localisés** (`writing_signals`) tirés de la liste V26 « Ce qu'il faut éviter » : qualificatif à justifier, formule de remplissage, lien qui ne dit pas où il mène, texte alternatif absent ou vague, bloc de code sans langage, invite `$` ou valeur à remplacer cachée dans une commande shell, vocabulaire d'audit dans un cours, statut hors vocabulaire, nom d'outil d'IA. Chaque signal donne la ligne et un extrait ; un mot signalé peut être justifié. Il prend un contenu Markdown borné (`content`) et un `kind` parmi
 `readme`, `procedure`, `course`. Il relève la hiérarchie de titres et
 les **indices** de rubriques attendues, puis prépare quatre épreuves :
 

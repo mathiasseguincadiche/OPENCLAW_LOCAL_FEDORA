@@ -8,22 +8,28 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 LAYOUTS = ("column", "flow", "zones", "timeline", "hub")
+# Corrected V3 palette (OpsDesk V3 look, contrasts measured against WCAG 2.1): every stroke and
+# coloured text reaches 4.5:1 on white, except the observability stroke (4.39:1, graphic only).
+# Colour is never the only signal: the label and, for data, the cylinder carry the meaning.
 NODE_TYPES = {
-    "component": ("#ffffff", "#33445D"),
-    "person": ("#E9EEF6", "#33445D"),
-    "host": ("#E9EEF6", "#33445D"),
-    "service": ("#E7F5F9", "#0E6E86"),
-    "database": ("#E7F5F9", "#0E6E86"),
+    "component": ("#FFFFFF", "#4F5D7E"),
+    "person": ("#E5EEFE", "#2469FB"),     # access and interface
+    "access": ("#E5EEFE", "#2469FB"),     # browser, frontend, entry point
+    "host": ("#E5EDF6", "#4F5D7E"),       # infrastructure
+    "service": ("#EFE6FE", "#7B34F0"),    # processing: API, services
+    "database": ("#E7F6EC", "#15803D"),   # data (cylinder)
+    "storage": ("#E7F6EC", "#15803D"),    # data: volumes, archives
     "security": ("#FEF1EF", "#B42318"),
-    "monitoring": ("#FDEFF4", "#B4245B"),
-    "backup": ("#FFF4EC", "#A85A22"),
-    "pipeline": ("#E7F5F9", "#0E6E86"),
+    "monitoring": ("#FDE4EF", "#DD2F7F"),
+    "backup": ("#FFF0E1", "#C2410C"),     # resilience
+    "pipeline": ("#E2F5F1", "#0B7D73"),   # administration and automation
 }
+# The four V26 flow kinds.
 EDGE_TYPES = {
-    "application": "#33445D",
-    "administration": "#0E6E86",
-    "monitoring": "#B4245B",
-    "backup": "#A85A22",
+    "application": "#2469FB",
+    "administration": "#0B7D73",
+    "monitoring": "#DD2F7F",
+    "backup": "#C2410C",
 }
 
 
@@ -126,7 +132,7 @@ def style_and_arrange(page: ET.Element, data: dict[str, Any]) -> str:
             shape = "shape=cylinder;" if kind == "database" else "rounded=1;"
             node.set("style", (
                 f"{shape}whiteSpace=wrap;html=0;fillColor={fill};"
-                f"fontColor=#1D293B;fontSize=13;strokeColor={stroke};strokeWidth=1.5;"
+                f"fontColor=#1D2950;fontSize=13;strokeColor={stroke};strokeWidth=1.5;"
             ))
             node.set("clawfedoraKind", kind)
     if "edge_types" in data:
