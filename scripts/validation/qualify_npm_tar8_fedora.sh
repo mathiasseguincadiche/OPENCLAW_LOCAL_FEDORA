@@ -101,7 +101,7 @@ run_claw() {
     "$prefix/bin/openclaw" "$@"
 }
 run_claw --version | tee "$evidence/fedora-openclaw-version.txt"
-grep -Eq '(^|[^0-9])2026\.12\.1([^0-9]|$)' "$evidence/fedora-openclaw-version.txt"
+grep -Eq '(^|[^0-9])2026\.12\.7([^0-9]|$)' "$evidence/fedora-openclaw-version.txt"
 run_claw setup --baseline --workspace "$home/workspace"
 run_claw config validate --json > "$evidence/fedora-config-before.json"
 run_claw plugins list --json > "$evidence/fedora-parallel-before.json"

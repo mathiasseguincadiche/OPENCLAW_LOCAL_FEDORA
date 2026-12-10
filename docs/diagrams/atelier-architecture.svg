@@ -34,7 +34,7 @@
 <circle cx="908" cy="176" r="14" fill="#0F766E"/>
 <text x="908" y="181" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">3</text>
 <text x="674" y="182" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">AGENTS</text>
-<text x="674" y="216" font-size="21" font-weight="600" fill="#0F2A44">OpenClaw 2026.12.1</text>
+<text x="674" y="216" font-size="21" font-weight="600" fill="#0F2A44">OpenClaw 2026.12.7</text>
 <line x1="674" y1="236" x2="912" y2="236" stroke="#CBD5E1"/>
 <text x="674" y="268" font-size="16" fill="#1E293B">Mentor · Recherche</text>
 <text x="674" y="298" font-size="16" fill="#1E293B">Architecte · DevOps</text>
