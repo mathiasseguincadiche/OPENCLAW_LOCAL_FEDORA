@@ -54,7 +54,7 @@ def test_role_tools_policy_matches_callable_helpers_and_prompt_budget(tmp_path: 
 def test_instructions_above_the_injection_limit_are_rejected(tmp_path: Path) -> None:
     import shutil
 
-    for folder in ("agents", "config", "plugins"):
+    for folder in ("agents", "config", "plugins", "templates"):
         shutil.copytree(ROOT / folder, tmp_path / folder)
     assert validate_agent_assets(tmp_path) == ()
     limit = daily_limits(tmp_path)["bootstrap_max_chars"]

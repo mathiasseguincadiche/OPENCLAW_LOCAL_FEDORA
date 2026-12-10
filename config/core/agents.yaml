@@ -13,34 +13,80 @@ agents:
     model: qwen-max
     fallback: qwen-max
     mission: accompagner la progression, cadrer et proposer seulement les spécialistes utiles
+    skills:
+    - preuves-infraops
+    - plan-projet
+    - expliquer-et-guider
+    - contrat-de-service
+    - diagnostic-incident
   expert-recherche:
     name: Expert recherche
     model: gemma-expert
     fallback: gemma-expert
     mission: établir des faits sourcés et actuels
+    skills:
+    - preuves-infraops
+    - veille-officielle
   architecte-solutions:
     name: Architecte solutions
     model: gemma-expert
     fallback: gemma-expert
     mission: concevoir l’infrastructure, les flux, les schémas et les décisions d’architecture
+    skills:
+    - preuves-infraops
+    - decision-architecture
+    - contrat-de-service
+    - schemas-drawio
+    - complementarite-github-notion
+    - espace-notion
   ingenieur-devops:
     name: Ingénieur DevOps
     model: ornith-code
     fallback: ornith-code
     mission: implémenter, vérifier et préparer les livraisons avec leurs preuves
+    skills:
+    - preuves-infraops
+    - commandes-procedures
+    - terraform-libvirt
+    - ansible-rocky
+    - compose-exploitation
+    - ci-github-actions
+    - sauvegarde-restauration
+    - scenarios-exploitation
+    - diagnostic-incident
   ingenieur-securite:
     name: Ingénieur sécurité
     model: gemma-expert
     fallback: gemma-expert
     mission: identifier les risques et produire des contrôles vérifiables
+    skills:
+    - preuves-infraops
+    - durcissement-rocky
+    - revue-secrets
   auditeur-qualite:
     name: Auditeur qualité
     model: gemma-expert
     fallback: gemma-expert
     mission: évaluer sans corriger silencieusement le livrable audité
+    skills:
+    - preuves-infraops
+    - audit-documentaire
+    - redaction-claire
+    - schemas-drawio
+    - complementarite-github-notion
+    - sauvegarde-restauration
   redacteur-pedagogique:
     name: Rédacteur pédagogique
     model: gemma-expert
     fallback: gemma-expert
     mission: rendre les contributions validées compréhensibles et cohérentes; en
       guidé consenti, ne pas faire l’exercice à la place de l’apprenant
+    skills:
+    - preuves-infraops
+    - redaction-claire
+    - fiche-cours
+    - espace-notion
+    - depot-github
+    - commandes-procedures
+    - complementarite-github-notion
+    - document-office

@@ -70,9 +70,9 @@ Open WebUI sous Podman reste facultatif : la version Open WebUI 0.12.3 sert seul
 
 | Élément | Avancement | Contrôle | Preuve |
 | --- | --- | --- | --- |
-| Agents, worker et contrôles | Implémenté | Vérifié en CI sur données synthétiques | [Recette globale](docs/RECETTE_GLOBALE.md) |
-| Recette logicielle globale | Implémenté | Vérifié en CI le 29 novembre 2026 (PR #360, 2 119 tests) | [STATUS](STATUS.md) |
-| Installation sur Fedora 45 | Implémenté | Non vérifié | [Guide](docs/INSTALLATION_SIMPLE_FEDORA45.md) |
+| Agents, worker et contrôles | Réalisé | Vérifié en CI sur données synthétiques | [Recette globale](docs/RECETTE_GLOBALE.md) |
+| Recette logicielle globale | Réalisé | Vérifié en CI le 29 novembre 2026 (PR #360, 2 119 tests) | [STATUS](STATUS.md) |
+| Installation sur Fedora 45 | Réalisé | Non vérifié | [Guide](docs/INSTALLATION_SIMPLE_FEDORA45.md) |
 | Mesures sur la B580 (VRAM, débit, contexte) | Prévu | Non vérifié | [Qualification](docs/EXCELLENCE_NATIVE_QUALIFICATION.md) |
 | Qualité des réponses par rôle | Prévu | Non vérifié | [Évaluation](docs/EVALUATION_PEDAGOGIE.md) |
 

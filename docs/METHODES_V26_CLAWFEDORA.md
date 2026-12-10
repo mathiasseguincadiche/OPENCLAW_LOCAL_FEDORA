@@ -1,9 +1,47 @@
-# Méthodes V26 adaptées à ClawFedora — sans Skills
+# Méthodes V26 adaptées à ClawFedora
 
-Ce lot reprend **des méthodes** de la collection « Prompts de projets V26 »
-et les transpose aux sept agents et outils préexistants. **Aucun module
-V26 brut ni Skill n'est copié ou chargé dans les workspaces.** Les compétences
-techniques et les droits d'administration existants sont inchangés.
+Ce document décrit comment la collection « Prompts de projets » V26 se traduit dans l'atelier : des **skills versionnés par rôle**, des **modèles** partagés et des **outils** qui restent bornés. Les compétences techniques et les droits d'administration existants sont inchangés.
+
+## Skills par rôle
+
+Un premier lot avait volontairement écarté les skills. En pratique, OpenClaw injectait alors dans chaque prompt ses dix-neuf skills génériques (environ 6 300 caractères, sans rapport avec l'InfraOps). Chaque rôle reçoit maintenant une liste précise de skills de l'atelier, qui remplace celle d'OpenClaw ; le prompt ne garde que leur nom, leur description et leur emplacement, et le rôle lit le `SKILL.md` utile avec `read`.
+
+| Rôle | Skills |
+| --- | --- |
+| Mentor (chef) | preuves-infraops, plan-projet, expliquer-et-guider, contrat-de-service, diagnostic-incident |
+| Recherche | preuves-infraops, veille-officielle |
+| Architecte | preuves-infraops, decision-architecture, contrat-de-service, schemas-drawio, complementarite-github-notion, espace-notion |
+| DevOps | preuves-infraops, commandes-procedures, terraform-libvirt, ansible-rocky, compose-exploitation, ci-github-actions, sauvegarde-restauration, scenarios-exploitation, diagnostic-incident |
+| Sécurité | preuves-infraops, durcissement-rocky, revue-secrets |
+| Auditeur | preuves-infraops, audit-documentaire, redaction-claire, schemas-drawio, complementarite-github-notion, sauvegarde-restauration |
+| Rédacteur | preuves-infraops, redaction-claire, fiche-cours, espace-notion, depot-github, commandes-procedures, complementarite-github-notion, document-office |
+
+Sources : `agents/_skills/<nom>/SKILL.md` ; attribution : `config/core/agents.yaml`. La validation refuse un skill inconnu, non attribué, mal formé ou qui ne cite pas ses modèles. Un skill ne cite que les outils et les trames de ses rôles.
+
+## Modèles partagés
+
+Les modèles vivent une seule fois dans `templates/` et sont copiés dans le skill qui les utilise (`skills/<nom>/modeles/`) au déploiement :
+
+| Modèle | Skill |
+| --- | --- |
+| `templates/projet/fiche-projet.md`, `bilan-lot.md` | plan-projet |
+| `templates/projet/rapport-evaluation.md` | audit-documentaire |
+| `templates/projet/fiche-schema.md` | schemas-drawio |
+| `templates/github/readme-projet.md`, `status.md` | depot-github (et preuves-infraops pour `status.md`, avec `preuve.md`) |
+| `templates/github/architecture-adr.md` | decision-architecture |
+| `templates/github/runbook.md` | commandes-procedures |
+| `templates/notion/accueil-wiki.md` | espace-notion |
+| `templates/notion/exercice-infraops.md` | fiche-cours |
+
+## Trames `clawfedora_outline` ajoutées
+
+| Rôle | Trame | Usage |
+| --- | --- | --- |
+| Mentor | `project_sheet`, `lot_report` | Fiche projet, bilan de lot |
+| Architecte | `adr` (rubriques V26), `diagram_sheet` | Décision, fiche du schéma |
+| DevOps | `runbook` (structure V26) | Procédure avec point de non-retour |
+| Rédacteur | `github_readme` (ordre V26), `course_card` | README, fiche de cours |
+| Auditeur | `evaluation` | Rapport d'évaluation à quatre résultats |
 
 ## 1. Évolution ciblée des sept rôles
 
@@ -140,12 +178,12 @@ et les autorisations déjà imposées par ClawFedora.
 
 ## 6. Réception et limites
 
-La CI valide les chemins, la structure Draw.io, les bornes de l'API, le
+La CI valide aussi le catalogue des skills et leur déploiement. Elle valide les chemins, la structure Draw.io, les bornes de l'API, le
 routage des outils et leur lecture seule. La réception finale exige
 aussi une **exécution sur Fedora** et l'inspection des SVG dans Draw.io,
 GitHub et Notion aux formats concernés.
 
-Ce lot **n'installe aucun Skill**, ne change pas de modèle, n'ajoute pas
+Ces lots ne changent pas de modèle, n'ajoute pas
 d'agent, ne donne pas d'outil shell aux LLM, ne republie pas les notes
 Notion et ne prétend pas produire les 20 compositions graphiques V26
 de l'archive. Les améliorations de composition sont délibérément

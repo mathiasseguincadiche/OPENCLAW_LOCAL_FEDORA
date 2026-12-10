@@ -36,6 +36,12 @@ L'atelier OpenClaw utilise **trois modèles Ollama**, pas sept modèles indépen
 
 Le modèle peut se tromper : **un bon choix de rôle améliore le cadrage, pas la certitude**.
 
+## Les savoir-faire de chaque rôle : les skills
+
+Chaque rôle dispose de quelques **skills** : des fiches de méthode courtes qu'il lit au moment utile, par exemple `schemas-drawio` pour l'architecte ou `fiche-cours` pour le rédacteur. Le prompt ne contient que leur nom et leur description ; le texte complet est lu seulement si la demande s'y prête. Certains skills apportent un modèle prêt à remplir (fiche projet, README, procédure, fiche de cours, rapport d'évaluation).
+
+Tous les rôles partagent `preuves-infraops` : deux axes d'état, niveaux de preuve et preuve datée. La liste complète est dans [Méthodes V26 et skills](../METHODES_V26_CLAWFEDORA.md).
+
 ## Les outils communs : la boîte à outils de base
 
 | Outil ou famille | Ce qu'il fait | Ce qu'il ne prouve **pas** |
