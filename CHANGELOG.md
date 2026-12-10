@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### OpenClaw et Parallel 2026.12.7
+
+- OpenClaw et le plugin Parallel passent de 2026.12.1 à 2026.12.7 (dernière version stable du registre npm au 10 décembre 2026) ; SHA-512 de l'archive, verrous historique et candidat, Dependabot et contrôles de version mis à jour.
+- Override `undici` relevé à 8.14.1, la version fixée par OpenClaw 2026.12.7, pour ne jamais la rabaisser.
+- Validé avec le vrai OpenClaw 2026.12.7 : schéma et migration, outils de l'atelier, taille des consignes des sept rôles (32 768 tokens). Audit strict du verrou candidat : aucun avis critique ni élevé.
+- `deployment_approved` repasse à `false` : la release candidate doit être reconstruite sur `main` depuis ce verrou, puis réapprouvée par le propriétaire.
+
 ### Suite OpsDesk : modèles, veille, bac à sable, skills
 
 - Réflexion par modèle : `thinking_default` dans `config/model_catalog.yaml`, `low` pour Ornith seulement ; l'ingénieur DevOps raisonne, les six autres rôles restent à `off` dans OpenClaw comme dans les tâches de l'atelier. Un niveau sur un modèle sans capacité `thinking` est refusé.
