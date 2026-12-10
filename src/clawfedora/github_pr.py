@@ -18,6 +18,8 @@ import urllib.request
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
+from clawfedora import public_boundary
+
 API = "https://api.github.com"
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\Z")
 SHA = re.compile(r"[0-9a-f]{40}\Z")
@@ -31,11 +33,7 @@ BLOCKED_PARTS = frozenset({
     "backups", "private", ".ssh", ".source-provenance.json",
 })
 BLOCKED_SUFFIXES = (".key", ".pem", ".p12", ".pfx", ".tfstate", ".tfvars", ".dump", ".db")
-SUSPECT_CONTENT = (
-    re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-    re.compile(r"(?:ghp_|github_pat_|gho_|ghu_)[A-Za-z0-9_]{24,}"),
-    re.compile(r"AKIA[0-9A-Z]{16}"),
-)
+SUSPECT_CONTENT = public_boundary.SECRET_PATTERNS
 
 
 class PublicationError(ValueError):
@@ -121,6 +119,10 @@ def collect_files(
             raise PublicationError("fichier non UTF-8 refusé") from exc
         if any(pattern.search(decoded) for pattern in SUSPECT_CONTENT):
             raise PublicationError("contenu sensible détecté, publication refusée")
+        if public_boundary.is_public_prose(relative.name):
+            markers = public_boundary.private_markers(decoded)
+            if markers:
+                raise PublicationError(public_boundary.refusal(relative.as_posix(), markers))
         found.append((relative.as_posix(), content))
         if len(found) > MAX_FILES:
             raise PublicationError("trop de fichiers dans la proposition")
@@ -233,6 +235,9 @@ def publish_draft(
         raise PublicationError("titre ou description de PR insuffisant")
     if any(pattern.search(title + "\n" + body) for pattern in SUSPECT_CONTENT):
         raise PublicationError("contenu sensible dans la description de PR")
+    markers = public_boundary.private_markers(title + "\n" + body)
+    if markers:
+        raise PublicationError(public_boundary.refusal("titre ou description de PR", markers))
     token = os.environ.get("GITHUB_TOKEN", "")
     if not token:
         raise PublicationError("GITHUB_TOKEN requis uniquement pour publication")

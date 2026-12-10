@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import PurePosixPath
 
+from clawfedora import public_boundary
 from clawfedora.document_spec import normalize
 from clawfedora.github_pr import SUSPECT_CONTENT, _safe_relative
 
@@ -23,6 +24,9 @@ def render_markdown(content: str) -> str:
         raise ValueError("GitHub : document privé interdit")
     if any(pattern.search(content) for pattern in SUSPECT_CONTENT):
         raise ValueError("GitHub : contenu potentiellement sensible")
+    markers = public_boundary.private_markers(content)
+    if markers:
+        raise ValueError(public_boundary.refusal("GitHub", markers))
     for source in spec["sources"]:
         _safe_relative(PurePosixPath(source["path"]), allow_workflows=False)
     if any(block["kind"] == "image" for block in spec["blocks"]):

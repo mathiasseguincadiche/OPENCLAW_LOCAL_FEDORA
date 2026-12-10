@@ -15,7 +15,13 @@ import os
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
-from clawfedora import github_pr, github_refresh, project_roadmap, source_connectors
+from clawfedora import (
+    github_pr,
+    github_refresh,
+    project_roadmap,
+    public_boundary,
+    source_connectors,
+)
 from clawfedora.core_config import resolve_runtime_root
 from clawfedora.project_common import (
     assert_no_symlinks,
@@ -189,6 +195,9 @@ def publish(
         raise ValueError("titre ou description de PR insuffisant")
     if any(pattern.search(title + "\n" + body) for pattern in github_pr.SUSPECT_CONTENT):
         raise ValueError("description de PR contenant un secret")
+    markers = public_boundary.private_markers(title + "\n" + body)
+    if markers:
+        raise ValueError(public_boundary.refusal("titre ou description de PR", markers))
     if not os.environ.get("GITHUB_TOKEN"):
         raise ValueError("GITHUB_TOKEN absent : aucune publication possible")
     with worker_lock(runtime):
