@@ -226,7 +226,7 @@ def test_continue_command_is_read_only_and_requires_selected_project(
         ("user", "!continuer"),
     )
     assert code == 200 and "milestone-one" in resumed
-    assert "NOT_VERIFIED" in resumed
+    assert "Prévu · Non vérifié" in resumed
     assert "aucun agent" in resumed.lower()
     assert tree_hash(project) == before
     assert runner.calls == []

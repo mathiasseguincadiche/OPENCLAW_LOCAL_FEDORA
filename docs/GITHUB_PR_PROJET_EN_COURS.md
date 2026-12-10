@@ -13,7 +13,7 @@ sans clôturer le projet et sans déclarer l'exercice vérifié.
   GitHub lié**. Le dernier SHA approuvé via
   'clawfedora-github-refresh' peut servir de base.
 - Projet en état IN_PROGRESS, VALIDATING ou REVIEW et jalon de la feuille
-  de route en état IN_PROGRESS ou BLOCKED.
+  de route En cours (`IN_PROGRESS`), bloqué ou non.
 - Code déjà préparé et relu par l'utilisateur dans
   'projects/<projet>/work/github-pr/<jalon>/'.
 - Sous ce dossier, **les chemins sont relatifs à la racine du dépôt GitHub**.
@@ -94,8 +94,8 @@ Open WebUI ne sélectionne pas à lui seul le projet ClawFedora.
 
 - Une PR créée n'atteste ni CI verte, ni exécution sur les VM, ni
   maîtrise d'une compétence.
-- Le jalon garde 'NOT_VERIFIED' et ne passe pas automatiquement en
-  IMPLEMENTED.
+- Le jalon garde son Contrôle (Non vérifié par défaut) et ne passe pas
+  automatiquement à Réalisé.
 - Les snapshots GitHub et les preuves existantes ne sont pas réécrits.
 - Les nouveaux commits et les preuves restent à qualifier selon leurs
   propres critères avant toute fusion ou mise à jour documentaire.

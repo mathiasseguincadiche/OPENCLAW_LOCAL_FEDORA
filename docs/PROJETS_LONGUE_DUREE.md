@@ -42,11 +42,32 @@ clawfedora project roadmap-set --project-id mon-projet \
 # Écrire après revue
 clawfedora project roadmap-set --project-id mon-projet \
   --milestone-id exercice-01 --state IN_PROGRESS --note "Début personnel" --apply
+
+# Noter un contrôle réussi, rattaché à une preuve de jalon enregistrée
+clawfedora project roadmap-control --project-id mon-projet \
+  --milestone-id exercice-01 --control VERIFIED --evidence <identifiant> \
+  --note "2026-12-10, VM de laboratoire, make test : 42 tests verts" --apply
 ~~~
 
-États disponibles : **PLANNED**, **IN_PROGRESS**, **BLOCKED** et
-**IMPLEMENTED**. Un jalon ne peut devenir IMPLEMENTED que si ses
-dépendances le sont déjà. Les changements sont enregistrés avec date et note.
+Chaque jalon porte les deux axes de la [norme éditoriale](SOCLE_EDITORIAL.md) :
+
+| Axe | Valeurs (code) |
+| --- | --- |
+| Avancement | Prévu (`PLANNED`), En cours (`IN_PROGRESS`), Réalisé (`IMPLEMENTED`), Abandonné (`ABANDONED`) |
+| Contrôle | Non vérifié (`NOT_VERIFIED`), Vérifié (`VERIFIED`), Échec constaté (`FAILED`) |
+
+Un jalon ne devient Réalisé que si ses dépendances le sont déjà. Un jalon
+bloqué reste En cours, avec `--blocked` : le blocage est un empêchement, pas
+un troisième axe. « Vérifié » exige un jalon Réalisé et l'identifiant d'une
+[preuve de jalon](PREUVES_JALONS_INFRAOPS.md) enregistrée ; « Échec constaté »
+se note sur un jalon En cours ou Réalisé. Changer l'Avancement remet le
+Contrôle à Non vérifié ; l'historique garde l'ancien contrôle. Les changements
+sont enregistrés avec date, axe et note.
+
+Une feuille de route de version 1 (`PLANNED`, `IN_PROGRESS`, `BLOCKED`,
+`IMPLEMENTED`) se lit sans migration : elle est convertie en mémoire, `BLOCKED`
+devenant En cours bloqué. Le fichier n'est réécrit en version 2 qu'au premier
+changement appliqué.
 La feuille de route n'est **jamais écrasée implicitement** par une nouvelle
 initialisation.
 
@@ -107,7 +128,7 @@ agent. Il faut toujours utiliser les commandes et validations habituelles
 pour exécuter ou publier une modification.
 
 La sélection des jalons est une **suggestion structurelle par dépendances**,
-pas un lancement de travail. Les états `IMPLEMENTED` sont des déclarations,
+pas un lancement de travail. Les états Réalisé sont des déclarations,
 jamais des certifications. Le contrôle complet des preuves n'est réalisé
 que lors de la commande explicite `!continuer` pour limiter le travail
 disque lors des échanges ordinaires.
@@ -118,10 +139,11 @@ après un changement de source et jusqu'à l'audit final.
 
 ## Ce que ces états prouvent (et ne prouvent pas)
 
-**IMPLEMENTED signifie uniquement « déclaré réalisé par l'opérateur »**.
-Le champ de contrôle demeure toujours **NOT_VERIFIED**. Seules les
-vérifications indépendantes, avec leurs sorties réelles, peuvent contribuer
-à une qualification technique. Les niveaux d'apprentissage L0-L3 de Notion
+**Réalisé signifie uniquement « déclaré réalisé par l'opérateur »**.
+Un Contrôle « Vérifié » reste une déclaration de l'opérateur
+(`OPERATOR_DECLARED`), adossée à une preuve de jalon datée : il ne vaut pas
+certification. Seules les vérifications indépendantes, avec leurs sorties
+réelles, peuvent contribuer à une qualification technique. Les niveaux d'apprentissage L0-L3 de Notion
 ne sont pas attribués par cet outil.
 
 La feuille de route est stockée dans

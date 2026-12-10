@@ -85,8 +85,8 @@ def _guard(project: Path, milestone_id: str) -> dict[str, Any]:
     )
     if milestone is None:
         raise ValueError("jalon absent de la feuille de route")
-    if milestone["state"] not in {"IN_PROGRESS", "BLOCKED"}:
-        raise ValueError("jalon non actif : IN_PROGRESS ou BLOCKED requis")
+    if milestone["progress"] != "IN_PROGRESS":
+        raise ValueError("jalon non actif : « En cours » requis, bloqué ou non")
     return cast(dict[str, Any], milestone)
 
 
