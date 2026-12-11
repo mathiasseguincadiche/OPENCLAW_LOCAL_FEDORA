@@ -54,6 +54,9 @@ chiffré pour les données sensibles et le déchiffrement. Le chiffrement
 protège la confidentialité et l'intégrité cryptographique de la copie,
 pas son authenticité vis-à-vis d'un tiers qui connaît la clé publique.
 Le contrôle du manifeste ne remplace pas un test de démarrage.
+La recette de vérification refuse une archive ne contenant que le marqueur
+et le manifeste. Un résultat RESTORE_VERIFIED ne prouve pas la restauration
+d'un témoin métier ; cette observation reste distincte et humaine.
 
 La recette C12 doit créer une vraie sauvegarde, une copie chiffrée sur le
 support externe, tester une mauvaise clé, restaurer avec la bonne et

@@ -438,6 +438,8 @@ et interruption. Ne pas annoncer de contexte ou débit non observé.
 
 ### E12 — Sécurité, résilience et exploitation
 
+Préparation : [recette E12/E13](validation/EXCELLENCE_E12_E13_RECEPTION.md), refus des sources de sauvegarde liées et contrôle du contenu restauré.
+
 Réutiliser [SECURITY](../SECURITY.md), les recettes C08/C10/C12,
 [les sauvegardes chiffrées](ENCRYPTED_BACKUPS.md) et
 [le guide d'intégrité](INSTALLATION_INTEGRITE.md). Cette phase
@@ -462,6 +464,8 @@ Un risque non maîtrisé bloque la capacité concernée, même si la CI
 est verte. Les preuves restent privées ou expurgées.
 
 ### E13 — Réception intégrale InfraOps
+
+Préparation : [recette E12/E13](validation/EXCELLENCE_E12_E13_RECEPTION.md), trois missions intégrales et registre de preuves ; aucun résultat natif revendiqué.
 
 Utiliser Atlas synthétique et une copie de laboratoire d'OpsDesk,
 puis au moins un cas inédit. Ne pas utiliser la production comme
