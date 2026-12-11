@@ -92,6 +92,28 @@ claw_openclaw_bin() {
   command -v openclaw 2>/dev/null || return 1
 }
 
+# Retire only named managed units; leave their definitions and data available for recovery.
+claw_retire_units() {
+  local unit load active
+  for unit in "$@"; do
+    if ! load="$(systemctl --user show -p LoadState --value "$unit")"; then
+      [[ "$load" == not-found ]] && continue
+      return 2
+    fi
+    [[ "$load" != not-found ]] || continue
+    systemctl --user disable --now "$unit" || return 2
+    active="$(systemctl --user show -p ActiveState --value "$unit")" || return 2
+    case "$active" in
+      inactive|failed) ;;
+      *) echo "ERREUR: arrêt de $unit non confirmé ($active)" >&2; return 2 ;;
+    esac
+  done
+}
+
+claw_retire_webui() {
+  claw_retire_units clawfedora-webui.service clawfedora-webui-bridge.service clawfedora-speech.service
+}
+
 # Something still accepts connections on the loopback gateway port.
 claw_port_listening() {
   (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null

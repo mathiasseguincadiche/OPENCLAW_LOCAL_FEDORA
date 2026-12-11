@@ -42,20 +42,11 @@ if ((APPLY == 0)); then
 fi
 
 claw_lock_worker
-# Services built on top of the Gateway stop first. A unit that is installed must really stop:
-# its failure aborts before anything is removed. Units never installed are simply skipped;
-# the old Open WebUI, bridge and speech units are listed only to retire leftovers.
-for unit in clawfedora-webui.service clawfedora-webui-bridge.service clawfedora-speech.service clawfedora-dashboard.service; do
-  systemctl --user cat "$unit" >/dev/null 2>&1 || continue
-  systemctl --user disable --now "$unit" || {
-    echo "UNINSTALL_RESULT=FAIL arrêt de $unit refusé; rien n'a été supprimé" >&2
-    exit 2
-  }
-  if systemctl --user is-active --quiet "$unit"; then
-    echo "UNINSTALL_RESULT=FAIL $unit encore actif; rien n'a été supprimé" >&2
-    exit 2
-  fi
-done
+# Stop the former WebUI stack and the native Atelier before any deletion.
+if ! claw_retire_webui || ! claw_retire_units clawfedora-dashboard.service; then
+  echo "UNINSTALL_RESULT=FAIL arrêt des unités non confirmé; rien n'a été supprimé" >&2
+  exit 2
+fi
 # Managed CLI + managed state, stop proven before the first deletion (A02).
 claw_uninstall_gateway "$(claw_openclaw_state)" || {
   echo "UNINSTALL_RESULT=FAIL Gateway OpenClaw non arrêté de façon vérifiée; données intactes" >&2

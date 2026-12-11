@@ -60,6 +60,7 @@ export OLLAMA_API_KEY="ollama-local"
 "$LINUX/02_deploy_agents.sh"
 "$LINUX/03_configure_openclaw.sh" --apply
 "$LINUX/11_daily_profile.sh" configure-gateway --apply
+claw_retire_webui
 systemctl --user restart openclaw-gateway.service
 "$LINUX/07_health.sh"
 

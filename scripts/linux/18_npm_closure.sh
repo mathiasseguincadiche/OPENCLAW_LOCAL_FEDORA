@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rôle       : Installer l'arbre npm d'OpenClaw à partir du verrou, de façon atomique.
-# Usage      : 18_npm_closure.sh [--apply | --verify-candidate <directory> | --stage-candidate <directory>]
+# Usage      : 18_npm_closure.sh [--apply | --check-prefix | --verify-candidate <directory> | --stage-candidate <directory>]
 # Effets     : --apply est bloqué par la quarantaine ; après autorisation, staging et activation transactionnelle du candidat.
 # Prérequis  : utilisateur non root ; Node.js compatible avec OpenClaw ; npm.
 # Appelé par : 06_install.sh
@@ -9,6 +9,22 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 # shellcheck source=scripts/linux/lib/runtime.sh
 source "$SCRIPT_DIR/lib/runtime.sh"
+
+check_prefix() {
+  python3 -I - "$(claw_repo_root)" "$HOME/.openclaw" <<'PY'
+import runpy
+import sys
+from pathlib import Path
+probe = runpy.run_path(str(Path(sys.argv[1]) / "scripts/validation/activate_npm_tar8_candidate.py"))
+probe["layout"](Path(sys.argv[2]), create=False)
+PY
+}
+
+if [[ "${1:-}" == --check-prefix ]]; then
+  [[ $# -eq 1 ]] || { echo "Usage: 18_npm_closure.sh --check-prefix" >&2; exit 2; }
+  check_prefix
+  exit 0
+fi
 
 # Prepare a verified candidate in a fresh private directory without changing
 # the live prefix or profile. The quarantine still forbids --apply.
@@ -75,7 +91,7 @@ if [[ "${1:-}" == --verify-candidate ]]; then
 fi
 
 [[ "${1:-}" == --apply || $# -eq 0 ]] || {
-  echo "Usage: 18_npm_closure.sh [--apply | --verify-candidate DIR | --stage-candidate DIR]" >&2
+  echo "Usage: 18_npm_closure.sh [--apply | --check-prefix | --verify-candidate DIR | --stage-candidate DIR]" >&2
   exit 2
 }
 [[ $# -le 1 ]] || { echo "Arguments supplémentaires refusés" >&2; exit 2; }
@@ -95,23 +111,7 @@ DELIVERY="$RUNTIME_ROOT/runtime/downloads/npm-tar8-candidate"
 [[ -d "$DELIVERY" && ! -L "$DELIVERY" ]] || {
   echo "NPM_CLOSURE_RESULT=REFUSED candidat vérifié absent: $DELIVERY" >&2; exit 2;
 }
-# Refuse legacy trees before invoking any package code; never repair by reinstalling
-# the quarantined registry npm. Existing legacy prefixes require explicit migration.
-python3 -I - "$REPO_ROOT" "$PREFIX" <<'PY'
-import runpy
-import sys
-from pathlib import Path
-probe = runpy.run_path(str(Path(sys.argv[1]) / "scripts/validation/activate_npm_tar8_candidate.py"))
-probe["layout"](Path(sys.argv[2]))
-PY
-LOAD_STATE="$(systemctl --user show -p LoadState --value openclaw-gateway.service)"
-if [[ "$LOAD_STATE" != not-found ]]; then
-  systemctl --user stop openclaw-gateway.service
-  ACTIVE_STATE="$(systemctl --user show -p ActiveState --value openclaw-gateway.service)"
-  [[ "$ACTIVE_STATE" == inactive || "$ACTIVE_STATE" == failed ]] || {
-    echo "NPM_CLOSURE_RESULT=REFUSED gateway actif" >&2; exit 2;
-  }
-fi
+check_prefix
 # Reuse the qualified staging path with fresh strict audit. Capture only its
 # final private location; validate the shape before using or cleaning it.
 OUTPUT="$(bash "$SCRIPT_DIR/18_npm_closure.sh" --stage-candidate "$DELIVERY")"
@@ -122,6 +122,14 @@ STAGED="$(printf '%s\n' "$OUTPUT" | sed -n 's/^NPM_CANDIDATE_STAGED path=\(\/tmp
 }
 WORK="$(dirname "$STAGED")"
 trap 'rm -rf -- "$WORK"' EXIT
+LOAD_STATE="$(systemctl --user show -p LoadState --value openclaw-gateway.service)"
+if [[ "$LOAD_STATE" != not-found ]]; then
+  systemctl --user stop openclaw-gateway.service
+  ACTIVE_STATE="$(systemctl --user show -p ActiveState --value openclaw-gateway.service)"
+  [[ "$ACTIVE_STATE" == inactive || "$ACTIVE_STATE" == failed ]] || {
+    echo "NPM_CLOSURE_RESULT=REFUSED gateway actif" >&2; exit 2;
+  }
+fi
 # The activation transaction itself uses the same rootless network isolation.
 unshare --user --map-current-user --net -- \
   python3 -I "$REPO_ROOT/scripts/validation/activate_npm_tar8_candidate.py" \

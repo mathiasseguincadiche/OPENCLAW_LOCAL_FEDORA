@@ -52,6 +52,7 @@ fi
 
 # Refuse absent or invalid candidate delivery before installing any packages or services.
 DELIVERY="$RUNTIME_ROOT/runtime/downloads/npm-tar8-candidate"
+bash "$LINUX/18_npm_closure.sh" --check-prefix
 bash "$LINUX/18_npm_closure.sh" --verify-candidate "$DELIVERY"
 
 if [[ -f "$RUNTIME_ROOT/.openclaw-fedora-runtime" ]]; then
@@ -121,6 +122,7 @@ else
     "$PYTHON" -m clawfedora.ops_cli --root "$REPO_ROOT" --runtime-root "$RUNTIME_ROOT" health --probe
 fi
 
+claw_retire_webui
 bash "$LINUX/21_atelier.sh" install --apply
 echo "INSTALL_RESULT=PASS"
 echo "OLLAMA_VERSION=$ollama_version"

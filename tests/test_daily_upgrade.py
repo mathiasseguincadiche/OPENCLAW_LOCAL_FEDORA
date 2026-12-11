@@ -84,10 +84,17 @@ def test_upgrade_refuses_to_interrupt_worker(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="operator script deliberately refuses root")
-def test_upgrade_backs_up_before_install_and_stops_on_failure(tmp_path: Path) -> None:
+@pytest.mark.parametrize("audit_status", [0, 9])
+def test_upgrade_checks_delivery_before_stopping_and_backs_up_before_install(
+    tmp_path: Path, audit_status: int,
+) -> None:
     scripts = _operator_scripts(tmp_path)
     log = tmp_path / "events"
     for name, text in {
+        "18_npm_closure.sh": (
+            'echo "$1" >> "$UPGRADE_TEST_LOG"\n'
+            f'if [[ "$1" == --verify-candidate ]]; then exit {audit_status}; fi\n'
+        ),
         "08_backup_restore.sh": 'echo backup >> "$UPGRADE_TEST_LOG"',
         "06_install.sh": 'echo install >> "$UPGRADE_TEST_LOG"; exit 7',
     }.items():
@@ -115,6 +122,11 @@ def test_upgrade_backs_up_before_install_and_stops_on_failure(tmp_path: Path) ->
         text=True,
     )
     events = log.read_text().splitlines()
+    assert events[:2] == ["--check-prefix", "--verify-candidate"]
+    if audit_status:
+        assert len(events) == 2 and result.returncode == audit_status
+        return
+    assert "stop clawfedora-dashboard.service" in events[2]
     assert events.index("backup") < events.index("install")
     assert result.returncode == 7 and "UPGRADE_RESULT=FAIL" in result.stderr
     assert "stop ollama.service" in events[-1]
