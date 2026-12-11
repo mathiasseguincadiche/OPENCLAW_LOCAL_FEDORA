@@ -263,7 +263,9 @@ class NativeSession:
         if self.clock() >= self.expires:
             self.close("EXPIRED")
             raise ValueError("consentement expiré")
-        return dict(self.stream)
+        # The stream contains a mutable list of logical dimensions. A caller
+        # must not be able to change the consented geometry via an observation.
+        return {**self.stream, "size": list(self.stream["size"])}
 
     def close(self, reason: str = "REVOKED") -> None:
         if self.closed:

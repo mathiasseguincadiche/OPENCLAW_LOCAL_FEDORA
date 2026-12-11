@@ -453,3 +453,53 @@ def test_real_chromium_auth_session_is_isolated_and_revoked(output: Path) -> Non
         assert auth.COOKIE not in file.read_text()
     with pytest.raises(ValueError, match="consommée"):
         auth.apply(directory, plan["approval_sha256"])
+
+
+@pytest.mark.parametrize("now", [9999, 10900, 10901])
+def test_e06_refuses_expired_or_future_browser_approval(
+    now: int, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(generic, "time", SimpleNamespace(time=lambda: now))
+    with pytest.raises(ValueError, match="périmée"):
+        generic._require_fresh_plan({"issued_at_unix": 10000})
+
+
+def test_e06_accepts_approval_inside_its_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(generic, "time", SimpleNamespace(time=lambda: 10899))
+    generic._require_fresh_plan({"issued_at_unix": 10000})
+
+
+@pytest.mark.parametrize("controls", [False, True])
+def test_e06_real_chromium_expiry_after_before_capture(
+    controls: bool, output: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    if os.getenv("CLAWFEDORA_REQUIRE_BROWSER_REHEARSAL") != "1":
+        pytest.skip("Exécuté dans le job Chromium de la CI")
+    clock = [10000]
+    monkeypatch.setattr(generic, "time", SimpleNamespace(time=lambda: clock[0]))
+    bundle = _field_bundle() if controls else _generic_bundle()
+    observation = generic.observe(bundle, "/", output, controls=controls)
+    directory = Path(observation["session"])
+    digest = observation["observation_sha256"]
+    plan = (
+        generic.preview_field(directory, digest, "title", "Atlas")
+        if controls else generic.preview(directory, digest, 0)
+    )
+    screenshot = rehearsal._screenshot
+
+    def capture_then_expire(page: Any, dest: Path, name: str) -> dict[str, Any]:
+        result = screenshot(page, dest, name)
+        if name == "before.png":
+            clock[0] += rehearsal.TTL_SECONDS
+        return result
+
+    monkeypatch.setattr(rehearsal, "_screenshot", capture_then_expire)
+    monkeypatch.setattr(generic, "_perform_field", _no_browser)
+    with pytest.raises(ValueError, match="périmée"):
+        generic.apply(directory, plan["approval_sha256"])
+    assert (directory / "attempt.json").is_file()
+    assert json.loads((directory / "receipt.json").read_text())["status"] == "FAILED"
+    assert not (directory / "after.png").exists()
+    clock[0] = 10000
+    with pytest.raises(ValueError, match="consommée"):
+        generic.apply(directory, plan["approval_sha256"])

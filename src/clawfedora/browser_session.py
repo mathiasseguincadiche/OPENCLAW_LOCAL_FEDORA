@@ -232,6 +232,12 @@ def _fields(page: Any) -> list[dict[str, Any]]:
     return fields
 
 
+def _require_fresh_plan(plan: dict[str, Any]) -> None:
+    issued = plan["issued_at_unix"]
+    if type(issued) is not int or not issued <= int(time.time()) < issued + rehearsal.TTL_SECONDS:
+        raise CaptureError("action périmée ou date divergente")
+
+
 def _exercise(
     directory: Path, pages: dict[str, str], start: str,
     *, plan: dict[str, Any] | None = None, controls: bool = False,
@@ -261,6 +267,9 @@ def _exercise(
                     if before != plan["before"]:
                         raise CaptureError("DOM initial divergent, action refusée")
                     shot = rehearsal._screenshot(page, directory, "before.png")
+                    # Starting Chromium and obtaining the before-image can take
+                    # time. Do not dispatch the approved action after expiration.
+                    _require_fresh_plan(plan)
                     if "field_action" in plan:
                         _perform_field(page, plan["field_action"])
                         after = _state(page, context, start, pages, controls=True)
@@ -435,10 +444,9 @@ def apply(directory: Path, approval: str) -> dict[str, Any]:
         expected = _field_plan(directory, record, action["id"], action["value"], issued)
     else:
         expected = _plan(directory, record, plan["control"]["index"], issued)
-    if (
-        not issued <= int(time.time()) < issued + rehearsal.TTL_SECONDS or plan != expected
-    ):
-        raise CaptureError("action périmée ou divergente")
+    _require_fresh_plan(plan)
+    if plan != expected:
+        raise CaptureError("action divergente")
     attempt = {"approval_sha256": approval, "observation_sha256": plan["observation_sha256"]}
     try:
         _save(directory, "attempt.json", attempt)

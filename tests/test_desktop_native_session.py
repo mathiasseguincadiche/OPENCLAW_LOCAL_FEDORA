@@ -327,3 +327,24 @@ def test_native_click_requires_stable_approved_frame_and_never_replays(
     assert session.closed and sent == ([(200, 100)] if defect in (None, "interrupted") else [])
     with pytest.raises(ValueError, match="non active"):
         click.click(session, root, 200, 100, **options)
+
+
+@pytest.mark.parametrize("mode", native.MODES)
+def test_e07_observation_cannot_modify_consented_geometry(mode: str) -> None:
+    fake = FakePortal()
+    if mode == "pointer":
+        fake.result["devices"] = portal.POINTER
+        fake.result["streams"][0][1]["mapping_id"] = "test-region"
+    session = native.NativeSession(fake, mode)
+    session.start()
+    original = session.require_active()
+    changed = session.require_active()
+    changed["size"][0] = 16384
+    changed["node"] = 99
+    assert session.require_active() == original
+    if mode == "pointer":
+        with pytest.raises(ValueError, match="hors fenêtre"):
+            motion._plan(session, session.require_active(), 800, 100)
+    session.close()
+    with pytest.raises(ValueError, match="non active"):
+        session.require_active()
