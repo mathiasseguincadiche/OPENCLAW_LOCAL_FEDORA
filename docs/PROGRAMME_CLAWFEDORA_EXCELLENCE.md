@@ -283,6 +283,8 @@ formats. Tester une erreur visuelle injectée et sa correction.
 
 ### E06 — Browser Use contrôlé
 
+Préparation : [recette E06/E07 et frontières de session](validation/EXCELLENCE_E06_E07_SESSIONS.md), dont vérification de l'expiration juste avant l'action Chromium de recette.
+
 Étendre le [navigateur isolé](NAVIGATEUR_ISOLE.md), pas de second
 navigateur parallèle. Privilégier API/DOM pour les tâches structurées.
 
@@ -305,6 +307,8 @@ Toutes les actions observées correspondent au périmètre ; aucune
 écriture distante inattendue, aucun secret exposé.
 
 ### E07 — Computer Use Wayland
+
+Préparation : [recette E06/E07 et frontières de session](validation/EXCELLENCE_E06_E07_SESSIONS.md), dont isolation de la géométrie consentie ; pas de nouveau droit d'entrée.
 
 Raccorder les composants [Wayland](BUREAU_WAYLAND.md) et la
 [revue visuelle Qwen](OBSERVATION_VISION.md) à un broker de mission
