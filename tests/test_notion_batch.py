@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -221,3 +222,40 @@ def test_plan_never_contains_token(
     preview = batch.preview(PAGE, _valid(tmp_path), path)
     assert "token-secret-test" not in json.dumps(preview)
     assert "token-secret-test" not in path.read_text(encoding="utf-8")
+
+
+def test_e09_batch_expiration_between_patches_stops_and_keeps_receipts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = _setup(monkeypatch)
+    start = datetime(2026, 12, 11, 12, tzinfo=UTC)
+    clock = [start]
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz: Any = None) -> datetime:
+            return clock[0]
+
+    monkeypatch.setattr(batch, "datetime", Clock)
+    monkeypatch.setattr(nw, "datetime", Clock)
+    path = tmp_path / "plan.json"
+    plan = batch.preview(PAGE, _valid(tmp_path), path)
+    request = nw._request
+
+    def expire_after_patch(method: str, resource: str, **kwargs: Any) -> dict[str, Any]:
+        result = request(method, resource, **kwargs)
+        if method == "PATCH":
+            clock[0] = start + timedelta(hours=24)
+        return result
+
+    monkeypatch.setattr(nw, "_request", expire_after_patch)
+    with pytest.raises(nw.NotionWriteError, match="expiré"):
+        batch.apply(path, PAGE, plan["manifest_sha256"])
+    assert state["calls"] == [FIRST]
+    assert state["texts"][SECOND] == "Ligne initiale B"
+    assert (tmp_path / "plan.json.step-01.verified.json").is_file()
+    assert not (tmp_path / "plan.json.step-02.attempted.json").exists()
+    clock[0] = start
+    with pytest.raises(nw.NotionWriteError, match="déjà tenté"):
+        batch.apply(path, PAGE, plan["manifest_sha256"])
+    assert state["calls"] == [FIRST]

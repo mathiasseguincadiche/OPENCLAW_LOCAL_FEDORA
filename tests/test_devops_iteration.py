@@ -213,3 +213,40 @@ def test_invalid_validator_suites_refused(
             runtime, workspace, scope, "edit_test", "initial",
             files={"run.sh": "echo hi"}, validators=suite,
         )
+
+
+def test_e08_single_validator_cannot_be_dropped_after_failure(
+    task_snapshot: tuple[Path, Path, str], monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, workspace, scope = task_snapshot
+    calls: list[str] = []
+
+    def fake_run(
+        project: Path, tool: str, image: str, apply: bool, *, timeout: int = 180,
+    ) -> int:
+        assert apply and image.endswith("a" * 64)
+        calls.append(tool)
+        return int("broken" in (project / "run.sh").read_text())
+
+    monkeypatch.setattr(devops_iteration, "run_lab", fake_run)
+    failed = devops_iteration.iterate(
+        runtime, workspace, scope, "edit_test", "initial",
+        "shellcheck", {"run.sh": "broken"},
+    )
+    assert failed["status"] == "FAIL" and "references" not in failed
+    for selected in ("terraform-fmt", ["terraform-fmt", "pytest"]):
+        with pytest.raises(LabRefusal, match="Suite de validateurs"):
+            devops_iteration.iterate(
+                runtime, workspace, scope, "edit_test", failed["revision"],
+                validator=selected if isinstance(selected, str) else None,
+                validators=selected if isinstance(selected, list) else None,
+                files={"run.sh": "fixed"},
+            )
+    assert calls == ["shellcheck"]
+    fixed = devops_iteration.iterate(
+        runtime, workspace, scope, "edit_test", failed["revision"],
+        files={"run.sh": "fixed"}, validators=["shellcheck", "terraform-fmt"],
+    )
+    assert fixed["status"] == "PASS" and fixed["attempt"] == 2
+    assert calls == ["shellcheck", "shellcheck", "terraform-fmt"]
+    assert fixed["references"]["run.sh"]

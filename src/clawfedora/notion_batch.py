@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, cast
 
@@ -150,13 +150,7 @@ def _validated_plan(plan_file: Path, page: str, manifest: str) -> dict[str, Any]
         or nw._id(page) != plan["page_id"]
     ):
         raise nw.NotionWriteError("empreinte, page ou intégrité du plan invalide")
-    try:
-        created_at = datetime.fromisoformat(plan["created_at"])
-    except (TypeError, ValueError) as exc:
-        raise nw.NotionWriteError("horodatage du plan invalide") from exc
-    age = datetime.now(UTC) - created_at
-    if created_at.utcoffset() is None or not timedelta(0) <= age <= timedelta(hours=24):
-        raise nw.NotionWriteError("plan expiré")
+    nw._require_fresh_plan(plan["created_at"])
     if not isinstance(plan["inventory_sha256"], str) or not nw.SHA256.fullmatch(
         plan["inventory_sha256"],
     ):
@@ -208,6 +202,7 @@ def apply(plan_file: Path, page: str, manifest: str) -> dict[str, Any]:
             or old == edit["new_text"]
         ):
             raise nw.NotionWriteError("contenu modifié depuis l'aperçu")
+    nw._require_fresh_plan(plan["created_at"])
     nw._private_new(marker, {
         "state": "ATTEMPTED", "page_id": page_id,
         "manifest_sha256": manifest, "count": len(edits),
@@ -230,11 +225,13 @@ def apply(plan_file: Path, page: str, manifest: str) -> dict[str, Any]:
             raise nw.NotionWriteError(
                 "lot partiellement appliqué possible : bloc modifié, inspecter Notion",
             )
+        nw._require_fresh_plan(plan["created_at"])
         attempt = plan_file.with_name(plan_file.name + f".step-{index:02d}.attempted.json")
         nw._private_new(attempt, {
             "state": "PATCH_ATTEMPTED", "block_id": block_id,
             "timestamp": datetime.now(UTC).isoformat(),
         })
+        nw._require_fresh_plan(plan["created_at"])
         result = nw._request("PATCH", f"/v1/blocks/{block_id}", write=True, body={
             kind: {"rich_text": [{"type": "text", "text": {"content": edit["new_text"]}}]},
         })
