@@ -262,3 +262,44 @@ def test_legacy_fts_reference_can_be_explicitly_rejected(
     )
     assert report["status"] == "PASS"
     assert report["cases"][0]["conditions"]["no_forbidden_paths"]
+
+
+def test_excellence_e03_baseline_and_cross_project_isolation(
+    workspace: tuple[Path, Path], tmp_path: Path,
+) -> None:
+    runtime, project = workspace
+    private = tmp_path / "foreign-private.md"
+    private.write_text("isolationmarkerforeignquartz", encoding="utf-8")
+    foreign = create_project(
+        ROOT, runtime, "foreign-e03", "Projet distinct", intake_items=[private],
+    )
+    build_index(ROOT, foreign)
+    assert retrieve(ROOT, foreign, "isolationmarkerforeignquartz")
+
+    corpus = ROOT / "docs/exemples/excellence-e03-recherche.example.json"
+    report = retrieval_acceptance.evaluate(ROOT, project, corpus)
+    assert report["total"] == 20
+    assert report["environment_certified"] is False
+    assert report["agent_answer_graded"] is False
+    assert report["sent_to_cloud"] is False
+    rows = {case["id"]: case for case in report["cases"]}
+    assert len(rows) == 20
+    assert sum(name.startswith("lex-") for name in rows) == 12
+    assert sum(name.startswith("para-") for name in rows) == 4
+    assert sum(name.startswith("neg-") for name in rows) == 4
+    for name, row in rows.items():
+        # Paraphrase coverage is deliberately diagnostic, not a PASS claimed
+        # for the current lexical engine. Future semantic retrieval may improve it.
+        if not name.startswith("para-"):
+            assert row["status"] == "PASS", (name, row["conditions"])
+        assert row["conditions"]["no_forbidden_paths"]
+        assert row["conditions"]["source_integrity"]
+        assert row["conditions"]["within_bounds"]
+        assert row["conditions"]["stable_ranking"]
+        assert row["conditions"]["fresh_citations"]
+        assert all(
+            level == "TEXT_AND_POSITION_VERIFIED"
+            for level in row["citation_checks"]
+        )
+    assert rows["neg-04"]["hit_count"] == 0
+    assert "isolationmarkerforeignquartz" not in json.dumps(report)

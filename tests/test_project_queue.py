@@ -102,9 +102,15 @@ def test_crash_while_running_is_recovered(runtime: Path) -> None:
     with pytest.raises(KeyboardInterrupt):
         pq.run_next(ROOT, runtime, apply=True, runner=crash)
     assert ids(pq.list_queue(runtime)) == [("projet-a", "RUNNING")]
+    before = pq.queue_path(runtime).read_bytes()
     plan = pq.run_next(ROOT, runtime)
     assert plan["result"] == "PLAN"
     assert plan["entries"][0]["reason"].startswith("passage interrompu")
+    assert pq.queue_path(runtime).read_bytes() == before
+    assert ids(pq.list_queue(runtime)) == [("projet-a", "RUNNING")]
+    result = pq.run_next(ROOT, runtime, apply=True, runner=lambda *_args: [])
+    assert result["result"] == "ROTATED"
+    assert ids(pq.list_queue(runtime)) == [("projet-a", "QUEUED")]
 
 
 def test_pause_during_pass_is_kept(runtime: Path) -> None:
@@ -154,3 +160,20 @@ def test_cli_queue_actions(runtime: Path, monkeypatch: pytest.MonkeyPatch,
     capsys.readouterr()
     assert cli.main(base) == 0
     assert json.loads(capsys.readouterr().out)["entries"][0]["project_id"] == "projet-a"
+
+
+def test_preview_does_not_remove_finished_project(runtime: Path) -> None:
+    pq.enqueue(runtime, "projet-a")
+    pq.enqueue(runtime, "projet-b")
+    STATUS["projet-a"] = "COMPLETE"
+    before = pq.queue_path(runtime).read_bytes()
+    plan = pq.run_next(ROOT, runtime, runner=pytest.fail)
+    assert plan["result"] == "PLAN_REMOVE"
+    assert plan["project_id"] == "projet-a"
+    assert pq.queue_path(runtime).read_bytes() == before
+    assert ids(pq.list_queue(runtime)) == [
+        ("projet-a", "QUEUED"), ("projet-b", "QUEUED"),
+    ]
+    removed = pq.run_next(ROOT, runtime, apply=True, runner=pytest.fail)
+    assert removed["result"] == "REMOVED"
+    assert ids(pq.list_queue(runtime)) == [("projet-b", "QUEUED")]

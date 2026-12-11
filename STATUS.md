@@ -119,7 +119,7 @@ Audit de cohérence préinstallation : [constats et corrections du 20 novembre 2
 
 ## Protections et limites du fonctionnement
 
-- **Une génération à la fois** : les projets sont persistants et indépendants, mais l’exécution GPU est partagée ; aucune file FIFO durable n’est garantie. Un traitement interrompu (délai dépassé, redémarrage) s’affiche en échec ou « interrompu », jamais « en cours » indéfiniment.
+- **Une génération à la fois** : les projets sont persistants et indépendants, mais l’exécution GPU est partagée ; une file persistante CLI bornée à quatre projets existe, à passage explicitement déclenché ; elle ne constitue ni une file autonome de toutes les discussions ni une garantie FIFO globale. Un traitement interrompu (délai dépassé, redémarrage) s’affiche en échec ou « interrompu », jamais « en cours » indéfiniment.
 - **Pas de déploiement autonome** : les agents produisent des propositions, scripts et documents ; l’utilisateur approuve et exécute les actions sensibles. Un livrable modifié après les audits ne peut pas être livré sans reprise approuvée.
 - **Code cloud supprimé** ; aucune bascule cachée, y compris en cas d'échec. Aucun réglage ne peut réactiver OpenRouter. La recherche Web de sources est distincte de l'inférence.
 - Les outils `web_search` et `web_fetch` peuvent accéder à Internet même en mode local ; un [mode Web privé](docs/WEB_ACCESS_PRIVATE_MODE.md) est pilotable par `web-private --apply`, avec contrôle de la configuration enregistrée et du redémarrage du Gateway. L’absence réelle de trafic réseau reste à vérifier.
@@ -146,7 +146,7 @@ Les benchmarks poussés, les cycles de veille et reprise et les canaries (stream
 | Réception sur le PC | Mesures et essais réels selon la [recette globale](docs/RECETTE_GLOBALE.md) |
 | [Qualification Fedora 45 / B580](docs/RECETTE_GLOBALE.md) | C11 et C12 à recevoir sur le PC cible |
 | [Intégrité et limites de reproductibilité](docs/INSTALLATION_INTEGRITE.md) | Vérifications réseau et dépendances système à poursuivre |
-| File persistante multi-projets | Évolution facultative hors réception initiale ; ancien suivi #124 fermé |
+| File persistante multi-projets | CLI bornée déjà présente ; réception, concurrence et intégration à l'interface à approfondir dans E04 ; ancien suivi #124 fermé |
 
 Les anciennes étapes d’octobre (OpenClaw 2026.10.3, Ollama 0.40.4, WebUI 0.12.1, migration depuis Fedora 44) appartiennent à [l’historique de 2026](docs/archives/2026/README.md), **pas aux versions de la nouvelle installation**.
 

@@ -173,7 +173,10 @@ def run_next(
 ) -> dict[str, Any]:
     """Serve the head of the queue once. Without ``apply``, only say what would run."""
     busy = _worker_busy(runtime)
-    with _locked(runtime) as entries:
+    with _locked(runtime) as stored_entries:
+        # Preview recovery and removal on a copy: only an explicit pass may
+        # persist changes to queue entries. The synchronization locks remain.
+        entries = stored_entries if apply else [dict(entry) for entry in stored_entries]
         for entry in entries:
             if entry["state"] == "RUNNING" and not busy:
                 entry["state"] = "QUEUED"
@@ -187,7 +190,8 @@ def run_next(
         status = current_status(project)
         if status not in RUNNABLE:
             entries.remove(head)
-            return {"result": "REMOVED", "project_id": head["project_id"],
+            return {"result": "REMOVED" if apply else "PLAN_REMOVE",
+                    "project_id": head["project_id"],
                     "reason": f"projet {status} : plus rien à exécuter", **_view(entries)}
         if not apply:
             return {"result": "PLAN", "project_id": head["project_id"], **_view(entries)}
