@@ -98,7 +98,7 @@ Seulement après réussite du pré-check et de cette vérification :
 
 **Lire le verdict du pré-check :** `PRECHECK=READY_TO_INSTALL` autorise la suite, `PRECHECK=BLOCKED` impose de corriger les `FAIL` (Fedora/GNOME, matériel B580/xe, UEFI, SELinux, `/data`, RAM ou session) avant tout déploiement ; les `REVIEW` portent sur les paquets que le bootstrap installera, Internet, ReBAR et les mesures GPU encore à effectuer. **Le même pré-check est exécuté à nouveau dans `install --apply` avant toute installation de paquets**, pour éviter un oubli accidentel.
 
-**Ne pas lancer directement les scripts du répertoire `scripts/linux/` :** le lanceur `menu.sh` sélectionne la procédure et propage `--apply` au bon script. Ne pas recopier `git clone` si le dépôt existe déjà ; ouvrir son dossier. Les opérations de préparation peuvent demander le mot de passe `sudo`, télécharger plusieurs Go et nécessitent une connexion Internet. L'installateur ne reformate aucun disque, n'active pas DeepSeek et ne remplace pas ton Python système.
+**Ne pas lancer directement les scripts du répertoire `scripts/linux/` :** le lanceur `menu.sh` sélectionne la procédure et propage `--apply` au bon script. Ne pas recopier `git clone` si le dépôt existe déjà ; ouvrir son dossier. Les opérations de préparation peuvent demander le mot de passe `sudo`, télécharger plusieurs Go et nécessitent une connexion Internet. L'installateur conserve le format du disque et le Python système.
 
 Le bootstrap vérifie le second disque avant d'installer des paquets.
 Il crée `/data/IA/Openclaw` et ses répertoires, installe les versions épinglées

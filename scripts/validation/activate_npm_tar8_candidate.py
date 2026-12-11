@@ -27,9 +27,11 @@ LINKS = {
 }
 
 
-def layout(prefix: Path) -> None:
+def layout(prefix: Path, *, create: bool = True) -> None:
     for root in (prefix, prefix / "bin", prefix / "lib", prefix / "releases"):
         if not root.exists() and not root.is_symlink():
+            if not create:
+                continue
             root.mkdir(mode=0o700)
         pointer["private_dir"](root)
     for rel, target in LINKS.items():

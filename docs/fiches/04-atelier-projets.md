@@ -4,7 +4,7 @@
 
 L'atelier, à l'adresse `http://127.0.0.1:18890`, sert aux travaux qui dépassent une simple conversation : plusieurs documents en entrée, plusieurs étapes, des fichiers à livrer et une trace de ce qui a été décidé.
 
-Si Open WebUI n'est pas installé, lance l'atelier seul avec `./menu.sh --action dashboard` et garde le terminal ouvert.
+L'Atelier natif est la seule interface. Si son service est installé mais arrêté, relance-le avec `./menu.sh --action atelier-start --apply`.
 
 ## Se repérer dans l’atelier
 
@@ -12,7 +12,6 @@ Le sélecteur **Projet ouvert dans cet atelier** et les boutons **Ouvrir le proj
 affichent le même dossier. Les recherches et les décisions concernent ce projet.
 Un changement de projet efface les anciens résultats de recherche affichés ;
 une réponse de recherche tardive provenant d’un autre projet est ignorée.
-Ce sélecteur ne change pas le projet sélectionné dans une conversation WebUI.
 
 La prochaine étape apparaît sur la carte et dans le dossier. Le suivi en haut
 indique l’activité partagée et le temps écoulé connu ; une action indisponible
@@ -21,7 +20,7 @@ des projets existent ; **Créer un projet** l’ouvre et le conserve pendant la 
 
 ## Piloter les dépôts GitHub
 
-L'atelier propose désormais l'espace local [GitHub — dépôts et PR](../GITHUB_CHAT_DASHBOARD.md) : audits, plans, protections et PR brouillon sous approbation explicite. Le pont de discussion Open WebUI reconnaît aussi `!github aide`. Ces commandes sont exécutées par le code du pont, **pas** par le modèle. Les tokens restent locaux ; aucune fusion automatique.
+L'atelier propose désormais l'espace local [GitHub — dépôts et PR](../GITHUB_CHAT_DASHBOARD.md) : audits, plans, protections et PR brouillon sous approbation explicite. Les actions de cet espace sont exécutées par le code de l'Atelier après validation humaine. Les tokens restent locaux et les fusions se font manuellement.
 
 ## Le parcours d'un projet
 
