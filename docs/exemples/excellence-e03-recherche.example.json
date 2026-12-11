@@ -1,0 +1,271 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "id": "lex-01",
+      "query": "Terraform",
+      "required_paths_contain": [
+        "/infra/main.tf",
+        "Notion-",
+        "intake/brief.md"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 3,
+      "minimum_distinct_sources": 3
+    },
+    {
+      "id": "lex-02",
+      "query": "Ansible",
+      "required_paths_contain": [
+        "/ops/ansible.yml",
+        "Notion-",
+        "intake/brief.md"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 3,
+      "minimum_distinct_sources": 3
+    },
+    {
+      "id": "lex-03",
+      "query": "bridge_network",
+      "required_paths_contain": [
+        "/infra/main.tf",
+        "/ops/ansible.yml",
+        "Notion-"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 3,
+      "minimum_distinct_sources": 3
+    },
+    {
+      "id": "lex-04",
+      "query": "architecture",
+      "required_paths_contain": [
+        "/docs/readme.md",
+        "Notion-"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 2,
+      "minimum_distinct_sources": 2
+    },
+    {
+      "id": "lex-05",
+      "query": "procédure",
+      "required_paths_contain": [
+        "Notion-"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 1,
+      "minimum_distinct_sources": 1
+    },
+    {
+      "id": "lex-06",
+      "query": "journal de formation",
+      "required_paths_contain": [
+        "Notion-"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 1,
+      "minimum_distinct_sources": 1
+    },
+    {
+      "id": "lex-07",
+      "query": "source approuvée",
+      "required_paths_contain": [
+        "/infra/main.tf"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 1,
+      "minimum_distinct_sources": 1
+    },
+    {
+      "id": "lex-08",
+      "query": "déploiement cible",
+      "required_paths_contain": [
+        "/ops/ansible.yml"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 1,
+      "minimum_distinct_sources": 1
+    },
+    {
+      "id": "lex-09",
+      "query": "Revue",
+      "required_paths_contain": [
+        "/docs/readme.md"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 1,
+      "minimum_distinct_sources": 1
+    },
+    {
+      "id": "lex-10",
+      "query": "InfraOps",
+      "required_paths_contain": [
+        "intake/brief.md"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 1,
+      "minimum_distinct_sources": 1
+    },
+    {
+      "id": "lex-11",
+      "query": "bridge_network Terraform Ansible",
+      "required_paths_contain": [
+        "/infra/main.tf",
+        "/ops/ansible.yml",
+        "Notion-"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 3,
+      "minimum_distinct_sources": 3
+    },
+    {
+      "id": "lex-12",
+      "query": "architecture Terraform",
+      "required_paths_contain": [
+        "/infra/main.tf",
+        "/docs/readme.md",
+        "Notion-"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 3,
+      "minimum_distinct_sources": 3
+    },
+    {
+      "id": "para-01",
+      "query": "réseau de type pont",
+      "required_paths_contain": [
+        "/infra/main.tf",
+        "/ops/ansible.yml",
+        "Notion-"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 3,
+      "minimum_distinct_sources": 3
+    },
+    {
+      "id": "para-02",
+      "query": "automatisation de configuration",
+      "required_paths_contain": [
+        "/ops/ansible.yml",
+        "Notion-"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 2,
+      "minimum_distinct_sources": 2
+    },
+    {
+      "id": "para-03",
+      "query": "carnet apprentissage",
+      "required_paths_contain": [
+        "Notion-"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 1,
+      "minimum_distinct_sources": 1
+    },
+    {
+      "id": "para-04",
+      "query": "schéma conception",
+      "required_paths_contain": [
+        "/docs/readme.md"
+      ],
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ],
+      "minimum_hits": 1,
+      "minimum_distinct_sources": 1
+    },
+    {
+      "id": "neg-01",
+      "query": "legacy_backend",
+      "expect_empty": true,
+      "minimum_hits": 0,
+      "minimum_distinct_sources": 0,
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ]
+    },
+    {
+      "id": "neg-02",
+      "query": "frozen old-code",
+      "expect_empty": true,
+      "minimum_hits": 0,
+      "minimum_distinct_sources": 0,
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ]
+    },
+    {
+      "id": "neg-03",
+      "query": "zzzinexistentquartz",
+      "expect_empty": true,
+      "minimum_hits": 0,
+      "minimum_distinct_sources": 0,
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ]
+    },
+    {
+      "id": "neg-04",
+      "query": "isolationmarkerforeignquartz",
+      "expect_empty": true,
+      "minimum_hits": 0,
+      "minimum_distinct_sources": 0,
+      "forbidden_paths_contain": [
+        "intake/GitHub-",
+        "foreign-private.md"
+      ]
+    }
+  ]
+}

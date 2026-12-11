@@ -200,6 +200,8 @@ sinon. Comparer couverture, temps et qualité humaine au mode actuel.
 
 ### E03 — Mémoire et recherche documentaire
 
+Préparation : [corpus E03 et référence lexicale](validation/EXCELLENCE_E03_CORPUS.md), compatible avec la recette existante, sans promotion du moteur.
+
 Étendre [FTS5 et la recherche croisée](RECHERCHE_LOCALE_SOURCES.md),
 la [recette de récupération](QUALIFICATION_RECHERCHE_LOCALE.md) et
 la [continuité des projets](PROJETS_LONGUE_DUREE.md). Les décisions
@@ -225,6 +227,8 @@ retrouver les décisions validées et les prochaines étapes sans
 inventer d'historique.
 
 ### E04 — Orchestration de missions
+
+Préparation : [scénarios E04](validation/EXCELLENCE_E04_MISSIONS.md), inventaire de la file CLI existante, cas d'interruption et critères de comparaison.
 
 Réutiliser le worker, les transitions, la [feuille de route](PROJETS_LONGUE_DUREE.md)
 et [la recette de continuité](validation/CONTINUITY_ACCEPTANCE.md).
