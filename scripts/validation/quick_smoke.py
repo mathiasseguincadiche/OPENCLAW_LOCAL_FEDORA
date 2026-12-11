@@ -53,6 +53,9 @@ def report(repo: Path, runtime: Path) -> dict[str, Any]:
         "verdict": "READY_FOR_FIRST_PROJECT" if all_good else "REVIEW_REQUIRED",
         "secondary_storage": True,
         "local_model_and_system": health_checks,
+        "gpu_observations": {
+            c.id: c.detail for c in health.checks if c.id.startswith("model-gpu-probe-")
+        },
         "interfaces": endpoints,
         "projects_directory": projects,
         "remote_cloud_tested": False,
@@ -75,7 +78,10 @@ def main(argv: list[str] | None = None) -> int:
         for name, value in payload[section].items():
             print(f"{'PASS' if value else 'FAIL'} {name}")
     print(f"{'PASS' if payload['projects_directory'] else 'FAIL'} projects_directory")
+    for name, detail in payload["gpu_observations"].items():
+        print(f"GPU_OBSERVATION {name}: {detail}")
     print("RECEPTION=" + str(payload["verdict"]))
+    print("ATELIER_CHAT_PATH=NOT_TESTED (voir acceptance-atelier)")
     print("CLOUD=RETIRED (local only) GPU_STRESS=NOT_TESTED (optional)")
     return 0 if payload["verdict"] == "READY_FOR_FIRST_PROJECT" else 1
 

@@ -215,7 +215,10 @@ def collect_health(
                 )
                 runners = request(endpoint + "/api/ps").get("models", [])
                 resident = next(
-                    (item for item in runners if isinstance(item, dict) and item.get("name") == model),
+                    (
+                        item for item in runners
+                        if isinstance(item, dict) and item.get("name") == model
+                    ),
                     {},
                 )
                 vram = int(resident.get("size_vram", 0))
