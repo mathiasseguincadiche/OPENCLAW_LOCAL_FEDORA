@@ -1,14 +1,16 @@
 from __future__ import annotations
 
 import io
+import json
 import sqlite3
 import tarfile
+from contextlib import closing
 from pathlib import Path
 
 import pytest
 
-from clawfedora.backup_acceptance import verify_backup_restore
-from clawfedora.lifecycle import create_backup
+from clawfedora.backup_acceptance import main, verify_backup_restore
+from clawfedora.lifecycle import create_backup, restore_backup
 
 
 def test_real_archive_can_restore_sqlite_wal_and_sources_into_temporary_directory(
@@ -32,7 +34,15 @@ def test_real_archive_can_restore_sqlite_wal_and_sources_into_temporary_director
     result = verify_backup_restore(archive)
     assert result["verdict"] == "RESTORE_VERIFIED"
     assert result["sqlite_databases_checked"] == 1
+    assert result["payload_files_checked"] == 2
+    assert result["business_witness_verified"] is False
     assert result["production_runtime_modified"] is False
+    restored = restore_backup(archive, tmp_path / "witness")
+    with closing(sqlite3.connect(
+        (restored / "state/webui/data/webui.db").as_uri() + "?mode=ro", uri=True,
+    )) as db:
+        assert db.execute("SELECT value FROM test").fetchall() == [("committed",)]
+    assert (restored / "projects/sample/notes.md").read_text() == "instructions"
     assert (runtime / "projects/sample/notes.md").read_text() == "instructions"
 
 
@@ -62,3 +72,21 @@ def test_backup_verifier_refuses_links(tmp_path: Path) -> None:
     alias.symlink_to(target)
     with pytest.raises(ValueError, match="liée"):
         verify_backup_restore(alias)
+
+
+def test_e12_marker_only_backup_is_not_a_verified_restore(tmp_path: Path) -> None:
+    runtime = tmp_path / "managed"
+    runtime.mkdir()
+    (runtime / ".openclaw-fedora-runtime").write_text("managed")
+    archive = create_backup(runtime)
+    with pytest.raises(ValueError, match="aucune donnée métier"):
+        verify_backup_restore(archive)
+
+
+def test_e12_malformed_archive_reports_controlled_refusal(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    archive = tmp_path / "broken.tar.gz"
+    archive.write_bytes(b"not an archive")
+    assert main([str(archive)]) == 2
+    assert json.loads(capsys.readouterr().out)["verdict"] == "RESTORE_REFUSED"

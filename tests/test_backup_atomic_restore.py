@@ -87,3 +87,29 @@ def test_failed_backup_removes_partial(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="symlink"):
         create_backup(runtime, output)
     assert not list(output.iterdir())
+
+
+@pytest.mark.parametrize("relative", [
+    "state", "projects", "proofs", "workspaces", "runtime", "runtime/generated",
+    ".openclaw-fedora-runtime",
+])
+@pytest.mark.parametrize("dangling", [False, True])
+def test_e12_backup_refuses_linked_source_roots(
+    tmp_path: Path, relative: str, dangling: bool,
+) -> None:
+    runtime = tmp_path / "runtime-root"
+    runtime.mkdir()
+    external = tmp_path / "external"
+    if not dangling:
+        external.mkdir()
+        (external / "private.txt").write_text("outside runtime")
+    source = runtime / relative
+    source.parent.mkdir(parents=True, exist_ok=True)
+    source.symlink_to(external, target_is_directory=True)
+    output = tmp_path / "backups"
+    output.mkdir()
+    with pytest.raises(ValueError, match="symlink|marqueur runtime lié"):
+        create_backup(runtime, output)
+    assert not list(output.iterdir())
+    if not dangling:
+        assert (external / "private.txt").read_text() == "outside runtime"

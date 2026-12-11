@@ -35,7 +35,7 @@ Ces tests du dépôt **ne sont pas des essais sur le PC cible**. Le projet **n�
 
 ## Programme ClawFedora Excellence
 
-Le [programme E00–E13](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md) prolonge C01–C12 et fixe les dépendances, livrables et critères de réception par domaine. E00 reprend la qualification physique C11/C12 : non exécutée. Les autres chantiers sont des objectifs planifiés, non des capacités réceptionnées. La grille d'excellence ne remplace ni les preuves ni la décision de l'opérateur.
+Le [programme E00–E13](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md) prolonge C01–C12 et fixe les dépendances, livrables et critères de réception par domaine. E00 reprend la qualification physique C11/C12 : non exécutée. Les autres chantiers sont des objectifs planifiés, non des capacités réceptionnées. Le [registre de réception E12/E13](docs/validation/EXCELLENCE_E12_E13_RECEPTION.md) clôt la préparation initiale des recettes, pas la réalisation ni la qualification des capacités avancées. La grille d'excellence ne remplace ni les preuves ni la décision de l'opérateur.
 
 ## Référence logicielle — 11 décembre 2026, après #461
 

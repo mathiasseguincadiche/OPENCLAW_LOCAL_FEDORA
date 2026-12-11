@@ -303,7 +303,21 @@ def _is_backup_secret(relative: Path) -> bool:
 
 def _backup_sources(runtime_root: Path) -> list[Path]:
     names = ("state", "projects", "proofs", "workspaces", "runtime/generated")
-    return [runtime_root / name for name in names if (runtime_root / name).exists()]
+    sources: list[Path] = []
+    for name in names:
+        source = runtime_root / name
+        # rglob does not inspect its root. Refuse linked roots and
+        # intermediate components, including dangling links.
+        for part in (source, *source.parents):
+            if part == runtime_root:
+                break
+            if part.is_symlink():
+                raise ValueError(f"backup: symlink interdit: {part}")
+        if source.exists():
+            if not source.is_dir():
+                raise ValueError(f"backup: source non répertoire: {source}")
+            sources.append(source)
+    return sources
 
 
 def _is_sqlite(path: Path) -> bool:
@@ -339,6 +353,10 @@ def _add_backup_file(tar: tarfile.TarFile, path: Path, name: str) -> str | None:
 
 def create_backup(runtime_root: Path, output_dir: Path | None = None) -> Path:
     runtime = runtime_root.resolve()
+    sources = _backup_sources(runtime)
+    marker = runtime / RUNTIME_MARKER
+    if marker.is_symlink():
+        raise ValueError("backup: marqueur runtime lié interdit")
     backup_dir = (output_dir or runtime / "backups").resolve()
     backup_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
@@ -348,11 +366,10 @@ def create_backup(runtime_root: Path, output_dir: Path | None = None) -> Path:
     pending.touch(mode=0o600, exist_ok=False)
     try:
         with tarfile.open(pending, "w:gz") as tar:
-            marker = runtime / RUNTIME_MARKER
             if marker.is_file():
                 manifest[RUNTIME_MARKER] = _sha256(marker)
                 tar.add(marker, arcname=RUNTIME_MARKER, recursive=False)
-            for source in _backup_sources(runtime):
+            for source in sources:
                 for path in sorted(source.rglob("*")):
                     if path.is_symlink():
                         raise ValueError(f"backup: symlink interdit: {path}")
