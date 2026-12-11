@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from clawfedora import storage
 
@@ -18,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def settings(tmp_path: Path) -> storage.StorageSettings:
-    return storage.StorageSettings(tmp_path, tmp_path / "IA/Openclaw", "ext4", "", 15, 8)
+    return storage.StorageSettings(tmp_path, tmp_path / "IA/Openclaw", "ext4", "", 50, 8)
 
 
 @pytest.fixture
@@ -147,6 +148,48 @@ def test_precheck_reports_data_and_system_capacity(
     assert values["storage"] == "PASS"
     assert values["disk-free"] == values["system-free"] == "FAIL"
     assert not settings.runtime_root.exists()
+
+
+def test_install_capacity_covers_required_models_and_margin() -> None:
+    config = storage.load_settings(ROOT, use_environment=False)
+    catalog = yaml.safe_load((ROOT / "config/model_catalog.yaml").read_text())
+    weights = sum(
+        model["approximate_weight_gib"]
+        for model in catalog["models"].values() if model["required"]
+    )
+    assert config.minimum_data_gib >= weights + 30
+
+
+@pytest.mark.parametrize(("free_gib", "expected"), [(49, "FAIL"), (50, "PASS")])
+def test_precheck_capacity_boundary(
+    settings: storage.StorageSettings, mounted: None, monkeypatch: pytest.MonkeyPatch,
+    free_gib: int, expected: str,
+) -> None:
+    ns = runpy.run_path(str(ROOT / "scripts/validation/preinstall_host.py"))
+    monkeypatch.setitem(ns["collect"].__globals__, "cmd", lambda *_args: (0, ""))
+    monkeypatch.setattr(storage, "load_settings", lambda: settings)
+    monkeypatch.setattr(storage, "free_bytes", lambda _p: free_gib * 1024**3)
+    values = {name: status for name, status, _note in ns["collect"]()}
+    assert values["disk-free"] == expected
+    assert not settings.runtime_root.exists()
+
+
+@pytest.mark.parametrize("missing", ["curl", "sha256sum"])
+def test_precheck_requires_tools_before_bootstrap(
+    settings: storage.StorageSettings, mounted: None, monkeypatch: pytest.MonkeyPatch,
+    missing: str,
+) -> None:
+    ns = runpy.run_path(str(ROOT / "scripts/validation/preinstall_host.py"))
+    monkeypatch.setitem(ns["collect"].__globals__, "cmd", lambda *_args: (0, ""))
+    monkeypatch.setattr(storage, "load_settings", lambda: settings)
+    monkeypatch.setattr(
+        ns["shutil"], "which",
+        lambda tool: None if tool in (missing, "jq") else "/usr/bin/" + tool,
+    )
+    values = {name: status for name, status, _note in ns["collect"]()}
+    assert values["required-" + missing] == "FAIL"
+    assert values["to-install-jq"] == "REVIEW"
+    assert "to-install-" + missing not in values
 
 
 def test_missing_or_invalid_storage_contract_fails_closed(tmp_path: Path) -> None:

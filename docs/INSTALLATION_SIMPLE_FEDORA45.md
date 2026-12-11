@@ -33,6 +33,10 @@ df -h /data
 ```
 
 Le résultat doit décrire le **deuxième disque** et pas `/`.
+Prévoir au moins **50 Gio libres sur `/data`** et **8 Gio sur le SSD système**.
+Le budget de données couvre les trois modèles (environ 19,85 Gio) et une marge
+pour le runtime et les téléchargements ; ce n'est pas une garantie de capacité
+pour les futurs projets ou sauvegardes.
 Le programme refuse de poursuivre si `/data` n'est pas monté ou si le
 point de montage correspond au même système de fichiers que `/`.
 Il refuse également les chemins avec traversée `..` ou liens symboliques,
@@ -64,9 +68,21 @@ mountpoint -q /data &&
   sudo install -d -m 0750 -o "$(id -un)" -g "$(id -gn)" /data/IA/Openclaw/sources &&
   git -C /data/IA/Openclaw/sources clone https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA.git
 cd "/data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA"
+command -v curl >/dev/null 2>&1 || sudo dnf5 install -y curl
+# Noter le SHA et les éventuels réglages locaux avant la qualification.
+git rev-parse HEAD
+git status --short
 ./menu.sh --action precheck       # audit machine AVANT toute installation (lecture seule)
 ./menu.sh --action install        # plan seulement ; ne certifie pas la compatibilité matérielle
 ```
+
+Pendant la recette, conserver le SHA contrôlé en CI et ne pas changer de
+branche, faire de `git pull` ou modifier le code des services. Consigner
+séparément les réglages locaux nécessaires (par exemple l'UUID du disque).
+Le pré-check exige aussi `curl` et `sha256sum` avant le bootstrap.
+Une VM sans B580 et sans les caractéristiques matérielles requises ne peut pas
+valider ce parcours ; utiliser les contrats Fedora en conteneur pour les essais
+logiciels, sans désactiver les gardes du poste cible.
 
 **Préparer le runtime npm/tar qualifié avant `--apply`.** Vérifier que `deployment_approved`
 vaut `true` dans `config/npm-tar8-candidate/policy.json` et que les contrôles du commit courant sont verts. Télécharger
@@ -96,7 +112,7 @@ Seulement après réussite du pré-check et de cette vérification :
 ./menu.sh --action install --apply
 ```
 
-**Lire le verdict du pré-check :** `PRECHECK=READY_TO_INSTALL` autorise la suite, `PRECHECK=BLOCKED` impose de corriger les `FAIL` (Fedora/GNOME, matériel B580/xe, UEFI, SELinux, `/data`, RAM ou session) avant tout déploiement ; les `REVIEW` portent sur les paquets que le bootstrap installera, Internet, ReBAR et les mesures GPU encore à effectuer. **Le même pré-check est exécuté à nouveau dans `install --apply` avant toute installation de paquets**, pour éviter un oubli accidentel.
+**Lire le verdict du pré-check :** `PRECHECK=READY_TO_INSTALL` autorise la suite, `PRECHECK=BLOCKED` impose de corriger les `FAIL` (Fedora/GNOME, matériel B580/xe, UEFI, SELinux, `/data`, RAM ou session) avant tout déploiement ; les `REVIEW` portent sur les paquets que le bootstrap installera, Internet, ReBAR et les mesures GPU encore à effectuer. Les outils de vérification préalables manquants sont des `FAIL`, pas des `REVIEW`. **Le même pré-check est exécuté à nouveau dans `install --apply` avant toute installation de paquets**, pour éviter un oubli accidentel.
 
 **Ne pas lancer directement les scripts du répertoire `scripts/linux/` :** le lanceur `menu.sh` sélectionne la procédure et propage `--apply` au bon script. Ne pas recopier `git clone` si le dépôt existe déjà ; ouvrir son dossier. Les opérations de préparation peuvent demander le mot de passe `sudo`, télécharger plusieurs Go et nécessitent une connexion Internet. L'installateur conserve le format du disque et le Python système.
 
@@ -197,7 +213,9 @@ Conserver ce chemin stable : l'environnement Python utilise ces sources en mode
 Les unités systemd gérées empêchent le démarrage si `/data` n'est plus un
 point de montage. Ne pas le démonter pendant un projet ou une génération.
 Les sauvegardes du dossier `backups/` sont **sur le même disque** :
-en prévoir aussi une copie externe en cas de panne du second disque.
+avant d'utiliser des données importantes, créer une copie sur un support externe
+protégé et réussir une restauration isolée selon la [recette de sauvegarde](RECETTE_GLOBALE.md#6-sauvegarde-et-restauration).
+Ne pas remplacer le runtime actif pendant cet essai.
 
 ## En cas d'échec
 

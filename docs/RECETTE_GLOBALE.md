@@ -115,7 +115,10 @@ Suivre le [Live USB](LIVE_USB_FEDORA45_PREQUALIFICATION.md) si souhaité,
 puis l'[installation simple](INSTALLATION_SIMPLE_FEDORA45.md).
 Vérifier l'ISO officielle, le deuxième disque EXT4 monté sur /data et
 le passage du précheck avant toute installation. Ne pas reformater un
-disque contenant des données.
+disque contenant des données. Consigner le SHA de la recette et les réglages
+locaux nécessaires ; ne pas modifier le code en cours de campagne. Les tests
+en conteneur ou en VM sans le matériel cible ne remplacent ni C11 ni C12 et
+n'autorisent pas à contourner les contrôles matériels.
 
 Après le précontrôle installé :
 
@@ -228,7 +231,13 @@ clawfedora-backup-verify /chemin/vers/sauvegarde.tar.gz
 La commande restaure en copie temporaire et vérifie les empreintes
 et SQLite. Pour compléter la réception, inspecter la récupération
 des projets, discussions et reçus de fichiers restaurés ; vérifier
-également les permissions. Ne pas publier l'archive.
+également les permissions. Avant d'utiliser des données importantes, créer
+une copie externe sur un autre support protégé (volume chiffré ou [copie age](ENCRYPTED_BACKUPS.md)).
+Vérifier le montage du support et restaurer cette copie dans un dossier vide
+isolé, sans remplacer le runtime actif. Consigner la date, le SHA testé,
+le résultat des contrôles d'empreintes et SQLite, et la vérification humaine
+des projets et discussions. Un échec bloque la réception de cette étape.
+Ne pas publier l'archive ni les clés.
 
 ## 7. Performances et stabilité
 

@@ -35,7 +35,7 @@ Le bootstrap Python ne fait pas de mise à niveau globale non bornée de `pip` /
 - La fermeture transitive npm dispose d'un `package-lock.json` SHA-512 appliqué par `npm ci`.
 - L'installateur et les services Fedora 45/GNOME 51 doivent encore être observés sur la machine réelle, notamment GPU/Vulkan, SELinux, Atelier et modèles.
 
-Ces limites sont suivies dans [l'état actuel](../STATUS.md) et dans [l'issue de reproductibilité #126](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/issues/126). Aucune documentation ne doit qualifier ces dépendances de « 100 % reproductibles » avant des preuves suffisantes.
+Ces limites sont suivies dans [l'état actuel](../STATUS.md) et dans la [recette globale](RECETTE_GLOBALE.md). Aucune documentation ne doit qualifier ces dépendances de « 100 % reproductibles » avant des preuves suffisantes.
 
 ## Installation neuve et migrations
 

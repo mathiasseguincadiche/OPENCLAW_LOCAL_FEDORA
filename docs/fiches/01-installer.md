@@ -17,7 +17,7 @@ avec les [défauts ouverts de l'audit](../AUDIT_SOURCE_2026_10_27.md) à traiter
 | BIOS | Démarrage UEFI, Resizable BAR activé | écran du BIOS |
 | SELinux | `Enforcing` | `getenforce` |
 | Pare-feu | actif | `systemctl is-active firewalld` |
-| Place disque | au moins 15 Go libres pour le modèle et les outils | `findmnt --mountpoint /data && df -h /data` |
+| Place disque | au moins 50 Gio sur `/data` et 8 Gio sur le SSD système | `findmnt --mountpoint /data && df -h /data /` |
 
 Lance l'installation depuis ton compte utilisateur habituel, jamais en root. Le script demande `sudo` seulement quand c'est nécessaire.
 
@@ -36,13 +36,23 @@ mountpoint -q /data &&
   sudo install -d -m 0750 -o "$(id -un)" -g "$(id -gn)" /data/IA/Openclaw/sources &&
   git -C /data/IA/Openclaw/sources clone https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA.git
 cd "/data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA"
+command -v curl >/dev/null 2>&1 || sudo dnf5 install -y curl
+git rev-parse HEAD
+git status --short
 ./menu.sh --action precheck           # vérifie OS, machine, disque et dépendances sans modification
 ./menu.sh --action install            # affiche le plan, sans vérification complète
+```
+
+Préparer et vérifier le candidat npm/tar selon le [guide court](../INSTALLATION_SIMPLE_FEDORA45.md#2-installer-latelier).
+Après réussite de ces vérifications, conserver le SHA et les réglages locaux
+pendant la recette ; ne pas faire de `git pull` au milieu des essais.
+
+```bash
 ./menu.sh --action install --apply    # installe et contrôle les vrais prérequis
 ./menu.sh --action validate           # après le bootstrap Python et ses dépendances
 ```
 
-Lancer ces commandes **après** la vérification du montage `/data` dans le [guide court](../INSTALLATION_SIMPLE_FEDORA45.md). Ne pas exécuter `validate` avant le bootstrap sur un Fedora vierge : ce contrôle importe notamment PyYAML, qui n'est pas garanti avant l'installation du venv. Le pré-check refuse les prérequis bloquants, mais les paquets encore absents sont simplement signalés et installés lors du bootstrap. Le même contrôle est imposé par `install --apply` avant toute installation de dépendance. L'aperçu `install` seul ne prouve pas la compatibilité B580 ; le `--apply` et le `quick-check` final la vérifient à des niveaux différents.
+Lancer ces commandes **après** la vérification du montage `/data` dans le [guide court](../INSTALLATION_SIMPLE_FEDORA45.md). Ne pas exécuter `validate` avant le bootstrap sur un Fedora vierge : ce contrôle importe notamment PyYAML, qui n'est pas garanti avant l'installation du venv. Le pré-check refuse les prérequis bloquants, dont `curl` et `sha256sum`, requis avant le bootstrap. Les autres paquets signalés en `REVIEW` seront installés lors du bootstrap. Le même contrôle est imposé par `install --apply` avant toute installation de dépendance. L'aperçu `install` seul ne prouve pas la compatibilité B580 ; le `--apply` et le `quick-check` final la vérifient à des niveaux différents.
 
 Après l'installation, ferme ta session et rouvre-la une fois : tu viens d'être ajouté aux groupes `render` et `video`, et ils ne s'appliquent qu'à une nouvelle session.
 
@@ -71,7 +81,7 @@ L'Atelier natif est la seule interface : Open WebUI a été retiré.
 | 1. Préparation | Paquets Fedora (Vulkan, outils de contrôle), dossier `/data/IA/Openclaw`, environnement Python | `./menu.sh --action bootstrap --apply` |
 | 2. Ollama | Installation de la version prévue, configuration du service pour utiliser la B580 en Vulkan | — |
 | 3. OpenClaw | Installation de la version exacte prévue | — |
-| 4. Modèle | Téléchargement de Qwen 3.5 9B (environ 6,6 Go) et enregistrement de son empreinte | `./menu.sh --action models --apply` |
+| 4. Modèle | Téléchargement des trois modèles Qwen, Ornith et Gemma et contrôle des empreintes | `./menu.sh --action models --apply` |
 | 5. Rôles | Dépôt des consignes des sept rôles dans leurs espaces de travail | `./menu.sh --action agents` |
 | 6. Configuration | Application de la configuration OpenClaw générée par le dépôt | `./menu.sh --action configure-openclaw --apply` |
 | 7. Service | Démarrage du Gateway OpenClaw comme service de ton compte | — |
@@ -85,7 +95,7 @@ Les versions installées sont écrites dans `config/runtime_versions.yaml`. L'in
 ```text
 /data/IA/Openclaw/
 ├── sources/      dépôt Git et code source de l'atelier
-├── models/       le modèle Qwen
+├── models/       les trois modèles locaux
 ├── workspaces/   un espace de travail par rôle
 ├── projects/     tes projets de l'atelier
 ├── state/        configuration OpenClaw et conversations de l'Atelier
