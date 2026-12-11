@@ -79,7 +79,7 @@ L'Atelier natif est la seule interface : chat et projets.
 | Élément | Avancement | Contrôle | Preuve |
 | --- | --- | --- | --- |
 | Agents, worker et contrôles | Réalisé | Vérifié en CI sur données synthétiques | [Recette globale](docs/RECETTE_GLOBALE.md) |
-| Recette logicielle globale | Réalisé | Vérifié en CI le 29 novembre 2026 (PR #360, 2 119 tests) | [STATUS](STATUS.md) |
+| Recette logicielle globale | Réalisé | Vérifié en [CI le 11 décembre 2026](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48839529424) (2 381 tests sur le SHA indiqué dans STATUS) | [STATUS](STATUS.md) |
 | Installation sur Fedora 45 | Réalisé | Non vérifié | [Guide](docs/INSTALLATION_SIMPLE_FEDORA45.md) |
 | Mesures sur la B580 (VRAM, débit, contexte) | Prévu | Non vérifié | [Qualification](docs/EXCELLENCE_NATIVE_QUALIFICATION.md) |
 | Qualité des réponses par rôle | Prévu | Non vérifié | [Évaluation](docs/EVALUATION_PEDAGOGIE.md) |

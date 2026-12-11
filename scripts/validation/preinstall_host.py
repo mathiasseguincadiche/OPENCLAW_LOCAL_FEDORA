@@ -88,12 +88,12 @@ def collect() -> list[tuple[str, str, str]]:
         add("storage", False, str(exc))
     add("system-free", free_bytes(Path("/")) >= settings.minimum_system_gib * 1024**3,
         f"{settings.minimum_system_gib} GiB libres minimum sur le SSD système")
-    for tool in ("dnf5", "sudo", "python3", "systemctl"):
+    for tool in ("dnf5", "sudo", "python3", "systemctl", "curl", "sha256sum"):
         add("required-" + tool, shutil.which(tool) is not None,
-            "Outil Fedora requis avant l'installation")
+            "Outil requis avant le bootstrap et la vérification du candidat")
     rc, _ = cmd("systemctl", "--user", "show-environment")
     add("systemd-user", rc == 0, "Session utilisateur systemd nécessaire")
-    for tool in ("curl", "jq", "lspci", "vulkaninfo", "node", "npm",
+    for tool in ("jq", "lspci", "vulkaninfo", "node", "npm",
                  "zstd", "python3.13", "podman"):
         add("to-install-" + tool, shutil.which(tool) is not None,
             "Absent avant bootstrap: sera installé par le projet", advisory=True)

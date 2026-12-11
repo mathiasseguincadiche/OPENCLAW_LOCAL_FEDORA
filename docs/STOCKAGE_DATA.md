@@ -40,9 +40,11 @@ Vérifier qu’il s’agit du deuxième SSD, en EXT4, accessible en lecture/écr
 avec exécution autorisée. Le pré-check refuse le même système de fichiers que `/`,
 les liens symboliques dans les parents et dossiers sensibles, un montage `ro`
 ou `noexec`, et les dossiers gérés redirigés vers un autre volume.
-Il vérifie au moins **15 GiB libres sur `/data`** et **8 GiB sur le SSD système**.
-Ces seuils sont des minimums de départ ; prévoir de la marge pour les projets,
-les mises à jour, les images et les sauvegardes.
+Il vérifie au moins **50 Gio libres sur `/data`** et **8 Gio sur le SSD système**.
+Les trois modèles requis représentent environ 19,85 Gio : le seuil de données
+réserve au moins 30 Gio supplémentaires pour le runtime et les téléchargements.
+Prévoir encore de la marge pour les projets, mises à jour et sauvegardes.
+Ce contrôle s'applique aussi aux relances de l'installation.
 
 Pour vérifier aussi l’identité du disque, recopier son UUID observé et confirmé
 dans le champ `volume_uuid` de `config/storage.json`. Un champ vide vérifie le
@@ -85,7 +87,10 @@ l'Atelier natif tourne comme service utilisateur. La configuration personnelle
 Les paquets système et le binaire Ollama restent sur le SSD système ; OpenClaw
 et Parallel restent sous `~/.openclaw`. Les scripts ne déplacent pas les logiciels
 Fedora. Le dépôt Git doit rester à un chemin stable car Python est installé en
-mode éditable depuis ses sources.
+mode éditable depuis ses sources. Pendant la qualification, conserver le SHA
+contrôlé en CI et noter les réglages locaux ; ne pas modifier le code ni faire
+de mise à jour sans reprendre les tests concernés. Un paquet non éditable ne
+supprimerait pas à lui seul la dépendance des services aux contrats du dépôt.
 
 ## Sauvegarde et restauration
 

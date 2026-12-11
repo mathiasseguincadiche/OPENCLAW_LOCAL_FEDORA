@@ -22,6 +22,7 @@ echo "Arrêt des services, sauvegarde cohérente, convergence des versions, migr
 ((EUID != 0)) || { echo "ERREUR: lancer avec le compte Fedora habituel" >&2; exit 2; }
 python3 -I "$(claw_repo_root)/scripts/validation/check_runtime_quarantine.py"
 claw_require_storage "$RUNTIME_ROOT"
+"$SCRIPT_DIR/19_preinstall_check.sh"
 [[ -f "$RUNTIME_ROOT/.openclaw-fedora-runtime" ]] || { echo "ERREUR: installation gérée absente" >&2; exit 2; }
 [[ ! -e "$RUNTIME_ROOT/state/gaming-mode" ]] || { echo "ERREUR: reprendre le profil quotidien avant la migration" >&2; exit 2; }
 claw_lock_worker
