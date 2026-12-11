@@ -9,6 +9,8 @@ d'un résultat vert du contrôle Live. Voir l'[audit et ses priorités](../AUDIT
 
 ## Recette globale de l’Atelier natif
 
+Pour le programme Excellence : [carnet E00](EXCELLENCE_E00_CARNET.md) à remplir sur le poste, et [corpus E02](EXCELLENCE_E02_CORPUS.md) pour préparer les comparaisons de recherche. Ces supports ne sont pas des preuves d'exécution.
+
 Suivre la [recette globale](../RECETTE_GLOBALE.md) pour les preuves de CI,
 l’installation et les contrôles sur le poste Fedora. L'ancienne
 [liste WebUI et OpenRouter](../archives/2026/RECEPTION_ETAPE3.md) est conservée

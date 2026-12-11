@@ -116,6 +116,8 @@ Noter tous les essais, y compris les échecs et les coûts.
 
 ### E00 — Réception du socle sur Fedora
 
+Préparation : [carnet de réception E00](validation/EXCELLENCE_E00_CARNET.md), vierge et aligné sur le plan de recette existant.
+
 Réutiliser [l'installation](INSTALLATION_SIMPLE_FEDORA45.md),
 la [recette C11/C12](RECETTE_GLOBALE.md), le
 [stockage](STOCKAGE_DATA.md), la [recette visuelle](validation/VISUAL_RECEPTION_NATIVE.md)
@@ -167,6 +169,8 @@ Tout changement de modèle passe par une PR séparée avec digest,
 compatibilité, bilan comparatif et rollback.
 
 ### E02 — Recherche Internet approfondie
+
+Préparation : [corpus de comparaison E02](validation/EXCELLENCE_E02_CORPUS.md), dix missions positives et quatre cas négatifs ; aucun essai exécuté.
 
 Conserver [Parallel et la politique Web](OPTIMISATION_AGENTS_LOCAUX_INTERNET.md)
 et le [mode privé](WEB_ACCESS_PRIVATE_MODE.md). La recherche actuelle
