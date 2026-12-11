@@ -59,6 +59,8 @@ plan JSON borné et une approbation opérateur ; pas de publication autonome.
 
 ## Méthodes d'amélioration des agents et des outils
 
+Le [programme ClawFedora Excellence](PROGRAMME_CLAWFEDORA_EXCELLENCE.md) constitue la feuille de route E00–E13 pour les usages InfraOps. Il prolonge les chantiers existants, sans les remplacer : réception native, intelligence, recherche, mémoire, orchestration, documents, navigateur, bureau, DevOps, GitHub/Notion, pédagogie, performance et sécurité. Les objectifs restent distincts des preuves d'exécution.
+
 Les [méthodes V26 adaptées aux sept agents](METHODES_V26_CLAWFEDORA.md)
 décrivent les compositions Draw.io supplémentaires, l'audit d'impact
 GitHub/Notion à partir d'un snapshot local, la revue des quatre parcours
