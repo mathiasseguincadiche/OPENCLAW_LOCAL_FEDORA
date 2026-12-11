@@ -29,8 +29,8 @@ clawfedora-gpu-benchmark --root "$PWD" --models all \
   --apply --record --runtime-root "$RUNTIME_ROOT"
 ```
 
-La mesure parcourt **Qwen 3.5 9B puis Ornith 1.5 9B**, avec 8K, 16K,
-32K de contexte pour chacun. L'option facultative `--near-limit` porte
+La mesure avec `--models all` parcourt **Qwen 3.5 9B, Ornith 1.5 9B
+puis Gemma 4 12B**, avec 8K, 16K, 32K de contexte pour chacun. L'option facultative `--near-limit` porte
 le remplissage ciblé de 60 % à 90 % : elle sollicite davantage la VRAM et
 ne doit être lancée qu'après la qualification de base.
 
@@ -55,8 +55,8 @@ taux de résidence GPU, temps de chargement, tokens/s de lecture du prompt
 et de génération, remplissage et date UTC. Il n'enregistre
 **ni prompt, ni réponse, ni conversation, ni secret, ni jeton**.
 
-Une mesure ultérieure remplace le précédent rapport. Si seul Qwen
-ou seul Ornith a été mesuré, l'autre modèle est indiqué **non mesuré** :
+Une mesure ultérieure remplace le précédent rapport. Si un seul modèle
+a été mesuré, les deux autres sont indiqués **non mesurés** :
 les valeurs de deux journées ou profils différents ne sont jamais
 fusionnées artificiellement dans une même comparaison.
 
@@ -74,8 +74,11 @@ Un rapport de plus de 30 jours est marqué **ancien**.
   et **n'est pas** une certification des sept agents ou d'un projet.
 - Le plus grand contexte `FULL_GPU` est **provisoire** tant qu'un
   essai près de la limite n'a pas été réalisé et contrôlé.
-- Une mesure à fort remplissage `near_limit_qualified` vérifie les
-  seuils techniques enregistrés, pas la qualité des décisions du modèle.
+- Une mesure à fort remplissage `near_limit_qualified` exige aussi un
+  nombre brut de tokens d'entrée atteignant 80 % du contexte demandé,
+  sans atteindre la zone de troncature (128 tokens réservés), un contexte
+  alloué suffisant et une résidence GPU à 100 %. Un pourcentage arrondi
+  seul ne suffit pas. Ces seuils ne mesurent pas la qualité des décisions.
 - Une petite différence de tokens/s n'établit aucun gain réel :
   comparer même version Ollama, même pilote Mesa/Vulkan, même modèle,
   mêmes paramètres et même scénario, en répétant les essais.

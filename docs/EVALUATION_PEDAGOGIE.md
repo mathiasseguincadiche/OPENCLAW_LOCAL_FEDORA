@@ -28,6 +28,18 @@ Quatre scénarios synthétiques sont versionnés dans
 pour chaque conversation : idempotence Ansible/Bash/Rocky, Terraform Azure,
 diagnostic GitHub Actions et sécurité CI AWS.
 
+La suite optionnelle E10 ajoute six dialogues (deux par mode de collaboration)
+sans modifier les quatre scénarios historiques :
+
+~~~bash
+clawfedora-pedagogy --suite excellence-e10 --plan
+clawfedora-pedagogy --suite excellence-e10 --inputs-only
+~~~
+
+Voir [la recette E10/E11](validation/EXCELLENCE_E10_E11_QUALIFICATION.md).
+Employer le même sélecteur pour le rapport ou la comparaison. Les modes
+décrivent les demandes de test ; ils ne changent pas les permissions du chat.
+
 ## 2. Tester des échanges réels, à protocole égal
 
 Pour chaque scénario : ouvrir une session vierge, sélectionner le rôle prévu,
@@ -101,10 +113,11 @@ Les deux suites restent distinctes : `clawfedora-evals` vérifie les sept rôles
 
 ## 6. Coût, vérification et limites
 
-Le plafond cloud reste 35 €/mois, avec activation explicite et profils
-`rapide`, `equilibre`, `soutenu` et `approfondi`. Les deux modèles cloud sont distincts,
-et cette suite d'évaluation n'entraîne aucun appel facturé. Ne jamais alléger
-le filtrage pour faire fonctionner un modèle ou un outil.
+L'inférence de l'Atelier reste locale. La route de rapport `cloud` est une
+étiquette historique pour les comparaisons manuelles externes, non une
+route d'inférence activée. La suite d'évaluation n'effectue aucun appel
+facturé. Ne jamais alléger le filtrage pour faire fonctionner un modèle
+ou un outil.
 
 Les contrôles automatisés vérifient le **format** des rapports et des consignes.
 La qualité réelle des trois modèles locaux, la fluidité de la conversation

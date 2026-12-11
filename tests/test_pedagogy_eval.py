@@ -1,6 +1,7 @@
 """Offline contract tests for four-dimensional, multi-turn teaching evaluation."""
 from __future__ import annotations
 
+import json
 from copy import deepcopy
 from pathlib import Path
 
@@ -17,8 +18,8 @@ from clawfedora.pedagogy_eval import (
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def report(route: str = "cloud") -> dict[str, object]:
-    suite = load_suite(ROOT)
+def report(route: str = "cloud", *, suite_name: str = "baseline") -> dict[str, object]:
+    suite = load_suite(ROOT, suite_name=suite_name)
     return {
         "route": route,
         "results": [
@@ -113,3 +114,28 @@ def test_usage_must_be_nonnegative_and_not_an_invented_measure() -> None:
     }
     with pytest.raises(PedagogyEvaluationError):
         evaluate(load_suite(ROOT), p)
+
+
+def test_e10_suite_covers_three_modes_without_changing_baseline(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    suite = load_suite(ROOT, suite_name="excellence-e10")
+    scenarios = suite["scenarios"]
+    assert len(scenarios) == 6
+    for mode in ("apprentissage", "collaboration", "realisation"):
+        assert sum(case["mode"] == mode for case in scenarios) == 2
+    assert len(load_suite(ROOT)["scenarios"]) == 4
+    args = ["--root", str(ROOT), "--suite", "excellence-e10"]
+    assert main([*args, "--inputs-only"]) == 0
+    inputs = json.loads(capsys.readouterr().out)
+    assert len(inputs) == 6
+    assert all(set(case) == {"id", "role", "turns"} for case in inputs)
+    assert main([*args, "--plan"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["status"] == "PLAN_ONLY_NO_MODEL_CALLS"
+    assert plan["scenarios"] == scenarios
+    evaluated = evaluate(suite, report("local", suite_name="excellence-e10"))
+    assert evaluated["scenarios"] == 6
+    assert evaluated["assessment"] == "HUMAN_DIALOGUE_REVIEW_NOT_RUNTIME_PROOF"
+    with pytest.raises(PedagogyEvaluationError):
+        evaluate(suite, report("local"))

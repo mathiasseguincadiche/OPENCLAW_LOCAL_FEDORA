@@ -55,7 +55,7 @@ def _number(value: Any, *, maximum: float) -> float | None:
 
 def _normalise(value: Any) -> dict[str, Any]:
     if not isinstance(value, dict) or not value or set(value) - set(ALIASES):
-        raise ValueError("rapport GPU : seuls les deux modèles locaux sont autorisés")
+        raise ValueError("rapport GPU : seuls les trois modèles locaux sont autorisés")
     models: dict[str, Any] = {}
     for alias in ALIASES:
         if alias not in value:
@@ -117,8 +117,12 @@ def _normalise(value: Any) -> dict[str, Any]:
                 report["near_limit_requested"] and row["near_limit_qualified"]
                 and verdict == "FULL_GPU"
                 and clean_row["prompt_fill_pct"] is not None
-                and clean_row["prompt_fill_pct"] >= 80
+                and row["prompt_fill_pct"] >= 80
                 and allocated is not None and allocated >= ctx
+                and prompt_tokens is not None
+                and 80 * ctx <= 100 * prompt_tokens
+                and prompt_tokens < ctx - 128
+                and row.get("gpu_share_pct") == 100
             )
             if row["near_limit_qualified"] and not qualified:
                 raise ValueError("rapport GPU : qualification non démontrée")
