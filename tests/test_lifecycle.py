@@ -185,7 +185,7 @@ def test_health_reports_all_components(monkeypatch: pytest.MonkeyPatch, tmp_path
         elif "show" in command:
             output = (
                 "OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 "
-                "OLLAMA_MAX_QUEUE=4 OLLAMA_VULKAN=1 OLLAMA_HOST=127.0.0.1:11434 "
+                "OLLAMA_MAX_QUEUE=4 OLLAMA_NO_CLOUD=1 OLLAMA_VULKAN=1 OLLAMA_HOST=127.0.0.1:11434 "
                 f"OLLAMA_MODELS={runtime}/models/ollama"
             )
         else:

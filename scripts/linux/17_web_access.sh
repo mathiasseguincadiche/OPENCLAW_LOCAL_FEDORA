@@ -37,9 +37,24 @@ ops() {
 }
 
 if [[ "$ACTION" == status ]]; then
-  ops status
-  # The staged marker alone is not evidence of an applied native policy.
-  echo "WEB_ACCESS_NOTE=status shows desired mode only; use private|connected --apply to verify it"
+  desired="$(ops status)"
+  printf '%s\n' "$desired"
+  case "$desired" in
+    WEB_ACCESS_DESIRED=private\ *) saved_mode=private ;;
+    WEB_ACCESS_DESIRED=connected\ *) saved_mode=connected ;;
+    *) echo "WEB_ACCESS_SAVED=UNKNOWN"; exit 2 ;;
+  esac
+  if ! "$PYTHON" "$REPO_ROOT/scripts/validation/verify_web_config.py" \
+    --config "$OPENCLAW_STATE/openclaw.json" --mode "$saved_mode"; then
+    echo "WEB_ACCESS_SAVED=NOT_CONFIRMED"
+    exit 0
+  fi
+  if systemctl --user is-active --quiet openclaw-gateway.service; then
+    echo "WEB_ACCESS_GATEWAY=ACTIVE"
+  else
+    echo "WEB_ACCESS_GATEWAY=NOT_CONFIRMED"
+  fi
+  echo "WEB_ACCESS_NOTE=saved policy and service state are independent of network observation"
   exit 0
 fi
 
