@@ -78,7 +78,9 @@ def build_parser() -> argparse.ArgumentParser:
     migration.add_argument("--source", required=True)
     migration.add_argument("--apply", action="store_true")
     models = sub.add_parser("models")
-    models.add_argument("--apply", action="store_true")
+    model_action = models.add_mutually_exclusive_group()
+    model_action.add_argument("--apply", action="store_true")
+    model_action.add_argument("--verify", action="store_true", help="vérifier sans téléchargement")
     backup = sub.add_parser("backup")
     backup.add_argument("--output-dir")
     restore = sub.add_parser("restore")
@@ -187,6 +189,14 @@ def main(argv: list[str] | None = None) -> int:
         print(f"STATE_MIGRATION_RESULT=PASS path={path}")
         return 0
     if args.command == "models":
+        if args.verify:
+            try:
+                _verify_reference_models(repo_root)
+            except (OSError, ValueError, KeyError) as exc:
+                print(f"MODEL_VERIFY_RESULT=FAIL: {exc}")
+                return 2
+            print("MODEL_VERIFY_RESULT=PASS")
+            return 0
         if not args.apply:
             return _models(repo_root, False)
         from clawfedora.project_worker import maintenance_lock

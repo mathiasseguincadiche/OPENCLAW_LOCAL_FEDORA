@@ -40,41 +40,13 @@ SYSTEM_WORKSPACE="$RUNTIME_ROOT/workspaces/system"
 PATCH_PATH="$GENERATED_ROOT/openclaw.patch.json"
 SCHEMA_PATH="$GENERATED_ROOT/openclaw.schema.json"
 
-contains_model() {
-  local needle="${1,,}"
-  shift
-  local model
-  for model in "$@"; do
-    [[ "${model,,}" == "$needle" ]] && return 0
-  done
-  return 1
-}
-
-require_daily_model() {
-  local inventory_json="$1"
-  local -a expected actual
-  mapfile -t expected < <(jq -r '.models.providers.ollama.models[]?.id' "$PATCH_PATH")
-  mapfile -t actual < <(jq -r '.models[]? | (.model // .name // empty)' <<<"$inventory_json")
-  [[ "${#expected[@]}" -eq 2 ]] || {
-    echo "ERREUR: exactement deux modèles locaux sont requis." >&2
-    return 2
-  }
-  local model
-  for model in "${expected[@]}"; do
-    contains_model "$model" "${actual[@]}" || {
-      echo "ERREUR: modèle local requis absent d'Ollama: $model" >&2
-      return 2
-    }
-  done
-}
-
 printf 'OPENCLAW_CONFIG_PLAN runtime=%s state=%s\n' "$RUNTIME_ROOT" "$STATE_ROOT"
 printf '  openclaw exact pin: %s\n' "$OPENCLAW_PIN"
 printf '  parallel pin: %s\n' "$PARALLEL_PIN"
 printf '  workspaces: %s\n' "$RUNTIME_ROOT/workspaces"
 printf '  patch: %s\n' "$PATCH_PATH"
 printf '  schema: %s\n' "$SCHEMA_PATH"
-printf '  sequence: version -> plugin -> schema -> agents -> render -> model-present -> patch-dry-run -> apply -> validate -> agents-list\n'
+printf '  sequence: version -> verify-models -> plugin -> schema -> agents -> render -> patch-dry-run -> apply -> validate -> agents-list\n'
 
 if ((APPLY == 0)); then
   echo "DRY_RUN=PASS -- aucune configuration OpenClaw modifiée."
@@ -86,7 +58,6 @@ claw_lock_worker
 OPENCLAW="$(claw_openclaw_bin || true)"
 [[ "$OPENCLAW" == "$HOME/.openclaw/bin/openclaw" ]] || { echo "ERREUR: candidat OpenClaw géré requis." >&2; exit 2; }
 command -v jq >/dev/null 2>&1 || { echo "ERREUR: jq requis." >&2; exit 127; }
-command -v curl >/dev/null 2>&1 || { echo "ERREUR: curl requis." >&2; exit 127; }
 
 OPENCLAW_VERSION_TEXT="$("$OPENCLAW" --version 2>/dev/null | head -n1)"
 OPENCLAW_VERSION="$(claw_extract_openclaw_version "$OPENCLAW_VERSION_TEXT" || true)"
@@ -95,6 +66,7 @@ OPENCLAW_VERSION="$(claw_extract_openclaw_version "$OPENCLAW_VERSION_TEXT" || tr
   exit 2
 }
 
+"$PYTHON" -m clawfedora.ops_cli --root "$REPO_ROOT" --runtime-root "$RUNTIME_ROOT" models --verify
 "$PYTHON" -m clawfedora.ops_cli --root "$REPO_ROOT" --runtime-root "$RUNTIME_ROOT" backup
 mkdir -p "$STATE_ROOT" "$GENERATED_ROOT" "$SYSTEM_WORKSPACE"
 unset OPENCLAW_CONFIG_PATH
@@ -166,9 +138,6 @@ path = Path(sys.argv[1])
 payload = prepare_migration_patch(json.loads(path.read_text()))
 path.write_text(json.dumps(payload, indent=2) + "\n")
 PYCODE
-
-OLLAMA_JSON="$(curl -fsS --max-time 5 'http://127.0.0.1:11434/api/tags')"
-require_daily_model "$OLLAMA_JSON"
 
 "$OPENCLAW" config patch --file "$PATCH_PATH" --dry-run
 "$OPENCLAW" config patch --file "$PATCH_PATH"

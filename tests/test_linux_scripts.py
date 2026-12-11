@@ -87,9 +87,10 @@ def test_openclaw_config_is_dry_run_by_default_and_fail_closed() -> None:
     assert "OpenClaw exactement $OPENCLAW_PIN requis" in text
     assert '[[ "$OPENCLAW_VERSION" == "$OPENCLAW_PIN" ]]' in text
     assert '[[ "$OPENCLAW_VERSION" == *"$OPENCLAW_PIN"* ]]' not in text
-    assert "require_daily_model" in text
+    assert 'models --verify' in text
+    backup = 'ops_cli --root "$REPO_ROOT" --runtime-root "$RUNTIME_ROOT" backup'
+    assert text.index("models --verify") < text.index(backup)
     assert "--backend" not in text
-    assert "exactement deux modèles locaux" in text
     assert 'config patch --file "$PATCH_PATH" --dry-run' in text
     assert "config validate --json" in text
     assert "agents list --json" in text
