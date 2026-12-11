@@ -337,6 +337,8 @@ après fermeture constatée de la session ni action hors cible.
 
 ### E08 — DevOps autonome isolé
 
+Préparation : [recette E08/E09](validation/EXCELLENCE_E08_E09_MISSIONS.md) et maintien des validateurs lors des corrections.
+
 Étendre [la boucle Ornith](BOUCLE_ORNITH_EDIT_TEST.md) et
 [l'image des validateurs](IMAGE_VALIDATEURS_OFFLINE.md) dans
 Podman rootless ; conserver le refus du shell hôte et de l'écriture
@@ -363,6 +365,8 @@ pour une base, vérifier le témoin métier restauré.
 Refus de commande, chemin, image ou accès réseau non autorisés.
 
 ### E09 — GitHub et Notion dans les missions
+
+Préparation : [recette E08/E09](validation/EXCELLENCE_E08_E09_MISSIONS.md) et revalidation temporelle des plans Notion avant chaque écriture.
 
 Préserver [les sources complémentaires](INTEGRATION_GITHUB_NOTION.md),
 [les PR de jalon](GITHUB_PR_PROJET_EN_COURS.md), [le studio Notion](NOTION_STUDIO.md)

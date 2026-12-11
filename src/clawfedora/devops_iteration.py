@@ -148,7 +148,8 @@ def iterate(
                 raise LabRefusal("Liste de validateurs invalide : deux à trois distincts")
             selected = list(validators)
         previous = state.get("validators", [])
-        if len(previous) > 1 and previous != selected:
+        if (len(previous) > 1 and previous != selected
+                or len(previous) == 1 and previous[0] not in selected):
             raise LabRefusal("Suite de validateurs inchangée requise pour la correction")
         if expected_revision != revision:
             raise LabRefusal("Révision périmée : la correction doit partir de la dernière version")

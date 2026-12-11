@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -164,3 +165,38 @@ def test_no_unapproved_token_in_previews(tmp_path: Path, monkeypatch: pytest.Mon
     plan = nw.preview(PAGE, BLOCK, "Version", tmp_path / "plan.json")
     assert "supersecret" not in json.dumps(plan)
     assert "supersecret" not in (tmp_path / "plan.json").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("value", [None, "2026-12-11T12:00:00", "invalide"])
+def test_e09_invalid_timestamp_is_a_controlled_refusal(value: object) -> None:
+    with pytest.raises(nw.NotionWriteError, match="date du plan"):
+        nw._require_fresh_plan(value)
+
+
+def test_e09_single_plan_expires_during_prewrite_read(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = _stub(monkeypatch)
+    start = datetime(2026, 12, 11, 12, tzinfo=UTC)
+    clock = [start]
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz: Any = None) -> datetime:
+            return clock[0]
+
+    monkeypatch.setattr(nw, "datetime", Clock)
+    path = tmp_path / "plan.json"
+    plan = nw.preview(PAGE, BLOCK, "Version relue", path)
+    original = nw._block
+
+    def expire_after_read(*args: Any) -> Any:
+        result = original(*args)
+        clock[0] = start + timedelta(hours=24)
+        return result
+
+    monkeypatch.setattr(nw, "_block", expire_after_read)
+    with pytest.raises(nw.NotionWriteError, match="expiré"):
+        nw.apply(path, PAGE, plan["manifest_sha256"])
+    assert state["patches"] == []
+    assert not (tmp_path / "plan.json.attempted.json").exists()

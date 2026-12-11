@@ -221,6 +221,20 @@ def preview(page: str, block: str, new_text: str, output: Path) -> dict[str, Any
     }
 
 
+def _require_fresh_plan(value: object) -> None:
+    try:
+        if not isinstance(value, str):
+            raise ValueError("date non textuelle")
+        created_at = datetime.fromisoformat(value)
+        if created_at.utcoffset() is None:
+            raise ValueError("fuseau horaire absent")
+        age = datetime.now(UTC) - created_at
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise NotionWriteError("date du plan invalide") from exc
+    if not timedelta(0) <= age < timedelta(hours=24):
+        raise NotionWriteError("plan expiré ou horodatage invalide")
+
+
 def apply(plan_file: Path, page: str, manifest: str) -> dict[str, Any]:
     data = _load(plan_file)
     expected_keys = {
@@ -244,13 +258,7 @@ def apply(plan_file: Path, page: str, manifest: str) -> dict[str, Any]:
     _text(data["new_text"])
     page_id = _id(data["page_id"])
     block_id = _id(data["block_id"])
-    try:
-        created_at = datetime.fromisoformat(data["created_at"])
-    except (ValueError, TypeError) as exc:
-        raise NotionWriteError("date du plan invalide") from exc
-    age = datetime.now(UTC) - created_at
-    if created_at.utcoffset() is None or not timedelta(0) <= age <= timedelta(hours=24):
-        raise NotionWriteError("plan expiré ou horodatage invalide")
+    _require_fresh_plan(data["created_at"])
     marker = plan_file.with_name(plan_file.name + ".attempted.json")
     if marker.exists() or marker.is_symlink():
         raise NotionWriteError("plan déjà tenté : inspecter Notion avant de recommencer")
@@ -259,12 +267,14 @@ def apply(plan_file: Path, page: str, manifest: str) -> dict[str, Any]:
         raise NotionWriteError("page ou bloc modifié depuis l'aperçu : nouveau plan requis")
     if old == data["new_text"]:
         raise NotionWriteError("contenu déjà identique : vérifier la page")
+    _require_fresh_plan(data["created_at"])
     # Durable single-use marker precedes the network write. Never silently retry an
     # ambiguous PATCH: Notion does not expose compare-and-swap on block revisions.
     _private_new(marker, {
         "state": "ATTEMPTED", "page_id": page_id, "block_id": block_id,
         "manifest_sha256": digest, "marked_at": datetime.now(UTC).isoformat(),
     })
+    _require_fresh_plan(data["created_at"])
     result = _request(
         "PATCH", f"/v1/blocks/{block_id}", write=True,
         body={kind: {"rich_text": [
