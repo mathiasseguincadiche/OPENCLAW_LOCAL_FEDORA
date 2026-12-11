@@ -1,1 +1,222 @@
-<mxfile host="generator" version="24.0.0"><diagram id="atelier-architecture" name="Une demande traverse quatre couches, toutes sur le poste"><mxGraphModel dx="1280" dy="580" grid="1" gridSize="8" guides="1" page="1" pageWidth="1280" pageHeight="580" background="#FFFFFF" math="0" shadow="0"><root><mxCell id="0"/><mxCell id="1" parent="0"/><mxCell id="c2" value="&lt;b&gt;Une demande traverse quatre couches, toutes sur le poste&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=middle;fontSize=30;fontColor=#0F2A44;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="32" y="26" width="1100" height="34" as="geometry"/></mxCell><mxCell id="c3" value="Vue de présentation · état au 9 décembre 2026" style="text;html=1;align=left;fontSize=16;fontColor=#475569;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="32" y="66" width="900" height="22" as="geometry"/></mxCell><mxCell id="c4" value="Poste Fedora 45" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#475569;verticalAlign=top;align=left;spacingLeft=20;spacingTop=10;fontSize=15;fontColor=#475569;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="24" y="98" width="1232" height="306" as="geometry"/></mxCell><mxCell id="c5" value='&lt;font color="#0F766E" style="font-size:13px"&gt;&lt;b&gt;INTERFACE&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font color="#0F2A44" style="font-size:21px"&gt;&lt;b&gt;Atelier natif&lt;/b&gt;&lt;/font&gt;&lt;hr&gt;&lt;font color="#1E293B" style="font-size:16px"&gt;127.0.0.1:18890&lt;br&gt;Discussions · Projets&lt;br&gt;GitHub · Notion&lt;br&gt;Écoute locale uniquement&lt;/font&gt;' style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#0F766E;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=20;spacingTop=14;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="38" y="152" width="278" height="226" as="geometry"/></mxCell><mxCell id="c6" value="&lt;b&gt;1&lt;/b&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#0F766E;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="278" y="162" width="28" height="28" as="geometry"/></mxCell><mxCell id="c7" value='&lt;font color="#0F766E" style="font-size:13px"&gt;&lt;b&gt;CONTRÔLE&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font color="#0F2A44" style="font-size:21px"&gt;&lt;b&gt;Worker ClawFedora&lt;/b&gt;&lt;/font&gt;&lt;hr&gt;&lt;font color="#1E293B" style="font-size:16px"&gt;Plan approuvé avant action&lt;br&gt;Permissions par rôle&lt;br&gt;Preuves et reçus datés&lt;br&gt;Une génération à la fois&lt;/font&gt;' style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#0F766E;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=20;spacingTop=14;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="346" y="152" width="278" height="226" as="geometry"/></mxCell><mxCell id="c8" value="&lt;b&gt;2&lt;/b&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#0F766E;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="586" y="162" width="28" height="28" as="geometry"/></mxCell><mxCell id="c9" value='&lt;font color="#0F766E" style="font-size:13px"&gt;&lt;b&gt;AGENTS&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font color="#0F2A44" style="font-size:21px"&gt;&lt;b&gt;OpenClaw 2026.12.7&lt;/b&gt;&lt;/font&gt;&lt;hr&gt;&lt;font color="#1E293B" style="font-size:16px"&gt;Mentor · Recherche&lt;br&gt;Architecte · DevOps&lt;br&gt;Sécurité · Rédacteur&lt;br&gt;Auditeur, lecture seule&lt;/font&gt;' style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#0F766E;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=20;spacingTop=14;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="654" y="152" width="278" height="226" as="geometry"/></mxCell><mxCell id="c10" value="&lt;b&gt;3&lt;/b&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#0F766E;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="894" y="162" width="28" height="28" as="geometry"/></mxCell><mxCell id="c11" value='&lt;font color="#0F766E" style="font-size:13px"&gt;&lt;b&gt;MODÈLES&lt;/b&gt;&lt;/font&gt;&lt;br&gt;&lt;font color="#0F2A44" style="font-size:21px"&gt;&lt;b&gt;Ollama 0.40.19&lt;/b&gt;&lt;/font&gt;&lt;hr&gt;&lt;font color="#1E293B" style="font-size:16px"&gt;Qwen 3.5 9B · mentor, vision&lt;br&gt;Ornith 1.5 9B · DevOps&lt;br&gt;Gemma 4 12B · cinq rôles&lt;br&gt;Arc B580 12 Go, un à la fois&lt;/font&gt;' style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fillColor=#F1F5F9;strokeColor=#0F766E;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=20;spacingTop=14;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="962" y="152" width="278" height="226" as="geometry"/></mxCell><mxCell id="c12" value="&lt;b&gt;4&lt;/b&gt;" style="ellipse;whiteSpace=wrap;html=1;fillColor=#0F766E;strokeColor=none;fontColor=#FFFFFF;fontSize=14;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="1202" y="162" width="28" height="28" as="geometry"/></mxCell><mxCell id="c13" value="" style="endArrow=block;endFill=1;html=1;strokeColor=#475569;strokeWidth=1.5;" edge="1" parent="1" source="c5" target="c7"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="c14" value="" style="endArrow=block;endFill=1;html=1;strokeColor=#475569;strokeWidth=1.5;" edge="1" parent="1" source="c7" target="c9"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="c15" value="" style="endArrow=block;endFill=1;html=1;strokeColor=#475569;strokeWidth=1.5;" edge="1" parent="1" source="c9" target="c11"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="c16" value='&lt;b&gt;&lt;font color="#0F2A44"&gt;Opérateur&lt;/font&gt;&lt;/b&gt; envoie les demandes, approuve les plans et les publications, puis exécute les actions réelles. Aucun modèle cloud.' style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#E6F4F2;strokeColor=#0F766E;strokeWidth=1.5;align=left;spacingLeft=24;fontSize=17;fontColor=#1E293B;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="24" y="444" width="1232" height="62" as="geometry"/></mxCell><mxCell id="c17" value="demande" style="endArrow=block;endFill=1;html=1;strokeColor=#0F766E;strokeWidth=1.5;exitX=0.1242;exitY=0;entryX=0.5;entryY=1;fontColor=#0F766E;fontSize=15;labelPosition=right;align=left;spacingLeft=8;" edge="1" parent="1" source="c16" target="c5"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="c18" value="approbation" style="endArrow=block;endFill=1;html=1;strokeColor=#0F766E;strokeWidth=1.5;exitX=0.3742;exitY=0;entryX=0.5;entryY=1;fontColor=#0F766E;fontSize=15;labelPosition=right;align=left;spacingLeft=8;" edge="1" parent="1" source="c16" target="c7"><mxGeometry relative="1" as="geometry"/></mxCell><mxCell id="c19" value="État : réalisé dans le code et contrôlé en CI · réception sur le PC cible à faire" style="text;html=1;align=left;fontSize=15;fontColor=#475569;fontFamily=IBM Plex Sans;" vertex="1" parent="1"><mxGeometry x="32" y="536" width="900" height="22" as="geometry"/></mxCell></root></mxGraphModel></diagram></mxfile>
+<mxfile host="app.diagrams.net">
+  <diagram id="atelier-architecture" name="Architecture de l’Atelier IA local">
+    <mxGraphModel grid="1" gridSize="5" page="1" pageScale="1" pageWidth="1600" pageHeight="900" background="#0b111c" math="0" shadow="0">
+      <root>
+        <mxCell id="0"/>
+        <mxCell id="1" parent="0"/>
+        <mxCell id="v0" value="" style="rounded=0;absoluteArcSize=1;arcSize=0;html=0;fillColor=#0b111c;strokeColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1600" height="900" as="geometry"/>
+        </mxCell>
+        <mxCell id="v1" value="" style="rounded=0;absoluteArcSize=1;arcSize=0;html=0;fillColor=#58e0cb;strokeColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1600" height="5" as="geometry"/>
+        </mxCell>
+        <mxCell id="v2" value="Architecture de l’Atelier IA local" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=49;fontColor=#f4f7fb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="54" y="47" width="1120" height="67" as="geometry"/>
+        </mxCell>
+        <mxCell id="v3" value="Chemin d’une demande à un agent et connexions qui quittent le poste" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=24;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="56" y="112" width="1082" height="33" as="geometry"/>
+        </mxCell>
+        <mxCell id="v4" value="" style="rounded=1;absoluteArcSize=1;arcSize=50;html=0;fillColor=#101a29;strokeColor=#3c5067;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="50" y="165" width="1500" height="483" as="geometry"/>
+        </mxCell>
+        <mxCell id="v5" value="POSTE FEDORA 45" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=21;fontColor=#58e0cb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="82" y="195" width="228" height="29" as="geometry"/>
+        </mxCell>
+        <mxCell id="v6" value="Inférence sur le poste · aucun modèle cloud" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1095" y="196" width="497" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v7" value="" style="rounded=1;absoluteArcSize=1;arcSize=36;html=0;fillColor=#172538;strokeColor=#345064;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="82" y="246" width="300" height="193" as="geometry"/>
+        </mxCell>
+        <mxCell id="v8" value="INTERFACE" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=18;fontColor=#58e0cb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="104" y="271" width="127" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="v9" value="Atelier natif" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=27;fontColor=#f4f7fb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="104" y="300" width="252" height="37" as="geometry"/>
+        </mxCell>
+        <mxCell id="v10" value="" style="rounded=0;absoluteArcSize=1;arcSize=0;html=0;fillColor=#345064;strokeColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="104" y="338" width="256" height="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="v11" value="Discussions et projets" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="104" y="354" width="311" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v12" value="Consultation des livrables" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="104" y="380" width="364" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v13" value="Écoute sur 127.0.0.1:18890" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="104" y="406" width="364" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v14" value="" style="rounded=1;absoluteArcSize=1;arcSize=36;html=0;fillColor=#172538;strokeColor=#345064;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="459" y="246" width="300" height="193" as="geometry"/>
+        </mxCell>
+        <mxCell id="v15" value="CONTRÔLE" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=18;fontColor=#58e0cb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="481" y="271" width="116" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="v16" value="Worker ClawFedora" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=27;fontColor=#f4f7fb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="481" y="300" width="323" height="37" as="geometry"/>
+        </mxCell>
+        <mxCell id="v17" value="" style="rounded=0;absoluteArcSize=1;arcSize=0;html=0;fillColor=#345064;strokeColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="481" y="338" width="256" height="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="v18" value="Permissions par rôle" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="481" y="354" width="284" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v19" value="Approbations selon l’action" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="481" y="380" width="377" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v20" value="Preuves et reçus" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="481" y="406" width="232" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v21" value="" style="rounded=1;absoluteArcSize=1;arcSize=36;html=0;fillColor=#172538;strokeColor=#345064;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="839" y="246" width="300" height="193" as="geometry"/>
+        </mxCell>
+        <mxCell id="v22" value="AGENTS" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=18;fontColor=#58e0cb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="861" y="271" width="92" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="v23" value="OpenClaw" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=27;fontColor=#f4f7fb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="861" y="300" width="163" height="37" as="geometry"/>
+        </mxCell>
+        <mxCell id="v24" value="" style="rounded=0;absoluteArcSize=1;arcSize=0;html=0;fillColor=#345064;strokeColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="861" y="338" width="256" height="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="v25" value="Sept agents spécialisés" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="861" y="354" width="324" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v26" value="Routage par rôle" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="861" y="380" width="232" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v27" value="Une génération à la fois" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="861" y="406" width="337" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v28" value="" style="rounded=1;absoluteArcSize=1;arcSize=36;html=0;fillColor=#172538;strokeColor=#345064;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="1218" y="246" width="300" height="193" as="geometry"/>
+        </mxCell>
+        <mxCell id="v29" value="INFÉRENCE" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=18;fontColor=#58e0cb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="271" width="127" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="v30" value="Ollama" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=27;fontColor=#f4f7fb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="300" width="127" height="37" as="geometry"/>
+        </mxCell>
+        <mxCell id="v31" value="" style="rounded=0;absoluteArcSize=1;arcSize=0;html=0;fillColor=#345064;strokeColor=none;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="338" width="256" height="1" as="geometry"/>
+        </mxCell>
+        <mxCell id="v32" value="Qwen · Ornith · Gemma" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="354" width="298" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v33" value="Arc B580 · 12 Go de VRAM" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="380" width="337" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v34" value="Un modèle chargé à la fois" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="406" width="352" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="e35" style="edgeStyle=none;rounded=0;html=0;strokeColor=#58e0cb;strokeWidth=3;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="383" y="334" as="sourcePoint"/>
+            <mxPoint x="457" y="334" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e36" style="edgeStyle=none;rounded=0;html=0;strokeColor=#58e0cb;strokeWidth=3;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="760" y="334" as="sourcePoint"/>
+            <mxPoint x="837" y="334" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e37" style="edgeStyle=none;rounded=0;html=0;strokeColor=#58e0cb;strokeWidth=3;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1140" y="334" as="sourcePoint"/>
+            <mxPoint x="1216" y="334" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e38" style="edgeStyle=none;rounded=0;html=0;strokeColor=#9dbaff;strokeWidth=3;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="457" y="557" as="sourcePoint"/>
+            <mxPoint x="351" y="440" as="targetPoint"/>
+            <Array as="points"><mxPoint x="351" y="557"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v39" value="Demande" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=19;fontColor=#9dbaff;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="364" y="521" width="108" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="e40" style="edgeStyle=none;rounded=0;html=0;strokeColor=#9dbaff;strokeWidth=3;endArrow=block;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="609" y="512" as="sourcePoint"/>
+            <mxPoint x="609" y="440" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v41" value="Approbation selon l’action" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=19;fontColor=#9dbaff;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="623" y="471" width="347" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="v42" value="" style="rounded=1;absoluteArcSize=1;arcSize=36;html=0;fillColor=#182845;strokeColor=#4b6599;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="457" y="512" width="532" height="92" as="geometry"/>
+        </mxCell>
+        <mxCell id="v43" value="Opérateur" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=25;fontColor=#f4f7fb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="478" y="531" width="169" height="34" as="geometry"/>
+        </mxCell>
+        <mxCell id="v44" value="Envoie la demande et valide les étapes sensibles." style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="479" y="569" width="667" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="e45" style="edgeStyle=none;rounded=0;html=0;strokeColor=#f7ba76;strokeWidth=3;endArrow=block;endFill=1;dashed=1;dashPattern=8 7;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="173" y="440" as="sourcePoint"/>
+            <mxPoint x="173" y="731" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e46" style="edgeStyle=none;rounded=0;html=0;strokeColor=#f7ba76;strokeWidth=3;endArrow=block;endFill=1;dashed=1;dashPattern=8 7;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1042" y="440" as="sourcePoint"/>
+            <mxPoint x="1103" y="731" as="targetPoint"/>
+            <Array as="points"><mxPoint x="1042" y="675"/><mxPoint x="1103" y="675"/></Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v47" value="HORS DU POSTE FEDORA" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=18;fontColor=#f7ba76;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="220" y="685" width="258" height="25" as="geometry"/>
+        </mxCell>
+        <mxCell id="v48" value="" style="rounded=1;absoluteArcSize=1;arcSize=36;html=0;fillColor=#211d24;strokeColor=#715039;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="52" y="732" width="707" height="81" as="geometry"/>
+        </mxCell>
+        <mxCell id="v49" value="GitHub et Notion" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=24;fontColor=#f4f7fb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="72" y="750" width="274" height="33" as="geometry"/>
+        </mxCell>
+        <mxCell id="v50" value="Opérations explicites depuis l’Atelier" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="72" y="783" width="522" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="v51" value="" style="rounded=1;absoluteArcSize=1;arcSize=36;html=0;fillColor=#211d24;strokeColor=#715039;strokeWidth=2;" vertex="1" parent="1">
+          <mxGeometry x="840" y="732" width="707" height="81" as="geometry"/>
+        </mxCell>
+        <mxCell id="v52" value="Recherche et consultation Web" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=24;fontColor=#f4f7fb;fontFamily=Segoe UI;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="860" y="750" width="480" height="33" as="geometry"/>
+        </mxCell>
+        <mxCell id="v53" value="Outils des agents accessibles en mode connecté" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=20;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="860" y="783" width="628" height="27" as="geometry"/>
+        </mxCell>
+        <mxCell id="e54" style="edgeStyle=none;rounded=0;html=0;strokeColor=#58e0cb;strokeWidth=3;endArrow=none;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="55" y="855" as="sourcePoint"/>
+            <mxPoint x="93" y="855" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v55" value="Demande à un agent" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=19;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="106" y="847" width="246" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="e56" style="edgeStyle=none;rounded=0;html=0;strokeColor=#9dbaff;strokeWidth=3;endArrow=none;endFill=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="368" y="855" as="sourcePoint"/>
+            <mxPoint x="406" y="855" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v57" value="Intervention humaine" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=19;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="419" y="847" width="271" height="26" as="geometry"/>
+        </mxCell>
+        <mxCell id="e58" style="edgeStyle=none;rounded=0;html=0;strokeColor=#f7ba76;strokeWidth=3;endArrow=none;endFill=1;dashed=1;dashPattern=8 7;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="710" y="855" as="sourcePoint"/>
+            <mxPoint x="748" y="855" as="targetPoint"/>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="v59" value="Connexion externe selon l’action ou le mode" style="text;html=0;align=left;verticalAlign=top;spacing=0;whiteSpace=wrap;fontSize=19;fontColor=#b6c4d6;fontFamily=Segoe UI;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="761" y="847" width="560" height="26" as="geometry"/>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

@@ -7,7 +7,7 @@
 
 **Un atelier IA personnel pour préparer, auditer et documenter des projets d'infrastructure sur Fedora, sans envoyer de données à un modèle distant.**
 
-[En une minute](#en-une-minute) · [Architecture](#architecture) · [Démarrage](#démarrage-rapide) · [État et preuves](#état-et-preuves) · [Documentation](#documentation)
+[En une minute](#en-une-minute) · [Architecture](#architecture) · [Secrétariat documentaire](#secrétariat-documentaire) · [Démarrage](#démarrage-rapide) · [État et preuves](#état-et-preuves) · [Documentation](#documentation)
 
 [![CI](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/workflows/codeql.yml)
@@ -26,13 +26,13 @@
 - Discuter et apprendre : poser une question ou analyser de petits fichiers sans créer de projet.
 - Préparer une infrastructure : architectures, configurations, scripts, runbooks et points de contrôle.
 - Mener un projet : sources, plan, tâches, approbations humaines et livrables conservés.
-- Rédiger et vérifier : Markdown, exports PDF, DOCX et ODT, schémas Draw.io, audits de cohérence.
+- Produire et vérifier des livrables Word, OpenDocument, PDF, PowerPoint, Excel et Draw.io, ainsi que de la documentation pour GitHub et Notion.
 
 ## Architecture
 
-La demande part de l'Atelier natif, passe par le worker, atteint l'agent choisi, puis le modèle local. Aucune action sensible n'a lieu sans l'approbation de l'opérateur.
+Pour une demande à un agent, l’Atelier natif passe par les contrôles de ClawFedora, puis OpenClaw appelle le modèle local dans Ollama. Les projets et les livrables se consultent directement dans l’Atelier. L’opérateur approuve les étapes qui le nécessitent.
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/atelier-architecture-dark.svg"><img src="docs/diagrams/atelier-architecture.svg" alt="Vue de présentation : Atelier natif, worker ClawFedora, sept rôles OpenClaw et trois modèles Ollama sur l'Intel Arc B580, tous sur le poste Fedora. L'opérateur envoie les demandes et approuve les plans." width="100%"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/diagrams/atelier-architecture-dark.svg"><img src="docs/diagrams/atelier-architecture.svg" alt="Sur Fedora, l’Atelier, ClawFedora, OpenClaw et Ollama traitent les demandes aux agents. Les approbations de l’opérateur sont indiquées séparément. Des flèches en pointillé signalent les connexions possibles vers GitHub, Notion et les outils Web." width="100%"></picture></p>
 
 | Rôle | Modèle local | Mission |
 | --- | --- | --- |
@@ -45,6 +45,14 @@ La demande part de l'Atelier natif, passe par le worker, atteint l'agent choisi,
 | Auditeur qualité | Gemma 4 12B | Critères, preuves, lecture seule |
 
 Un seul modèle est chargé à la fois sur les 12 Go de la carte. Détail des composants, des ports et des permissions : [comment ça marche](docs/fiches/11-comment-ca-marche.md). Choix des modèles : [décision de modèles](docs/DECISION_MODELE.md). Source éditable du schéma : [`atelier-architecture.drawio`](docs/diagrams/atelier-architecture.drawio).
+
+## Secrétariat documentaire
+
+L’Atelier part du besoin, du public et du support pour choisir un gabarit prévalidé par l’opérateur. Il applique les règles du support à la rédaction, à la structure et au rendu. Les fichiers sont produits sur le poste. Les opérations de création ou de publication en ligne passent par l’approbation de l’opérateur.
+
+![Parcours documentaire pour les fichiers Word, OpenDocument, PDF, PowerPoint et Excel, ainsi que les dépôts GitHub et les espaces Notion](docs/diagrams/secretariat-documentaire.svg)
+
+Le [socle éditorial](docs/SOCLE_EDITORIAL.md#secrétariat-documentaire) détaille les gabarits et les règles par support. [Source éditable du schéma](docs/diagrams/secretariat-documentaire.drawio).
 
 ## Démarrage rapide
 

@@ -85,6 +85,18 @@ Trois familles : **présentation** (c'est quoi, pour qui, où en est-on), **arch
 
 Les schémas suivent la palette V3 corrigée : l'allure des schémas OpsDesk V3, avec des contrastes mesurés. Huit familles : accès et interface `#2469FB`, traitement `#7B34F0`, données `#15803D`, administration et automatisation `#0B7D73`, observabilité `#DD2F7F` (texte `#C51B67`), sauvegarde `#C2410C` (texte `#B45309`), sécurité `#B42318`, infrastructure `#4F5D7E`. Quatre familles de flux : applicatif, administration, observabilité, sauvegarde. Un cadre pour chaque vraie frontière, la couleur pour la nature d'un flux. Un schéma validé montre l'architecture retenue, en traits pleins : l'état global se dit par un badge en haut à droite (« conception validée · non déployée ») et l'avancement détaillé vit dans `STATUS.md`. Police : Inter, puis Segoe UI, Noto Sans, Helvetica, Arial, jamais intégrée. Aucun texte sous 11 px à la largeur réelle (README ≈ 950 px, Notion 760 px, téléphone 375 px) : une vue large se consulte en grand, avec un résumé de deux phrases dans la page. Source `.drawio` et export `.svg` côte à côte, même nom ; fond intégré à l'export.
 
+## Secrétariat documentaire
+
+L’Atelier identifie le besoin, le public et le support, puis s’appuie sur un gabarit prévalidé par l’opérateur. Le gabarit organise le contenu. Les règles du support guident la mise en forme et les contrôles avant livraison.
+
+![Du besoin et du gabarit prévalidé au fichier local, au dépôt GitHub ou à l’espace Notion](diagrams/secretariat-documentaire.svg)
+
+- **Fichiers locaux** Le type de livrable détermine les styles et les contrôles de rendu pour Word, OpenDocument, PDF, PowerPoint ou Excel.
+- **GitHub** L’Atelier prépare l’arborescence, les fichiers de départ, le README et les procédures. La création du dépôt et l’ouverture de changements suivent les approbations du parcours GitHub. [Mode opératoire GitHub](GITHUB_CHAT_DASHBOARD.md)
+- **Notion** Le gabarit organise les espaces, l’accueil, les pages et la navigation du wiki. Le contenu est préparé avant l’approbation de sa mise en ligne. [Parcours éditorial Notion](NOTION_PREMIUM_AGENT_TOOLS.md)
+
+[Source éditable du schéma](diagrams/secretariat-documentaire.drawio) · [Architecture de l’Atelier](fiches/11-comment-ca-marche.md)
+
 ## Règles par support
 
 | Support | Règles propres |
