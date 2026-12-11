@@ -19,6 +19,12 @@ def test_new_prefix_has_private_directories(tmp_path: Path) -> None:
     assert not (prefix / "current").exists()
 
 
+def test_read_only_prefix_check_does_not_create_directories(tmp_path: Path) -> None:
+    prefix = tmp_path / "managed"
+    probe["layout"](prefix, create=False)
+    assert not prefix.exists()
+
+
 def test_legacy_tree_is_preserved_and_refused(tmp_path: Path) -> None:
     prefix = tmp_path / "managed"
     probe["layout"](prefix)
@@ -27,7 +33,7 @@ def test_legacy_tree_is_preserved_and_refused(tmp_path: Path) -> None:
     marker = legacy / "legacy-marker"
     marker.write_text("unchanged")
     with pytest.raises(ValueError, match="legacy or foreign installation"):
-        probe["layout"](prefix)
+        probe["layout"](prefix, create=False)
     assert marker.read_text() == "unchanged"
 
 

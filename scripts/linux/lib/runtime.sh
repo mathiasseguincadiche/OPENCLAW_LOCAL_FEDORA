@@ -96,7 +96,10 @@ claw_openclaw_bin() {
 claw_retire_units() {
   local unit load active
   for unit in "$@"; do
-    load="$(systemctl --user show -p LoadState --value "$unit")" || return 2
+    if ! load="$(systemctl --user show -p LoadState --value "$unit")"; then
+      [[ "$load" == not-found ]] && continue
+      return 2
+    fi
     [[ "$load" != not-found ]] || continue
     systemctl --user disable --now "$unit" || return 2
     active="$(systemctl --user show -p ActiveState --value "$unit")" || return 2
