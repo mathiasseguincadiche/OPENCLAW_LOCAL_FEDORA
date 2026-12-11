@@ -33,7 +33,17 @@ Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures B580
 
 Ces tests du dépôt **ne sont pas des essais sur le PC cible**. Le projet **n’a pas encore été réceptionné sur cette machine**.
 
-## Référence logicielle — 11 décembre 2026
+## Programme ClawFedora Excellence
+
+Le [programme E00–E13](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md) prolonge C01–C12 et fixe les dépendances, livrables et critères de réception par domaine. E00 reprend la qualification physique C11/C12 : non exécutée. Les autres chantiers sont des objectifs planifiés, non des capacités réceptionnées. La grille d'excellence ne remplace ni les preuves ni la décision de l'opérateur.
+
+## Référence logicielle — 11 décembre 2026, après #461
+
+La [CI main](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48850614707) a réussi ses 11 jobs sur `8a284d31edc53ba6fbd82aa316c2b025a09d61fc`.
+Le [job qualité](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48850614707/job/150214727908) compte 2 387 tests réussis, 14 ignorés et 82,07 % de couverture Python.
+[CodeQL](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48850614526), l'[audit des dépendances](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48850614461) et la [reconstruction npm](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48850614617) ont réussi. Le job facultatif de préparation d'un nouveau brouillon de release a été ignoré. Ces résultats ne qualifient ni les commits suivants ni le PC cible.
+
+## Référence logicielle historique — 11 décembre 2026, avant #461
 
 La [CI main](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48839529424)
 a réussi ses 11 jobs sur `ecd497661a12e480cd73ea4518ab75d4fadc2f35`.
