@@ -4,29 +4,31 @@
 
 ## L'idée essentielle
 
-L'atelier sépare **quatre responsabilités**, toutes sur le poste Fedora :
+Une demande adressée à un agent traverse quatre couches sur le poste Fedora.
 
-1. **L'opérateur** exprime le besoin, approuve les plans et les publications, puis exécute lui-même les actions réelles.
-2. **L'Atelier natif et le moteur de projets** organisent les demandes, les tâches, les sources et les confirmations.
-3. **OpenClaw et ses outils** appliquent les consignes et les permissions du rôle demandé.
-4. **Ollama et trois modèles locaux** rédigent les réponses : Qwen 3.5 9B pour le mentor, Ornith 1.5 9B pour l'ingénieur DevOps, Gemma 4 12B pour les cinq autres rôles.
+1. **L’Atelier natif** reçoit la demande. Les pages de projet et les livrables se consultent dans l’interface.
+2. **ClawFedora** contrôle la demande. Le contrôleur de discussion prépare le contexte et le worker orchestre les tâches de projet approuvées.
+3. **OpenClaw et ses outils** appliquent les consignes et les permissions du rôle choisi.
+4. **Ollama** exécute Qwen 3.5 9B pour le mentor, Ornith 1.5 9B pour le DevOps ou Gemma 4 12B pour les cinq autres rôles.
 
-Aucun modèle n'a le droit d'exécuter du code sur l'hôte, et aucune demande ne part vers un modèle cloud.
-
-![Architecture de l'atelier : l'opérateur envoie une demande à l'Atelier natif, le worker applique le plan approuvé et les permissions, OpenClaw choisit l'un des sept rôles et Ollama exécute l'un des trois modèles locaux sur la B580](../diagrams/atelier-architecture.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/atelier-architecture-dark.svg">
+  <img src="../diagrams/atelier-architecture.svg" alt="Flux local entre Atelier, ClawFedora, OpenClaw et Ollama. Interventions de l’opérateur et connexions possibles vers GitHub, Notion et le Web.">
+</picture>
 
 ## Lire le schéma en moins d'une minute
 
-- **Les quatre cadres numérotés** suivent le trajet d'une demande : interface, contrôle, agents, modèles.
-- **Le bandeau du bas** rappelle que l'opérateur envoie les demandes et donne chaque approbation.
-- **La ligne d'état**, sous le schéma, dit ce qui est réalisé et ce qui reste à faire : la réception sur le PC réel.
-- **Une flèche** indique un échange de données ou de commandes contrôlées, jamais un droit d'écriture ou d'exécution.
+- **Turquoise** suit le trajet d’une demande à un agent, du navigateur local jusqu’à Ollama.
+- **Bleu** signale ce que fait l’opérateur. Il envoie la demande et valide les étapes sensibles, comme un plan de projet ou une publication.
+- **Orange en pointillé** signale les connexions hors du poste. Les opérations GitHub et Notion sont explicites. Les agents accèdent aux outils de recherche et de consultation du Web en mode connecté.
 
-Le schéma représente l'architecture **prévue par le code**, pas un test réussi sur le vrai PC.
+L’inférence reste locale dans les deux modes Web. La réception sur la B580 du PC cible reste à faire. [Recherche Web privée ou connectée](../WEB_ACCESS_PRIVATE_MODE.md).
 
 ![Les sept rôles et leurs trois modèles locaux](../diagrams/atelier-roles.svg)
 
-**Sources éditables :** [architecture de l'atelier](../diagrams/atelier-architecture.drawio) et [sept rôles](../diagrams/atelier-roles.drawio). Pour modifier un schéma, éditer sa source, réexporter l'aperçu SVG correspondant et vérifier les deux dans la même PR ; conserver le titre et la description accessibles du SVG. L'aperçu `atelier-architecture-dark.svg`, affiché par le README en thème sombre, reprend le même SVG avec la palette sombre : le mettre à jour en même temps.
+Sources éditables disponibles pour [l’architecture de l’Atelier](../diagrams/atelier-architecture.drawio) et [les sept rôles](../diagrams/atelier-roles.drawio). Les versions claire et sombre du schéma d’architecture présentent le même contenu.
+
+Le [secrétariat documentaire](../SOCLE_EDITORIAL.md#secrétariat-documentaire) décrit le parcours du gabarit prévalidé jusqu’au fichier local, au dépôt GitHub ou à l’espace Notion.
 
 ## À quoi servent les composants ?
 

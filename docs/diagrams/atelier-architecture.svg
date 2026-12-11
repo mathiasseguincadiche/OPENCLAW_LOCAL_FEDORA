@@ -1,62 +1,71 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 580" width="1280" height="580" role="img" aria-labelledby="title desc">
-<title id="title">Une demande traverse quatre couches, toutes sur le poste</title>
-<desc id="desc">Vue de présentation de l'atelier IA local. L'Atelier natif transmet la demande au worker ClawFedora, qui applique le plan approuvé et les permissions, puis à l'un des sept rôles OpenClaw. Ollama exécute trois modèles locaux sur l'Intel Arc B580 : Qwen 3.5 9B pour le mentor, Ornith 1.5 9B pour l'ingénieur DevOps, Gemma 4 12B pour les cinq autres rôles, un seul chargé à la fois. L'opérateur envoie les demandes, approuve et exécute les actions réelles. Aucun modèle cloud. La réception sur le PC cible est prévue.</desc>
-<defs><marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#475569"/></marker><marker id="fll" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#0F766E"/></marker></defs>
-<rect width="1280" height="580" rx="16" fill="#FFFFFF"/>
-<g font-family="'IBM Plex Sans','Segoe UI',Helvetica,Arial,sans-serif">
-<text x="32" y="50" font-size="30" font-weight="600" fill="#0F2A44">Une demande traverse quatre couches, toutes sur le poste</text>
-<text x="32" y="80" font-size="16" fill="#475569">Vue de présentation · état au 9 décembre 2026</text>
-<rect x="24" y="98" width="1232" height="306" rx="14" fill="none" stroke="#475569" stroke-width="1.5"/>
-<text x="44" y="130" font-size="15" fill="#475569">Poste Fedora 45</text>
-<rect x="38" y="152" width="278" height="226" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
-<circle cx="292" cy="176" r="14" fill="#0F766E"/>
-<text x="292" y="181" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">1</text>
-<text x="58" y="182" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">INTERFACE</text>
-<text x="58" y="216" font-size="21" font-weight="600" fill="#0F2A44">Atelier natif</text>
-<line x1="58" y1="236" x2="296" y2="236" stroke="#CBD5E1"/>
-<text x="58" y="268" font-size="16" fill="#1E293B">127.0.0.1:18890</text>
-<text x="58" y="298" font-size="16" fill="#1E293B">Discussions · Projets</text>
-<text x="58" y="328" font-size="16" fill="#1E293B">GitHub · Notion</text>
-<text x="58" y="358" font-size="16" fill="#1E293B">Écoute locale uniquement</text>
-<path d="M316 265.0H344" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
-<rect x="346" y="152" width="278" height="226" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
-<circle cx="600" cy="176" r="14" fill="#0F766E"/>
-<text x="600" y="181" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">2</text>
-<text x="366" y="182" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">CONTRÔLE</text>
-<text x="366" y="216" font-size="21" font-weight="600" fill="#0F2A44">Worker ClawFedora</text>
-<line x1="366" y1="236" x2="604" y2="236" stroke="#CBD5E1"/>
-<text x="366" y="268" font-size="16" fill="#1E293B">Plan approuvé avant action</text>
-<text x="366" y="298" font-size="16" fill="#1E293B">Permissions par rôle</text>
-<text x="366" y="328" font-size="16" fill="#1E293B">Preuves et reçus datés</text>
-<text x="366" y="358" font-size="16" fill="#1E293B">Une génération à la fois</text>
-<path d="M624 265.0H652" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
-<rect x="654" y="152" width="278" height="226" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
-<circle cx="908" cy="176" r="14" fill="#0F766E"/>
-<text x="908" y="181" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">3</text>
-<text x="674" y="182" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">AGENTS</text>
-<text x="674" y="216" font-size="21" font-weight="600" fill="#0F2A44">OpenClaw 2026.12.7</text>
-<line x1="674" y1="236" x2="912" y2="236" stroke="#CBD5E1"/>
-<text x="674" y="268" font-size="16" fill="#1E293B">Mentor · Recherche</text>
-<text x="674" y="298" font-size="16" fill="#1E293B">Architecte · DevOps</text>
-<text x="674" y="328" font-size="16" fill="#1E293B">Sécurité · Rédacteur</text>
-<text x="674" y="358" font-size="16" fill="#1E293B">Auditeur, lecture seule</text>
-<path d="M932 265.0H960" stroke="#475569" stroke-width="1.5" marker-end="url(#fl)"/>
-<rect x="962" y="152" width="278" height="226" rx="12" fill="#F1F5F9" stroke="#0F766E" stroke-width="1.5"/>
-<circle cx="1216" cy="176" r="14" fill="#0F766E"/>
-<text x="1216" y="181" font-size="14" font-weight="600" fill="#FFFFFF" text-anchor="middle">4</text>
-<text x="982" y="182" font-size="13" font-weight="600" fill="#0F766E" letter-spacing="1.2">MODÈLES</text>
-<text x="982" y="216" font-size="21" font-weight="600" fill="#0F2A44">Ollama 0.40.19</text>
-<line x1="982" y1="236" x2="1220" y2="236" stroke="#CBD5E1"/>
-<text x="982" y="268" font-size="16" fill="#1E293B">Qwen 3.5 9B · mentor, vision</text>
-<text x="982" y="298" font-size="16" fill="#1E293B">Ornith 1.5 9B · DevOps</text>
-<text x="982" y="328" font-size="16" fill="#1E293B">Gemma 4 12B · cinq rôles</text>
-<text x="982" y="358" font-size="16" fill="#1E293B">Arc B580 12 Go, un à la fois</text>
-<rect x="24" y="444" width="1232" height="62" rx="12" fill="#E6F4F2" stroke="#0F766E" stroke-width="1.5"/>
-<text x="48" y="482" font-size="17" fill="#1E293B"><tspan font-weight="600" fill="#0F2A44">Opérateur</tspan> envoie les demandes, approuve les plans et les publications, puis exécute les actions réelles. Aucun modèle cloud.</text>
-<path d="M177.0 444V380" stroke="#0F766E" stroke-width="1.5" marker-end="url(#fll)"/>
-<text x="187.0" y="416" font-size="15" fill="#0F766E">demande</text>
-<path d="M485.0 444V380" stroke="#0F766E" stroke-width="1.5" marker-end="url(#fll)"/>
-<text x="495.0" y="416" font-size="15" fill="#0F766E">approbation</text>
-<text x="32" y="548" font-size="15" fill="#475569">État : réalisé dans le code et contrôlé en CI · réception sur le PC cible à faire</text>
-</g>
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900" role="img" aria-labelledby="title desc">
+  <title id="title">Architecture de l’Atelier IA local</title>
+  <desc id="desc">Une demande à un agent passe par l’Atelier natif, le worker ClawFedora et OpenClaw avant l’inférence locale avec Ollama. L’opérateur donne les approbations requises. GitHub, Notion et les outils Web peuvent communiquer hors du poste Fedora, selon l’action ou le mode.</desc>
+  <defs>
+    <marker id="arrow-08796e" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M 0 0 L 12 6 L 0 12 Z" fill="#08796e"/></marker>
+    <marker id="arrow-2f53a1" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M 0 0 L 12 6 L 0 12 Z" fill="#2f53a1"/></marker>
+    <marker id="arrow-925023" viewBox="0 0 12 12" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M 0 0 L 12 6 L 0 12 Z" fill="#925023"/></marker>
+  </defs>
+  <g font-family="Inter, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif">
+    <rect x="0" y="0" width="1600" height="900" rx="0" fill="#f5f8fc"/>
+    <rect x="0" y="0" width="1600" height="5" rx="0" fill="#08796e"/>
+    <text x="54" y="47" dominant-baseline="hanging" font-size="49" fill="#132338" font-weight="700">Architecture de l’Atelier IA local</text>
+    <text x="56" y="112" dominant-baseline="hanging" font-size="24" fill="#415670">Chemin d’une demande à un agent et connexions qui quittent le poste</text>
+    <rect x="50" y="165" width="1500" height="483" rx="25" fill="#eaf1fa" stroke="#8098b1" stroke-width="2"/>
+    <text x="82" y="195" dominant-baseline="hanging" font-size="21" fill="#08796e" font-weight="700">POSTE FEDORA 45</text>
+    <text x="1095" y="196" dominant-baseline="hanging" font-size="20" fill="#415670">Inférence sur le poste · aucun modèle cloud</text>
+    <rect x="82" y="246" width="300" height="193" rx="18" fill="#fff" stroke="#89a7b9" stroke-width="2"/>
+    <text x="104" y="271" dominant-baseline="hanging" font-size="18" fill="#08796e" font-weight="700">INTERFACE</text>
+    <text x="104" y="300" dominant-baseline="hanging" font-size="27" fill="#132338" font-weight="700">Atelier natif</text>
+    <rect x="104" y="338" width="256" height="1" rx="0" fill="#89a7b9"/>
+    <text x="104" y="354" dominant-baseline="hanging" font-size="20" fill="#415670">Discussions et projets</text>
+    <text x="104" y="380" dominant-baseline="hanging" font-size="20" fill="#415670">Consultation des livrables</text>
+    <text x="104" y="406" dominant-baseline="hanging" font-size="20" fill="#415670">Écoute sur 127.0.0.1:18890</text>
+    <rect x="459" y="246" width="300" height="193" rx="18" fill="#fff" stroke="#89a7b9" stroke-width="2"/>
+    <text x="481" y="271" dominant-baseline="hanging" font-size="18" fill="#08796e" font-weight="700">CONTRÔLE</text>
+    <text x="481" y="300" dominant-baseline="hanging" font-size="27" fill="#132338" font-weight="700">Worker ClawFedora</text>
+    <rect x="481" y="338" width="256" height="1" rx="0" fill="#89a7b9"/>
+    <text x="481" y="354" dominant-baseline="hanging" font-size="20" fill="#415670">Permissions par rôle</text>
+    <text x="481" y="380" dominant-baseline="hanging" font-size="20" fill="#415670">Approbations selon l’action</text>
+    <text x="481" y="406" dominant-baseline="hanging" font-size="20" fill="#415670">Preuves et reçus</text>
+    <rect x="839" y="246" width="300" height="193" rx="18" fill="#fff" stroke="#89a7b9" stroke-width="2"/>
+    <text x="861" y="271" dominant-baseline="hanging" font-size="18" fill="#08796e" font-weight="700">AGENTS</text>
+    <text x="861" y="300" dominant-baseline="hanging" font-size="27" fill="#132338" font-weight="700">OpenClaw</text>
+    <rect x="861" y="338" width="256" height="1" rx="0" fill="#89a7b9"/>
+    <text x="861" y="354" dominant-baseline="hanging" font-size="20" fill="#415670">Sept agents spécialisés</text>
+    <text x="861" y="380" dominant-baseline="hanging" font-size="20" fill="#415670">Routage par rôle</text>
+    <text x="861" y="406" dominant-baseline="hanging" font-size="20" fill="#415670">Une génération à la fois</text>
+    <rect x="1218" y="246" width="300" height="193" rx="18" fill="#fff" stroke="#89a7b9" stroke-width="2"/>
+    <text x="1240" y="271" dominant-baseline="hanging" font-size="18" fill="#08796e" font-weight="700">INFÉRENCE</text>
+    <text x="1240" y="300" dominant-baseline="hanging" font-size="27" fill="#132338" font-weight="700">Ollama</text>
+    <rect x="1240" y="338" width="256" height="1" rx="0" fill="#89a7b9"/>
+    <text x="1240" y="354" dominant-baseline="hanging" font-size="20" fill="#415670">Qwen · Ornith · Gemma</text>
+    <text x="1240" y="380" dominant-baseline="hanging" font-size="20" fill="#415670">Arc B580 · 12 Go de VRAM</text>
+    <text x="1240" y="406" dominant-baseline="hanging" font-size="20" fill="#415670">Un modèle chargé à la fois</text>
+    <polyline points="383,334 457,334" fill="none" stroke="#08796e" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow-08796e)"/>
+    <polyline points="760,334 837,334" fill="none" stroke="#08796e" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow-08796e)"/>
+    <polyline points="1140,334 1216,334" fill="none" stroke="#08796e" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow-08796e)"/>
+    <polyline points="457,557 351,557 351,440" fill="none" stroke="#2f53a1" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow-2f53a1)"/>
+    <text x="364" y="521" dominant-baseline="hanging" font-size="19" fill="#2f53a1">Demande</text>
+    <polyline points="609,512 609,440" fill="none" stroke="#2f53a1" stroke-width="3" stroke-linejoin="round" marker-end="url(#arrow-2f53a1)"/>
+    <text x="623" y="471" dominant-baseline="hanging" font-size="19" fill="#2f53a1">Approbation selon l’action</text>
+    <rect x="457" y="512" width="532" height="92" rx="18" fill="#e4edff" stroke="#7594ce" stroke-width="2"/>
+    <text x="478" y="531" dominant-baseline="hanging" font-size="25" fill="#132338" font-weight="700">Opérateur</text>
+    <text x="479" y="569" dominant-baseline="hanging" font-size="20" fill="#415670">Envoie la demande et valide les étapes sensibles.</text>
+    <polyline points="173,440 173,731" fill="none" stroke="#925023" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 7" marker-end="url(#arrow-925023)"/>
+    <polyline points="1042,440 1042,675 1103,675 1103,731" fill="none" stroke="#925023" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 7" marker-end="url(#arrow-925023)"/>
+    <text x="220" y="685" dominant-baseline="hanging" font-size="18" fill="#925023" font-weight="700">HORS DU POSTE FEDORA</text>
+    <rect x="52" y="732" width="707" height="81" rx="18" fill="#fff1e0" stroke="#c49a76" stroke-width="2"/>
+    <text x="72" y="750" dominant-baseline="hanging" font-size="24" fill="#132338" font-weight="700">GitHub et Notion</text>
+    <text x="72" y="783" dominant-baseline="hanging" font-size="20" fill="#415670">Opérations explicites depuis l’Atelier</text>
+    <rect x="840" y="732" width="707" height="81" rx="18" fill="#fff1e0" stroke="#c49a76" stroke-width="2"/>
+    <text x="860" y="750" dominant-baseline="hanging" font-size="24" fill="#132338" font-weight="700">Recherche et consultation Web</text>
+    <text x="860" y="783" dominant-baseline="hanging" font-size="20" fill="#415670">Outils des agents accessibles en mode connecté</text>
+    <polyline points="55,855 93,855" fill="none" stroke="#08796e" stroke-width="3" stroke-linejoin="round"/>
+    <text x="106" y="847" dominant-baseline="hanging" font-size="19" fill="#415670">Demande à un agent</text>
+    <polyline points="368,855 406,855" fill="none" stroke="#2f53a1" stroke-width="3" stroke-linejoin="round"/>
+    <text x="419" y="847" dominant-baseline="hanging" font-size="19" fill="#415670">Intervention humaine</text>
+    <polyline points="710,855 748,855" fill="none" stroke="#925023" stroke-width="3" stroke-linejoin="round" stroke-dasharray="8 7"/>
+    <text x="761" y="847" dominant-baseline="hanging" font-size="19" fill="#415670">Connexion externe selon l’action ou le mode</text>
+  </g>
 </svg>
