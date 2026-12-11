@@ -21,7 +21,9 @@ def benchmark(
     repo: Path, *, context_sizes: tuple[int, ...], near_limit: bool = False,
     model_alias: str | None = None, probe: Probe = probe_context,
 ) -> dict[str, Any]:
-    if not context_sizes or len(context_sizes) > 3 or any(
+    if not context_sizes or len(context_sizes) > 3 or (
+        len(set(context_sizes)) != len(context_sizes)
+    ) or any(
         context not in (8192, 16384, 32768) for context in context_sizes
     ):
         raise ValueError("contextes autorisés: 8192, 16384, 32768 (maximum 3)")
@@ -36,8 +38,11 @@ def benchmark(
             "FULL_GPU", "PARTIAL_CPU_OFFLOAD", "CPU_ONLY", "PROMPT_TRUNCATED"
         }:
             raise ValueError("résultat du GPU non certifiable")
+        if type(result.get("context_tokens")) is not int or result["context_tokens"] != context:
+            raise ValueError("contexte mesuré différent du contexte demandé")
         actual_fill = result.get("prompt_fill_pct")
         allocated = result.get("allocated_context_tokens")
+        prompt_tokens = result.get("prompt_tokens")
         # A 60% test is insufficient to certify a 32K context. Even in
         # near-limit mode, refuse a false FULL_GPU when the server truncated
         # the intended prompt or allocated a smaller context.
@@ -46,7 +51,11 @@ def benchmark(
             and result["verdict"] == "FULL_GPU"
             and isinstance(actual_fill, (float, int)) and not isinstance(actual_fill, bool)
             and float(actual_fill) >= 80.0
-            and isinstance(allocated, int) and allocated >= context
+            and type(allocated) is int and allocated >= context
+            and type(prompt_tokens) is int
+            and 80 * context <= 100 * prompt_tokens
+            and prompt_tokens < context - 128
+            and result.get("gpu_share_pct") == 100
         )
         entry = {
             key: result.get(key)

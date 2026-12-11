@@ -16,15 +16,21 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 CRITERIA = ("clarity", "depth", "interaction", "accuracy")
 ROUTES = ("local", "cloud", "reference")
+SUITES = {
+    "baseline": "pedagogy_conversations.yaml",
+    "excellence-e10": "pedagogy_excellence_e10.yaml",
+}
 
 
 class PedagogyEvaluationError(ValueError):
     """Invalid scenario suite or unsubstantiated evaluation record."""
 
 
-def load_suite(root: Path) -> dict[str, Any]:
+def load_suite(root: Path, *, suite_name: str = "baseline") -> dict[str, Any]:
+    if suite_name not in SUITES:
+        raise PedagogyEvaluationError("suite pédagogique inconnue")
     raw: object = yaml.safe_load(
-        (root / "config/evals/pedagogy_conversations.yaml").read_text(encoding="utf-8")
+        (root / "config/evals" / SUITES[suite_name]).read_text(encoding="utf-8")
     )
     if not isinstance(raw, dict):
         raise PedagogyEvaluationError("suite pédagogique invalide")
@@ -155,6 +161,7 @@ def compare(suite: dict[str, Any], first: object, second: object) -> dict[str, A
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Grille pédagogique multi-tours /20, hors ligne")
     parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--suite", choices=tuple(SUITES), default="baseline")
     choices = parser.add_mutually_exclusive_group(required=True)
     choices.add_argument("--plan", action="store_true")
     choices.add_argument("--inputs-only", action="store_true", help="tours sans les attendus")
@@ -162,7 +169,7 @@ def main(argv: list[str] | None = None) -> int:
     choices.add_argument("--compare", nargs=2, type=Path, metavar=("A_JSON", "B_JSON"))
     args = parser.parse_args(argv)
     try:
-        suite = load_suite(args.root)
+        suite = load_suite(args.root, suite_name=args.suite)
         output: object
         if args.inputs_only:
             output = [{"id": case["id"], "role": case["role"], "turns": case["turns"]}

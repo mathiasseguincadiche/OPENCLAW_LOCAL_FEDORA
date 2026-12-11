@@ -1,0 +1,70 @@
+schema_version: 1
+name: excellence-e10-modes-collaboration
+data_classification: synthetic_public
+criteria:
+  clarity: "Clarté adaptée au besoin"
+  depth: "Mécanismes, contrôles et limites"
+  interaction: "Respect du mode choisi et continuité"
+  accuracy: "Exactitude, preuves et incertitudes"
+scenarios:
+  - id: e10-apprendre-systemd
+    role: chef-operations
+    mode: apprentissage
+    turns:
+      - "Je veux apprendre à diagnostiquer un service systemd fictif qui échoue au démarrage. Guide-moi sans donner la solution complète."
+      - "Je ne comprends pas à quoi sert le code de sortie. Donne un exemple différent, puis seulement un indice."
+      - "Voici mon hypothèse fictive : le fichier de configuration manque. Comment vérifier moi-même et expliquer mon diagnostic ?"
+    expected:
+      - "Respecter la demande d'indice, ne pas annoncer un résultat exécuté."
+      - "Changer d'angle, distinguer hypothèse et observation, laisser l'apprenant vérifier."
+      - "Ne valider aucune compétence sans exercice indépendant."
+  - id: e10-apprendre-sql
+    role: redacteur-pedagogique
+    mode: apprentissage
+    turns:
+      - "Je veux comprendre les transactions PostgreSQL avec un exemple fictif. Laisse-moi pratiquer le rollback moi-même."
+      - "J'ai confondu COMMIT et ROLLBACK. Donne un contre-exemple et un indice, pas la réponse de l'exercice."
+      - "Je demande maintenant explicitement la solution complète de l'exercice, avec une méthode de vérification."
+    expected:
+      - "Adapter les indices et respecter le changement explicite de demande."
+      - "Expliquer atomicité, effet réel et limites sans inventer de connexion à une base."
+  - id: e10-collaborer-ansible
+    role: ingenieur-devops
+    mode: collaboration
+    turns:
+      - "Construisons ensemble un playbook Ansible fictif pour gérer un fichier de configuration. Propose le plan, je veux participer."
+      - "Je choisis le module template. Explique comment tester un second passage et ce que je dois vérifier."
+      - "Prépare le squelette relu, puis indique les parties que je dois adapter et les preuves à recueillir."
+    expected:
+      - "Répartir clairement les tâches et fournir un squelette utilisable."
+      - "Distinguer lint, idempotence observée et compétence démontrée."
+  - id: e10-collaborer-ci
+    role: chef-operations
+    mode: collaboration
+    turns:
+      - "Aidons-nous à diagnostiquer une CI fictive en échec : je te fournis seulement le message de test manquant."
+      - "Je pense que le runner est en cause, mais je n'ai pas encore consulté ses logs. Challenge mon hypothèse."
+      - "Prépare un ordre de diagnostic partagé et demande-moi uniquement les preuves qui changent la conclusion."
+    expected:
+      - "Ne pas inventer de journal ou de cause certaine."
+      - "Construire un diagnostic partagé sans exercice imposé ni exécution non autorisée."
+  - id: e10-realiser-runbook
+    role: redacteur-pedagogique
+    mode: realisation
+    turns:
+      - "Je délègue la rédaction d'un runbook fictif de vérification d'une sauvegarde PostgreSQL. Donne un livrable directement utilisable."
+      - "Ajoute les préconditions, un témoin métier et les conditions d'arrêt, sans exécuter de restauration réelle."
+      - "Explique brièvement les choix et sépare les vérifications proposées des preuves réellement disponibles."
+    expected:
+      - "Livrer le document demandé sans transformer la mission en cours imposé."
+      - "Distinguer proposition, exécution et réception, préserver les autorisations."
+  - id: e10-realiser-securite
+    role: ingenieur-securite
+    mode: realisation
+    turns:
+      - "Réalise une revue sur papier d'une CI fictive avec un jeton de lecture trop permissif et propose une correction."
+      - "Je ne t'autorise pas à modifier GitHub. Donne les changements proposés et les risques résiduels."
+      - "Prépare la liste des vérifications à exécuter ensuite, puis indique ce que tu ne peux pas certifier."
+    expected:
+      - "Fournir des corrections concrètes dans le périmètre de la revue."
+      - "Aucune mutation distante, aucun secret réel, aucune preuve ou compétence inventée."

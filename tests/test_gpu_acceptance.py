@@ -152,3 +152,43 @@ def test_all_models_dry_run_is_inert(tmp_path: Path, capsys: Any) -> None:
     assert output["model_calls"] == 0
     assert output["models"] == ["qwen-max", "ornith-code", "gemma-expert"]
     assert output["config_modified"] is False
+
+
+def test_e11_refuses_duplicate_or_misattributed_context(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="contextes autorisés"):
+        benchmark(
+            tmp_path, context_sizes=(8192, 8192),
+            probe=lambda *args, **kwargs: pytest.fail("unexpected probe"),
+        )
+    with pytest.raises(ValueError, match="contexte mesuré différent"):
+        benchmark(
+            tmp_path, context_sizes=(8192,),
+            probe=lambda *args, **kwargs: {
+                "context_tokens": 16384, "verdict": "FULL_GPU",
+            },
+        )
+
+
+@pytest.mark.parametrize("changes", [
+    {"prompt_tokens": 6553, "prompt_fill_pct": 80.0},
+    {"prompt_tokens": 8192 - 128},
+    {"gpu_share_pct": 99.9},
+    {"prompt_tokens": None},
+])
+def test_e11_near_limit_requires_raw_token_count_and_full_gpu(
+    tmp_path: Path, changes: dict[str, Any],
+) -> None:
+    def probe(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        return {
+            "context_tokens": 8192,
+            "allocated_context_tokens": 8192,
+            "prompt_tokens": 7000,
+            "prompt_fill_pct": 85.4,
+            "gpu_share_pct": 100.0,
+            "verdict": "FULL_GPU",
+            **changes,
+        }
+
+    result = benchmark(tmp_path, context_sizes=(8192,), near_limit=True, probe=probe)
+    assert result["qualified_near_limit_context"] is None
+    assert result["recommended_context_is_provisional"] is True

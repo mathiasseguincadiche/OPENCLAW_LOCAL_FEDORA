@@ -287,3 +287,29 @@ def test_special_gpu_report_is_rejected_without_blocking(
     result = performance_reports.view(runtime)
     assert result["status"] == "UNVERIFIED"
     assert all(row["results"] == [] for row in result["models"])
+
+
+@pytest.mark.parametrize("changes", [
+    {"prompt_tokens": 13107, "prompt_fill_pct": 80.0},
+    {"prompt_tokens": 16384 - 128},
+    {"gpu_share_pct": 99.9},
+    {"prompt_tokens": None},
+])
+def test_e11_unsubstantiated_near_limit_is_never_displayed(
+    tmp_path: Path, changes: dict[str, Any],
+) -> None:
+    runtime = _runtime(tmp_path)
+    measure = _measure("gemma-expert", near_limit=True)
+    performance_reports.save(runtime, {"gemma-expert": measure})
+    path = runtime / performance_reports.RELATIVE
+    before = path.read_bytes()
+    measure["results"][0].update(changes)
+    with pytest.raises(ValueError, match="qualification non démontrée"):
+        performance_reports.save(runtime, {"gemma-expert": measure})
+    assert path.read_bytes() == before
+    persisted = json.loads(before)
+    persisted["models"]["gemma-expert"]["results"][0].update(changes)
+    path.write_text(json.dumps(persisted))
+    report = performance_reports.view(runtime)
+    assert report["status"] == "UNVERIFIED"
+    assert all(not model["results"] for model in report["models"])

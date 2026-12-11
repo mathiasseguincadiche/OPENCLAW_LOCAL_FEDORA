@@ -390,6 +390,8 @@ autorisée ni synchronisation privée vers un dépôt public.
 
 ### E10 — Pédagogie et modes de collaboration
 
+Préparation : [dialogues E10 et mesures E11](validation/EXCELLENCE_E10_E11_QUALIFICATION.md), suite pédagogique optionnelle de six scénarios.
+
 Réutiliser [les évaluations pédagogiques](EVALUATION_PEDAGOGIE.md)
 et la [fiche apprendre](fiches/05-apprendre.md). Rendre le mode
 de travail explicite et persistant dans le projet : apprentissage
@@ -409,6 +411,8 @@ prématurée et qu'aucune validation de compétence n'est inventée.
 Revue humaine de la progression.
 
 ### E11 — Performance et ergonomie
+
+Préparation : [dialogues E10 et mesures E11](validation/EXCELLENCE_E10_E11_QUALIFICATION.md), renforcement des preuves de contexte GPU avant comparaison native.
 
 Réutiliser [les optimisations existantes](PERFORMANCE_PROJETS_LONGS.md),
 [les profils GPU](PROFILS_GPU_EXPERIMENTAUX.md) et
