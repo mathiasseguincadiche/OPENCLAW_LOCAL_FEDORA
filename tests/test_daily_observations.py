@@ -110,7 +110,7 @@ def test_health_uses_full_json_inventory_and_reports_no_gpu_offload(
         lifecycle, "collect_hardware_gate", lambda *_args: HardwareGateReport("gpu", (), "now")
     )
     environment = (
-        "OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_MAX_QUEUE=4 "
+        "OLLAMA_NUM_PARALLEL=1 OLLAMA_MAX_LOADED_MODELS=1 OLLAMA_MAX_QUEUE=4 OLLAMA_NO_CLOUD=1 "
         "OLLAMA_VULKAN=1 OLLAMA_HOST=127.0.0.1:11434 "
         f"OLLAMA_MODELS={tmp_path}/models/ollama"
     )

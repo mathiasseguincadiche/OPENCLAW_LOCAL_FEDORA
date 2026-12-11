@@ -25,7 +25,7 @@ Sur Fedora 45 installé, avec le disque secondaire **monté sur `/data`** et auc
 
 **Le basculement avec `--apply` est fail-closed** : le script refuse un runtime non géré, verrouille le worker, arrête le Gateway **avant** de changer le mode voulu, réapplique le contrat natif, vérifie le fichier `openclaw.json` (outils Web désactivés globalement et pour les sept rôles), puis redémarre et confirme que le Gateway est actif. Un échec intermédiaire **laisse le Gateway arrêté** ; consulter les journaux, corriger le problème, puis relancer la commande. Seul `WEB_ACCESS_RESULT=PASS` confirme la réussite de cette procédure.
 
-`web-status` retourne toujours l'état **souhaité**, pas une certification du service actif ni du trafic. Le contrôle de fichier est une preuve de **configuration enregistrée**, pas une preuve d'absence d'egress réseau. Les accès GitHub et Notion et les autres processus du système restent distincts de ce mode.
+`web-status` affiche le choix souhaité, contrôle la politique enregistrée et indique si systemd signale le Gateway actif. Ces observations restent distinctes de la vérification effective du trafic. Les accès GitHub et Notion et les autres processus du système suivent leurs propres règles.
 
 ## Voir le mode en un coup d'œil
 
@@ -39,8 +39,7 @@ la mémoire et du modèle chargé :
 | **À vérifier · marqueur refusé** | Marqueur altéré, lié ou inconnu : aucun mode n'est affirmé, et la configuration OpenClaw refuse de se générer tant que le menu n'a pas rétabli un état valide. |
 
 Le survol de la case donne l'explication. En terminal,
-`clawfedora-ops web-access status` imprime la même ligne. Comme `web-status`,
-cet affichage reflète la **configuration voulue**, pas une mesure du trafic.
+`clawfedora-ops web-access status` imprime la même ligne. Cet affichage reflète la configuration voulue. Le menu `web-status` contrôle également le fichier enregistré et l'état du service.
 Le marqueur est persistant : après un redémarrage, le mode privé reste actif.
 
 ## Repasser explicitement au mode connecté

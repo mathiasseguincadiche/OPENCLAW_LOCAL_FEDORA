@@ -25,6 +25,7 @@ Installer et utiliser:
   install                Pré-check puis installation complète
   health                 Vérifier les services (rapport détaillé)
   quick-check            Vérification courte : Qwen/Ornith/Gemma, B580, Atelier, projets
+  acceptance-atelier     Trois discussions synthétiques et un fichier de recette local
   acceptance-plan        Plan de réception globale, sans essai ni modification
   acceptance-source      Contrats du dépôt, sans test du poste
   acceptance-inspect     Précontrôle du poste installé, sans inférence
@@ -126,6 +127,15 @@ case "$ACTION" in
     PYTHONPATH="$REPO_ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$PYTHON" \
       "$REPO_ROOT/scripts/validation/quick_smoke.py" --root "$REPO_ROOT" \
       --runtime-root "$(claw_runtime_root)"
+    ;;
+  acceptance-atelier)
+    if ((APPLY == 0)); then
+      echo "ACCEPTANCE_ATELIER_PLAN=three-synthetic-discussions local-artifact web-private-required"
+      exit 0
+    fi
+    PYTHONPATH="$REPO_ROOT/src${PYTHONPATH:+:$PYTHONPATH}" "$PYTHON" \
+      "$REPO_ROOT/scripts/validation/atelier_smoke.py" --root "$REPO_ROOT" \
+      --runtime-root "$(claw_runtime_root)" --apply
     ;;
   acceptance-plan|acceptance-source)
     ((APPLY == 0)) || { echo "ERREUR: aucun --apply pour ce contrôle" >&2; exit 2; }

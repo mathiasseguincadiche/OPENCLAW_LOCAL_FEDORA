@@ -158,6 +158,12 @@ source et manifeste SHA-256. L'inspection visuelle est obligatoire.
 
 Lancer `clawfedora-pedagogy --plan` **sans appel API**. Dans le chat réel, tester les quatre scénarios à trois tours sur le mentor (Qwen) et sur les rôles concernés (Ornith, Gemma). Utiliser [la grille /20](EVALUATION_PEDAGOGIE.md) pour noter clarté, profondeur, interactivité et exactitude. Vérifier la mémorisation **volontaire** des préférences via la fiche mentor. La CI ne produit aucune note authentique ni preuve de performance comparative entre les modèles.
 
+## Recette Atelier avec les trois modèles
+
+Après `quick-check`, activer le mode Web privé avec `./menu.sh --action web-private --apply`, puis lancer `./menu.sh --action acceptance-atelier --apply`.
+La recette crée trois discussions synthétiques conservées dans l'Atelier et relit les réponses enregistrées. Elle vérifie aussi le contenu d'un fichier texte produit par l'outil local du rédacteur. En cas d'échec, l'identifiant affiché permet de consulter le fil avant toute relance.
+Le résultat `ACCEPTANCE_ATELIER=PASS` couvre ces trois parcours nominaux. La qualité des sept rôles, la restauration et la non-sortie réseau font l'objet de vérifications distinctes.
+
 ## 8 ter. Vérifier les 32K réellement mesurés
 
 Pour qualifier la capacité 32K après la première réception locale `quick-check`, exécuter volontairement `./menu.sh --action acceptance-32k --apply` (uniquement sur Fedora cible, après l'installation de l'Atelier). Cette mesure est **facultative pour commencer à travailler** ; elle est nécessaire pour déclarer la capacité 32K mesurée sur le PC. Exiger alors `ACCEPTANCE_32K=PASS` et examiner `prompt_tokens`, `allocated_context_tokens`, `resident_vram_gib`, `gpu_share_pct` et les débits. L'ancien diagnostic `context-probe` à 60 % ne prouve pas le 32K proche de la limite. Une réponse du modèle est exigée mais son exactitude n'est pas notée ici : compléter par le protocole pédagogique humain. Aucune génération cloud pendant ce contrôle.

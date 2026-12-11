@@ -214,18 +214,22 @@ def collect_health(
                     timeout=120,
                 )
                 runners = request(endpoint + "/api/ps").get("models", [])
-                offloaded = any(
-                    isinstance(item, dict)
-                    and item.get("name") == model
-                    and int(item.get("size_vram", 0)) > 0
-                    for item in runners
+                resident = next(
+                    (
+                        item for item in runners
+                        if isinstance(item, dict) and item.get("name") == model
+                    ),
+                    {},
                 )
-                ok = answer.get("done") is True and bool(answer.get("response")) and offloaded
+                vram = int(resident.get("size_vram", 0))
+                size = int(resident.get("size", 0))
+                share = f"{min(vram / size, 1):.0%}" if size > 0 else "indéterminée"
+                ok = answer.get("done") is True and bool(answer.get("response")) and vram > 0
                 checks.append(
                     HealthCheck(
                         "model-gpu-probe-" + str(required_model["alias"]),
                         "PASS" if ok else "FAIL",
-                        f"modèle={model}, inférence courte et VRAM observées",
+                        f"modèle={model}, VRAM={vram} octets, part GPU={share}",
                     )
                 )
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -257,6 +261,7 @@ def collect_health(
         "OLLAMA_MAX_QUEUE": "4",
         "OLLAMA_VULKAN": "1",
         "OLLAMA_HOST": "127.0.0.1:11434",
+        "OLLAMA_NO_CLOUD": "1",
         "OLLAMA_MODELS": str(runtime_root / "models/ollama"),
     }
     limits_ok = ok and all(
@@ -267,7 +272,7 @@ def collect_health(
         HealthCheck(
             "effective-inference-limits",
             "PASS" if limits_ok else "FAIL",
-            "one model/one inference/queue=4/loopback"
+            "one model/one inference/queue=4/loopback/cloud disabled"
             if limits_ok
             else "environnement service divergent",
         )
