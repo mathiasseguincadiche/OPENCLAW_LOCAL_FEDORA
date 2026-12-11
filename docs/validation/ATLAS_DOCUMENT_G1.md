@@ -31,7 +31,9 @@ Avec Poppler déjà installé sous `/usr/bin/pdftoppm`, ajouter
 PDF en local. L'outil rapporte le nombre de pages et les empreintes des
 images, qui sont éphémères. Il n'installe rien. Sans Poppler, la rubrique
 rendu indique `UNAVAILABLE` même si les contrôles structurels passent.
-Un rendu en erreur, incomplet ou uniforme est refusé.
+Un rendu en erreur, incomplet ou uniforme est refusé. Chaque image reçoit aussi
+les [signaux consultatifs E05](EXCELLENCE_E05_VISUAL.md) : densité du corps,
+encre au bord et alertes de relecture, sans verdict automatique de qualité.
 
 ## Ce qui reste à qualifier
 

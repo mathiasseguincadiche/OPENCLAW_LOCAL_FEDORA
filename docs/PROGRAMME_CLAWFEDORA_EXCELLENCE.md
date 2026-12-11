@@ -252,6 +252,8 @@ Comparer le nombre d'interventions humaines et les temps à E00.
 
 ### E05 — Studio documentaire professionnel
 
+Préparation : [signaux visuels et recette E05](validation/EXCELLENCE_E05_VISUAL.md), extension des contrôles Atlas G1/G2 et scénarios de correction ; aucune réception native revendiquée.
+
 Réutiliser le [standard éditorial](EXCELLENCE_EDITORIALE.md),
 la [consolidation documentaire](DOCUMENTARY_CONSOLIDATION.md),
 les [exports Office](MANAGED_OFFICE_EXPORTS.md), l'[assemblage](ASSEMBLAGE_DOCUMENTS.md)

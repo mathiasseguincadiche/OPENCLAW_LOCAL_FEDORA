@@ -33,6 +33,14 @@ Les PDF et le tableur de contrôle sont temporaires ; conserver un éventuel
 rapport hors Git. Les empreintes identifient les fichiers de cette exécution,
 pas un résultat binaire reproductible entre versions de LibreOffice.
 
+## Signaux visuels optionnels
+
+Ajouter `--render-pdf` pour appliquer aux PDF Writer et Impress les mêmes
+mesures de pixels que dans [G1 et E05](EXCELLENCE_E05_VISUAL.md).
+Poppler reste facultatif ; son absence donne UNAVAILABLE pour le rendu,
+indépendamment du contrôle Office structurel. Les PNG restent temporaires.
+Aucun score éditorial ni contrôle humain n'est déduit des signaux.
+
 ## Limites
 
 Ce passage contrôle des exemples ciblés en mode non interactif. Il ne
