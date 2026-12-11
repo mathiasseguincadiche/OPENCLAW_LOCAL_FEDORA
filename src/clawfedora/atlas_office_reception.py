@@ -17,6 +17,7 @@ from defusedxml.ElementTree import fromstring
 from pypdf import PdfReader
 
 from clawfedora.document_bundle import build_deck_bundle, build_spec_bundle, build_workbook_bundle
+from clawfedora.document_reception import _render_pdf
 
 _MAIN = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
 _SHEET = "xl/worksheets/sheet1.xml"
@@ -106,7 +107,7 @@ def _pdf(path: Path, titles: list[str], *, slides: bool = False) -> dict[str, An
     return {"pages": count, "sha256": _sha(path)}
 
 
-def run_office(root: Path) -> dict[str, Any]:
+def run_office(root: Path, *, render_pdf: bool = False) -> dict[str, Any]:
     binary = shutil.which("libreoffice") or shutil.which("soffice")
     if binary is None:
         return {"office_native": "UNAVAILABLE", "human_review": "NOT_RUN",
@@ -127,14 +128,23 @@ def run_office(root: Path) -> dict[str, Any]:
         renders: dict[str, Any] = {}
         for ext in ("docx", "odt"):
             source = stage / f"atlas-guide.{ext}"
-            renders[ext] = _pdf(
-                _convert(binary, stage, source, ext, "pdf:writer_pdf_Export"), titles,
-            )
+            converted = _convert(binary, stage, source, ext, "pdf:writer_pdf_Export")
+            renders[ext] = _pdf(converted, titles)
+            if render_pdf:
+                renders[ext]["pdf_render"] = _render_pdf(
+                    converted.parent, renders[ext]["pages"], pdf=converted,
+                )
         deck_spec = json.loads((fixtures / "atlas-deck.json").read_text(encoding="utf-8"))
-        renders["pptx"] = _pdf(
-            _convert(binary, stage, stage / "atlas-deck.pptx", "pptx", "pdf:impress_pdf_Export"),
-            [slide["title"] for slide in deck_spec["slides"]], slides=True,
+        converted = _convert(
+            binary, stage, stage / "atlas-deck.pptx", "pptx", "pdf:impress_pdf_Export",
         )
+        renders["pptx"] = _pdf(
+            converted, [slide["title"] for slide in deck_spec["slides"]], slides=True,
+        )
+        if render_pdf:
+            renders["pptx"]["pdf_render"] = _render_pdf(
+                converted.parent, renders["pptx"]["pages"], pdf=converted,
+            )
         synthetic = stage / "atlas-recalc.xlsx"
         _erase_cache(stage / "atlas-workbook.xlsx", synthetic)
         recalculated = _convert(binary, stage, synthetic, "calc", "xlsx:Calc MS Excel 2007 XML")
@@ -152,9 +162,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path.cwd())
     parser.add_argument("--require-office", action="store_true")
+    parser.add_argument("--render-pdf", action="store_true", help="signaux visuels Poppler")
     args = parser.parse_args(argv)
     try:
-        result = run_office(args.root.absolute())
+        result = run_office(args.root.absolute(), render_pdf=args.render_pdf)
         if args.require_office and result["office_native"] != "PASS":
             raise ValueError("Atlas Office : LibreOffice requis")
         print(json.dumps(result, indent=2, ensure_ascii=False))

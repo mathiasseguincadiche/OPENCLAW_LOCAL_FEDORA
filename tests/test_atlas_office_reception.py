@@ -43,9 +43,17 @@ def test_recalculation_probe_zeros_only_formula_caches(tmp_path: Path) -> None:
     os.environ.get("CLAWFEDORA_RUN_ATLAS_OFFICE") != "1", reason="LibreOffice natif opt-in",
 )
 def test_atlas_native_rehearsal() -> None:
-    report = office.run_office(ROOT)
+    report = office.run_office(ROOT, render_pdf=True)
     assert report["office_native"] == "PASS"
     assert report["renders"]["pptx"]["pages"] == 3
     assert report["calc"]["formulas_recomputed"] == 2
     assert report["human_review"] == "NOT_RUN"
     assert report["target_workstation"] == "NOT_TESTED"
+    for ext in ("docx", "odt", "pptx"):
+        render = report["renders"][ext]["pdf_render"]
+        if Path("/usr/bin/pdftoppm").is_file():
+            assert render["state"] == "RENDERED"
+            assert render["visual_quality"] == "NOT_EVALUATED"
+            assert len(render["page_signals"]) == report["renders"][ext]["pages"]
+        else:
+            assert render["state"] == "UNAVAILABLE"

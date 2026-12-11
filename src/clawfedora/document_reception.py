@@ -111,14 +111,56 @@ def _workbook_checks(out: Path, fixture: Path, receipt: dict[str, Any]) -> int:
     return formulas
 
 
-def _render_pdf(out: Path, pages: int) -> dict[str, Any]:
+def _ink_count(image: Image.Image) -> int:
+    """Count pixels darker than the fixed luminance threshold, not text glyphs."""
+    return sum(image.histogram()[:224])
+
+
+def _page_signals(image: Image.Image) -> dict[str, Any]:
+    """Advisory measurements only; a decorative page can legitimately trigger them."""
+    gray = image.convert("L")
+    width, height = gray.size
+    _require(width >= 50 and height >= 50, "rendu trop petit pour les mesures")
+    total = width * height
+    ink = _ink_count(gray)
+    # Exclude usual headers, footers and margins for a rough body-density probe.
+    left, top = width // 20, height // 8
+    body = gray.crop((left, top, width - left, height - top))
+    body_density = _ink_count(body) / (body.width * body.height)
+    x, y = width // 50, height // 50
+    interior = gray.crop((x, y, width - x, height - y))
+    edge_density = (ink - _ink_count(interior)) / (
+        total - interior.width * interior.height
+    )
+    alerts: list[str] = []
+    if body_density < 0.002:
+        alerts.append("BODY_SPARSE")
+    if body_density > 0.45:
+        alerts.append("BODY_DENSE")
+    if edge_density > 0.01:
+        alerts.append("EDGE_INK")
+    return {
+        "width": width, "height": height,
+        "ink_ratio": round(ink / total, 6),
+        "body_ink_ratio": round(body_density, 6),
+        "edge_ink_ratio": round(edge_density, 6),
+        "alerts": alerts,
+    }
+
+
+def _render_pdf(out: Path, pages: int, *, pdf: Path | None = None) -> dict[str, Any]:
     if not _PDFTOPPM.is_file():
         return {"state": "UNAVAILABLE", "reason": "pdftoppm absent"}
+    _require(0 < pages <= _LIMIT, "pagination du rendu hors budget")
+    source = out / "atlas-guide.pdf" if pdf is None else pdf
+    _require(source.parent == out and source.is_file() and not source.is_symlink(),
+             "PDF généré attendu dans le dossier de recette")
+    _require(not any(out.glob("page-*.png")), "dossier de rendu déjà utilisé")
     try:
         # Fixed executable and arguments, generated document only, no shell.
         subprocess.run(
             [str(_PDFTOPPM), "-f", "1", "-l", str(pages), "-r", "72", "-png",
-             str(out / "atlas-guide.pdf"), str(out / "page")],
+             str(source), str(out / "page")],
             cwd=out, env={"PATH": "/usr/bin:/bin", "HOME": str(out), "LC_ALL": "C"},
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             timeout=30, check=True,
@@ -128,15 +170,21 @@ def _render_pdf(out: Path, pages: int) -> dict[str, Any]:
     images = sorted(out.glob("page-*.png"))
     _require(len(images) == pages, "nombre de pages rendues divergent")
     digests: dict[str, str] = {}
+    signals: dict[str, dict[str, Any]] = {}
     for path in images:
+        _require(path.is_file() and not path.is_symlink(), "rendu PDF non régulier")
         _require(path.stat().st_size <= 2_000_000, "rendu PDF trop lourd")
         with Image.open(path) as image:
             _require(image.format == "PNG" and image.width * image.height <= 2_000_000,
                      "dimensions ou format de rendu invalide")
             colors = image.convert("L").getcolors(256)
             _require(bool(colors and len(colors) > 1), "page rendue uniforme")
+            signals[path.name] = _page_signals(image)
         digests[path.name] = _digest(path)
-    return {"state": "RENDERED", "renderer": "pdftoppm", "images_sha256": digests}
+    return {
+        "state": "RENDERED", "renderer": "pdftoppm", "images_sha256": digests,
+        "page_signals": signals, "visual_quality": "NOT_EVALUATED",
+    }
 
 
 def run_atlas(root: Path, *, render_pdf: bool = False) -> dict[str, Any]:
