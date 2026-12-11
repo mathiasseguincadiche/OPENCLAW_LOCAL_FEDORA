@@ -63,6 +63,10 @@ def _operator_scripts(tmp_path: Path, *, quarantine: bool = False) -> Path:
         'import os, sys\n'
         'if sys.argv[1] == "root": print(os.environ["OPENCLAW_LOCAL_FEDORA_ROOT"])\n'
     )
+    # Synthetic read-only host check; do not probe the CI runner as a Fedora PC.
+    precheck = scripts / "19_preinstall_check.sh"
+    precheck.write_text("#!/bin/bash\nexit 0\n")
+    precheck.chmod(0o755)
     return scripts
 
 
@@ -84,13 +88,17 @@ def test_upgrade_refuses_to_interrupt_worker(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="operator script deliberately refuses root")
-@pytest.mark.parametrize("audit_status", [0, 9])
+@pytest.mark.parametrize(("precheck_status", "audit_status"), [(0, 0), (0, 9), (2, 0)])
 def test_upgrade_checks_delivery_before_stopping_and_backs_up_before_install(
-    tmp_path: Path, audit_status: int,
+    tmp_path: Path, precheck_status: int, audit_status: int,
 ) -> None:
     scripts = _operator_scripts(tmp_path)
     log = tmp_path / "events"
     for name, text in {
+        "19_preinstall_check.sh": (
+            'echo precheck >> "$UPGRADE_TEST_LOG"\n'
+            f"exit {precheck_status}\n"
+        ),
         "18_npm_closure.sh": (
             'echo "$1" >> "$UPGRADE_TEST_LOG"\n'
             f'if [[ "$1" == --verify-candidate ]]; then exit {audit_status}; fi\n'
@@ -122,11 +130,15 @@ def test_upgrade_checks_delivery_before_stopping_and_backs_up_before_install(
         text=True,
     )
     events = log.read_text().splitlines()
-    assert events[:2] == ["--check-prefix", "--verify-candidate"]
-    if audit_status:
-        assert len(events) == 2 and result.returncode == audit_status
+    assert events[0] == "precheck"
+    if precheck_status:
+        assert events == ["precheck"] and result.returncode == precheck_status
         return
-    assert "stop clawfedora-dashboard.service" in events[2]
+    assert events[:3] == ["precheck", "--check-prefix", "--verify-candidate"]
+    if audit_status:
+        assert len(events) == 3 and result.returncode == audit_status
+        return
+    assert "stop clawfedora-dashboard.service" in events[3]
     assert events.index("backup") < events.index("install")
     assert result.returncode == 7 and "UPGRADE_RESULT=FAIL" in result.stderr
     assert "stop ollama.service" in events[-1]
@@ -145,7 +157,7 @@ def test_upgrade_quarantine_refuses_before_service_or_backup(tmp_path: Path) -> 
         path = bin_dir / name
         path.write_text('#!/bin/bash\necho unexpected >> "$UPGRADE_TEST_LOG"\n')
         path.chmod(0o755)
-    for name in ("08_backup_restore.sh", "06_install.sh"):
+    for name in ("19_preinstall_check.sh", "08_backup_restore.sh", "06_install.sh"):
         path = scripts / name
         path.write_text('#!/bin/bash\necho unexpected >> "$UPGRADE_TEST_LOG"\n')
         path.chmod(0o755)
