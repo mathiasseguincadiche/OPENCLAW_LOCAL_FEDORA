@@ -93,9 +93,11 @@ def test_e05_dense_body_and_tiny_image() -> None:
     with Image.new("RGB", (400, 600), "white") as page:
         ImageDraw.Draw(page).rectangle((25, 80, 375, 520), fill="black")
         assert "BODY_DENSE" in reception._page_signals(page)["alerts"]
-    with Image.new("RGB", (10, 10), "white") as tiny:
-        with pytest.raises(ValueError, match="trop petit"):
-            reception._page_signals(tiny)
+    with (
+        Image.new("RGB", (10, 10), "white") as tiny,
+        pytest.raises(ValueError, match="trop petit"),
+    ):
+        reception._page_signals(tiny)
 
 
 def test_pdf_render_refuses_existing_images(
