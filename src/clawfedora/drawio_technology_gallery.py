@@ -21,7 +21,10 @@ def references(repo: Path) -> dict[str, Any]:
     value = _object(_read(repo / GALLERY, 60_000))
     if value["schema"] != 1 or value["assessment"] != "FICTITIOUS_SCENARIOS_NOT_RENDERED":
         raise ValueError("galerie technologique inconnue")
-    return value["cases"]
+    cases = value["cases"]
+    if not isinstance(cases, dict) or not cases:
+        raise ValueError("scénarios de galerie invalides")
+    return cases
 
 
 def reference(repo: Path, case: str, variant: str) -> tuple[dict[str, Any], dict[str, Any]]:
