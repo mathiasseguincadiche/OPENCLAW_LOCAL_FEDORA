@@ -4,7 +4,9 @@ description: "Rédiger une fiche de cours ou d'exercice : en-tête, En bref, pro
 ---
 # Fiche de cours
 
-Une même structure d'une fiche à l'autre : c'est ce qui permet au débutant de s'y retrouver et à l'expérimenté d'aller droit au but. Modèle : `modeles/exercice-infraops.md` ; trame : `clawfedora_outline` avec `kind=course_card`.
+Un même document offre plusieurs profondeurs de lecture, sans assigner de niveau au lecteur. Adapter l'ordre et la longueur au sujet ; préserver les étapes utiles. Modèle déployé : `modeles/exercice-infraops.md` (source du dépôt : `templates/notion/exercice-infraops.md`) ; trame : `clawfedora_outline` avec `kind=course_card`.
+
+Étalons déployés à consulter seulement si pertinents : `modeles/linux-processus-services.md`, `modeles/http-trajet-requete.md`, `modeles/ansible-idempotence.md`, `modeles/terraform-etat.md`. Lire un seul exemple proche du besoin, sans le copier, sans importer ses hypothèses ni ses sorties types comme preuves. Ils illustrent la voix, la causalité et la composition ; ne pas reproduire mécaniquement leurs titres.
 
 ## Structure
 
@@ -34,13 +36,14 @@ Les trois indices vont du général au précis : par où commencer, quoi cherche
 
 Découvrir → Comprendre → Pratiquer → Approfondir → Maîtriser → Devenir autonome. L'en-tête indique l'étape travaillée. L'accompagnement diminue au fil du parcours ; le dernier exercice demande une tâche nouvelle, réalisée et justifiée sans modèle.
 
-## Contrat débutant
+## Contrat de lecture universelle
 
 - Chaque terme technique est expliqué à sa première apparition, avec un exemple ; pas de « cf. glossaire » à la place.
-- Tous les prérequis sont visibles au début.
+- Tous les prérequis sont visibles au début ; si Linux ou le réseau sont nouveaux pour le lecteur, donner le minimum utile dans le fil ou un renvoi explicite. Ne pas imposer un parcours par niveau.
 - Chaque commande a son résultat attendu et ce qu'il faut faire sinon ; une sortie non obtenue réellement s'annonce « sortie type ».
 - Le schéma avant le pavé quand les relations sont difficiles à suivre sans visuel.
 - Aucun vocabulaire d'audit : « tu n'as pas encore fait cet exercice ».
+- Relier chaque section à la question qu'elle résout ; garder un fil causal. Une analogie, un contre-exemple ou un schéma seulement s'il apporte un gain et avec ses limites. Une question de transposition reste facultative hors exercice consenti.
 
 ## Avant de livrer
 

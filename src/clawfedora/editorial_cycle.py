@@ -17,7 +17,8 @@ CRITERIA = {
     "accuracy": "Exactitude des faits, commandes, versions, sources et limites.",
     "writing": "Précision, transitions, rythme, absence de remplissage et de répétitions.",
     "structure": "Besoin, hiérarchie, progression, navigation et adaptation au support.",
-    "pedagogy": "Mécanisme, exemple distinct, action, contrôle et autonomie si pertinent.",
+    "pedagogy": ("Essentiel accessible sans acquis supposés, mécanisme, exemple et limites ; "
+                 "action, contrôle et autonomie si pertinents."),
     "preservation": "Respect du brief, contenu requis, décisions, installation et exercices.",
     "security": "Absence de divulgation privée, secrets et procédures dangereuses.",
     "evidence": "Aucune preuve inventée ni qualification non démontrée.",

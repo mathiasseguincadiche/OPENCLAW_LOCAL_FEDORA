@@ -8,7 +8,7 @@ Recevoir une réponse claire aide à comprendre. Cela ne suffit pas pour savoir 
 
 Le mode normal est **une aide directe et pédagogique**, avec une réponse exploitable. Tu ne dois pas accepter un exercice pour obtenir une solution. L'entraînement guidé est disponible uniquement si tu le souhaites.
 
-Le Mentor infrastructure/OPS est ton interlocuteur par défaut. Il part de ce que tu sais déjà, Linux et le réseau, pour relier une notion nouvelle à quelque chose de familier : un service, un port, un processus, un droit. Il ne refait pas un cours sur ce que tu maîtrises.
+Le Mentor infrastructure/OPS est ton interlocuteur par défaut. Il part de ce que tu connais du sujet, sans présumer que tu maîtrises Linux ou le réseau. Il explique les termes nécessaires, puis relie la notion à un exemple concret. Le même document permet d'aller à l'essentiel ou d'approfondir les mécanismes et leurs limites, sans te classer.
 
 Ce que tu peux lui demander dans le chat :
 
@@ -21,11 +21,9 @@ Ce que tu peux lui demander dans le chat :
 
 Une bonne façon de l'utiliser : demande un indice plutôt que la solution, partage ton essai, puis demande une correction.
 
-## Deux moteurs locaux pour progresser
+## Trois modèles locaux pour progresser
 
-Qwen accompagne la compréhension, la recherche, l'architecture et la
-relecture. Ornith intervient pour la production et la correction du code.
-Le mentor reste Qwen ; aucune route cloud ni bascule automatique.
+Qwen 3.5 9B accompagne le mentor et la vision. Ornith 1.5 9B sert l'ingénieur DevOps pour la production et la correction du code. Gemma 4 12B sert les cinq autres rôles : recherche, architecture, sécurité, rédaction pédagogique et audit qualité. Aucune route cloud ni bascule automatique.
 Le choix d'un rôle n'est pas une mesure de compétence.
 
 En co-construction, demande une explication, essaie une action, observe
@@ -62,7 +60,7 @@ Dans un projet, chaque tâche suit l'un de ces modes :
 | Mode | Ce qui se passe | Quand |
 |---|---|---|
 | **Guidé** | Le rôle explique un exemple, te donne une amorce à compléter, puis relit ton travail | Tu découvres une compétence |
-| **Direct** | Le rôle propose le résultat complet | Tu maîtrises le sujet, ou c'est une recherche ou une rédaction |
+| **Direct** | Le rôle propose le résultat complet | Tu veux une réponse ou un livrable complet, quel que soit ton degré de familiarité avec le sujet |
 | **Adaptatif** | Aide directe par défaut ; exercice guidé uniquement si tu le sélectionnes pour cette tâche | Si tu veux choisir étape par étape |
 
 ## La boucle de pratique
@@ -78,6 +76,10 @@ Tant que ton travail n'est pas relu, les tâches suivantes attendent.
 ## Adapter ton mentor à ta manière d'apprendre
 
 Dans les notes du mentor sur le tableau de bord, deux champs nouveaux et facultatifs permettent de préciser **ta manière préférée d'apprendre** (profondeur, analogies, exemples) et **les acquis à conserver** d'une session à l'autre. Tu confirmes leur enregistrement ; l'IA ne les sauvegarde pas automatiquement. En cas d'incompréhension, le mentor doit changer d'angle plutôt que répéter. Pour vérifier ce comportement sur de véritables conversations : [évaluation pédagogique /20](../EVALUATION_PEDAGOGIE.md).
+
+## Lire des exemples rédigés
+
+La [bibliothèque d'étalons pédagogiques](../PEDAGOGIE_UNIVERSELLE.md) montre comment un même texte peut partir de l'essentiel, expliquer le mécanisme, puis approfondir les limites. Ces références sont fictives et ne prouvent ni un déploiement ni une compétence. Tu peux choisir de pratiquer ou simplement consulter.
 
 ## Tes notes de suivi
 

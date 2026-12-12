@@ -111,6 +111,10 @@ L'objectif n'est considéré comme **observé** que si chaque critère obtient 5
 
 Les deux suites restent distinctes : `clawfedora-evals` vérifie les sept rôles sur leurs pratiques professionnelles ; `clawfedora-pedagogy` observe les quatre qualités de conversation. Une CI verte ne calcule pas de note pédagogique.
 
+## Qualification complémentaire des documents
+
+La [recette de lecture universelle](PEDAGOGIE_UNIVERSELLE.md#recette-de-lecture-et-de-continuité) complète les dialogues sur 20 par des lectures d'un même document, une transposition consentie, un dossier long et l'accessibilité native. Elle ne modifie ni les suites historiques, ni les notes sur 20, ni le mode d'apprentissage choisi. Les résultats restent à recueillir ; aucun score ne découle de la présence des étalons.
+
 ## 6. Coût, vérification et limites
 
 L'inférence de l'Atelier reste locale. La route de rapport `cloud` est une

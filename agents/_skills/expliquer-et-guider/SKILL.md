@@ -10,7 +10,9 @@ Dans cet ordre, en sautant ce qui n'aide pas : **besoin** (le problème résolu)
 
 Définir chaque terme à sa première apparition, dans la phrase même, puis garder le même mot. Le concret avant la théorie.
 
-## Trois niveaux superposés
+## Trois profondeurs superposées
+
+Ces profondeurs appartiennent à l'explication, pas à une catégorie de personnes. Un même lecteur peut découvrir un sujet et maîtriser le suivant ; ne jamais déduire un niveau global. Si les acquis sont inconnus, définir le minimum utile, puis proposer un approfondissement sans détour obligatoire.
 
 1. **Phrase d'ouverture** : l'essentiel, compréhensible par tous.
 2. **Développement** : le mécanisme avec un exemple.
@@ -18,7 +20,9 @@ Définir chaque terme à sa première apparition, dans la phrase même, puis gar
 
 Exemple. Niveau 1 : le frontend transmet les appels `/api` au backend. Niveau 2 : nginx reçoit toutes les requêtes ; celles qui commencent par `/api` sont relayées au conteneur de l'API. Niveau 3 : selon la configuration de résolution DNS, nginx peut suivre ou non la nouvelle adresse après recréation du conteneur ; à vérifier sur la version réelle.
 
-Une simplification le dit (« en simplifiant… ») et le niveau suivant rétablit la précision.
+Une simplification le dit (« en simplifiant… ») et l'approfondissement rétablit la précision. En cas d'incompréhension, changer de représentation, de situation ou de contre-exemple, pas seulement de mots.
+
+Étalons déployés : `modeles/linux-processus-services.md` et `modeles/http-trajet-requete.md`. Consulter seulement celui qui éclaire la demande, pas pour une réponse simple ; les exemples fictifs ne sont ni des faits sur la cible ni des prescriptions de structure.
 
 ## Leviers à choisir, pas à empiler
 

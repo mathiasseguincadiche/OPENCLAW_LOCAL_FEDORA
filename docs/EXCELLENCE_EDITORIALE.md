@@ -6,6 +6,8 @@ Le standard est transversal : il ne fixe ni stack ni arborescence. Adapter chaqu
 
 [Direction artistique et rédaction Premium V2](EDITORIAL_PREMIUM_V2.md)
 
+La [pédagogie universelle et ses étalons](PEDAGOGIE_UNIVERSELLE.md) complète ces règles : des profondeurs de lecture, pas des catégories de lecteurs ; exemples choisis selon le besoin, continuité des documents longs et réception humaine distincte.
+
 ## Douze principes
 
 | Principe | Résultat attendu |
