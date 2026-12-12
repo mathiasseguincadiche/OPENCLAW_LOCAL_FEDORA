@@ -1,0 +1,197 @@
+{
+  "schema_version": "1.0.0",
+  "document_id": "atlas-guide",
+  "title": "Atlas — Guide de découverte",
+  "language": "fr",
+  "visibility": "public",
+  "identity": {
+    "project": "Atlas",
+    "tagline": "Construire, observer et prouver la reprise",
+    "variant": "hero",
+    "motif": "network",
+    "palette": "ocean",
+    "section": "Guide"
+  },
+  "sources": [],
+  "blocks": [
+    {
+      "id": "intro",
+      "kind": "heading",
+      "level": 1,
+      "text": "Découvrir Atlas",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "scope",
+      "kind": "callout",
+      "tone": "objectif",
+      "text": "Projet fictif : concevoir un service Linux reproductible, observable et restaurable. Aucun déploiement ni test réel.",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "summary",
+      "kind": "paragraph",
+      "text": "Une installation qui fonctionne aujourd'hui n'est pas nécessairement reproductible demain. Atlas propose de séparer la configuration, les données et les preuves de fonctionnement. Une équipe peut ainsi comprendre ce qui doit être installé, vérifier ce qui a réellement changé et préparer la reprise sans confondre intention et résultat.",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "architecture",
+      "kind": "heading",
+      "level": 1,
+      "text": "Comprendre les trois responsabilités",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "responsibilities",
+      "kind": "table",
+      "headers": [
+        "Responsabilité",
+        "Rôle",
+        "Contrôle attendu"
+      ],
+      "rows": [
+        [
+          "Configuration",
+          "Décrire l'état souhaité",
+          "Comparer version et état"
+        ],
+        [
+          "Service",
+          "Répondre à une demande",
+          "Tester une requête réelle"
+        ],
+        [
+          "Reprise",
+          "Restaurer une copie isolée",
+          "Vérifier intégrité et usage"
+        ]
+      ],
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "mechanism",
+      "kind": "paragraph",
+      "text": "Le service applicatif et les données ne suivent pas le même cycle de vie. Une configuration versionnée décrit comment reconstruire l'environnement ; une sauvegarde protège les données nécessaires à son usage. Ni la présence d'un fichier de configuration ni la réussite d'une copie ne prouve que le service peut être rétabli.",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "prepare",
+      "kind": "heading",
+      "level": 1,
+      "text": "Préparer sans modifier le système",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "prerequisites",
+      "kind": "paragraph",
+      "text": "Identifier la distribution et l'espace disponible avant toute installation. Les deux commandes suivantes sont des lectures locales. Les sorties doivent être relevées sur la cible autorisée ; aucune valeur n'est fournie ici.",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "code",
+      "kind": "code",
+      "language": "bash",
+      "text": "cat /etc/os-release\ndf -h\n",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "steps",
+      "kind": "list",
+      "ordered": true,
+      "items": [
+        "Identifier le système et le volume de données.",
+        "Comparer les prérequis aux versions réellement présentes.",
+        "Arrêter si la cible ou le volume ne correspondent pas au besoin."
+      ],
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "verify",
+      "kind": "heading",
+      "level": 1,
+      "text": "Passer de la copie à la preuve de reprise",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "restore",
+      "kind": "paragraph",
+      "text": "Sur une cible de test distincte, prévoir une restauration à partir d'une copie approuvée. Comparer les empreintes à la référence retenue, puis contrôler une requête métier. Une empreinte identique vérifie des octets ; elle ne remplace pas l'essai applicatif.",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "stop",
+      "kind": "callout",
+      "tone": "attention",
+      "text": "Ne pas restaurer par-dessus le service actif. Si la copie ou la cible n'est pas identifiée, arrêter et demander une procédure de reprise validée.",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "status",
+      "kind": "table",
+      "headers": [
+        "Étape",
+        "État",
+        "Preuve attendue"
+      ],
+      "rows": [
+        [
+          "Inventaire",
+          "Non exécuté",
+          "Sorties relevées"
+        ],
+        [
+          "Provisionnement",
+          "Non exécuté",
+          "Contrôles de configuration"
+        ],
+        [
+          "Service",
+          "Non exécuté",
+          "Requête et métriques"
+        ],
+        [
+          "Restauration",
+          "Non exécuté",
+          "Intégrité et essai métier"
+        ]
+      ],
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "transfer",
+      "kind": "heading",
+      "level": 1,
+      "text": "Savoir expliquer et transférer",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "exercise",
+      "kind": "paragraph",
+      "text": "Imagine qu'une copie est présente mais que le service ne répond pas après restauration. Quelles vérifications permettraient de distinguer un problème de données d'un problème de configuration ? Proposer une démarche sans inventer de résultat.",
+      "visibility": "public",
+      "sources": []
+    },
+    {
+      "id": "limits",
+      "kind": "paragraph",
+      "text": "Ce document est un exemple de rédaction et de structure. Il ne contient pas les paramètres d'une installation réelle, ne fixe aucun délai de reprise et n'atteste aucune compétence acquise.",
+      "visibility": "public",
+      "sources": []
+    }
+  ]
+}

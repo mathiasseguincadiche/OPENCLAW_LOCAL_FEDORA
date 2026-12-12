@@ -1,0 +1,306 @@
+{
+  "schema_version": "1.0.0",
+  "classification": "private_local_only",
+  "home": {
+    "schema_version": "1.0.0",
+    "document_id": "home",
+    "title": "Atlas — Wiki pédagogique",
+    "language": "fr",
+    "visibility": "private",
+    "identity": {
+      "project": "Atlas",
+      "tagline": "Construire, observer et prouver la reprise",
+      "variant": "hero",
+      "motif": "network",
+      "palette": "ocean",
+      "section": "Apprentissage"
+    },
+    "sources": [],
+    "blocks": [
+      {
+        "id": "intro",
+        "kind": "heading",
+        "level": 1,
+        "text": "Objectif",
+        "visibility": "private",
+        "sources": []
+      },
+      {
+        "id": "summary",
+        "kind": "paragraph",
+        "text": "Projet fictif : comprendre, préparer, pratiquer et vérifier un service Linux reproductible. Aucun résultat ni niveau personnel attribué.",
+        "visibility": "private",
+        "sources": []
+      },
+      {
+        "id": "path",
+        "kind": "list",
+        "ordered": true,
+        "items": [
+          "Comprendre les responsabilités du service.",
+          "Préparer la cible sans la modifier.",
+          "Pratiquer une vérification puis documenter les preuves.",
+          "Transférer le raisonnement à un autre service."
+        ],
+        "visibility": "private",
+        "sources": []
+      }
+    ]
+  },
+  "spaces": {
+    "comprendre": {
+      "schema_version": "1.0.0",
+      "document_id": "comprendre",
+      "title": "Comprendre",
+      "language": "fr",
+      "visibility": "private",
+      "identity": {
+        "project": "Atlas",
+        "tagline": "Construire, observer et prouver la reprise",
+        "variant": "hero",
+        "motif": "network",
+        "palette": "ocean",
+        "section": "Apprentissage"
+      },
+      "sources": [],
+      "blocks": [
+        {
+          "id": "intro",
+          "kind": "heading",
+          "level": 1,
+          "text": "Configuration, données et preuves",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "text",
+          "kind": "paragraph",
+          "text": "La configuration permet de reconstruire un environnement ; les données doivent être protégées séparément. La présence d'une copie ne démontre pas une reprise.",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "example",
+          "kind": "callout",
+          "tone": "analogie",
+          "text": "Une recette de cuisine décrit la préparation, mais elle ne garantit pas la présence des ingrédients ni le résultat.",
+          "visibility": "private",
+          "sources": []
+        }
+      ]
+    },
+    "preparer": {
+      "schema_version": "1.0.0",
+      "document_id": "preparer",
+      "title": "Préparer",
+      "language": "fr",
+      "visibility": "private",
+      "identity": {
+        "project": "Atlas",
+        "tagline": "Construire, observer et prouver la reprise",
+        "variant": "hero",
+        "motif": "network",
+        "palette": "ocean",
+        "section": "Apprentissage"
+      },
+      "sources": [],
+      "blocks": [
+        {
+          "id": "intro",
+          "kind": "heading",
+          "level": 1,
+          "text": "Installation des outils",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "text",
+          "kind": "paragraph",
+          "text": "Inventorier la distribution et l'espace libre avant une installation conditionnelle. Aucune commande d'installation n'est fournie.",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "commands",
+          "kind": "code",
+          "language": "bash",
+          "text": "cat /etc/os-release\ndf -h\n",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "stop",
+          "kind": "callout",
+          "tone": "attention",
+          "text": "Arrêter si le système ou le volume ne correspondent pas au besoin.",
+          "visibility": "private",
+          "sources": []
+        }
+      ]
+    },
+    "pratiquer": {
+      "schema_version": "1.0.0",
+      "document_id": "pratiquer",
+      "title": "Pratiquer",
+      "language": "fr",
+      "visibility": "private",
+      "identity": {
+        "project": "Atlas",
+        "tagline": "Construire, observer et prouver la reprise",
+        "variant": "hero",
+        "motif": "network",
+        "palette": "ocean",
+        "section": "Apprentissage"
+      },
+      "sources": [],
+      "blocks": [
+        {
+          "id": "intro",
+          "kind": "heading",
+          "level": 1,
+          "text": "Une copie n'est pas une reprise",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "text",
+          "kind": "paragraph",
+          "text": "Sur une cible isolée, comparer l'empreinte à la référence, puis vérifier une requête métier. Une empreinte identique ne garantit pas le fonctionnement.",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "exercise",
+          "kind": "heading",
+          "level": 2,
+          "text": "Exercice volontaire",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "question",
+          "kind": "paragraph",
+          "text": "Une copie est présente mais le service ne répond pas. Comment distinguer un problème de données d'un problème de configuration ?",
+          "visibility": "private",
+          "sources": []
+        }
+      ]
+    },
+    "suivre": {
+      "schema_version": "1.0.0",
+      "document_id": "suivre",
+      "title": "Suivre",
+      "language": "fr",
+      "visibility": "private",
+      "identity": {
+        "project": "Atlas",
+        "tagline": "Construire, observer et prouver la reprise",
+        "variant": "hero",
+        "motif": "network",
+        "palette": "ocean",
+        "section": "Apprentissage"
+      },
+      "sources": [],
+      "blocks": [
+        {
+          "id": "intro",
+          "kind": "heading",
+          "level": 1,
+          "text": "Journal des observations",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "text",
+          "kind": "paragraph",
+          "text": "Consigner la cible, la preuve réellement observée, la limite et la suite. Aucun résultat personnel n'est attribué.",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "status",
+          "kind": "table",
+          "headers": [
+            "Contrôle",
+            "État"
+          ],
+          "rows": [
+            [
+              "Inventaire",
+              "Non exécuté"
+            ],
+            [
+              "Restauration",
+              "Non exécuté"
+            ]
+          ],
+          "visibility": "private",
+          "sources": []
+        }
+      ]
+    },
+    "ressources": {
+      "schema_version": "1.0.0",
+      "document_id": "ressources",
+      "title": "Ressources",
+      "language": "fr",
+      "visibility": "private",
+      "identity": {
+        "project": "Atlas",
+        "tagline": "Construire, observer et prouver la reprise",
+        "variant": "hero",
+        "motif": "network",
+        "palette": "ocean",
+        "section": "Apprentissage"
+      },
+      "sources": [],
+      "blocks": [
+        {
+          "id": "intro",
+          "kind": "heading",
+          "level": 1,
+          "text": "Références et limites",
+          "visibility": "private",
+          "sources": []
+        },
+        {
+          "id": "text",
+          "kind": "paragraph",
+          "text": "Consulter le guide Atlas et les procédures approuvées pour la cible réelle. Aucun résultat de test ni délai de reprise n'est fourni.",
+          "visibility": "private",
+          "sources": []
+        }
+      ]
+    }
+  },
+  "tracker": null,
+  "navigation": {
+    "title": "Explorer le parcours"
+  },
+  "curriculum": {
+    "modules": [
+      {
+        "title": "Préparer le laboratoire",
+        "objective": "Inventorier la cible avant toute modification",
+        "page": "Préparer",
+        "activities": [
+          {
+            "title": "Inventaire",
+            "objective": "Identifier versions et volumes"
+          }
+        ]
+      },
+      {
+        "title": "Vérifier une reprise",
+        "objective": "Distinguer intégrité et fonctionnement",
+        "page": "Pratiquer",
+        "activities": [
+          {
+            "title": "Diagnostic",
+            "objective": "Expliquer les vérifications nécessaires"
+          }
+        ]
+      }
+    ]
+  }
+}

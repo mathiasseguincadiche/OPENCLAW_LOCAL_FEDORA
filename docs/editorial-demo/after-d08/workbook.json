@@ -1,0 +1,137 @@
+{
+  "schema_version": "1.0.0",
+  "document": {
+    "schema_version": "1.0.0",
+    "document_id": "atlas-workbook",
+    "title": "Atlas — Suivi fictif de recette",
+    "language": "fr",
+    "visibility": "public",
+    "identity": {
+      "project": "Atlas",
+      "tagline": "Construire, observer et prouver la reprise",
+      "variant": "hero",
+      "motif": "network",
+      "palette": "ocean",
+      "section": "Recette"
+    },
+    "sources": [],
+    "blocks": [
+      {
+        "id": "checks",
+        "kind": "table",
+        "headers": [
+          "Lot",
+          "Durée fictive (min)",
+          "Observation"
+        ],
+        "rows": [
+          [
+            "Provisionnement",
+            "12.5",
+            "Hypothèse de calcul"
+          ],
+          [
+            "Déploiement",
+            "8.25",
+            "Hypothèse de calcul"
+          ],
+          [
+            "Restauration",
+            "16",
+            "Hypothèse de calcul"
+          ]
+        ],
+        "visibility": "public",
+        "sources": []
+      },
+      {
+        "id": "inventory",
+        "kind": "table",
+        "headers": [
+          "Machine fictive",
+          "Rôle",
+          "État"
+        ],
+        "rows": [
+          [
+            "srv-admin",
+            "Administration",
+            "Non exécuté"
+          ],
+          [
+            "srv-app",
+            "Application",
+            "Non exécuté"
+          ]
+        ],
+        "visibility": "public",
+        "sources": []
+      },
+      {
+        "id": "acceptance",
+        "kind": "table",
+        "headers": [
+          "Contrôle",
+          "Preuve attendue",
+          "État"
+        ],
+        "rows": [
+          [
+            "Inventaire",
+            "Versions et volumes",
+            "Non exécuté"
+          ],
+          [
+            "Service",
+            "Requête et métriques",
+            "Non exécuté"
+          ],
+          [
+            "Restauration",
+            "Intégrité et usage",
+            "Non exécuté"
+          ]
+        ],
+        "visibility": "public",
+        "sources": []
+      }
+    ]
+  },
+  "sheets": [
+    {
+      "name": "Simulation",
+      "table": "checks",
+      "numeric": [
+        2
+      ],
+      "summary": [
+        {
+          "column": 2,
+          "operation": "sum"
+        },
+        {
+          "column": 2,
+          "operation": "average"
+        }
+      ],
+      "chart": {
+        "categories": 1,
+        "values": 2
+      }
+    },
+    {
+      "name": "Inventaire",
+      "table": "inventory",
+      "numeric": [],
+      "summary": [],
+      "chart": null
+    },
+    {
+      "name": "Preuves",
+      "table": "acceptance",
+      "numeric": [],
+      "summary": [],
+      "chart": null
+    }
+  ]
+}
