@@ -120,7 +120,27 @@ Ajouter --revision "$REVISION_CACHE" si une collection complémentaire a été r
 
 Le nouvel outil `clawfedora_drawio_catalog` est accessible uniquement à architecte-solutions (politique, Python, plugin et manifeste concordants). L'agent ne peut fournir aucun chemin, style, URL, payload, ni commande. Il peut rechercher (12 résultats au plus) ou proposer un identifiant exact lié à l'empreinte du catalogue et à un indice de nœud et type déclarés. Une révision divergente, un identifiant inconnu, un chemin lié ou un fichier modifiable sont refusés. Sans index, la réponse explicite CATALOG_NOT_PREPARED recommande la forme générique. Une proposition n'autorise jamais l'activation : graph_modified=false, aucun artefact créé, aucune modification du moteur de schéma existant.
 
-D04b doit traiter la sélection autorisée, les références de droits par forme, le lien vérifié à une vue précise, et le contrat de rendu natif sans modifier la topologie. La recherche D04a expose seulement des métadonnées de consultation, pas de style ou de source de dessin. D05 reste distinct : aucun aperçu géré ne doit prétendre rendre une forme non prise en charge.
+D04b introduit le plan de sélection lié à la source et à la déclaration de droits de l'opérateur. La recherche D04a expose seulement des métadonnées de consultation, pas de style ou de source de dessin. D05 reste distinct : aucun aperçu géré ne doit prétendre rendre une forme non prise en charge.
+
+## D04b — Sélection contrôlée, sans rendu anticipé
+
+L'architecte peut joindre à `clawfedora_diagram` un tableau facultatif catalog_selections de 1 à 8 objets : catalog_sha256, id, view_index, node_index (indices à partir de zéro), node_type. Chaque vue doit déclarer sa diffusion et chaque nœud son type. Le premier périmètre admissible est celui des stencils compilés ; les images, palettes et données opaques restent consultables mais non admissibles. Aucun style ni URI n'est fourni par l'agent.
+
+Le plan couvre l'empreinte de toute la source Draw.io produite, le catalogue, les vues, les nœuds, les types, les révisions et la diffusion. Modifier un lien, un libellé, une frontière ou une autre page invalide l'accord. Les sorties Draw.io et SVG restent strictement génériques et identiques à celles du moteur historique. Le plan est consigné dans le reçu existant, sans droits de publication supplémentaires.
+
+L'opérateur conserve en privé la source générique et un JSON contenant la clé selections (tableau des demandes originales). Il peut inspecter le plan :
+
+~~~bash
+python -m clawfedora.drawio_selection_plan --drawio "$SOURCE" --requests "$REQUESTS"
+~~~
+
+Pour chaque couple id/diffusion, examiner les droits réels et établir un objet rights contenant id, audience, license, rights_reference, notice et decision=PERMITTED. Le document d'accord contient schema=1, plan_sha256 (empreinte retournée), decision=APPROVE_NATIVE_SELECTION_ONLY et rights (tableau). Ne pas approuver une forme en l'absence de droits démontrés. Puis, après revue explicite :
+
+~~~bash
+python -m clawfedora.drawio_selection_plan --drawio "$SOURCE" --requests "$REQUESTS" --approval "$APPROVAL"
+~~~
+
+L'accord est installé exclusivement sous runtime/drawio-catalog/approvals/<plan_sha256>.json, en lecture seule. La révocation relève de l'opérateur (retirer le fichier). Le système vérifie la déclaration, pas la validité juridique de son contenu. Aucun accord ne permet à lui seul un rendu ou une publication. Le statut SELECTION_APPROVED_NATIVE_RENDERER_REQUIRED indique seulement un accord de sélection ; activation reste NOT_AUTHORIZED. D05 devra retrouver la forme exacte dans le bundle vérifié, revalider l'accord, appliquer le style dans le moteur isolé et comparer les graphes avant/après. Une sortie générique n'est pas un export natif. Aucun asset réel n'est approuvé par cette livraison.
 
 ## Programme de réalisation
 
@@ -141,4 +161,4 @@ Le catalogue complet visé est le catalogue disponible et légalement utilisable
 
 Un dessin source avec une forme native inconnue du générateur SVG actuel ne doit jamais être accompagné d'un aperçu prétendant la restituer. Distinguer aperçu géré déterministe et export natif lié à la version et à l'empreinte du catalogue. Valider séparément cohérence du graphe, rendu, droits et confidentialité. Une vue privée reste privée quel que soit le format exporté.
 
-Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c couverture des sources de palettes élargie ; D03d recherche unifiée et lecteur de métadonnées implémentés, qualification de couverture réelle restante ; D04a outil de recherche et proposition implémenté ; D04b sélection autorisée et D05–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
+Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c couverture des sources de palettes élargie ; D03d recherche unifiée et lecteur de métadonnées implémentés, qualification de couverture réelle restante ; D04a outil de recherche et proposition implémenté ; D04b contrat de sélection et accord opérateur implémentés ; activation native et D05–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
