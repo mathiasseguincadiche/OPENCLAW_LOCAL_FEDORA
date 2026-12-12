@@ -95,6 +95,14 @@ def inspect_source(source: str, kind: str) -> tuple[str, list[str]]:
         issues.append(f"Frontière incohérente : {item['cell']} / {item['parent']}.")
     for item in geometry.get("boundary_header_crossings", []):
         issues.append(f"Flux {item['edge']} traversant le titre de {item['boundary']}.")
+    for pair in geometry.get("edge_crossings", []):
+        issues.append(f"Croisement de flux à relire : {pair[0]} / {pair[1]}.")
+    for pair in geometry.get("edge_shared_segments", []):
+        issues.append(f"Segments de flux superposés : {pair[0]} / {pair[1]}.")
+    for edge in geometry.get("inline_label_conflicts", []):
+        issues.append(f"Libellé de flux en conflit : {edge}.")
+    for edge in geometry.get("inline_label_fallbacks", []):
+        issues.append(f"Libellé de flux reporté en légende numérotée : {edge}.")
     return export_page_svg(pages[0]), issues
 
 

@@ -88,8 +88,11 @@ Paramètres utiles :
 | --- | --- |
 | `node_types` | Famille du composant : `person`, `access`, `service`, `database`, `storage`, `pipeline`, `monitoring`, `backup`, `security`, `host`, `component` |
 | `edge_types` | Nature du flux : `application`, `administration`, `monitoring`, `backup` |
-| `routing` | `avoid` recherche un corridor orthogonal sans traversée de composant, avec ports multiples ; `legacy` conserve le comportement historique. Si aucun corridor n'est trouvé, répartir la vue. Les croisements et libellés restent à relire. |
+| `routing` | `avoid` recherche un corridor orthogonal sans traversée de composant ; `smart` privilégie aussi l’évitement des titres de cadres et pénalise les croisements. `legacy` conserve le comportement historique. Si aucun corridor n’est trouvé, répartir la vue. |
+| `edge_label_mode` | `inline` cherche une place libre sur le flux pour son libellé ; à défaut, renvoi numéroté explicite. `numbered` garde le rendu historique. Ne pas supprimer un protocole pour faire tenir le texte. |
 | `audience` | `public` refuse adresses privées, domaines internes et courriels ; `private` pour la vue détaillée |
 | `subtitle`, `status_badge`, `footnote` | Ce que montre le schéma, l'état global (« conception validée · non déployée »), la source datée |
+
+Avec `smart` ou `inline`, examiner aussi les croisements, segments partagés, conflits et libellés reportés en légende. Une intersection n’est pas une jonction réseau. Les signaux reposent sur la géométrie et une estimation de largeur typographique, pas une recette native.
 
 Le résultat donne, par vue, la diffusion, les informations privées repérées et la plus petite taille de texte à 950, 760 et 375 px : un signal, pas une recette visuelle. L'auditeur applique la recette sans modifier le schéma ; pour un SVG existant, l'opérateur lance `python -m clawfedora.svg_review fichier.svg --audience public`.

@@ -17,6 +17,7 @@ from clawfedora import browser_rehearsal, github_worker_audit, notion_worker_aud
 from clawfedora.ci_reports import summarize
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.diagram_cards import compose_cards
+from clawfedora.diagram_edges import position_labels
 from clawfedora.diagram_layouts import style_and_arrange
 from clawfedora.diagram_publication import annotate, publication_check, readability
 from clawfedora.diagram_review import inspect_page
@@ -319,11 +320,16 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
     publication = []
     for page, view in zip(pages, [data, *views], strict=True):
         nested = view.get("layout") == "nested"
+        label_mode = view.get("edge_label_mode", "numbered")
+        if label_mode not in ("numbered", "inline"):
+            raise ValueError("Draw.io: edge_label_mode numbered ou inline")
         if not nested and "boundary_paths" in view:
             raise ValueError("Draw.io: boundary_paths exige layout=nested")
         if nested and "boundaries" in view:
             raise ValueError("Draw.io: choisir boundary_paths sans boundaries")
         if view.get("layout") == "cards":
+            if label_mode != "numbered":
+                raise ValueError("Draw.io: cards ne porte pas de libellés de flux")
             compose_cards(page, view)
             layouts.append("cards")
         else:
@@ -332,10 +338,12 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
             decorate_page(page, view)
             layouts.append(style_and_arrange(page, view))
             routing = view.get("routing", "avoid" if nested else "legacy")
-            if routing not in ("legacy", "avoid"):
-                raise ValueError("Draw.io: routing legacy ou avoid")
-            if routing == "avoid":
-                avoid_nodes(page)
+            if routing not in ("legacy", "avoid", "smart"):
+                raise ValueError("Draw.io: routing legacy, avoid ou smart")
+            if routing in ("avoid", "smart"):
+                avoid_nodes(page, smart=routing == "smart")
+            if label_mode == "inline":
+                position_labels(page)
             annotate(page, view)
         publication.append(publication_check(page, view))
     if any(item["audience"] == "public" for item in publication) and any(

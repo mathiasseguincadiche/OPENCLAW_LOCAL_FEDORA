@@ -66,6 +66,12 @@ Les cadres Draw.io sont des parents éditables, dont les enfants ont des coordon
 
 Le paramètre opt-in `routing=avoid` est disponible par vue dans le même outil. Il explore des ports et des corridors orthogonaux bornés, évite l'intérieur des composants et pénalise les segments superposés aux liens précédents. Le choix reste déterministe ; si aucun corridor n'est trouvé, la requête est refusée plutôt que de traverser une carte. Les boucles sur un même nœud ne sont pas prises en charge dans ce mode. Le routage historique reste le défaut. Les croisements, les labels, la qualité de la composition et les frontières restent à relire dans le rendu natif.
 
+### Connecteurs avancés G04b
+
+`routing=smart` est opt-in : le même espace de recherche borné privilégie les trajets qui traversent le moins de bandeaux de cadres, puis pénalise les croisements et segments partagés. Il ne garantit pas un routage global optimal ; les croisements restants sont signalés. Les paramètres historiques conservent leurs effets.
+
+`edge_label_mode=inline` est également opt-in : le libellé reste la valeur de l’arête native ; sa position relative est écrite dans `mxGeometry`. Le SVG affiche un cartouche clair sur un segment suffisamment long, sans couvrir un autre flux, un composant, un titre ou un libellé déjà placé. La largeur du texte est estimée, non mesurée. Si aucune place n’est trouvée, le SVG conserve le libellé en légende numérotée et le rapport identifie l’arête. Dans Draw.io natif le libellé de repli reste le texte de l’arête. Revoir les positions après édition manuelle, les flèches et les replis sur le rendu final. La légende des familles de flux reste présente. Les modes historiques et le budget de 16 000 octets des nouveaux exports sont préservés.
+
 Un document Draw.io contenant une vue explicitement publique ne peut pas contenir une vue privée ou des marqueurs privés détectés sur une autre page. La publication d'une vue publique exige sa propre source expurgée ; les vues privées restent dans une paire distincte. Ce contrôle ne remplace pas la revue de confidentialité.
 
 Le [programme d'excellence graphique](EXCELLENCE_GRAPHIQUE.md) distingue les capacités disponibles et les lots à venir.

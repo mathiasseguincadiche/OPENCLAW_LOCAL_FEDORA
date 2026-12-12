@@ -8,6 +8,7 @@ from __future__ import annotations
 from itertools import product
 from xml.etree import ElementTree as ET
 
+from clawfedora.diagram_edges import crosses, header_boxes
 from clawfedora.diagram_layouts import _absolute, _geom
 from clawfedora.diagram_review import Box, Point, _intersects
 
@@ -64,10 +65,13 @@ def _corridors(a: Point, b: Point, xs: list[int], ys: list[int]) -> list[list[Po
 
 def _choose(
     source: Box, target: Box, boxes: list[Box], used: list[Segment],
+    *, smart: bool = False, headers: list[Box] | None = None,
 ) -> tuple[Port, Port, list[Point]]:
-    xs = sorted({value for x, _, w, _ in boxes for value in (x - GAP, x + w + GAP)})
-    ys = sorted({value for _, y, _, h in boxes for value in (y - GAP, y + h + GAP)})
-    best: tuple[int, int, int] | None = None
+    header_list = headers or []
+    corridors = [*boxes, *header_list]
+    xs = sorted({value for x, _, w, _ in corridors for value in (x - GAP, x + w + GAP)})
+    ys = sorted({value for _, y, _, h in corridors for value in (y - GAP, y + h + GAP)})
+    best: tuple[int, int, int, int] | None = None
     selected: tuple[Port, Port, list[Point]] | None = None
     for (sp, start, a), (tp, end, b) in product(_ports(source), _ports(target)):
         for middle in _corridors(a, b, xs, ys):
@@ -79,12 +83,19 @@ def _choose(
             if any(_intersects(p, q, box) for p, q in segments for box in boxes):
                 continue
             # A corridor must not reverse immediately into its own anchor.
-            if _shared(segments[0], segments[1]) or _shared(segments[-1], segments[-2]):
+            if len(segments) < 2 or (
+                _shared(segments[0], segments[1]) or _shared(segments[-1], segments[-2])
+            ):
                 continue
             length = _length(segments)
             overlap = sum(_shared(segment, previous) for segment in segments
                           for previous in used)
-            score = (length + 4 * overlap + 8 * len(segments), overlap, length)
+            header_hits = sum(any(_intersects(p, q, box) for p, q in segments)
+                              for box in header_list)
+            crossings = sum(crosses(segment, previous) for segment in segments
+                            for previous in used) if smart else 0
+            score = (header_hits, length + 4 * overlap + 8 * len(segments) + 60 * crossings,
+                     overlap, length)
             if best is None or score < best:
                 best = score
                 selected = (sp, tp, middle)
@@ -93,7 +104,7 @@ def _choose(
     return selected
 
 
-def avoid_nodes(page: ET.Element) -> None:
+def avoid_nodes(page: ET.Element, *, smart: bool = False) -> None:
     root = page.find("mxGraphModel/root")
     if root is None:
         raise ValueError("Draw.io: page incomplète")
@@ -101,11 +112,15 @@ def avoid_nodes(page: ET.Element) -> None:
     boxes = {key: _absolute(cell, by_id) for key, cell in by_id.items()
              if not key.startswith(("group", "annotation-"))}
     used: list[Segment] = []
+    headers = list(header_boxes(by_id).values()) if smart else []
+    if smart:
+        page.set("clawfedoraRouting", "smart")
     for edge in root.findall("mxCell[@edge='1']"):
         source, target = edge.attrib["source"], edge.attrib["target"]
         if source == target:
             raise ValueError("Draw.io: boucle locale non prise en charge par routing=avoid")
-        sp, tp, points = _choose(boxes[source], boxes[target], list(boxes.values()), used)
+        sp, tp, points = _choose(boxes[source], boxes[target], list(boxes.values()), used,
+                                 smart=smart, headers=headers)
         start = next(point for port, point, _ in _ports(boxes[source]) if port == sp)
         end = next(point for port, point, _ in _ports(boxes[target]) if port == tp)
         used.extend(_segments([start, *points, end]))
