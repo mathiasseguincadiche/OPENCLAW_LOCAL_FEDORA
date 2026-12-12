@@ -1,0 +1,147 @@
+{
+  "schema_version": "1.0.0",
+  "document": {
+    "schema_version": "1.0.0",
+    "document_id": "atlas-deck",
+    "title": "Atlas — Infrastructure et exploitation",
+    "language": "fr",
+    "visibility": "public",
+    "identity": {
+      "project": "Atlas",
+      "tagline": "Construire, observer et prouver la reprise",
+      "variant": "hero",
+      "motif": "network",
+      "palette": "ocean",
+      "section": "Soutenance"
+    },
+    "sources": [],
+    "blocks": [
+      {
+        "id": "goal",
+        "kind": "paragraph",
+        "text": "Construire un service Linux reproductible, observable et restaurable.",
+        "visibility": "public",
+        "sources": []
+      },
+      {
+        "id": "steps",
+        "kind": "list",
+        "ordered": true,
+        "items": [
+          "Inventorier la cible",
+          "Décrire la configuration",
+          "Vérifier une requête réelle"
+        ],
+        "visibility": "public",
+        "sources": []
+      },
+      {
+        "id": "before",
+        "kind": "list",
+        "ordered": false,
+        "items": [
+          "Configuration manuelle",
+          "Divergences possibles",
+          "Reprise non démontrée"
+        ],
+        "visibility": "public",
+        "sources": []
+      },
+      {
+        "id": "after",
+        "kind": "list",
+        "ordered": false,
+        "items": [
+          "Configuration versionnée",
+          "Contrôles reproductibles",
+          "Restauration sur cible isolée"
+        ],
+        "visibility": "public",
+        "sources": []
+      },
+      {
+        "id": "proof",
+        "kind": "list",
+        "ordered": false,
+        "items": [
+          "Copie présente : existence",
+          "Empreinte comparée : intégrité",
+          "Requête réelle : usage"
+        ],
+        "visibility": "public",
+        "sources": []
+      },
+      {
+        "id": "status",
+        "kind": "table",
+        "headers": [
+          "Contrôle",
+          "État"
+        ],
+        "rows": [
+          [
+            "Inventaire",
+            "Non exécuté"
+          ],
+          [
+            "Service",
+            "Non exécuté"
+          ],
+          [
+            "Restauration",
+            "Non exécuté"
+          ]
+        ],
+        "visibility": "public",
+        "sources": []
+      }
+    ]
+  },
+  "slides": [
+    {
+      "id": "cover",
+      "layout": "cover",
+      "title": "Atlas — Infrastructure et exploitation",
+      "blocks": [],
+      "notes": "Scénario fictif. Aucun déploiement ni mesure réelle."
+    },
+    {
+      "id": "objective",
+      "layout": "content",
+      "title": "Un service doit être vérifiable",
+      "blocks": [
+        "goal",
+        "steps"
+      ],
+      "notes": "Expliquer la séparation entre configuration, données et preuve."
+    },
+    {
+      "id": "compare",
+      "layout": "comparison",
+      "title": "De l'installation à la reproductibilité",
+      "blocks": [
+        "before",
+        "after"
+      ],
+      "notes": "La cible décrit une approche proposée ; elle ne démontre ni sécurité ni gain de temps."
+    },
+    {
+      "id": "restore",
+      "layout": "content",
+      "title": "Une copie n'est pas une reprise",
+      "blocks": [
+        "proof"
+      ],
+      "notes": "Comparer les octets à une référence, puis vérifier une requête métier sur une cible de test distincte."
+    },
+    {
+      "id": "status",
+      "layout": "table",
+      "title": "Les résultats restent à observer",
+      "blocks": [
+        "status"
+      ],
+      "notes": "Les critères sont définis, les observations restent absentes."
+    }
+  ]
+}
