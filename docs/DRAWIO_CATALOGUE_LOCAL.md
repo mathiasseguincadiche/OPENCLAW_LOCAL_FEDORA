@@ -60,6 +60,18 @@ Contrôler ensuite le nom, la version, l'architecture et les signatures du paque
 
 Après installation, consigner version réellement observée, provenance du paquet, bibliothèques visibles hors ligne et état des mises à jour. L'index D03 devra utiliser cette version effective et distinguer les formes natives des XML complémentaires, qui restent inactifs dans le cache D02a jusqu'à leurs contrôles. D05 traitera l'export isolé ; D08 qualifiera l'application et ses bibliothèques sur le poste réel. Un changement de version nécessite un nouveau verrou et une nouvelle recette.
 
+## D03a — Recherche locale des bibliothèques complémentaires
+
+L'indexeur opérateur `python -m clawfedora.drawio_catalog_index` reconstruit en mémoire un index de titres à partir d'une révision du cache D02a, après revérification de son reçu canonique, de son nom SHA-256, de l'inventaire D01 et des octets de chaque bibliothèque. Il reconnaît l'enveloppe mxlibrary avec liste JSON, telle qu'observée dans les bibliothèques Rubrik Cables, Fortinet Logos et Arista au commit D01. DTD et entités sont refusées. Il lit les titres et identifie la présence d'un champ xml ou data sans décompresser, décoder, afficher ni récupérer leur contenu. Les entrées non titrées ou de format non pris en charge sont comptées comme ignorées. L'identifiant dépend du commit, du chemin et de la position de l'entrée ; il est stable pour ce catalogue épinglé, pas entre révisions.
+
+~~~bash
+python -m clawfedora.drawio_catalog_index --revision "$REVISION_CACHE" --query "serveur"
+~~~
+
+REVISION_CACHE désigne le dossier de révision créé par D02a, non le dossier parent. La recherche locale ignore casse et accents, compare les mots complets des titres et chemins de collections, privilégie un titre exact et borne la réponse. Elle ne contient ni le contenu opaque ni une autorisation d'activation. NO_MATCH_IN_INDEX signifie seulement qu'aucune entrée indexée ne correspond, pas que la technologie n'existe pas dans Draw.io. Aucun alias technique déduit automatiquement, aucune requête réseau. Les droits restent déclaratifs et la sécurité des contenus n'est pas certifiée par l'analyse des métadonnées.
+
+D03b devra indexer les stencils et palettes réellement associés à la distribution Desktop verrouillée, traiter les alias documentés et les formats d'entrées non pris en charge. La recherche ne devient un outil d'agent qu'après validation du contrat D04. Aucun changement de permissions ni d'export.
+
 ## Programme de réalisation
 
 | Lot | Résultat et condition de sortie |
@@ -79,4 +91,4 @@ Le catalogue complet visé est le catalogue disponible et légalement utilisable
 
 Un dessin source avec une forme native inconnue du générateur SVG actuel ne doit jamais être accompagné d'un aperçu prétendant la restituer. Distinguer aperçu géré déterministe et export natif lié à la version et à l'empreinte du catalogue. Valider séparément cohérence du graphe, rendu, droits et confidentialité. Une vue privée reste privée quel que soit le format exporté.
 
-Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; installation réelle et D03–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
+Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b formes natives et D04–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
