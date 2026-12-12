@@ -32,6 +32,7 @@ Toujours conserver la source éditable et le SVG. Pas de Mermaid.
 | zones | Frontières et composants |
 | timeline | Séquence horizontale |
 | hub | Premier nœud explicitement central |
+| cards | Présentation éditoriale en cartes numérotées, sans liens techniques |
 
 Les liens et composants restent ceux fournis. Les compositions timeline
 et hub refusent les groupes : utiliser zones pour les frontières.
@@ -45,6 +46,12 @@ Ces signaux sont issus des coordonnées Draw.io ; ni test d'intersection
 général, ni contrôle complet des labels, ni routage optimal, ni verdict
 visuel. L'agent doit reprendre les flux signalés ou choisir une autre
 composition, sans inventer de liens. Réception visuelle native obligatoire.
+
+## Cartes de présentation G02
+
+Le profil `layout=cards` conserve une source Draw.io éditable : titres, descriptions, étiquettes, phases, pictogrammes géométriques et bandeaux sont des cellules natives. Le SVG est calculé à partir des mêmes cellules. Aucun logo externe, aucun HTML libre. Les numéros indiquent l'ordre de lecture ; il ne s'agit pas d'une architecture réseau. Les cartes refusent liens et frontières. Pour une architecture, employer un layout technique séparé.
+
+Exemple fictif, reproductible à partir de [la source de démonstration](editorial-demo/atlas-cards.json) : transmettre cet objet à `clawfedora_diagram` (architecte) ou appeler `clawfedora.agent_tools.diagram` dans une session Python de l'atelier. Une description courte par titre, au plus quatre phases contiguës, deux étiquettes par carte. Les types sémantiques déterminent la couleur et un repère géométrique. `card_columns=1` privilégie les écrans étroits ; 2 (défaut) privilégie une vue de présentation compacte. Les champs existants de titre, sous-titre, état, note et diffusion sont conservés. Une carte trop dense ou des cellules superposées sont refusées à l'export ; une recette native de typographie reste nécessaire.
 
 ## Routage et séparation des publications
 

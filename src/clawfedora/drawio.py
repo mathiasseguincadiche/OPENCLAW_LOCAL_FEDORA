@@ -14,6 +14,8 @@ from xml.etree import ElementTree as ET
 from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
+from clawfedora.diagram_cards import export_cards
+
 
 def _document(content: str) -> ET.Element:
     if not content.strip() or len(content.encode()) > 60000:
@@ -290,6 +292,8 @@ def export_page_svg(page: ET.Element) -> str:
     Structural export only: browser legibility and infrastructure truth need
     independent review on the real target. All labels remain XML-escaped.
     """
+    if page.get("clawfedoraPresentation") == "cards":
+        return export_cards(page)
     root = page.find("mxGraphModel/root")
     assert root is not None
     boxes: dict[str, tuple[int, int, int, int]] = {}
