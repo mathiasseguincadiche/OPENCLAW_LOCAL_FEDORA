@@ -46,7 +46,7 @@ def _html(label: str, body: str) -> str:
         f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f'<title>{escape(label)}</title><style>{STYLE}</style></head>'
-        f'<body><article><header><small>ATLAS · SIMULATION FICTIVE</small>'
+        '<body><article><header><small>ATLAS · SIMULATION FICTIVE</small>'
         f'<h1>{escape(label)}</h1><p>Aperçu local, pas une capture du service distant.'
         f'</p></header>{body}</article></body></html>'
     )
@@ -87,7 +87,7 @@ def _studio_preview(payload: bytes) -> dict[str, str]:
     studio = json.loads(payload)
     pages = [studio["home"], *studio["pages"]]
     nav = "<nav>" + "".join(
-        f'<a href="#page-{i}">{escape(page["title"])}</a>' for i, page in enumerate(pages)
+        f'<a href="notion-page-{i}.html">{escape(page["title"])}</a>' for i, page in enumerate(pages)
     ) + "</nav>"
     result = {}
     for i, page in enumerate(pages):
@@ -170,6 +170,8 @@ def capture(output: Path, report: dict[str, Any]) -> None:
                     page.set_content(path.read_text(encoding="utf-8"))
                     page.screenshot(path=str(path.with_suffix(".png")), full_page=True)
                 for path in sorted((output / "diagrams").glob("*.svg")):
+                    width = 375 if "-mobile-" in path.name else 1100
+                    page.set_viewport_size({"width": width, "height": 900})
                     encoded = base64.b64encode(path.read_bytes()).decode()
                     page.set_content(
                         f'<meta http-equiv="Content-Security-Policy" content="{CSP}">'
