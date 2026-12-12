@@ -73,13 +73,13 @@ def index_palette(raw: bytes, family: str, commit: str) -> dict[str, Any]:
         })
     data_entries = []
     for match in DATA_ENTRY.finditer(source):
-        title, tags = _title(_literal(match[2])), _title(_literal(match[1]))
-        if title is None or tags is None or "\\" in title or "\\" in tags:
+        data_title, data_tags = _title(_literal(match[2])), _title(_literal(match[1]))
+        if data_title is None or data_tags is None or "\\" in data_title or "\\" in data_tags:
             continue
         data_line = source.count("\n", 0, match.start()) + 1
         data_entries.append({
             "id": _sha(f"{commit}\0{family}\0data\0{data_line}".encode()),
-            "title": title, "family": family, "tags": _words(tags),
+            "title": data_title, "family": family, "tags": _words(data_tags),
             "source_line": data_line, "activation": "NOT_AUTHORIZED", "rights": "NOT_REVIEWED",
         })
     # Textual call markers, not counts of unique or available shapes.
