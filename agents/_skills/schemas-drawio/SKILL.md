@@ -128,3 +128,5 @@ Avec `smart` ou `inline`, examiner aussi les croisements, segments partagés, co
 Si le rapport du support choisi recommande une scission ou une ouverture en grand, ne pas annoncer un visuel lisible en ligne. Fournir un résumé textuel des relations, indépendant de la couleur, et contrôler le rendu à la largeur prévue dans les deux thèmes de la page. La variante sombre est un export explicite, non un changement automatique du thème du lecteur.
 
 Le résultat donne, par vue, la diffusion, les informations privées repérées et la plus petite taille de texte à 950, 760 et 375 px : un signal, pas une recette visuelle. L'auditeur applique la recette sans modifier le schéma ; pour un SVG existant, l'opérateur lance `python -m clawfedora.svg_review fichier.svg --audience public`.
+
+Pour les scénarios technologiques D06, consulter à la demande `modeles/galerie-technologique.md` : requêtes de catalogue explicites, choix humain des stencils, variantes et distinction entre aperçu générique et rendu natif.

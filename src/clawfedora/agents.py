@@ -36,6 +36,7 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/github/architecture-adr.md",
     ),
     "schemas-drawio": (
+        "templates/graphique/galerie-technologique.md",
         "templates/projet/fiche-schema.md",
         "templates/graphique/presentation.md",
         "templates/graphique/architecture-globale.md",
