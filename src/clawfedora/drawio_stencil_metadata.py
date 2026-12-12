@@ -16,7 +16,7 @@ MAX_TOTAL = 96_000_000
 MAX_NODES = 1_000_000
 
 
-def decode_metadata(raw: bytes) -> list[tuple[str, str]]:
+def decode_metadata(raw: bytes, *, raw_names: bool = False) -> list[tuple[str, str]]:
     """Consume opcode and string streams; count numeric varints without using geometry."""
     if len(raw) < 20:
         raise ValueError("en-tête stencil tronqué")
@@ -104,7 +104,7 @@ def decode_metadata(raw: bytes) -> list[tuple[str, str]]:
             family = _title(parents[-1][1])
             title = _title(label)
             if family is not None and title is not None:
-                result.append((family, title))
+                result.append((parents[-1][1], label) if raw_names else (family, title))
         if not op & 1:
             parents.append((node, label))
     if parents or roots != 1 or used_numeric != numeric:
@@ -114,7 +114,7 @@ def decode_metadata(raw: bytes) -> list[tuple[str, str]]:
     return result
 
 
-def stencil_entries(bundle: bytes, commit: str) -> dict[str, Any]:
+def stencil_entries(bundle: bytes, commit: str, *, raw_names: bool = False) -> dict[str, Any]:
     """Only literal assignments; never evaluate the decoder or load any stencil."""
     entries: list[dict[str, Any]] = []
     collections: set[str] = set()
@@ -132,7 +132,7 @@ def stencil_entries(bundle: bytes, commit: str) -> dict[str, Any]:
             or decoder.unused_data or decoder.unconsumed_tail
         ):
             raise ValueError("budget ou flux stencil invalide")
-        for position, (family, title) in enumerate(decode_metadata(raw)):
+        for position, (family, title) in enumerate(decode_metadata(raw, raw_names=raw_names)):
             entries.append({
                 "id": _sha(f"{commit}\0stencil\0{collection}\0{position}".encode()),
                 "title": title, "family": family, "collection": collection,
