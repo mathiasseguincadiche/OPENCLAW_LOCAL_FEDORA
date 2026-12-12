@@ -356,7 +356,9 @@ def export_page_svg(page: ET.Element) -> str:
         # SVG has no automatic wrapping. Keep labels inside the actual card.
         max_chars = max(12, (w - 22) // 7)
         lines = wrap(value, max_chars, break_long_words=True) or [""]
-        if len(lines) > max(1, (h - 8) // 16):
+        if len(lines) > max(1, (h - 8) // 16) or (
+            refined(page) and frame and nested and len(lines) > 2
+        ):
             raise ValueError("Draw.io: libellé illisible pour la taille de la forme")
         top = y + (22 if nested else 18) if frame else y + (h - 16 * len(lines)) // 2 + 13
         label = ET.SubElement(svg, "text", {"x": str(x + w // 2),
@@ -423,11 +425,20 @@ def export_page_svg(page: ET.Element) -> str:
             position = points[0].attrib if points else {"x": str(start[0]), "y": str(start[1])}
             markers.append((position["x"], position["y"], str(index)))
             source, target = (names[cell.attrib[key]] for key in ("source", "target"))
-            lines = [*wrap(f"{index}. {source} → {target}", 75), *wrap(text, 75)]
+            heading = f"{index}. {source} → {target}"
+            if refined(page):
+                family = cell.get("clawfedoraFlow")
+                if family:
+                    heading += " · " + FLOW_LEGEND.get(family, family)
+                legend_width = max(720, max_x) - 68
+                lines = [*text_lines(heading, legend_width, 14),
+                         *text_lines(text, legend_width, 14)]
+            else:
+                lines = [*wrap(heading, 75), *wrap(text, 75)]
             for line_number, line in enumerate(lines):
                 legend_y += 19
                 ET.SubElement(svg, "text", {"x": "26" if line_number == 0 else "42",
-                              "y": str(legend_y), "fill": stroke,
+                              "y": str(legend_y), "fill": "#1D2950" if refined(page) else stroke,
                               "font-family": FONT_STACK, "font-size": "14"}).text = line
             legend_y += 8
     for lane_x, mid, number in markers:

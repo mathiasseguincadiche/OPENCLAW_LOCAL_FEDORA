@@ -61,6 +61,20 @@ def test_dark_cards_and_target_width() -> None:
     )
 
 
+def test_refined_header_and_numbered_legend_have_separate_textual_rows() -> None:
+    result = diagram({**BASE, "visual_profile": "refined",
+                      "title": "Titre très long " * 3 + "de la vue",
+                      "subtitle": "Description de la vue " * 5 + "globale",
+                      "status_badge": "Conception fictive et non déployée",
+                      "edge_labels": ["HTTPS 443", "Déploiement"]})
+    svg = ET.fromstring(result["svg"])
+    text = svg.findall("{*}text")
+    header_rows = [int(node.attrib["y"]) for node in text if int(node.get("y", "0")) < 0]
+    assert len(header_rows) >= 4
+    assert len(header_rows) == len(set(header_rows))
+    assert any("Client → API · Applicatif" in (node.text or "") for node in text)
+
+
 def test_description_privacy_checks_and_defaults() -> None:
     with pytest.raises(ValueError, match="vue publique"):
         diagram({**BASE, "audience": "public", "alt_description": "VM 192.168.10.2"})
