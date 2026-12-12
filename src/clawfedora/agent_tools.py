@@ -295,6 +295,8 @@ def _search(workspace: Path, data: dict[str, Any]) -> dict[str, Any]:
 
 def diagram(data: dict[str, Any]) -> dict[str, Any]:
     """Render native editable Draw.io cells and an inert preview from the same graph."""
+    if "catalog_selections" in data:
+        raise ValueError("sélection catalogue réservée à l’outil géré")
     nodes, edges = data.get("nodes"), data.get("edges", [])
     if not isinstance(nodes, list) or not 1 <= len(nodes) <= 8:
         raise ValueError("1 à 8 nœuds requis")
@@ -488,7 +490,12 @@ def invoke(
 
         return run(runtime, data)
     if tool == "clawfedora_diagram":
-        result = diagram(data)
+        selections = data.get("catalog_selections")
+        result = diagram({k: v for k, v in data.items() if k != "catalog_selections"})
+        if "catalog_selections" in data:
+            from clawfedora.drawio_selection_plan import assess
+
+            result["catalog_selection"] = assess(runtime, result["drawio"], selections)
         svg = result.pop("svg")
         drawio = result.pop("drawio")
         exports = result.pop("svg_views")
@@ -570,7 +577,12 @@ def invoke(
         content, kind = data.get("content"), data.get("kind")
         if not isinstance(content, str) or not isinstance(kind, str):
             raise ValueError("contenu et type documentaire texte requis")
-        return inspect_document(content, kind, data.get("support", "markdown"))
+        result = inspect_document(content, kind, data.get("support", "markdown"))
+        if "continuity" in data:
+            from clawfedora.document_continuity import continuity_review
+
+            result["continuity_review"] = continuity_review(content, data["continuity"])
+        return result
     if tool == "clawfedora_impact":
         scope = data.get("scope")
         changed = data.get("changed_paths")

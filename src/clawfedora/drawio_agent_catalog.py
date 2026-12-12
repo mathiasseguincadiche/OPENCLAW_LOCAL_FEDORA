@@ -153,6 +153,20 @@ def _public(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def load_snapshot(runtime: Path) -> tuple[dict[str, Any], str] | None:
+    target = runtime / RELATIVE_INDEX
+    _unlinked(target)
+    if not target.exists():
+        return None
+    if target.stat().st_mode & 0o222:
+        raise ValueError("catalogue agent non protégé en écriture")
+    raw = _read(target, MAX_INDEX)
+    index = _object(raw)
+    desktop = _object(_read(REPO_ROOT / "config/drawio/desktop-release-lock.json", MAX_SELECTION))
+    validate_snapshot(index, desktop["core_submodule_commit"])
+    return index, _sha(raw)
+
+
 def run(runtime: Path, data: dict[str, Any]) -> dict[str, Any]:
     operation = data.get("operation")
     words: list[str] = []
@@ -178,20 +192,13 @@ def run(runtime: Path, data: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("nœud ou type déclaré invalide")
     else:
         raise ValueError("opération catalogue interdite")
-    target = runtime / RELATIVE_INDEX
-    _unlinked(target)
-    if not target.exists():
+    loaded = load_snapshot(runtime)
+    if loaded is None:
         return {
             "state": "CATALOG_NOT_PREPARED", "activation": "NOT_AUTHORIZED",
             "fallback": "USE_GENERIC_DECLARED_TYPE", "results": [],
         }
-    if target.stat().st_mode & 0o222:
-        raise ValueError("catalogue agent non protégé en écriture")
-    raw = _read(target, MAX_INDEX)
-    index = _object(raw)
-    desktop = _object(_read(REPO_ROOT / "config/drawio/desktop-release-lock.json", MAX_SELECTION))
-    validate_snapshot(index, desktop["core_submodule_commit"])
-    digest = _sha(raw)
+    index, digest = loaded
     if operation == "search":
         ranked: list[tuple[int, str, str, dict[str, Any]]] = []
         aliases = [ALIASES.get(word, word) for word in words]

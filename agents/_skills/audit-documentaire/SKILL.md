@@ -46,3 +46,5 @@ Prêt quand aucun défaut bloquant n'est ouvert sur rigueur, transparence, sécu
 `clawfedora_doc_review` (structure, grille et signaux de rédaction localisés, jamais un verdict automatique), `clawfedora_doc_links`, `clawfedora_outline` avec `kind=evaluation`, `reader_review` ou `audit`. Modèle de rapport : `modeles/rapport-evaluation.md`. Verdict : Prêt · Prêt après les corrections nécessaires · À reprendre.
 
 Pour un sujet nécessitant plusieurs profondeurs, consulter à la demande `modeles/profondeur-pedagogique.md` : essentiel exact, mécanisme, exemples distincts, contre-exemple et transfert volontaire. Ne pas imposer un exercice ni déduire une compétence d'un document.
+
+Pour un dossier long, consulter à la demande `modeles/continuite-documentaire.md` : registre privé de faits et termes, dépendances, reprise et relecture d'assemblage. Le rédacteur et l'auditeur peuvent utiliser la revue optionnelle de continuité ; les déclarations ne remplacent pas la lecture du dossier réel.

@@ -49,3 +49,5 @@ Une branche par sujet (`docs/…`, `feat/…`, `fix/…`), un commit qui dit ce 
 ## Avant de livrer
 
 Liens et ancres vérifiés (`clawfedora_doc_links`), structure relue (`clawfedora_doc_review` avec `kind=readme`), rendu GitHub en clair, sombre et sur téléphone, commandes rejouées ou signalées non vérifiées, aucun secret. Test d'autonomie : sans ouvrir Notion, retrouver version, prérequis, procédure, contrôle, dépannage et reprise.
+
+Pour un dossier long, consulter à la demande `modeles/continuite-documentaire.md` : registre privé de faits et termes, dépendances, reprise et relecture d'assemblage. Le rédacteur et l'auditeur peuvent utiliser la revue optionnelle de continuité ; les déclarations ne remplacent pas la lecture du dossier réel.
