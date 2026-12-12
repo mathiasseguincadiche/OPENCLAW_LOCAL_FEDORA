@@ -37,6 +37,40 @@ EDGE_TYPES = {
 }
 
 
+def inline_label_width(text: str) -> int:
+    """Conservative nominal cartouche width, shared by placement and layout."""
+    return max(28, len(text) * 10 + 16)
+
+
+def _timeline(
+    nodes: list[ET.Element], edges: list[ET.Element], data: dict[str, Any],
+) -> None:
+    if data.get("edge_label_mode") != "inline":
+        for index, node in enumerate(nodes):
+            _place(node, 30 + index * 270, 52, 220, 88)
+        return
+    # Reserve room for actual adjacent-edge labels before routing. Do not add
+    # dependencies, expand for arbitrarily long labels, or enlarge font budgets.
+    positions = {node.attrib["id"]: index for index, node in enumerate(nodes)}
+    gaps = [50] * (len(nodes) - 1)
+    for edge in edges:
+        source, target = sorted((positions[edge.attrib["source"]],
+                                 positions[edge.attrib["target"]]))
+        label = edge.get("value", "")
+        if target != source + 1 or not label:
+            continue
+        required = inline_label_width(label) + 40
+        if required <= 240:
+            gaps[source] = max(gaps[source], required)
+    # Smaller cards compensate for the extra corridors; 88 px height is retained.
+    width = 180 if any(gap > 50 for gap in gaps) else 220
+    x = 30
+    for index, node in enumerate(nodes):
+        _place(node, x, 52, width, 88)
+        if index < len(gaps):
+            x += width + gaps[index]
+
+
 def _typed_list(data: dict[str, Any], key: str, count: int,
                 known: dict[str, Any], fallback: str) -> list[str]:
     values = data.get(key, [fallback] * count)
@@ -244,9 +278,8 @@ def style_and_arrange(page: ET.Element, data: dict[str, Any]) -> str:
         if any(node.get("parent") != "1" for node in nodes):
             raise ValueError("Draw.io: composition sans groupes ; utiliser zones")
         if layout == "timeline":
-            # A horizontal sequence; direction and dependency remain the supplied edges.
-            for index, node in enumerate(nodes):
-                _place(node, 30 + index * 270, 52, 220, 88)
+            # Direction and dependency remain the supplied edges.
+            _timeline(nodes, edges, data)
         else:
             # Explicit first node is the hub, with satellites in two columns.
             _place(nodes[0], 360, 260, 240, 88)

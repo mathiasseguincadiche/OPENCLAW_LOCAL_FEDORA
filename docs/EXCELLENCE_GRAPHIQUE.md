@@ -28,6 +28,10 @@ Chaque vue possède un objectif et des sources. Le parcours de lecture n'est pas
 
 Conserver le format Draw.io/SVG, les cinq layouts historiques, le plafond de nœuds/liens et les permissions. Les évolutions de rendu sont optionnelles et testées séparément avant généralisation. Pas de nouveau modèle ni de génération distante. En cas de densité excessive, répartir la vue plutôt que réduire mécaniquement le texte.
 
+## Retour sur les captures G08
+
+La CI de la PR #478 a produit 13 paires et 15 captures Chromium. Les empreintes des fichiers récupérés concordent. Les variantes mobiles de présentation sont utiles, mais l'architecture complète est trop petite à 375 px (minimum nominal 5,7 px) et 25 des 34 libellés sont reportés en légende (variantes incluses). La correction ciblée post-G08 réserve des corridors aux libellés adjacents des chaînes horizontales et réduit les espaces vides des cartes raffinées. La revue des nouveaux rendus et la recette sur le poste restent ouvertes.
+
 ## Épreuve comparative
 
 Pour la même architecture fictive, produire une présentation, une vue globale publique et une vue détaillée privée (fichiers séparés). Comparer les sources : composants et relations, frontière réelle, statut et vocabulaire. Vérifier la concordance des sources et exports, la géométrie, le sens des liens, les libellés et la confidentialité de chaque page. Contrôler la lisibilité à 950, 760 et 375 px : si le texte essentiel devient illisible, prévoir une vue simplifiée et un accès en grand. Examiner clair/sombre et navigation au clavier selon le support. Les seuils de texte sont des signaux, pas une mesure de compréhension ni une qualification d'accessibilité.
