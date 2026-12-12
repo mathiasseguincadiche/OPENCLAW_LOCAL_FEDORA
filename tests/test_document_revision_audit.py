@@ -57,3 +57,9 @@ def test_revision_review_optional_in_existing_tool(tmp_path: Path) -> None:
     assert "templates/editorial/audit-redactionnel-avance.md" in SKILL_RESOURCES[
         "audit-documentaire"
     ]
+
+
+def test_markdown_line_mapping_does_not_split_unicode_separator() -> None:
+    result = revision_review("Un texte\u2028avec \x60code\x60.\n\nFin.", "Un texte.\n\nFin.")
+    assert result["baseline_lines"] == 3
+    assert result["preservation_signals"][0]["baseline_first_line"] == 1

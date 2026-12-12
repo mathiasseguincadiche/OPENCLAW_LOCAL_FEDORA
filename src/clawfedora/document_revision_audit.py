@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from collections import defaultdict
 from difflib import SequenceMatcher
 from typing import Any
@@ -19,7 +20,10 @@ MAX_SIGNALS = 24
 def _lines(content: str) -> list[str]:
     if not isinstance(content, str) or not 0 < len(content.encode()) <= MAX_BYTES:
         raise ValueError("version documentaire limitée à 12000 octets")
-    lines = content.splitlines(keepends=True)
+    # Match Markdown's CR/LF line mapping; preserve the exact source line endings.
+    lines = re.findall(r"[^\r\n]*(?:\r\n|\r|\n|$)", content)
+    if lines and not lines[-1]:
+        lines.pop()
     if len(lines) > MAX_LINES:
         raise ValueError("revue de révision limitée à 2000 lignes par version")
     return lines

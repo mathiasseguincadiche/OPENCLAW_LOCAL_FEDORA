@@ -72,7 +72,10 @@ def validate_svg(raw: bytes) -> dict[str, Any]:
         count += 1
         if count > MAX_OBJECTS or depth > 64:
             raise ValueError("structure SVG hors budget")
-        if not node.tag.startswith(SVG) or node.tag[len(SVG):] not in TAGS:
+        if (
+            not node.tag.startswith(SVG) or node.tag[len(SVG):] not in TAGS
+            or depth > 0 and node.tag == SVG + "svg"
+        ):
             raise ValueError("élément SVG hors sous-ensemble inerte")
         for key, value in node.attrib.items():
             local = key.rsplit("}", 1)[-1]

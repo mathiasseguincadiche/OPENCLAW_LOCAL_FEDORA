@@ -19,6 +19,7 @@ def test_svg_subset_and_external_resources() -> None:
     assert result["validation"] == "RESTRICTED_SVG_SUBSET_ONLY"
     for payload in (
         b'<script>alert(1)</script>', b'<foreignObject/>',
+        b'<svg width="99999999"/>', b'<path style="fill:u/**/rl(x)"/>',
         b'<image href="https://example.invalid/icon.svg"/>',
         b'<path onload="a()"/>', b'<path style="fill:url(https://example.invalid/a)"/>',
         b'<path fill="url(#missing)"/>', b'<style>@import "x";</style>',
