@@ -29,7 +29,10 @@ def _digest(raw: bytes) -> str:
 def briefs(repo: Path) -> dict[str, Any]:
     value = json.loads((repo / "config/editorial/comparative-briefs.json").read_text())
     cases = value["cases"]
-    if value["schema"] != 1 or not isinstance(cases, dict) or not cases:
+    if (
+        value["schema"] != 1 or value["assessment"] != "FICTITIOUS_BRIEFS_NOT_RUN"
+        or not isinstance(cases, dict) or not cases
+    ):
         raise ValueError("briefs comparatifs invalides")
     return cases
 
@@ -108,7 +111,10 @@ def evaluate(repo: Path, folder: Path) -> dict[str, Any]:
     ):
         raise ValueError("revue comparative divergente")
     used = {"pair.json", "conditions.json", "baseline.md", "candidate.md", "review.json"}
-    hashes: set[str] = set()
+    hashes: set[str] = {
+        prepared["pair_sha256"], prepared["conditions_sha256"],
+        prepared["baseline_sha256"], prepared["candidate_sha256"], _digest(raw),
+    }
     rows: dict[str, Any] = {}
     for group, allowed in (("criteria", OUTCOMES),
                            ("blockers", {"PRESENT", "NOT_OBSERVED", "NOT_EVALUATED"})):

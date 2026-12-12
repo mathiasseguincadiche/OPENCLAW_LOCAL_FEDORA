@@ -69,3 +69,15 @@ def test_declared_blocker_never_becomes_qualification(tmp_path: Path) -> None:
     _write(tmp_path, "observation.txt", b"tampered")
     with pytest.raises(ValueError):
         evaluate(ROOT, tmp_path)
+
+
+def test_not_evaluated_review_is_not_complete(tmp_path: Path) -> None:
+    _pair(tmp_path)
+    prepared = prepare(ROOT, tmp_path)
+    form = {
+        "schema": 1, "pair_sha256": prepared["pair_sha256"], "independent_review_declared": False,
+        "criteria": {key: {"verdict": "NOT_EVALUATED", "evidence": None} for key in CRITERIA},
+        "blockers": {key: {"verdict": "NOT_EVALUATED", "evidence": None} for key in BLOCKERS},
+    }
+    _write(tmp_path, "review.json", json.dumps(form).encode())
+    assert evaluate(ROOT, tmp_path)["assessment"] == "DECLARED_REVIEW_INCOMPLETE"

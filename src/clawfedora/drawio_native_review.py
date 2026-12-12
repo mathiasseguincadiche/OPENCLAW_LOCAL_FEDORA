@@ -43,7 +43,7 @@ def inspect_export(
     receipt_raw = _read(receipt_path, MAX_APPROVAL)
     receipt = _object(receipt_raw)
     kind = receipt["format"]
-    if kind not in FORMATS or set(p.name for p in root.iterdir()) != {
+    if not isinstance(kind, str) or kind not in FORMATS or set(p.name for p in root.iterdir()) != {
         "candidate.drawio", "receipt.json", f"view.{kind}",
     }:
         raise ValueError("inventaire d'export divergent")
@@ -84,6 +84,8 @@ def inspect_export(
         or receipt.get("intake") != intake
         or receipt.get("dimensions") != {key: intake[key] for key in ("width", "height")}
         or _read(receipt_path, MAX_APPROVAL) != receipt_raw
+        or _read(source_path, 60_000) != source
+        or prepare_candidate(runtime, graph, requests, core) != candidate
     ):
         raise ValueError("export, admission ou reçu divergent")
     return {
@@ -91,6 +93,8 @@ def inspect_export(
         "receipt_sha256": _sha(receipt_raw), "drawio_sha256": _sha(source),
         "export_sha256": _sha(raw), "format": kind, "page": receipt["page"],
         "image_id": receipt["image_id"], "graph_preserved": True,
+        "approval_sha256": candidate["approval_sha256"],
+        "plan_sha256": candidate["plan_sha256"],
         "manual_criteria": [{"id": key, "verdict": "NOT_EVALUATED"} for key in CRITERIA],
         "native_execution_attested": False, "visual_fidelity": "NOT_EVALUATED",
         "rights_verified": False, "publication": "NOT_AUTHORIZED",
@@ -105,9 +109,9 @@ def compare_exports(reviews: list[dict[str, Any]]) -> dict[str, Any]:
         raise ValueError("revue d'export requise")
     if len({row["format"] for row in reviews}) != len(reviews):
         raise ValueError("format répété")
-    for key in ("drawio_sha256", "page", "image_id"):
+    for key in ("drawio_sha256", "page", "image_id", "approval_sha256", "plan_sha256"):
         if len({row[key] for row in reviews}) != 1:
-            raise ValueError("candidat, page ou image différents")
+            raise ValueError("candidat, page, image, plan ou accord différents")
     return {
         "assessment": "SAME_CANDIDATE_PAGE_IMAGE_DECLARED",
         "formats": sorted(row["format"] for row in reviews),

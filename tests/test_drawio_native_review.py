@@ -19,7 +19,8 @@ def test_replay_checks_current_candidate_and_output_bytes(
     candidate = {
         "drawio": source, "drawio_sha256": _sha(source.encode()),
         "changes": [{"view_index": 0}], "graph_preserved": True,
-        "approval_sha256": "b" * 64, "publication": "NOT_AUTHORIZED",
+        "approval_sha256": "b" * 64, "plan_sha256": "f" * 64,
+        "publication": "NOT_AUTHORIZED",
     }
     monkeypatch.setattr(review, "prepare_candidate", lambda *_: candidate)
     config = tmp_path / "config/drawio"
@@ -57,6 +58,8 @@ def test_replay_checks_current_candidate_and_output_bytes(
     assert paired["visual_equivalence"] == "NOT_EVALUATED"
     with pytest.raises(ValueError):
         review.compare_exports([result, {**result, "format": "svg", "page": 2}])
+    with pytest.raises(ValueError):
+        review.compare_exports([result, {**result, "format": "svg", "approval_sha256": "e" * 64}])
     candidate["approval_sha256"] = "e" * 64
     with pytest.raises(ValueError, match="divergent"):
         review.inspect_export(tmp_path, run, {}, [], tmp_path)
