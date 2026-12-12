@@ -23,7 +23,7 @@ Chaque vue possède un objectif et des sources. Le parcours de lecture n'est pas
 | G04 | Ports, corridors, labels, croisements et flux parallèles | Routage avoid/smart, libellés inline ou renvoi numéroté, signaux de croisements et conflits ; réception native à réaliser |
 | G05 | Lisibilité à largeur réelle, titres, contraste, alternative, thème sombre | En-tête adaptatif SVG, palette sombre, alternative et cible de lecture ; recette native à réaliser |
 | G06 | Étalons fictifs reproductibles, sources éditables et exports | 10 fiches, 13 paires générables et galerie CI ; réception native à réaliser |
-| G07 | Revue des familles de vues et preuves | À compléter |
+| G07 | Revue des familles de vues et preuves | Critères enrichis, audit local des paires et comparaison littérale des vues ; recette humaine à réaliser |
 | G08 | Recette de paires, non-régression, Draw.io/GitHub/Notion natifs | Tests ciblés ajoutés ; réception native à réaliser |
 
 Conserver le format Draw.io/SVG, les cinq layouts historiques, le plafond de nœuds/liens et les permissions. Les évolutions de rendu sont optionnelles et testées séparément avant généralisation. Pas de nouveau modèle ni de génération distante. En cas de densité excessive, répartir la vue plutôt que réduire mécaniquement le texte.

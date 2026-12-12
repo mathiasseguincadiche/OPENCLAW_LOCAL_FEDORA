@@ -7,18 +7,20 @@ from typing import Any
 
 from defusedxml import ElementTree as SafeET
 
+from clawfedora.diagram_publication import publication_check
 from clawfedora.diagram_review import inspect_page
+from clawfedora.diagram_visual import target_readability
 from clawfedora.drawio import export_page_svg, inspect_diagram
 from clawfedora.editorial_identity import from_json
 
 CRITERIA = {
-    "accuracy": "Composants, flux, libellés et intention conformes aux sources.",
-    "composition": "Hiérarchie, composition et densité adaptées au visuel.",
-    "legibility": "Libellés, géométrie, contrastes et espaces cohérents.",
-    "purpose": "Visuel utile au lecteur, présentation distincte du détail technique.",
-    "preservation": "Exigences, frontières et source éditable préservées.",
-    "security": "Aucune donnée privée ni secret divulgué.",
-    "evidence": "Illustration distincte d'une capture ou d'une preuve réelle.",
+    "accuracy": "Composants, frontières, sens des flux et libellés justifiés par les sources.",
+    "composition": "Hiérarchie, alignements, densité et composition au service de la question.",
+    "legibility": "Textes, flux et espaces à la largeur prévue ; contraste et alternative à relire.",
+    "purpose": "Fonctions, mécanisme ou exploitation selon la vue, sans étiqueter le lecteur.",
+    "preservation": "Exigences, relations, frontières et cohérence des vues, source éditable.",
+    "security": "Diffusion explicite, aucune donnée privée publique ni secret dans les sources.",
+    "evidence": "Cible distincte du réel ; preuves datées et limites des contrôles explicites.",
 }
 
 
@@ -81,7 +83,9 @@ def inspect_source(source: str, kind: str) -> tuple[str, list[str]]:
     pages = document.findall("diagram")
     if document.tag != "mxfile" or len(pages) != 1:
         raise ValueError("revue graphique : une seule vue Draw.io par paire")
-    geometry = inspect_page(pages[0])
+    page = pages[0]
+    publication = publication_check(page, {"audience": page.get("clawfedoraAudience")})
+    geometry = inspect_page(page)
     issues = []
     for pair in geometry["node_overlaps"]:
         issues.append(f"Chevauchement de composants : {pair[0]} / {pair[1]}.")
@@ -103,7 +107,14 @@ def inspect_source(source: str, kind: str) -> tuple[str, list[str]]:
         issues.append(f"Libellé de flux en conflit : {edge}.")
     for edge in geometry.get("inline_label_fallbacks", []):
         issues.append(f"Libellé de flux reporté en légende numérotée : {edge}.")
-    return export_page_svg(pages[0]), issues
+    svg = export_page_svg(page)
+    issues.extend(publication["signals"])
+    target = target_readability(page, svg)
+    if target and target["texts_below_11px"]:
+        issues.append(
+            f"Texte nominal sous 11 px sur {target['support']} : scinder ou ouvrir en grand."
+        )
+    return svg, issues
 
 
 def verify_pair(task: dict[str, Any], kind: str, files: dict[str, str]) -> dict[str, str]:

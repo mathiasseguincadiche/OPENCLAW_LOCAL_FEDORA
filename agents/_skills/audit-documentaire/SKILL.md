@@ -21,6 +21,12 @@ Usages complémentaires : découvrir un sujet, vérifier une décision, présent
 
 Sur le même document, rechercher un terme inexpliqué, un prérequis implicite, une rupture causale, un exemple qui ne démontre pas le mécanisme ou une simplification trompeuse. Chercher aussi une limite ou un compromis utile à approfondir. Dans un dossier long, comparer les raccords, les termes et les faits entre sections et supports. La compréhension réelle exige une lecture humaine suivie d'une reformulation ou d'une transposition consentie ; un signal structurel ou l'avis du modèle n'est pas cette preuve. L'accessibilité native exige notamment clavier, contraste, zoom, ordre de lecture et alternative textuelle, selon le support.
 
+## Relecture graphique ciblée
+
+Vérifier question et famille, fonctions ou relations, exactitude et sens, hiérarchie, densité, lisibilité au support prévu, couleur non exclusive, alternative et fidélité de la paire. Demander la source datée des faits et distinguer cible, simulation et déploiement. Comparer les vues globale et détaillée à partir de correspondances explicites ; ne pas déduire une contradiction d'une agrégation ou d'un renommage. La présentation fonctionnelle n'est pas un graphe technique. Le rapport opérateur G07 (si fourni) lie les signaux aux empreintes ; une revue de modèle ne vaut ni recette native ni compréhension humaine. Ne pas modifier le livrable ni publier le rapport privé.
+
+Consulter `modeles/rapport-graphique.md` pour relever les points vérifiés et non évaluables, séparément des résultats structurels.
+
 ## Grille
 
 Résultats : **Atteint** (montrable), **Partiel** (dire où ça manque), **Non atteint** (dire où), **Non évaluable** (dire pourquoi ; jamais compté comme atteint), **Sans objet** (une phrase). Critères : qualité technique, rigueur, pédagogie, progression, autonomie, rédaction, visuel, navigation, accessibilité, profondeur, exemples, reproductibilité, maintenabilité, transversalité, sécurité, sobriété, transparence, cohérence globale, expérience de lecture, crédibilité professionnelle.

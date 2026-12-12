@@ -91,6 +91,22 @@ Les mesures restent nominales ; ni mesure de glyphes ni test de lecteur d'écran
 
 La [galerie reproductible de dix étalons](editorial-demo/diagrammes/README.md) fournit des fiches de référence à la compétence schemas-drawio. Le générateur hors ligne produit les paires et leurs signaux de revue, avec variantes mobile et sombre ; aucun export n'est présenté comme une recette native.
 
+## Audit graphique G07
+
+La revue éditoriale conserve ses sept critères et son mécanisme de correction borné. Les critères explicitent le sens des flux, les frontières, l'utilité pédagogique, les alternatives et la cohérence des vues. La diffusion déclarée est inscrite dans la source Draw.io ; la revue la recontrôle et signale les tailles nominales insuffisantes pour une cible déclarée. Les secrets connus sont refusés même dans une vue privée. Les anciennes sources sans diffusion restent utilisables, mais la diffusion n'y est pas présumée.
+
+Commande locale en lecture seule :
+
+```bash
+python -m clawfedora.diagram_audit global.drawio global.svg \
+  --family global --audience public \
+  --detail-source detail.drawio --detail-svg detail.svg
+```
+
+Sans les arguments de détail, examiner une seule paire (familles : presentation, global, detail, pedagogical). Le rapport distingue blocages, signaux et contrôles non évalués, lie les fichiers par SHA-256 et ne restitue pas les valeurs privées. Il doit rester local. Code de sortie 1 pour un blocage de la paire, 2 pour une entrée illisible ou invalide ; 0 signifie seulement absence de blocage détecté, et non validation graphique. La comparaison littérale utilise les noms uniques, types, chemins de frontières et liens orientés avec multiplicité. Un détail peut ajouter des composants ou des flux. Un nom différent ou agrégé reste à résoudre manuellement ; une différence de frontière ou de lien nécessite une revue, et non une correction automatique. Les libellés, protocoles, statuts et sources doivent être confrontés aux faits par l'auditeur.
+
+Les deux sources et exports restent distincts. Aucune publication, aucun nouveau droit pour l'auditeur. La revue native et la compréhension réelle ne sont pas exécutées par cette commande.
+
 ## Qualification
 
 Tests de déterminisme, XML, compatibilité et géométrie. Galerie de référence
