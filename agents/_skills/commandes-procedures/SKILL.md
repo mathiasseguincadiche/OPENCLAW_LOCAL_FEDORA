@@ -52,3 +52,5 @@ La solution la plus simple qui marche ; commentaires qui expliquent le pourquoi 
 Pour un dossier long, consulter à la demande `modeles/continuite-documentaire.md` : registre privé de faits et termes, dépendances, reprise et relecture d'assemblage. Le rédacteur et l'auditeur peuvent utiliser la revue optionnelle de continuité ; les déclarations ne remplacent pas la lecture du dossier réel.
 
 Étalons R10 disponibles à la demande : `modeles/choisir-etalon.md`, `modeles/procedure-restauration.md`. Choisir un seul exemple utile ; ne pas importer ses faits, commandes ou conclusions fictives.
+
+Pour interpréter les signaux R11, consulter à la demande `modeles/analyse-redactionnelle.md`. Une suggestion de correction doit conserver le sens, les conditions, les termes et les preuves ; aucun signal ne vaut verdict.
