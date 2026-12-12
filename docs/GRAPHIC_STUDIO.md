@@ -87,6 +87,10 @@ Les options sont indépendantes et conservées dans les métadonnées de la page
 
 Les mesures restent nominales ; ni mesure de glyphes ni test de lecteur d'écran, CSS hôte, zoom, contraste composite ou rendu natif. Vérifier les deux thèmes, la couleur non exclusive, les textes coupés et la compréhension réelle. Ne pas agrandir automatiquement la vue jusqu'à rendre le reste illisible.
 
+## Bibliothèque G06
+
+La [galerie reproductible de dix étalons](editorial-demo/diagrammes/README.md) fournit des fiches de référence à la compétence schemas-drawio. Le générateur hors ligne produit les paires et leurs signaux de revue, avec variantes mobile et sombre ; aucun export n'est présenté comme une recette native.
+
 ## Qualification
 
 Tests de déterminisme, XML, compatibilité et géométrie. Galerie de référence
