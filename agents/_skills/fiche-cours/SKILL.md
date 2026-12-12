@@ -50,3 +50,5 @@ Découvrir → Comprendre → Pratiquer → Approfondir → Maîtriser → Deven
 ## Avant de livrer
 
 Structure respectée, exemple distinct de l'exercice, liens vers la fiche suivante, la base de suivi et GitHub vérifiés, rendu regardé dans l'application et sur téléphone, ou limite déclarée.
+
+Pour un sujet nécessitant plusieurs profondeurs, consulter à la demande `modeles/profondeur-pedagogique.md` : essentiel exact, mécanisme, exemples distincts, contre-exemple et transfert volontaire. Ne pas imposer un exercice ni déduire une compétence d'un document.

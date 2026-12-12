@@ -17,6 +17,10 @@ Les textes ci-dessous sont des exemples originaux, fictifs, non exécutés. Ils 
 
 Les étalons vivent sous `templates/pedagogie/` pour utiliser le mécanisme de ressources des skills existant. Le mentor reçoit les deux premiers via `expliquer-et-guider` ; le rédacteur reçoit les quatre via `fiche-cours`. Les fichiers sont copiés sous `modeles/` dans le skill déployé, sans injection intégrale dans les consignes. Lire seulement le texte pertinent, si utile. Ne pas recopier une structure, un exemple ou une hypothèse non applicable. Les documents Atlas restent les fixtures de recette des moteurs, distinctes de ces références.
 
+## Profondeur pédagogique (R08)
+
+La [fiche profondeur pédagogique](../templates/pedagogie/profondeur-pedagogique.md) est une ressource à la demande du mentor, du rédacteur et de l'auditeur. Un exemple distinct change une condition utile ; un contre-exemple explique pourquoi une règle trop générale échoue. Une vérification volontaire distingue reformulation, prédiction et transfert. Le premier niveau reste vrai sans lire la suite. Cette fiche complète la recette existante, sans évaluer une personne ni prescrire des exercices non consentis.
+
 ## Écrire un dossier long
 
 Avant rédaction, fixer le besoin, le fil narratif, les décisions, les termes stables, les références et les incertitudes. Découper par question ou contribution cohérente selon le plan approuvé ; transmettre les sorties validées par le worker existant. Ne pas ajouter de système de mémoire, de délégation ou de publication. À l'assemblage, relire les transitions et les références croisées : une section doit exploiter ce qui précède plutôt que recommencer la présentation. Vérifier en particulier que les versions, ports, noms, hypothèses et limites sont identiques dans les documents qui décrivent la même cible. Conserver les détails utiles au bon endroit, sans recopier le journal privé dans GitHub.

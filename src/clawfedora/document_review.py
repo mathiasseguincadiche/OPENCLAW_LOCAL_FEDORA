@@ -253,6 +253,19 @@ def inspect_document(content: str, kind: str, support: str = "markdown") -> dict
         "heading_review": heading_review(content),
         "paragraph_review": paragraph_review(content),
         "composition_review": composition_review(content),
+        "learning_depth_review": {
+            "assessment": "MANUAL_QUESTIONS_ONLY",
+            "questions": [
+                {"question": question, "verdict": "NOT_EVALUATED"}
+                for question in (
+                    "L'essentiel est-il autonome et exact avant l'approfondissement ?",
+                    "Les détails ajoutent-ils des mécanismes ou des conditions utiles ?",
+                    "Les exemples distincts et contre-exemples éclairent-ils une relation ?",
+                    "Les prérequis, aides et limites sont-ils explicites ?",
+                    "Le transfert reste-t-il volontaire hors exercice consenti ?",
+                )
+            ],
+        },
         "explanation_review": {
             "assessment": "MANUAL_QUESTIONS_ONLY",
             "questions": [

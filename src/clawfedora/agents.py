@@ -46,10 +46,12 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
     ),
     "espace-notion": ("templates/notion/accueil-wiki.md",),
     "expliquer-et-guider": (
+        "templates/pedagogie/profondeur-pedagogique.md",
         "templates/pedagogie/linux-processus-services.md",
         "templates/pedagogie/http-trajet-requete.md",
     ),
     "fiche-cours": (
+        "templates/pedagogie/profondeur-pedagogique.md",
         "templates/notion/exercice-infraops.md",
         "templates/editorial/charte-redaction.md",
         "templates/editorial/francais-technique.md",
@@ -71,6 +73,7 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/editorial/vulgarisation-technique.md",
     ),
     "audit-documentaire": (
+        "templates/pedagogie/profondeur-pedagogique.md",
         "templates/projet/rapport-evaluation.md",
         "templates/projet/rapport-graphique.md",
         "templates/editorial/charte-redaction.md",
