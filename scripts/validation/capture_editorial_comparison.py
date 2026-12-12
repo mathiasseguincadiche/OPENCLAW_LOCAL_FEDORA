@@ -94,6 +94,23 @@ def _studio_preview(payload: bytes) -> dict[str, str]:
         body = f'<section id="page-{i}">' + "".join(
             _studio_block(block) for block in page["blocks"]
         ) + "</section>"
+        if i == 0 and "curriculum" in studio:
+            page_ids = {entry["title"]: index for index, entry in enumerate(pages)}
+            modules = []
+            for module in studio["curriculum"]["modules"]:
+                target = page_ids[module["page"]]
+                activities = "".join(
+                    f"<li><strong>{escape(activity['title'])}</strong> — "
+                    f"{escape(activity['objective'])}</li>"
+                    for activity in module["activities"]
+                )
+                modules.append(
+                    f'<section><h3><a href="notion-page-{target}.html">'
+                    f'{escape(module["title"])}</a></h3>'
+                    f'<p>{escape(module["objective"])}</p><ul>{activities}</ul></section>'
+                )
+            body += "<h2>Parcours proposé</h2>" + "".join(modules)
+            body += "<p>Aucune progression personnelle évaluée.</p>"
         result[f"notion-page-{i}"] = _html("Notion · " + page["title"], nav + body)
     return result
 

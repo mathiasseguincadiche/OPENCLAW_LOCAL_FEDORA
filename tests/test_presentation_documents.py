@@ -68,3 +68,24 @@ def test_deck_bundle_retains_source_and_hashes(tmp_path: Path) -> None:
         assert hashlib.sha256((tmp_path / name).read_bytes()).hexdigest() == digest
     with pytest.raises(ValueError, match="existe déjà"):
         build_deck_bundle(FIXTURE, tmp_path, "atlas", apply=True)
+
+
+def test_explicit_comparison_titles_are_editable_and_bounded() -> None:
+    deck = sample()
+    deck["slides"][2]["column_titles"] = ["Approche manuelle", "Cible proposée"]
+    content = json.dumps(deck)
+    assert normalize_deck(content)["slides"][2]["column_titles"] == [
+        "Approche manuelle", "Cible proposée",
+    ]
+    slide = Presentation(io.BytesIO(render_deck(content))).slides[2]
+    text = [shape.text for shape in slide.shapes if shape.has_text_frame]
+    assert "Approche manuelle" in text and "Cible proposée" in text
+    assert render_deck(content) == render_deck(content)
+    for titles in (["Unique"], ["Même", "même"], ["x" * 29, "Cible"]):
+        deck["slides"][2]["column_titles"] = titles
+        with pytest.raises(ValueError):
+            normalize_deck(json.dumps(deck))
+    deck["slides"][2]["column_titles"] = ["Avant", "Après"]
+    deck["slides"][1]["column_titles"] = ["Avant", "Après"]
+    with pytest.raises(ValueError):
+        normalize_deck(json.dumps(deck))

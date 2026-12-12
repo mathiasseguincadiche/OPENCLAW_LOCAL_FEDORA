@@ -332,8 +332,18 @@ def style_and_arrange(page: ET.Element, data: dict[str, Any]) -> str:
             raise ValueError(
                 "Draw.io: flux en grille incompatible avec les frontières; utiliser zones"
             )
+        # Use the same bounded label reservation as timeline and nested views.
+        # Keep the three-column grid and reserve only for adjacent linked leaves.
+        gaps = _label_gaps(edges, data)
+        columns = [43, 43]
+        for index, (left, right) in enumerate(zip(nodes, nodes[1:], strict=False)):
+            column = index % 3
+            if column < 2:
+                pair = frozenset((left.attrib["id"], right.attrib["id"]))
+                columns[column] = max(columns[column], gaps.get(pair, 0))
+        offsets = (28, 28 + 225 + columns[0], 28 + 450 + sum(columns))
         for index, node in enumerate(nodes):
-            _place(node, 28 + (index % 3) * 268, 35 + (index // 3) * 115, 225, 72)
+            _place(node, offsets[index % 3], 35 + (index // 3) * 115, 225, 72)
     elif layout in {"timeline", "hub"}:
         if any(node.get("parent") != "1" for node in nodes):
             raise ValueError("Draw.io: composition sans groupes ; utiliser zones")
