@@ -10,6 +10,7 @@ import re
 from typing import Any
 
 from clawfedora.document_headings import heading_review
+from clawfedora.document_paragraphs import paragraph_review
 
 KINDS: dict[str, dict[str, tuple[str, ...]]] = {
     "readme": {
@@ -221,6 +222,7 @@ def inspect_document(content: str, kind: str, support: str = "markdown") -> dict
         }[support],
         "headings": headings[:80],
         "heading_review": heading_review(content),
+        "paragraph_review": paragraph_review(content),
         "structure": {
             "main_heading_count": levels.count(1),
             "skipped_heading_levels_at": skipped,

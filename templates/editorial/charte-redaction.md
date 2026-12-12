@@ -38,6 +38,18 @@ Les repères « Prérequis », « Vérification » et « Limites » peuvent rest
 
 Le contrôle R03 de `clawfedora_doc_review` prépare des signaux localisés : profondeur, répétition entre sections sœurs, intitulés génériques ou longs et rubrique terminale sans contenu. Les signaux appellent une relecture, pas un remplacement automatique. Une rubrique courte n'est pas forcément vague ; un titre long peut être indispensable. Aucun score n'en découle.
 
+## Développer les paragraphes et les raccords
+
+Chaque paragraphe contribue à une question du document. Poser l'idée, développer le mécanisme ou la justification, puis relier l'effet à la suite lorsqu'il est utile. Une phrase courte suffit parfois pour une condition d'arrêt ; une explication technique dense peut demander plusieurs paragraphes. Ne pas imposer un nombre de phrases. Éviter les suites de phrases qui énumèrent des propriétés sans expliquer leur relation.
+
+Exemple fictif, deux paragraphes : « Le proxy reçoit la demande du client et la transmet au service amont. Le client n'a donc pas besoin de connaître directement l'adresse du service. »
+
+« Cette séparation introduit toutefois un deuxième trajet réseau. Si le proxy répond 502, contrôler la communication avec l'amont avant de conclure à un défaut du client. Ce symptôme seul ne désigne pas la cause. »
+
+Le second paragraphe exploite le premier : il développe une conséquence, puis sa limite. Éviter de recommencer par une définition du proxy. Une transition de contraste est utile seulement si elle traduit un contraste réel. Une répétition peut être nécessaire dans une procédure autonome ou un avertissement.
+
+Le contrôle R04 localise certains paragraphes longs, répétitions lexicales et ouvertures voisines similaires. Relire les idées, les pronoms, les enchaînements et la portée des affirmations avant de décider d'une correction. Ne pas supprimer mécaniquement une répétition ni ajouter des connecteurs pour satisfaire un indicateur. Relire aussi les passages que le contrôle exclut.
+
 ## Exemples fictifs de transformation
 
 ### Du slogan au mécanisme
