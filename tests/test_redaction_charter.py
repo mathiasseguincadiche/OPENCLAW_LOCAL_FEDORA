@@ -32,3 +32,23 @@ def test_document_architecture_questions_are_adapted_not_verdicts() -> None:
         assert review["assessment"] == "MANUAL_QUESTIONS_ONLY"
         assert all(q["verdict"] == "NOT_EVALUATED" for q in review["questions"])
         assert result["editorial_score"] is None
+
+
+def test_explanation_review_is_not_an_accuracy_verdict() -> None:
+    result = inspect_document("# Exemple\n\nUn mécanisme fictif.", "course")
+    review = result["explanation_review"]
+    assert review["assessment"] == "MANUAL_QUESTIONS_ONLY"
+    assert len(review["questions"]) == 5
+    assert all(q["verdict"] == "NOT_EVALUATED" for q in review["questions"])
+    assert result["editorial_score"] is None
+
+
+def test_vulgarisation_resource_is_available_without_bootstrap_injection() -> None:
+    resource = "templates/editorial/vulgarisation-technique.md"
+    content = (ROOT / resource).read_text(encoding="utf-8")
+    for name in ("depot-github", "commandes-procedures", "fiche-cours", "audit-documentaire"):
+        assert resource in SKILL_RESOURCES[name]
+        skill = ROOT / "agents" / "_skills" / name / "SKILL.md"
+        assert "modeles/vulgarisation-technique.md" in skill.read_text(encoding="utf-8")
+    assert content not in effective_instructions(ROOT, "redacteur-pedagogique")
+    assert inspect_document(content, "course")["editorial_score"] is None

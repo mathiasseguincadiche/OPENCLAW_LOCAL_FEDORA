@@ -26,6 +26,11 @@ ENTRY = re.compile(
     rf"\s*dt(?:[ \t]*\+[ \t]*({LITERAL}))?\)\.join\(' '\)|dt[ \t]*\+[ \t]*({LITERAL}))\)",
     re.MULTILINE,
 )
+DATA_ENTRY = re.compile(
+    rf"^[ \t]*this\.addDataEntry\(\s*dt[ \t]*\+[ \t]*({LITERAL}),"
+    rf"\s*{DIMENSION},\s*{DIMENSION},\s*({LITERAL}),\s*{LITERAL}\s*\)",
+    re.MULTILINE,
+)
 MAX_TOTAL_SOURCE = 8_000_000
 FAMILY_TERMS = {
     "AWS": "aws amazon web services", "Azure": "azure microsoft cloud",
@@ -66,9 +71,21 @@ def index_palette(raw: bytes, family: str, commit: str) -> dict[str, Any]:
             "source_line": line, "activation": "NOT_AUTHORIZED",
             "rights": "NOT_REVIEWED",
         })
+    data_entries = []
+    for match in DATA_ENTRY.finditer(source):
+        data_title, data_tags = _title(_literal(match[2])), _title(_literal(match[1]))
+        if data_title is None or data_tags is None or "\\" in data_title or "\\" in data_tags:
+            continue
+        data_line = source.count("\n", 0, match.start()) + 1
+        data_entries.append({
+            "id": _sha(f"{commit}\0{family}\0data\0{data_line}".encode()),
+            "title": data_title, "family": family, "tags": _words(data_tags),
+            "source_line": data_line, "activation": "NOT_AUTHORIZED", "rights": "NOT_REVIEWED",
+        })
     # Textual call markers, not counts of unique or available shapes.
     return {
-        "family": family, "entries": entries,
+        "family": family, "entries": entries, "data_entries": data_entries,
+        "indexed_data": len(data_entries),
         "vertex_markers": source.count("this.createVertexTemplateEntry("),
         "edge_markers": source.count("this.createEdgeTemplateEntry("),
         "data_markers": source.count("this.addDataEntry("),
@@ -123,7 +140,7 @@ def search_native(index: dict[str, Any], query: str, limit: int = 20) -> dict[st
     ranked: list[tuple[int, str, str, dict[str, Any]]] = []
     coverage = []
     for palette in index["palettes"]:
-        coverage.append({k: v for k, v in palette.items() if k != "entries"})
+        coverage.append({k: v for k, v in palette.items() if k not in {"entries", "data_entries"}})
         family = palette["family"]
         family_words = _words(family)
         for prefix, terms in FAMILY_TERMS.items():

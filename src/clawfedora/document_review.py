@@ -253,6 +253,19 @@ def inspect_document(content: str, kind: str, support: str = "markdown") -> dict
         "heading_review": heading_review(content),
         "paragraph_review": paragraph_review(content),
         "composition_review": composition_review(content),
+        "explanation_review": {
+            "assessment": "MANUAL_QUESTIONS_ONLY",
+            "questions": [
+                {"question": question, "verdict": "NOT_EVALUATED"}
+                for question in (
+                    "Les termes nécessaires sont-ils définis au moment utile ?",
+                    "Le mécanisme relie-t-il cause, fonctionnement et effet ?",
+                    "Les analogies précisent-elles où elles cessent d'être exactes ?",
+                    "Les conditions, exceptions et preuves sont-elles préservées ?",
+                    "L'essentiel est-il juste sans devoir lire l'approfondissement ?",
+                )
+            ],
+        },
         "structure": {
             "main_heading_count": levels.count(1),
             "skipped_heading_levels_at": skipped,

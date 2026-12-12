@@ -90,7 +90,22 @@ Le verrou contient désormais les 69 fichiers Sidebar-* du répertoire diagramly
 
 Douze sources ont été inspectées pour définir la grammaire, dont AWS4/AWS4b, Azure2, GCP2/GCP3/GCPIcons, WebIcons, Cloudflare et OpenStack. Aucun comptage de logos uniques ni couverture de toutes les expressions n'est revendiqué. Les résultats portent NOT_REVIEWED pour les droits. Le verrou distingue 1918 fichiers d'images (comptes par chemin), le bundle compilé stencils.min.js et sa notice, non indexés au niveau des formes. La [notice amont épinglée](https://github.com/jgraph/drawio/blob/87d742c0a2dd2b730fac6a19d1896434367b6dbd/src/main/webapp/stencils/LICENSE) comporte des restrictions propres aux assets destinés à l'écosystème Atlassian, distinctes des exports de diagrammes d'utilisateurs. Elle ne constitue pas une autorisation universelle des autres usages.
 
-D03d reste nécessaire pour les images, stencils compilés, entrées data et autres formats, l'unification de recherche et les références de droits avant sélection D04. Aucun asset copié, aucune exécution ou activation. Les fichiers sources doivent rester locaux et vérifiés ; le verrou est un inventaire de provenance, pas une preuve d'installation.
+D03d traite les images, stencils compilés, certaines entrées data et l'unification des recherches. Aucun asset copié, aucune exécution ou activation. Les fichiers sources doivent rester locaux et vérifiés ; le verrou est un inventaire de provenance, pas une preuve d'installation.
+
+## D03d — Recherche unifiée et provenance
+
+Le manifeste `config/drawio/native-image-inventory.json` énumère 1918 chemins (1754 SVG, 164 PNG) du même commit que D02b, avec taille et blob Git. Les noms sont dérivés des fichiers, non de l'apparence. Les octets des images ne sont pas lus : disponibilité locale non vérifiée.
+
+Le bundle stencils.min.js de 3914246 octets est contrôlé contre le verrou D03c avant lecture. Le [décodeur amont épinglé](https://github.com/jgraph/drawio/blob/87d742c0a2dd2b730fac6a19d1896434367b6dbd/src/main/webapp/js/stencils.min.js) utilise des affectations littérales base64, DEFLATE brut et cinq flux binaires (opcodes, trois flux numériques, chaînes). Ce n'est pas une archive XML. Le lecteur Python ne crée pas de nœud graphique, n'interprète pas les coordonnées ni le JavaScript. Il vérifie tailles, framing, indices et budgets avant de retenir les noms des enfants shape sous shapes. Une structure non reconnue ou un dépassement refuse la recherche. Les nombres ne sont vérifiés que pour le framing et leur compte global, non pour leur sens géométrique. Les entrées addDataEntry à titre et tags littéraux sont indexées sans décoder leur payload.
+
+~~~bash
+python -m clawfedora.drawio_unified_index --source "$SOURCE_CORE" --query "parefeu"
+python -m clawfedora.drawio_unified_index --source "$SOURCE_CORE" --revision "$REVISION_CACHE" --query "serveur"
+~~~
+
+L'outil opérateur relit les 69 palettes et le bundle vérifiés, le manifeste des images et, si demandé, le cache complémentaire D02a revalidé. Il conserve les identifiants historiques, les origines, révisions et références des droits, et classe les correspondances par titre puis vocabulaire. Les résultats restent bornés, sans fusion de formes homonymes ni activation. Les droits natifs restent NOT_REVIEWED ; le cache complémentaire atteste uniquement une déclaration de consultation locale. La notice amont référencée ne vaut pas autorisation individuelle. Les chemins d'images ne sont pas des ressources vérifiées pour le rendu.
+
+Un extrait de la collection amont pid/mixers.xml a été inspecté séparément : cinq longueurs cohérentes, 121 valeurs numériques et quatre noms de formes retrouvés par une lecture équivalente des opcodes. Le lecteur livré est testé sur des flux fictifs ; la compatibilité exhaustive avec les octets du bundle réel, les autres syntaxes de palettes, les droits et la présence réelle sous Desktop restent à qualifier. Les formes non reconnues, les alias manquants et les doublons restent possibles. D04 doit refuser toute sélection non autorisée ; D07/D08 devront vérifier la couverture et le rendu réels avant clôture de la réception D03.
 
 ## Programme de réalisation
 
@@ -111,4 +126,4 @@ Le catalogue complet visé est le catalogue disponible et légalement utilisable
 
 Un dessin source avec une forme native inconnue du générateur SVG actuel ne doit jamais être accompagné d'un aperçu prétendant la restituer. Distinguer aperçu géré déterministe et export natif lié à la version et à l'empreinte du catalogue. Valider séparément cohérence du graphe, rendu, droits et confidentialité. Une vue privée reste privée quel que soit le format exporté.
 
-Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c couverture des sources de palettes élargie ; D03d formats restants et D04–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
+Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c couverture des sources de palettes élargie ; D03d recherche unifiée et lecteur de métadonnées implémentés, qualification de couverture réelle restante ; D04–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.

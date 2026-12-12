@@ -72,3 +72,11 @@ def test_cloud_literal_variants_and_family_search() -> None:
     assert search_native(index, "ignore")["match_count"] == 0
     assert "opaque" not in str(index)
     assert search_native(index, "compute")["results"][0]["rights"] == "NOT_REVIEWED"
+
+
+def test_data_entry_metadata_does_not_decode_payload() -> None:
+    raw = b"this.addDataEntry(dt + 'ring bus', 100, 100, 'Ring Bus',\n 'OPAQUE_DATA'),"
+    palette = index_palette(raw, "Network", COMMIT)
+    assert palette["indexed_data"] == 1
+    assert palette["data_entries"][0]["title"] == "Ring Bus"
+    assert "OPAQUE_DATA" not in str(palette)

@@ -34,6 +34,22 @@ La charte explicite le choix entre prose, liste, tableau, encadré et figure. Ex
 
 Le champ `composition_review` recense les blocs Markdown de premier niveau (paragraphes, listes, tableaux, citations, code, HTML non examiné et paragraphes contenant une image directe). Les lignes et les comptes sont bornés dans leur détail, avec troncature explicite. Les contenus imbriqués ne sont pas inventoriés individuellement ; une citation n'est pas assimilée à un encadré. Aucun contenu de bloc n'est reproduit, aucun quota de tableaux ou de listes n'est imposé. Les questions manuelles guident le choix du bloc et sa réception réelle. Notion, GitHub, PDF, DOCX et ODT doivent encore être examinés sur leurs rendus respectifs.
 
+## R07 — Vulgarisation technique exacte
+
+La [fiche à la demande](../templates/editorial/vulgarisation-technique.md) complète la charte dans les quatre compétences existantes. Le parcours commence par une situation compréhensible, nomme le concept, expose ses éléments et leur relation causale, puis distingue le cas normal des conditions et exceptions. Introduire les termes au moment où ils deviennent utiles, les conserver dans l'approfondissement, distinguer une comparaison pédagogique d'une définition. L'essentiel doit être autonome ; l'approfondissement ne doit pas corriger une première explication fausse. Ne pas inventer d'exécution ou de résultat pour rendre l'exemple vivant.
+
+Exemples fictifs :
+
+| Concept | Formulation réductrice à éviter | Explication et limite |
+| --- | --- | --- |
+| DNS | Un annuaire qui contient toujours la bonne adresse | Le résolveur obtient des enregistrements à partir du cache ou de serveurs DNS. La durée de vie et le type d'enregistrement comptent ; une réponse ne garantit pas la disponibilité du service. |
+| Conteneur | Une petite machine virtuelle | Les processus sont isolés par des mécanismes du système hôte, dont les namespaces. Ils partagent généralement son noyau ; l'image n'est pas un système virtuel indépendant. |
+| TLS | Le cadenas garantit que le site est sûr | TLS protège les échanges et permet l'authentification selon les certificats et contrôles du client ; il ne valide pas les intentions ni le contenu de l'application. |
+
+Pour une analogie DNS/annuaire, la correspondance est la recherche d'information par nom ; les enregistrements multiples, délégations et caches sont des limites de cette comparaison. Après l'analogie, revenir au mécanisme réel. Dans une procédure, conserver les commandes et conditions vérifiées ; dans un cours, laisser le transfert ou l'exercice volontaire. Ne pas supposer le niveau du lecteur.
+
+Le champ `explanation_review` propose des questions manuelles sur les termes, mécanismes, limites, analogies et préservation de l'information. Il ne détecte pas automatiquement une analogie ou une erreur technique, ne note pas le document et ne prouve pas sa compréhension. La réception comparative R14 reste nécessaire.
+
 ## Programme et conditions de sortie
 
 | Lot | Résultat observable |
@@ -59,4 +75,4 @@ Ne pas convertir un comptage de mots, de paragraphes ou de titres en verdict éd
 
 Choisir plusieurs briefs fictifs distincts des étalons : README, cours, procédure, architecture, audit, dossier long. Fixer la cible, les références réellement lues, le mode de collaboration et les faits avant la production. Comparer les versions à paramètres et sources comparables ; examiner le texte complet, puis le rendu natif. Conserver les passages observés, le diff, les défauts restants, les critères non évalués. Pour la compréhension, utiliser la recette de pédagogie universelle et une reformulation volontaire. Les signaux automatiques et une revue de modèle ne suffisent pas à établir une qualité humaine.
 
-R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04 ajoute les règles et signaux de paragraphes ; R05 ajoute les architectures différenciées et les questions de revue ; R06 ajoute les choix de composition et leur inventaire de revue ; R07–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.
+R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04 ajoute les règles et signaux de paragraphes ; R05 ajoute les architectures différenciées et les questions de revue ; R06 ajoute les choix de composition et leur inventaire de revue ; R07 ajoute les règles de vulgarisation et les questions de revue ; R08–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.
