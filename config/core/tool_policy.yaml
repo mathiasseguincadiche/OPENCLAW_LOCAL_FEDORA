@@ -90,6 +90,7 @@ agents:
     - clawfedora_notion_studio_check
     - clawfedora_outline
     - clawfedora_diagram
+    - clawfedora_drawio_catalog
     - clawfedora_ci_report
     - clawfedora_tool_status
     - clawfedora_artifact

@@ -107,6 +107,21 @@ L'outil opérateur relit les 69 palettes et le bundle vérifiés, le manifeste d
 
 Un extrait de la collection amont pid/mixers.xml a été inspecté séparément : cinq longueurs cohérentes, 121 valeurs numériques et quatre noms de formes retrouvés par une lecture équivalente des opcodes. Le lecteur livré est testé sur des flux fictifs ; la compatibilité exhaustive avec les octets du bundle réel, les autres syntaxes de palettes, les droits et la présence réelle sous Desktop restent à qualifier. Les formes non reconnues, les alias manquants et les doublons restent possibles. D04 doit refuser toute sélection non autorisée ; D07/D08 devront vérifier la couverture et le rendu réels avant clôture de la réception D03.
 
+## D04a — Recherche et sélection proposées par l'architecte
+
+L'opérateur prépare un instantané de métadonnées avec les entrées revalidées de D03. La commande ne copie aucun asset ; le mode par défaut affiche seulement le nombre d'entrées et l'empreinte.
+
+~~~bash
+python -m clawfedora.drawio_agent_catalog --source "$SOURCE_CORE"
+python -m clawfedora.drawio_agent_catalog --source "$SOURCE_CORE" --install
+~~~
+
+Ajouter --revision "$REVISION_CACHE" si une collection complémentaire a été revue et préparée selon D02a. L'installation explicite non root vérifie le contrat de stockage et le marqueur runtime. Le fichier fixe runtime/drawio-catalog/agent-index.json sous la racine de données est créé exclusivement en lecture seule ; pas de remplacement automatique. La rotation relève de l'opérateur. Ce fichier n'est pas une preuve d'approbation de droits ni une isolation contre un autre processus du même UID.
+
+Le nouvel outil `clawfedora_drawio_catalog` est accessible uniquement à architecte-solutions (politique, Python, plugin et manifeste concordants). L'agent ne peut fournir aucun chemin, style, URL, payload, ni commande. Il peut rechercher (12 résultats au plus) ou proposer un identifiant exact lié à l'empreinte du catalogue et à un indice de nœud et type déclarés. Une révision divergente, un identifiant inconnu, un chemin lié ou un fichier modifiable sont refusés. Sans index, la réponse explicite CATALOG_NOT_PREPARED recommande la forme générique. Une proposition n'autorise jamais l'activation : graph_modified=false, aucun artefact créé, aucune modification du moteur de schéma existant.
+
+D04b doit traiter la sélection autorisée, les références de droits par forme, le lien vérifié à une vue précise, et le contrat de rendu natif sans modifier la topologie. La recherche D04a expose seulement des métadonnées de consultation, pas de style ou de source de dessin. D05 reste distinct : aucun aperçu géré ne doit prétendre rendre une forme non prise en charge.
+
 ## Programme de réalisation
 
 | Lot | Résultat et condition de sortie |
@@ -126,4 +141,4 @@ Le catalogue complet visé est le catalogue disponible et légalement utilisable
 
 Un dessin source avec une forme native inconnue du générateur SVG actuel ne doit jamais être accompagné d'un aperçu prétendant la restituer. Distinguer aperçu géré déterministe et export natif lié à la version et à l'empreinte du catalogue. Valider séparément cohérence du graphe, rendu, droits et confidentialité. Une vue privée reste privée quel que soit le format exporté.
 
-Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c couverture des sources de palettes élargie ; D03d recherche unifiée et lecteur de métadonnées implémentés, qualification de couverture réelle restante ; D04–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
+Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c couverture des sources de palettes élargie ; D03d recherche unifiée et lecteur de métadonnées implémentés, qualification de couverture réelle restante ; D04a outil de recherche et proposition implémenté ; D04b sélection autorisée et D05–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.

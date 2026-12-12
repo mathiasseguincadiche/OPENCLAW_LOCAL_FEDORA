@@ -42,6 +42,7 @@ TOOL_ROLES = {
     "clawfedora_search": set(AGENT_IDS),
     "clawfedora_outline": set(AGENT_IDS),
     "clawfedora_diagram": {"architecte-solutions"},
+    "clawfedora_drawio_catalog": {"architecte-solutions"},
     "clawfedora_lab_request": {"ingenieur-devops"},
     browser_rehearsal.PROPOSAL_TOOL: set(browser_rehearsal.PROPOSAL_ROLES),
     "clawfedora_sandbox_validate": {"ingenieur-devops"},
@@ -482,6 +483,10 @@ def invoke(
         return produce(root, role, data, media_pack=pack, media_scope=scope)
     if tool == "clawfedora_search":
         return _search(root, data)
+    if tool == "clawfedora_drawio_catalog":
+        from clawfedora.drawio_agent_catalog import run
+
+        return run(runtime, data)
     if tool == "clawfedora_diagram":
         result = diagram(data)
         svg = result.pop("svg")
