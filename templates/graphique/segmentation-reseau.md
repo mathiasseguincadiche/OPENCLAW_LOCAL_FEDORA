@@ -1,18 +1,18 @@
-# Segmentation réseau — étalon fictif Atlas
+# Segmentation réseau — variante fictive Atlas
 
 ## Question à résoudre
 
-Quels périmètres contiennent les composants, et quels échanges sont retenus ?
+Comment une passerelle filtre-t-elle le trajet d'une requête entre deux segments réseau ?
 
 ## Choix de composition
 
-Zones pour séparer les deux VM et le client. Les cadres désignent ici des périmètres d'exécution, pas des règles de pare-feu.
+Cette variante pédagogique est distincte de l'architecture globale Atlas : deux segments réseau explicitement définis, reliés par une passerelle filtrante. Les cadres désignent les segments, pas les machines. La passerelle est représentée hors des cadres pour matérialiser son rôle d'interconnexion. L'absence de flèche ne constitue pas une règle de pare-feu.
 
 ## Source reproductible
 
 ```json
 {
-  "title": "Atlas — Segmentation réseau",
+  "title": "Atlas — variante de segmentation",
   "status_badge": "Exemple fictif · non déployé",
   "audience": "public",
   "visual_profile": "refined",
@@ -21,25 +21,22 @@ Zones pour séparer les deux VM et le client. Les cadres désignent ici des pér
   "edge_label_mode": "inline",
   "layout": "zones",
   "nodes": [
-    "Utilisateur",
-    "Proxy",
+    "Client",
+    "Passerelle filtrante",
     "API",
-    "Base",
-    "Automatisation"
+    "Base"
   ],
   "boundaries": [
+    "Segment accès",
     "",
-    "VM application",
-    "VM application",
-    "VM application",
-    "VM administration"
+    "Segment applicatif",
+    "Segment applicatif"
   ],
   "node_types": [
     "person",
-    "access",
+    "security",
     "service",
-    "database",
-    "pipeline"
+    "database"
   ],
   "edges": [
     [
@@ -53,31 +50,25 @@ Zones pour séparer les deux VM et le client. Les cadres désignent ici des pér
     [
       2,
       3
-    ],
-    [
-      4,
-      2
     ]
   ],
   "edge_types": [
     "application",
     "application",
-    "application",
-    "administration"
+    "application"
   ],
   "edge_labels": [
-    "Requête",
-    "Relais",
-    "Données",
-    "Configuration"
+    "Demande",
+    "Si autorisé",
+    "Consultation"
   ],
-  "alt_description": "Le client est extérieur aux deux VM. Proxy, API et base appartiennent à la VM application ; l'automatisation appartient à la VM administration.",
+  "alt_description": "Le client du segment accès transmet une demande à la passerelle. Si elle est autorisée, la passerelle la relaie vers l'API du segment applicatif, qui consulte la base.",
   "target_support": "full_size"
 }
 ```
 
 ## Points de revue
 
-Ne pas déduire une interdiction réseau de l'absence de flèche. Les zones ne certifient pas un cloisonnement.
+Le scénario propose un passage filtré entre segments. Il ne prouve ni isolation effective ni absence de chemin alternatif. Dans une vue réseau avancée, documenter les interfaces, les politiques et les tests autorisés dans le support privé. Ne pas confondre cette variante avec l'architecture globale de référence.
 
 Référence de conception fictive, sans capture ni preuve de déploiement. Adapter les faits, le vocabulaire, la diffusion et la composition au projet réel. Ne pas copier le scénario ni ses valeurs.

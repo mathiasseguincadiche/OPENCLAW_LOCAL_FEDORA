@@ -8,9 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora.agent_tools import diagram
-from clawfedora.diagram_publication import private_markers
 from clawfedora.editorial_graphics import inspect_source
-from clawfedora.svg_review import review
+from clawfedora.public_boundary import public_text_problems
 
 REFERENCES = (
     "presentation",
@@ -61,7 +60,7 @@ def render_gallery(repo: Path) -> dict[str, str]:
         if regenerated != svg:
             raise ValueError(f"{name}: paire divergente")
         # Even the illustrative private profile is synthetic and safe to share.
-        if private_markers(source) or review(svg, "public")["blocking"]:
+        if public_text_problems(source) or public_text_problems(svg):
             raise ValueError(f"{name}: donnée privée interdite dans la galerie")
         if len(source.encode()) > 60_000 or len(svg.encode()) > 16_000:
             raise ValueError(f"{name}: budget de fichier dépassé")
@@ -87,6 +86,8 @@ def render_gallery(repo: Path) -> dict[str, str]:
 
 
 def write_gallery(repo: Path, output: Path) -> int:
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(output)
     artifacts = render_gallery(repo)
     # Never overwrite an existing directory or write to a remote destination.
     output.mkdir(parents=True, exist_ok=False)

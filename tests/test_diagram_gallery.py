@@ -35,12 +35,14 @@ def test_gallery_is_reproducible_and_pairs_match() -> None:
 def test_architecture_views_share_the_same_graph() -> None:
     global_view = load_reference(ROOT, "architecture-globale")
     detailed = load_reference(ROOT, "architecture-detaillee")
-    network = load_reference(ROOT, "segmentation-reseau")
     for field in ("nodes", "edges", "node_types", "edge_types"):
-        assert global_view[field] == detailed[field] == network[field]
+        assert global_view[field] == detailed[field]
     assert global_view["boundary_paths"] == detailed["boundary_paths"]
     assert global_view["edge_labels"] != detailed["edge_labels"]
     assert global_view["audience"] == "public" and detailed["audience"] == "private"
+    network = load_reference(ROOT, "segmentation-reseau")
+    assert network["boundaries"] == ["Segment accès", "", "Segment applicatif", "Segment applicatif"]
+    assert network["edges"] == [[0, 1], [1, 2], [2, 3]]
 
 
 def test_references_are_installed_on_demand(tmp_path: Path) -> None:
