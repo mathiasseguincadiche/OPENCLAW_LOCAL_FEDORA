@@ -1,4 +1,4 @@
-"""D05b: explicit operator-only, rootless offline native PNG export."""
+"""D05b/c: explicit operator-only, rootless offline native export."""
 from __future__ import annotations
 
 import argparse
@@ -21,6 +21,7 @@ from clawfedora.drawio_catalog_cache import MAX_SELECTION, _object, _read, _unli
 from clawfedora.drawio_desktop_release import verify_rpm
 from clawfedora.drawio_native_candidate import prepare_candidate
 from clawfedora.drawio_selection_plan import MAX_APPROVAL
+from clawfedora.drawio_vector_validation import MAX_VECTOR, validate_pdf, validate_svg
 from clawfedora.storage import REPO_ROOT, load_settings, require_storage
 
 IMAGE_ID = re.compile(r"sha256:[0-9a-f]{64}")
@@ -45,6 +46,21 @@ exec /usr/bin/xvfb-run -a /usr/bin/drawio --disable-update -x -f png \
 """
 
 
+EXPORT_SCRIPTS = {
+    "png": EXPORT_SCRIPT,
+    "svg": EXPORT_SCRIPT.replace("-f png", "-f svg --embed-svg-fonts false --svg-theme light")
+    .replace("/output/view.png", "/output/view.svg"),
+    "pdf": EXPORT_SCRIPT.replace("-f png", "-f pdf")
+    .replace('-p "$1"', '-g "$1..$1"').replace("/output/view.png", "/output/view.pdf"),
+}
+
+
+def _format(value: str) -> str:
+    if value not in EXPORT_SCRIPTS:
+        raise ValueError("format natif png, svg ou pdf requis")
+    return value
+
+
 def _image(value: Any) -> str:
     if not isinstance(value, str) or not IMAGE_ID.fullmatch(value):
         raise ValueError("ID local immuable sha256 requis")
@@ -65,9 +81,10 @@ def _probe(podman: str, image: str) -> None:
 
 
 def _command(
-    podman: str, image: str, name: str, source: Path, output: Path, page: int,
+    podman: str, image: str, name: str, source: Path, output: Path, page: int, *, kind: str = "png",
 ) -> list[str]:
     _image(image)
+    script = EXPORT_SCRIPTS[_format(kind)]
     for path in (source, output):
         _unlinked(path)
         if not path.is_absolute() or ":" in str(path) or "," in str(path):
@@ -87,7 +104,7 @@ def _command(
         "--tmpfs", "/run:rw,nosuid,nodev,size=32m",
         "--env", "HOME=/tmp/home", "--env", "DRAWIO_DISABLE_UPDATE=true",
         "--volume", f"{source}:/input:ro,Z", "--volume", f"{output}:/output:rw,Z",
-        "--entrypoint", "/bin/sh", image, "-ec", EXPORT_SCRIPT, "export", str(page),
+        "--entrypoint", "/bin/sh", image, "-ec", script, "export", str(page),
     ]
 
 
@@ -108,11 +125,12 @@ def _png(path: Path) -> tuple[bytes, dict[str, int]]:
     return raw, {"width": width, "height": height}
 
 
-def export_png(
+def export_native(
     runtime: Path, graph: dict[str, Any], requests: Any, core: Path,
-    rpm: Path, image: str, page: int,
+    rpm: Path, image: str, page: int, *, kind: str = "png",
 ) -> dict[str, Any]:
     """Only explicit local operator calls; no agent tool or arbitrary XML/commands."""
+    kind = _format(kind)
     if os.geteuid() == 0:
         raise ValueError("opérateur non root requis")
     require_storage(runtime)
@@ -151,7 +169,7 @@ def export_png(
         copied.rename(source / "desktop.rpm")
         (source / "candidate.drawio").write_text(candidate["drawio"], encoding="utf-8")
         name = f"clawfedora-drawio-{uuid.uuid4().hex}"
-        command = _command(podman, image, name, source, output, page)
+        command = _command(podman, image, name, source, output, page, kind=kind)
         try:
             result = subprocess.run(
                 command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -167,20 +185,28 @@ def export_png(
                 raise ValueError("nettoyage du conteneur natif non confirmé")
         if result.returncode:
             raise ValueError("export ou contrôle RPM natif refusé")
-        if sorted(p.name for p in output.iterdir()) != ["view.png"]:
+        filename = f"view.{kind}"
+        if sorted(p.name for p in output.iterdir()) != [filename]:
             raise ValueError("sortie native inattendue")
-        raw, dimensions = _png(output / "view.png")
+        if kind == "png":
+            raw, png_dimensions = _png(output / filename)
+            validation: dict[str, Any] = {"validation": "PNG_DECODED", **png_dimensions}
+        else:
+            raw = _read(output / filename, MAX_VECTOR)
+            validation = validate_svg(raw) if kind == "svg" else validate_pdf(raw)
+        dimensions = {key: validation[key] for key in ("width", "height")}
         if prepare_candidate(runtime, graph, requests, core) != candidate:
             raise ValueError("source ou accord modifié pendant le rendu")
         report = {key: value for key, value in candidate.items() if key != "drawio"}
         report.update({
-            "state": "NATIVE_PNG_PRODUCED_VISUAL_REVIEW_REQUIRED",
-            "native_rendering": "PNG_PRODUCED_NOT_VISUALLY_QUALIFIED",
+            "state": f"NATIVE_{kind.upper()}_PRODUCED_VISUAL_REVIEW_REQUIRED",
+            "native_rendering": f"{kind.upper()}_PRODUCED_NOT_VISUALLY_QUALIFIED",
             "image_id": image, "rpm_sha256": rpm_report["sha256"],
             "rpm_package_check": "MATCHED_METADATA_AND_RPM_VERIFY",
             "image_provenance": "OPERATOR_SELECTED_NOT_ATTESTED",
-            "page": page, "png_sha256": hashlib.sha256(raw).hexdigest(),
-            "png_bytes": len(raw), "dimensions": dimensions, "network": "none",
+            "page": page, "format": kind, f"{kind}_sha256": hashlib.sha256(raw).hexdigest(),
+            f"{kind}_bytes": len(raw), "dimensions": dimensions, "network": "none",
+            "intake": validation,
             "publication": "NOT_AUTHORIZED",
         })
         destination = root / uuid.uuid4().hex
@@ -188,7 +214,7 @@ def export_png(
         try:
             for filename, payload in (
                 ("candidate.drawio", candidate["drawio"].encode()),
-                ("view.png", raw),
+                (filename, raw),
                 ("receipt.json", (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode()),
             ):
                 target = destination / filename
@@ -200,6 +226,14 @@ def export_png(
         return {**report, "output": str(destination.relative_to(runtime))}
 
 
+def export_png(
+    runtime: Path, graph: dict[str, Any], requests: Any, core: Path,
+    rpm: Path, image: str, page: int,
+) -> dict[str, Any]:
+    """Preserve the existing PNG contract."""
+    return export_native(runtime, graph, requests, core, rpm, image, page)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path, required=True)
@@ -208,6 +242,7 @@ def main() -> int:
     parser.add_argument("--rpm", type=Path, required=True)
     parser.add_argument("--image", required=True, help="ID immuable de l'image revue par l'opérateur")
     parser.add_argument("--page", type=int, required=True)
+    parser.add_argument("--format", choices=tuple(EXPORT_SCRIPTS), default="png")
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     if not args.apply:
@@ -217,8 +252,8 @@ def main() -> int:
         runtime = load_settings().runtime_root
         graph = _object(_read(args.graph.absolute(), MAX_APPROVAL))
         requests = _object(_read(args.requests.absolute(), MAX_APPROVAL))["selections"]
-        report = export_png(runtime, graph, requests, args.source.absolute(),
-                            args.rpm.absolute(), args.image, args.page)
+        report = export_native(runtime, graph, requests, args.source.absolute(),
+                               args.rpm.absolute(), args.image, args.page, kind=args.format)
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError,
             Image.DecompressionBombError, SyntaxError) as exc:
         print(f"NATIVE_EXPORT_REFUSE: {type(exc).__name__}")
