@@ -125,7 +125,8 @@ def _choose(
                             for previous in used) if smart else 0
             score: tuple[int, ...] = (
                 header_hits, length + 4 * overlap + 8 * len(segments) + 60 * crossings,
-                     overlap, length)
+                overlap, length,
+            )
             if frames:
                 score = (header_hits, crossings, overlap, _parallel_near(segments, frames),
                          length + 8 * len(segments), length)
