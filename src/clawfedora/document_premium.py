@@ -27,6 +27,8 @@ def _parts(spec: dict[str, Any], figures: dict[str, Figure]) -> list[tuple[str, 
         ):
             continue  # the title banner already says it: never print it twice
         if kind == "heading":
+            if block.get("print_page_break_before"):
+                parts.append(("print-page-break", None))
             parts.append(("anchor", block["id"]))
             parts.append((f"h{block['level']}", block["text"]))
         elif kind == "list":

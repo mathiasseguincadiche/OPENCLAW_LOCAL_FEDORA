@@ -146,3 +146,66 @@ def test_github_and_notion_renderers_keep_the_same_callouts() -> None:
     tones = [b for b in page["blocks"] if b.get("tone")]
     assert [b["tone"] for b in tones] == ["en_bref", "irreversible"]
     assert tones[0]["items"] == ["Trois services", "Une base PostgreSQL"]
+
+
+def test_print_page_break_is_explicit_and_preserves_section_content() -> None:
+    raw = _spec()
+    raw["blocks"].extend([
+        {"id": "reprise", "kind": "heading", "level": 1, "text": "Contrôler la reprise",
+         "visibility": "public", "sources": [], "print_page_break_before": True},
+        {"id": "condition", "kind": "callout", "tone": "attention",
+         "text": "Arrêter si la cible est inconnue.", "visibility": "public", "sources": []},
+        {"id": "reprise-text", "kind": "paragraph", "text": "Vérifier sur une cible de test.",
+         "visibility": "public", "sources": []},
+    ])
+    content = json.dumps(raw, ensure_ascii=False)
+    assert normalize(content)["blocks"][-3]["print_page_break_before"] is True
+    pdf = PdfReader(io.BytesIO(export_spec(content, "pdf")))
+    assert len(pdf.pages) == 2
+    assert "Contrôler la reprise" not in pdf.pages[0].extract_text()
+    second = pdf.pages[1].extract_text()
+    assert "Contrôler la reprise" in second and "Arrêter si la cible est inconnue." in second
+    doc = Document(io.BytesIO(export_spec(content, "docx")))
+    heading = next(p for p in doc.paragraphs if p.text == "Contrôler la reprise")
+    assert heading.paragraph_format.page_break_before is True
+    assert heading._p.find(W + "bookmarkStart") is not None
+    odt = export_spec(content, "odt")
+    with zipfile.ZipFile(io.BytesIO(odt)) as archive:
+        tree = ET.fromstring(archive.read("content.xml"))
+    node = tree.find(".//style:style[@style:name='H1PageBreak']", NS)
+    assert node is not None
+    properties = node.find("style:paragraph-properties", NS)
+    assert properties is not None and properties.get("{" + NS["fo"] + "}break-before") == "page"
+    heading_node = tree.find(".//text:h[@text:style-name='H1PageBreak']", NS)
+    assert heading_node is not None
+    assert heading_node.find("text:bookmark", NS) is not None
+    assert "Arrêter si la cible est inconnue." in extract_text(odt)
+    without = json.loads(content)
+    del without["blocks"][-3]["print_page_break_before"]
+    plain = json.dumps(without, ensure_ascii=False)
+    assert render_markdown(content) == render_markdown(plain)
+    assert _page(normalize(content), "🔎") == _page(normalize(plain), "🔎")
+
+
+@pytest.mark.parametrize("case", ["first", "last", "level", "false", "integer", "paragraph"])
+def test_invalid_print_breaks_are_rejected(case: str) -> None:
+    raw = _spec()
+    block = {"id": "break", "kind": "heading", "level": 1, "text": "Reprise",
+             "visibility": "public", "sources": [], "print_page_break_before": True}
+    index = 2
+    if case == "first":
+        index = 0
+    elif case == "last":
+        index = len(raw["blocks"])
+    elif case == "level":
+        block["level"] = 2
+    elif case == "false":
+        block["print_page_break_before"] = False
+    elif case == "integer":
+        block["print_page_break_before"] = 1
+    else:
+        block["kind"] = "paragraph"
+        del block["level"]
+    raw["blocks"].insert(index, block)
+    with pytest.raises(ValueError):
+        normalize(json.dumps(raw))

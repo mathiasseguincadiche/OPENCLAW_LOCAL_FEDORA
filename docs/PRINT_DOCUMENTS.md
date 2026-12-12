@@ -66,3 +66,7 @@ visuelle vérifieront le rendu réel dans une suite bureautique.
 Les tests actuels vérifient structure, texte, empreintes et déterminisme,
 pas la mise en page finale ni l'accessibilité complète. La qualification
 native Fedora reste indispensable.
+
+## Pagination éditoriale des sections
+
+La revue Atlas post-502 a observé un avertissement de restauration séparé du début de sa section par une rupture de page naturelle. Le contrat V1 permet maintenant un saut explicite `print_page_break_before: true` sur un titre de niveau 1 intermédiaire. PDF utilise un saut ReportLab ; DOCX porte le saut sur le paragraphe de titre natif et ODT utilise un style dérivé de H1 avec break-before page. Les ancres et le texte sont conservés. Le guide Atlas révisé commence ainsi sa section de reprise sur une nouvelle page. Ne pas imposer un saut à chaque titre : examiner les contenus avant et après, les pages trop creuses, les tableaux et les avertissements. Le saut est un choix éditorial facultatif, non une optimisation automatique ni une promesse de pagination identique. Un moteur peut déplacer du contenu selon les polices et dimensions disponibles. Les sources sans champ conservent leur chemin de rendu historique.
