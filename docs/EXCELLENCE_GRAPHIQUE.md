@@ -15,10 +15,10 @@ Chaque vue possède un objectif et des sources. Le parcours de lecture n'est pas
 
 ## Lots et réception
 
-| Lot | Périmètre | État dans ce premier changement |
+| Lot | Périmètre | État des lots |
 | --- | --- | --- |
 | G01 | Chartes, fiches, consignes, séparation des sources privées | Renforcé |
-| G02 | Cartes fonctionnelles riches, phases, pictogrammes bornés et composition | À réaliser |
+| G02 | Cartes fonctionnelles riches, phases, pictogrammes bornés et composition | Profil cards : 1/2 colonnes, cellules natives, exemple reproductible ; réception native à réaliser |
 | G03 | Hiérarchie de frontières imbriquées et coordonnées locales | À réaliser |
 | G04 | Ports, corridors, labels, croisements et flux parallèles | Première étape : routage opt-in sans traversée de composant ; labels et croisements à compléter |
 | G05 | Lisibilité à largeur réelle, titres, contraste, alternative, thème sombre | Contrôles existants ; approfondissement à réaliser |

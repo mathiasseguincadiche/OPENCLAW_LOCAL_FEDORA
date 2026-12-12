@@ -28,6 +28,7 @@ La vue détaillée, ses générateurs et les informations réseau privées ne vo
 
 | À faire comprendre | Composition | Avec `clawfedora_diagram` |
 | --- | --- | --- |
+| Présenter des fonctions et bénéfices | Cartes numérotées, phases | `layout=cards` ; 1 ou 2 colonnes |
 | Où tourne chaque composant | Vue par zones | `layout=zones` et `boundaries` |
 | Une chaîne d'étapes | Processus progressif | `flow` ou `timeline` |
 | Un service central et ses dépendances | Composition centralisée | `hub` |
@@ -76,7 +77,9 @@ Paire `.drawio` et `.svg` sous le même nom dans `docs/diagrams/`, avec une lign
 
 ## Avec `clawfedora_diagram` (architecte)
 
-8 nœuds et 12 liens par vue ; au-delà, plusieurs vues. Paramètres utiles :
+8 nœuds et 12 liens par vue ; au-delà, plusieurs vues. En `layout=cards`, fournir un objet `cards` par titre : description concrète (120 caractères), phase facultative (contiguë), jusqu'à deux outils (20 caractères chacun). Les types de nœuds donnent les repères géométriques. Les numéros représentent un ordre de lecture, non des dépendances ; ne fournir aucun lien ni frontière. Choisir `card_columns=1` pour la lecture étroite, 2 pour une présentation plus compacte. Contrôler les signaux de taille réelle.
+
+Paramètres utiles :
 
 | Paramètre | Effet |
 | --- | --- |

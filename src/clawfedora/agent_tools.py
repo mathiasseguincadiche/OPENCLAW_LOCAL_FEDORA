@@ -16,6 +16,7 @@ import yaml
 from clawfedora import browser_rehearsal, github_worker_audit, notion_worker_audit
 from clawfedora.ci_reports import summarize
 from clawfedora.core_config import AGENT_IDS
+from clawfedora.diagram_cards import compose_cards
 from clawfedora.diagram_layouts import style_and_arrange
 from clawfedora.diagram_publication import annotate, publication_check, readability
 from clawfedora.diagram_review import inspect_page
@@ -317,14 +318,20 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
     layouts = []
     publication = []
     for page, view in zip(pages, [data, *views], strict=True):
-        decorate_page(page, view)
-        layouts.append(style_and_arrange(page, view))
-        routing = view.get("routing", "legacy")
-        if routing not in ("legacy", "avoid"):
-            raise ValueError("Draw.io: routing legacy ou avoid")
-        if routing == "avoid":
-            avoid_nodes(page)
-        annotate(page, view)
+        if view.get("layout") == "cards":
+            compose_cards(page, view)
+            layouts.append("cards")
+        else:
+            if "cards" in view or "card_columns" in view:
+                raise ValueError("Draw.io: cards et card_columns exigent layout=cards")
+            decorate_page(page, view)
+            layouts.append(style_and_arrange(page, view))
+            routing = view.get("routing", "legacy")
+            if routing not in ("legacy", "avoid"):
+                raise ValueError("Draw.io: routing legacy ou avoid")
+            if routing == "avoid":
+                avoid_nodes(page)
+            annotate(page, view)
         publication.append(publication_check(page, view))
     if any(item["audience"] == "public" for item in publication) and any(
         item["audience"] == "private" or item["private_markers"] for item in publication

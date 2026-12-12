@@ -1,0 +1,54 @@
+{
+  "title": "Atlas — de la demande au service",
+  "subtitle": "Comprendre les fonctions avant les outils.",
+  "status_badge": "Exemple fictif · non déployé",
+  "footnote": "Sources : scénario de démonstration Atlas. Aucun résultat de laboratoire.",
+  "audience": "public",
+  "layout": "cards",
+  "card_columns": 2,
+  "nodes": [
+    "Préparer les ressources",
+    "Configurer les services",
+    "Contrôler la livraison",
+    "Surveiller et restaurer"
+  ],
+  "node_types": [
+    "host",
+    "pipeline",
+    "service",
+    "backup"
+  ],
+  "cards": [
+    {
+      "description": "Décrire les machines nécessaires avant de les créer.",
+      "phase": "Construire et automatiser",
+      "tools": [
+        "Terraform",
+        "libvirt"
+      ]
+    },
+    {
+      "description": "Décrire l'état voulu des systèmes et vérifier les écarts.",
+      "phase": "Construire et automatiser",
+      "tools": [
+        "Ansible"
+      ]
+    },
+    {
+      "description": "Contrôler la version et les tests avant mise en service.",
+      "phase": "Exploiter et protéger",
+      "tools": [
+        "Git",
+        "CI"
+      ]
+    },
+    {
+      "description": "Observer les erreurs et vérifier que les données peuvent être récupérées.",
+      "phase": "Exploiter et protéger",
+      "tools": [
+        "Journaux",
+        "Sauvegarde"
+      ]
+    }
+  ]
+}

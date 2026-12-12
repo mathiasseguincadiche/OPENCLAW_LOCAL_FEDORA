@@ -5,6 +5,7 @@ from itertools import combinations
 from typing import Any
 from xml.etree import ElementTree as ET
 
+from clawfedora.diagram_cards import card_geometry
 from clawfedora.diagram_layouts import _absolute, _geom
 
 Box = tuple[int, int, int, int]
@@ -29,6 +30,8 @@ def _port(edge: ET.Element, box: Box, prefix: str) -> Point:
 
 
 def inspect_page(page: ET.Element) -> dict[str, Any]:
+    if page.get("clawfedoraPresentation") == "cards":
+        return card_geometry(page)
     root = page.find("mxGraphModel/root")
     if root is None:
         raise ValueError("Draw.io: page incomplète")
