@@ -92,3 +92,17 @@ def test_network_reserves_cross_boundary_corridor(tmp_path: Path, variant: str) 
     assert not geometry["node_overlaps"] and not geometry["edge_through_nodes"]
     assert not geometry["boundary_overlaps"] and not geometry["boundary_containment"]
     assert not geometry["numbered_marker_conflicts"]
+
+
+def test_d06_boundary_retry_keeps_base_geometry_and_no_unresolved_markers(tmp_path: Path) -> None:
+    for case in references(ROOT):
+        for variant in VARIANTS:
+            artifacts = prepare(ROOT, tmp_path, case, variant)
+            geometry = json.loads(artifacts["manifest.json"])["geometry"]
+            for key in (
+                "node_overlaps", "edge_through_nodes", "non_orthogonal_edges",
+                "boundary_containment", "boundary_overlaps", "boundary_header_crossings",
+                "edge_crossings", "edge_shared_segments", "inline_label_conflicts",
+                "numbered_marker_conflicts",
+            ):
+                assert not geometry.get(key), (case, variant, key, geometry.get(key))
