@@ -10,3 +10,7 @@ Ces exemples utilisent **Atelier Atlas**, un projet fictif, sans adresse privée
 | Aperçu local | [Maquette HTML autonome](preview.html) (ouvrir le fichier localement) |
 
 Le Markdown GitHub est consultable sur la branche de la PR. L'aperçu HTML illustre l'intention graphique ; il ne s'agit ni d'une capture de GitHub/Notion ni d'une recette visuelle native. La proposition Notion utilise une syntaxe de gabarit ; un [exemple JSON natif](notion-spec.json) peut être compilé et créé par le [module opérateur](../NOTION_EDITORIAL_CREATION.md) après validation explicite. Ne pas publier automatiquement.
+
+## Simulation comparative après D08
+
+Voir [les sources révisées et la méthode](after-d08/README.md). Le job workbench-browser génère les exports et aperçus locaux dans l'artefact atlas-editorial-comparison-synthetic. Ce n'est pas une production des modèles ni une recette native.

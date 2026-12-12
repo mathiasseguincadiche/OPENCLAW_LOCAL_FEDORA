@@ -232,6 +232,17 @@ jobs:
           path: ${{ runner.temp }}/atlas-g08-browser/
           if-no-files-found: error
           retention-days: 7
+      - name: Generate comparative Atlas documents and local visual previews
+        run: >-
+          python scripts/validation/capture_editorial_comparison.py
+          --commit "$GITHUB_SHA" --output "${{ runner.temp }}/atlas-editorial-comparison"
+      - name: Save comparative Atlas source exports and previews
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atlas-editorial-comparison-synthetic
+          path: ${{ runner.temp }}/atlas-editorial-comparison/
+          if-no-files-found: error
+          retention-days: 7
       - name: Save synthetic browser screenshots (not a native Fedora certification)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
