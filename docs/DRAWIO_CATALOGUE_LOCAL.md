@@ -42,6 +42,24 @@ Les deux variables désignent des chemins locaux explicitement choisis. Le mode 
 
 La version distribuée de Draw.io Desktop et ses bibliothèques intégrées doivent encore être verrouillées et qualifiées séparément (D02b). Le cache D02a ne les installe pas et ne certifie pas les droits ni la sûreté des XML.
 
+## D02b — Version distribuée de Draw.io Desktop
+
+Le [verrou de distribution](../config/drawio/desktop-release-lock.json) fixe la release officielle [v32.8.0](https://github.com/jgraph/drawio-desktop/releases/tag/v32.8.0), publiée le 3 décembre 2026, son tag, son commit et le sous-module de cœur associé. Pour la cible Ryzen x86_64 de l'atelier, le RPM officiel a une taille de 112 746 604 octets et un SHA-256 publié dans les métadonnées de l'asset GitHub. Le cœur embarqué (sous-module du Desktop) est distinct du snapshot de recherche du cœur D01. Ne pas mélanger les catalogues natifs de ces versions.
+
+Le verrou fixe les octets attendus ; il n'atteste pas une signature éditeur ni la compatibilité effective avec Fedora 45. Aucun téléchargement automatique ni installation privilégiée par l'atelier.
+
+Après récupération explicite du RPM officiel dans un dossier de préparation local, vérifier en lecture seule :
+
+~~~bash
+python -m clawfedora.drawio_desktop_release "$RPM_LOCAL"
+~~~
+
+La variable RPM_LOCAL désigne le fichier local au nom exact indiqué dans le verrou. Le contrôle vérifie type, taille et SHA-256 en lecture bornée, sans extraction ni exécution. Le résultat PINNED_RPM_BYTES_VERIFIED n'est pas une validation de sécurité ou d'installation. Le mode refuse les chemins liés. Conserver le reçu privé et vérifier à nouveau les octets juste avant toute installation ; la lecture ne verrouille pas le fichier pour une commande ultérieure.
+
+Contrôler ensuite le nom, la version, l'architecture et les signatures du paquet avec les outils RPM de Fedora (`rpm -qpi`, `rpm -K` sur le fichier explicite). En cas de signature absente, inconnue, d'écart ou d'échec de la politique de confiance locale, suspendre l'installation et instruire la provenance ; ne pas désactiver de contrôles ni affaiblir SELinux. Après validation de la provenance et accord de l'opérateur, employer le gestionnaire de paquets Fedora pour une installation locale contrôlée, sans options contournant ses vérifications. Aucune commande d'installation n'est exécutée ici.
+
+Après installation, consigner version réellement observée, provenance du paquet, bibliothèques visibles hors ligne et état des mises à jour. L'index D03 devra utiliser cette version effective et distinguer les formes natives des XML complémentaires, qui restent inactifs dans le cache D02a jusqu'à leurs contrôles. D05 traitera l'export isolé ; D08 qualifiera l'application et ses bibliothèques sur le poste réel. Un changement de version nécessite un nouveau verrou et une nouvelle recette.
+
 ## Programme de réalisation
 
 | Lot | Résultat et condition de sortie |
@@ -61,4 +79,4 @@ Le catalogue complet visé est le catalogue disponible et légalement utilisable
 
 Un dessin source avec une forme native inconnue du générateur SVG actuel ne doit jamais être accompagné d'un aperçu prétendant la restituer. Distinguer aperçu géré déterministe et export natif lié à la version et à l'empreinte du catalogue. Valider séparément cohérence du graphe, rendu, droits et confidentialité. Une vue privée reste privée quel que soit le format exporté.
 
-Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b distribution native et D03–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
+Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; installation réelle et D03–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.

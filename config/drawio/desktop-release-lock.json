@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "assessment": "UPSTREAM_RELEASE_METADATA_ONLY",
+  "repository": "jgraph/drawio-desktop",
+  "tag": "v32.8.0",
+  "release_id": 467451502,
+  "published_at": "2026-12-03T10:50:03Z",
+  "tag_object": "9acd7f968466432245cb4d4c95b3adf7dc93c278",
+  "desktop_commit": "729a0ea81db9e5397c8aad95c6dd013fc758829a",
+  "core_submodule_commit": "87d742c0a2dd2b730fac6a19d1896434367b6dbd",
+  "architecture": "x86_64",
+  "format": "rpm",
+  "digest_source": "GitHub release asset digest",
+  "asset": {
+    "name": "drawio-x86_64-32.8.0.rpm",
+    "id": 826317232,
+    "size": 112746604,
+    "sha256": "06218d0259b7e6a8cfc95c9d5be7518d63bb95ec097fc36354839f8ca3453594",
+    "url": "https://github.com/jgraph/drawio-desktop/releases/download/v32.8.0/drawio-x86_64-32.8.0.rpm"
+  },
+  "signature_verification": "NOT_RUN",
+  "installation": "NOT_RUN",
+  "native_rendering": "NOT_TESTED"
+}
