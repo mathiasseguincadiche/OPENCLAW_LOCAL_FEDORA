@@ -20,6 +20,7 @@ Même topologie que la vue globale, libellés de flux plus précis. La diffusion
   "routing": "smart",
   "edge_label_mode": "inline",
   "layout": "nested",
+  "technical_pictograms": true,
   "nodes": [
     "Utilisateur",
     "Proxy",

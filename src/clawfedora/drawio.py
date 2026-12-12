@@ -17,6 +17,7 @@ from defusedxml.common import DefusedXmlException
 from clawfedora.diagram_cards import export_cards
 from clawfedora.diagram_edges import label_anchor, label_box, numbered_markers, route
 from clawfedora.diagram_layouts import _absolute, _ancestors, canvas_width
+from clawfedora.diagram_pictograms import pictograms, render_pictogram
 from clawfedora.diagram_visual import finish_svg, refined, render_header, text_lines
 
 
@@ -321,6 +322,8 @@ def export_page_svg(page: ET.Element) -> str:
     nested = page.get("clawfedoraArchitecture") == "nested"
     vertices = root.findall("mxCell[@vertex='1']")
     by_id = {cell.attrib["id"]: cell for cell in vertices}
+    icons = pictograms(page, by_id)
+    semantic = page.get("clawfedoraTechnicalPictograms") == "1"
     if nested:
         # Draw ancestor frames first even after reordering native cells.
         vertices.sort(key=lambda cell: len(_ancestors(cell, by_id)))
@@ -342,7 +345,14 @@ def export_page_svg(page: ET.Element) -> str:
         stroke = "#94A7C2" if frame else style(cell, "strokeColor", "#4F5D7E")
         font = "#1D2950" if frame else style(cell, "fontColor", "#1D2950")
         paint = {"fill": fill, "stroke": stroke}
-        if cell.get("clawfedoraKind") == "database":
+        if semantic and cell.get("clawfedoraKind") == "database":
+            # Continuous cylinder outline, with the top ellipse separate.
+            path = (f"M{x} {y+8} V{y+h-8} A{w/2} 8 0 0 0 {x+w} {y+h-8}"
+                    f" V{y+8} Z")
+            ET.SubElement(svg, "path", {"d": path, **paint})
+            ET.SubElement(svg, "ellipse", {"cx": str(x + w / 2), "cy": str(y + 8),
+                          "rx": str(w / 2), "ry": "8", **paint})
+        elif cell.get("clawfedoraKind") == "database":
             # Recognizable storage shape even in the SVG preview.
             ET.SubElement(svg, "rect", {"x": str(x), "y": str(y + 8), "width": str(w),
                           "height": str(max(1, h - 16)), **paint})
@@ -354,21 +364,26 @@ def export_page_svg(page: ET.Element) -> str:
                           "height": str(h), "rx": "8", **paint})
         value = cell.get("value", "")
         # SVG has no automatic wrapping. Keep labels inside the actual card.
-        max_chars = max(12, (w - 22) // 7)
+        has_icon = ident in icons
+        strong = semantic and not frame and cell.get("clawfedoraKind") is not None
+        max_chars = max(1, (w - 66) // 8) if has_icon else max(12, (w - 22) // 7)
         lines = wrap(value, max_chars, break_long_words=True) or [""]
+        for icon in icons.get(ident, []):
+            render_pictogram(svg, icon, by_id)
         if len(lines) > max(1, (h - 8) // 16) or (
             refined(page) and frame and nested and len(lines) > 2
         ):
             raise ValueError("Draw.io: libellé illisible pour la taille de la forme")
         top = y + (22 if nested else 18) if frame else y + (h - 16 * len(lines)) // 2 + 13
-        label = ET.SubElement(svg, "text", {"x": str(x + w // 2),
-                              "fill": font, "text-anchor": "middle",
+        tx = x + 56 if has_icon else x + w // 2
+        label = ET.SubElement(svg, "text", {"x": str(tx),
+                              "fill": font, "text-anchor": "start" if has_icon else "middle",
                               "font-family": FONT_STACK,
-                              "font-size": "14" if nested and frame else "13"})
-        if nested and frame:
+                              "font-size": "14" if (nested and frame) or strong else "13"})
+        if (nested and frame) or strong:
             label.set("font-weight", "700")
         for index, line in enumerate(lines):
-            ET.SubElement(label, "tspan", {"x": str(x + w // 2),
+            ET.SubElement(label, "tspan", {"x": str(tx),
                           "y": str(top + index * 16)}).text = line
 
     names = {cell.attrib["id"]: cell.get("value", "")
@@ -508,7 +523,9 @@ def export_page_svg(page: ET.Element) -> str:
                   stroke="#C9D3E2")
     svg.set("viewBox", f"0 {-header} {width} {height}")
     result = finish_svg(page, svg)
-    advanced = nested or bool(page.get("clawfedoraEdgeLabels") or page.get("clawfedoraRouting"))
+    advanced = nested or semantic or bool(
+        page.get("clawfedoraEdgeLabels") or page.get("clawfedoraRouting")
+    )
     if advanced and len(result.encode("utf-8")) > 16_000:
         raise ValueError("Draw.io: export SVG trop volumineux ; répartir la vue")
     return result
