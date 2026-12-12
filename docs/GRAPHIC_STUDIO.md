@@ -110,8 +110,7 @@ Les deux sources et exports restent distincts. Aucune publication, aucun nouveau
 ## Qualification
 
 Tests de déterminisme, XML, compatibilité et géométrie. Galerie de référence
-avec comparaison des octets en CI. La qualité typographique, le recadrage,
-les thèmes et le rendu natif exigent une recette séparée.
+avec comparaison des octets en CI. Le [protocole G08](validation/GRAPHIC_ACCEPTANCE_G08.md) ajoute un reçu par révision, la vérification des variantes et des captures Chromium synthétiques. La qualité typographique, le recadrage, les thèmes et le rendu natif exigent une recette séparée.
 
 La [boucle éditoriale](EDITORIAL_CYCLE.md) peut reprendre une paire graphique
 issue du même outil, en mode direct approuvé, jusqu'à deux corrections.

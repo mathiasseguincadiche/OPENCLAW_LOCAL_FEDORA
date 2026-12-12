@@ -221,6 +221,17 @@ jobs:
             ${{ runner.temp }}/workbench-browser-evidence/*.xml
           if-no-files-found: error
           retention-days: 7
+      - name: Render and audit the synthetic Atlas diagram gallery in Chromium
+        run: >-
+          python scripts/validation/capture_diagram_gallery.py
+          --commit "$GITHUB_SHA" --output "${{ runner.temp }}/atlas-g08-browser"
+      - name: Save synthetic G08 diagram captures and receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atlas-g08-browser-synthetic
+          path: ${{ runner.temp }}/atlas-g08-browser/
+          if-no-files-found: error
+          retention-days: 7
       - name: Save synthetic browser screenshots (not a native Fedora certification)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -35,4 +35,4 @@ Comparer la version claire et sombre, la vue mobile et la vue en grand. Les sign
 
 ## Vérification
 
-Les tests contrôlent la cohérence des vues, les paires éditables, l'absence de marqueurs privés, le déterminisme, les budgets et les défauts géométriques de base. Le manifeste ne contient aucun score humain ni résultat de déploiement.
+Les tests contrôlent la cohérence des vues, les paires éditables, l'absence de marqueurs privés, le déterminisme, les budgets et les défauts géométriques de base. Le manifeste ne contient aucun score humain ni résultat de déploiement. Le job workbench-browser produit en plus l'artefact atlas-g08-browser-synthetic, avec captures PNG des SVG générés, reçu et empreintes. Voir la [recette G08](../../validation/GRAPHIC_ACCEPTANCE_G08.md) pour les limites et la réception sur le poste.

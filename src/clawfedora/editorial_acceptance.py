@@ -20,7 +20,7 @@ MAX_PROOF = 20_000_000
 CASES = (
     ("roles", "Vérifier les sept rôles, trois modèles locaux, outils et refus hors périmètre."),
     ("markdown", "Produire un README et une fiche pédagogique ; auditer et corriger."),
-    ("diagrams", "Créer deux vues distinctes Draw.io/SVG, vérifier la paire et la géométrie."),
+    ("diagrams", "Recetter les familles de vues, variantes et édition native selon G08."),
     ("identity", "Créer deux identités distinctes et contrôler les sources JSON/SVG."),
     ("notion-spec", "Réviser la spécification du wiki, préserver installation et parcours."),
     ("notion-native", "Créer un wiki privé de test, médias, galeries, relations et rollup."),

@@ -24,7 +24,7 @@ Chaque vue possède un objectif et des sources. Le parcours de lecture n'est pas
 | G05 | Lisibilité à largeur réelle, titres, contraste, alternative, thème sombre | En-tête adaptatif SVG, palette sombre, alternative et cible de lecture ; recette native à réaliser |
 | G06 | Étalons fictifs reproductibles, sources éditables et exports | 10 fiches, 13 paires générables et galerie CI ; réception native à réaliser |
 | G07 | Revue des familles de vues et preuves | Critères enrichis, audit local des paires et comparaison littérale des vues ; recette humaine à réaliser |
-| G08 | Recette de paires, non-régression, Draw.io/GitHub/Notion natifs | Tests ciblés ajoutés ; réception native à réaliser |
+| G08 | Recette de paires, non-régression, Draw.io/GitHub/Notion natifs | Reçu synthétique des 13 paires, captures Chromium et protocole natif ; exécution native à réaliser |
 
 Conserver le format Draw.io/SVG, les cinq layouts historiques, le plafond de nœuds/liens et les permissions. Les évolutions de rendu sont optionnelles et testées séparément avant généralisation. Pas de nouveau modèle ni de génération distante. En cas de densité excessive, répartir la vue plutôt que réduire mécaniquement le texte.
 
@@ -32,4 +32,4 @@ Conserver le format Draw.io/SVG, les cinq layouts historiques, le plafond de nœ
 
 Pour la même architecture fictive, produire une présentation, une vue globale publique et une vue détaillée privée (fichiers séparés). Comparer les sources : composants et relations, frontière réelle, statut et vocabulaire. Vérifier la concordance des sources et exports, la géométrie, le sens des liens, les libellés et la confidentialité de chaque page. Contrôler la lisibilité à 950, 760 et 375 px : si le texte essentiel devient illisible, prévoir une vue simplifiée et un accès en grand. Examiner clair/sombre et navigation au clavier selon le support. Les seuils de texte sont des signaux, pas une mesure de compréhension ni une qualification d'accessibilité.
 
-Enregistrer le SHA, le scénario, les exports réellement examinés, les anomalies, corrections et limites. Aucun PASS visuel ne découle du seul XML valide ou de l'absence de signal. La qualification native sur le PC Fedora reste distincte.
+Enregistrer le SHA, le scénario, les exports réellement examinés, les anomalies, corrections et limites. Aucun PASS visuel ne découle du seul XML valide ou de l'absence de signal. La qualification native sur le PC Fedora reste distincte. Suivre la [recette G08](validation/GRAPHIC_ACCEPTANCE_G08.md), intégrée au journal Atlas existant. La fin du chantier de conception ne clôt pas la qualification du poste ou des modèles.
