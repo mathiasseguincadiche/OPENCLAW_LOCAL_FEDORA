@@ -154,6 +154,10 @@ def render_validated_workbook(spec: dict[str, Any]) -> tuple[bytes, dict[str, An
                          "created": datetime(2000, 1, 1)})
     title = book.add_format({"bold": True, "font_size": 16, "font_color": theme.primary})
     scope = book.add_format({"font_color": theme.secondary, "italic": True})
+    summary_label = book.add_format({
+        "font_color": theme.secondary, "italic": True, "text_wrap": True,
+        "valign": "vcenter",
+    })
     header = book.add_format({"bg_color": theme.secondary, "font_color": "#FFFFFF", "bold": True})
     number = book.add_format({"num_format": "0.####"})
     checks: list[dict[str, tuple[str, str, int, str]]] = []
@@ -175,9 +179,15 @@ def render_validated_workbook(spec: dict[str, Any]) -> tuple[bytes, dict[str, An
         })
         if table_status != 0:
             raise ValueError("classeur : création du tableau impossible")
+        summary_labels = [
+            f"{_OPS[item['operation']]} · {headers[item['column'] - 1]}"
+            for item in sheet["summary"]
+        ]
         for col, value in enumerate(headers):
             content_width = max(len(value), max(len(row[col]) for row in rows))
-            ws.set_column(col, col, min(48, max(16, 2 + content_width)))
+            if col == 0 and summary_labels:
+                content_width = max(content_width, max(map(len, summary_labels)))
+            ws.set_column(col, col, min(48, max(16, 4 + content_width)))
         numeric = {column - 1 for column in sheet["numeric"]}
         for row_idx, row in enumerate(rows, _HEADER_ROW + 1):
             for col, cell in enumerate(row):
@@ -192,7 +202,9 @@ def render_validated_workbook(spec: dict[str, Any]) -> tuple[bytes, dict[str, An
             span = f"{letter}{_HEADER_ROW + 2}:{letter}{last_data_row + 1}"
             formula = f"{_OPS[op]}({span})"
             value = _aggregate([Decimal(row[col]) for row in rows], op)
-            ws.write_string(row_idx, 0, f"{_OPS[op]} · {headers[col]}", scope)
+            ws.write_string(row_idx, 0, f"{_OPS[op]} · {headers[col]}", summary_label)
+            # Keep even the longest permitted header visible in the bounded column.
+            ws.set_row(row_idx, 45 if len(f"{_OPS[op]} · {headers[col]}") > 40 else 30)
             ws.write_formula(row_idx, 1, f"={formula}", number, float(value))
             sheet_checks[f"B{row_idx + 1}"] = (formula, letter, len(rows), op)
         checks.append(sheet_checks)

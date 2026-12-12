@@ -127,3 +127,23 @@ def test_cli_bundle_dry_run_atomic_write_and_hashes(tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as result:
         main([*argv, "--pdf"])
     assert result.value.code == 2
+
+
+def test_summary_labels_have_space_and_wrapping() -> None:
+    document = _source()
+    document["document"]["blocks"][0]["headers"][1] = "Durée fictive estimée de restauration (min)"
+    data, receipt = render_validated_workbook(normalize_workbook(json.dumps(document)))
+    assert receipt["formulas_verified"] == 2
+    with zipfile.ZipFile(io.BytesIO(data)) as book:
+        sheet = fromstring(book.read("xl/worksheets/sheet1.xml"))
+        columns = sheet.findall("s:cols/s:col", NS)
+        first = next(col for col in columns if col.attrib["min"] == "1")
+        assert float(first.attrib["width"]) >= 40
+        row = next(r for r in sheet.findall(".//s:row", NS) if r.attrib["r"] == "10")
+        assert float(row.attrib["ht"]) >= 30
+        label = row.find("s:c[@r='A10']", NS)
+        assert label is not None
+        styles = fromstring(book.read("xl/styles.xml"))
+        formats = styles.findall("s:cellXfs/s:xf", NS)
+        alignment = formats[int(label.attrib["s"])].find("s:alignment", NS)
+        assert alignment is not None and alignment.attrib["wrapText"] == "1"

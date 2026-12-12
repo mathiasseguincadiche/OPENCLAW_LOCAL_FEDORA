@@ -15,7 +15,7 @@
         "visual_profile": "refined",
         "theme": "light",
         "routing": "smart",
-        "edge_label_mode": "numbered",
+        "edge_label_mode": "inline",
         "layout": "nested",
         "boundary_paths": [
           [],
@@ -83,7 +83,7 @@
         "visual_profile": "refined",
         "theme": "light",
         "routing": "smart",
-        "edge_label_mode": "numbered",
+        "edge_label_mode": "inline",
         "layout": "nested",
         "boundary_paths": [
           [
@@ -152,7 +152,7 @@
         "visual_profile": "refined",
         "theme": "light",
         "routing": "smart",
-        "edge_label_mode": "numbered",
+        "edge_label_mode": "inline",
         "layout": "nested",
         "boundary_paths": [
           [],
@@ -221,7 +221,7 @@
         "visual_profile": "refined",
         "theme": "light",
         "routing": "smart",
-        "edge_label_mode": "numbered",
+        "edge_label_mode": "inline",
         "layout": "nested",
         "boundary_paths": [
           [],
@@ -292,7 +292,7 @@
         "visual_profile": "refined",
         "theme": "light",
         "routing": "smart",
-        "edge_label_mode": "numbered",
+        "edge_label_mode": "inline",
         "layout": "nested",
         "boundary_paths": [
           [],
@@ -363,7 +363,7 @@
         "visual_profile": "refined",
         "theme": "light",
         "routing": "smart",
-        "edge_label_mode": "numbered",
+        "edge_label_mode": "inline",
         "layout": "flow",
         "nodes": [
           "Git",
@@ -418,7 +418,7 @@
         "visual_profile": "refined",
         "theme": "light",
         "routing": "smart",
-        "edge_label_mode": "numbered",
+        "edge_label_mode": "inline",
         "layout": "flow",
         "nodes": [
           "Client",
@@ -471,7 +471,7 @@
         "visual_profile": "refined",
         "theme": "light",
         "routing": "smart",
-        "edge_label_mode": "numbered",
+        "edge_label_mode": "inline",
         "layout": "flow",
         "nodes": [
           "Service",
@@ -519,7 +519,7 @@
         "visual_profile": "refined",
         "theme": "light",
         "routing": "smart",
-        "edge_label_mode": "numbered",
+        "edge_label_mode": "inline",
         "layout": "flow",
         "nodes": [
           "PostgreSQL",
