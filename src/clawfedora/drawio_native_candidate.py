@@ -74,6 +74,8 @@ def prepare_candidate(
             row[field] != _title(entry[field]) for field in ("title", "family")
         ):
             raise ValueError("métadonnées de stencil divergentes du bundle")
+    if assess(runtime, generic, requests) != review:
+        raise ValueError("accord modifié pendant la préparation")
     return _apply(generic, review, entries, commit, _sha(bundle))
 
 
