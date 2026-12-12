@@ -14,6 +14,10 @@ La [fiche de français technique](../templates/editorial/francais-technique.md) 
 
 L'[étude R02](validation/RELECTURE_LINGUISTIQUE_R02.md) retient LanguageTool autonome comme candidat facultatif à qualifier, sans installation ni service réseau. Elle fixe un corpus de vérification et les conditions de protection des segments techniques. La validation linguistique locale et les effets sur les textes des modèles restent à mesurer.
 
+## R03 — Titres et sous-titres
+
+La charte approfondit la lecture du sommaire, les titres adaptés à la fonction, la hiérarchie et la préservation des ancres. Le champ `heading_review` de `clawfedora_doc_review` analyse les titres de premier niveau de bloc CommonMark (ATX et Setext), hors code, citations imbriquées et blocs HTML, avec numéros de lignes et parents. Les indicateurs historiques restent inchangés. Le nouveau contrôle distingue les doublons entre sections sœurs des repères identiques sous des parents différents ; il signale un saut de profondeur, une rubrique terminale sans contenu, un titre sans texte lisible, générique ou de plus de 100 caractères. Le rapport est borné et indique sa troncature. Il ne valide ni le sens ni les ancres natives, n'impose pas de longueur maximale, ne modifie aucun texte et ne calcule aucun score. Les titres opérationnels usuels sont préservés ; la revue humaine décide de leur utilité.
+
 ## Programme et conditions de sortie
 
 | Lot | Résultat observable |
@@ -39,4 +43,4 @@ Ne pas convertir un comptage de mots, de paragraphes ou de titres en verdict éd
 
 Choisir plusieurs briefs fictifs distincts des étalons : README, cours, procédure, architecture, audit, dossier long. Fixer la cible, les références réellement lues, le mode de collaboration et les faits avant la production. Comparer les versions à paramètres et sources comparables ; examiner le texte complet, puis le rendu natif. Conserver les passages observés, le diff, les défauts restants, les critères non évalués. Pour la compréhension, utiliser la recette de pédagogie universelle et une reformulation volontaire. Les signaux automatiques et une revue de modèle ne suffisent pas à établir une qualité humaine.
 
-R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.
+R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.

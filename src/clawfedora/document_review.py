@@ -9,6 +9,8 @@ import hashlib
 import re
 from typing import Any
 
+from clawfedora.document_headings import heading_review
+
 KINDS: dict[str, dict[str, tuple[str, ...]]] = {
     "readme": {
         "first_steps": ("démarr", "demarr", "commencer", "installation", "quick start"),
@@ -218,6 +220,7 @@ def inspect_document(content: str, kind: str, support: str = "markdown") -> dict
             "document": ["Source éditable, pagination, figures et export natif"],
         }[support],
         "headings": headings[:80],
+        "heading_review": heading_review(content),
         "structure": {
             "main_heading_count": levels.count(1),
             "skipped_heading_levels_at": skipped,

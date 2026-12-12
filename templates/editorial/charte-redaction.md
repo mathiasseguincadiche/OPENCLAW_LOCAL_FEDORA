@@ -22,6 +22,22 @@ Le paragraphe développe une idée centrale : poser le contexte utile, expliquer
 
 Un tableau sert à comparer ou retrouver des informations ; une liste sert à énumérer ou ordonner des actions. Une explication causale mérite des paragraphes. Un encadré porte une information qui mérite d'être repérée ; un schéma éclaire une relation. Ne pas transformer chaque phrase en puce, chaque section en tableau ni chaque avertissement en décor.
 
+## Titres, sous-titres et repères de navigation
+
+Relire le plan isolément, comme un sommaire. Chaque titre doit annoncer ce qui suit ; deux titres de même niveau doivent représenter des contributions comparables. Un titre principal identifie le document, les sections organisent les grandes questions et les sous-sections précisent leurs mécanismes. Éviter les sauts de niveaux qui ne correspondent pas au contenu. Un parent peut introduire directement des sous-sections ; une rubrique terminale vide exige une explication ou une suppression justifiée.
+
+| Fonction | Titre générique à examiner | Titre situé dans un exemple fictif |
+| --- | --- | --- |
+| Cours | Fonctionnement | Comment une requête traverse le proxy |
+| Architecture | Présentation | Où résident les services et leurs données |
+| Audit | Résultats | Écart entre les privilèges requis et accordés |
+| Runbook | Intervention | Vérifier le service avant de redémarrer |
+| Rapport | Conclusion | Décisions retenues et vérifications restantes |
+
+Les repères « Prérequis », « Vérification » et « Limites » peuvent rester les meilleurs titres d'un runbook. La même rubrique « Vérification » sous deux machines différentes est légitime si la navigation distingue les branches. Privilégier des formulations courtes, mais ne jamais tronquer un identifiant ou inventer un résultat. Le contenu doit répondre à la question annoncée. Après renommage, contrôler sommaire, liens, ancres et références croisées sur le support réel.
+
+Le contrôle R03 de `clawfedora_doc_review` prépare des signaux localisés : profondeur, répétition entre sections sœurs, intitulés génériques ou longs et rubrique terminale sans contenu. Les signaux appellent une relecture, pas un remplacement automatique. Une rubrique courte n'est pas forcément vague ; un titre long peut être indispensable. Aucun score n'en découle.
+
 ## Exemples fictifs de transformation
 
 ### Du slogan au mécanisme
