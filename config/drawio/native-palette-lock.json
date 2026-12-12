@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "core_commit": "87d742c0a2dd2b730fac6a19d1896434367b6dbd",
+  "assessment": "PINNED_SOURCE_METADATA_ONLY",
+  "palettes": [
+    {
+      "family": "Kubernetes",
+      "bytes": 13755,
+      "git_blob_sha1": "338b91b5639f9a305bff4f076703642336864958"
+    },
+    {
+      "family": "Network",
+      "bytes": 11108,
+      "git_blob_sha1": "b1794fc27e33b48121cfc46680e1188722ec9bd0"
+    },
+    {
+      "family": "Cisco19",
+      "bytes": 54892,
+      "git_blob_sha1": "82ff57b31eabaea7d493ed2f58d4fd5642ccaf50"
+    }
+  ]
+}
