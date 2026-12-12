@@ -282,3 +282,7 @@ Avant le premier projet réel, exécuter également la [campagne éditoriale Pre
 ## Qualification d'excellence des modèles après réception initiale
 
 Suivre le [protocole de qualification expérimentale Fedora/B580](EXCELLENCE_NATIVE_QUALIFICATION.md) après le quick-check. La matrice de référence est intégrée dès l'installation ; la qualification matérielle reste à réaliser.
+
+## Qualification Draw.io et excellence rédactionnelle
+
+Après installation et précontrôle C11/C12, suivre la [recette D08](validation/DRAWIO_D08_OFFLINE.md) pour le catalogue local, les formes et les exports natifs. La [qualification comparative R14](EXCELLENCE_REDACTIONNELLE.md) exige les productions réelles avant/après et des lecteurs ; la CI et le précontrôle ne les remplacent pas. Ces annexes complètent Atlas, sans modifier les gates existants.
