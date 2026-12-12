@@ -21,6 +21,7 @@ Frontières imbriquées pour montrer les périmètres, et non une liste de logos
   "edge_label_mode": "inline",
   "layout": "nested",
   "technical_pictograms": true,
+  "boundary_style": "banded",
   "nodes": [
     "Utilisateur",
     "Proxy",

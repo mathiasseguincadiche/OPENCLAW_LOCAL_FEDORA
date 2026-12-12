@@ -12,6 +12,9 @@ BOUNDARY_HEADER = 52
 BOUNDARY_PAD = 18
 BOUNDARY_GAP = 24
 BOUNDARY_COLORS = ("#E5EDF6", "#F5F8FC", "#E8F0F8", "#FFFFFF")
+BOUNDARY_BANDS = ("#D7E2EF", "#E2EAF4", "#EEF3F9", "#F5F8FC")
+BOUNDARY_BAND_HEIGHT = 44
+BOUNDARY_STROKES = ("2", "1.5", "1.25", "1")
 # Corrected V3 palette (OpsDesk V3 look, contrasts measured against WCAG 2.1): every stroke and
 # coloured text reaches 4.5:1 on white, except the observability stroke (4.39:1, graphic only).
 # Colour is never the only signal: the label and, for data, the cylinder carry the meaning.
@@ -167,6 +170,7 @@ def _nested(
     edges = root.findall("mxCell[@edge='1']")
     gaps = _label_gaps(edges, data)
     vertical = data.get("nested_orientation") == "vertical"
+    banded = data.get("boundary_style") == "banded"
     for cell in [*nodes, *edges]:
         root.remove(cell)
     ids: dict[tuple[str, ...], str] = {}
@@ -190,6 +194,17 @@ def _nested(
                              f"fillColor={fill};strokeColor=#94A7C2;"
                              "fontColor=#1D2950;fontSize=14;fontStyle=1;",
                 })
+                if banded:
+                    depth = len(item) - 1
+                    frame.set("style", (
+                        "shape=swimlane;horizontal=1;rounded=0;html=0;container=1;"
+                        "recursiveResize=0;whiteSpace=wrap;align=left;"
+                        "verticalAlign=middle;spacingLeft=12;spacingRight=12;"
+                        f"startSize={BOUNDARY_BAND_HEIGHT};fillColor={BOUNDARY_BANDS[depth]};"
+                        f"swimlaneFillColor={fill};strokeColor=#94A7C2;"
+                        f"strokeWidth={BOUNDARY_STROKES[depth]};"
+                        "fontColor=#1D2950;fontSize=15;fontStyle=1;"
+                    ))
                 ET.SubElement(frame, "mxGeometry", {"as": "geometry"})
                 width, height = pack(item, ident)
                 cell = frame
@@ -308,6 +323,8 @@ def style_and_arrange(page: ET.Element, data: dict[str, Any]) -> str:
     if layout == "nested":
         _nested(root, nodes, data)
         page.set("clawfedoraArchitecture", "nested")
+        if data.get("boundary_style") == "banded":
+            page.set("clawfedoraBoundaryStyle", "banded")
         if data.get("nested_orientation") == "vertical":
             page.set("clawfedoraNestedOrientation", "vertical")
     elif layout == "flow":

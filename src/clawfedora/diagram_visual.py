@@ -18,6 +18,7 @@ TARGET_WIDTHS = {"github_readme": 950, "notion": 760, "notion_narrow": 700, "tel
 DARK_PAINT = {
     "#F5F8FC": "#101827", "#FFFFFF": "#202C40",
     "#E8F0F8": "#26354A", "#E5EDF6": "#29384D",
+    "#D7E2EF": "#34465F", "#E2EAF4": "#2C3D54", "#EEF3F9": "#253449",
     "#E5EEFE": "#243956", "#EFE6FE": "#382C50",
     "#E7F6EC": "#203D36", "#FEF1EF": "#482C34",
     "#FDE4EF": "#442C45", "#FFF0E1": "#46372B", "#E2F5F1": "#203D42",

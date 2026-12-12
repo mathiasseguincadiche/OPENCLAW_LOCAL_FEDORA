@@ -327,6 +327,11 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
             raise ValueError("Draw.io: technical_pictograms booléen réservé aux vues techniques")
         nested = view.get("layout") == "nested"
         orientation = view.get("nested_orientation")
+        if "boundary_style" in view and (
+            not nested or view.get("boundary_style") != "banded"
+            or view.get("visual_profile") != "refined"
+        ):
+            raise ValueError("Draw.io: boundary_style=banded exige nested et refined")
         if "nested_orientation" in view and (
             not nested or orientation != "vertical" or view.get("visual_profile") != "refined"
         ):
