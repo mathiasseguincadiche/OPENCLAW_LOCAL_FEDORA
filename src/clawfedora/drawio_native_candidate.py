@@ -87,10 +87,10 @@ def _apply(
     pages = document.findall("diagram")
     by_id = {entry["id"]: entry for entry in entries}
     counts: dict[str, int] = {}
-    for entry in entries:
-        name = _registry(entry)
-        if name is not None:
-            counts[name] = counts.get(name, 0) + 1
+    for indexed_entry in entries:
+        registry_name = _registry(indexed_entry)
+        if registry_name is not None:
+            counts[registry_name] = counts.get(registry_name, 0) + 1
     changes = []
     for selection in review["plan"]["selections"]:
         page = pages[selection["view_index"]]
