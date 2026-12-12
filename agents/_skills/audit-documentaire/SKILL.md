@@ -27,7 +27,7 @@ Vérifier question et famille, fonctions ou relations, exactitude et sens, hiér
 
 Consulter `modeles/rapport-graphique.md` pour relever les points vérifiés et non évaluables, séparément des résultats structurels.
 
-Consulter `modeles/charte-redaction.md` à la demande pour la voix, les titres, les paragraphes et les raccords. Appliquer les règles pertinentes à la fonction du document, sans recopier les exemples ni affaiblir les contrôles existants.
+Consulter `modeles/francais-technique.md` pour la relecture linguistique et `modeles/charte-redaction.md` à la demande pour la voix, les titres, les paragraphes et les raccords. Appliquer les règles pertinentes à la fonction du document, sans recopier les exemples ni affaiblir les contrôles existants.
 
 ## Grille
 

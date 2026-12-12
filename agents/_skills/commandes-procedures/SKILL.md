@@ -43,7 +43,7 @@ Titre en verbe (« Restaurer la base depuis une sauvegarde »). But ; avant de c
 
 Modèle : `modeles/runbook.md`. Trame DevOps : `clawfedora_outline` avec `kind=runbook` ; rédacteur : `kind=guide`.
 
-Consulter `modeles/charte-redaction.md` à la demande pour la voix, les titres, les paragraphes et les raccords. Appliquer les règles pertinentes à la fonction du document, sans recopier les exemples ni affaiblir les contrôles existants.
+Consulter `modeles/francais-technique.md` pour la relecture linguistique et `modeles/charte-redaction.md` à la demande pour la voix, les titres, les paragraphes et les raccords. Appliquer les règles pertinentes à la fonction du document, sans recopier les exemples ni affaiblir les contrôles existants.
 
 ## Code et configuration
 

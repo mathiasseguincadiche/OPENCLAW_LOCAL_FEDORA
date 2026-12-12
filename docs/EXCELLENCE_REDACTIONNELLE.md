@@ -8,6 +8,12 @@ La qualité ne se réduit ni au nombre de rubriques ni à la beauté d'un export
 
 La [charte de rédaction](../templates/editorial/charte-redaction.md) est une ressource locale de travail pour les compétences de rédaction, cours, procédures, README et audit. Elle complète les consignes historiques sans grossir les instructions injectées à chaque session. Le rédacteur choisit les règles pertinentes selon la mission ; l'auditeur vérifie leur effet sur le texte, avec des extraits et une correction ciblée. Les modèles et rôles restent identiques.
 
+## R02 — Français technique et relecture linguistique
+
+La [fiche de français technique](../templates/editorial/francais-technique.md) complète la charte : accords, syntaxe, référents, temps, ponctuation, espaces, nombres, unités et terminologie. Elle est accessible dans les mêmes quatre compétences. Les exemples distinguent les conventions de prose de la syntaxe informatique ; aucune substitution automatique sur les commandes, les sources ou les preuves.
+
+L'[étude R02](validation/RELECTURE_LINGUISTIQUE_R02.md) retient LanguageTool autonome comme candidat facultatif à qualifier, sans installation ni service réseau. Elle fixe un corpus de vérification et les conditions de protection des segments techniques. La validation linguistique locale et les effets sur les textes des modèles restent à mesurer.
+
 ## Programme et conditions de sortie
 
 | Lot | Résultat observable |
@@ -33,4 +39,4 @@ Ne pas convertir un comptage de mots, de paragraphes ou de titres en verdict éd
 
 Choisir plusieurs briefs fictifs distincts des étalons : README, cours, procédure, architecture, audit, dossier long. Fixer la cible, les références réellement lues, le mode de collaboration et les faits avant la production. Comparer les versions à paramètres et sources comparables ; examiner le texte complet, puis le rendu natif. Conserver les passages observés, le diff, les défauts restants, les critères non évalués. Pour la compréhension, utiliser la recette de pédagogie universelle et une reformulation volontaire. Les signaux automatiques et une revue de modèle ne suffisent pas à établir une qualité humaine.
 
-R01 fournit la charte ; R02–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.
+R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.
