@@ -20,6 +20,7 @@ Frontières imbriquées pour montrer les périmètres, et non une liste de logos
   "routing": "smart",
   "edge_label_mode": "inline",
   "layout": "nested",
+  "technical_pictograms": true,
   "nodes": [
     "Utilisateur",
     "Proxy",

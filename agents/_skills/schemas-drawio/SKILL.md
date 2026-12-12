@@ -74,6 +74,8 @@ Recette en cinq volets, chacun vérifié ou déclaré non vérifié : technique,
 
 Pour une architecture étroite, utiliser `nested_orientation=vertical` avec `layout=nested`, `visual_profile=refined` et `target_support=telephone`. Conserver la paire large et le même graphe ; revoir les flux, la hauteur et la lisibilité réelle. Ce choix n'autorise ni suppression de détail ni changement de diffusion.
 
+Pour enrichir une vue technique, `technical_pictograms=true` ajoute des formes natives aux seuls types déclarés par `node_types`. Ne pas déduire une technologie d'un pictogramme. Les libellés et la signification des liens restent indispensables ; revoir les formes et leur lisibilité dans Draw.io.
+
 ## Étalons fictifs à consulter à la demande
 
 Choisir uniquement la fiche pertinente parmi les ressources installées, sans les charger toutes :

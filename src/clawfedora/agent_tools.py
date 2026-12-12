@@ -18,6 +18,7 @@ from clawfedora.ci_reports import summarize
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.diagram_cards import compose_cards
 from clawfedora.diagram_edges import position_labels
+from clawfedora.diagram_pictograms import add_pictograms
 from clawfedora.diagram_layouts import style_and_arrange
 from clawfedora.diagram_publication import annotate, publication_check, readability
 from clawfedora.diagram_review import inspect_page
@@ -321,6 +322,9 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
     publication = []
     for page, view in zip(pages, [data, *views], strict=True):
         configure_visual(page, view)
+        icons = view.get("technical_pictograms", False)
+        if type(icons) is not bool or (icons and view.get("layout") == "cards"):
+            raise ValueError("Draw.io: technical_pictograms booléen réservé aux vues techniques")
         nested = view.get("layout") == "nested"
         orientation = view.get("nested_orientation")
         if "nested_orientation" in view and (
@@ -354,6 +358,8 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
                 avoid_nodes(page, smart=routing == "smart")
             if label_mode == "inline":
                 position_labels(page)
+            if icons:
+                add_pictograms(page)
             annotate(page, view)
         report = publication_check(page, view)
         if report["audience"] != "NOT_DECLARED":

@@ -125,6 +125,12 @@ La CI de la PR #481 a conservé huit renvois sur les 34 libellés de la galerie 
 
 La galerie ajoute deux variantes de l'architecture globale (clair et sombre). Le reçu vérifie leur correspondance avec le graphe large, le seuil nominal de texte et la conservation des libellés. Proposer le schéma plein format à côté de la variante étroite ; si celle-ci est trop dense ou si un libellé ne tient pas, scinder explicitement les vues et décrire leurs relations. La lisibilité réelle, notamment la hauteur, le suivi des flèches et les frontières, reste à examiner sur les captures puis les supports natifs.
 
+### Pictogrammes techniques natifs
+
+Les 15 paires de la PR #482 et leurs 19 captures ont été générées en CI. Les deux variantes verticales atteignent 11 px de taille minimale nominale à 375 px, sans changement du graphe ; leur hauteur et les contacts de libellés restent à examiner. Les vues techniques montrent encore des rectangles peu différenciés en dehors du cylindre de données.
+
+L'option `technical_pictograms=true` ajoute des pictogrammes géométriques bornés, uniquement pour les types explicites de `node_types`. Ils sont des cellules natives enfants des composants, sans valeur textuelle, sans lien et sans image externe. Les libellés techniques sont mis en évidence ; le cylindre de données conserve son rôle avec un contour continu. Les paires globales et détaillées Atlas activent ce profil, y compris leurs variantes mobiles et sombres. Les anciennes sources et les cartes fonctionnelles restent inchangées. Le moteur contrôle le nombre de formes et leur emplacement dans le composant ; il ne valide pas leur compréhension ni le rendu de l'éditeur natif.
+
 ## Qualification
 
 Tests de déterminisme, XML, compatibilité et géométrie. Galerie de référence
