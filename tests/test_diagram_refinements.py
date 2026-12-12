@@ -82,7 +82,7 @@ def test_compact_cards_keep_mixed_rows_and_long_text() -> None:
         "title": "Présentation", "nodes": ["A", "Une fonction " * 4 + "complexe", "C"],
         "layout": "cards", "visual_profile": "refined", "card_columns": 2,
         "cards": [{"description": "Court.", "tools": ["Git"]},
-                  {"description": "Un mécanisme décrit en termes simples. " * 3 + "Fin."},
+                  {"description": "Un mécanisme décrit en termes simples. " * 3 + "Fin"},
                   {"description": "Une dernière fonction."}],
     })
     assert not result["geometry_review"][0]["node_overlaps"]
