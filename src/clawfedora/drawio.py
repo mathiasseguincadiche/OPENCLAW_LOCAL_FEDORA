@@ -366,11 +366,15 @@ def export_page_svg(page: ET.Element) -> str:
                 or h < BOUNDARY_BAND_HEIGHT or w < 60
             ):
                 raise ValueError("Draw.io: style de frontière à bandeau non pris en charge")
-            ET.SubElement(svg, "rect", x=str(x), y=str(y), width=str(w), height=str(h),
-                          fill=body_fill, stroke=stroke, **{"stroke-width": line_width})
-            ET.SubElement(svg, "rect", x=str(x), y=str(y), width=str(w),
-                          height=str(BOUNDARY_BAND_HEIGHT), fill=header_fill,
-                          stroke=stroke, **{"stroke-width": line_width})
+            ET.SubElement(svg, "rect", {
+                "x": str(x), "y": str(y), "width": str(w), "height": str(h),
+                "fill": body_fill, "stroke": stroke, "stroke-width": line_width,
+            })
+            ET.SubElement(svg, "rect", {
+                "x": str(x), "y": str(y), "width": str(w),
+                "height": str(BOUNDARY_BAND_HEIGHT), "fill": header_fill,
+                "stroke": stroke, "stroke-width": line_width,
+            })
             # Keep titles within the reserved 52 px header, with no new graph cells.
             lines = text_lines(cell.get("value", ""), w - 24, 15) or [""]
             if len(lines) > 2:
