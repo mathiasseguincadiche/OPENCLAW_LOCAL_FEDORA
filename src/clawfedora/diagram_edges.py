@@ -1,6 +1,7 @@
 """Shared geometry of explicit native edge routes and inline text labels."""
 from __future__ import annotations
 
+import math
 from itertools import combinations
 from typing import Any
 from xml.etree import ElementTree as ET
@@ -106,16 +107,23 @@ def label_box(text: str, center: Point) -> Box:
 
 
 def label_anchor(edge: ET.Element, path: list[Segment]) -> tuple[Point, int]:
-    relative = float(_geom(edge).get("x", "0"))
-    if not -1 <= relative <= 1 or not path:
+    geometry = _geom(edge)
+    relative = float(geometry.get("x", "0"))
+    normal = float(geometry.get("y", "0"))
+    offset = geometry.find("mxPoint[@as='offset']")
+    dx = float(offset.get("x", "0")) if offset is not None else 0.0
+    dy = float(offset.get("y", "0")) if offset is not None else 0.0
+    if (not -1 <= relative <= 1 or not path
+            or not all(math.isfinite(v) and abs(v) <= 100_000 for v in (normal, dx, dy))):
         raise ValueError("Draw.io: position de libellé invalide")
     remaining = (relative + 1) / 2 * sum(distance(a, b) for a, b in path)
     for index, (a, b) in enumerate(path):
         length = distance(a, b)
         if remaining <= length or index == len(path) - 1:
             fraction = min(1.0, remaining / length)
-            return (round(a[0] + (b[0] - a[0]) * fraction),
-                    round(a[1] + (b[1] - a[1]) * fraction)), index
+            vx, vy = b[0] - a[0], b[1] - a[1]
+            return (round(a[0] + vx * fraction + vy / length * normal + dx),
+                    round(a[1] + vy * fraction - vx / length * normal + dy)), index
         remaining -= length
     raise ValueError("Draw.io: trajet vide")
 
@@ -165,11 +173,9 @@ def position_labels(page: ET.Element) -> None:
         candidates: list[tuple[int, float]] = []
         for a, b in path:
             length = distance(a, b)
-            if a[1] == b[1] and length >= label_box(text, (0, 0))[2] + 8:
-                for fraction in (0.5, 0.3, 0.7):
-                    relative = 2 * (offset + length * fraction) / total - 1
-                    candidates.append((length, relative))
-            elif a[0] == b[0] and length >= LABEL_HEIGHT + 8:
+            horizontal = a[1] == b[1] and length >= label_box(text, (0, 0))[2] + 8
+            vertical = a[0] == b[0] and length >= LABEL_HEIGHT + 8
+            if horizontal or vertical:
                 for fraction in (0.5, 0.3, 0.7):
                     relative = 2 * (offset + length * fraction) / total - 1
                     candidates.append((length, relative))

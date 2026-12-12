@@ -40,7 +40,9 @@ def test_smart_route_and_inline_label_are_reproducible() -> None:
     assert any(node.text == "HTTPS 443" for node in svg.findall("{*}text"))
     assert export_page_svg(page) == result["svg"]
     assert inspect_source(result["drawio"], "diagram")[0] == result["svg"]
-    edge.set("value", "X" * 60)
+    geometry = edge.find("mxGeometry")
+    assert geometry is not None
+    geometry.set("x", "-1")
     assert inspect_page(page)["inline_label_conflicts"]
 
 
