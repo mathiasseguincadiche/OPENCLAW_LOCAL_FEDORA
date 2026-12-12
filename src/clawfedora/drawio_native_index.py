@@ -14,33 +14,57 @@ from clawfedora.storage import REPO_ROOT
 
 PREFIX = "src/main/webapp/js/diagramly/sidebar/"
 MAX_SOURCE = 1_000_000
-# Narrow grammar: empty label, simple dimensions, literal title and tags.
-# Never evaluate expressions or return the style argument.
+# Literal strings and simple concatenations only; opaque style is never returned.
+# Escaped characters are scanned, not interpreted as JavaScript.
+LITERAL = r"'(?:[^'\\\r\n]|\\[^\r\n])*'"
+PART = rf"(?:[A-Za-z_][A-Za-z_0-9]*|{LITERAL})"
+DIMENSION = r"[A-Za-z0-9.* /+\-]{1,60}"
 ENTRY = re.compile(
-    r"^[ \t]*this\.createVertexTemplateEntry\([ \t]*[a-zA-Z0-9+ \t]+ '[^'\r\n]*',"
-    r"[ \t\r\n]*[0-9wh.* \t]+,[ \t]*[0-9wh.* \t]+,[ \t]*'',[ \t]*"
-    r"'([^'\r\n]{1,160})',[ \t]*null,[ \t]*null,[ \t]*"
-    r"this\.getTagsForStencil\(gn,[ \t]*'([^'\r\n]{1,160})',[ \t]*dt\)\.join\(' '\)\),?",
+    rf"^[ \t]*this\.createVertexTemplateEntry\(\s*{PART}(?:[ \t]*\+[ \t]*{PART}){{0,8}},"
+    rf"\s*{DIMENSION},\s*{DIMENSION},\s*({LITERAL}),\s*({LITERAL}|null),"
+    rf"\s*null,\s*null,\s*(?:this\.getTagsForStencil\(gn,\s*({LITERAL}),"
+    rf"\s*dt(?:[ \t]*\+[ \t]*({LITERAL}))?\)\.join\(' '\)|dt[ \t]*\+[ \t]*({LITERAL}))\)",
     re.MULTILINE,
 )
+MAX_TOTAL_SOURCE = 8_000_000
+FAMILY_TERMS = {
+    "AWS": "aws amazon web services", "Azure": "azure microsoft cloud",
+    "GCP": "gcp google cloud", "Cisco": "cisco",
+}
+
 ALIASES = {
     "k8s": "kubernetes", "reseau": "network", "parefeu": "firewall",
     "commutateur": "switch", "routeur": "router", "serveur": "server",
 }
 
 
+def _literal(value: str | None) -> str:
+    if value is None or value == "null":
+        return ""
+    # Only normalize a literal newline used by palette labels. Other escapes stay unsupported.
+    return value[1:-1].replace(r"\n", " ")
+
+
 def index_palette(raw: bytes, family: str, commit: str) -> dict[str, Any]:
     source = raw.decode("utf-8")
     entries: list[dict[str, Any]] = []
+    line = 1
+    previous = 0
     for match in ENTRY.finditer(source):
-        title, tags = _title(match[1]), _title(match[2])
-        if title is None or tags is None:
+        line += source.count("\n", previous, match.start())
+        previous = match.start()
+        literal = _literal(match[2] if match[2] != "null" else match[1])
+        tags = " ".join(_literal(match[i]) for i in (3, 4, 5)).strip()
+        title = _title(literal)
+        if title is None or "\\" in literal or "\\" in tags or len(tags) > 320:
             continue
-        line = source.count("\n", 0, match.start()) + 1
+        if tags and _title(tags) is None:
+            continue
         identifier = _sha(f"{commit}\0{family}\0{line}".encode())
         entries.append({
             "id": identifier, "title": title, "family": family, "tags": _words(tags),
             "source_line": line, "activation": "NOT_AUTHORIZED",
+            "rights": "NOT_REVIEWED",
         })
     # Textual call markers, not counts of unique or available shapes.
     return {
@@ -62,10 +86,11 @@ def build_native_index(lock: dict[str, Any], desktop: dict[str, Any],
     ):
         raise ValueError("verrou de palettes divergent")
     records = lock["palettes"]
-    if not isinstance(records, list) or not 1 <= len(records) <= 64:
+    if not isinstance(records, list) or not 1 <= len(records) <= 128:
         raise ValueError("liste de palettes invalide")
     families: set[str] = set()
     reports: list[dict[str, Any]] = []
+    total = 0
     for record in records:
         family, size = record["family"], record["bytes"]
         if (
@@ -73,6 +98,9 @@ def build_native_index(lock: dict[str, Any], desktop: dict[str, Any],
             or family in families or type(size) is not int or not 0 < size <= MAX_SOURCE
         ):
             raise ValueError("palette invalide")
+        total += size
+        if total > MAX_TOTAL_SOURCE:
+            raise ValueError("budget des palettes dépassé")
         families.add(family)
         raw = _read(source / f"{PREFIX}Sidebar-{family}.js", size)
         blob = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw,
@@ -80,7 +108,10 @@ def build_native_index(lock: dict[str, Any], desktop: dict[str, Any],
         if len(raw) != size or blob != record["git_blob_sha1"]:
             raise ValueError("empreinte de palette divergente")
         reports.append(index_palette(raw, family, commit))
-    return {"core_commit": commit, "palettes": reports}
+    return {
+        "core_commit": commit, "palettes": reports,
+        "unindexed_resources": lock.get("unindexed_resources", {}),
+    }
 
 
 def search_native(index: dict[str, Any], query: str, limit: int = 20) -> dict[str, Any]:
@@ -93,9 +124,14 @@ def search_native(index: dict[str, Any], query: str, limit: int = 20) -> dict[st
     coverage = []
     for palette in index["palettes"]:
         coverage.append({k: v for k, v in palette.items() if k != "entries"})
+        family = palette["family"]
+        family_words = _words(family)
+        for prefix, terms in FAMILY_TERMS.items():
+            if family.startswith(prefix):
+                family_words.extend(_words(terms))
         for entry in palette["entries"]:
             title = _words(entry["title"])
-            vocabulary = title + entry["tags"] + _words(entry["family"])
+            vocabulary = title + entry["tags"] + family_words
             if all(word in vocabulary for word in words):
                 rank = 0 if title == words else 1 if all(w in title for w in words) else 2
                 ranked.append((rank, entry["title"].casefold(), entry["id"], entry))
@@ -103,6 +139,8 @@ def search_native(index: dict[str, Any], query: str, limit: int = 20) -> dict[st
     return {
         "assessment": "NATIVE_SOURCE_METADATA_SEARCH_ONLY",
         "core_commit": index["core_commit"], "coverage": coverage,
+        "unindexed_resources": index.get("unindexed_resources", {}),
+        "rights": "NOT_REVIEWED",
         "state": "MATCHES_FOUND" if ranked else "NO_MATCH_IN_INDEX",
         "match_count": len(ranked), "results": [row[3] for row in ranked[:limit]],
         "activation": "NOT_AUTHORIZED", "native_rendering": "NOT_TESTED",

@@ -69,6 +69,10 @@ Exemples fictifs : dans un audit, résumer le défaut de sauvegarde puis dévelo
 
 Relire le plan isolément, puis le texte complet : chaque section apporte-t-elle une réponse au bon moment ? Vérifier les dépendances et renvois. Le plan n'est ni obligatoire ni un verdict automatique.
 
+## Composition : donner une fonction à chaque bloc
+
+La prose explique pourquoi ; une liste non ordonnée rassemble des éléments indépendants, une liste ordonnée décrit une séquence. Un tableau compare des dimensions communes ; éviter les longues cellules de prose. Un encadré attire l'attention sur une condition ou un risque, sans remplacer son explication. Une figure montre une relation : donner son message, sa légende et une alternative textuelle. Préserver les sources, les commandes et les limites lors d'un changement de forme. Vérifier le rendu réel, notamment sur mobile et en impression.
+
 ## Exemples fictifs de transformation
 
 ### Du slogan au mécanisme

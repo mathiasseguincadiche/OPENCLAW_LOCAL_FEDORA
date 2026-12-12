@@ -9,6 +9,7 @@ import hashlib
 import re
 from typing import Any
 
+from clawfedora.document_composition import composition_review
 from clawfedora.document_headings import heading_review
 from clawfedora.document_paragraphs import paragraph_review
 
@@ -251,6 +252,7 @@ def inspect_document(content: str, kind: str, support: str = "markdown") -> dict
         },
         "heading_review": heading_review(content),
         "paragraph_review": paragraph_review(content),
+        "composition_review": composition_review(content),
         "structure": {
             "main_heading_count": levels.count(1),
             "skipped_heading_levels_at": skipped,

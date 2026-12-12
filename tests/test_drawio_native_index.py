@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from clawfedora.drawio_native_index import PREFIX, build_native_index, search_native
+from clawfedora.drawio_native_index import PREFIX, build_native_index, index_palette, search_native
 
 COMMIT = "a" * 40
 RAW = (
@@ -48,3 +48,27 @@ def test_verified_native_metadata_and_alias(tmp_path: Path) -> None:
     path.symlink_to(tmp_path / "absent")
     with pytest.raises(ValueError):
         build_native_index(lock, desktop, tmp_path)
+
+
+def test_cloud_literal_variants_and_family_search() -> None:
+    raw = (
+        b"this.createVertexTemplateEntry(n + 'opaque' + gn + '.service;',\n"
+        b"  s * 78, s * 78, '', 'Compute', null, null, "
+        b"this.getTagsForStencil(gn, 'virtual machine', dt).join(' ')),\n"
+        b"this.createVertexTemplateEntry(n + 'opaque', 50, 50, 'Cloud\\nStorage', null, "
+        b"null, null, this.getTagsForStencil(gn, '', dt + 'object storage').join(' ')),\n"
+        b"this.createVertexTemplateEntry(n + 'opaque', 50, 50, '', 'Gateway', null, null, "
+        b"dt + 'network gateway'),\n"
+        b"this.createVertexTemplateEntry(runCode(), 50, 50, '', 'Ignore', null, null, "
+        b"dt + 'ignore'),\n"
+    )
+    palette = index_palette(raw, "AWS4", COMMIT)
+    index = {"core_commit": COMMIT, "palettes": [palette]}
+    assert palette["indexed"] == 3
+    assert palette["vertex_markers"] == 4
+    assert search_native(index, "aws virtual machine")["results"][0]["title"] == "Compute"
+    assert search_native(index, "amazon object storage")["results"][0]["title"] == "Cloud Storage"
+    assert search_native(index, "gateway")["match_count"] == 1
+    assert search_native(index, "ignore")["match_count"] == 0
+    assert "opaque" not in str(index)
+    assert search_native(index, "compute")["results"][0]["rights"] == "NOT_REVIEWED"
