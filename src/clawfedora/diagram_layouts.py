@@ -7,7 +7,11 @@ from __future__ import annotations
 from typing import Any
 from xml.etree import ElementTree as ET
 
-LAYOUTS = ("column", "flow", "zones", "timeline", "hub")
+LAYOUTS = ("column", "flow", "zones", "timeline", "hub", "nested")
+BOUNDARY_HEADER = 52
+BOUNDARY_PAD = 18
+BOUNDARY_GAP = 24
+BOUNDARY_COLORS = ("#E5EDF6", "#F5F8FC", "#E8F0F8", "#FFFFFF")
 # Corrected V3 palette (OpsDesk V3 look, contrasts measured against WCAG 2.1): every stroke and
 # coloured text reaches 4.5:1 on white, except the observability stroke (4.39:1, graphic only).
 # Colour is never the only signal: the label and, for data, the cylinder carry the meaning.
@@ -57,17 +61,98 @@ def _place(node: ET.Element, x: int, y: int, width: int, height: int) -> None:
     })
 
 
+def _ancestors(node: ET.Element, by_id: dict[str, ET.Element]) -> list[str]:
+    """Resolve local coordinates through real parents, rejecting broken hierarchies."""
+    seen = {node.attrib["id"]}
+    ancestors: list[str] = []
+    parent = node.get("parent", "1")
+    while parent != "1":
+        if parent in seen or parent not in by_id:
+            raise ValueError("Draw.io: cycle ou parent de frontière invalide")
+        seen.add(parent)
+        ancestors.append(parent)
+        parent = by_id[parent].get("parent", "1")
+    return ancestors
+
+
 def _absolute(node: ET.Element, by_id: dict[str, ET.Element]) -> tuple[int, int, int, int]:
     geometry = _geom(node)
     x, y = int(geometry.get("x", "0")), int(geometry.get("y", "0"))
     width, height = int(geometry.get("width", "0")), int(geometry.get("height", "0"))
-    parent = node.get("parent", "1")
-    if parent != "1":
-        outer = by_id[parent]
-        container = _geom(outer)
+    for parent in _ancestors(node, by_id):
+        container = _geom(by_id[parent])
         x += int(container.get("x", "0"))
         y += int(container.get("y", "0"))
     return x, y, width, height
+
+
+def _nested(
+    root: ET.Element, nodes: list[ET.Element], data: dict[str, Any],
+) -> None:
+    """Pack a tree of explicitly supplied containment paths, not inferred network zones."""
+    raw = data.get("boundary_paths")
+    if "boundaries" in data or not isinstance(raw, list) or len(raw) != len(nodes):
+        raise ValueError("Draw.io: boundary_paths par nœud, sans boundaries, requis")
+    if any(not isinstance(path, list) or len(path) > 4 or any(
+        not isinstance(label, str) or not 1 <= len(label) <= 60
+        or label != label.strip() or not label.isprintable()
+        for label in path
+    ) for path in raw) or not any(raw):
+        raise ValueError("Draw.io: 1 à 4 frontières nommées par chemin non vide")
+    # Prefix identity matters: two VMs can each contain a group named Runtime.
+    children: dict[tuple[str, ...], list[tuple[str, ...] | ET.Element]] = {(): []}
+    for node, labels in zip(nodes, raw, strict=True):
+        prefix: tuple[str, ...] = ()
+        for label in labels:
+            path = (*prefix, label)
+            if path not in children:
+                children[prefix].append(path)
+                children[path] = []
+            prefix = path
+        children[prefix].append(node)
+    edges = root.findall("mxCell[@edge='1']")
+    for cell in [*nodes, *edges]:
+        root.remove(cell)
+    ids: dict[tuple[str, ...], str] = {}
+
+    def pack(path: tuple[str, ...], parent: str) -> tuple[int, int]:
+        left = BOUNDARY_PAD if path else 28
+        top = BOUNDARY_HEADER if path else 28
+        x, y = left, top
+        row_height, right, bottom = 0, left, top
+        for item in children[path]:
+            if isinstance(item, tuple):
+                ident = f"group{len(ids)}"
+                ids[item] = ident
+                fill = BOUNDARY_COLORS[len(item) - 1]
+                frame = ET.SubElement(root, "mxCell", {
+                    "id": ident, "value": item[-1], "vertex": "1", "parent": parent,
+                    "style": "rounded=1;html=0;container=1;recursiveResize=0;"
+                             "verticalAlign=top;spacingTop=7;whiteSpace=wrap;"
+                             f"fillColor={fill};strokeColor=#94A7C2;"
+                             "fontColor=#1D2950;fontSize=14;fontStyle=1;",
+                })
+                ET.SubElement(frame, "mxGeometry", {"as": "geometry"})
+                width, height = pack(item, ident)
+                cell = frame
+            else:
+                cell = item
+                cell.set("parent", parent)
+                root.append(cell)
+                width, height = 244, 68
+            # At most the chosen row budget, except a single wide subtree.
+            if x > left and x + width > 820:
+                x, y = left, y + row_height + BOUNDARY_GAP
+                row_height = 0
+            _place(cell, x, y, width, height)
+            right = max(right, x + width)
+            bottom = max(bottom, y + height)
+            row_height = max(row_height, height)
+            x += width + BOUNDARY_GAP
+        return right + left, bottom + BOUNDARY_PAD
+
+    pack((), "1")
+    root.extend(edges)
 
 
 def _route(root: ET.Element, nodes: list[ET.Element], edges: list[ET.Element]) -> None:
@@ -145,7 +230,10 @@ def style_and_arrange(page: ET.Element, data: dict[str, Any]) -> str:
             edge.set("clawfedoraFlow", kind)
     if layout == "column":
         return layout
-    if layout == "flow":
+    if layout == "nested":
+        _nested(root, nodes, data)
+        page.set("clawfedoraArchitecture", "nested")
+    elif layout == "flow":
         if any(node.get("parent") != "1" for node in nodes):
             raise ValueError(
                 "Draw.io: flux en grille incompatible avec les frontières; utiliser zones"

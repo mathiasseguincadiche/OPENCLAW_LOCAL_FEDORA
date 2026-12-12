@@ -30,6 +30,7 @@ Toujours conserver la source éditable et le SVG. Pas de Mermaid.
 | column | Chaîne verticale, compatibilité |
 | flow | Parcours en grille |
 | zones | Frontières et composants |
+| nested | Périmètres réels imbriqués (quatre niveaux) |
 | timeline | Séquence horizontale |
 | hub | Premier nœud explicitement central |
 | cards | Présentation éditoriale en cartes numérotées, sans liens techniques |
@@ -52,6 +53,14 @@ composition, sans inventer de liens. Réception visuelle native obligatoire.
 Le profil `layout=cards` conserve une source Draw.io éditable : titres, descriptions, étiquettes, phases, pictogrammes géométriques et bandeaux sont des cellules natives. Le SVG est calculé à partir des mêmes cellules. Aucun logo externe, aucun HTML libre. Les numéros indiquent l'ordre de lecture ; il ne s'agit pas d'une architecture réseau. Les cartes refusent liens et frontières. Pour une architecture, employer un layout technique séparé.
 
 Exemple fictif, reproductible à partir de [la source de démonstration](editorial-demo/atlas-cards.json) : transmettre cet objet à `clawfedora_diagram` (architecte) ou appeler `clawfedora.agent_tools.diagram` dans une session Python de l'atelier. Une description courte par titre, au plus quatre phases contiguës, deux étiquettes par carte. Les types sémantiques déterminent la couleur et un repère géométrique. `card_columns=1` privilégie les écrans étroits ; 2 (défaut) privilégie une vue de présentation compacte. Les champs existants de titre, sous-titre, état, note et diffusion sont conservés. Une carte trop dense ou des cellules superposées sont refusées à l'export ; une recette native de typographie reste nécessaire.
+
+## Frontières imbriquées G03
+
+Le profil `layout=nested` reçoit `boundary_paths`, un tableau de chemins aligné sur `nodes`. Chaque chemin contient 0 à 4 noms, du périmètre extérieur au plus intérieur ; `[]` place un composant hors des cadres. Les préfixes identiques désignent la même frontière ; deux frontières de même nom sous des parents différents restent distinctes. Ne jamais associer `boundaries` à ce profil ni dessiner une frontière réseau à partir d’un simple regroupement éditorial.
+
+Les cadres Draw.io sont des parents éditables, dont les enfants ont des coordonnées locales. Le placement dimensionne les cadres du contenu vers l’extérieur et répartit les éléments frères en lignes. L’export recalcule les positions absolues sur toute la chaîne de parents. Les rapports signalent débordements, recouvrements entre frères et traversées du bandeau de titre par un flux ; ces signaux sont transmis à la revue graphique. Le routage `avoid` est le défaut pour cette composition, sans garantie de placement optimal des flux ou de leurs libellés. Les frontières n’inventent ni réseau ni isolation.
+
+[Exemple fictif Atlas](editorial-demo/atlas-nested.json) à transmettre au même outil. Les plafonds de huit nœuds, douze liens et 16 000 octets par SVG sont conservés ; scinder la vue si nécessaire. Examiner l’ouverture, le déplacement de cadres et l’export dans Draw.io natif avant de qualifier le rendu.
 
 ## Routage et séparation des publications
 

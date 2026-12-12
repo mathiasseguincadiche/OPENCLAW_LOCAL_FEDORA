@@ -89,6 +89,12 @@ def inspect_source(source: str, kind: str) -> tuple[str, list[str]]:
         issues.append(f"Flux {item['edge']} traversant {item['node']}.")
     for edge in geometry["non_orthogonal_edges"]:
         issues.append(f"Segment non orthogonal à revoir : {edge}.")
+    for pair in geometry.get("boundary_overlaps", []):
+        issues.append(f"Chevauchement de frontières : {pair[0]} / {pair[1]}.")
+    for item in geometry.get("boundary_containment", []):
+        issues.append(f"Frontière incohérente : {item['cell']} / {item['parent']}.")
+    for item in geometry.get("boundary_header_crossings", []):
+        issues.append(f"Flux {item['edge']} traversant le titre de {item['boundary']}.")
     return export_page_svg(pages[0]), issues
 
 

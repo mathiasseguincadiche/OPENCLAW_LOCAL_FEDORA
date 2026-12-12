@@ -1,0 +1,76 @@
+{
+  "title": "Atlas — périmètres et échanges",
+  "subtitle": "Architecture fictive retenue pour illustrer les frontières",
+  "audience": "public",
+  "layout": "nested",
+  "status_badge": "Exemple fictif · non déployé",
+  "nodes": [
+    "Utilisateur",
+    "Proxy",
+    "API",
+    "Base",
+    "Automatisation"
+  ],
+  "boundary_paths": [
+    [],
+    [
+      "Hôte",
+      "Réseau",
+      "VM application"
+    ],
+    [
+      "Hôte",
+      "Réseau",
+      "VM application",
+      "Runtime"
+    ],
+    [
+      "Hôte",
+      "Réseau",
+      "VM application",
+      "Runtime"
+    ],
+    [
+      "Hôte",
+      "Réseau",
+      "VM administration"
+    ]
+  ],
+  "node_types": [
+    "person",
+    "access",
+    "service",
+    "database",
+    "pipeline"
+  ],
+  "edges": [
+    [
+      0,
+      1
+    ],
+    [
+      1,
+      2
+    ],
+    [
+      2,
+      3
+    ],
+    [
+      4,
+      2
+    ]
+  ],
+  "edge_types": [
+    "application",
+    "application",
+    "application",
+    "administration"
+  ],
+  "edge_labels": [
+    "Requête Web",
+    "Relais",
+    "Accès aux données",
+    "Configuration"
+  ]
+}
