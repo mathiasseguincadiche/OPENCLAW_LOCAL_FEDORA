@@ -23,6 +23,8 @@ Trois fonctions indissociables : espace de réalisation technique, référence o
 
 Modèle : `modeles/readme-projet.md` ; trame : `clawfedora_outline` avec `kind=github_readme`.
 
+Consulter `modeles/charte-redaction.md` à la demande pour la voix, les titres, les paragraphes et les raccords. Appliquer les règles pertinentes à la fonction du document, sans recopier les exemples ni affaiblir les contrôles existants.
+
 ## Règles de la vitrine
 
 - Le premier écran suffit à comprendre le projet et ce que l'auteur y a fait. Une bannière éventuelle reste compacte.

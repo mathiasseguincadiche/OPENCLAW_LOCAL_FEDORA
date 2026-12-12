@@ -1,0 +1,44 @@
+# Catalogue Draw.io local — programme D01 à D08
+
+[Studio graphique](GRAPHIC_STUDIO.md) · [Excellence graphique](EXCELLENCE_GRAPHIQUE.md)
+
+Le moteur géré compose les vues et vérifie leur graphe. Draw.io Desktop doit pouvoir restituer les formes natives et les bibliothèques technologiques sans dépendance au Web pendant le travail. Ne pas recréer les logos à la main ni déduire une technologie d'un nom de composant. Conserver les formes génériques et les paires historiques lorsque le catalogue est indisponible.
+
+## D01 — Inventaire amont, pas installation
+
+Le [manifeste d'inventaire](../config/drawio/catalog-inventory.json) référence les trois arbres Git amont non tronqués et leurs commits exacts. Il recense **1918 fichiers** sous img/lib du cœur, répartis en 10 familles de chemins, 73 fichiers de stencils et de définition de palettes selon les chemins retenus, et **103 fichiers XML** de bibliothèques complémentaires. Ce sont des comptes de fichiers, pas de logos uniques. Une bibliothèque peut contenir de nombreuses formes ou des doublons ; les formes paramétriques et les stencils compilés devront être inventoriés au niveau des entrées. Le sous-module Draw.io du Desktop pointe vers un autre commit que le cœur inventorié : ne pas les assimiler. Ces instantanés de recherche ne sont pas un verrou de distribution exécutable ni une affirmation de compatibilité Fedora.
+
+| Origine | Contenu et limite |
+| --- | --- |
+| [Draw.io, cœur](https://github.com/jgraph/drawio/tree/9d42d1cbb3b3043971f8fbebf5b2e932db154897) | Images, stencils compilés, palettes et formes paramétriques ; code Apache-2.0, conditions d'utilisation des ressources distinctes |
+| [Draw.io Libraries](https://github.com/jgraph/drawio-libs/tree/b763ca5bc74c1349b748ffb584f38e088702a604) | Bibliothèques personnalisées XML ; droits à vérifier pour chaque collection |
+| [Draw.io Desktop](https://github.com/jgraph/drawio-desktop/tree/729a0ea81db9e5397c8aad95c6dd013fc758829a) | Application GPL-3.0 et moteur d'export ; version distribuée et sous-module réellement associés à qualifier |
+
+Sources de format : [Shapes and Stencils](https://github.com/jgraph/drawio/wiki/Shapes-and-Stencils), [Desktop App](https://github.com/jgraph/drawio/wiki/Desktop-App), [File Format](https://github.com/jgraph/drawio/wiki/File-Format). Les stencils sont notamment fournis dans un bundle compilé ; ne pas supposer que tous sont des fichiers SVG indépendants.
+
+### Séparer inventaire, droits et activation
+
+Le README et la licence du cœur ne constituent pas une autorisation universelle de redistribution des assets de tiers. Les conditions particulières des stencils, les marques et les notices des bibliothèques doivent être examinées. Le README de drawio-libs signale notamment une collection DigitalOcean sans licence accordée par l'éditeur et des collections dont les licences diffèrent. Aucune entrée XML de l'inventaire n'est autorisée par défaut. Distinguer consultation locale, incorporation à un diagramme, redistribution d'un asset autonome et publication de l'export. Conserver les notices, l'attribution et les restrictions pertinentes. Ne pas étendre une permission de dessin à une permission de republier tout un catalogue.
+
+Le registre de D02 devra relier chaque collection à sa source précise, aux droits documentés, au périmètre d'usage, au fichier et à son SHA-256. Les entrées non résolues restent désactivées. Les empreintes Git de D01 identifient les blobs ; elles ne remplacent pas la vérification d'intégrité des archives installées.
+
+## Programme de réalisation
+
+| Lot | Résultat et condition de sortie |
+| --- | --- |
+| D01 | Inventaire amont figé et distinction des droits ; revue individuelle encore ouverte |
+| D02 | Installation opérateur explicite d'une version distribuée vérifiée et de collections autorisées ; cache local versionné, pas de téléchargement à la demande |
+| D03 | Index local borné de formes et logos, identifiants stables, alias, notices et recherche ; absence de correspondance explicite |
+| D04 | Sélection par identifiant explicite et type déclaré, sans style arbitraire fourni par le modèle ; contrôler que la topologie ne change pas |
+| D05 | Adaptateur natif local et isolé, sans réseau ni droits d'écriture hors sortie autorisée, limites de temps et de taille ; exécution opérateur ou worker autorisé, pas de commande libre |
+| D06 | Galerie technologique fictive claire/sombre/mobile ; formes natives, libellés, alternative et source éditable |
+| D07 | Tests des droits, de l'intégrité, des entrées hostiles, de la fidélité des exports et de la non-régression des 15 paires historiques |
+| D08 | Qualification réelle sur Fedora 45 avec Draw.io Desktop installé, essais hors ligne et comparaison des SVG/PNG/PDF réellement ouverts |
+
+Le catalogue complet visé est le catalogue disponible et légalement utilisable dans la version qualifiée, pas une promesse de présence de tous les logos du marché. Installer les ressources dans un emplacement versionné sous le répertoire de données de l'atelier (à fixer après inspection du contrat d'installation), en lecture seule pour les agents. Les mises à jour sont préparées et approuvées séparément. N'activer ni un nouveau canal réseau ni un moteur d'exécution libre. Ne jamais charger les scripts, URL, images distantes ou plugins fournis par un modèle. Examiner le format mxlibrary, les données embarquées et les références externes avant import.
+
+## Réception
+
+Un dessin source avec une forme native inconnue du générateur SVG actuel ne doit jamais être accompagné d'un aperçu prétendant la restituer. Distinguer aperçu géré déterministe et export natif lié à la version et à l'empreinte du catalogue. Valider séparément cohérence du graphe, rendu, droits et confidentialité. Une vue privée reste privée quel que soit le format exporté.
+
+Statut : D01 inventorié ; D02–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.

@@ -43,6 +43,8 @@ Titre en verbe (« Restaurer la base depuis une sauvegarde »). But ; avant de c
 
 Modèle : `modeles/runbook.md`. Trame DevOps : `clawfedora_outline` avec `kind=runbook` ; rédacteur : `kind=guide`.
 
+Consulter `modeles/charte-redaction.md` à la demande pour la voix, les titres, les paragraphes et les raccords. Appliquer les règles pertinentes à la fonction du document, sans recopier les exemples ni affaiblir les contrôles existants.
+
 ## Code et configuration
 
 La solution la plus simple qui marche ; commentaires qui expliquent le pourquoi (`# 0644 : lisible par tous, modifiable par root seulement`) ; aucun secret ; rejouable, prouvé par un second passage ; erreurs prévues avec un message qui dit quoi faire. Dire quels contrôles ont été lancés (`clawfedora_lint`, `clawfedora_check`, bac à sable) et leur résultat.

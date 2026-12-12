@@ -27,6 +27,8 @@ Vérifier question et famille, fonctions ou relations, exactitude et sens, hiér
 
 Consulter `modeles/rapport-graphique.md` pour relever les points vérifiés et non évaluables, séparément des résultats structurels.
 
+Consulter `modeles/charte-redaction.md` à la demande pour la voix, les titres, les paragraphes et les raccords. Appliquer les règles pertinentes à la fonction du document, sans recopier les exemples ni affaiblir les contrôles existants.
+
 ## Grille
 
 Résultats : **Atteint** (montrable), **Partiel** (dire où ça manque), **Non atteint** (dire où), **Non évaluable** (dire pourquoi ; jamais compté comme atteint), **Sans objet** (une phrase). Critères : qualité technique, rigueur, pédagogie, progression, autonomie, rédaction, visuel, navigation, accessibilité, profondeur, exemples, reproductibilité, maintenabilité, transversalité, sécurité, sobriété, transparence, cohérence globale, expérience de lecture, crédibilité professionnelle.

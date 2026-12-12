@@ -1,0 +1,1166 @@
+{
+  "schema": 1,
+  "assessment": "UPSTREAM_TREE_INVENTORY_ONLY",
+  "installation_authorized": false,
+  "asset_use_authorized": false,
+  "native_rendering": "NOT_TESTED",
+  "sources": [
+    {
+      "repository": "jgraph/drawio",
+      "commit": "9d42d1cbb3b3043971f8fbebf5b2e932db154897",
+      "tree": "c7eac7ee953f89fa0c62f93c854efab5788a50be",
+      "code_license": "Apache-2.0",
+      "tree_entries": 3555,
+      "readme_blob_sha1": "2d854e6f655ee750625131ca83c5df93b096827c"
+    },
+    {
+      "repository": "jgraph/drawio-libs",
+      "commit": "b763ca5bc74c1349b748ffb584f38e088702a604",
+      "tree": "fd4bc49f9fdcca149ee55d46b5646c28060d2e52",
+      "code_license": "Apache-2.0",
+      "tree_entries": 185,
+      "readme_blob_sha1": "c3735556d16028856d3d66be6e887849374fb7fb"
+    },
+    {
+      "repository": "jgraph/drawio-desktop",
+      "commit": "729a0ea81db9e5397c8aad95c6dd013fc758829a",
+      "tree": "196b6e74838538bc226411b9497eeccf61869391",
+      "code_license": "GPL-3.0",
+      "tree_entries": 91,
+      "readme_blob_sha1": "11717bc7e7c7c7e5670787df1a05c6c85519376f"
+    }
+  ],
+  "desktop_core_submodule_commit": "87d742c0a2dd2b730fac6a19d1896434367b6dbd",
+  "core_image_families": {
+    "active_directory": {
+      "files": 69,
+      "bytes": 188990
+    },
+    "allied_telesis": {
+      "files": 59,
+      "bytes": 453712
+    },
+    "atlassian": {
+      "files": 17,
+      "bytes": 13580
+    },
+    "azure2": {
+      "files": 712,
+      "bytes": 1536574
+    },
+    "clip_art": {
+      "files": 164,
+      "bytes": 802422
+    },
+    "cumulus": {
+      "files": 22,
+      "bytes": 28600
+    },
+    "dynamics365": {
+      "files": 33,
+      "bytes": 106473
+    },
+    "ibm": {
+      "files": 188,
+      "bytes": 306130
+    },
+    "mscae": {
+      "files": 489,
+      "bytes": 597627
+    },
+    "sap": {
+      "files": 165,
+      "bytes": 359321
+    }
+  },
+  "core_stencil_and_sidebar_files": [
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-ActiveDirectory.js",
+      "git_blob_sha1": "78fb693e1206aecf74c9cefb6062e75b9d7f18f6",
+      "bytes": 20421
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Advanced.js",
+      "git_blob_sha1": "5071567f0e1568b36d41a5f390a740f8f367b74e",
+      "bytes": 6195
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-AlibabaCloud.js",
+      "git_blob_sha1": "c4a5b21b81d896d06b75ff5aea62f8e7403a45c6",
+      "bytes": 62517
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-AlliedTelesis.js",
+      "git_blob_sha1": "ff6398432cd0521643acaff513e2902e1613140a",
+      "bytes": 22678
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Android.js",
+      "git_blob_sha1": "4fa64d2a0ff97f067490672d73a75e3e852f5de2",
+      "bytes": 39874
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-ArchiMate.js",
+      "git_blob_sha1": "d2085669f3eb3c732496a36ae2eda73a0cce8a20",
+      "bytes": 13608
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-ArchiMate3.js",
+      "git_blob_sha1": "143963a336dc437524606e5bc0a9fcf97a0596ce",
+      "bytes": 37896
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-ArchiMate4.js",
+      "git_blob_sha1": "bde2aa76307c2061b6d9cf93cd6e5a3d87ad2b08",
+      "bytes": 35335
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Arrows2.js",
+      "git_blob_sha1": "1c42888b28545dedb5afef2c75b6cb005d1d859a",
+      "bytes": 7219
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Atlassian.js",
+      "git_blob_sha1": "cc0b23d232da7be095e53e3e240a18fac4322d7f",
+      "bytes": 91171
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Atlassian2.js",
+      "git_blob_sha1": "111e87258f26f3860e6842afcc7265cea29c324d",
+      "bytes": 27472
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-AWS.js",
+      "git_blob_sha1": "a899c151e4dbe2596bf87726b856425898b6645c",
+      "bytes": 57392
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-AWS3.js",
+      "git_blob_sha1": "c4f72e33fe32838e28523ac89357cfc55b0f5075",
+      "bytes": 84655
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-AWS3D.js",
+      "git_blob_sha1": "578ed8390026e70f2f41d74a59d92251814e9657",
+      "bytes": 16367
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-AWS4.js",
+      "git_blob_sha1": "f1650a4b0a035fa96df8c8b0807729c4b38b2772",
+      "bytes": 238892
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-AWS4b.js",
+      "git_blob_sha1": "814e3c659e6ca423364b637b789c55df8249dce9",
+      "bytes": 88256
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Azure.js",
+      "git_blob_sha1": "070aa3a3349c20f25c469fb3262fd1fbe4136c76",
+      "bytes": 15324
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Azure2.js",
+      "git_blob_sha1": "d3f6c20cdd4e9a063dcadb731d508d5903000a46",
+      "bytes": 259147
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Basic.js",
+      "git_blob_sha1": "bacc7264c13f312c1d8e548d7a3b9b6609b9fe7f",
+      "bytes": 14536
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Bootstrap.js",
+      "git_blob_sha1": "a98e336355226e926f5b7e80f1a96ae05030a196",
+      "bytes": 347590
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-BPMN.js",
+      "git_blob_sha1": "e209ff70ba773b9489090b470adb0c41615a90ed",
+      "bytes": 107974
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-C4.js",
+      "git_blob_sha1": "6328d50707d6f50e760e81360394bc7fe8129b92",
+      "bytes": 22749
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Cabinet.js",
+      "git_blob_sha1": "8ede5dcda31ae6ee2f8b06ea02f9ad97a6685306",
+      "bytes": 17863
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Cisco.js",
+      "git_blob_sha1": "8903820de57e373157ce1a0a9275225d4a157841",
+      "bytes": 57249
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Cisco19.js",
+      "git_blob_sha1": "82ff57b31eabaea7d493ed2f58d4fd5642ccaf50",
+      "bytes": 54892
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-CiscoSafe.js",
+      "git_blob_sha1": "14b54bc845d91e627b90bb986bfbd3ffc9b1151a",
+      "bytes": 114398
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Citrix.js",
+      "git_blob_sha1": "66ba742ec2ca98b09bc2c464b09845187675f098",
+      "bytes": 17869
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Citrix2.js",
+      "git_blob_sha1": "269d17ee80fc19a2c78f77df98c1830e6a7241ad",
+      "bytes": 25495
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Cloudflare.js",
+      "git_blob_sha1": "1efc236f5208a408d1de66bfff77c07399502c92",
+      "bytes": 90418
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Cumulus.js",
+      "git_blob_sha1": "759f15aec27b40aefcb338a3b0043387be575429",
+      "bytes": 12031
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-DFD.js",
+      "git_blob_sha1": "10f07dd264d947a535dcbfead66053dbccaed46b",
+      "bytes": 6630
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Dynamics365.js",
+      "git_blob_sha1": "0943962913e261a4820363bc7dde93fad1703eec",
+      "bytes": 12000
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-EIP.js",
+      "git_blob_sha1": "a50b18ffd9bbc7fa24f526e1c92ea03da56b7905",
+      "bytes": 25637
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Electrical.js",
+      "git_blob_sha1": "9dc706d05f6b9d2a204964cda9284f143cd6b0ae",
+      "bytes": 92719
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-ER.js",
+      "git_blob_sha1": "4afa12e375cc9f2680545026787516874d057a33",
+      "bytes": 17688
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Floorplan.js",
+      "git_blob_sha1": "dd12c690a11f881218f2046164ed78c9196696fd",
+      "bytes": 25612
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Flowchart.js",
+      "git_blob_sha1": "62bdef1d5674447ac8301a8ba3434e38aa12b180",
+      "bytes": 7740
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-FluidPower.js",
+      "git_blob_sha1": "30ca415cb1e2db1ea9a316cfc0c620ecad737186",
+      "bytes": 87813
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-GCP.js",
+      "git_blob_sha1": "4c00d68efa3dab99583116817646c8f613c5a087",
+      "bytes": 4999
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-GCP2.js",
+      "git_blob_sha1": "f5843bb937017fa6ee947332b6ea9b4769193609",
+      "bytes": 550011
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-GCP3.js",
+      "git_blob_sha1": "ca0850ad38de4ac076dfdc33549a911c74cf26b5",
+      "bytes": 11101
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-GCPIcons.js",
+      "git_blob_sha1": "e66fcf9f00d01150025300b139a3d1d743dedced",
+      "bytes": 221597
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Gmdl.js",
+      "git_blob_sha1": "163d3e6b22476d8fe7e890c3d03313d6cb923482",
+      "bytes": 290487
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-IBM.js",
+      "git_blob_sha1": "8911b2b56d635871bc42eeebee17ab7a1491864d",
+      "bytes": 43335
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-IBMCloud.js",
+      "git_blob_sha1": "623dc98cd1f61f3d664a93f5e081379335c852b0",
+      "bytes": 38565
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Infographic.js",
+      "git_blob_sha1": "8436d1cc737a3833e40917e2a8677c38c5356b2e",
+      "bytes": 163781
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Ios.js",
+      "git_blob_sha1": "46cc709c85015fefcaede62c6ae795bbd49fd2bb",
+      "bytes": 33910
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Ios7.js",
+      "git_blob_sha1": "8e62f2f564d5380c75a1852bdbb589ae31f68af4",
+      "bytes": 63257
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Kubernetes.js",
+      "git_blob_sha1": "338b91b5639f9a305bff4f076703642336864958",
+      "bytes": 13755
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-LeanMapping.js",
+      "git_blob_sha1": "25b8aba7aa452254eebc9517b5ec613dad4038b2",
+      "bytes": 10613
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Mockup.js",
+      "git_blob_sha1": "e6a5dd8d5cfa0d97f2a8ab3ca681fc765ca975fb",
+      "bytes": 78788
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-MSCAE.js",
+      "git_blob_sha1": "e8e5a1339cab262b5b6c262b5c872526734f4e54",
+      "bytes": 128501
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Network.js",
+      "git_blob_sha1": "b1794fc27e33b48121cfc46680e1188722ec9bd0",
+      "bytes": 11108
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Network2.js",
+      "git_blob_sha1": "258482bb634d84457209e31b4153ccdae8328b4a",
+      "bytes": 15819
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Office.js",
+      "git_blob_sha1": "c3d69a9e05fb2847f157c6dc6ba546db66e19f9a",
+      "bytes": 110755
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-OpenStack.js",
+      "git_blob_sha1": "1d0c44799304aa7063fe1e875291b59371302dc1",
+      "bytes": 4800
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-PID.js",
+      "git_blob_sha1": "8fc3d1171abd21e5af7419d3d4e92908642ea417",
+      "bytes": 65142
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Rack.js",
+      "git_blob_sha1": "258fdfa65fc8ae236e85616d01800397b54c0a4a",
+      "bytes": 62814
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Salesforce.js",
+      "git_blob_sha1": "f80dbd24b028d3e9abbcd87a307a41cccabf3b92",
+      "bytes": 49838
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-SAP.js",
+      "git_blob_sha1": "e9ff3d97e6289d30b9f3b520b7fc1ada655c1125",
+      "bytes": 604439
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Signs.js",
+      "git_blob_sha1": "ec2aae8d415b8875262cf366facef4be22be928e",
+      "bytes": 643
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Sitemap.js",
+      "git_blob_sha1": "e354a219d5a858e86681be637c3374029c5fcb8a",
+      "bytes": 8175
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Sysml.js",
+      "git_blob_sha1": "3fb1a5730aa7f8811e6e52a051c5865ca00f460f",
+      "bytes": 220161
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-ThreatModeling.js",
+      "git_blob_sha1": "6e042fbe39fb0a3ad9599d402d1a0f8f9668a090",
+      "bytes": 6826
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-UML25.js",
+      "git_blob_sha1": "59a6b061679774cd61f8d59afbc403b3bfe612c2",
+      "bytes": 88948
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Veeam.js",
+      "git_blob_sha1": "c83a092f6c26930ccacdede6cbced357ac40506a",
+      "bytes": 68056
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-Veeam2.js",
+      "git_blob_sha1": "84149722bc1d6f5e1f0d24393ab2a152659d0fca",
+      "bytes": 72151
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-VVD.js",
+      "git_blob_sha1": "9e198159f96ae89d82b2b14837862e54d520741e",
+      "bytes": 17101
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar-WebIcons.js",
+      "git_blob_sha1": "3c7051233012bcb63343923e358b8be89d4c5587",
+      "bytes": 68555
+    },
+    {
+      "path": "src/main/webapp/js/diagramly/sidebar/Sidebar.js",
+      "git_blob_sha1": "10e4859f4a709e2a5e190ce85b2231ec6b922170",
+      "bytes": 125938
+    },
+    {
+      "path": "src/main/webapp/js/stencils.min.js",
+      "git_blob_sha1": "fbb53d9f5875495da54b987c4732156761a17ef1",
+      "bytes": 3914294
+    },
+    {
+      "path": "src/main/webapp/stencils/clipart/Gear_128x128.png",
+      "git_blob_sha1": "40d373515a44fdda52bfe414aed8754eada1b72f",
+      "bytes": 10678
+    },
+    {
+      "path": "src/main/webapp/stencils/LICENSE",
+      "git_blob_sha1": "346d459aade14a4ec60ee063991d56068c59f0a3",
+      "bytes": 630
+    }
+  ],
+  "complementary_libraries": [
+    {
+      "path": "libs/arista.xml",
+      "git_blob_sha1": "2d386eb252db1278f8c81323e1c6d76b09e632b2",
+      "bytes": 18403,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/carbon/carbon-icons.xml",
+      "git_blob_sha1": "2cf6c822325fb3860fcfc53fa1156ea72dffed1b",
+      "bytes": 3553034,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/carbon/carbon-pictograms.xml",
+      "git_blob_sha1": "22f779ebbc6da2001f1fcd8d61168da7eca4a4aa",
+      "bytes": 4488151,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/chart-icons.xml",
+      "git_blob_sha1": "01d3f3ee06ca987bb09c2299936f79001eeda7ad",
+      "bytes": 194600,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/commvault/cvlt-badges.xml",
+      "git_blob_sha1": "edf6b44de6681b1c10f279f8c89bf3dfb5672f42",
+      "bytes": 10930,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/commvault/cvlt-infrastructure.xml",
+      "git_blob_sha1": "1559e0740e9cfc3c02f2cacb2d6a901f32351e84",
+      "bytes": 2061167,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/commvault/cvlt-objects.xml",
+      "git_blob_sha1": "e18fd326b287e19c65ca2cdcda0584c09bbf4ddb",
+      "bytes": 4886878,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/commvault/cvlt-protected-clients.xml",
+      "git_blob_sha1": "72750cc193d2fad6f62c5f632f4be4a39f83ede2",
+      "bytes": 2315052,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/delivery-icons.xml",
+      "git_blob_sha1": "b41578f8bbc26d920b9dc7f00f12e6726ce9f672",
+      "bytes": 72478,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/digitalocean.xml",
+      "git_blob_sha1": "7aac175d4d7cc50aae010ce42ffdc5a045c87de0",
+      "bytes": 975751,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/flags/circle-flags.xml",
+      "git_blob_sha1": "5e7db0f4b8587911d85649ba332c0f061c41c26f",
+      "bytes": 461816,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/flags/flag-icons.xml",
+      "git_blob_sha1": "dbff69311ebacf420c1bc8c537a966b568fbe391",
+      "bytes": 2708997,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/flat-color-icons.xml",
+      "git_blob_sha1": "15c273001e346504b2449f9eb5183d9e730edcfa",
+      "bytes": 373417,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fluent-emoji/fluent-emoji.xml",
+      "git_blob_sha1": "22ed11451e8d37a98a5110af2012af70e1d17812",
+      "bytes": 7346937,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fluent/fluent-filled.xml",
+      "git_blob_sha1": "3331f895d336172f9fcb50791dd08bb945110f06",
+      "bytes": 3909132,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fluent/fluent-regular.xml",
+      "git_blob_sha1": "7deb708029c39d04f2f8cbef20836e95245b140e",
+      "bytes": 4276115,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/font-awesome.xml",
+      "git_blob_sha1": "cc721eafc7831d70eab1b820a57384f6d4d8c63f",
+      "bytes": 3747710,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-buildings.xml",
+      "git_blob_sha1": "3ea4eb9bd2d3a2ed677d2c1bbc0ae733348818a1",
+      "bytes": 1876691,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-cloud.xml",
+      "git_blob_sha1": "e4f2b76fcb569da5ebffbd45f1005be1a2e5ce6d",
+      "bytes": 1856482,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-connector-devops_api.xml",
+      "git_blob_sha1": "8543c43ec472aa29d4a10eff2e59d05252c5f444",
+      "bytes": 646610,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-devices.xml",
+      "git_blob_sha1": "381760f84088b2ae85bc2df704cd708318a1b6fd",
+      "bytes": 2342582,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-features.xml",
+      "git_blob_sha1": "cbd70f9bb076f987f7ef2a4b16c2e2ff606ffe2f",
+      "bytes": 1409266,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-generic-devices.xml",
+      "git_blob_sha1": "8e5bc0f2092efba4ae141ba859f4b770d65a3cdf",
+      "bytes": 4748380,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-generic-products.xml",
+      "git_blob_sha1": "fcf38f7c73aa8e831894511a51f6617279f61203",
+      "bytes": 2306400,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-generic-technology.xml",
+      "git_blob_sha1": "c6de41e919abddbb0365a359688866abf20329c1",
+      "bytes": 466282,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-ot-and-iot.xml",
+      "git_blob_sha1": "129df0d47f3370aec8c4c1ea7c7affa3f3fd46cd",
+      "bytes": 267198,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-people-and-noc-soc.xml",
+      "git_blob_sha1": "23663ea8f6aca757796569d922bc5443af035204",
+      "bytes": 324688,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-people-and-red-blue-team.xml",
+      "git_blob_sha1": "3a44a99d6d79841873d5bd581ca237ae5c5e8f34",
+      "bytes": 1036797,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-platform-core-elements.xml",
+      "git_blob_sha1": "be6a5603cface8e753f3135672e2da7a69edc1ed",
+      "bytes": 1280264,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-products.xml",
+      "git_blob_sha1": "2d8de7ad8ce8b2d16442ec3cb707c8b3935f6ece",
+      "bytes": 4500623,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-saas-family-of-offerings.xml",
+      "git_blob_sha1": "fb8cf4c533453b923a698ecc276fc2135e9533bb",
+      "bytes": 51259,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-solutions-and-deployment-scenarios.xml",
+      "git_blob_sha1": "f6c6da9f5dd68ab3923a1258b14d02bb88dad71f",
+      "bytes": 423633,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-threats-and-threat-services.xml",
+      "git_blob_sha1": "b7909b969e1f25d02021464f7b0a8d8c3a9efa90",
+      "bytes": 1458141,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-vertical-related.xml",
+      "git_blob_sha1": "e29862fe6ab512fb9623467011abaff7bfbdbe04",
+      "bytes": 117166,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/fortinet-vm-components.xml",
+      "git_blob_sha1": "9a41b3c469e5105b61a766aa2fab747cb893b0d3",
+      "bytes": 1816202,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/v2/devices-and-verticals.xml",
+      "git_blob_sha1": "e899527f1b540bce91f7872f61249d95cc5ceaf9",
+      "bytes": 681953,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/v2/form-factors.xml",
+      "git_blob_sha1": "d45eec3a4ce980a78d7b005de5312c12815b091e",
+      "bytes": 320827,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/v2/fortiguard-services.xml",
+      "git_blob_sha1": "151c60e70078221dc84d52aa9c105e5b683696cd",
+      "bytes": 2331534,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/v2/logos.xml",
+      "git_blob_sha1": "a2699313ad8b5944b73323a4fc965f03f820bdc7",
+      "bytes": 6445,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/v2/ot-aware-security-fabric.xml",
+      "git_blob_sha1": "e8889dfffdfde035a57841319250341d6447d50a",
+      "bytes": 154740,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/v2/pillars.xml",
+      "git_blob_sha1": "6afc2c5eedf686d2ba223650c6aac92bf2dc157d",
+      "bytes": 57290,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/v2/secure-networking.xml",
+      "git_blob_sha1": "04e490d6b18d6ec533b48b45f46688d3764fe112",
+      "bytes": 807496,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/v2/security-operations.xml",
+      "git_blob_sha1": "477c9522cbb30a92d5815ddae172aa3c9dfb390d",
+      "bytes": 741111,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/fortinet/v2/unified-sase.xml",
+      "git_blob_sha1": "e54d898f4094356a87cf9212ec41b6077ba0d853",
+      "bytes": 1055036,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/gesture-icons.xml",
+      "git_blob_sha1": "d9b8093051e5d3aa1b4c882f3588fb7e1147b6b1",
+      "bytes": 849480,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/github/github-octicons.xml",
+      "git_blob_sha1": "07c0a6609339c87062b64cb7906012f30ec74109",
+      "bytes": 535022,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/gitlab/gitlab-icons.xml",
+      "git_blob_sha1": "0cab9c51689ac580d820e2de23a1d998192792b2",
+      "bytes": 594197,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/gnome-icons.xml",
+      "git_blob_sha1": "78eb6a7975a3e61bee96f34eb0490579df465b5c",
+      "bytes": 231752,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/health/health-icons-filled.xml",
+      "git_blob_sha1": "bfa79f58b4f88ae847e1aa504408289a19752062",
+      "bytes": 2450294,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/health/health-icons-outline.xml",
+      "git_blob_sha1": "1affb69d357e801f90d599c424d18bd8b64e810c",
+      "bytes": 3096647,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/hero-icons.xml",
+      "git_blob_sha1": "75f17024637946117b22048ccf5ed5ee2107ac9f",
+      "bytes": 817409,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/additional-or-support.xml",
+      "git_blob_sha1": "417ebc555960c68bc0bacdac6f8edb7cfb69d9ba",
+      "bytes": 707976,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/ai-machine-learning.xml",
+      "git_blob_sha1": "2372824d4d92eb0bdf922828427f524a58895759",
+      "bytes": 124376,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/apps-and-system-logos.xml",
+      "git_blob_sha1": "13643dc05f352921a177e2e4fd4f5bcc45518f8e",
+      "bytes": 1320978,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/azure-additional-or-support.xml",
+      "git_blob_sha1": "98340d5f844c5bb2cce9a429d8b5ca2f3d4c55e3",
+      "bytes": 564099,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/azure-integration-services.xml",
+      "git_blob_sha1": "6f2e467a07103606680385b77dcf5c1afa6d1cb5",
+      "bytes": 154777,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/azure.xml",
+      "git_blob_sha1": "ea191b93789d3d63a32d460ee6c195c0625a6b8f",
+      "bytes": 641232,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/buildings.xml",
+      "git_blob_sha1": "95fcc374d3a343653de2b9e729a6dc1e191b118e",
+      "bytes": 411999,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/databases.xml",
+      "git_blob_sha1": "808dc46e8097a7dba567447afacc5b9944970f67",
+      "bytes": 201278,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/deprecated.xml",
+      "git_blob_sha1": "cade0e6563c3780997f3da711ad57b172f8ef0c2",
+      "bytes": 123495,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/developer.xml",
+      "git_blob_sha1": "95dc9357174123c4b8fb3c11c4dd37cec083cef0",
+      "bytes": 693785,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/devices.xml",
+      "git_blob_sha1": "fa562631f0d2ee0726600b21b161f3f518516208",
+      "bytes": 298432,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/files.xml",
+      "git_blob_sha1": "eed1c7d13ac635354ea4953330661b8191b96144",
+      "bytes": 257409,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/generic.xml",
+      "git_blob_sha1": "8ee097349b67cb478a6e1a83f30565a82b55dfd3",
+      "bytes": 710427,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/infrastructure.xml",
+      "git_blob_sha1": "e530d4462a74c5aae09da9b89a8f13a3687a56e5",
+      "bytes": 1238651,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/integration-patterns.xml",
+      "git_blob_sha1": "ee917edbac54864cc45ddf6c6c1d5c33197cc714",
+      "bytes": 39621,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/integration.xml",
+      "git_blob_sha1": "310334cd9533db5b29d5584ebf4240672555cf7c",
+      "bytes": 1532034,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/iot-devices.xml",
+      "git_blob_sha1": "d1640d49fdaa98eaa4555a23e9e26a965dcde1b3",
+      "bytes": 781438,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/microsoft-fabric.xml",
+      "git_blob_sha1": "1fb82ed49a755f8117669dc7fedf1f4d7598300f",
+      "bytes": 132100,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/office365.xml",
+      "git_blob_sha1": "c0613c2a12ad413f02be13214571fa4d16bca6a6",
+      "bytes": 2312584,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/others.xml",
+      "git_blob_sha1": "8475f9b72e95dee3162bad1a09797073a211b3d3",
+      "bytes": 427961,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/power-bi.xml",
+      "git_blob_sha1": "94b1a6742bf10754bedd6f1ec06b01e7d301e2a5",
+      "bytes": 321361,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/powerapps-and-flows.xml",
+      "git_blob_sha1": "d1cb0498507bada8095bdc6aa302e3542baa96a4",
+      "bytes": 493925,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/sap.xml",
+      "git_blob_sha1": "c1f4b76b24e1944e28ed573af3df82a991b51f7b",
+      "bytes": 151811,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/servers.xml",
+      "git_blob_sha1": "42bea806be104499de66d6629064875b8ee54c21",
+      "bytes": 131935,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/integration/users-and-roles.xml",
+      "git_blob_sha1": "b1e20fee81be7bd7c1d6a67304458153551a3d3c",
+      "bytes": 999591,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/kubernetes.xml",
+      "git_blob_sha1": "16827c005550e240855e906baa31d194285f737c",
+      "bytes": 388254,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/maki.xml",
+      "git_blob_sha1": "8129ae7f659c39e45aaed9da0c0c6dd6c387bc22",
+      "bytes": 343571,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/material-design-icons.xml",
+      "git_blob_sha1": "7397bb8a06588ea0cc825cebbaa681075f78736d",
+      "bytes": 387289,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/material-symbols.xml",
+      "git_blob_sha1": "5db7661a29c07ed12f12970c09a30604c03b2a43",
+      "bytes": 5063066,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/meteocons/meteocons-line.xml",
+      "git_blob_sha1": "77d43db99d328d99c15795333492aeeda937cea5",
+      "bytes": 3662435,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/meteocons/meteocons.xml",
+      "git_blob_sha1": "7817f7d21c2398b733fd85eeda0ebc73d0f82e7a",
+      "bytes": 3003212,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/nps/nps-symbols.xml",
+      "git_blob_sha1": "96ca2f5664152521db4b12d9429e4ec5f3de4af0",
+      "bytes": 532368,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/oci/oci-icons.xml",
+      "git_blob_sha1": "c045c78b81f5ed679362c72a7cc85ddc7c122bd1",
+      "bytes": 212609,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/oci/oci-logos.xml",
+      "git_blob_sha1": "6f6f9de1994813cef0df15f3132b3abf31a7eea2",
+      "bytes": 59438,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/osa-icons-mono.xml",
+      "git_blob_sha1": "bad7a409b20eb68e61d3907929d1d813296fd8fe",
+      "bytes": 116570,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/osa-icons.xml",
+      "git_blob_sha1": "2be1433b0dc660443010e3cbec558e9f3de95ebf",
+      "bytes": 2077278,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/phosphor/phosphor-duotone.xml",
+      "git_blob_sha1": "33d2195c085bdf5c078a50c2d04a302e35a49f42",
+      "bytes": 2184605,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/phosphor/phosphor-fill.xml",
+      "git_blob_sha1": "9f0320d54be62b860937ebce49d5a124b3dc1671",
+      "bytes": 1842394,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/phosphor/phosphor-regular.xml",
+      "git_blob_sha1": "d3d6ec4bf7b6308d1da08c3d2864603f85023830",
+      "bytes": 1948225,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/rubrik/rubrik-cables.xml",
+      "git_blob_sha1": "5ba430d0fc4ff59454995b6df10f50c70238472f",
+      "bytes": 4125,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/rubrik/rubrik-hardware.xml",
+      "git_blob_sha1": "5c6d7e912cf223723b012bfda7248f4de5b7a624",
+      "bytes": 335796,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/rubrik/rubrik-icons.xml",
+      "git_blob_sha1": "dc8a7c162029fd6f55c593b2388146ae600fc01b",
+      "bytes": 232636,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/tabler/tabler-filled.xml",
+      "git_blob_sha1": "1919e7f74600086312b69fe59564125c8a6a0fe5",
+      "bytes": 1496682,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/tabler/tabler-outline.xml",
+      "git_blob_sha1": "80a229c4dec9599d02fa71ad8272b2c23267594b",
+      "bytes": 6208473,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/temaki.xml",
+      "git_blob_sha1": "d184be6a35d779fe6730505d980d046e98ef3baf",
+      "bytes": 989497,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/templates.xml",
+      "git_blob_sha1": "bee1ff1959d06c2188975b755ebf172fe537d209",
+      "bytes": 20732,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/tp-link.xml",
+      "git_blob_sha1": "7a52e9351247dc0c84e37159d94182ccc07a1499",
+      "bytes": 4326722,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/un-ocha-icons-bluebox.xml",
+      "git_blob_sha1": "4c059c390fd8f533f851da34a5ca4b52d16cf36a",
+      "bytes": 845946,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/un-ocha-icons-v02.xml",
+      "git_blob_sha1": "c1ecc26230f135964d01af2e60b9a0dfea63cd6c",
+      "bytes": 724460,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/un-ocha-icons.xml",
+      "git_blob_sha1": "13fbed6febe07a5c38eeb27ffd9612ebf84cda7f",
+      "bytes": 750914,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/voyage-icons.xml",
+      "git_blob_sha1": "3b360f6202da4f08e7bce2b491b8f7ef2e70b41f",
+      "bytes": 110504,
+      "rights_review": "PENDING",
+      "enabled": false
+    },
+    {
+      "path": "libs/windows-10-icons.xml",
+      "git_blob_sha1": "d5a6cd1ee56492d25d70c287741c10f030173ecf",
+      "bytes": 166536,
+      "rights_review": "PENDING",
+      "enabled": false
+    }
+  ]
+}

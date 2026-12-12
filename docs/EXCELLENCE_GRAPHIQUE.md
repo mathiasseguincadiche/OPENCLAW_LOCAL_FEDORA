@@ -13,6 +13,8 @@ Le but est de standardiser la qualité, non de reproduire une apparence. Un sch�
 
 Chaque vue possède un objectif et des sources. Le parcours de lecture n'est pas un flux applicatif ; une flèche technique précise son sens (initiative, collecte, transfert ou autre convention explicitée). Un regroupement éditorial n'est pas une frontière de confiance. Les détails d'une vue ne doivent pas contredire l'autre. Aucun niveau n'est assigné au lecteur.
 
+Le [programme D01–D08](DRAWIO_CATALOGUE_LOCAL.md) prépare l'utilisation des catalogues et du rendu natifs Draw.io en complément du moteur géré. Il ne remplace pas la réception G08.
+
 ## Lots et réception
 
 | Lot | Périmètre | État des lots |
