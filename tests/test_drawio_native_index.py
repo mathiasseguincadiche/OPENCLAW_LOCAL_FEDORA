@@ -10,11 +10,11 @@ from clawfedora.drawio_native_index import PREFIX, build_native_index, search_na
 
 COMMIT = "a" * 40
 RAW = (
-    "this.createVertexTemplateEntry(s + 'OPAQUE_STYLE', 50, 50, '', 'Firewall', "
-    "null, null, this.getTagsForStencil(gn, 'security firewall', dt).join(' ')),\n"
-    "this.createVertexTemplateEntry(dynamicStyle(), 50, 50, '', 'Other');\n"
-    "this.addDataEntry('OPAQUE_DATA');\n"
-).encode()
+    b"this.createVertexTemplateEntry(s + 'OPAQUE_STYLE', 50, 50, '', 'Firewall', "
+    b"null, null, this.getTagsForStencil(gn, 'security firewall', dt).join(' ')),\n"
+    b"this.createVertexTemplateEntry(dynamicStyle(), 50, 50, '', 'Other');\n"
+    b"this.addDataEntry('OPAQUE_DATA');\n"
+)
 
 
 def test_verified_native_metadata_and_alias(tmp_path: Path) -> None:
