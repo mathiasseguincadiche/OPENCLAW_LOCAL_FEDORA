@@ -124,7 +124,7 @@ D04b introduit le plan de sélection lié à la source et à la déclaration de 
 
 ## D04b — Sélection contrôlée, sans rendu anticipé
 
-L'architecte peut joindre à `clawfedora_diagram` un tableau facultatif catalog_selections de 1 à 8 objets : catalog_sha256, id, view_index, node_index (indices à partir de zéro), node_type. Chaque vue doit déclarer sa diffusion et chaque nœud son type. Le premier périmètre admissible est celui des stencils compilés ; les images, palettes et données opaques restent consultables mais non admissibles. Aucun style ni URI n'est fourni par l'agent.
+L'architecte peut joindre à `clawfedora_diagram` un tableau facultatif catalog_selections de 1 à 8 objets : catalog_sha256, id, view_index, node_index (indices à partir de zéro), node_type. Toutes les vues doivent déclarer la même diffusion, et chaque nœud sélectionné son type. Le premier périmètre admissible est celui des stencils compilés ; les images, palettes et données opaques restent consultables mais non admissibles. Aucun style ni URI n'est fourni par l'agent.
 
 Le plan couvre l'empreinte de toute la source Draw.io produite, le catalogue, les vues, les nœuds, les types, les révisions et la diffusion. Modifier un lien, un libellé, une frontière ou une autre page invalide l'accord. Les sorties Draw.io et SVG restent strictement génériques et identiques à celles du moteur historique. Le plan est consigné dans le reçu existant, sans droits de publication supplémentaires.
 

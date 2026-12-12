@@ -27,6 +27,11 @@ def build_plan(runtime: Path, drawio: str, requests: Any) -> dict[str, Any]:
     pages = _document(drawio).findall("diagram")
     if not pages:
         raise ValueError("source Draw.io multipage native requise")
+    audiences = {page.get("clawfedoraAudience") for page in pages}
+    if len(audiences) != 1 or not audiences <= {"public", "private"}:
+        raise ValueError("toutes les vues doivent déclarer la même diffusion")
+    for page in pages:
+        publication_check(page, {"audience": page.get("clawfedoraAudience")})
     loaded = load_snapshot(runtime)
     if loaded is None:
         raise ValueError("catalogue non préparé : conserver la forme générique")
@@ -54,7 +59,6 @@ def build_plan(runtime: Path, drawio: str, requests: Any) -> dict[str, Any]:
         audience = page.get("clawfedoraAudience")
         if audience not in {"public", "private"}:
             raise ValueError("diffusion explicite requise pour la sélection")
-        publication_check(page, {"audience": audience})
         cell = page.find(f"mxGraphModel/root/mxCell[@id='n{node}'][@vertex='1']")
         if cell is None or cell.get("clawfedoraKind") != kind:
             raise ValueError("type déclaré ou nœud divergent de la vue")

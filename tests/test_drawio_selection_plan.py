@@ -1,6 +1,7 @@
 """D04b: exact graph and audience binding; no native style or changed preview."""
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Any
@@ -46,6 +47,8 @@ def test_selection_plan_binds_graph_rights_and_preserves_generic_exports(tmp_pat
     review = planned["catalog_selection"]
     assert review["state"] == "OPERATOR_REVIEW_REQUIRED"
     assert review["plan"]["drawio_sha256"] == planned["drawio_sha256"]
+    assert planned["drawio_sha256"] == hashlib.sha256(generic["drawio"].encode()).hexdigest()
+    assert planned["artifact_sha256"] == hashlib.sha256(generic["svg"].encode()).hexdigest()
     approval = {
         "schema": 1, "plan_sha256": review["plan_sha256"],
         "decision": "APPROVE_NATIVE_SELECTION_ONLY",
@@ -75,6 +78,15 @@ def test_selection_plan_binds_graph_rights_and_preserves_generic_exports(tmp_pat
         assess(tmp_path, generic["drawio"], [selection, selection])
     with pytest.raises(ValueError):
         store_approval(tmp_path, review["plan"], {**approval, "rights": []})
+    private = diagram({**data, "audience": "private"})
+    assert assess(tmp_path, private["drawio"], [selection])["state"] == "OPERATOR_REVIEW_REQUIRED"
+    with pytest.raises(ValueError):
+        store_approval(tmp_path, review["plan"], {
+            **approval, "rights": [{**approval["rights"][0], "audience": "private"}],
+        })
+    undeclared = diagram({**data, "views": [{"title": "Autre", "nodes": ["Service"]}]})
+    with pytest.raises(ValueError, match="même diffusion"):
+        assess(tmp_path, undeclared["drawio"], [selection])
     path.chmod(0o600)
     with pytest.raises(ValueError):
         assess(tmp_path, generic["drawio"], [selection])
