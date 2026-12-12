@@ -16,7 +16,15 @@ from defusedxml.common import DefusedXmlException
 
 from clawfedora.diagram_cards import export_cards
 from clawfedora.diagram_edges import label_anchor, label_box, numbered_markers, route
-from clawfedora.diagram_layouts import _absolute, _ancestors, canvas_width
+from clawfedora.diagram_layouts import (
+    BOUNDARY_BAND_HEIGHT,
+    BOUNDARY_BANDS,
+    BOUNDARY_COLORS,
+    BOUNDARY_STROKES,
+    _absolute,
+    _ancestors,
+    canvas_width,
+)
 from clawfedora.diagram_pictograms import pictograms, render_pictogram
 from clawfedora.diagram_visual import finish_svg, refined, render_header, text_lines
 
@@ -324,6 +332,7 @@ def export_page_svg(page: ET.Element) -> str:
     by_id = {cell.attrib["id"]: cell for cell in vertices}
     icons = pictograms(page, by_id)
     semantic = page.get("clawfedoraTechnicalPictograms") == "1"
+    banded = nested and page.get("clawfedoraBoundaryStyle") == "banded"
     if nested:
         # Draw ancestor frames first even after reordering native cells.
         vertices.sort(key=lambda cell: len(_ancestors(cell, by_id)))
@@ -345,6 +354,38 @@ def export_page_svg(page: ET.Element) -> str:
         stroke = "#94A7C2" if frame else style(cell, "strokeColor", "#4F5D7E")
         font = "#1D2950" if frame else style(cell, "fontColor", "#1D2950")
         paint = {"fill": fill, "stroke": stroke}
+        if banded and frame:
+            header_fill = style(cell, "fillColor", "")
+            body_fill = style(cell, "swimlaneFillColor", "")
+            line_width = style(cell, "strokeWidth", "")
+            if (
+                header_fill not in BOUNDARY_BANDS or body_fill not in BOUNDARY_COLORS
+                or line_width not in BOUNDARY_STROKES
+                or style(cell, "shape", "") != "swimlane"
+                or style(cell, "startSize", "") != str(BOUNDARY_BAND_HEIGHT)
+                or h < BOUNDARY_BAND_HEIGHT or w < 60
+            ):
+                raise ValueError("Draw.io: style de frontière à bandeau non pris en charge")
+            ET.SubElement(svg, "rect", {
+                "x": str(x), "y": str(y), "width": str(w), "height": str(h),
+                "fill": body_fill, "stroke": stroke, "stroke-width": line_width,
+            })
+            ET.SubElement(svg, "rect", {
+                "x": str(x), "y": str(y), "width": str(w),
+                "height": str(BOUNDARY_BAND_HEIGHT), "fill": header_fill,
+                "stroke": stroke, "stroke-width": line_width,
+            })
+            # Keep titles within the reserved 52 px header, with no new graph cells.
+            lines = text_lines(cell.get("value", ""), w - 24, 15) or [""]
+            if len(lines) > 2:
+                raise ValueError("Draw.io: titre de frontière trop long pour le bandeau")
+            label = ET.SubElement(svg, "text", {"x": str(x + 12), "fill": "#1D2950",
+                                  "text-anchor": "start", "font-family": FONT_STACK,
+                                  "font-size": "15", "font-weight": "700"})
+            first = y + (27 if len(lines) == 1 else 18)
+            for index, line in enumerate(lines):
+                ET.SubElement(label, "tspan", x=str(x + 12), y=str(first + index * 18)).text = line
+            continue
         if semantic and cell.get("clawfedoraKind") == "database":
             # Continuous cylinder outline, with the top ellipse separate.
             path = (f"M{x} {y+8} V{y+h-8} A{w/2} 8 0 0 0 {x+w} {y+h-8}"

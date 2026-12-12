@@ -21,6 +21,7 @@ Même topologie que la vue globale, libellés de flux plus précis. La diffusion
   "edge_label_mode": "inline",
   "layout": "nested",
   "technical_pictograms": true,
+  "boundary_style": "banded",
   "nodes": [
     "Utilisateur",
     "Proxy",

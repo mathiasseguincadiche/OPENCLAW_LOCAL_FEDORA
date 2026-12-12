@@ -331,6 +331,11 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
             not nested or orientation != "vertical" or view.get("visual_profile") != "refined"
         ):
             raise ValueError("Draw.io: nested_orientation=vertical exige nested et refined")
+        if "boundary_style" in view and (
+            not nested or view.get("boundary_style") != "banded"
+            or view.get("visual_profile") != "refined"
+        ):
+            raise ValueError("Draw.io: boundary_style=banded exige nested et refined")
         label_mode = view.get("edge_label_mode", "numbered")
         if label_mode not in ("numbered", "inline"):
             raise ValueError("Draw.io: edge_label_mode numbered ou inline")

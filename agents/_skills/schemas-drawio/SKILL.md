@@ -76,6 +76,8 @@ Pour une architecture étroite, utiliser `nested_orientation=vertical` avec `lay
 
 Pour enrichir une vue technique, `technical_pictograms=true` ajoute des formes natives aux seuls types déclarés par `node_types`. Ne pas déduire une technologie d'un pictogramme. Les libellés et la signification des liens restent indispensables ; revoir les formes et leur lisibilité dans Draw.io.
 
+Pour hiérarchiser les frontières réelles, `boundary_style=banded` avec `layout=nested` et `visual_profile=refined` ajoute des en-têtes natifs et différencie visuellement les profondeurs. Le bandeau indique le nom déclaré, pas un type de machine déduit du texte. Préserver les périmètres, ne pas déduire une isolation des couleurs, et contrôler les titres et les traits dans Draw.io.
+
 ## Étalons fictifs à consulter à la demande
 
 Choisir uniquement la fiche pertinente parmi les ressources installées, sans les charger toutes :

@@ -131,6 +131,10 @@ Les 15 paires de la PR #482 et leurs 19 captures ont été générées en CI. Le
 
 L'option `technical_pictograms=true` ajoute des pictogrammes géométriques bornés, uniquement pour les types explicites de `node_types`. Ils sont des cellules natives enfants des composants, sans valeur textuelle, sans lien et sans image externe. Les libellés techniques sont mis en évidence ; le cylindre de données conserve son rôle avec un contour continu. Les paires globales et détaillées Atlas activent ce profil, y compris leurs variantes mobiles et sombres. Les anciennes sources et les cartes fonctionnelles restent inchangées. Le moteur contrôle le nombre de formes et leur emplacement dans le composant ; il ne valide pas leur compréhension ni le rendu de l'éditeur natif.
 
+### Hiérarchie des périmètres
+
+La PR #483 a produit 15 paires et 19 captures avec pictogrammes. Dans la vue globale, les cinq frontières ont encore le même trait fin et des titres centrés peu différenciés. Le profil facultatif `boundary_style=banded` exige `layout=nested` et `visual_profile=refined` : les cadres deviennent des swimlanes natives, avec bandeau de 44 px dans la réserve de 52 px, titre aligné à gauche à 15 px, fonds neutres gradués selon la profondeur et traits d'épaisseur décroissante. Aucun nouveau composant, aucune frontière inférée et aucune modification de coordonnées, de routes ou de parents. Les titres trop longs pour deux lignes nominales sont refusés plutôt que tronqués. Les anciennes sources conservent leur rendu ; la palette sombre couvre les nouveaux fonds. Le profil est activé dans les six architectures Atlas, y compris les variantes étroites. Le SVG géré reproduit les bandeaux ; la fidélité visuelle native des swimlanes reste à vérifier. Les contacts de libellés existants ne sont pas supprimés par ce profil.
+
 ## Qualification
 
 Tests de déterminisme, XML, compatibilité et géométrie. Galerie de référence
