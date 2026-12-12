@@ -42,6 +42,20 @@ def inline_label_width(text: str) -> int:
     return max(28, len(text) * 10 + 16)
 
 
+def _label_gaps(edges: list[ET.Element], data: dict[str, Any]) -> dict[frozenset[str], int]:
+    """Bounded space reservations for actual labelled links, never inferred links."""
+    result: dict[frozenset[str], int] = {}
+    if data.get("edge_label_mode") != "inline":
+        return result
+    for edge in edges:
+        label = edge.get("value", "")
+        required = inline_label_width(label) + 40
+        if label and required <= 240:
+            pair = frozenset((edge.attrib["source"], edge.attrib["target"]))
+            result[pair] = max(result.get(pair, 0), required)
+    return result
+
+
 def _timeline(
     nodes: list[ET.Element], edges: list[ET.Element], data: dict[str, Any],
 ) -> None:
@@ -145,6 +159,7 @@ def _nested(
             prefix = path
         children[prefix].append(node)
     edges = root.findall("mxCell[@edge='1']")
+    gaps = _label_gaps(edges, data)
     for cell in [*nodes, *edges]:
         root.remove(cell)
     ids: dict[tuple[str, ...], str] = {}
@@ -154,6 +169,7 @@ def _nested(
         top = BOUNDARY_HEADER if path else 28
         x, y = left, top
         row_height, right, bottom = 0, left, top
+        previous: ET.Element | None = None
         for item in children[path]:
             if isinstance(item, tuple):
                 ident = f"group{len(ids)}"
@@ -174,15 +190,22 @@ def _nested(
                 cell.set("parent", parent)
                 root.append(cell)
                 width, height = 244, 68
-            # At most the chosen row budget, except a single wide subtree.
+            # Reserve horizontal room only between consecutive, directly linked leaves.
+            # Do not inflate every nested frame for unrelated labels.
+            extra = 0
+            if previous is not None and not isinstance(item, tuple):
+                pair = frozenset((previous.attrib["id"], item.attrib["id"]))
+                extra = max(0, gaps.get(pair, 0) - BOUNDARY_GAP)
+            x += extra
             if x > left and x + width > 820:
-                x, y = left, y + row_height + BOUNDARY_GAP
+                x, y = left, y + row_height + BOUNDARY_GAP + (30 if extra else 0)
                 row_height = 0
             _place(cell, x, y, width, height)
             right = max(right, x + width)
             bottom = max(bottom, y + height)
             row_height = max(row_height, height)
             x += width + BOUNDARY_GAP
+            previous = None if isinstance(item, tuple) else item
         return right + left, bottom + BOUNDARY_PAD
 
     pack((), "1")
@@ -295,18 +318,33 @@ def style_and_arrange(page: ET.Element, data: dict[str, Any]) -> str:
         if len(groups) < 2 or all(key == "1" for key in groups):
             raise ValueError("Draw.io: la vue zones demande au moins deux groupes réels")
         by_id = {node.get("id", ""): node for node in root.findall("mxCell[@vertex='1']")}
-        # The next row must clear the tallest frame, including a breathing gap.
-        stride = max(410, max(58 + len(members) * 82 for members in groups.values()) + 36)
+        gaps = _label_gaps(edges, data)
+        parents = {node.attrib["id"]: node.get("parent", "1") for node in nodes}
+        across = max((gap for pair, gap in gaps.items()
+                      if len({parents[key] for key in pair}) > 1), default=0)
+        column_stride = 280 + max(30, across)
+        steps: dict[str, int] = {}
+        heights: dict[str, int] = {}
+        for parent, members in groups.items():
+            adjacent = any(frozenset((a.attrib["id"], b.attrib["id"])) in gaps
+                           for a, b in zip(members, members[1:], strict=False))
+            steps[parent] = 112 if adjacent else 82
+            heights[parent] = 140 + (len(members) - 1) * steps[parent]
+        # The next row must clear the tallest frame, including the reserved corridors.
+        stride = max(410, max(heights.values()) + 36)
         for index, (parent, members) in enumerate(groups.items()):
             column, row = index % 3, index // 3
-            x, y = 26 + column * 310, 26 + row * stride
+            x, y = 26 + column * column_stride, 26 + row * stride
+            step = steps[parent]
             if parent == "1":
+                # Align the free component with the first member of neighbouring frames.
+                top = 42 if across else 20
                 for position, node in enumerate(members):
-                    _place(node, x + 14, y + position * 82 + 20, 250, 62)
+                    _place(node, x + 14, y + position * step + top, 250, 62)
             else:
                 outer = by_id[parent]
-                _place(outer, x, y, 280, 58 + len(members) * 82)
+                _place(outer, x, y, 280, heights[parent])
                 for position, node in enumerate(members):
-                    _place(node, 15, 42 + position * 82, 250, 62)
+                    _place(node, 15, 42 + position * step, 250, 62)
     _route(root, nodes, edges)
     return layout

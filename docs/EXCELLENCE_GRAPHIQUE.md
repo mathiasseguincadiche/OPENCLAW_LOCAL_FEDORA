@@ -30,7 +30,7 @@ Conserver le format Draw.io/SVG, les cinq layouts historiques, le plafond de nœ
 
 ## Retour sur les captures G08
 
-La CI de la PR #478 a produit 13 paires et 15 captures Chromium. Les empreintes des fichiers récupérés concordent. Les variantes mobiles de présentation sont utiles, mais l'architecture complète est trop petite à 375 px (minimum nominal 5,7 px) et 25 des 34 libellés sont reportés en légende (variantes incluses). La correction ciblée post-G08 réserve des corridors aux libellés adjacents des chaînes horizontales et réduit les espaces vides des cartes raffinées. La revue des nouveaux rendus et la recette sur le poste restent ouvertes.
+La CI de la PR #478 a produit 13 paires et 15 captures Chromium. Les empreintes des fichiers récupérés concordent. Les variantes mobiles de présentation sont utiles, mais l'architecture complète est trop petite à 375 px (minimum nominal 5,7 px) et 25 des 34 libellés sont reportés en légende (variantes incluses). La correction ciblée post-G08 réserve des corridors aux libellés adjacents des chaînes horizontales et réduit les espaces vides des cartes raffinées. La CI de la PR #479 confirme 15 replis sur 34 (contre 25 auparavant), aucun dans les quatre chaînes horizontales. La correction suivante réserve des corridors aux feuilles liées dans les cadres et aux échanges entre zones, sans modifier les relations. Les captures de cette correction et la recette sur le poste restent à examiner.
 
 ## Épreuve comparative
 

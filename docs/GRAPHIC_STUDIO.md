@@ -113,6 +113,8 @@ La première galerie Chromium de la PR #478 a produit 15 captures, avec 25 repli
 
 Les cartes avec `visual_profile=refined` ajustent la hauteur de chaque rangée au texte et aux étiquettes, avec titres à 22 px et descriptions à 18 px. Le profil historique conserve ses dimensions fixes. La régénération des anciennes sources reste fondée sur leurs cellules existantes. Ces corrections visent des défauts observés, mais les captures de la nouvelle révision restent à examiner ; ni le routage optimal ni une qualification native ne sont revendiqués.
 
+La CI de la PR #479 confirme la disparition des dix replis des chaînes horizontales : 15 replis restent sur 34 libellés, dont 12 dans les variantes d'architecture imbriquée et trois dans la segmentation. Les captures montrent encore des repères rapprochés des flèches. Pour les compositions `nested` et `zones` en mode inline, une réservation bornée (240 px) espace désormais les feuilles adjacentes réellement reliées et les colonnes de zones reliées. Dans une zone, les composants adjacents reliés bénéficient d'un intervalle vertical de 50 px. Les composants libres sont alignés avec les premières cartes des zones voisines lorsqu'un corridor est réservé. Les modes numérotés restent inchangés. Cette correction peut élargir les vues : comparer les nouveaux exports et conserver une consultation en grand lorsque nécessaire. Aucun objectif de zéro repli n'est garanti ; les chemins entre cadres et les repères restants doivent encore être revus.
+
 ## Qualification
 
 Tests de déterminisme, XML, compatibilité et géométrie. Galerie de référence
