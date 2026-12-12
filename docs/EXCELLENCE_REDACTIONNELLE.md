@@ -28,6 +28,12 @@ La charte distingue huit familles : README, cours, procédure, architecture, ADR
 
 Le rapport de revue ajoute des questions manuelles propres aux familles déjà prises en charge, sans ajouter de type d'outil ni modifier les indicateurs existants. ADR, audit et incident disposent de parcours dans la charte ; aucune détection automatique de leur genre n'est revendiquée. Le choix du plan, son adéquation et ses dépendances sémantiques restent à examiner sur le document complet.
 
+## R06 — Composition éditoriale
+
+La charte explicite le choix entre prose, liste, tableau, encadré et figure. Exemple fictif : comparer les ports de trois services dans un tableau court, expliquer ensuite en prose pourquoi un flux est autorisé, puis présenter les vérifications dans une liste ordonnée. Un avertissement de restauration reste avant l'action risquée ; il ne devient pas un simple pictogramme. Les figures portent un message et une alternative ; une légende ne doit pas revendiquer une exécution inexistante.
+
+Le champ `composition_review` recense les blocs Markdown de premier niveau (paragraphes, listes, tableaux, citations, code, HTML non examiné et paragraphes contenant une image directe). Les lignes et les comptes sont bornés dans leur détail, avec troncature explicite. Les contenus imbriqués ne sont pas inventoriés individuellement ; une citation n'est pas assimilée à un encadré. Aucun contenu de bloc n'est reproduit, aucun quota de tableaux ou de listes n'est imposé. Les questions manuelles guident le choix du bloc et sa réception réelle. Notion, GitHub, PDF, DOCX et ODT doivent encore être examinés sur leurs rendus respectifs.
+
 ## Programme et conditions de sortie
 
 | Lot | Résultat observable |
@@ -53,4 +59,4 @@ Ne pas convertir un comptage de mots, de paragraphes ou de titres en verdict éd
 
 Choisir plusieurs briefs fictifs distincts des étalons : README, cours, procédure, architecture, audit, dossier long. Fixer la cible, les références réellement lues, le mode de collaboration et les faits avant la production. Comparer les versions à paramètres et sources comparables ; examiner le texte complet, puis le rendu natif. Conserver les passages observés, le diff, les défauts restants, les critères non évalués. Pour la compréhension, utiliser la recette de pédagogie universelle et une reformulation volontaire. Les signaux automatiques et une revue de modèle ne suffisent pas à établir une qualité humaine.
 
-R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04 ajoute les règles et signaux de paragraphes ; R05 ajoute les architectures différenciées et les questions de revue ; R06–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.
+R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04 ajoute les règles et signaux de paragraphes ; R05 ajoute les architectures différenciées et les questions de revue ; R06 ajoute les choix de composition et leur inventaire de revue ; R07–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.

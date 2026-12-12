@@ -4,9 +4,264 @@
   "assessment": "PINNED_SOURCE_METADATA_ONLY",
   "palettes": [
     {
+      "family": "AWS",
+      "bytes": 57392,
+      "git_blob_sha1": "a899c151e4dbe2596bf87726b856425898b6645c"
+    },
+    {
+      "family": "AWS3",
+      "bytes": 84655,
+      "git_blob_sha1": "c4f72e33fe32838e28523ac89357cfc55b0f5075"
+    },
+    {
+      "family": "AWS3D",
+      "bytes": 16367,
+      "git_blob_sha1": "578ed8390026e70f2f41d74a59d92251814e9657"
+    },
+    {
+      "family": "AWS4",
+      "bytes": 238892,
+      "git_blob_sha1": "f1650a4b0a035fa96df8c8b0807729c4b38b2772"
+    },
+    {
+      "family": "AWS4b",
+      "bytes": 88256,
+      "git_blob_sha1": "814e3c659e6ca423364b637b789c55df8249dce9"
+    },
+    {
+      "family": "ActiveDirectory",
+      "bytes": 20421,
+      "git_blob_sha1": "78fb693e1206aecf74c9cefb6062e75b9d7f18f6"
+    },
+    {
+      "family": "Advanced",
+      "bytes": 6195,
+      "git_blob_sha1": "5071567f0e1568b36d41a5f390a740f8f367b74e"
+    },
+    {
+      "family": "AlibabaCloud",
+      "bytes": 62517,
+      "git_blob_sha1": "c4a5b21b81d896d06b75ff5aea62f8e7403a45c6"
+    },
+    {
+      "family": "AlliedTelesis",
+      "bytes": 22678,
+      "git_blob_sha1": "ff6398432cd0521643acaff513e2902e1613140a"
+    },
+    {
+      "family": "Android",
+      "bytes": 39874,
+      "git_blob_sha1": "4fa64d2a0ff97f067490672d73a75e3e852f5de2"
+    },
+    {
+      "family": "ArchiMate",
+      "bytes": 13608,
+      "git_blob_sha1": "d2085669f3eb3c732496a36ae2eda73a0cce8a20"
+    },
+    {
+      "family": "ArchiMate3",
+      "bytes": 37896,
+      "git_blob_sha1": "143963a336dc437524606e5bc0a9fcf97a0596ce"
+    },
+    {
+      "family": "ArchiMate4",
+      "bytes": 35335,
+      "git_blob_sha1": "bde2aa76307c2061b6d9cf93cd6e5a3d87ad2b08"
+    },
+    {
+      "family": "Arrows2",
+      "bytes": 7219,
+      "git_blob_sha1": "1c42888b28545dedb5afef2c75b6cb005d1d859a"
+    },
+    {
+      "family": "Atlassian",
+      "bytes": 91171,
+      "git_blob_sha1": "cc0b23d232da7be095e53e3e240a18fac4322d7f"
+    },
+    {
+      "family": "Atlassian2",
+      "bytes": 27472,
+      "git_blob_sha1": "111e87258f26f3860e6842afcc7265cea29c324d"
+    },
+    {
+      "family": "Azure",
+      "bytes": 15324,
+      "git_blob_sha1": "070aa3a3349c20f25c469fb3262fd1fbe4136c76"
+    },
+    {
+      "family": "Azure2",
+      "bytes": 259147,
+      "git_blob_sha1": "d3f6c20cdd4e9a063dcadb731d508d5903000a46"
+    },
+    {
+      "family": "BPMN",
+      "bytes": 107974,
+      "git_blob_sha1": "e209ff70ba773b9489090b470adb0c41615a90ed"
+    },
+    {
+      "family": "Basic",
+      "bytes": 14536,
+      "git_blob_sha1": "bacc7264c13f312c1d8e548d7a3b9b6609b9fe7f"
+    },
+    {
+      "family": "Bootstrap",
+      "bytes": 347590,
+      "git_blob_sha1": "a98e336355226e926f5b7e80f1a96ae05030a196"
+    },
+    {
+      "family": "C4",
+      "bytes": 22749,
+      "git_blob_sha1": "6328d50707d6f50e760e81360394bc7fe8129b92"
+    },
+    {
+      "family": "Cabinet",
+      "bytes": 17863,
+      "git_blob_sha1": "8ede5dcda31ae6ee2f8b06ea02f9ad97a6685306"
+    },
+    {
+      "family": "Cisco",
+      "bytes": 57249,
+      "git_blob_sha1": "8903820de57e373157ce1a0a9275225d4a157841"
+    },
+    {
+      "family": "Cisco19",
+      "bytes": 54892,
+      "git_blob_sha1": "82ff57b31eabaea7d493ed2f58d4fd5642ccaf50"
+    },
+    {
+      "family": "CiscoSafe",
+      "bytes": 114398,
+      "git_blob_sha1": "14b54bc845d91e627b90bb986bfbd3ffc9b1151a"
+    },
+    {
+      "family": "Citrix",
+      "bytes": 17869,
+      "git_blob_sha1": "66ba742ec2ca98b09bc2c464b09845187675f098"
+    },
+    {
+      "family": "Citrix2",
+      "bytes": 25495,
+      "git_blob_sha1": "269d17ee80fc19a2c78f77df98c1830e6a7241ad"
+    },
+    {
+      "family": "Cloudflare",
+      "bytes": 90418,
+      "git_blob_sha1": "1efc236f5208a408d1de66bfff77c07399502c92"
+    },
+    {
+      "family": "Cumulus",
+      "bytes": 12031,
+      "git_blob_sha1": "759f15aec27b40aefcb338a3b0043387be575429"
+    },
+    {
+      "family": "DFD",
+      "bytes": 6630,
+      "git_blob_sha1": "10f07dd264d947a535dcbfead66053dbccaed46b"
+    },
+    {
+      "family": "Dynamics365",
+      "bytes": 12000,
+      "git_blob_sha1": "0943962913e261a4820363bc7dde93fad1703eec"
+    },
+    {
+      "family": "EIP",
+      "bytes": 25637,
+      "git_blob_sha1": "a50b18ffd9bbc7fa24f526e1c92ea03da56b7905"
+    },
+    {
+      "family": "ER",
+      "bytes": 17688,
+      "git_blob_sha1": "4afa12e375cc9f2680545026787516874d057a33"
+    },
+    {
+      "family": "Electrical",
+      "bytes": 92719,
+      "git_blob_sha1": "9dc706d05f6b9d2a204964cda9284f143cd6b0ae"
+    },
+    {
+      "family": "Floorplan",
+      "bytes": 25612,
+      "git_blob_sha1": "dd12c690a11f881218f2046164ed78c9196696fd"
+    },
+    {
+      "family": "Flowchart",
+      "bytes": 7740,
+      "git_blob_sha1": "62bdef1d5674447ac8301a8ba3434e38aa12b180"
+    },
+    {
+      "family": "FluidPower",
+      "bytes": 87813,
+      "git_blob_sha1": "30ca415cb1e2db1ea9a316cfc0c620ecad737186"
+    },
+    {
+      "family": "GCP",
+      "bytes": 4999,
+      "git_blob_sha1": "4c00d68efa3dab99583116817646c8f613c5a087"
+    },
+    {
+      "family": "GCP2",
+      "bytes": 550011,
+      "git_blob_sha1": "f5843bb937017fa6ee947332b6ea9b4769193609"
+    },
+    {
+      "family": "GCP3",
+      "bytes": 11101,
+      "git_blob_sha1": "ca0850ad38de4ac076dfdc33549a911c74cf26b5"
+    },
+    {
+      "family": "GCPIcons",
+      "bytes": 221597,
+      "git_blob_sha1": "e66fcf9f00d01150025300b139a3d1d743dedced"
+    },
+    {
+      "family": "Gmdl",
+      "bytes": 290487,
+      "git_blob_sha1": "163d3e6b22476d8fe7e890c3d03313d6cb923482"
+    },
+    {
+      "family": "IBM",
+      "bytes": 43335,
+      "git_blob_sha1": "8911b2b56d635871bc42eeebee17ab7a1491864d"
+    },
+    {
+      "family": "IBMCloud",
+      "bytes": 38565,
+      "git_blob_sha1": "623dc98cd1f61f3d664a93f5e081379335c852b0"
+    },
+    {
+      "family": "Infographic",
+      "bytes": 163781,
+      "git_blob_sha1": "8436d1cc737a3833e40917e2a8677c38c5356b2e"
+    },
+    {
+      "family": "Ios",
+      "bytes": 33910,
+      "git_blob_sha1": "46cc709c85015fefcaede62c6ae795bbd49fd2bb"
+    },
+    {
+      "family": "Ios7",
+      "bytes": 63257,
+      "git_blob_sha1": "8e62f2f564d5380c75a1852bdbb589ae31f68af4"
+    },
+    {
       "family": "Kubernetes",
       "bytes": 13755,
       "git_blob_sha1": "338b91b5639f9a305bff4f076703642336864958"
+    },
+    {
+      "family": "LeanMapping",
+      "bytes": 10613,
+      "git_blob_sha1": "25b8aba7aa452254eebc9517b5ec613dad4038b2"
+    },
+    {
+      "family": "MSCAE",
+      "bytes": 128501,
+      "git_blob_sha1": "e8e5a1339cab262b5b6c262b5c872526734f4e54"
+    },
+    {
+      "family": "Mockup",
+      "bytes": 78788,
+      "git_blob_sha1": "e6a5dd8d5cfa0d97f2a8ab3ca681fc765ca975fb"
     },
     {
       "family": "Network",
@@ -14,9 +269,109 @@
       "git_blob_sha1": "b1794fc27e33b48121cfc46680e1188722ec9bd0"
     },
     {
-      "family": "Cisco19",
-      "bytes": 54892,
-      "git_blob_sha1": "82ff57b31eabaea7d493ed2f58d4fd5642ccaf50"
+      "family": "Network2",
+      "bytes": 15819,
+      "git_blob_sha1": "258482bb634d84457209e31b4153ccdae8328b4a"
+    },
+    {
+      "family": "Office",
+      "bytes": 110755,
+      "git_blob_sha1": "c3d69a9e05fb2847f157c6dc6ba546db66e19f9a"
+    },
+    {
+      "family": "OpenStack",
+      "bytes": 4800,
+      "git_blob_sha1": "1d0c44799304aa7063fe1e875291b59371302dc1"
+    },
+    {
+      "family": "PID",
+      "bytes": 65142,
+      "git_blob_sha1": "8fc3d1171abd21e5af7419d3d4e92908642ea417"
+    },
+    {
+      "family": "Rack",
+      "bytes": 62814,
+      "git_blob_sha1": "258fdfa65fc8ae236e85616d01800397b54c0a4a"
+    },
+    {
+      "family": "SAP",
+      "bytes": 604439,
+      "git_blob_sha1": "e9ff3d97e6289d30b9f3b520b7fc1ada655c1125"
+    },
+    {
+      "family": "Salesforce",
+      "bytes": 49838,
+      "git_blob_sha1": "f80dbd24b028d3e9abbcd87a307a41cccabf3b92"
+    },
+    {
+      "family": "Signs",
+      "bytes": 643,
+      "git_blob_sha1": "ec2aae8d415b8875262cf366facef4be22be928e"
+    },
+    {
+      "family": "Sitemap",
+      "bytes": 8175,
+      "git_blob_sha1": "e354a219d5a858e86681be637c3374029c5fcb8a"
+    },
+    {
+      "family": "Sysml",
+      "bytes": 220161,
+      "git_blob_sha1": "3fb1a5730aa7f8811e6e52a051c5865ca00f460f"
+    },
+    {
+      "family": "ThreatModeling",
+      "bytes": 6826,
+      "git_blob_sha1": "6e042fbe39fb0a3ad9599d402d1a0f8f9668a090"
+    },
+    {
+      "family": "UML25",
+      "bytes": 88948,
+      "git_blob_sha1": "59a6b061679774cd61f8d59afbc403b3bfe612c2"
+    },
+    {
+      "family": "VVD",
+      "bytes": 17101,
+      "git_blob_sha1": "9e198159f96ae89d82b2b14837862e54d520741e"
+    },
+    {
+      "family": "Veeam",
+      "bytes": 68056,
+      "git_blob_sha1": "c83a092f6c26930ccacdede6cbced357ac40506a"
+    },
+    {
+      "family": "Veeam2",
+      "bytes": 72151,
+      "git_blob_sha1": "84149722bc1d6f5e1f0d24393ab2a152659d0fca"
+    },
+    {
+      "family": "WebIcons",
+      "bytes": 68555,
+      "git_blob_sha1": "3c7051233012bcb63343923e358b8be89d4c5587"
     }
-  ]
+  ],
+  "unindexed_resources": {
+    "image_file_count": 1918,
+    "image_path_families": {
+      "active_directory": 69,
+      "allied_telesis": 59,
+      "atlassian": 17,
+      "azure2": 712,
+      "clip_art": 164,
+      "cumulus": 22,
+      "dynamics365": 33,
+      "ibm": 188,
+      "mscae": 489,
+      "sap": 165
+    },
+    "stencil_bundle": {
+      "path": "src/main/webapp/js/stencils.min.js",
+      "bytes": 3914246,
+      "git_blob_sha1": "da3326fc374a13b0012458380fca0d48df6a5a95"
+    },
+    "stencil_notice": {
+      "path": "src/main/webapp/stencils/LICENSE",
+      "bytes": 630,
+      "git_blob_sha1": "346d459aade14a4ec60ee063991d56068c59f0a3"
+    }
+  }
 }
