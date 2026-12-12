@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from clawfedora.diagram_layouts import _absolute, inline_label_width
 from clawfedora.drawio import _document
 from clawfedora.drawio_agent_catalog import run, store_snapshot
 from clawfedora.drawio_catalog_cache import _sha
@@ -68,3 +69,26 @@ def test_gallery_selection_is_explicit_and_variant_bound(tmp_path: Path) -> None
                 [{**selection, "node_index": 0, "node_type": "person"}])
     with pytest.raises(ValueError):
         prepare(ROOT, tmp_path, "../unknown", "light")
+
+
+@pytest.mark.parametrize("variant", ["light", "dark"])
+def test_network_reserves_cross_boundary_corridor(tmp_path: Path, variant: str) -> None:
+    artifacts = prepare(ROOT, tmp_path, "reseau", variant)
+    manifest = json.loads(artifacts["manifest.json"])
+    page = _document(artifacts["generic.drawio"].decode()).find("diagram")
+    assert page is not None
+    vertices = {cell.attrib["id"]: cell for cell in page.findall("mxGraphModel/root/mxCell")
+                if cell.get("vertex") == "1"}
+    frame = _absolute(vertices["group0"], vertices)
+    firewall = _absolute(vertices["n1"], vertices)
+    assert firewall[0] - (frame[0] + frame[2]) >= inline_label_width("Demande") + 40
+    assert vertices["n0"].get("parent") == "group0"
+    assert vertices["n1"].get("parent") == "1"
+    edges = page.findall("mxGraphModel/root/mxCell[@edge='1']")
+    assert [(edge.get("source"), edge.get("target"), edge.get("value")) for edge in edges] == [
+        ("n0", "n1", "Demande"), ("n1", "n2", "Si autorisé"), ("n2", "n3", "Relais"),
+    ]
+    geometry = manifest["geometry"]
+    assert not geometry["node_overlaps"] and not geometry["edge_through_nodes"]
+    assert not geometry["boundary_overlaps"] and not geometry["boundary_containment"]
+    assert not geometry["numbered_marker_conflicts"]

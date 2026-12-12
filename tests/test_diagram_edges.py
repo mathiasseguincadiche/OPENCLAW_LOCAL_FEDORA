@@ -6,7 +6,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from clawfedora.agent_tools import diagram
-from clawfedora.diagram_edges import crosses, shared
+from clawfedora.diagram_edges import _free, _marker_candidates, crosses, shared
 from clawfedora.diagram_review import inspect_page
 from clawfedora.drawio import export_page_svg
 from clawfedora.editorial_graphics import inspect_source
@@ -97,3 +97,17 @@ def test_flow_reserves_inline_label_corridors_without_changing_relations() -> No
         ("n0", "n1", "Déclenche"), ("n1", "n2", "Si tests réussis"),
         ("n2", "n3", "Soumettre"),
     ]
+
+
+def test_marker_search_finds_narrow_clearance_between_fixed_samples() -> None:
+    # Only the small corridor x=35..39 is safe; the traditional samples miss it.
+    a, b = (0, 50), (100, 50)
+    obstacles = [(0, 40, 23, 20), (51, 40, 49, 20)]
+    paths = {"e0": [(a, b)]}
+    centers = _marker_candidates(a, b, obstacles, [], paths, 120, 100)
+    safe = [center for center in centers if _free(
+        (center[0] - 12, center[1] - 12, 24, 24), obstacles, paths, "e0", 0, 120, 100,
+    )]
+    assert safe
+    assert all(35 <= x <= 39 and y == 50 for x, y in safe)
+    assert not {25, 40, 50, 60, 75} & {x for x, _ in safe}
