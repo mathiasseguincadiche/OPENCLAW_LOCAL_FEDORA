@@ -18,8 +18,8 @@ from clawfedora.ci_reports import summarize
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.diagram_cards import compose_cards
 from clawfedora.diagram_edges import position_labels
-from clawfedora.diagram_pictograms import add_pictograms
 from clawfedora.diagram_layouts import style_and_arrange
+from clawfedora.diagram_pictograms import add_pictograms
 from clawfedora.diagram_publication import annotate, publication_check, readability
 from clawfedora.diagram_review import inspect_page
 from clawfedora.diagram_routing import avoid_nodes
