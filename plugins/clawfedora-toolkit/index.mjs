@@ -87,6 +87,14 @@ const definitions = [
     files: {type:"object",minProperties:1,maxProperties:5,additionalProperties:{type:"string",maxLength:16000}}
   }, ["scope","operation","expected_revision"]],
   ["clawfedora_doc_links", "Vérifier liens locaux et ancres de titres Markdown dans un snapshot. document est relatif au scope.", {scope: string, document: string, content: string}, ["scope","document","content"]],
+  ["clawfedora_drawio_catalog", "Chercher des métadonnées locales préparées par l’opérateur, ou proposer un identifiant pour un nœud et type déclarés. Aucune activation, aucun style, aucun rendu ni changement du graphe. En l’absence d’autorisation, conserver la forme générique.", {
+    operation: {type:"string",enum:["search","select"]},
+    query: {type:"string",minLength:1,maxLength:100},
+    catalog_sha256: {type:"string",pattern:"^[a-f0-9]{64}$"},
+    id: {type:"string",pattern:"^[a-f0-9]{64}$"},
+    node_index: index,
+    node_type: graph.node_types.items,
+  }, ["operation"]],
   ["clawfedora_doc_review", "Préparer un audit structurel, une grille pondérée et les critères bloquants selon le support. Aucun score, verdict sémantique ni visuel automatique.", {
     kind: {type:"string",enum:["readme","procedure","course","wiki_home","architecture","proof","journal","portfolio","release","issue","pull_request"]},
     support: {type:"string",enum:["markdown","github","notion","document"]},
@@ -111,6 +119,7 @@ const specialists = {
     "redacteur-pedagogique", "auditeur-qualite"],
   clawfedora_notion_studio_check: ["architecte-solutions", "redacteur-pedagogique", "auditeur-qualite"],
   clawfedora_diagram: ["architecte-solutions"],
+  clawfedora_drawio_catalog: ["architecte-solutions"],
   clawfedora_check: ["ingenieur-devops", "ingenieur-securite", "auditeur-qualite"],
   clawfedora_lint: ["ingenieur-devops", "ingenieur-securite", "redacteur-pedagogique", "auditeur-qualite"],
   clawfedora_lab_request: ["ingenieur-devops"],

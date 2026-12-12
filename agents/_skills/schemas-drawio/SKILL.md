@@ -78,6 +78,10 @@ Pour enrichir une vue technique, `technical_pictograms=true` ajoute des formes n
 
 Pour hiérarchiser les frontières réelles, `boundary_style=banded` avec `layout=nested` et `visual_profile=refined` ajoute des en-têtes natifs et différencie visuellement les profondeurs. Le bandeau indique le nom déclaré, pas un type de machine déduit du texte. Préserver les périmètres, ne pas déduire une isolation des couleurs, et contrôler les titres et les traits dans Draw.io.
 
+## Catalogue technologique local
+
+L'outil `clawfedora_drawio_catalog` est réservé à l'architecte. Utiliser operation=search et query pour rechercher un candidat explicite, puis operation=select avec id, catalog_sha256, node_index (0 à 7) et node_type déclaré. Aucun chemin, style, URL ni contenu graphique n'est accepté. La sélection est une proposition, pas une autorisation de dessin. Si le catalogue n'est pas préparé ou si l'activation n'est pas autorisée, conserver la forme générique de la fonction déclarée avec `clawfedora_diagram`. Ne pas prétendre avoir inséré le logo. Ne jamais modifier nœuds, frontières, liens ou libellés pour l'adapter à une forme.
+
 ## Étalons fictifs à consulter à la demande
 
 Choisir uniquement la fiche pertinente parmi les ressources installées, sans les charger toutes :

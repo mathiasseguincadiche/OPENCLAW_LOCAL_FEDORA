@@ -57,6 +57,8 @@ for (const [name,role,params] of [
   exports:['pdf','docx','odt','txt']}],
  ['clawfedora_outline','ingenieur-devops',{kind:'runbook',title:'Sauvegarde'}],
  ['clawfedora_diagram','architecte-solutions',{nodes:['Atelier','Ollama'],edges:[[0,1]]}],
+ ['clawfedora_drawio_catalog','architecte-solutions',
+  {operation:'search',query:'routeur'}],
  ['clawfedora_check','auditeur-qualite',{format:'yaml',content:'server: 127.0.0.1'}],
  ['clawfedora_search','expert-recherche',{query:'OPS'}],
  ['clawfedora_lint','redacteur-pedagogique',{format:'markdown',content:'# Guide\\n\\nUne étape.\\n'}],
@@ -77,6 +79,11 @@ for (const [name,role,params] of [
   const value=JSON.parse(result.content[0].text);
   if(!value.references?.odt?.startsWith('@tool-file:'))
    throw new Error('Missing managed ODT export reference');
+ }
+ if(name==='clawfedora_drawio_catalog') {
+  const value=JSON.parse(result.content[0].text);
+  if(value.state!=='CATALOG_NOT_PREPARED' || value.activation!=='NOT_AUTHORIZED')
+   throw new Error('Missing explicit catalogue fallback');
  }
  if(name==='clawfedora_diagram') {
   const value=JSON.parse(result.content[0].text);

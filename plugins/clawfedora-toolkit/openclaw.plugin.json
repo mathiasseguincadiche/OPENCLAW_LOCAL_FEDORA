@@ -12,6 +12,9 @@
     "clawfedora_outline": {
       "optional": true
     },
+    "clawfedora_drawio_catalog": {
+      "optional": true
+    },
     "clawfedora_diagram": {
       "optional": true
     },
@@ -74,6 +77,7 @@
       "clawfedora_search",
       "clawfedora_outline",
       "clawfedora_diagram",
+      "clawfedora_drawio_catalog",
       "clawfedora_check",
       "clawfedora_lint",
       "clawfedora_tool_status",

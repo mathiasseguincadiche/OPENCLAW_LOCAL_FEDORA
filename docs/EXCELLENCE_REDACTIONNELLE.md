@@ -50,6 +50,12 @@ Pour une analogie DNS/annuaire, la correspondance est la recherche d'information
 
 Le champ `explanation_review` propose des questions manuelles sur les termes, mécanismes, limites, analogies et préservation de l'information. Il ne détecte pas automatiquement une analogie ou une erreur technique, ne note pas le document et ne prouve pas sa compréhension. La réception comparative R14 reste nécessaire.
 
+## R08 — Profondeur pédagogique
+
+La [fiche de profondeur pédagogique](../templates/pedagogie/profondeur-pedagogique.md) est disponible dans les compétences existantes du mentor, du rédacteur et de l'auditeur, sans injection intégrale. Elle relie essentiel exact, mécanisme, exemple, contre-exemple, approfondissement et transfert volontaire, avec un cas fictif distinguant état systemd et disponibilité métier. Un second exemple change une condition significative ; l'approfondissement n'est pas une correction de l'essentiel. Aucune catégorie de lecteur ni exercice imposé.
+
+Le champ `learning_depth_review` prépare des questions sur les dépendances, les exemples, les limites et le transfert. Aucun verdict, score de qualité ou preuve de compréhension ne découle de ces questions. La [recette universelle](PEDAGOGIE_UNIVERSELLE.md) et la qualification R14 restent distinctes.
+
 ## Programme et conditions de sortie
 
 | Lot | Résultat observable |
@@ -75,4 +81,4 @@ Ne pas convertir un comptage de mots, de paragraphes ou de titres en verdict éd
 
 Choisir plusieurs briefs fictifs distincts des étalons : README, cours, procédure, architecture, audit, dossier long. Fixer la cible, les références réellement lues, le mode de collaboration et les faits avant la production. Comparer les versions à paramètres et sources comparables ; examiner le texte complet, puis le rendu natif. Conserver les passages observés, le diff, les défauts restants, les critères non évalués. Pour la compréhension, utiliser la recette de pédagogie universelle et une reformulation volontaire. Les signaux automatiques et une revue de modèle ne suffisent pas à établir une qualité humaine.
 
-R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04 ajoute les règles et signaux de paragraphes ; R05 ajoute les architectures différenciées et les questions de revue ; R06 ajoute les choix de composition et leur inventaire de revue ; R07 ajoute les règles de vulgarisation et les questions de revue ; R08–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.
+R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04 ajoute les règles et signaux de paragraphes ; R05 ajoute les architectures différenciées et les questions de revue ; R06 ajoute les choix de composition et leur inventaire de revue ; R07 ajoute les règles de vulgarisation et les questions de revue ; R08 ajoute la profondeur pédagogique et les questions de revue ; R09–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.

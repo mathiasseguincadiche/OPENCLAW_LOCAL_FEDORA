@@ -44,3 +44,5 @@ Prêt quand aucun défaut bloquant n'est ouvert sur rigueur, transparence, sécu
 ## Outils
 
 `clawfedora_doc_review` (structure, grille et signaux de rédaction localisés, jamais un verdict automatique), `clawfedora_doc_links`, `clawfedora_outline` avec `kind=evaluation`, `reader_review` ou `audit`. Modèle de rapport : `modeles/rapport-evaluation.md`. Verdict : Prêt · Prêt après les corrections nécessaires · À reprendre.
+
+Pour un sujet nécessitant plusieurs profondeurs, consulter à la demande `modeles/profondeur-pedagogique.md` : essentiel exact, mécanisme, exemples distincts, contre-exemple et transfert volontaire. Ne pas imposer un exercice ni déduire une compétence d'un document.
