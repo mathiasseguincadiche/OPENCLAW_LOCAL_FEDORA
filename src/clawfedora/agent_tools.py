@@ -322,6 +322,11 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
     for page, view in zip(pages, [data, *views], strict=True):
         configure_visual(page, view)
         nested = view.get("layout") == "nested"
+        orientation = view.get("nested_orientation")
+        if "nested_orientation" in view and (
+            not nested or orientation != "vertical" or view.get("visual_profile") != "refined"
+        ):
+            raise ValueError("Draw.io: nested_orientation=vertical exige nested et refined")
         label_mode = view.get("edge_label_mode", "numbered")
         if label_mode not in ("numbered", "inline"):
             raise ValueError("Draw.io: edge_label_mode numbered ou inline")
@@ -339,7 +344,10 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError("Draw.io: cards et card_columns exigent layout=cards")
             decorate_page(page, view)
             layouts.append(style_and_arrange(page, view))
-            routing = view.get("routing", "avoid" if nested else "legacy")
+            default_routing = "smart" if orientation == "vertical" else (
+                "avoid" if nested else "legacy"
+            )
+            routing = view.get("routing", default_routing)
             if routing not in ("legacy", "avoid", "smart"):
                 raise ValueError("Draw.io: routing legacy, avoid ou smart")
             if routing in ("avoid", "smart"):

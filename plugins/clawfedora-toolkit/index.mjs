@@ -7,6 +7,7 @@ const graph = {
   title: {type: "string", minLength: 1, maxLength: 60},
   nodes: {...labels(8), minItems: 1},
   boundaries: labels(8),
+  nested_orientation: {type: "string", enum: ["vertical"]},
   boundary_paths: {type: "array", minItems: 1, maxItems: 8, items: {
     type: "array", maxItems: 4, items: {type: "string", minLength: 1, maxLength: 60},
   }},

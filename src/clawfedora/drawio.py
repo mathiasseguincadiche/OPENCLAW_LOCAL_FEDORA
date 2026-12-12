@@ -16,7 +16,7 @@ from defusedxml.common import DefusedXmlException
 
 from clawfedora.diagram_cards import export_cards
 from clawfedora.diagram_edges import label_anchor, label_box, numbered_markers, route
-from clawfedora.diagram_layouts import _absolute, _ancestors
+from clawfedora.diagram_layouts import _absolute, _ancestors, canvas_width
 from clawfedora.diagram_visual import finish_svg, refined, render_header, text_lines
 
 
@@ -373,7 +373,7 @@ def export_page_svg(page: ET.Element) -> str:
 
     names = {cell.attrib["id"]: cell.get("value", "")
              for cell in root.findall("mxCell[@vertex='1']")}
-    max_x = max(x + w for x, _, w, _ in boxes.values()) + 28
+    width = canvas_width(page, max(x + w for x, _, w, _ in boxes.values()))
     legend_y = max(y + h for _, y, _, h in boxes.values()) + 24
     safe_markers, _, _ = numbered_markers(page)
     markers: list[tuple[str, str, str]] = []
@@ -434,7 +434,7 @@ def export_page_svg(page: ET.Element) -> str:
                 family = cell.get("clawfedoraFlow")
                 if family:
                     heading += " · " + FLOW_LEGEND.get(family, family)
-                legend_width = max(720, max_x) - 68
+                legend_width = width - 68
                 lines = [*text_lines(heading, legend_width, 14),
                          *text_lines(text, legend_width, 14)]
             else:
@@ -467,7 +467,7 @@ def export_page_svg(page: ET.Element) -> str:
     if footnote := annotations.get("annotation-footnote"):
         legend_y += 10
         note_size = 14 if refined(page) else 12
-        note_lines = (text_lines(footnote, max(720, max_x) - 52, note_size)
+        note_lines = (text_lines(footnote, width - 52, note_size)
                       if refined(page) else wrap(footnote, 110))
         for note_line in note_lines:
             legend_y += 19 if refined(page) else 17
@@ -475,7 +475,6 @@ def export_page_svg(page: ET.Element) -> str:
                           "font-family": FONT_STACK, "font-size": str(note_size)}).text = note_line
     # The refined header stacks text and badge; old sources keep their exact layout.
     if refined(page):
-        width = max(720, max_x)
         header = render_header(svg, width, page.get("name", "Infrastructure"),
                                annotations.get("annotation-subtitle", ""),
                                annotations.get("annotation-status-badge", ""), FONT_STACK)
@@ -487,7 +486,6 @@ def export_page_svg(page: ET.Element) -> str:
     # The visible title is distinct from the accessible SVG title metadata.
     subtitle = annotations.get("annotation-subtitle")
     header = 46 + (24 if subtitle else 0)
-    width = max(720, max_x)
     height = legend_y + (12 if markers or legend else 0) + header
     background.attrib.update({"x": "0", "y": str(-header), "width": str(width),
                               "height": str(height)})

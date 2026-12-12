@@ -119,6 +119,12 @@ La PR #480 a réduit les replis de 15 à 8 sur 34 : la segmentation ne comporte 
 
 Les nouvelles sources en mode inline indiquent `clawfedoraMarkerPlacement=safe`. Le moteur choisit les repères numérotés à l'intérieur d'un segment, à distance des ports et des coudes, en évitant les composants, titres, autres flux et cartouches. Il préfère les emplacements hors des traits de frontières, comme pour les libellés inline. Si aucun repère dégagé n'existe, le renvoi historique est conservé et le conflit signalé. Les contacts inévitables avec les frontières sont signalés séparément. Les positions des repères sont recalculées depuis les cellules, sans modifier la topologie. Les anciennes sources sans cet attribut conservent leur rendu numéroté. Les nouveaux rendus doivent confirmer ces corrections ; une frontière dessinée ne certifie toujours pas une isolation.
 
+### Variante verticale pour écran étroit
+
+La CI de la PR #481 a conservé huit renvois sur les 34 libellés de la galerie initiale, sans repère dépourvu de position dégagée selon le contrôle nominal. Les contacts avec les traits des cadres restent signalés. Pour ne pas réduire l'architecture large à une image illisible, `layout=nested`, `visual_profile=refined` et `nested_orientation=vertical` proposent un empilement centré des mêmes périmètres et composants. Choisir `target_support=telephone` pour contrôler la taille nominale à 375 px ; le moteur ne supprime aucun nœud, lien, libellé ou frontière. Les cadres peuvent devenir hauts, et certains flux demander un renvoi numéroté. Les autres compositions et les sources antérieures conservent leur largeur historique.
+
+La galerie ajoute deux variantes de l'architecture globale (clair et sombre). Le reçu vérifie leur correspondance avec le graphe large, le seuil nominal de texte et la conservation des libellés. Proposer le schéma plein format à côté de la variante étroite ; si celle-ci est trop dense ou si un libellé ne tient pas, scinder explicitement les vues et décrire leurs relations. La lisibilité réelle, notamment la hauteur, le suivi des flèches et les frontières, reste à examiner sur les captures puis les supports natifs.
+
 ## Qualification
 
 Tests de déterminisme, XML, compatibilité et géométrie. Galerie de référence

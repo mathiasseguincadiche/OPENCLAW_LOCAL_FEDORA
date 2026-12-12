@@ -134,6 +134,12 @@ def _absolute(node: ET.Element, by_id: dict[str, ET.Element]) -> tuple[int, int,
     return x, y, width, height
 
 
+def canvas_width(page: ET.Element, right: int) -> int:
+    """Share the canvas budget between the label planner and SVG exporter."""
+    minimum = 375 if page.get("clawfedoraNestedOrientation") == "vertical" else 720
+    return max(minimum, right + 28)
+
+
 def _nested(
     root: ET.Element, nodes: list[ET.Element], data: dict[str, Any],
 ) -> None:
@@ -160,16 +166,18 @@ def _nested(
         children[prefix].append(node)
     edges = root.findall("mxCell[@edge='1']")
     gaps = _label_gaps(edges, data)
+    vertical = data.get("nested_orientation") == "vertical"
     for cell in [*nodes, *edges]:
         root.remove(cell)
     ids: dict[tuple[str, ...], str] = {}
 
     def pack(path: tuple[str, ...], parent: str) -> tuple[int, int]:
-        left = BOUNDARY_PAD if path else 28
+        left = (14 if vertical else BOUNDARY_PAD) if path else 28
         top = BOUNDARY_HEADER if path else 28
         x, y = left, top
         row_height, right, bottom = 0, left, top
         previous: ET.Element | None = None
+        siblings: list[ET.Element] = []
         for item in children[path]:
             if isinstance(item, tuple):
                 ident = f"group{len(ids)}"
@@ -189,24 +197,34 @@ def _nested(
                 cell = item
                 cell.set("parent", parent)
                 root.append(cell)
-                width, height = 244, 68
+                width, height = (184, 88) if vertical else (244, 68)
             # Reserve horizontal room only between consecutive, directly linked leaves.
             # Do not inflate every nested frame for unrelated labels.
             extra = 0
             if previous is not None and not isinstance(item, tuple):
                 pair = frozenset((previous.attrib["id"], item.attrib["id"]))
                 extra = max(0, gaps.get(pair, 0) - BOUNDARY_GAP)
-            x += extra
-            if x > left and x + width > 820:
+            x += extra if not vertical else 0
+            if not vertical and x > left and x + width > 820:
                 x, y = left, y + row_height + BOUNDARY_GAP + (30 if extra else 0)
                 row_height = 0
             _place(cell, x, y, width, height)
             right = max(right, x + width)
             bottom = max(bottom, y + height)
             row_height = max(row_height, height)
-            x += width + BOUNDARY_GAP
+            if vertical:
+                siblings.append(cell)
+                y += height + 56
+            else:
+                x += width + BOUNDARY_GAP
             previous = None if isinstance(item, tuple) else item
-        return right + left, bottom + BOUNDARY_PAD
+        if vertical:
+            # Centre direct siblings within their parent's own local coordinates.
+            for sibling in siblings:
+                geometry = _geom(sibling)
+                width = int(geometry.attrib["width"])
+                geometry.set("x", str(left + (right - left - width) // 2))
+        return right + left, bottom + (14 if vertical else BOUNDARY_PAD)
 
     pack((), "1")
     root.extend(edges)
@@ -290,6 +308,8 @@ def style_and_arrange(page: ET.Element, data: dict[str, Any]) -> str:
     if layout == "nested":
         _nested(root, nodes, data)
         page.set("clawfedoraArchitecture", "nested")
+        if data.get("nested_orientation") == "vertical":
+            page.set("clawfedoraNestedOrientation", "vertical")
     elif layout == "flow":
         if any(node.get("parent") != "1" for node in nodes):
             raise ValueError(

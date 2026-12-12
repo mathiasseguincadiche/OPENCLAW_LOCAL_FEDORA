@@ -21,7 +21,8 @@ def gallery() -> dict[str, str]:
 def test_all_pairs_and_variants_have_revision_bound_receipts(gallery: dict[str, str]) -> None:
     report = verify_gallery(gallery, COMMIT)
     assert report["tested_commit"] == COMMIT
-    assert report["pair_count"] == 13
+    assert report["pair_count"] == 15
+    assert report["mobile_architecture_graph_preserved"]
     assert report["assessment"] == "G08_SYNTHETIC_REGRESSION_PASS"
     assert report["theme_structure_preserved"] and report["mobile_card_values_preserved"]
     assert report["native_visual_review"] == report["human_comprehension"] == "NOT_RUN"

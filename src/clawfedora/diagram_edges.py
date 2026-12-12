@@ -6,7 +6,13 @@ from itertools import combinations
 from typing import Any
 from xml.etree import ElementTree as ET
 
-from clawfedora.diagram_layouts import BOUNDARY_HEADER, _absolute, _geom, inline_label_width
+from clawfedora.diagram_layouts import (
+    BOUNDARY_HEADER,
+    _absolute,
+    _geom,
+    canvas_width,
+    inline_label_width,
+)
 
 Point = tuple[int, int]
 Box = tuple[int, int, int, int]
@@ -139,7 +145,7 @@ def _page_data(page: ET.Element) -> tuple[
                  if not key.startswith("annotation-")}
     boxes = {key: box for key, box in all_boxes.items() if not key.startswith("group")}
     obstacles = list(boxes.values()) + list(header_boxes(by_id).values())
-    width = max(720, max(x + w for x, _, w, _ in all_boxes.values()) + 28)
+    width = canvas_width(page, max(x + w for x, _, w, _ in all_boxes.values()))
     bottom = max(y + h for _, y, _, h in all_boxes.values()) + 20
     edges = root.findall("mxCell[@edge='1']")
     paths = {edge.attrib["id"]: route(edge, boxes) for edge in edges}
