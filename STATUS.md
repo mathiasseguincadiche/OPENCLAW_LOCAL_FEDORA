@@ -141,6 +141,8 @@ Les benchmarks poussés, les cycles de veille et reprise et les canaries (stream
 
 ## Travaux restant ouverts
 
+La [revue de préparation après #505](docs/audits/2026-12-12/README.md) distingue les preuves synthétiques, les corrections ciblées et les conditions réelles de réception. Elle n'est ni une revue ligne à ligne de tout le dépôt ni un feu vert d'installation sur le poste principal.
+
 | Suivi | Pourquoi c’est encore ouvert |
 | --- | --- |
 | Réception sur le PC | Mesures et essais réels selon la [recette globale](docs/RECETTE_GLOBALE.md) |

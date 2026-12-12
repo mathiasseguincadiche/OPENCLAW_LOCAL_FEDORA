@@ -28,16 +28,32 @@ def _unlinked(path: Path) -> None:
         raise ValueError("catalogue : chemin lié interdit")
 
 
+def _file_identity(info: os.stat_result) -> tuple[int, ...]:
+    return (info.st_dev, info.st_ino, info.st_mode, info.st_size,
+            info.st_mtime_ns, info.st_ctime_ns)
+
+
 def _read(path: Path, limit: int) -> bytes:
     _unlinked(path)
-    if not path.is_file() or path.stat().st_size > limit:
+    try:
+        expected = path.lstat()
+    except FileNotFoundError as exc:
+        raise ValueError("catalogue : fichier régulier borné requis") from exc
+    if not stat.S_ISREG(expected.st_mode) or expected.st_size > limit:
         raise ValueError("catalogue : fichier régulier borné requis")
-    with path.open("rb") as handle:
-        if not stat.S_ISREG(os.fstat(handle.fileno()).st_mode):
-            raise ValueError("catalogue : fichier non régulier")
-        value = handle.read(limit + 1)
-    if len(value) > limit:
-        raise ValueError("catalogue : fichier trop volumineux")
+    # Reject a final-component symlink or FIFO substituted between lstat and open.
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as handle:
+        before = os.fstat(handle.fileno())
+        if not stat.S_ISREG(before.st_mode) or _file_identity(before) != _file_identity(expected):
+            raise ValueError("catalogue : fichier remplacé avant lecture")
+        value = handle.read(before.st_size + 1)
+        after = os.fstat(handle.fileno())
+        _unlinked(path)
+        if (len(value) != before.st_size
+                or _file_identity(before) != _file_identity(after)
+                or _file_identity(before) != _file_identity(path.lstat())):
+            raise ValueError("catalogue : fichier modifié pendant lecture")
     return value
 
 

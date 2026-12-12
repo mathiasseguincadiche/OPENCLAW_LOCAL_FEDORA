@@ -28,6 +28,8 @@ pas encore les API directement.
 
 ## Standard éditorial transversal
 
+Les [simulations révisées Atlas](editorial-demo/after-d08/README.md) et la [revue de préparation après #505](audits/2026-12-12/README.md) relient la charte aux livrables générés. Les recettes [D08](validation/DRAWIO_D08_OFFLINE.md) et [R14](EXCELLENCE_REDACTIONNELLE.md) restent à réaliser sur cible.
+
 [Programme de consolidation documentaire multiformat](DOCUMENTARY_CONSOLIDATION.md) : périmètre, priorités et critères de réception des prochains lots. Les capacités cibles ne sont pas des fonctions livrées.
 
 Le [schéma du secrétariat documentaire](SOCLE_EDITORIAL.md#secrétariat-documentaire) montre comment un gabarit prévalidé guide les livrables locaux, GitHub et Notion.
