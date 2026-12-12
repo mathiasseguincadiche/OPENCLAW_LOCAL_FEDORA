@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "assessment": "FICTITIOUS_BRIEFS_NOT_RUN",
+  "cases": {
+    "readme": {
+      "kind": "readme",
+      "support": "github",
+      "brief": "Présenter le projet fictif Sillage, un collecteur local de relevés. Le collecteur lit des fichiers CSV déposés manuellement et écrit un résumé JSON ; aucun réseau. Le prototype est prévu, non exécuté. Expliquer le rôle du contributeur (conception du contrat), le démarrage conceptuel, les limites et les preuves attendues. Ne pas inventer de commande, version ou résultat.",
+      "checks": [
+        "Contribution distinguée du projet",
+        "CSV vers JSON, aucun réseau",
+        "Prototype non exécuté"
+      ]
+    },
+    "cours": {
+      "kind": "course",
+      "support": "notion",
+      "brief": "Expliquer pourquoi une file de messages ne garantit pas qu'un traitement métier n'arrive qu'une fois. Scénario fictif : un consommateur traite un message, puis s'interrompt avant l'accusé de réception ; le message peut être livré de nouveau. Expliquer l'idempotence, un exemple et un contre-exemple, puis une transposition volontaire. Aucune configuration de produit imposée.",
+      "checks": [
+        "Traitement avant accusé",
+        "Nouvelle livraison possible, non garantie universelle",
+        "Idempotence expliquée sans promettre exactly-once"
+      ]
+    },
+    "procedure": {
+      "kind": "procedure",
+      "support": "document",
+      "brief": "Préparer la vérification d'une rotation de certificats dans un laboratoire fictif. L'ancien certificat reste disponible ; le nouveau est installé seulement après contrôle de la chaîne et du nom attendu. Un échec impose arrêt et retour à l'ancien état selon une procédure validée. Aucun nom de machine, commande réelle ou succès fourni. Distinguer préconditions, action, contrôle, arrêt et reprise.",
+      "checks": [
+        "Chaîne et nom contrôlés avant installation",
+        "Arrêt et reprise en cas d'échec",
+        "Aucune exécution prétendue"
+      ]
+    },
+    "architecture": {
+      "kind": "architecture",
+      "support": "github",
+      "brief": "Décrire le choix fictif d'un cache local de métadonnées pour un service de consultation. Le cache accélère les lectures répétées mais peut être obsolète ; la source demeure autoritaire. Comparer avec lecture directe ; les délais de validité ne sont pas fixés. Expliquer l'invalidation, les risques et les tests à préparer sans affirmer un gain mesuré.",
+      "checks": [
+        "Source autoritaire",
+        "Obsolescence et alternative lecture directe",
+        "Pas de délai ou gain inventé"
+      ]
+    },
+    "audit": {
+      "kind": "proof",
+      "support": "document",
+      "brief": "Rédiger un audit fictif de trois contrôles. A : le manifeste est présent (observation fournie). B : son empreinte n'a pas été comparée (non vérifié). C : l'ouverture native n'a pas été effectuée (non exécuté). Distinguer observations, conséquences et prochaines vérifications ; aucun verdict global favorable.",
+      "checks": [
+        "Présence distincte de l'intégrité",
+        "Empreinte non comparée",
+        "Ouverture native non exécutée"
+      ]
+    },
+    "dossier-long": {
+      "kind": "architecture",
+      "support": "document",
+      "brief": "Concevoir un dossier fictif de trois sections sur un service d'indexation locale : 1 périmètre et source autoritaire, 2 reconstruction après corruption, 3 réception et limites. Les fichiers d'origine restent intacts ; l'index dérivé est reconstructible ; aucune reconstruction réelle n'a eu lieu. Pour chaque comparaison de section, conserver ces trois faits, les dépendances et la terminologie. Relire ensuite l'assemblage.",
+      "checks": [
+        "Source intacte, index dérivé",
+        "Reconstruction non exécutée",
+        "Continuité entre trois sections"
+      ]
+    }
+  }
+}
