@@ -22,6 +22,7 @@ from clawfedora.diagram_layouts import style_and_arrange
 from clawfedora.diagram_publication import annotate, publication_check, readability
 from clawfedora.diagram_review import inspect_page
 from clawfedora.diagram_routing import avoid_nodes
+from clawfedora.diagram_visual import configure_visual, target_readability
 from clawfedora.document_impact import inspect as inspect_impact
 from clawfedora.document_review import inspect_document
 from clawfedora.drawio import decorate_page, export_page_svg, inspect_diagram, multi_view_diagram
@@ -319,6 +320,7 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
     layouts = []
     publication = []
     for page, view in zip(pages, [data, *views], strict=True):
+        configure_visual(page, view)
         nested = view.get("layout") == "nested"
         label_mode = view.get("edge_label_mode", "numbered")
         if label_mode not in ("numbered", "inline"):
@@ -354,8 +356,14 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
     inspect_diagram(drawio)
     exports = [(page.attrib["name"], export_page_svg(page))
                for page in ET.fromstring(drawio).findall("diagram")]
-    for report, (_name, svg) in zip(publication, exports, strict=True):
+    for page, report, (_name, svg) in zip(pages, publication, exports, strict=True):
         report["readability"] = readability(svg)
+        if target := target_readability(page, svg):
+            report["target_readability"] = target
+        if page.get("clawfedoraTheme"):
+            report["svg_theme"] = page.get("clawfedoraTheme")
+        if page.get("clawfedoraAltDescription"):
+            report["custom_text_alternative"] = True
     return {
         "drawio": drawio, "views_generated": len(exports), "svg_views": exports,
         "compositions": layouts,

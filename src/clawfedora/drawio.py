@@ -17,6 +17,7 @@ from defusedxml.common import DefusedXmlException
 from clawfedora.diagram_cards import export_cards
 from clawfedora.diagram_edges import label_anchor, label_box, route
 from clawfedora.diagram_layouts import _absolute, _ancestors
+from clawfedora.diagram_visual import finish_svg, refined, render_header, text_lines
 
 
 def _document(content: str) -> ET.Element:
@@ -355,7 +356,9 @@ def export_page_svg(page: ET.Element) -> str:
         # SVG has no automatic wrapping. Keep labels inside the actual card.
         max_chars = max(12, (w - 22) // 7)
         lines = wrap(value, max_chars, break_long_words=True) or [""]
-        if len(lines) > max(1, (h - 8) // 16):
+        if len(lines) > max(1, (h - 8) // 16) or (
+            refined(page) and frame and nested and len(lines) > 2
+        ):
             raise ValueError("Draw.io: libellé illisible pour la taille de la forme")
         top = y + (22 if nested else 18) if frame else y + (h - 16 * len(lines)) // 2 + 13
         label = ET.SubElement(svg, "text", {"x": str(x + w // 2),
@@ -422,11 +425,20 @@ def export_page_svg(page: ET.Element) -> str:
             position = points[0].attrib if points else {"x": str(start[0]), "y": str(start[1])}
             markers.append((position["x"], position["y"], str(index)))
             source, target = (names[cell.attrib[key]] for key in ("source", "target"))
-            lines = [*wrap(f"{index}. {source} → {target}", 75), *wrap(text, 75)]
+            heading = f"{index}. {source} → {target}"
+            if refined(page):
+                family = cell.get("clawfedoraFlow")
+                if family:
+                    heading += " · " + FLOW_LEGEND.get(family, family)
+                legend_width = max(720, max_x) - 68
+                lines = [*text_lines(heading, legend_width, 14),
+                         *text_lines(text, legend_width, 14)]
+            else:
+                lines = [*wrap(heading, 75), *wrap(text, 75)]
             for line_number, line in enumerate(lines):
                 legend_y += 19
                 ET.SubElement(svg, "text", {"x": "26" if line_number == 0 else "42",
-                              "y": str(legend_y), "fill": stroke,
+                              "y": str(legend_y), "fill": "#1D2950" if refined(page) else stroke,
                               "font-family": FONT_STACK, "font-size": "14"}).text = line
             legend_y += 8
     for lane_x, mid, number in markers:
@@ -450,10 +462,24 @@ def export_page_svg(page: ET.Element) -> str:
                       "font-family": FONT_STACK, "font-size": "13"}).text = legend_label
     if footnote := annotations.get("annotation-footnote"):
         legend_y += 10
-        for note_line in wrap(footnote, 110):
-            legend_y += 17
+        note_size = 14 if refined(page) else 12
+        note_lines = (text_lines(footnote, max(720, max_x) - 52, note_size)
+                      if refined(page) else wrap(footnote, 110))
+        for note_line in note_lines:
+            legend_y += 19 if refined(page) else 17
             ET.SubElement(svg, "text", {"x": "26", "y": str(legend_y), "fill": "#4F5D7E",
-                          "font-family": FONT_STACK, "font-size": "12"}).text = note_line
+                          "font-family": FONT_STACK, "font-size": str(note_size)}).text = note_line
+    # The refined header stacks text and badge; old sources keep their exact layout.
+    if refined(page):
+        width = max(720, max_x)
+        header = render_header(svg, width, page.get("name", "Infrastructure"),
+                               annotations.get("annotation-subtitle", ""),
+                               annotations.get("annotation-status-badge", ""), FONT_STACK)
+        height = legend_y + 24 + header
+        background.attrib.update({"x": "0", "y": str(-header), "width": str(width),
+                                  "height": str(height)})
+        svg.set("viewBox", f"0 {-header} {width} {height}")
+        return finish_svg(page, svg)
     # The visible title is distinct from the accessible SVG title metadata.
     subtitle = annotations.get("annotation-subtitle")
     header = 46 + (24 if subtitle else 0)
@@ -479,7 +505,7 @@ def export_page_svg(page: ET.Element) -> str:
     ET.SubElement(svg, "line", x1="26", y1="-6", x2=str(width - 26), y2="-6",
                   stroke="#C9D3E2")
     svg.set("viewBox", f"0 {-header} {width} {height}")
-    result = ET.tostring(svg, encoding="unicode")
+    result = finish_svg(page, svg)
     advanced = nested or bool(page.get("clawfedoraEdgeLabels") or page.get("clawfedoraRouting"))
     if advanced and len(result.encode("utf-8")) > 16_000:
         raise ValueError("Draw.io: export SVG trop volumineux ; répartir la vue")
