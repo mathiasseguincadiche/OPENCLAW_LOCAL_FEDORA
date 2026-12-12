@@ -121,7 +121,8 @@
       "level": 1,
       "text": "Passer de la copie à la preuve de reprise",
       "visibility": "public",
-      "sources": []
+      "sources": [],
+      "print_page_break_before": true
     },
     {
       "id": "restore",

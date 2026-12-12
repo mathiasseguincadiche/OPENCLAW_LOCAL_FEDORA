@@ -64,3 +64,7 @@ une autorisation. La qualification native reste C12.
 ### Comparaisons PPTX titrées
 
 Une diapositive de layout `comparison` peut déclarer `column_titles` : deux titres distincts, explicites, de 1 à 28 caractères. Le moteur produit deux panneaux éditables et applique un budget réduit de six lignes nominales par colonne. Aucun titre n'est déduit des contenus. Sans ce champ, la composition historique reste inchangée. La réception visuelle native reste requise.
+
+### Composition imprimée explicite
+
+Un titre de niveau 1 peut déclarer `print_page_break_before: true` pour commencer une section sur une nouvelle page PDF, DOCX et ODT. Le champ est facultatif, réservé aux titres, absent du premier et dernier bloc, entouré de blocs de contenu non-titres, et limité à douze occurrences. Il appartient à la source canonique ; GitHub et Notion conservent le même contenu sans saut. Ce n'est pas une garantie de pagination identique entre moteurs.

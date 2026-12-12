@@ -266,8 +266,11 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> b
 
     bookmark_id = 0
     pending_anchor: str | None = None
+    page_break_before = False
     for kind, value in parts:
-        if kind == "anchor":
+        if kind == "print-page-break":
+            page_break_before = True
+        elif kind == "anchor":
             pending_anchor = value
         elif kind == "figure":
             paragraph = doc.add_paragraph()
@@ -349,6 +352,9 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> b
                 num_pr.get_or_add_numId().val = instance.numId
         elif kind.startswith("h") and kind[1:].isdigit():
             heading_paragraph = doc.add_heading(value, min(int(kind[1:]), 6))
+            if page_break_before:
+                heading_paragraph.paragraph_format.page_break_before = True
+                page_break_before = False
             if pending_anchor is not None:
                 bookmark_id += 1
                 begin = OxmlElement("w:bookmarkStart")
@@ -426,6 +432,7 @@ def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> by
     from reportlab.platypus import (  # type: ignore[import-untyped]
         Image,
         KeepTogether,
+        PageBreak,
         Paragraph,
         SimpleDocTemplate,
         Spacer,
@@ -532,7 +539,9 @@ def _pdf(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> by
     story = []
     pending_anchor = None
     for kind, value in parts:
-        if kind == "anchor":
+        if kind == "print-page-break":
+            story.append(PageBreak())
+        elif kind == "anchor":
             pending_anchor = value
         elif kind == "figure":
             width, height = value.dimensions_cm()

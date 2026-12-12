@@ -87,6 +87,8 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
         "link": {"text", "target"}, "callout": {"tone", "text"},
     }
     fields = common | specific[kind]
+    if kind == "heading" and "print_page_break_before" in value:
+        fields = fields | {"print_page_break_before"}
     if kind == "callout" and "items" in value:
         fields = fields | {"items"}
     if kind == "image" and "diagram" in value:
@@ -102,6 +104,10 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
         if type(level) is not int or not 1 <= level <= 4:
             raise ValueError("contrat documentaire : niveau de titre invalide")
         result.update(level=level, text=_text(block["text"], 150))
+        if "print_page_break_before" in block:
+            if level != 1 or block["print_page_break_before"] is not True:
+                raise ValueError("saut imprimé : true et titre de niveau 1 requis")
+            result["print_page_break_before"] = True
     elif kind == "paragraph":
         result["text"] = _text(block["text"], 4000, multiline=True)
     elif kind == "list":
@@ -204,6 +210,13 @@ def normalize(content: str) -> dict[str, Any]:
         raise ValueError("contrat documentaire : bloc dupliqué")
     if visibility == "public" and any(item["visibility"] == "private" for item in blocks):
         raise ValueError("contrat documentaire : bloc privé dans document public")
+    breaks = [index for index, block in enumerate(blocks) if block.get("print_page_break_before")]
+    if len(breaks) > 12 or any(
+        index == 0 or index == len(blocks) - 1
+        or blocks[index - 1]["kind"] == "heading" or blocks[index + 1]["kind"] == "heading"
+        for index in breaks
+    ):
+        raise ValueError("saut imprimé : section avec contenu, douze sauts maximum")
     headings = {b["id"]: b for b in blocks if b["kind"] == "heading"}
     images = [b for b in blocks if b["kind"] == "image"]
     covers = [b for b in images if b["placement"] == "cover"]

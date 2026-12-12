@@ -188,6 +188,15 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
     """Render the existing Markdown block model; ODT is an export, never model text."""
     root = _root("office:document-content")
     auto = _node(root, "office:automatic-styles")
+    if any(kind == "print-page-break" for kind, _ in parts):
+        heading_break = _node(auto, "style:style", {
+            "style:name": "H1PageBreak", "style:family": "paragraph",
+            "style:parent-style-name": "H1", "style:next-style-name": "Standard",
+        })
+        _node(heading_break, "style:paragraph-properties", {
+            "fo:break-before": "page", "fo:keep-with-next": "always",
+            "fo:margin-top": "0.4cm",
+        })
     table_style = _node(auto, "style:style", {"style:name": "DocTable", "style:family": "table"})
     _node(table_style, "style:table-properties", {"style:width": "17cm", "table:align": "left"})
     for name, header in (("Cell", False), ("HeaderCell", True)):
@@ -246,6 +255,7 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
     tables = 0
     pictures: dict[str, bytes] = {}
     pending_anchor: str | None = None
+    page_break_before = False
     for kind, value in parts:
         if kind == "list":
             if listing is None:
@@ -253,7 +263,9 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
             _literal(_node(_node(listing, "text:list-item"), "text:p"), value)
             continue
         listing = None
-        if kind == "anchor":
+        if kind == "print-page-break":
+            page_break_before = True
+        elif kind == "anchor":
             pending_anchor = value
         elif kind == "figure":
             path = f"Pictures/figure-{len(pictures) + 1}.png"
@@ -354,6 +366,9 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
                     else "Standard"
                 }
             )
+            if heading and page_break_before:
+                attrs["text:style-name"] = "H1PageBreak"
+                page_break_before = False
             paragraph = _node(body, "text:h" if heading else "text:p", attrs)
             if heading and pending_anchor is not None:
                 bookmark = _node(paragraph, "text:bookmark", {"text:name": "doc_" + pending_anchor})
