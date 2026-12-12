@@ -8,6 +8,8 @@ Le standard est transversal : il ne fixe ni stack ni arborescence. Adapter chaqu
 
 La [pédagogie universelle et ses étalons](PEDAGOGIE_UNIVERSELLE.md) complète ces règles : des profondeurs de lecture, pas des catégories de lecteurs ; exemples choisis selon le besoin, continuité des documents longs et réception humaine distincte.
 
+La [charte de rédaction et le programme R01–R14](EXCELLENCE_REDACTIONNELLE.md) approfondissent le style, les titres, les paragraphes, la continuité et la qualification de la compréhension.
+
 ## Douze principes
 
 | Principe | Résultat attendu |

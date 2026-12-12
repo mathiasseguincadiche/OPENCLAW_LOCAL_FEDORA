@@ -51,16 +51,23 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
     ),
     "fiche-cours": (
         "templates/notion/exercice-infraops.md",
+        "templates/editorial/charte-redaction.md",
         "templates/pedagogie/linux-processus-services.md",
         "templates/pedagogie/http-trajet-requete.md",
         "templates/pedagogie/ansible-idempotence.md",
         "templates/pedagogie/terraform-etat.md",
     ),
-    "depot-github": ("templates/github/readme-projet.md", "templates/github/status.md"),
-    "commandes-procedures": ("templates/github/runbook.md",),
+    "depot-github": (
+        "templates/github/readme-projet.md", "templates/github/status.md",
+        "templates/editorial/charte-redaction.md",
+    ),
+    "commandes-procedures": (
+        "templates/github/runbook.md", "templates/editorial/charte-redaction.md",
+    ),
     "audit-documentaire": (
         "templates/projet/rapport-evaluation.md",
         "templates/projet/rapport-graphique.md",
+        "templates/editorial/charte-redaction.md",
     ),
 }
 

@@ -1,0 +1,36 @@
+# Excellence rédactionnelle, éditoriale et pédagogique — programme R01 à R14
+
+[Standard transversal](EXCELLENCE_EDITORIALE.md) · [Premium V2](EDITORIAL_PREMIUM_V2.md) · [Pédagogie universelle](PEDAGOGIE_UNIVERSELLE.md) · [Boucle de revue](EDITORIAL_CYCLE.md)
+
+La qualité ne se réduit ni au nombre de rubriques ni à la beauté d'un export. Un texte autonome explique une idée juste, au bon endroit, dans une langue naturelle, et permet de retrouver la preuve ou d'agir. L'objectif est un même parcours accessible à plusieurs profondeurs, sans catégorie de lecteurs et sans exercices imposés.
+
+## R01 — Charte de rédaction applicable
+
+La [charte de rédaction](../templates/editorial/charte-redaction.md) est une ressource locale de travail pour les compétences de rédaction, cours, procédures, README et audit. Elle complète les consignes historiques sans grossir les instructions injectées à chaque session. Le rédacteur choisit les règles pertinentes selon la mission ; l'auditeur vérifie leur effet sur le texte, avec des extraits et une correction ciblée. Les modèles et rôles restent identiques.
+
+## Programme et conditions de sortie
+
+| Lot | Résultat observable |
+| --- | --- |
+| R01 | Charte opérationnelle, exemples de transformation et relecture ciblée |
+| R02 | Règles de français technique, ponctuation, typographie et étude d'un correcteur local non automatique |
+| R03 | Titres informatifs, hiérarchie, navigation et tests sur les exceptions légitimes |
+| R04 | Paragraphes développant une idée, transitions causales, rythme et redondances |
+| R05 | Architectures différenciées selon les fonctions des documents, y compris ADR, audit et incident |
+| R06 | Composition éditoriale : choix justifié du texte, liste, tableau, encadré ou schéma |
+| R07 | Vulgarisation exacte, définitions utiles, analogies bornées et mécanismes |
+| R08 | Approfondissement, exemples distincts, contre-exemples, vérification et transfert volontaire |
+| R09 | Dossiers longs : plan, termes, faits, dépendances de sections et revue d'assemblage |
+| R10 | Étalons originaux par famille et exemples avant/après, disponibles à la demande |
+| R11 | Signaux rédactionnels localisés, prudents, hors code et citations ; tests de faux positifs |
+| R12 | Audit indépendant du mot à l'ensemble documentaire, conservation des critères bloquants |
+| R13 | Recette de structure et de rendu sur GitHub, Notion, PDF, DOCX et ODT ; réutiliser les moteurs existants |
+| R14 | Comparaison avant/après sur des briefs inédits, preuves liées aux révisions et réception humaine |
+
+Ne pas convertir un comptage de mots, de paragraphes ou de titres en verdict éditorial. Ne pas modifier automatiquement les commandes, les citations, les noms de technologie, les résultats ni les preuves. Une amélioration formelle qui retire un prérequis, un risque, un résultat ou une limite est une régression. Toute correction doit préserver l'information et la portée des affirmations.
+
+## Méthode de qualification
+
+Choisir plusieurs briefs fictifs distincts des étalons : README, cours, procédure, architecture, audit, dossier long. Fixer la cible, les références réellement lues, le mode de collaboration et les faits avant la production. Comparer les versions à paramètres et sources comparables ; examiner le texte complet, puis le rendu natif. Conserver les passages observés, le diff, les défauts restants, les critères non évalués. Pour la compréhension, utiliser la recette de pédagogie universelle et une reformulation volontaire. Les signaux automatiques et une revue de modèle ne suffisent pas à établir une qualité humaine.
+
+R01 fournit la charte ; R02–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.

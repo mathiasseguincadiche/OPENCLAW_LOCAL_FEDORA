@@ -1,0 +1,65 @@
+# Charte de rédaction — du besoin à une explication utile
+
+Ressource de travail, non gabarit à recopier. Les exemples ci-dessous sont fictifs et ne décrivent aucune exécution réelle.
+
+## Avant d'écrire : savoir ce que le texte doit permettre
+
+Formuler en une phrase la question du document et son résultat utile. Fixer le sujet, la cible, le statut des faits et les sources acceptées. Un README présente et oriente, un cours explique et permet d'approfondir, une procédure permet d'agir sans surprise, un audit permet de comprendre et de décider à partir de constats. Choisir la structure en conséquence.
+
+Le point de départ ne doit pas supposer de connaissances cachées. Expliquer le minimum nécessaire au fil du texte, puis ouvrir l'approfondissement au bon endroit. Respecter les acquis connus et la demande de réalisation ou d'apprentissage ; ne pas attribuer de niveau à la personne.
+
+## Écrire une voix naturelle et précise
+
+Préférer des verbes qui décrivent l'action réelle et des noms qui désignent les objets exacts. Nommer la cause, le mécanisme et l'effet, sans promesse que les sources ne permettent pas. Employer le terme technique lorsqu'il est utile et l'expliquer à sa première apparition. Éviter les adjectifs promotionnels et les annonces répétées de ce que le texte va dire. Varier la longueur des phrases selon l'idée, pas selon une règle arbitraire.
+
+Conserver un registre stable adapté au document : instructions directes pour une procédure, raisonnement explicite pour un cours, constats neutres pour un rapport. Utiliser un français correct, sans traduire les identifiants, commandes, noms d'API, messages d'erreur ni citations exactes.
+
+## Construire un parcours de lecture
+
+Le titre indique le sujet ou le résultat. Un sous-titre annonce une question ou une action identifiable. Des titres conventionnels comme « Prérequis » ou « Limites » peuvent rester les meilleurs repères d'une procédure ; ne pas les remplacer pour faire original.
+
+Le paragraphe développe une idée centrale : poser le contexte utile, expliquer ce qui se produit, puis en tirer la conséquence pertinente. Il ne faut pas imposer trois phrases à chaque paragraphe. Une transition doit relier deux idées (cause, contraste, conséquence, condition ou étape), et non annoncer mécaniquement la section suivante. Relire le dossier entier pour éviter les introductions répétées et les conclusions qui répètent sans synthétiser.
+
+Un tableau sert à comparer ou retrouver des informations ; une liste sert à énumérer ou ordonner des actions. Une explication causale mérite des paragraphes. Un encadré porte une information qui mérite d'être repérée ; un schéma éclaire une relation. Ne pas transformer chaque phrase en puce, chaque section en tableau ni chaque avertissement en décor.
+
+## Exemples fictifs de transformation
+
+### Du slogan au mécanisme
+
+Avant : « Notre CI moderne garantit une livraison robuste et optimale. »
+
+Après : « La chaîne d'intégration exécute les contrôles déclarés avant de produire un artefact. Un contrôle en échec bloque l'étape suivante dans ce scénario. Ce mécanisme réduit le risque de livrer une modification non vérifiée ; il ne prouve pas que le service fonctionne sur la cible. »
+
+Apport : le rôle, la condition et la limite sont explicités. Ne conserver les affirmations sur les étapes que si la configuration réelle les confirme.
+
+### Du titre vague à la question utile
+
+Avant : « Fonctionnement ».
+
+Après, pour une fiche HTTP : « Comment la requête atteint-elle l'application ? »
+
+Apport : le titre aide à repérer une relation ; il ne promet pas d'expliquer tous les aspects de HTTP.
+
+### Du paragraphe fragmenté au fil causal
+
+Avant : « Ansible utilise des playbooks. Les playbooks sont en YAML. Ansible automatise la configuration. Ansible peut être idempotent. »
+
+Après : « Pour appliquer une configuration à plusieurs machines, on décrit les tâches dans un playbook Ansible, généralement écrit en YAML. Certains modules comparent l'état demandé à l'état existant avant d'agir. Une tâche conçue pour être idempotente ne doit donc pas provoquer de nouveau changement lorsque l'état attendu est déjà atteint. Ce comportement dépend du module et de la tâche : il faut vérifier le second passage au lieu de supposer l'idempotence. »
+
+Apport : le besoin, le support, le mécanisme et son contrôle sont reliés. La simplification ne transforme pas une propriété conditionnelle en garantie.
+
+### De l'instruction isolée à l'action comprise
+
+Avant : « Vérifier le service avec systemctl. »
+
+Après : « Sur la machine Linux de test autorisée, vérifier d'abord l'état du service désigné. L'état active indique que systemd considère l'unité active ; il ne prouve pas qu'une requête métier aboutit. En cas d'échec, consulter l'état détaillé et les journaux de cette même unité avant toute action de redémarrage. »
+
+Apport : cible, observation, limite et diagnostic. Une procédure prête à exécuter doit encore donner les commandes vérifiées pour l'unité et la version réelles.
+
+## Relire avant collecte
+
+Relire successivement le sens et les faits, le plan et les raccords, les phrases et termes, puis le support final. Repérer au moins le premier passage qui gêne réellement le but, expliquer pourquoi et proposer une correction sans retirer d'information utile. Ne pas imposer une correction lorsque la formulation actuelle est déjà juste et naturelle.
+
+Conserver prérequis, commandes, installations conditionnelles, résultats attendus, erreurs, précautions, exercices et preuves. Distinguer hypothèse, choix, résultat attendu et observation. Une source n'est pas une preuve d'exécution. Un exemple n'est pas un exercice résolu à la place de l'apprenant. Aucun texte amélioré ne valide à lui seul une compétence, une qualification ou une publication.
+
+Les contrôles syntaxiques sont des aides ; le jugement de fond et la réception humaine restent distincts. Pour un support natif, ouvrir la production réelle, ou déclarer ce qui n'a pas été vérifié.
