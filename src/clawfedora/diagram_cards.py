@@ -44,6 +44,14 @@ def _text(value: object, limit: int, name: str) -> str:
     return value
 
 
+def _lines(value: str, width: int, size: int) -> list[str]:
+    return wrap(value, max(1, int((width - 8) / (size * .68))))
+
+
+def _text_height(value: str, width: int, size: int) -> int:
+    return len(_lines(value, width, size)) * (size + 3) + 10
+
+
 def _cell(
     root: ET.Element, ident: str, parent: str, box: Box, value: str, role: str,
     *, fill: str = "none", stroke: str = "none", font: str = INK,
@@ -110,28 +118,33 @@ def compose_cards(page: ET.Element, data: dict[str, Any]) -> None:
     inner = columns * WIDTH + (columns - 1) * GAP
     y = MARGIN
     header = _text(page.get("name"), 60, "titre")
-    _cell(root, "card-header", "1", (MARGIN, y, inner, 96), header, "text",
+    h = _text_height(header, inner, 28)
+    _cell(root, "card-header", "1", (MARGIN, y, inner, h), header, "text",
           size=28, bold=True)
-    y += 100
+    y += h + 8
     if subtitle:
-        _cell(root, "card-subtitle", "1", (MARGIN, y, inner, 88), subtitle,
+        h = _text_height(subtitle, inner, 18)
+        _cell(root, "card-subtitle", "1", (MARGIN, y, inner, h), subtitle,
               "text", size=18, font=MUTED)
-        y += 92
+        y += h + 8
     if badge:
-        _cell(root, "card-status", "1", (MARGIN, y, inner, 50), badge,
+        h = _text_height(badge, inner, 15)
+        _cell(root, "card-status", "1", (MARGIN, y, inner, h), badge,
               "pill", fill="#E5EDF6", size=15, bold=True, center=True)
-        y += 62
-    _cell(root, "card-reading", "1", (MARGIN, y, inner, 48),
-          "Repères numérotés : ordre de lecture, pas un flux technique.", "text",
+        y += h + 12
+    reading = "Repères numérotés : ordre de lecture, pas un flux technique."
+    h = _text_height(reading, inner, 15)
+    _cell(root, "card-reading", "1", (MARGIN, y, inner, h), reading, "text",
           font=MUTED, size=15)
-    y += 54
+    y += h + 8
 
     index = 0
     for phase in phases:
         if phase:
-            _cell(root, f"card-phase-{index}", "1", (MARGIN, y, inner, 56), phase,
+            h = _text_height(phase, inner, 21)
+            _cell(root, f"card-phase-{index}", "1", (MARGIN, y, inner, h), phase,
                   "text", size=21, bold=True)
-            y += 62
+            y += h + 8
         count = sum(item[3] == phase for item in parsed)
         for pos in range(count):
             title, desc, tags, _phase = parsed[index]
@@ -158,7 +171,8 @@ def compose_cards(page: ET.Element, data: dict[str, Any]) -> None:
             index += 1
         y += ((count + columns - 1) // columns) * (HEIGHT + GAP)
     if footnote:
-        _cell(root, "card-note", "1", (MARGIN, y, inner, 112), footnote,
+        h = _text_height(footnote, inner, 15)
+        _cell(root, "card-note", "1", (MARGIN, y, inner, h), footnote,
               "text", font=MUTED, size=15)
 
 
@@ -219,7 +233,7 @@ def _render_cell(svg: ET.Element, cell: ET.Element, box: Box) -> None:
                           "rx": str(w / 2), "ry": str(h / 2), **paint})
         elif shape in {"rhombus", "triangle"}:
             points = (f"{x+w/2},{y} {x+w},{y+h/2} {x+w/2},{y+h} {x},{y+h/2}"
-                      if shape == "rhombus" else f"{x+w/2},{y} {x+w},{y+h} {x},{y+h}")
+                      if shape == "rhombus" else f"{x},{y} {x+w},{y+h/2} {x},{y+h}")
             ET.SubElement(svg, "polygon", {"points": points, **paint})
         elif shape == "cylinder":
             ry = h / 6
@@ -240,7 +254,7 @@ def _render_cell(svg: ET.Element, cell: ET.Element, box: Box) -> None:
         raise ValueError("Draw.io: taille de texte de carte invalide")
     center = fields.get("align") == "center"
     line_height = size + 3
-    lines = wrap(value, max(1, int((w - 8) / (size * .68))))
+    lines = _lines(value, w, size)
     if len(lines) * line_height > h:
         raise ValueError("Draw.io: texte de carte trop dense ; raccourcir ou scinder la vue")
     tx = x + w // 2 if center else x + 2
@@ -271,4 +285,7 @@ def export_cards(page: ET.Element) -> str:
     ET.SubElement(svg, "rect", width=str(width), height=str(height), fill="#F5F8FC")
     for key, cell in cells.items():
         _render_cell(svg, cell, boxes[key])
-    return ET.tostring(svg, encoding="unicode")
+    result = ET.tostring(svg, encoding="unicode")
+    if len(result.encode("utf-8")) > 16_000:
+        raise ValueError("Draw.io: export SVG de carte trop volumineux ; scinder la vue")
+    return result
