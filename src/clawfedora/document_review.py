@@ -199,9 +199,12 @@ def inspect_document(content: str, kind: str, support: str = "markdown") -> dict
         "editorial_score": None,
         "premium_review": [
             {"id": "opening", "question": "Le besoin et le lectorat sont-ils explicites ?"},
-            {"id": "explanation", "question": "Essentiel accessible sans acquis supposés, mécanisme, exemple et limites reliés ?"},
+            {"id": "explanation",
+             "question": "Essentiel accessible sans acquis supposés, "
+                         "mécanisme, exemple et limites reliés ?"},
             {"id": "voice",
-             "question": "Phrases naturelles, transitions causales, cohérence des sections et rythme sans remplissage ?"},
+             "question": "Phrases naturelles, transitions causales, "
+                         "cohérence des sections et rythme sans remplissage ?"},
             {"id": "composition", "question": "Visuels utiles et hiérarchie propres au projet ?"},
             {"id": "native", "question": "Composants adaptés au support, vérifiés en contexte ?"},
             {"id": "preservation", "question": "Contenu, liens, exercices et preuves préservés ?"},
@@ -230,10 +233,12 @@ def inspect_document(content: str, kind: str, support: str = "markdown") -> dict
         ],
         "manual_review": [
             "Exactitude du contenu à comparer aux sources et au commit",
-            "Parcours réel des lecteurs, pas seulement présence de titres ; reformulation ou transfert consentis",
+            "Parcours réel des lecteurs, pas seulement présence de titres ; "
+            "reformulation ou transfert consentis",
             "Titres répétés : vérifier leur utilité et la navigation, sans les interdire",
             "Commandes : cible, droits, installation, résultat attendu et retour arrière",
-            "Visuel natif GitHub/Notion en clair, sombre et mobile ; clavier, contraste, zoom et alternatives selon support",
+            "Visuel natif GitHub/Notion en clair, sombre et mobile ; "
+            "clavier, contraste, zoom et alternatives selon support",
             "Préservation des sections existantes et des exercices personnels",
         ],
         "limitations": [
