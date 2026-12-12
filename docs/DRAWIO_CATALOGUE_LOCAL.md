@@ -22,6 +22,26 @@ Le README et la licence du cœur ne constituent pas une autorisation universelle
 
 Le registre de D02 devra relier chaque collection à sa source précise, aux droits documentés, au périmètre d'usage, au fichier et à son SHA-256. Les entrées non résolues restent désactivées. Les empreintes Git de D01 identifient les blobs ; elles ne remplacent pas la vérification d'intégrité des archives installées.
 
+## D02a — Cache local vérifié, sans activation
+
+Le module opérateur `python -m clawfedora.drawio_catalog_cache` prépare une copie locale versionnée des bibliothèques complémentaires recensées en D01. Il ne contacte aucun serveur, ne décompresse aucune archive, ne lance ni Draw.io ni contenu importé. Le stockage respecte le contrat existant : par défaut `/data/IA/Openclaw/runtime/drawio-catalog/<sha256-du-reçu>/`. Chaque révision est nouvelle ; aucun remplacement automatique. Les fichiers sont en lecture seule pour leur propriétaire (0400), dans des dossiers privés ; ce n'est pas une isolation contre un processus du même UID. Aucun accès d'agent n'est ajouté.
+
+L'opérateur récupère les seuls fichiers qu'il a revus, depuis le commit exact de D01, dans un dossier de préparation local qui reproduit les chemins `libs/...`. Il vérifie les droits de consultation locale et les notices de chaque collection. Il établit une sélection JSON privée avec les champs suivants :
+
+- `schema` : 1 ; `inventory_sha256` : SHA-256 des octets de config/drawio/catalog-inventory.json ; `commit` : commit exact de drawio-libs de cet inventaire.
+- `libraries` : liste des collections examinées ; pour chacune `path`, `sha256` (du fichier local), `license`, `rights_reference`, `notice` et `scope` égal à `local_consultation`. Les droits sont déclarés par l'opérateur, non certifiés par le programme. Une sélection ne donne pas le droit de publier les logos.
+
+Prévisualiser (sans écriture), puis répéter avec `--install` uniquement après examen du reçu :
+
+~~~bash
+python -m clawfedora.drawio_catalog_cache --source "$DOSSIER_PREPARE" \
+  --selection "$SELECTION_PRIVEE"
+~~~
+
+Les deux variables désignent des chemins locaux explicitement choisis. Le mode installation refuse root, exige le runtime géré et le montage de données conforme. Chaque fichier doit correspondre à la taille et à l'empreinte Git du blob D01, ainsi qu'au SHA-256 déclaré ; les chemins liés et non canoniques, doublons et dépassements de budget sont refusés. Le reçu ne donne aucune autorisation d'activation. Une interruption brutale peut laisser un répertoire incomplet, qui ne constitue pas un cache reçu ; l'opérateur examine et retire uniquement ce répertoire incomplet. Les fichiers doivent rester inactifs jusqu'à l'analyse de leur contenu, à l'indexation et aux règles d'usage des lots suivants.
+
+La version distribuée de Draw.io Desktop et ses bibliothèques intégrées doivent encore être verrouillées et qualifiées séparément (D02b). Le cache D02a ne les installe pas et ne certifie pas les droits ni la sûreté des XML.
+
 ## Programme de réalisation
 
 | Lot | Résultat et condition de sortie |
@@ -41,4 +61,4 @@ Le catalogue complet visé est le catalogue disponible et légalement utilisable
 
 Un dessin source avec une forme native inconnue du générateur SVG actuel ne doit jamais être accompagné d'un aperçu prétendant la restituer. Distinguer aperçu géré déterministe et export natif lié à la version et à l'empreinte du catalogue. Valider séparément cohérence du graphe, rendu, droits et confidentialité. Une vue privée reste privée quel que soit le format exporté.
 
-Statut : D01 inventorié ; D02–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
+Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b distribution native et D03–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.

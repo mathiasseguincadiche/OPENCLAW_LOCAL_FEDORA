@@ -8,7 +8,7 @@ Un même document offre plusieurs profondeurs de lecture, sans assigner de nivea
 
 Étalons déployés à consulter seulement si pertinents : `modeles/linux-processus-services.md`, `modeles/http-trajet-requete.md`, `modeles/ansible-idempotence.md`, `modeles/terraform-etat.md`. Lire un seul exemple proche du besoin, sans le copier, sans importer ses hypothèses ni ses sorties types comme preuves. Ils illustrent la voix, la causalité et la composition ; ne pas reproduire mécaniquement leurs titres.
 
-Consulter `modeles/charte-redaction.md` à la demande pour la voix, les titres, les paragraphes et les raccords. Appliquer les règles pertinentes à la fonction du document, sans recopier les exemples ni affaiblir les contrôles existants.
+Consulter `modeles/francais-technique.md` pour la relecture linguistique et `modeles/charte-redaction.md` à la demande pour la voix, les titres, les paragraphes et les raccords. Appliquer les règles pertinentes à la fonction du document, sans recopier les exemples ni affaiblir les contrôles existants.
 
 ## Structure
 
