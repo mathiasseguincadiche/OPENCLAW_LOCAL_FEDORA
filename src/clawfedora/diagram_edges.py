@@ -191,7 +191,8 @@ def _marker_candidates(
     projections = [(box[axis], box[axis] + box[axis + 2])
                    for box in (*obstacles, *borders)]
     projections.extend(
-        tuple(sorted((p[axis], q[axis]))) for path in paths.values() for p, q in path
+        (min(p[axis], q[axis]), max(p[axis], q[axis]))
+        for path in paths.values() for p, q in path
     )
     values = {low, high, (low + high) // 2}
     for start, stop in projections:
