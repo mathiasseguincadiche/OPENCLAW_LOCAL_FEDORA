@@ -95,7 +95,7 @@ def publication_check(page: ET.Element, data: dict[str, Any]) -> dict[str, Any]:
     root = page.find("mxGraphModel/root")
     if root is None:
         raise ValueError("Draw.io: page incomplète")
-    visible = "\n".join([page.get("name", ""),
+    visible = "\n".join([page.get("name", ""), page.get("clawfedoraAltDescription", ""),
                          *(cell.get("value", "") for cell in root.iter("mxCell"))])
     markers = private_markers(visible)
     if audience == "public" and markers:
@@ -117,7 +117,13 @@ def _font_px(value: str | None) -> float | None:
     if not value:
         return None
     match = re.match(r"\s*([\d.]+)\s*(px)?\s*$", value)
-    return float(match.group(1)) if match else None
+    if not match:
+        return None
+    try:
+        number = float(match.group(1))
+    except ValueError:
+        return None
+    return number if math.isfinite(number) and number > 0 else None
 
 
 def _style_font(style: str | None) -> float | None:

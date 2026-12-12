@@ -9,6 +9,7 @@ from xml.etree import ElementTree as ET
 
 from clawfedora.diagram_layouts import NODE_TYPES, _absolute, _place, _typed_list
 from clawfedora.diagram_publication import _bounded
+from clawfedora.diagram_visual import finish_svg
 
 WIDTH = 420
 HEIGHT = 252
@@ -285,7 +286,7 @@ def export_cards(page: ET.Element) -> str:
     ET.SubElement(svg, "rect", width=str(width), height=str(height), fill="#F5F8FC")
     for key, cell in cells.items():
         _render_cell(svg, cell, boxes[key])
-    result = ET.tostring(svg, encoding="unicode")
+    result = finish_svg(page, svg)
     if len(result.encode("utf-8")) > 16_000:
         raise ValueError("Draw.io: export SVG de carte trop volumineux ; scinder la vue")
     return result

@@ -76,6 +76,17 @@ Un document Draw.io contenant une vue explicitement publique ne peut pas conteni
 
 Le [programme d'excellence graphique](EXCELLENCE_GRAPHIQUE.md) distingue les capacités disponibles et les lots à venir.
 
+## Lisibilité et accessibilité G05
+
+Les options sont indépendantes et conservées dans les métadonnées de la page Draw.io, sans changer les anciens exports par défaut :
+
+- `visual_profile=refined` : titre, sous-titre et badge des vues techniques empilés et renvoyés à la ligne, pied de page ajusté à la largeur ; les cartes ont déjà leur propre composition. La taille des nœuds et le routage ne sont pas modifiés.
+- `theme=dark` : palette sombre opaque, couleurs fonctionnelles et têtes de flèches cohérentes. C'est un choix d'export SVG ; la source Draw.io garde ses styles clairs éditables. Une seconde paire peut être générée avec le thème clair, sans changer le contenu.
+- `alt_description` : alternative spécifique au schéma (360 caractères maximum), conservée dans la source, contrôlée contre les marqueurs privés et reprise dans `desc` et les références ARIA. Prévoir aussi le texte alternatif et le résumé des relations dans la page hôte.
+- `target_support` : largeur choisie (GitHub 950 px, Notion 760 ou 700 px, téléphone 375 px, plein format). La recommandation de scinder ou d'ouvrir en grand est explicite si une taille nominale descend sous 11 px ; aucun score d'accessibilité n'est déduit.
+
+Les mesures restent nominales ; ni mesure de glyphes ni test de lecteur d'écran, CSS hôte, zoom, contraste composite ou rendu natif. Vérifier les deux thèmes, la couleur non exclusive, les textes coupés et la compréhension réelle. Ne pas agrandir automatiquement la vue jusqu'à rendre le reste illisible.
+
 ## Qualification
 
 Tests de déterminisme, XML, compatibilité et géométrie. Galerie de référence
