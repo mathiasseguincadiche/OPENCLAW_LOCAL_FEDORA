@@ -107,6 +107,12 @@ def inspect_source(source: str, kind: str) -> tuple[str, list[str]]:
         issues.append(f"Libellé de flux en conflit : {edge}.")
     for edge in geometry.get("inline_label_fallbacks", []):
         issues.append(f"Libellé de flux reporté en légende numérotée : {edge}.")
+    for edge in geometry.get("numbered_marker_conflicts", []):
+        issues.append(f"Repère numéroté sans emplacement dégagé : {edge}.")
+    for edge in geometry.get("numbered_marker_boundary_contacts", []):
+        issues.append(f"Repère numéroté proche d'une frontière : {edge}.")
+    for edge in geometry.get("inline_label_boundary_contacts", []):
+        issues.append(f"Libellé de flux au contact d'une frontière : {edge}.")
     svg = export_page_svg(page)
     issues.extend(publication["signals"])
     target = target_readability(page, svg)

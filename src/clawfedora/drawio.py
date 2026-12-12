@@ -15,7 +15,7 @@ from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
 from clawfedora.diagram_cards import export_cards
-from clawfedora.diagram_edges import label_anchor, label_box, route
+from clawfedora.diagram_edges import label_anchor, label_box, numbered_markers, route
 from clawfedora.diagram_layouts import _absolute, _ancestors
 from clawfedora.diagram_visual import finish_svg, refined, render_header, text_lines
 
@@ -375,6 +375,7 @@ def export_page_svg(page: ET.Element) -> str:
              for cell in root.findall("mxCell[@vertex='1']")}
     max_x = max(x + w for x, _, w, _ in boxes.values()) + 28
     legend_y = max(y + h for _, y, _, h in boxes.values()) + 24
+    safe_markers, _, _ = numbered_markers(page)
     markers: list[tuple[str, str, str]] = []
     inline_labels: list[tuple[str, tuple[int, int, int, int]]] = []
     flows_used: list[tuple[str, str]] = []
@@ -423,6 +424,9 @@ def export_page_svg(page: ET.Element) -> str:
                 inline_labels.append((text, label_box(text, center)))
                 continue
             position = points[0].attrib if points else {"x": str(start[0]), "y": str(start[1])}
+            if cell.attrib["id"] in safe_markers:
+                mx, my = safe_markers[cell.attrib["id"]]
+                position = {"x": str(mx), "y": str(my)}
             markers.append((position["x"], position["y"], str(index)))
             source, target = (names[cell.attrib[key]] for key in ("source", "target"))
             heading = f"{index}. {source} → {target}"
