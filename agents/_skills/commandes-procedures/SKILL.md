@@ -50,3 +50,5 @@ Consulter `modeles/francais-technique.md` pour la relecture linguistique et `mod
 La solution la plus simple qui marche ; commentaires qui expliquent le pourquoi (`# 0644 : lisible par tous, modifiable par root seulement`) ; aucun secret ; rejouable, prouvé par un second passage ; erreurs prévues avec un message qui dit quoi faire. Dire quels contrôles ont été lancés (`clawfedora_lint`, `clawfedora_check`, bac à sable) et leur résultat.
 
 Pour un dossier long, consulter à la demande `modeles/continuite-documentaire.md` : registre privé de faits et termes, dépendances, reprise et relecture d'assemblage. Le rédacteur et l'auditeur peuvent utiliser la revue optionnelle de continuité ; les déclarations ne remplacent pas la lecture du dossier réel.
+
+Étalons R10 disponibles à la demande : `modeles/choisir-etalon.md`, `modeles/procedure-restauration.md`. Choisir un seul exemple utile ; ne pas importer ses faits, commandes ou conclusions fictives.

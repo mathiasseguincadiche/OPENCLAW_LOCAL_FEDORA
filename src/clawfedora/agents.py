@@ -30,7 +30,11 @@ MAX_SKILL_DESCRIPTION_CHARS = 200
 SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
     "preuves-infraops": ("templates/github/preuve.md", "templates/github/status.md"),
     "plan-projet": ("templates/projet/fiche-projet.md", "templates/projet/bilan-lot.md"),
-    "decision-architecture": ("templates/github/architecture-adr.md",),
+    "decision-architecture": (
+        "templates/editorial/choisir-etalon.md",
+        "templates/editorial/etalons/architecture-file.md",
+        "templates/github/architecture-adr.md",
+    ),
     "schemas-drawio": (
         "templates/projet/fiche-schema.md",
         "templates/graphique/presentation.md",
@@ -51,6 +55,9 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/pedagogie/http-trajet-requete.md",
     ),
     "fiche-cours": (
+        "templates/editorial/choisir-etalon.md",
+        "templates/editorial/etalons/cours-cache-http.md",
+        "templates/editorial/etalons/dossier-continuite.md",
         "templates/editorial/continuite-documentaire.md",
         "templates/pedagogie/profondeur-pedagogique.md",
         "templates/notion/exercice-infraops.md",
@@ -63,6 +70,9 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/pedagogie/terraform-etat.md",
     ),
     "depot-github": (
+        "templates/editorial/choisir-etalon.md",
+        "templates/editorial/etalons/readme-relais.md",
+        "templates/editorial/etalons/dossier-continuite.md",
         "templates/editorial/continuite-documentaire.md",
         "templates/github/readme-projet.md", "templates/github/status.md",
         "templates/editorial/charte-redaction.md",
@@ -70,12 +80,21 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/editorial/vulgarisation-technique.md",
     ),
     "commandes-procedures": (
+        "templates/editorial/choisir-etalon.md",
+        "templates/editorial/etalons/procedure-restauration.md",
         "templates/editorial/continuite-documentaire.md",
         "templates/github/runbook.md", "templates/editorial/charte-redaction.md",
         "templates/editorial/francais-technique.md",
         "templates/editorial/vulgarisation-technique.md",
     ),
     "audit-documentaire": (
+        "templates/editorial/choisir-etalon.md",
+        "templates/editorial/etalons/readme-relais.md",
+        "templates/editorial/etalons/cours-cache-http.md",
+        "templates/editorial/etalons/procedure-restauration.md",
+        "templates/editorial/etalons/architecture-file.md",
+        "templates/editorial/etalons/audit-sources.md",
+        "templates/editorial/etalons/dossier-continuite.md",
         "templates/editorial/continuite-documentaire.md",
         "templates/pedagogie/profondeur-pedagogique.md",
         "templates/projet/rapport-evaluation.md",

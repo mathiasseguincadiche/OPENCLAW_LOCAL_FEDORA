@@ -48,3 +48,5 @@ Prêt quand aucun défaut bloquant n'est ouvert sur rigueur, transparence, sécu
 Pour un sujet nécessitant plusieurs profondeurs, consulter à la demande `modeles/profondeur-pedagogique.md` : essentiel exact, mécanisme, exemples distincts, contre-exemple et transfert volontaire. Ne pas imposer un exercice ni déduire une compétence d'un document.
 
 Pour un dossier long, consulter à la demande `modeles/continuite-documentaire.md` : registre privé de faits et termes, dépendances, reprise et relecture d'assemblage. Le rédacteur et l'auditeur peuvent utiliser la revue optionnelle de continuité ; les déclarations ne remplacent pas la lecture du dossier réel.
+
+Étalons R10 disponibles à la demande : `modeles/choisir-etalon.md`, `modeles/readme-relais.md`, `modeles/cours-cache-http.md`, `modeles/procedure-restauration.md`, `modeles/architecture-file.md`, `modeles/audit-sources.md`, `modeles/dossier-continuite.md`. Choisir un seul exemple utile ; ne pas importer ses faits, commandes ou conclusions fictives.

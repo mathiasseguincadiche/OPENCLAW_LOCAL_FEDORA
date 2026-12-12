@@ -11,6 +11,7 @@ from xml.etree import ElementTree as ET
 
 from clawfedora.agent_tools import diagram
 from clawfedora.drawio import _document, inspect_diagram
+from clawfedora.drawio_agent_catalog import load_snapshot
 from clawfedora.drawio_catalog_cache import MAX_SELECTION, _object, _read, _sha
 from clawfedora.drawio_catalog_index import _title
 from clawfedora.drawio_selection_plan import MAX_APPROVAL, assess
@@ -60,8 +61,20 @@ def prepare_candidate(
     if lock["core_commit"] != commit:
         raise ValueError("révision du bundle divergente")
     bundle = verified_bundle(lock, source)
-    return _apply(generic, review, stencil_entries(bundle, commit, raw_names=True)["entries"],
-                  commit, _sha(bundle))
+    entries = stencil_entries(bundle, commit, raw_names=True)["entries"]
+    loaded = load_snapshot(runtime)
+    if loaded is None or loaded[1] != review["plan"]["catalog_sha256"]:
+        raise ValueError("catalogue modifié pendant la préparation")
+    rows = {row["id"]: row for row in loaded[0]["rows"]}
+    actual = {entry["id"]: entry for entry in entries}
+    for selection in review["plan"]["selections"]:
+        identifier = selection["id"]
+        row, entry = rows.get(identifier), actual.get(identifier)
+        if row is None or entry is None or any(
+            row[field] != _title(entry[field]) for field in ("title", "family")
+        ):
+            raise ValueError("métadonnées de stencil divergentes du bundle")
+    return _apply(generic, review, entries, commit, _sha(bundle))
 
 
 def _apply(
