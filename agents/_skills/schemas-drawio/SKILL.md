@@ -22,7 +22,7 @@ Un schéma répond à une question précise et montre ce qu'une phrase ne montre
 | Vue globale | Publique (GitHub) | Hôte, réseau, machines, composants, familles de flux ; aucune adresse privée, aucun compte, aucune valeur « à confirmer » |
 | Vue détaillée | Privée (Notion personnel, document bureautique) | Adresses, ports, ressources, espaces de noms, valeurs « à confirmer », note de source datée |
 
-La vue détaillée, ses générateurs et les informations réseau privées ne vont jamais sur GitHub.
+La vue détaillée, ses générateurs et les informations réseau privées ne vont jamais sur GitHub. Produire des paires distinctes : un SVG public n'autorise pas la publication du Draw.io multipage qui contient une vue privée. Le moteur refuse ce mélange lorsqu'une vue est déclarée publique.
 
 ## Composition d'après le sujet
 
@@ -33,7 +33,7 @@ La vue détaillée, ses générateurs et les informations réseau privées ne vo
 | Un service central et ses dépendances | Composition centralisée | `hub` |
 | Échanges dans le temps, diagnostic, états | Séquence, arbre de décision, machine à états | Directement dans Draw.io |
 
-Ne pas reprendre mécaniquement la disposition d'un autre schéma : la cohérence vient du langage, la diversité du sujet.
+Ne pas reprendre mécaniquement la disposition d'un autre schéma : la cohérence vient du langage, la diversité du sujet. Présentation : privilégier les fonctions et leurs bénéfices avant les noms d'outils ; distinguer un parcours de lecture d'une dépendance ou d'un flux réseau. Vue globale : organiser par responsabilités et frontières réelles. Vue détaillée : compléter la vue globale, sans la contredire ; scinder par flux quand la densité gêne la lecture. Ne pas étiqueter les lecteurs.
 
 ## Grammaire
 
@@ -82,6 +82,7 @@ Paire `.drawio` et `.svg` sous le même nom dans `docs/diagrams/`, avec une lign
 | --- | --- |
 | `node_types` | Famille du composant : `person`, `access`, `service`, `database`, `storage`, `pipeline`, `monitoring`, `backup`, `security`, `host`, `component` |
 | `edge_types` | Nature du flux : `application`, `administration`, `monitoring`, `backup` |
+| `routing` | `avoid` recherche un corridor orthogonal sans traversée de composant, avec ports multiples ; `legacy` conserve le comportement historique. Si aucun corridor n'est trouvé, répartir la vue. Les croisements et libellés restent à relire. |
 | `audience` | `public` refuse adresses privées, domaines internes et courriels ; `private` pour la vue détaillée |
 | `subtitle`, `status_badge`, `footnote` | Ce que montre le schéma, l'état global (« conception validée · non déployée »), la source datée |
 

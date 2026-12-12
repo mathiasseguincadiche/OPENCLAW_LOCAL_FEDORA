@@ -29,14 +29,14 @@ Ordre conseillé :
 
 **L'identité graphique est au service du lecteur** : palette cohérente, image originale, typographie GitHub native, espace, peu de badges, contraste clair/sombre et lecture mobile. Une capture simulée n'est pas une capture d'application. Une bannière purement éditoriale n'est pas un schéma d'architecture ni une preuve de déploiement.
 
-## 2. Organisation et niveaux de lecture
+## 2. Organisation et situations de lecture
 
-| Lecteur | Première porte d'entrée | Approfondissement |
+| Besoin de lecture | Première porte d'entrée | Approfondissement |
 | --- | --- | --- |
 | Découverte ou recrutement | README, aperçu, rôle personnel, état réel | Architecture et démonstrations |
-| Débutant et apprenant | Installation, exemple puis vérification | Wiki Notion et parcours adapté |
+| Découvrir un outil et pratiquer | Installation, exemple puis vérification | Wiki Notion et parcours adapté |
 | Développeur ou contributeur | Contribution, environnement, tests, PR | Contrats, architecture, ADR |
-| Ingénieur expérimenté | Diagrammes, code, flux, compromis | Tests, preuves, sécurité, exploitation |
+| Examiner les choix techniques | Diagrammes, code, flux, compromis | Tests, preuves, sécurité, exploitation |
 | Mainteneur | STATUS/ROADMAP, runbooks, risques | Versions, changelog, rollback |
 
 Éviter les doublons entre README, guide technique, preuve et wiki personnel. Un lien peut être plus utile qu'une copie intégrale.
@@ -57,7 +57,7 @@ Chaque modèle contient des rubriques obligatoires mais s'adapte à la fonction 
 
 **Procédure :** vérifier notamment les titres répétés, les clôtures des blocs de code et les étapes réellement utiles ; ce sont des signaux de relecture, pas un verdict. Expliquer le pourquoi, la cible et le niveau de droits, les prérequis, l'inventaire des outils existants, l'installation conditionnelle, les commandes annotées, le contrôle attendu, les erreurs, les tests de refus pertinents et le rollback. Ne jamais supprimer « installation des outils ».
 
-**Architecture :** schéma de présentation et schéma technique distincts ; sources `.drawio` + exports `.svg` pour les diagrammes, légendes, ports, flux, responsabilités et limites. Exporter le SVG depuis la source, contrôler son affichage sur GitHub et mobile ; le simple XML valide ne démontre pas sa lisibilité. Utiliser des vues distinctes : 3 à 5 blocs pour présenter, détails seulement dans la vue technique. Contrôler ancrages, chevauchements, flux lisibles et légendes, sans déduire la réalité technique du dessin.
+**Architecture :** schéma de présentation et schéma technique distincts ; sources `.drawio` + exports `.svg` pour les diagrammes, légendes, ports, flux, responsabilités et limites. Exporter le SVG depuis la source, contrôler son affichage sur GitHub et mobile ; le simple XML valide ne démontre pas sa lisibilité. Utiliser des vues distinctes : 3 à 5 blocs pour présenter, détails seulement dans la vue technique. Contrôler ancrages, chevauchements, flux lisibles et légendes, sans déduire la réalité technique du dessin. Une source Draw.io publique ne contient aucune page privée ; une vue détaillée privée a sa propre paire. Distinguer une flèche de parcours éditorial d'un flux technique.
 
 **Preuve :** date, cible, commit/digest, méthode, attendu, observé, statut et limites. Différencier existence, analyse statique, test CI, déploiement sur machine, santé métier, récupération après incident et autonomie individuelle.
 

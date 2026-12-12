@@ -7,11 +7,13 @@ Document de coulisses : il ne se publie pas avec le schéma.
 | Question | [Ce que le schéma doit faire comprendre, en une phrase] |
 | Famille | Présentation · Architecture technique · Pédagogique |
 | Diffusion | Publique (README, accueil Notion) · Privée (documentation personnelle) |
-| Lecteurs | [Recruteur, apprenant, ingénieur, contributeur] |
+| Besoins de lecture | [Découvrir le projet, comprendre un mécanisme, contrôler un choix, reprendre une tâche] |
 | Moment et statut | [Cible ou observée ; ce qui est réalisé, vérifié, prévu] |
 | Profondeur | Synthétique · Détaillée · Approfondie |
 | Support et largeur | [README 950 px, Notion 760/700 px, téléphone 375 px, consultation en grand] |
 | Composition retenue | [Zones, couches, séquence, cycle…] ; écartée : [option — raison] |
+
+Une flèche représente soit un parcours de lecture, soit un échange technique ; annoncer la convention. Pour une vue publique, contrôler toutes les pages du fichier éditable, pas seulement le SVG principal. Une vue privée possède sa propre paire.
 
 ## Éléments et flux, chacun avec sa source
 

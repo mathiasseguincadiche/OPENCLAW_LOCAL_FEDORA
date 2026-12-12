@@ -46,6 +46,14 @@ général, ni contrôle complet des labels, ni routage optimal, ni verdict
 visuel. L'agent doit reprendre les flux signalés ou choisir une autre
 composition, sans inventer de liens. Réception visuelle native obligatoire.
 
+## Routage et séparation des publications
+
+Le paramètre opt-in `routing=avoid` est disponible par vue dans le même outil. Il explore des ports et des corridors orthogonaux bornés, évite l'intérieur des composants et pénalise les segments superposés aux liens précédents. Le choix reste déterministe ; si aucun corridor n'est trouvé, la requête est refusée plutôt que de traverser une carte. Les boucles sur un même nœud ne sont pas prises en charge dans ce mode. Le routage historique reste le défaut. Les croisements, les labels, la qualité de la composition et les frontières restent à relire dans le rendu natif.
+
+Un document Draw.io contenant une vue explicitement publique ne peut pas contenir une vue privée ou des marqueurs privés détectés sur une autre page. La publication d'une vue publique exige sa propre source expurgée ; les vues privées restent dans une paire distincte. Ce contrôle ne remplace pas la revue de confidentialité.
+
+Le [programme d'excellence graphique](EXCELLENCE_GRAPHIQUE.md) distingue les capacités disponibles et les lots à venir.
+
 ## Qualification
 
 Tests de déterminisme, XML, compatibilité et géométrie. Galerie de référence

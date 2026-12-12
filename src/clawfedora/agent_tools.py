@@ -19,6 +19,7 @@ from clawfedora.core_config import AGENT_IDS
 from clawfedora.diagram_layouts import style_and_arrange
 from clawfedora.diagram_publication import annotate, publication_check, readability
 from clawfedora.diagram_review import inspect_page
+from clawfedora.diagram_routing import avoid_nodes
 from clawfedora.document_impact import inspect as inspect_impact
 from clawfedora.document_review import inspect_document
 from clawfedora.drawio import decorate_page, export_page_svg, inspect_diagram, multi_view_diagram
@@ -318,8 +319,17 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
     for page, view in zip(pages, [data, *views], strict=True):
         decorate_page(page, view)
         layouts.append(style_and_arrange(page, view))
+        routing = view.get("routing", "legacy")
+        if routing not in ("legacy", "avoid"):
+            raise ValueError("Draw.io: routing legacy ou avoid")
+        if routing == "avoid":
+            avoid_nodes(page)
         annotate(page, view)
         publication.append(publication_check(page, view))
+    if any(item["audience"] == "public" for item in publication) and any(
+        item["audience"] == "private" or item["private_markers"] for item in publication
+    ):
+        raise ValueError("Draw.io: séparer les vues publiques et privées en fichiers distincts")
     drawio = ET.tostring(document, encoding="unicode")
     inspect_diagram(drawio)
     exports = [(page.attrib["name"], export_page_svg(page))
