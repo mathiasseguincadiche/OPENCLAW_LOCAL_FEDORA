@@ -1,0 +1,18 @@
+# Operator-reviewed local Fedora 45 base and exact RPM closure only.
+ARG DRAWIO_BASE
+FROM ${DRAWIO_BASE}
+USER 0
+COPY payload/ /opt/clawfedora-rpm-input/
+RUN set -eu; \
+    . /etc/os-release; test "$ID" = fedora; test "$VERSION_ID" = 45; \
+    test "$(uname -m)" = x86_64; \
+    dnf -y --disablerepo='*' --setopt=install_weak_deps=False \
+        install /opt/clawfedora-rpm-input/*.rpm; \
+    dnf clean all; \
+    rm -rf /opt/clawfedora-rpm-input; \
+    command -v xvfb-run; command -v xauth; command -v drawio; command -v cmp; \
+    rpm -V drawio
+ENV DRAWIO_DISABLE_UPDATE=true
+USER 1000
+ENTRYPOINT []
+CMD ["/bin/sh"]

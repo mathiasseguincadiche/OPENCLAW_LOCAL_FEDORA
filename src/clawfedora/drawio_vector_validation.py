@@ -57,6 +57,12 @@ def validate_svg(raw: bytes) -> dict[str, Any]:
         raise ValueError("géométrie SVG hors limites")
     if not 0 < width <= 8192 or not 0 < height <= 8192:
         raise ValueError("dimensions SVG hors limites")
+    for field in ("width", "height"):
+        declared = root.get(field)
+        if declared is not None:
+            match = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)(?:px)?", declared)
+            if match is None or not 0 < float(match[1]) <= 8192:
+                raise ValueError("taille intrinsèque SVG hors limites")
     stack = [(root, 0)]
     ids: set[str] = set()
     references: set[str] = set()
@@ -81,7 +87,7 @@ def validate_svg(raw: bytes) -> dict[str, Any]:
             for match in LOCAL_URL.finditer(value):
                 references.add(match[1][1:])
             rest = LOCAL_URL.sub("", value)
-            if DANGEROUS.search(rest) or any(ord(char) < 32 for char in rest):
+            if DANGEROUS.search(rest) or "/*" in rest or any(ord(char) < 32 for char in rest):
                 raise ValueError("valeur SVG active, externe ou ambiguë")
         stack.extend((child, depth + 1) for child in node)
     if not references <= ids:
@@ -113,7 +119,10 @@ def validate_pdf(raw: bytes) -> dict[str, Any]:
                 key = (item.idnum, item.generation)
                 if key not in seen:
                     seen.add(key)
-                    pending.append(item.get_object())
+                    resolved = item.get_object()
+                    if resolved is None:
+                        raise ValueError("objet PDF introuvable")
+                    pending.append(resolved)
             elif isinstance(item, (DictionaryObject, ArrayObject)):
                 if id(item) in direct:
                     continue

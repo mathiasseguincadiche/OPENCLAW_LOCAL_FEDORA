@@ -172,6 +172,19 @@ La même commande opérateur accepte --format png (défaut), svg ou pdf. Les arg
 
 L'admission SVG n'est pas un nettoyeur : elle refuse notamment DTD, instructions XML, HTML, scripts, images, polices intégrées, références non locales et instances use non qualifiées. Le PDF est relu en mode strict avec pypdf, sans décoder le contenu des pages ; une seule page, dimensions bornées, pas de chiffrement, actions, annotations, formulaires, pièces jointes ni flux externes dans les objets accessibles. Ces contrôles ne prouvent ni l'innocuité intégrale d'un fichier ni sa fidélité. Ils peuvent refuser des exports légitimes du moteur ; ne pas contourner les refus ni ouvrir une sortie refusée. Le PNG reste le repli de consultation. Aucun fichier ne devient publiable par ce contrôle.
 
+### Préparation reproductible des entrées OCI
+
+Le Containerfile optionnel containers/drawio/Containerfile impose Fedora 45 x86_64 et installe uniquement la clôture de RPM locale avec dépôts désactivés. Préparer une base locale revue (ID sha256 complet, Fedora 45 avec dnf) et un dossier plat de RPM approuvés : Draw.io D02b exact, dépendances graphiques, Xvfb, xauth, cmp et polices appropriées. Examiner les licences, signatures et sources des RPM/base séparément avant la construction ; le manifeste lie les octets mais ne certifie pas ces droits ou signatures.
+
+Le fichier manifest.json contient schema=1 et files, objet associant chaque nom de RPM à {bytes, sha256}. Aucun autre fichier ou lien ; maximum 400 RPM et 2,5 Go. Ne pas mettre de secret dans ce dossier. Le constructeur vérifie tous les octets puis les revérifie dans une copie privée sur le volume de données, sans téléchargement. Conserver le reçu et les références sources.
+
+~~~bash
+python -m clawfedora.drawio_renderer_image --base "$BASE_ID" --payload "$RPM_CLOSURE"
+python -m clawfedora.drawio_renderer_image --base "$BASE_ID" --payload "$RPM_CLOSURE" --apply
+~~~
+
+La première commande prépare un plan sans construction ; la seconde exige Podman rootless local, base déjà présente, stockage géré et accord explicite. Le résultat BUILT_NOT_QUALIFIED identifie les entrées et l'image obtenue, sans approbation automatique ni promesse de reproductibilité bit à bit. Aucun RPM n'est installé sur l'hôte. La clôture réelle, la réussite de la construction, les droits et le fonctionnement d'Electron restent à éprouver ; les essais D06/D08 utilisent cette image seulement après revue.
+
 ## Programme de réalisation
 
 | Lot | Résultat et condition de sortie |
@@ -191,4 +204,4 @@ Le catalogue complet visé est le catalogue disponible et légalement utilisable
 
 Un dessin source avec une forme native inconnue du générateur SVG actuel ne doit jamais être accompagné d'un aperçu prétendant la restituer. Distinguer aperçu géré déterministe et export natif lié à la version et à l'empreinte du catalogue. Valider séparément cohérence du graphe, rendu, droits et confidentialité. Une vue privée reste privée quel que soit le format exporté.
 
-Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c couverture des sources de palettes élargie ; D03d recherche unifiée et lecteur de métadonnées implémentés, qualification de couverture réelle restante ; D04a outil de recherche et proposition implémenté ; D04b contrat de sélection et accord opérateur implémentés ; D05a préparation de source native candidate implémentée ; D05b export PNG isolé implémenté, D05c exports SVG/PDF candidats implémentés ; préparation et qualification de l’image, D06–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
+Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c couverture des sources de palettes élargie ; D03d recherche unifiée et lecteur de métadonnées implémentés, qualification de couverture réelle restante ; D04a outil de recherche et proposition implémenté ; D04b contrat de sélection et accord opérateur implémentés ; D05a préparation de source native candidate implémentée ; D05b export PNG isolé implémenté, D05c exports SVG/PDF candidats implémentés ; constructeur OCI à entrées vérifiées implémenté ; construction et qualification réelles, D06–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
