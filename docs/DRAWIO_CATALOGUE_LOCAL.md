@@ -150,6 +150,22 @@ Le nom de registre est dérivé des noms bruts du bundle selon parseStencilSet d
 
 Le statut NATIVE_SOURCE_CANDIDATE_NOT_RENDERED n'autorise ni publication ni export générique. Le moteur SVG historique refuse les pages marquées candidates. Aucun processus Desktop n'est lancé. D05b devra établir le contrôle de l'installation RPM, l'isolation hors ligne, l'export borné et la preuve de rendu ; D06/D07 devront contrôler l'apparence réelle, les dimensions, libellés, ressources et fidélité. Le bundle réel complet reste à qualifier. Les autres origines de catalogue restent non admissibles.
 
+## D05b — Premier export natif isolé (PNG)
+
+Le module `clawfedora.drawio_native_export` est une commande opérateur explicite, non exposée aux agents. Le premier format est PNG, une page candidate par exécution. SVG et PDF demandent des contrôles de contenu propres et restent à réaliser (D05c).
+
+Préparer séparément une image OCI Fedora 45 locale revue par l'opérateur, contenant le RPM exact D02b, rpm, cmp, Xvfb/xvfb-run, xauth, les dépendances graphiques de Draw.io et les polices nécessaires. L'image doit pouvoir lancer Electron non root avec ses protections normales. Aucune image n'est téléchargée ni construite par cet outil. Ne jamais contourner un refus en ajoutant --no-sandbox, des privilèges, un socket ou un montage du bureau. L'identifiant local sha256 de l'image n'est pas une attestation de sa provenance ; conserver les preuves de construction et de revue. Les dépendances de cette image optionnelle ne sont pas ajoutées au runtime de base.
+
+~~~bash
+python -m clawfedora.drawio_native_export --source "$SOURCE_CORE" \
+  --graph "$GRAPH_JSON" --requests "$REQUESTS" --rpm "$RPM" \
+  --image "$REVIEWED_IMAGE_ID" --page 1 --apply
+~~~
+
+La commande vérifie le stockage géré, le mode non root, Podman rootless et l'identité locale de l'image. Le RPM est vérifié contre le verrou puis copié dans un répertoire privé dédié et revérifié. Dans le conteneur, le programme fixe compare NEVRA et inventaire de fichiers RPM installé au RPM de référence et exécute rpm -V ; cela ne constitue pas une attestation indépendante de l'image ou de sa base. Le conteneur est en lecture seule, sans réseau, sans capacités, sans acquisition de privilèges, sans montage de session graphique ni du workspace, avec limites mémoire, CPU, PID, fichier et temps. Xvfb fournit un affichage interne. Seules l'entrée dédiée en lecture seule et la sortie temporaire sont montées ; nettoyage contrôlé même en cas d'échec. Pas d'export via le moteur générique.
+
+Le résultat doit être l'unique fichier PNG attendu, borné et décodable. Le candidat et l'accord sont recalculés après exécution. La source, le PNG et le reçu sont conservés dans un nouveau dossier privé sous runtime/drawio-catalog/native-exports. Le reçu lie image, RPM, bundle, plan, accord, source, page et empreinte PNG. Il indique une production non qualifiée visuellement, sans droit de publication. Les tests de CI couvrent les arguments et la validation PNG, pas une exécution réelle de Desktop : la construction et qualification de l'image, le comportement Electron avec SELinux et Podman rootless, la fidélité des logos et les exports natifs restants sont ouverts.
+
 ## Programme de réalisation
 
 | Lot | Résultat et condition de sortie |
@@ -169,4 +185,4 @@ Le catalogue complet visé est le catalogue disponible et légalement utilisable
 
 Un dessin source avec une forme native inconnue du générateur SVG actuel ne doit jamais être accompagné d'un aperçu prétendant la restituer. Distinguer aperçu géré déterministe et export natif lié à la version et à l'empreinte du catalogue. Valider séparément cohérence du graphe, rendu, droits et confidentialité. Une vue privée reste privée quel que soit le format exporté.
 
-Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c couverture des sources de palettes élargie ; D03d recherche unifiée et lecteur de métadonnées implémentés, qualification de couverture réelle restante ; D04a outil de recherche et proposition implémenté ; D04b contrat de sélection et accord opérateur implémentés ; D05a préparation de source native candidate implémentée ; D05b export isolé et D06–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
+Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c couverture des sources de palettes élargie ; D03d recherche unifiée et lecteur de métadonnées implémentés, qualification de couverture réelle restante ; D04a outil de recherche et proposition implémenté ; D04b contrat de sélection et accord opérateur implémentés ; D05a préparation de source native candidate implémentée ; D05b premier export PNG isolé implémenté, D05c SVG/PDF et D06–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.

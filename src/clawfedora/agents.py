@@ -55,6 +55,7 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/pedagogie/http-trajet-requete.md",
     ),
     "fiche-cours": (
+        "templates/editorial/analyse-redactionnelle.md",
         "templates/editorial/choisir-etalon.md",
         "templates/editorial/etalons/cours-cache-http.md",
         "templates/editorial/etalons/dossier-continuite.md",
@@ -70,6 +71,7 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/pedagogie/terraform-etat.md",
     ),
     "depot-github": (
+        "templates/editorial/analyse-redactionnelle.md",
         "templates/editorial/choisir-etalon.md",
         "templates/editorial/etalons/readme-relais.md",
         "templates/editorial/etalons/dossier-continuite.md",
@@ -80,6 +82,7 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/editorial/vulgarisation-technique.md",
     ),
     "commandes-procedures": (
+        "templates/editorial/analyse-redactionnelle.md",
         "templates/editorial/choisir-etalon.md",
         "templates/editorial/etalons/procedure-restauration.md",
         "templates/editorial/continuite-documentaire.md",
@@ -88,6 +91,7 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/editorial/vulgarisation-technique.md",
     ),
     "audit-documentaire": (
+        "templates/editorial/analyse-redactionnelle.md",
         "templates/editorial/choisir-etalon.md",
         "templates/editorial/etalons/readme-relais.md",
         "templates/editorial/etalons/cours-cache-http.md",
