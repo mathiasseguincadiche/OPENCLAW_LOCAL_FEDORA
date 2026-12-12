@@ -8,7 +8,7 @@ import pytest
 
 from clawfedora.agent_tools import diagram
 from clawfedora.diagram_gallery import load_reference
-from clawfedora.diagram_layouts import inline_label_width
+from clawfedora.diagram_layouts import _absolute, inline_label_width
 from clawfedora.drawio import export_page_svg
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -93,3 +93,50 @@ def test_compact_cards_keep_mixed_rows_and_long_text() -> None:
     assert first is not None and second is not None and third is not None
     assert first.get("height") == second.get("height")
     assert int(third.attrib["y"]) > int(first.attrib["y"]) + int(first.attrib["height"])
+
+
+def _boxes(result: dict[str, object]) -> dict[str, tuple[int, int, int, int]]:
+    vertices = {cell.attrib["id"]: cell for cell in _page(result).findall(
+        "mxGraphModel/root/mxCell[@vertex='1']"
+    )}
+    return {key: _absolute(cell, vertices) for key, cell in vertices.items()}
+
+
+def test_nested_linked_leaves_reserve_space_without_changing_parent() -> None:
+    spec = {"nodes": ["API", "Base"], "edges": [[0, 1]], "layout": "nested",
+            "boundary_paths": [["Hôte", "Runtime"], ["Hôte", "Runtime"]],
+            "edge_labels": ["Accès aux données"], "routing": "smart"}
+    old = diagram(spec)
+    result = diagram({**spec, "edge_label_mode": "inline"})
+    boxes = _boxes(result)
+    x, y, w, _ = boxes["n0"]
+    assert boxes["n1"][1] == y
+    assert boxes["n1"][0] - x - w >= inline_label_width("Accès aux données") + 40
+    assert _boxes(old)["n1"][0] - _boxes(old)["n0"][0] - w == 24
+    review = result["geometry_review"][0]
+    assert not review["inline_label_fallbacks"]
+    assert not review["inline_label_conflicts"] and not review["edge_through_nodes"]
+    assert not review["boundary_containment"] and not review["boundary_overlaps"]
+    assert export_page_svg(_page(result)) == result["svg"]
+
+
+def test_zones_reserve_cross_group_and_vertical_label_corridors() -> None:
+    spec = load_reference(ROOT, "segmentation-reseau")
+    result = diagram(spec)
+    boxes = _boxes(result)
+    assert boxes["n1"][1] == boxes["n0"][1] == boxes["n2"][1]
+    assert boxes["n1"][0] - boxes["n0"][0] - boxes["n0"][2] >= 100
+    assert boxes["n3"][1] - boxes["n2"][1] - boxes["n2"][3] == 50
+    review = result["geometry_review"][0]
+    assert not review["inline_label_conflicts"] and not review["edge_through_nodes"]
+    assert not review["node_overlaps"] and not review["non_orthogonal_edges"]
+    assert export_page_svg(_page(result)) == result["svg"]
+    assert result == diagram(spec)
+
+
+def test_grouped_numbered_mode_keeps_original_geometry() -> None:
+    spec = load_reference(ROOT, "segmentation-reseau")
+    result = diagram({**spec, "edge_label_mode": "numbered"})
+    boxes = _boxes(result)
+    assert boxes["n1"][0] == 350 and boxes["n1"][1] == 46
+    assert boxes["n3"][1] - boxes["n2"][1] - boxes["n2"][3] == 20
