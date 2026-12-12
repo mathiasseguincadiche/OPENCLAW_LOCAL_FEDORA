@@ -47,3 +47,5 @@ Inventaire (pages, sous-pages, bases, vues, liens entrants) → brouillon à cô
 ## Recette
 
 Lecture API, empreinte des pièces jointes, rendu navigateur et rendu natif sont quatre contrôles distincts ; le rendu natif se regarde sur ordinateur et téléphone. Outils : `clawfedora_artifact` au format `notion-wiki` contrôlé par `clawfedora_notion_studio_check`, puis `clawfedora_notion_audit` sur la capture réelle.
+
+Pour adapter un livrable à son support et préparer la réception, consulter à la demande `modeles/excellence-multisupport.md`. Préserver les faits, les sources, les limites et la diffusion ; ne pas confondre reproduction et lecture native.

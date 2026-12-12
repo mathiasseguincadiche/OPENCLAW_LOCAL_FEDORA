@@ -1,0 +1,565 @@
+{
+  "schema": 1,
+  "assessment": "FICTITIOUS_SCENARIOS_NOT_RENDERED",
+  "cases": {
+    "systemes": {
+      "question": "Comment le trafic rejoint-il une application sur un hôte ?",
+      "queries": {
+        "1": "nginx",
+        "3": "postgresql"
+      },
+      "graph": {
+        "title": "Étalon — Systèmes Linux",
+        "status_badge": "Fictif · non déployé",
+        "audience": "private",
+        "visual_profile": "refined",
+        "theme": "light",
+        "routing": "smart",
+        "edge_label_mode": "numbered",
+        "layout": "nested",
+        "boundary_paths": [
+          [],
+          [
+            "Hôte Linux"
+          ],
+          [
+            "Hôte Linux"
+          ],
+          [
+            "Hôte Linux"
+          ]
+        ],
+        "boundary_style": "banded",
+        "nodes": [
+          "Client",
+          "NGINX",
+          "Service Linux",
+          "PostgreSQL"
+        ],
+        "node_types": [
+          "person",
+          "access",
+          "service",
+          "database"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "edge_labels": [
+          "Requête",
+          "Relais",
+          "Lecture"
+        ],
+        "edge_types": [
+          "application",
+          "application",
+          "application"
+        ],
+        "alt_description": "Le client contacte NGINX, qui relaie la requête au service Linux ; celui-ci consulte PostgreSQL. Le cadre désigne un hôte fictif, pas une preuve d'isolation.",
+        "target_support": "full_size"
+      }
+    },
+    "reseau": {
+      "question": "Quel trajet est autorisé entre deux segments ?",
+      "queries": {
+        "1": "firewall",
+        "2": "switch"
+      },
+      "graph": {
+        "title": "Étalon — Réseau filtré",
+        "status_badge": "Fictif · non déployé",
+        "audience": "private",
+        "visual_profile": "refined",
+        "theme": "light",
+        "routing": "smart",
+        "edge_label_mode": "numbered",
+        "layout": "nested",
+        "boundary_paths": [
+          [
+            "Accès"
+          ],
+          [],
+          [
+            "Services"
+          ],
+          [
+            "Services"
+          ]
+        ],
+        "boundary_style": "banded",
+        "nodes": [
+          "Client",
+          "Pare-feu",
+          "Commutateur",
+          "Serveur"
+        ],
+        "node_types": [
+          "person",
+          "security",
+          "component",
+          "host"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "edge_labels": [
+          "Demande",
+          "Si autorisé",
+          "Relais"
+        ],
+        "edge_types": [
+          "application",
+          "application",
+          "application"
+        ],
+        "alt_description": "Le client transmet une demande au pare-feu. Si elle est autorisée, le commutateur du segment Services transmet le trafic au serveur. Les règles ne sont pas démontrées.",
+        "target_support": "full_size"
+      }
+    },
+    "cloud": {
+      "question": "Quels services participent au trajet applicatif proposé ?",
+      "queries": {
+        "1": "aws load balancer",
+        "2": "aws ec2",
+        "3": "aws rds"
+      },
+      "graph": {
+        "title": "Étalon — Cloud AWS",
+        "status_badge": "Fictif · non déployé",
+        "audience": "private",
+        "visual_profile": "refined",
+        "theme": "light",
+        "routing": "smart",
+        "edge_label_mode": "numbered",
+        "layout": "nested",
+        "boundary_paths": [
+          [],
+          [
+            "Cloud AWS"
+          ],
+          [
+            "Cloud AWS"
+          ],
+          [
+            "Cloud AWS"
+          ]
+        ],
+        "boundary_style": "banded",
+        "nodes": [
+          "Client",
+          "Load balancer AWS",
+          "EC2",
+          "RDS"
+        ],
+        "node_types": [
+          "person",
+          "access",
+          "host",
+          "database"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "edge_labels": [
+          "Demande",
+          "Répartition",
+          "Consultation"
+        ],
+        "edge_types": [
+          "application",
+          "application",
+          "application"
+        ],
+        "alt_description": "Le client contacte un répartiteur AWS qui relaie la requête vers EC2 ; EC2 consulte RDS. Ce scénario ne fixe ni disponibilité ni configuration réelle.",
+        "target_support": "full_size"
+      }
+    },
+    "conteneurs": {
+      "question": "Comment une requête traverse-t-elle deux conteneurs ?",
+      "queries": {
+        "1": "docker",
+        "2": "docker",
+        "3": "volume"
+      },
+      "graph": {
+        "title": "Étalon — Conteneurs Docker",
+        "status_badge": "Fictif · non déployé",
+        "audience": "private",
+        "visual_profile": "refined",
+        "theme": "light",
+        "routing": "smart",
+        "edge_label_mode": "numbered",
+        "layout": "nested",
+        "boundary_paths": [
+          [],
+          [
+            "Hôte",
+            "Conteneurs Docker"
+          ],
+          [
+            "Hôte",
+            "Conteneurs Docker"
+          ],
+          [
+            "Hôte"
+          ]
+        ],
+        "boundary_style": "banded",
+        "nodes": [
+          "Client",
+          "Proxy",
+          "API",
+          "Volume"
+        ],
+        "node_types": [
+          "person",
+          "access",
+          "service",
+          "storage"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "edge_labels": [
+          "Requête",
+          "Relais",
+          "Écriture"
+        ],
+        "edge_types": [
+          "application",
+          "application",
+          "application"
+        ],
+        "alt_description": "Le proxy relaie la requête du client à l'API ; l'API écrit dans le volume. Les deux services sont des conteneurs proposés, le volume est distinct.",
+        "target_support": "full_size"
+      }
+    },
+    "kubernetes": {
+      "question": "Comment un Service Kubernetes relaie-t-il vers un Pod ?",
+      "queries": {
+        "1": "kubernetes ingress",
+        "2": "kubernetes service",
+        "3": "kubernetes pod"
+      },
+      "graph": {
+        "title": "Étalon — Kubernetes",
+        "status_badge": "Fictif · non déployé",
+        "audience": "private",
+        "visual_profile": "refined",
+        "theme": "light",
+        "routing": "smart",
+        "edge_label_mode": "numbered",
+        "layout": "nested",
+        "boundary_paths": [
+          [],
+          [
+            "Cluster"
+          ],
+          [
+            "Cluster",
+            "Namespace"
+          ],
+          [
+            "Cluster",
+            "Namespace"
+          ]
+        ],
+        "boundary_style": "banded",
+        "nodes": [
+          "Client",
+          "Ingress",
+          "Service",
+          "Pod"
+        ],
+        "node_types": [
+          "person",
+          "access",
+          "service",
+          "service"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "edge_labels": [
+          "Requête",
+          "Routage",
+          "Sélection"
+        ],
+        "edge_types": [
+          "application",
+          "application",
+          "application"
+        ],
+        "alt_description": "L'Ingress reçoit la requête, le Service sélectionne un backend admissible et le Pod traite la demande. Les contrôleurs et règles doivent être vérifiés.",
+        "target_support": "full_size"
+      }
+    },
+    "cicd": {
+      "question": "Comment une révision devient-elle une candidate ?",
+      "queries": {
+        "0": "git",
+        "1": "github actions",
+        "2": "registry"
+      },
+      "graph": {
+        "title": "Étalon — CI/CD",
+        "status_badge": "Fictif · non déployé",
+        "audience": "private",
+        "visual_profile": "refined",
+        "theme": "light",
+        "routing": "smart",
+        "edge_label_mode": "numbered",
+        "layout": "flow",
+        "nodes": [
+          "Git",
+          "GitHub Actions",
+          "Registry",
+          "Revue humaine"
+        ],
+        "node_types": [
+          "pipeline",
+          "pipeline",
+          "storage",
+          "person"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "edge_labels": [
+          "Déclenche",
+          "Si tests réussis",
+          "Soumettre"
+        ],
+        "edge_types": [
+          "administration",
+          "administration",
+          "administration"
+        ],
+        "alt_description": "Un commit Git déclenche les contrôles GitHub Actions. En cas de succès, une image candidate rejoint le registre puis une revue humaine. Aucun déploiement n'est revendiqué.",
+        "target_support": "full_size"
+      }
+    },
+    "securite": {
+      "question": "Où sont vérifiées l'identité et l'autorisation ?",
+      "queries": {
+        "1": "keycloak",
+        "2": "api"
+      },
+      "graph": {
+        "title": "Étalon — Contrôle d'accès",
+        "status_badge": "Fictif · non déployé",
+        "audience": "private",
+        "visual_profile": "refined",
+        "theme": "light",
+        "routing": "smart",
+        "edge_label_mode": "numbered",
+        "layout": "flow",
+        "nodes": [
+          "Client",
+          "Keycloak",
+          "API"
+        ],
+        "node_types": [
+          "person",
+          "security",
+          "service"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            2
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "edge_labels": [
+          "Authentification",
+          "Jeton",
+          "Validation"
+        ],
+        "edge_types": [
+          "application",
+          "application",
+          "application"
+        ],
+        "alt_description": "Le client s'authentifie auprès de Keycloak, présente un jeton à l'API, qui vérifie sa validité selon le contrat retenu. Cette vue simplifie les échanges et ne démontre pas la sécurité.",
+        "target_support": "full_size"
+      }
+    },
+    "observabilite": {
+      "question": "Comment les métriques sont-elles collectées puis consultées ?",
+      "queries": {
+        "1": "prometheus",
+        "2": "grafana"
+      },
+      "graph": {
+        "title": "Étalon — Observabilité",
+        "status_badge": "Fictif · non déployé",
+        "audience": "private",
+        "visual_profile": "refined",
+        "theme": "light",
+        "routing": "smart",
+        "edge_label_mode": "numbered",
+        "layout": "flow",
+        "nodes": [
+          "Service",
+          "Prometheus",
+          "Grafana"
+        ],
+        "node_types": [
+          "service",
+          "monitoring",
+          "monitoring"
+        ],
+        "edges": [
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            1
+          ]
+        ],
+        "edge_labels": [
+          "Collecte",
+          "Requête"
+        ],
+        "edge_types": [
+          "monitoring",
+          "monitoring"
+        ],
+        "alt_description": "Prometheus collecte les métriques exposées par le service. Grafana interroge Prometheus pour les présenter. Aucun seuil ni mesure réelle n'est supposé.",
+        "target_support": "full_size"
+      }
+    },
+    "sauvegarde": {
+      "question": "Comment distinguer une copie conservée d'une restauration ?",
+      "queries": {
+        "0": "postgresql",
+        "2": "storage",
+        "3": "server"
+      },
+      "graph": {
+        "title": "Étalon — Sauvegarde et restauration",
+        "status_badge": "Fictif · non déployé",
+        "audience": "private",
+        "visual_profile": "refined",
+        "theme": "light",
+        "routing": "smart",
+        "edge_label_mode": "numbered",
+        "layout": "flow",
+        "nodes": [
+          "PostgreSQL",
+          "Copie",
+          "Stockage",
+          "Cible de test"
+        ],
+        "node_types": [
+          "database",
+          "backup",
+          "storage",
+          "host"
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "edge_labels": [
+          "Copier",
+          "Conserver",
+          "Restaurer"
+        ],
+        "edge_types": [
+          "backup",
+          "backup",
+          "backup"
+        ],
+        "alt_description": "Une copie de PostgreSQL est conservée dans un stockage puis restaurée vers une cible de test. L'intégrité et la reprise métier restent à vérifier.",
+        "target_support": "full_size"
+      }
+    }
+  }
+}
