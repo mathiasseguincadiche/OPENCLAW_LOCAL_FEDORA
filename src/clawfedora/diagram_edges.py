@@ -177,6 +177,37 @@ def _frame_borders(page: ET.Element) -> list[Box]:
     return result
 
 
+def _marker_candidates(
+    a: Point, b: Point, obstacles: list[Box], borders: list[Box],
+    paths: dict[str, list[Segment]], width: int, bottom: int,
+) -> list[Point]:
+    """Bounded critical positions along an orthogonal segment, not a pixel scan."""
+    axis = 0 if a[1] == b[1] else 1
+    low, high = sorted((a[axis], b[axis]))
+    low = max(low + 22, 16)
+    high = min(high - 22, width - 16 if axis == 0 else bottom - 12)
+    if low > high:
+        return []
+    projections = [(box[axis], box[axis] + box[axis + 2])
+                   for box in (*obstacles, *borders)]
+    projections.extend(
+        (min(p[axis], q[axis]), max(p[axis], q[axis]))
+        for path in paths.values() for p, q in path
+    )
+    values = {low, high, (low + high) // 2}
+    for start, stop in projections:
+        # The nominal box extends 12 px each side; include both sides of
+        # each contact event, even when the obstacle lies off this segment.
+        for coordinate in (start - 12, stop + 12):
+            values.update((coordinate - 1, coordinate, coordinate + 1))
+    midpoint = (a[axis] + b[axis]) / 2
+    return [
+        (value, a[1]) if axis == 0 else (a[0], value)
+        for value in sorted(values, key=lambda value: (abs(value - midpoint), value))
+        if low <= value <= high
+    ]
+
+
 def numbered_markers(page: ET.Element) -> tuple[dict[str, Point], list[str], list[str]]:
     """Place SVG fallback markers on a safe interior of their own explicit route.
 
@@ -213,6 +244,19 @@ def numbered_markers(page: ET.Element) -> tuple[dict[str, Point], list[str], lis
                 if _free(box, obstacles, paths, key, index, width, bottom):
                     hits = sum(_overlap(box, border) for border in borders)
                     candidates.append((hits, -length, center, box))
+        # Preserve already safe historical placements. Only search additional
+        # critical coordinates when the initial fractions fail or hit a border.
+        if not candidates or min(item[0] for item in candidates) > 0:
+            for index, (a, b) in enumerate(paths[key]):
+                length = distance(a, b)
+                if (a[0] != b[0] and a[1] != b[1]) or length < 44:
+                    continue
+                for center in _marker_candidates(a, b, obstacles, borders, paths, width, bottom):
+                    x, y = center
+                    box = (x - 12, y - 12, 24, 24)
+                    if _free(box, obstacles, paths, key, index, width, bottom):
+                        hits = sum(_overlap(box, border) for border in borders)
+                        candidates.append((hits, -length, center, box))
         if not candidates:
             unresolved.append(key)
             # Reserve the actual historical fallback so later markers avoid it.

@@ -158,6 +158,7 @@ def _nested(
         raise ValueError("Draw.io: 1 à 4 frontières nommées par chemin non vide")
     # Prefix identity matters: two VMs can each contain a group named Runtime.
     children: dict[tuple[str, ...], list[tuple[str, ...] | ET.Element]] = {(): []}
+    descendants: dict[tuple[str, ...], set[str]] = {}
     for node, labels in zip(nodes, raw, strict=True):
         prefix: tuple[str, ...] = ()
         for label in labels:
@@ -165,6 +166,7 @@ def _nested(
             if path not in children:
                 children[prefix].append(path)
                 children[path] = []
+            descendants.setdefault(path, set()).add(node.attrib["id"])
             prefix = path
         children[prefix].append(node)
     edges = root.findall("mxCell[@edge='1']")
@@ -175,12 +177,15 @@ def _nested(
         root.remove(cell)
     ids: dict[tuple[str, ...], str] = {}
 
+    def member_ids(item: tuple[str, ...] | ET.Element) -> set[str]:
+        return descendants[item] if isinstance(item, tuple) else {item.attrib["id"]}
+
     def pack(path: tuple[str, ...], parent: str) -> tuple[int, int]:
         left = (14 if vertical else BOUNDARY_PAD) if path else 28
         top = BOUNDARY_HEADER if path else 28
         x, y = left, top
         row_height, right, bottom = 0, left, top
-        previous: ET.Element | None = None
+        previous: tuple[str, ...] | ET.Element | None = None
         siblings: list[ET.Element] = []
         for item in children[path]:
             if isinstance(item, tuple):
@@ -213,13 +218,23 @@ def _nested(
                 cell.set("parent", parent)
                 root.append(cell)
                 width, height = (184, 88) if vertical else (244, 68)
-            # Reserve horizontal room only between consecutive, directly linked leaves.
-            # Do not inflate every nested frame for unrelated labels.
+            # Keep leaf reservations. Also reserve a bounded corridor across
+            # consecutive sibling subtrees when their actual descendants are linked.
+            # A frame is not itself an endpoint, and unrelated siblings get no gap.
             extra = 0
-            if previous is not None and not isinstance(item, tuple):
-                pair = frozenset((previous.attrib["id"], item.attrib["id"]))
-                extra = max(0, gaps.get(pair, 0) - BOUNDARY_GAP)
-            x += extra if not vertical else 0
+            if previous is not None and not vertical:
+                if isinstance(previous, tuple) or isinstance(item, tuple):
+                    before, after = member_ids(previous), member_ids(item)
+                    required = max((gap for pair, gap in gaps.items()
+                                    if pair & before and pair & after), default=0)
+                    reserved = max(0, required - BOUNDARY_GAP)
+                    # Do not force a new row just to reserve a cross-frame label.
+                    if x + reserved + width <= 820:
+                        extra = reserved
+                else:
+                    pair = frozenset((previous.attrib["id"], item.attrib["id"]))
+                    extra = max(0, gaps.get(pair, 0) - BOUNDARY_GAP)
+            x += extra
             if not vertical and x > left and x + width > 820:
                 x, y = left, y + row_height + BOUNDARY_GAP + (30 if extra else 0)
                 row_height = 0
@@ -232,7 +247,7 @@ def _nested(
                 y += height + 56
             else:
                 x += width + BOUNDARY_GAP
-            previous = None if isinstance(item, tuple) else item
+            previous = item
         if vertical:
             # Centre direct siblings within their parent's own local coordinates.
             for sibling in siblings:
