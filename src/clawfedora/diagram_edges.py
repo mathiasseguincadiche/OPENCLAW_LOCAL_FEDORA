@@ -159,9 +159,76 @@ def _free(
                    for i, (a, b) in enumerate(path) if key != own or i != index)
 
 
+def _frame_borders(page: ET.Element) -> list[Box]:
+    vertices = {cell.attrib["id"]: cell for cell in page.findall("mxGraphModel/root/mxCell")
+                if cell.get("vertex") == "1"}
+    result: list[Box] = []
+    for key, cell in vertices.items():
+        if key.startswith("group"):
+            x, y, w, h = _absolute(cell, vertices)
+            result.extend(((x - 1, y - 1, w + 2, 2), (x - 1, y + h - 1, w + 2, 2),
+                           (x - 1, y, 2, h), (x + w - 1, y, 2, h)))
+    return result
+
+
+def numbered_markers(page: ET.Element) -> tuple[dict[str, Point], list[str], list[str]]:
+    """Place SVG fallback markers on a safe interior of their own explicit route.
+
+    Old sources keep the first-bend renderer. Prefer clear frame borders, but
+    never lose the correspondence between a fallback number and its flow.
+    """
+    if page.get("clawfedoraMarkerPlacement") != "safe":
+        return {}, [], []
+    edges, boxes, obstacles, paths, width, bottom = _page_data(page)
+    borders = _frame_borders(page)
+    for edge in edges:
+        if edge.get("value") and edge.get("clawfedoraLabelPlacement") == "inline":
+            center, _ = label_anchor(edge, paths[edge.attrib["id"]])
+            obstacles.append(label_box(edge.attrib["value"], center))
+    positions: dict[str, Point] = {}
+    unresolved: list[str] = []
+    contacts: list[str] = []
+    for edge in edges:
+        if not edge.get("value") or edge.get("clawfedoraLabelPlacement") == "inline":
+            continue
+        key = edge.attrib["id"]
+        candidates: list[tuple[int, int, Point, Box]] = []
+        for index, (a, b) in enumerate(paths[key]):
+            length = distance(a, b)
+            if (a[0] != b[0] and a[1] != b[1]) or length < 44:
+                continue
+            for fraction in (0.5, 0.25, 0.75, 0.4, 0.6):
+                center = (round(a[0] + (b[0] - a[0]) * fraction),
+                          round(a[1] + (b[1] - a[1]) * fraction))
+                if min(distance(a, center), distance(center, b)) < 22:
+                    continue
+                x, y = center
+                box = (x - 12, y - 12, 24, 24)
+                if _free(box, obstacles, paths, key, index, width, bottom):
+                    hits = sum(_overlap(box, border) for border in borders)
+                    candidates.append((hits, -length, center, box))
+        if not candidates:
+            unresolved.append(key)
+            # Reserve the actual historical fallback so later markers avoid it.
+            points = _geom(edge).findall("Array/mxPoint")
+            center = (int(points[0].attrib["x"]), int(points[0].attrib["y"])) if points else (
+                _port(edge, boxes[edge.attrib["source"]], "exit")
+            )
+            obstacles.append((center[0] - 12, center[1] - 12, 24, 24))
+            continue
+        hits, _, center, box = min(candidates, key=lambda item: (item[0], item[1]))
+        positions[key] = center
+        obstacles.append(box)
+        if hits:
+            contacts.append(key)
+    return positions, unresolved, contacts
+
+
 def position_labels(page: ET.Element) -> None:
     edges, _, obstacles, paths, width, bottom = _page_data(page)
+    borders = _frame_borders(page)
     page.set("clawfedoraEdgeLabels", "inline")
+    page.set("clawfedoraMarkerPlacement", "safe")
     for edge in edges:
         text = edge.get("value", "")
         if not text:
@@ -183,18 +250,22 @@ def position_labels(page: ET.Element) -> None:
         geometry = _geom(edge)
         previous = geometry.get("x")
         edge.set("clawfedoraLabelPlacement", "numbered")
-        for _, relative in sorted(candidates, key=lambda item: -item[0]):
+        usable: list[tuple[int, int, float, Box]] = []
+        for length, relative in candidates:
             geometry.set("x", f"{relative:.8f}")
             center, index = label_anchor(edge, path)
             box = label_box(text, center)
-            if not _free(box, obstacles, paths, key, index, width, bottom):
-                continue
+            if _free(box, obstacles, paths, key, index, width, bottom):
+                hits = sum(_overlap(box, border) for border in borders)
+                usable.append((hits, -length, relative, box))
+        if usable:
+            _, _, relative, box = min(usable, key=lambda item: (item[0], item[1]))
+            geometry.set("x", f"{relative:.8f}")
             geometry.set("y", "0")
             edge.set("clawfedoraLabelPlacement", "inline")
             edge.set("style", edge.get("style", "") +
                      "labelBackgroundColor=#FFFFFF;fontColor=#1D2950;fontSize=14;")
             obstacles.append(box)
-            break
         if edge.get("clawfedoraLabelPlacement") == "numbered":
             if previous is None:
                 geometry.attrib.pop("x", None)
@@ -227,5 +298,19 @@ def edge_signals(page: ET.Element) -> dict[str, Any]:
             if not _free(box, obstacles, paths, key, index, width, bottom):
                 conflicts.append(key)
             obstacles.append(box)
-    return {"edge_crossings": crossings, "edge_shared_segments": overlaps,
-            "inline_label_fallbacks": fallback, "inline_label_conflicts": conflicts}
+    result: dict[str, Any] = {"edge_crossings": crossings, "edge_shared_segments": overlaps,
+              "inline_label_fallbacks": fallback, "inline_label_conflicts": conflicts}
+    if page.get("clawfedoraMarkerPlacement") == "safe":
+        _, unresolved, contacts = numbered_markers(page)
+        borders = _frame_borders(page)
+        label_contacts = [
+            edge.attrib["id"] for edge in edges
+            if edge.get("value") and edge.get("clawfedoraLabelPlacement") == "inline"
+            and any(_overlap(label_box(edge.attrib["value"], label_anchor(
+                edge, paths[edge.attrib["id"]]
+            )[0]), border) for border in borders)
+        ]
+        result.update(numbered_marker_conflicts=unresolved,
+                      numbered_marker_boundary_contacts=contacts,
+                      inline_label_boundary_contacts=label_contacts)
+    return result

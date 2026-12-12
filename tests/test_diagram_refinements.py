@@ -7,6 +7,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from clawfedora.agent_tools import diagram
+from clawfedora.diagram_edges import distance, numbered_markers, route
 from clawfedora.diagram_gallery import load_reference
 from clawfedora.diagram_layouts import _absolute, inline_label_width
 from clawfedora.drawio import export_page_svg
@@ -140,3 +141,49 @@ def test_grouped_numbered_mode_keeps_original_geometry() -> None:
     boxes = _boxes(result)
     assert boxes["n1"][0] == 350 and boxes["n1"][1] == 46
     assert boxes["n3"][1] - boxes["n2"][1] - boxes["n2"][3] == 20
+
+
+@pytest.mark.parametrize("name", ["architecture-globale", "architecture-detaillee"])
+def test_atlas_fallback_markers_clear_ports_and_bends(name: str) -> None:
+    result = diagram(load_reference(ROOT, name))
+    page = _page(result)
+    positions, unresolved, contacts = numbered_markers(page)
+    assert positions and not unresolved
+    assert result["geometry_review"][0]["numbered_marker_boundary_contacts"] == contacts
+    svg = ET.fromstring(result["svg"])
+    circles = {(int(c.attrib["cx"]), int(c.attrib["cy"])) for c in svg.findall("{*}circle")}
+    assert set(positions.values()) <= circles
+    boxes = _boxes(result)
+    for key, center in positions.items():
+        edge = page.find(f"mxGraphModel/root/mxCell[@id='{key}']")
+        assert edge is not None
+        assert any(
+            distance(a, center) + distance(center, b) == distance(a, b)
+            and min(distance(a, center), distance(center, b)) >= 22
+            for a, b in route(edge, boxes)
+        )
+    assert export_page_svg(page) == result["svg"]
+    # Existing sources without the new marker metadata keep their renderer.
+    page.attrib.pop("clawfedoraMarkerPlacement")
+    assert numbered_markers(page) == ({}, [], [])
+    assert export_page_svg(page) != result["svg"]
+
+
+def test_short_fallback_retains_legend_and_reports_unresolved_marker() -> None:
+    text = "Transfert de données et contrôle de la réponse applicative"
+    result = diagram({"nodes": ["A", "B"], "edges": [[0, 1]], "layout": "timeline",
+                      "edge_labels": [text], "routing": "smart", "edge_label_mode": "inline"})
+    page = _page(result)
+    # Force a short straight corridor while keeping the original label intact.
+    nodes = page.findall("mxGraphModel/root/mxCell[@vertex='1']")
+    geo = nodes[1].find("mxGeometry")
+    assert geo is not None
+    geo.set("x", "280")
+    edge = page.find("mxGraphModel/root/mxCell[@id='e0']")
+    assert edge is not None
+    edge.set("style", "exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
+    points = edge.find("mxGeometry/Array")
+    assert points is not None
+    points.clear()
+    assert numbered_markers(page)[1] == ["e0"]
+    assert text in export_page_svg(page)
