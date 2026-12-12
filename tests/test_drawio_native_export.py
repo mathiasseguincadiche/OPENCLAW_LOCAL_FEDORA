@@ -1,12 +1,16 @@
 """D05b: deterministic isolation arguments and bounded PNG validation, not native execution."""
 from __future__ import annotations
 
+import json
+import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 from PIL import Image
 
-from clawfedora.drawio_native_export import EXPORT_SCRIPT, _command, _image, _png
+from clawfedora import drawio_native_export
+from clawfedora.drawio_native_export import EXPORT_SCRIPT, _command, _image, _png, export_png
 
 
 def test_native_export_command_never_uses_network_or_host_display(tmp_path: Path) -> None:
@@ -15,6 +19,7 @@ def test_native_export_command_never_uses_network_or_host_display(tmp_path: Path
     command = _command("/usr/bin/podman", image, "test-container", source, output, 2)
     for option in (
         "--pull=never", "--network=none", "--cap-drop=ALL", "--read-only",
+        "--remote=false", "--http-proxy=false", "--image-volume=ignore",
         "--security-opt=no-new-privileges", "--userns=keep-id", "--log-driver=none",
     ):
         assert option in command
@@ -45,3 +50,43 @@ def test_native_png_is_bounded_and_decoded(tmp_path: Path) -> None:
     path.symlink_to(tmp_path / "other.png")
     with pytest.raises(ValueError):
         _png(path)
+
+
+def test_export_persists_only_checked_private_artifacts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Fake the container process; this cannot establish native rendering."""
+    (tmp_path / ".openclaw-fedora-runtime").touch()
+    rpm = tmp_path / "fixture.rpm"
+    rpm.write_bytes(b"synthetic rpm")
+    candidate = {
+        "drawio": '<mxfile><diagram clawfedoraNativeCandidate="1"/></mxfile>',
+        "state": "NATIVE_SOURCE_CANDIDATE_NOT_RENDERED",
+    }
+    monkeypatch.setattr(drawio_native_export.os, "geteuid", lambda: 1000)
+    monkeypatch.setattr(drawio_native_export, "require_storage", lambda _: None)
+    monkeypatch.setattr(drawio_native_export.shutil, "which", lambda _: "/usr/bin/podman")
+    monkeypatch.setattr(drawio_native_export, "_probe", lambda *_: None)
+    monkeypatch.setattr(drawio_native_export, "verify_rpm", lambda *_: {"sha256": "a" * 64})
+    monkeypatch.setattr(drawio_native_export, "prepare_candidate", lambda *_: candidate)
+    calls: list[list[str]] = []
+
+    def process(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        calls.append(command)
+        if "run" in command:
+            target = next(value for value in command if value.endswith(":/output:rw,Z"))
+            Image.new("RGB", (20, 15), "white").save(Path(target.split(":")[0]) / "view.png")
+        return subprocess.CompletedProcess(command, 0)
+
+    monkeypatch.setattr(drawio_native_export.subprocess, "run", process)
+    result = export_png(tmp_path, {}, [], tmp_path, rpm, "sha256:" + "b" * 64, 1)
+    output = tmp_path / result["output"]
+    assert sorted(p.name for p in output.iterdir()) == [
+        "candidate.drawio", "receipt.json", "view.png",
+    ]
+    receipt = json.loads((output / "receipt.json").read_text())
+    assert receipt["native_rendering"] == "PNG_PRODUCED_NOT_VISUALLY_QUALIFIED"
+    assert receipt["publication"] == "NOT_AUTHORIZED"
+    assert "rm" in calls[-1]
+    assert output.stat().st_mode & 0o077 == 0
+    assert (output / "view.png").stat().st_mode & 0o222 == 0

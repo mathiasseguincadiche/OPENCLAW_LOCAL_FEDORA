@@ -57,7 +57,8 @@ def _probe(podman: str, image: str) -> None:
         (["image", "inspect", "--format", "{{.Id}}", image], image),
     ):
         result = subprocess.run(
-            [podman, *args], capture_output=True, text=True, timeout=20, check=False,
+            [podman, "--remote=false", *args], capture_output=True, text=True,
+            timeout=20, check=False,
         )
         if result.returncode or result.stdout.strip() != expected:
             raise ValueError("Podman rootless ou image locale immuable non vérifiés")
@@ -74,8 +75,10 @@ def _command(
     if type(page) is not int or not 1 <= page <= 8:
         raise ValueError("page native invalide")
     return [
-        podman, "run", "--rm", "--name", name, "--pull=never", "--network=none",
+        podman, "--remote=false", "run", "--rm", "--name", name,
+        "--pull=never", "--network=none",
         "--ipc=private", "--pid=private", "--userns=keep-id",
+        "--http-proxy=false", "--image-volume=ignore", "--systemd=false",
         "--user", f"{os.geteuid()}:{os.getegid()}", "--cap-drop=ALL",
         "--security-opt=no-new-privileges", "--read-only", "--log-driver=none",
         "--memory=2g", "--cpus=2", "--pids-limit=256",
@@ -156,7 +159,8 @@ def export_png(
             )
         finally:
             cleanup = subprocess.run(
-                [podman, "rm", "-f", "--ignore", name], stdout=subprocess.DEVNULL,
+                [podman, "--remote=false", "rm", "-f", "--ignore", name],
+                stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL, timeout=20, check=False,
             )
             if cleanup.returncode:
@@ -215,7 +219,8 @@ def main() -> int:
         requests = _object(_read(args.requests.absolute(), MAX_APPROVAL))["selections"]
         report = export_png(runtime, graph, requests, args.source.absolute(),
                             args.rpm.absolute(), args.image, args.page)
-    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError,
+            Image.DecompressionBombError, SyntaxError) as exc:
         print(f"NATIVE_EXPORT_REFUSE: {type(exc).__name__}")
         return 2
     print(json.dumps(report, ensure_ascii=False))
