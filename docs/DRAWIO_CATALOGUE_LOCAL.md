@@ -70,7 +70,19 @@ python -m clawfedora.drawio_catalog_index --revision "$REVISION_CACHE" --query "
 
 REVISION_CACHE désigne le dossier de révision créé par D02a, non le dossier parent. La recherche locale ignore casse et accents, compare les mots complets des titres et chemins de collections, privilégie un titre exact et borne la réponse. Elle ne contient ni le contenu opaque ni une autorisation d'activation. NO_MATCH_IN_INDEX signifie seulement qu'aucune entrée indexée ne correspond, pas que la technologie n'existe pas dans Draw.io. Aucun alias technique déduit automatiquement, aucune requête réseau. Les droits restent déclaratifs et la sécurité des contenus n'est pas certifiée par l'analyse des métadonnées.
 
-D03b devra indexer les stencils et palettes réellement associés à la distribution Desktop verrouillée, traiter les alias documentés et les formats d'entrées non pris en charge. La recherche ne devient un outil d'agent qu'après validation du contrat D04. Aucun changement de permissions ni d'export.
+D03b commence par les métadonnées des palettes natives associées au sous-module du Desktop verrouillé. La recherche ne devient un outil d'agent qu'après validation du contrat D04. Aucun changement de permissions ni d'export.
+
+## D03b — Métadonnées natives et alias, première couverture
+
+Le [verrou des palettes](../config/drawio/native-palette-lock.json) identifie trois fichiers JavaScript du sous-module exact de D02b (Kubernetes, Network, Cisco19). L'opérateur prépare leurs octets non modifiés dans un dossier reproduisant les chemins du dépôt amont. Le module vérifie taille, blob Git, absence de liens et concordance du commit avec le verrou Desktop, sans exécuter JavaScript ni lire le RPM installé.
+
+~~~bash
+python -m clawfedora.drawio_native_index --source "$SOURCE_CORE" --query "k8s pod"
+~~~
+
+L'analyse statique reconnaît une syntaxe littérale limitée de createVertexTemplateEntry : titre et tags, pas de style ni de données graphiques renvoyées. Une inspection des trois sources épinglées a trouvé respectivement 78, 57 et 163 occurrences de cette syntaxe, sur 78, 58 et 196 marqueurs vertex. Les marqueurs edge et data sont recensés séparément. Ces chiffres ne sont pas un nombre de logos uniques. Les alias explicites k8s, réseau, parefeu, commutateur, routeur et serveur sont des aides de recherche, pas une identification automatique de technologie. Les identifiants sont stables pour ce commit et cette ligne source.
+
+D03c reste nécessaire : autres palettes (cloud, images, stencils compilés et expressions non reconnues), familles, notices et rapprochement des métadonnées avec la distribution réellement installée. Les deux recherches D03a et D03b restent séparées et réservées à l'opérateur. Aucun droit d'usage, aucune disponibilité native ni autorisation de rendu ne découle d'un résultat. Aucune exécution, activation ou récupération distante.
 
 ## Programme de réalisation
 
@@ -91,4 +103,4 @@ Le catalogue complet visé est le catalogue disponible et légalement utilisable
 
 Un dessin source avec une forme native inconnue du générateur SVG actuel ne doit jamais être accompagné d'un aperçu prétendant la restituer. Distinguer aperçu géré déterministe et export natif lié à la version et à l'empreinte du catalogue. Valider séparément cohérence du graphe, rendu, droits et confidentialité. Une vue privée reste privée quel que soit le format exporté.
 
-Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b formes natives et D04–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.
+Statut : D01 inventorié ; D02a cache hors ligne implémenté, D02b verrou de distribution et contrôle local implémentés ; D03a recherche des titres complémentaires implémentée ; installation réelle, D03b première recherche de palettes natives implémentée ; D03c extension de couverture et D04–D08 à réaliser. Aucune bibliothèque téléchargée ni activée sur le poste, aucune licence d'asset certifiée, aucun export natif effectué, aucune levée des gates C11/C12 ou de la quarantaine.

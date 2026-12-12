@@ -22,6 +22,12 @@ La charte approfondit la lecture du sommaire, les titres adaptés à la fonction
 
 La charte approfondit l'unité d'idée, les raccords de cause, conséquence, contraste et condition, avec un exemple fictif continu. Le champ `paragraph_review` de `clawfedora_doc_review` utilise les blocs CommonMark de prose simple au niveau supérieur. Il fournit les lignes de début et fin, et signale les paragraphes de plus de 120 mots, les répétitions de séquences lexicales d'au moins huit mots et les cinq premiers mots identiques de deux paragraphes adjacents distincts d'au moins huit mots. Les seuils sont des repères de relecture, jamais des normes de qualité. Les blocs de code, listes, citations en bloc, tableaux, HTML et paragraphes comportant un lien, du code en ligne ou certains marqueurs ambigus sont écartés. Cette exclusion est prudente, non exhaustive ; aucun passage n'est automatiquement corrigé. Les contrôles historiques restent inchangés. Le rapport est borné et ne reproduit pas la prose. La cohésion sémantique et la qualité des transitions restent à juger sur le texte complet.
 
+## R05 — Architecture documentaire
+
+La charte distingue huit familles : README, cours, procédure, architecture, ADR, audit, incident et dossier de référence. Elle explique comment ordonner l'information selon le but, les dépendances, les conditions d'arrêt, les preuves et les besoins de consultation. Les exemples fictifs montrent la place du constat et de l'avertissement avant l'action.
+
+Le rapport de revue ajoute des questions manuelles propres aux familles déjà prises en charge, sans ajouter de type d'outil ni modifier les indicateurs existants. ADR, audit et incident disposent de parcours dans la charte ; aucune détection automatique de leur genre n'est revendiquée. Le choix du plan, son adéquation et ses dépendances sémantiques restent à examiner sur le document complet.
+
 ## Programme et conditions de sortie
 
 | Lot | Résultat observable |
@@ -47,4 +53,4 @@ Ne pas convertir un comptage de mots, de paragraphes ou de titres en verdict éd
 
 Choisir plusieurs briefs fictifs distincts des étalons : README, cours, procédure, architecture, audit, dossier long. Fixer la cible, les références réellement lues, le mode de collaboration et les faits avant la production. Comparer les versions à paramètres et sources comparables ; examiner le texte complet, puis le rendu natif. Conserver les passages observés, le diff, les défauts restants, les critères non évalués. Pour la compréhension, utiliser la recette de pédagogie universelle et une reformulation volontaire. Les signaux automatiques et une revue de modèle ne suffisent pas à établir une qualité humaine.
 
-R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04 ajoute les règles et signaux de paragraphes ; R05–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.
+R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04 ajoute les règles et signaux de paragraphes ; R05 ajoute les architectures différenciées et les questions de revue ; R06–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.
