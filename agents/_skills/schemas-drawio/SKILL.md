@@ -72,6 +72,22 @@ Fiche du schéma (`clawfedora_outline` avec `kind=diagram_sheet`, modèle `model
 
 Recette en cinq volets, chacun vérifié ou déclaré non vérifié : technique, graphique, pédagogique, éditorial et accessibilité, fichiers. Défauts bloquants : erreur technique, élément inventé, frontière trompeuse, cible présentée comme réelle, texte essentiel illisible, chevauchement, contradiction avec les sources, export différent de la source, adresse privée dans une vue publique.
 
+## Étalons fictifs à consulter à la demande
+
+Choisir uniquement la fiche pertinente parmi les ressources installées, sans les charger toutes :
+- `modeles/presentation.md`
+- `modeles/architecture-globale.md`
+- `modeles/architecture-detaillee.md`
+- `modeles/pipeline-cicd.md`
+- `modeles/segmentation-reseau.md`
+- `modeles/securite.md`
+- `modeles/observabilite.md`
+- `modeles/sauvegarde-restauration.md`
+- `modeles/pedagogie-http.md`
+- `modeles/diagnostic.md`
+
+Chaque fiche contient une question, un choix de composition, un objet JSON reproductible et des points de revue. Les exemples Atlas ne constituent ni une architecture imposée ni une preuve. La vue détaillée est fictive ; ne jamais publier une vue privée réelle. Le diagnostic à embranchements ne remplace pas un organigramme complet.
+
 ## Fabriquer
 
 Paire `.drawio` et `.svg` sous le même nom dans `docs/diagrams/`, avec une ligne dans `docs/diagrams/README.md` (question, date, commande de régénération, source des faits). Export natif : `drawio --export --format svg --theme light --embed-svg-fonts false --border 0 --output x.svg x.drawio`. Jamais de Mermaid ni de dessin ASCII dans une page publique.

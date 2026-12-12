@@ -41,6 +41,15 @@ jobs:
       - name: Mypy
         run: |
           mypy src
+      - name: Generate fictitious G06 diagram gallery
+        run: python -m clawfedora.diagram_gallery --output "${{ runner.temp }}/atlas-g06-gallery"
+      - name: Save fictitious G06 diagram gallery
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: atlas-g06-gallery
+          path: ${{ runner.temp }}/atlas-g06-gallery/
+          if-no-files-found: error
+          retention-days: 7
       - name: Tests with coverage
         env:
           CLAWFEDORA_REQUIRE_NODE: "1"

@@ -22,7 +22,7 @@ Chaque vue possède un objectif et des sources. Le parcours de lecture n'est pas
 | G03 | Hiérarchie de frontières imbriquées et coordonnées locales | Profil nested : 4 niveaux, coordonnées récursives, signaux géométriques ; réception native à réaliser |
 | G04 | Ports, corridors, labels, croisements et flux parallèles | Routage avoid/smart, libellés inline ou renvoi numéroté, signaux de croisements et conflits ; réception native à réaliser |
 | G05 | Lisibilité à largeur réelle, titres, contraste, alternative, thème sombre | En-tête adaptatif SVG, palette sombre, alternative et cible de lecture ; recette native à réaliser |
-| G06 | Étalons fictifs reproductibles, sources éditables et exports | À réaliser |
+| G06 | Étalons fictifs reproductibles, sources éditables et exports | 10 fiches, 13 paires générables et galerie CI ; réception native à réaliser |
 | G07 | Revue des familles de vues et preuves | À compléter |
 | G08 | Recette de paires, non-régression, Draw.io/GitHub/Notion natifs | Tests ciblés ajoutés ; réception native à réaliser |
 
