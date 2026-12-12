@@ -103,17 +103,17 @@ Qwen locale et exige les précontrôles du modèle et du worker. Une réponse
 de Qwen **ne certifie pas l'exactitude de sa description** : vérifier
 manuellement la forme et la couleur retournées et l'absence de cloud.
 
-## 6. Vérifier les deux moteurs Ollama locaux
+## 6. Vérifier les trois modèles Ollama locaux
 
 ```bash
 ./menu.sh --action models
 ./menu.sh --action health
 ```
 
-Confirmer que Qwen 3.5 9B et Ornith 1.5 9B figurent dans l'inventaire, que
+Confirmer que Qwen 3.5 9B, Ornith 1.5 9B et Gemma 4 12B figurent dans l'inventaire, que
 l'atelier n'expose que le fournisseur Ollama et que l'ancien service
 `clawfedora-cloud-gateway` est désactivé (la reconfiguration s'en charge). Mesurer séparément la VRAM, le contexte,
-les réponses et les validations d'outils sur Fedora / B580. Un résultat
+les réponses et les validations d'outils des trois modèles sur Fedora / B580. Un résultat
 syntactiquement correct n'est pas une preuve d'exécution InfraOps.
 
 ## 7. Sauvegarde et restauration
