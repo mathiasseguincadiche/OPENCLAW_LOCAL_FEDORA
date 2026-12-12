@@ -17,3 +17,5 @@ Dans le workflow CI, job workbench-browser, consulter l'artefact atlas-editorial
 ## Première revue des exports effectivement produits
 
 Voir [le relevé de revue post-PR 500](REVIEW-500.md) : observations, défauts concrets, correctifs proposés et limites. Les fichiers de simulation ne remplacent pas les preuves de qualification.
+
+La revue de la PR 501 a confirmé les empreintes des 144 fichiers et le format des libellés XLSX (colonne A élargie, retour à la ligne et hauteur, formules inchangées). Les diagnostics D06 signalent encore 18 pastilles sans position sûre dans dix vues et cinq contacts avec une frontière. La correction suivante réserve des corridors aux libellés de flux entre voisins de la grille, sans modifier la topologie. Elle ajoute aussi des titres explicites éditables au comparatif PPTX et expose les modules réels du curriculum dans la maquette Notion. Les nouvelles captures sont à vérifier ; la pagination et la recette native restent ouvertes.

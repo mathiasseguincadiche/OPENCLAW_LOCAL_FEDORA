@@ -78,3 +78,22 @@ def test_inline_labels_cannot_bypass_publication_rules() -> None:
     with pytest.raises(ValueError, match="vue publique"):
         diagram({**BASE, "edge_labels": ["192.168.10.2"], "audience": "public",
                  "routing": "smart", "edge_label_mode": "inline"})
+
+
+def test_flow_reserves_inline_label_corridors_without_changing_relations() -> None:
+    data = {"nodes": ["Git", "CI", "Registry", "Revue"],
+            "edges": [[0, 1], [1, 2], [2, 3]], "layout": "flow",
+            "edge_labels": ["Déclenche", "Si tests réussis", "Soumettre"],
+            "routing": "smart", "edge_label_mode": "inline"}
+    result = diagram(data)
+    geometry = result["geometry_review"][0]
+    assert "e0" not in geometry["inline_label_fallbacks"]
+    assert "e1" not in geometry["inline_label_fallbacks"]
+    assert not geometry["inline_label_conflicts"]
+    page = ET.fromstring(result["drawio"]).find("diagram")
+    assert page is not None
+    edges = page.findall("mxGraphModel/root/mxCell[@edge='1']")
+    assert [(e.get("source"), e.get("target"), e.get("value")) for e in edges] == [
+        ("n0", "n1", "Déclenche"), ("n1", "n2", "Si tests réussis"),
+        ("n2", "n3", "Soumettre"),
+    ]

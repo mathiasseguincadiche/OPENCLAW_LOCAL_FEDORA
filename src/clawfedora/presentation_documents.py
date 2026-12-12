@@ -101,12 +101,21 @@ def normalize_deck(content: str) -> dict[str, Any]:
     slide_ids: set[str] = set()
     slides: list[dict[str, Any]] = []
     for index, item in enumerate(_list(raw["slides"], 2, 20)):
-        slide = _object(item, {"id", "layout", "title", "blocks", "notes"})
+        fields = {"id", "layout", "title", "blocks", "notes"}
+        slide = _object(item, fields | ({"column_titles"} if
+                                       isinstance(item, dict) and "column_titles" in item else set()))
         ident = _key(slide["id"])
         layout = _choice(slide["layout"], LAYOUTS)
         title = _text(slide["title"], 75)
         notes = _text(slide["notes"], 1800, multiline=True)
         refs = [_key(value) for value in _list(slide["blocks"], 0, 6)]
+        column_titles: list[str] | None = None
+        if "column_titles" in slide:
+            if layout != "comparison":
+                raise ValueError("titres de colonnes réservés à la comparaison")
+            column_titles = [_text(value, 28) for value in _list(slide["column_titles"], 2, 2)]
+            if len({title.casefold() for title in column_titles}) != 2:
+                raise ValueError("titres de colonnes distincts requis")
         if ident in slide_ids or len(set(refs)) != len(refs):
             raise ValueError("diapositive ou bloc dupliqué")
         if any(ref not in known or ref in consumed for ref in refs):
@@ -120,7 +129,12 @@ def normalize_deck(content: str) -> dict[str, Any]:
             if len(refs) != 2:
                 raise ValueError("comparaison : deux blocs requis")
             for ref in refs:
-                _budget(_rows(known[ref]), 2)
+                rows = _rows(known[ref])
+                _budget(rows, 2)
+                if column_titles is not None and sum(
+                    max(1, len(textwrap.wrap(row, 28))) for row in rows
+                ) > 6:
+                    raise ValueError("comparaison titrée trop dense")
         elif layout in {"table", "chart", "image"}:
             _visual_budget(layout, refs, known)
         else:
@@ -129,6 +143,7 @@ def normalize_deck(content: str) -> dict[str, Any]:
         slide_ids.add(ident)
         slides.append({
             "id": ident, "layout": layout, "title": title, "blocks": refs, "notes": notes,
+            **({"column_titles": column_titles} if column_titles is not None else {}),
         })
     if consumed != set(known):
         raise ValueError("présentation : blocs source non affectés")
@@ -268,10 +283,22 @@ def render_validated_deck(deck: dict[str, Any], figures: dict[str, Figure]) -> b
             if item["layout"] == "comparison":
                 for column, ref in enumerate(item["blocks"]):
                     left = 0.95 + column * 6.05
-                    _bar(slide, left, 1.9, 5.55, 0.06, theme.secondary)
-                    _text_box(
-                        slide, _rows(known[ref]), left, 2.2, 5.55, 4.3, 22, theme.primary,
-                    )
+                    if "column_titles" in item:
+                        _bar(slide, left, 1.9, 5.55, 4.6, "#F2F5F8")
+                        _bar(slide, left, 1.9, 5.55, 0.08, theme.secondary)
+                        _text_box(
+                            slide, [item["column_titles"][column]], left + 0.22, 2.14,
+                            5.11, 0.65, 20, theme.primary, bold=True,
+                        )
+                        _text_box(
+                            slide, _rows(known[ref]), left + 0.22, 2.95,
+                            5.11, 3.35, 20, theme.primary,
+                        )
+                    else:
+                        _bar(slide, left, 1.9, 5.55, 0.06, theme.secondary)
+                        _text_box(
+                            slide, _rows(known[ref]), left, 2.2, 5.55, 4.3, 22, theme.primary,
+                        )
             elif item["layout"] == "table":
                 _table(slide, known[item["blocks"][0]], theme)
             elif item["layout"] == "chart":

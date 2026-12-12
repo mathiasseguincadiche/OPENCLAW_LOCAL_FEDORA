@@ -60,3 +60,7 @@ pas un rendu identique ni la justesse technique.
 
 L'inspection retourne `STRUCTURE_VALID`, jamais un PASS graphique ou
 une autorisation. La qualification native reste C12.
+
+### Comparaisons PPTX titrées
+
+Une diapositive de layout `comparison` peut déclarer `column_titles` : deux titres distincts, explicites, de 1 à 28 caractères. Le moteur produit deux panneaux éditables et applique un budget réduit de six lignes nominales par colonne. Aucun titre n'est déduit des contenus. Sans ce champ, la composition historique reste inchangée. La réception visuelle native reste requise.

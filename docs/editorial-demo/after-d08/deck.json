@@ -123,7 +123,11 @@
         "before",
         "after"
       ],
-      "notes": "La cible décrit une approche proposée ; elle ne démontre ni sécurité ni gain de temps."
+      "notes": "La cible décrit une approche proposée ; elle ne démontre ni sécurité ni gain de temps.",
+      "column_titles": [
+        "Approche manuelle",
+        "Cible proposée"
+      ]
     },
     {
       "id": "restore",
