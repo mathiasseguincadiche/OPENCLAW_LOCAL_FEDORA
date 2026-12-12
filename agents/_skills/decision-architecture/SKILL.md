@@ -33,3 +33,5 @@ Trame : `clawfedora_outline` avec `kind=adr` ; modèle `modeles/architecture-adr
 - Respecter une décision déjà actée ; ne la rouvrir que sur preuve d'un problème réel.
 - Nommer flux, ports, secrets et frontières (hôte, VM, conteneur, copie d'essai). Écrire les incertitudes au lieu de les combler.
 - Statut : Proposé, Accepté ou Remplacé, avec la date.
+
+Étalons R10 disponibles à la demande : `modeles/choisir-etalon.md`, `modeles/architecture-file.md`. Choisir un seul exemple utile ; ne pas importer ses faits, commandes ou conclusions fictives.

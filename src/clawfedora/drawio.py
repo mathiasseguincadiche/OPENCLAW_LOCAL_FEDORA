@@ -304,6 +304,8 @@ def export_page_svg(page: ET.Element) -> str:
     Structural export only: browser legibility and infrastructure truth need
     independent review on the real target. All labels remain XML-escaped.
     """
+    if page.get("clawfedoraNativeCandidate") == "1":
+        raise ValueError("Draw.io: export natif requis, aperçu générique interdit")
     if page.get("clawfedoraPresentation") == "cards":
         return export_cards(page)
     root = page.find("mxGraphModel/root")
