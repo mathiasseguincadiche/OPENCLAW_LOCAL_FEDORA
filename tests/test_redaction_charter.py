@@ -41,3 +41,14 @@ def test_explanation_review_is_not_an_accuracy_verdict() -> None:
     assert len(review["questions"]) == 5
     assert all(q["verdict"] == "NOT_EVALUATED" for q in review["questions"])
     assert result["editorial_score"] is None
+
+
+def test_vulgarisation_resource_is_available_without_bootstrap_injection() -> None:
+    resource = "templates/editorial/vulgarisation-technique.md"
+    content = (ROOT / resource).read_text(encoding="utf-8")
+    for name in ("depot-github", "commandes-procedures", "fiche-cours", "audit-documentaire"):
+        assert resource in SKILL_RESOURCES[name]
+        skill = ROOT / "agents" / "_skills" / name / "SKILL.md"
+        assert "modeles/vulgarisation-technique.md" in skill.read_text(encoding="utf-8")
+    assert content not in effective_instructions(ROOT, "redacteur-pedagogique")
+    assert inspect_document(content, "course")["editorial_score"] is None

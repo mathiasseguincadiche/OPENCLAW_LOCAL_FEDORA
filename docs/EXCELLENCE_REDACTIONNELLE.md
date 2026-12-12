@@ -36,7 +36,7 @@ Le champ `composition_review` recense les blocs Markdown de premier niveau (para
 
 ## R07 — Vulgarisation technique exacte
 
-Le parcours commence par une situation compréhensible, nomme le concept, expose ses éléments et leur relation causale, puis distingue le cas normal des conditions et exceptions. Introduire les termes au moment où ils deviennent utiles, les conserver dans l'approfondissement, distinguer une comparaison pédagogique d'une définition. L'essentiel doit être autonome ; l'approfondissement ne doit pas corriger une première explication fausse. Ne pas inventer d'exécution ou de résultat pour rendre l'exemple vivant.
+La [fiche à la demande](../templates/editorial/vulgarisation-technique.md) complète la charte dans les quatre compétences existantes. Le parcours commence par une situation compréhensible, nomme le concept, expose ses éléments et leur relation causale, puis distingue le cas normal des conditions et exceptions. Introduire les termes au moment où ils deviennent utiles, les conserver dans l'approfondissement, distinguer une comparaison pédagogique d'une définition. L'essentiel doit être autonome ; l'approfondissement ne doit pas corriger une première explication fausse. Ne pas inventer d'exécution ou de résultat pour rendre l'exemple vivant.
 
 Exemples fictifs :
 

@@ -82,11 +82,13 @@ def unified_search(
         raise ValueError("recherche vide")
     words = [ALIASES.get(word, word) for word in original]
     ranked: list[tuple[int, str, str, dict[str, Any]]] = []
-    counts: dict[str, int] = {}
+    counts = dict.fromkeys((
+        "native_palette", "native_data_metadata", "image_path", "compiled_stencil", "complementary",
+    ), 0)
     commit = native["core_commit"]
 
     def add(entry: dict[str, Any], origin: str, revision: str) -> None:
-        counts[origin] = counts.get(origin, 0) + 1
+        counts[origin] += 1
         title = _words(entry["title"])
         family = entry.get("family", entry.get("library", ""))
         vocabulary = title + _words(family) + entry.get("tags", [])
@@ -127,6 +129,10 @@ def unified_search(
         "match_count": len(ranked), "indexed_by_origin": counts,
         "complementary_state": "INDEXED" if complementary is not None else "NOT_REQUESTED",
         "stencil_collections": stencils["collection_count"],
+        "palette_coverage": [
+            {key: value for key, value in palette.items() if key not in {"entries", "data_entries"}}
+            for palette in native["palettes"]
+        ],
         "results": [row[3] for row in ranked[:limit]], "activation": "NOT_AUTHORIZED",
         "native_rendering": "NOT_TESTED",
     }

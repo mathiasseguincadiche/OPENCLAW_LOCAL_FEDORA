@@ -53,6 +53,7 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/notion/exercice-infraops.md",
         "templates/editorial/charte-redaction.md",
         "templates/editorial/francais-technique.md",
+        "templates/editorial/vulgarisation-technique.md",
         "templates/pedagogie/linux-processus-services.md",
         "templates/pedagogie/http-trajet-requete.md",
         "templates/pedagogie/ansible-idempotence.md",
@@ -62,16 +63,19 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/github/readme-projet.md", "templates/github/status.md",
         "templates/editorial/charte-redaction.md",
         "templates/editorial/francais-technique.md",
+        "templates/editorial/vulgarisation-technique.md",
     ),
     "commandes-procedures": (
         "templates/github/runbook.md", "templates/editorial/charte-redaction.md",
         "templates/editorial/francais-technique.md",
+        "templates/editorial/vulgarisation-technique.md",
     ),
     "audit-documentaire": (
         "templates/projet/rapport-evaluation.md",
         "templates/projet/rapport-graphique.md",
         "templates/editorial/charte-redaction.md",
         "templates/editorial/francais-technique.md",
+        "templates/editorial/vulgarisation-technique.md",
     ),
 }
 

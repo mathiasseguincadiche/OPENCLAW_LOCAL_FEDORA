@@ -140,6 +140,7 @@ def stencil_entries(bundle: bytes, commit: str) -> dict[str, Any]:
             })
             if len(entries) > 100_000:
                 raise ValueError("trop de noms stencil")
-    if not collections:
-        raise ValueError("aucune collection stencil reconnue")
+    markers = len(re.findall(rb"^f\[", bundle, re.M))
+    if not collections or markers != len(collections):
+        raise ValueError("affectations stencil non reconnues")
     return {"entries": entries, "collection_count": len(collections), "expanded_bytes": total}
