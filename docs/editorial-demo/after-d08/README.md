@@ -13,3 +13,7 @@ La version de référence reprend les trois sources historiques Atlas ; la versi
 Le script scripts/validation/capture_editorial_comparison.py emploie export_structured et le moteur D06 du dépôt, pas une reproduction indépendante des rendus. Il produit les fichiers éditables, les sources et empreintes, les maquettes HTML/PNG locales GitHub et Notion et les schémas génériques SVG/PNG. Les pages PDF sont rasterisées si pdftoppm est disponible ; sinon le rapport l'indique. Les aperçus HTML sont des compositions de lecture locale, pas des captures des services. Aucune ouverture native Office ou Draw.io Desktop n'est revendiquée.
 
 Dans le workflow CI, job workbench-browser, consulter l'artefact atlas-editorial-comparison-synthetic de l'exécution correspondant à la révision évaluée (rétention de sept jours). Examiner report.json, les dossiers reference, revised et diagrams. Aucun résultat n'est présumé avant la réussite du job. Les sources sont également consultables directement. Pour une qualification R14, suivre le protocole de comparaison des productions réelles, avec briefs inédits, paramètres maîtrisés, preuves, lecteurs et revue native. Aucune note automatique.
+
+## Première revue des exports effectivement produits
+
+Voir [le relevé de revue post-PR 500](REVIEW-500.md) : observations, défauts concrets, correctifs proposés et limites. Les fichiers de simulation ne remplacent pas les preuves de qualification.

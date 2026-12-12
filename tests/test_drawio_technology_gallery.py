@@ -26,6 +26,8 @@ def test_all_technology_reference_variants_are_generic(tmp_path: Path) -> None:
             assert artifacts == prepare(ROOT, tmp_path, case, variant)
             manifest = json.loads(artifacts["manifest.json"])
             assert manifest["native_rendering"] == "NOT_TESTED"
+            assert "numbered_marker_conflicts" in manifest["geometry"]
+            assert "inline_label_conflicts" in manifest["geometry"]
             assert manifest["publication"] == "NOT_AUTHORIZED"
             assert manifest["drawio_sha256"] == _sha(artifacts["generic.drawio"])
             page = _document(artifacts["generic.drawio"].decode()).find("diagram")
