@@ -6,7 +6,7 @@ from itertools import combinations
 from typing import Any
 from xml.etree import ElementTree as ET
 
-from clawfedora.diagram_layouts import BOUNDARY_HEADER, _absolute, _geom
+from clawfedora.diagram_layouts import BOUNDARY_HEADER, _absolute, _geom, inline_label_width
 
 Point = tuple[int, int]
 Box = tuple[int, int, int, int]
@@ -102,7 +102,7 @@ def _overlap(a: Box, b: Box) -> bool:
 
 def label_box(text: str, center: Point) -> Box:
     # Conservative nominal width, not a font measurement.
-    width = max(28, len(text) * 10 + 16)
+    width = inline_label_width(text)
     return center[0] - width // 2, center[1] - LABEL_HEIGHT // 2, width, LABEL_HEIGHT
 
 

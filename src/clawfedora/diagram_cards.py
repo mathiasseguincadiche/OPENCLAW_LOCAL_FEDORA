@@ -9,7 +9,7 @@ from xml.etree import ElementTree as ET
 
 from clawfedora.diagram_layouts import NODE_TYPES, _absolute, _place, _typed_list
 from clawfedora.diagram_publication import _bounded
-from clawfedora.diagram_visual import finish_svg
+from clawfedora.diagram_visual import finish_svg, refined
 
 WIDTH = 420
 HEIGHT = 252
@@ -51,6 +51,21 @@ def _lines(value: str, width: int, size: int) -> list[str]:
 
 def _text_height(value: str, width: int, size: int) -> int:
     return len(_lines(value, width, size)) * (size + 3) + 10
+
+
+def _row_metrics(
+    cards: list[tuple[str, str, list[str], str]], start: int,
+) -> tuple[int, int, int, int, int]:
+    """Align the row's titles, descriptions and tags without a fixed empty area."""
+    title_h = max(44, max(
+        _text_height(f"{start + index + 1:02d} · {card[0]}", 334, 22)
+        for index, card in enumerate(cards)
+    ))
+    desc_y = 23 + title_h + 8
+    desc_h = max(_text_height(card[1], 384, 18) for card in cards)
+    tag_y = desc_y + desc_h + 8
+    height = tag_y + 36 + 12 if any(card[2] for card in cards) else desc_y + desc_h + 18
+    return title_h, desc_y, desc_h, tag_y, height
 
 
 def _cell(
@@ -147,13 +162,17 @@ def compose_cards(page: ET.Element, data: dict[str, Any]) -> None:
                   "text", size=21, bold=True)
             y += h + 8
         count = sum(item[3] == phase for item in parsed)
+        title_h, desc_y, desc_h, tag_y, row_h = 81, 110, 90, 207, HEIGHT
+        compact = refined(page)
         for pos in range(count):
+            if compact and pos % columns == 0:
+                row = parsed[index:index + min(columns, count - pos)]
+                title_h, desc_y, desc_h, tag_y, row_h = _row_metrics(row, index)
             title, desc, tags, _phase = parsed[index]
             fill, accent = NODE_TYPES[kinds[index]]
             parent = f"n{index}"
             x = MARGIN + (pos % columns) * (WIDTH + GAP)
-            top = y + (pos // columns) * (HEIGHT + GAP)
-            _cell(root, parent, "1", (x, top, WIDTH, HEIGHT), "", "panel",
+            _cell(root, parent, "1", (x, y, WIDTH, row_h), "", "panel",
                   fill="#FFFFFF", stroke="#C9D3E2")
             prefix = f"card-{index}-"
             _cell(root, prefix + "accent", parent, (14, 10, 392, 4), "",
@@ -161,16 +180,17 @@ def compose_cards(page: ET.Element, data: dict[str, Any]) -> None:
             for part, (shape, ix, iy, iw, ih) in enumerate(ICONS[kinds[index]]):
                 _cell(root, prefix + f"icon-{part}", parent, (18 + ix, 30 + iy, iw, ih),
                       "", "icon", fill=accent, shape=shape)
-            _cell(root, prefix + "title", parent, (68, 23, 334, 81),
-                  f"{index + 1:02d} · {title}", "text", size=20, bold=True)
-            _cell(root, prefix + "description", parent, (18, 110, 384, 90),
-                  desc, "text", size=17)
+            _cell(root, prefix + "title", parent, (68, 23, 334, title_h),
+                  f"{index + 1:02d} · {title}", "text", size=22 if compact else 20, bold=True)
+            _cell(root, prefix + "description", parent, (18, desc_y, 384, desc_h),
+                  desc, "text", size=18 if compact else 17)
             for tag_index, tag in enumerate(tags):
                 _cell(root, prefix + f"tag-{tag_index}", parent,
-                      (18 + tag_index * 195, 207, 189, 36), tag, "pill",
+                      (18 + tag_index * 195, tag_y, 189, 36), tag, "pill",
                       fill=fill, size=14, center=True)
             index += 1
-        y += ((count + columns - 1) // columns) * (HEIGHT + GAP)
+            if (pos + 1) % columns == 0 or pos + 1 == count:
+                y += row_h + GAP
     if footnote:
         h = _text_height(footnote, inner, 15)
         _cell(root, "card-note", "1", (MARGIN, y, inner, h), footnote,

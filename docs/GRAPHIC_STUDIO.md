@@ -107,6 +107,12 @@ Sans les arguments de détail, examiner une seule paire (familles : presentation
 
 Les deux sources et exports restent distincts. Aucune publication, aucun nouveau droit pour l'auditeur. La revue native et la compréhension réelle ne sont pas exécutées par cette commande.
 
+## Corrections issues des captures G08
+
+La première galerie Chromium de la PR #478 a produit 15 captures, avec 25 replis numérotés sur 34 libellés de flux (variantes incluses). Les quatre chaînes horizontales Atlas (livraison, sécurité, observabilité, restauration) concentraient dix replis. Le mode `timeline` avec `edge_label_mode=inline` réserve désormais l'espace des libellés entre composants adjacents, dans une limite de 240 px par intervalle ; les libellés longs conservent leur renvoi numéroté. Les composants peuvent être plus étroits pour limiter l'élargissement ; le support de lecture demeure à vérifier. Les anciens modes numérotés ne changent pas.
+
+Les cartes avec `visual_profile=refined` ajustent la hauteur de chaque rangée au texte et aux étiquettes, avec titres à 22 px et descriptions à 18 px. Le profil historique conserve ses dimensions fixes. La régénération des anciennes sources reste fondée sur leurs cellules existantes. Ces corrections visent des défauts observés, mais les captures de la nouvelle révision restent à examiner ; ni le routage optimal ni une qualification native ne sont revendiqués.
+
 ## Qualification
 
 Tests de déterminisme, XML, compatibilité et géométrie. Galerie de référence
