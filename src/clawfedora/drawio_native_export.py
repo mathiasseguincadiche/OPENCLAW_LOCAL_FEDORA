@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import uuid
 from pathlib import Path
 from typing import Any
@@ -170,11 +171,13 @@ def export_native(
         (source / "candidate.drawio").write_text(candidate["drawio"], encoding="utf-8")
         name = f"clawfedora-drawio-{uuid.uuid4().hex}"
         command = _command(podman, image, name, source, output, page, kind=kind)
+        started = time.monotonic_ns()
         try:
             result = subprocess.run(
                 command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 timeout=TIMEOUT + 15, check=False,
             )
+            elapsed_ms = (time.monotonic_ns() - started) // 1_000_000
         finally:
             cleanup = subprocess.run(
                 [podman, "--remote=false", "rm", "-f", "--ignore", name],
@@ -206,7 +209,7 @@ def export_native(
             "image_provenance": "OPERATOR_SELECTED_NOT_ATTESTED",
             "page": page, "format": kind, f"{kind}_sha256": hashlib.sha256(raw).hexdigest(),
             f"{kind}_bytes": len(raw), "dimensions": dimensions, "network": "none",
-            "intake": validation,
+            "intake": validation, "container_elapsed_ms": elapsed_ms,
             "publication": "NOT_AUTHORIZED",
         })
         destination = root / uuid.uuid4().hex

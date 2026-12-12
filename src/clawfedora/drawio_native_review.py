@@ -70,6 +70,9 @@ def inspect_export(
         or not any(change["view_index"] + 1 == receipt["page"] for change in candidate["changes"])
     ):
         raise ValueError("déclaration de rendu incohérente")
+    elapsed = receipt.get("container_elapsed_ms")
+    if elapsed is not None and (type(elapsed) is not int or elapsed < 0):
+        raise ValueError("durée déclarée invalide")
     output = root / f"view.{kind}"
     _private(output)
     if kind == "png":
@@ -93,6 +96,7 @@ def inspect_export(
         "receipt_sha256": _sha(receipt_raw), "drawio_sha256": _sha(source),
         "export_sha256": _sha(raw), "format": kind, "page": receipt["page"],
         "image_id": receipt["image_id"], "graph_preserved": True,
+        "container_elapsed_ms": elapsed, "timing_attested": False,
         "approval_sha256": candidate["approval_sha256"],
         "plan_sha256": candidate["plan_sha256"],
         "manual_criteria": [{"id": key, "verdict": "NOT_EVALUATED"} for key in CRITERIA],

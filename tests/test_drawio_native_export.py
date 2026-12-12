@@ -111,6 +111,8 @@ def test_export_persists_only_checked_private_artifacts(
     receipt = json.loads((output / "receipt.json").read_text())
     assert receipt["native_rendering"] == f"{kind.upper()}_PRODUCED_NOT_VISUALLY_QUALIFIED"
     assert receipt["format"] == kind
+    assert type(receipt["container_elapsed_ms"]) is int
+    assert receipt["container_elapsed_ms"] >= 0
     assert receipt["publication"] == "NOT_AUTHORIZED"
     assert "rm" in calls[-1]
     assert output.stat().st_mode & 0o077 == 0

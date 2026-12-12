@@ -1,4 +1,5 @@
 """D08 tests use synthetic metadata, not a real Fedora installation or native exports."""
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -45,3 +46,40 @@ def test_case_reports_missing_nodes_and_formats(
     with pytest.raises(ValueError):
         d08.review_case(tmp_path, tmp_path, "kubernetes", "light",
                         [{"node_index": 0, "view_index": 0}], ["a" * 32])
+
+
+def test_pinned_resource_bytes_and_symlink_refusal(tmp_path: Path) -> None:
+    raw = b"synthetic resource"
+    path = tmp_path / "asset.svg"
+    path.write_bytes(raw)
+    record = {
+        "bytes": len(raw),
+        "git_blob_sha1": hashlib.sha1(
+            f"blob {len(raw)}\0".encode() + raw, usedforsecurity=False,
+        ).hexdigest(),
+    }
+    assert d08._blob(tmp_path, "asset.svg", record) == len(raw)
+    path.write_bytes(b"x" * len(raw))
+    with pytest.raises(ValueError, match="divergents"):
+        d08._blob(tmp_path, "asset.svg", record)
+    path.unlink()
+    path.symlink_to(tmp_path / "other.svg")
+    with pytest.raises(ValueError):
+        d08._blob(tmp_path, "asset.svg", record)
+
+
+def test_preflight_distinguishes_index_readiness(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(d08, "_target", lambda *_: {"fedora": "45"})
+    monkeypatch.setattr(d08, "verify_rpm", lambda *_: {"assessment": "fixture"})
+    for state, expected in (
+        ("INDEX_NOT_INSTALLED", "INDEX_REQUIRES_OPERATOR_ACTION"),
+        ("INSTALLED_INDEX_DIVERGENT", "INDEX_REQUIRES_OPERATOR_ACTION"),
+        ("INSTALLED_INDEX_MATCHES_LOCAL_INPUTS", "READY_FOR_CASE_TESTS"),
+    ):
+        monkeypatch.setattr(d08, "verify_catalog", lambda *_, s=state: {"index_state": s})
+        report = d08.preflight(tmp_path, tmp_path, tmp_path, "sha256:" + "a" * 64)
+        assert report["assessment"] == expected
+        assert report["native_qualification"] is False
+        assert report["publication"] == "NOT_AUTHORIZED"
