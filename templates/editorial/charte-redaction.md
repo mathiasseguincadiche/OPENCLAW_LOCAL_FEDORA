@@ -50,6 +50,25 @@ Le second paragraphe exploite le premier : il développe une conséquence, puis 
 
 Le contrôle R04 localise certains paragraphes longs, répétitions lexicales et ouvertures voisines similaires. Relire les idées, les pronoms, les enchaînements et la portée des affirmations avant de décider d'une correction. Ne pas supprimer mécaniquement une répétition ni ajouter des connecteurs pour satisfaire un indicateur. Relire aussi les passages que le contrôle exclut.
 
+## Architecture documentaire : choisir le parcours selon le but
+
+Un plan sert une finalité, pas une collection de rubriques. Fixer la question, les dépendances entre réponses et les preuves disponibles.
+
+| Famille | Parcours adaptable |
+| --- | --- |
+| README | Utilité, rôle, démarrage, architecture, preuves et limites |
+| Cours | Problème, intuition, mécanisme, exemple, approfondissement volontaire |
+| Procédure | Cible, prérequis, risques, actions, vérification, retour arrière |
+| Architecture | Contexte, frontières, flux, choix, alternatives, validation |
+| ADR | Statut, contexte, options, décision motivée, conséquences |
+| Audit | Périmètre, méthode, synthèse, constats et preuves, priorités |
+| Incident | Impact, chronologie sourcée, diagnostic, mesures, reprise |
+| Référence | Sommaire, domaines, fiches autonomes, index |
+
+Exemples fictifs : dans un audit, résumer le défaut de sauvegarde puis développer une seule fois sa preuve, son impact et l'action proposée. Dans une procédure, placer l'avertissement de perte de données avant la commande concernée. Ne jamais inventer une preuve pour remplir une rubrique.
+
+Relire le plan isolément, puis le texte complet : chaque section apporte-t-elle une réponse au bon moment ? Vérifier les dépendances et renvois. Le plan n'est ni obligatoire ni un verdict automatique.
+
 ## Exemples fictifs de transformation
 
 ### Du slogan au mécanisme

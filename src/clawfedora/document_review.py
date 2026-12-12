@@ -65,6 +65,24 @@ KINDS.update({
     "pull_request": {"scope": ("périmètre", "changement", "objectif"), "tests": ("test", "contrôle"),
                      "limits": ("risque", "limite", "rollback")},
 })
+
+ARCHITECTURE_QUESTIONS: dict[str, tuple[str, ...]] = {
+    "readme": ("L'utilité et le rôle précèdent-ils les détails ?",
+               "Le démarrage oriente-t-il vers les preuves et limites ?"),
+    "course": ("Le problème précède-t-il le mécanisme et l'exemple ?",
+               "Les dépendances sont-elles expliquées avant leur utilisation ?"),
+    "procedure": ("Les conditions d'arrêt et les risques précèdent-ils l'action ?",
+                  "La vérification et le retour arrière sont-ils accessibles ?"),
+    "architecture": ("Le contexte éclaire-t-il les frontières et les flux ?",
+                     "Les alternatives, décisions et conséquences sont-elles reliées ?"),
+    "proof": ("Le périmètre et la méthode précèdent-ils le résultat ?",
+              "Les limites bornent-elles la portée de la preuve ?"),
+    "issue": ("Le symptôme est-il distingué de la cause supposée ?",
+              "Le scénario et les critères permettent-ils de reproduire le défaut ?"),
+    "pull_request": ("Le besoin et le changement sont-ils reliés ?",
+                     "Les contrôles et les limites sont-ils accessibles ?"),
+}
+
 RUBRIC = (
     ("accuracy", 20, "Exactitude technique : sources, version et cible"),
     ("writing", 15, "Qualité rédactionnelle : précision, clarté, sobriété"),
@@ -221,6 +239,16 @@ def inspect_document(content: str, kind: str, support: str = "markdown") -> dict
             "document": ["Source éditable, pagination, figures et export natif"],
         }[support],
         "headings": headings[:80],
+        "architecture_review": {
+            "assessment": "MANUAL_QUESTIONS_ONLY",
+            "questions": [
+                {"question": question, "verdict": "NOT_EVALUATED"}
+                for question in ARCHITECTURE_QUESTIONS.get(kind, (
+                    "Le parcours répond-il au but sans répéter les mêmes informations ?",
+                    "Les preuves et limites sont-elles accessibles au bon moment ?",
+                ))
+            ],
+        },
         "heading_review": heading_review(content),
         "paragraph_review": paragraph_review(content),
         "structure": {

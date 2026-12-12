@@ -20,3 +20,15 @@ def test_charter_is_referenced_by_existing_skills() -> None:
     assert review["structure"]["main_heading_count"] == 1
     assert not review["structure"]["skipped_heading_levels_at"]
     assert "fictifs" in text
+
+
+def test_document_architecture_questions_are_adapted_not_verdicts() -> None:
+    content = "# Exemple fictif\n\n## Contexte\n\nUne situation."
+    procedure = inspect_document(content, "procedure")
+    course = inspect_document(content, "course")
+    assert procedure["architecture_review"] != course["architecture_review"]
+    for result in (procedure, course, inspect_document(content, "journal")):
+        review = result["architecture_review"]
+        assert review["assessment"] == "MANUAL_QUESTIONS_ONLY"
+        assert all(q["verdict"] == "NOT_EVALUATED" for q in review["questions"])
+        assert result["editorial_score"] is None
