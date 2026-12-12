@@ -105,11 +105,13 @@ def finish_svg(page: ET.Element, svg: ET.Element) -> str:
     description = page.get("clawfedoraAltDescription")
     if description and desc is not None:
         desc.text = description
-    if description or refined(page) or page.get("clawfedoraTheme") == "dark":
-        if title is not None and desc is not None:
-            title.set("id", "diagram-title")
-            desc.set("id", "diagram-description")
-            svg.set("aria-labelledby", "diagram-title diagram-description")
+    if (
+        (description or refined(page) or page.get("clawfedoraTheme") == "dark")
+        and title is not None and desc is not None
+    ):
+        title.set("id", "diagram-title")
+        desc.set("id", "diagram-description")
+        svg.set("aria-labelledby", "diagram-title diagram-description")
     if page.get("clawfedoraTheme") == "dark":
         for element in svg.iter():
             for field in ("fill", "stroke"):
