@@ -212,12 +212,12 @@ def export_native(
         destination = root / uuid.uuid4().hex
         destination.mkdir(mode=0o700)
         try:
-            for filename, payload in (
+            for artifact_name, payload in (
                 ("candidate.drawio", candidate["drawio"].encode()),
                 (filename, raw),
                 ("receipt.json", (json.dumps(report, ensure_ascii=False, indent=2) + "\n").encode()),
             ):
-                target = destination / filename
+                target = destination / artifact_name
                 target.write_bytes(payload)
                 target.chmod(0o400)
         except OSError:
