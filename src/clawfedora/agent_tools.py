@@ -347,7 +347,10 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
             if label_mode == "inline":
                 position_labels(page)
             annotate(page, view)
-        publication.append(publication_check(page, view))
+        report = publication_check(page, view)
+        if report["audience"] != "NOT_DECLARED":
+            page.set("clawfedoraAudience", report["audience"])
+        publication.append(report)
     if any(item["audience"] == "public" for item in publication) and any(
         item["audience"] == "private" or item["private_markers"] for item in publication
     ):

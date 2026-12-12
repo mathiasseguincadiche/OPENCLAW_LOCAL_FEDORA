@@ -22,6 +22,7 @@ from defusedxml.common import DefusedXmlException
 
 from clawfedora.diagram_layouts import _absolute
 from clawfedora.public_boundary import PRIVATE_PATTERNS as PRIVATE_PATTERNS
+from clawfedora.public_boundary import has_secret
 from clawfedora.public_boundary import private_markers as private_markers
 
 AUDIENCES = ("public", "private")
@@ -97,6 +98,8 @@ def publication_check(page: ET.Element, data: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("Draw.io: page incomplète")
     visible = "\n".join([page.get("name", ""), page.get("clawfedoraAltDescription", ""),
                          *(cell.get("value", "") for cell in root.iter("mxCell"))])
+    if has_secret(visible):
+        raise ValueError("Draw.io: secret interdit dans un schéma, même privé")
     markers = private_markers(visible)
     if audience == "public" and markers:
         raise ValueError(

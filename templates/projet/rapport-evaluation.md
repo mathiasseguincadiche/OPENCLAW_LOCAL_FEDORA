@@ -7,9 +7,9 @@
 | Situation | Épreuve | Résultat et blocage éventuel |
 | --- | --- | --- |
 | Première découverte | Premier écran, sans défiler | [Réussie / difficultés] |
-| Apprentissage progressif | Suivre une fiche comme un débutant | […] |
+| Apprentissage progressif | Suivre une fiche sans présumer les acquis | […] |
 | Recherche précise | Trouver un port, une procédure, une raison en trois clics | […] |
-| Analyse approfondie | Examiner un choix comme un ingénieur expérimenté | […] |
+| Analyse approfondie | Examiner un choix, ses alternatives et ses compromis | […] |
 
 ## Grille
 

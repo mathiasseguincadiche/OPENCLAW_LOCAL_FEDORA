@@ -58,7 +58,10 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
     ),
     "depot-github": ("templates/github/readme-projet.md", "templates/github/status.md"),
     "commandes-procedures": ("templates/github/runbook.md",),
-    "audit-documentaire": ("templates/projet/rapport-evaluation.md",),
+    "audit-documentaire": (
+        "templates/projet/rapport-evaluation.md",
+        "templates/projet/rapport-graphique.md",
+    ),
 }
 
 
