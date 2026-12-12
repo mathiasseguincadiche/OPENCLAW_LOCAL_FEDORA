@@ -18,7 +18,7 @@ GAP = 12
 
 def _ports(box: Box) -> list[tuple[Port, Point, Point]]:
     x, y, w, h = box
-    result = []
+    result: list[tuple[Port, Point, Point]] = []
     for fraction in (0.5, 0.25, 0.75):
         cx, cy = x + round(w * fraction), y + round(h * fraction)
         result.extend((
