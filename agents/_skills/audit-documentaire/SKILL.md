@@ -11,11 +11,15 @@ En session distincte de l'auteur, sans modifier le livrable audité. L'excellenc
 | Situation | Épreuve | Réussie si… |
 | --- | --- | --- |
 | Première découverte | Premier écran, sans défiler | On sait ce qu'est le projet, à qui il sert, ce qu'a fait l'auteur, par où commencer |
-| Apprentissage | Suivre une fiche comme un débutant | Aucun terme avant son explication, aucun prérequis surprise, un résultat attendu par étape |
+| Apprentissage | Suivre une fiche sans présumer les acquis | Aucun terme avant son explication, aucun prérequis surprise, un résultat attendu par étape |
 | Recherche précise | Trouver un port, une procédure, la raison d'un choix | Trouvée en trois clics au plus, à jour |
-| Analyse approfondie | Examiner un choix comme un ingénieur | Choix justifié, alternatives et limites connues, conforme au code |
+| Analyse approfondie | Examiner un choix et ses compromis | Choix justifié, alternatives et limites connues, conforme au code |
 
-Profils de reprise : débutant, ingénieur expérimenté, recruteur (rôle et statuts avant une grande image), contributeur. Un parcours simulé, un rendu navigateur et un rendu natif sont trois contrôles différents.
+Usages complémentaires : découvrir un sujet, vérifier une décision, présenter une contribution (rôle et statuts avant une grande image), reprendre le travail. Ne pas assigner ces usages à des catégories de personnes. Un parcours simulé, un rendu navigateur et un rendu natif sont trois contrôles différents.
+
+## Relecture pédagogique ciblée
+
+Sur le même document, rechercher un terme inexpliqué, un prérequis implicite, une rupture causale, un exemple qui ne démontre pas le mécanisme ou une simplification trompeuse. Chercher aussi une limite ou un compromis utile à approfondir. Dans un dossier long, comparer les raccords, les termes et les faits entre sections et supports. La compréhension réelle exige une lecture humaine suivie d'une reformulation ou d'une transposition consentie ; un signal structurel ou l'avis du modèle n'est pas cette preuve. L'accessibilité native exige notamment clavier, contraste, zoom, ordre de lecture et alternative textuelle, selon le support.
 
 ## Grille
 

@@ -33,7 +33,17 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
     "decision-architecture": ("templates/github/architecture-adr.md",),
     "schemas-drawio": ("templates/projet/fiche-schema.md",),
     "espace-notion": ("templates/notion/accueil-wiki.md",),
-    "fiche-cours": ("templates/notion/exercice-infraops.md",),
+    "expliquer-et-guider": (
+        "templates/pedagogie/linux-processus-services.md",
+        "templates/pedagogie/http-trajet-requete.md",
+    ),
+    "fiche-cours": (
+        "templates/notion/exercice-infraops.md",
+        "templates/pedagogie/linux-processus-services.md",
+        "templates/pedagogie/http-trajet-requete.md",
+        "templates/pedagogie/ansible-idempotence.md",
+        "templates/pedagogie/terraform-etat.md",
+    ),
     "depot-github": ("templates/github/readme-projet.md", "templates/github/status.md"),
     "commandes-procedures": ("templates/github/runbook.md",),
     "audit-documentaire": ("templates/projet/rapport-evaluation.md",),

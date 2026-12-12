@@ -34,6 +34,8 @@ Le [schéma du secrétariat documentaire](SOCLE_EDITORIAL.md#secrétariat-docume
 
 Le [socle éditorial](SOCLE_EDITORIAL.md) fixe la palette, la typographie, les statuts et les règles communes à GitHub, Notion, Word, ODT, PowerPoint et aux tableurs. Le [standard d'excellence éditoriale V2](EXCELLENCE_EDITORIALE.md) réunit la grille pondérée, les critères bloquants, la séparation GitHub/Notion et les [démonstrations](editorial-demo/README.md). La [direction artistique Premium V2](EDITORIAL_PREMIUM_V2.md) ajoute un moteur d'identité graphique et de nouveaux blocs Notion. Le rendu natif reste une réception distincte.
 
+La [bibliothèque pédagogique et le protocole de lecture](PEDAGOGIE_UNIVERSELLE.md) donnent des exemples rédigés et des critères de compréhension, de continuité et d'accessibilité sans classer le lecteur.
+
 ## Construire un wiki Notion premium
 
 Le [studio Notion](NOTION_STUDIO.md) prépare un wiki neuf, ses médias locaux et sa base de suivi dynamique, avec validation opérateur.
