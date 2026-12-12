@@ -9,7 +9,7 @@ import pytest
 from clawfedora.agent_tools import diagram
 from clawfedora.diagram_audit import compare_views
 from clawfedora.diagram_gallery import load_reference
-from clawfedora.diagram_layouts import BOUNDARY_BANDS, BOUNDARY_BAND_HEIGHT
+from clawfedora.diagram_layouts import BOUNDARY_BAND_HEIGHT, BOUNDARY_BANDS
 from clawfedora.diagram_visual import DARK_PAINT
 from clawfedora.drawio import export_page_svg
 
