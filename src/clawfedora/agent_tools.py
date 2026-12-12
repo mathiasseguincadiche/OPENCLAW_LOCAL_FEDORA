@@ -318,6 +318,11 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
     layouts = []
     publication = []
     for page, view in zip(pages, [data, *views], strict=True):
+        nested = view.get("layout") == "nested"
+        if not nested and "boundary_paths" in view:
+            raise ValueError("Draw.io: boundary_paths exige layout=nested")
+        if nested and "boundaries" in view:
+            raise ValueError("Draw.io: choisir boundary_paths sans boundaries")
         if view.get("layout") == "cards":
             compose_cards(page, view)
             layouts.append("cards")
@@ -326,7 +331,7 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
                 raise ValueError("Draw.io: cards et card_columns exigent layout=cards")
             decorate_page(page, view)
             layouts.append(style_and_arrange(page, view))
-            routing = view.get("routing", "legacy")
+            routing = view.get("routing", "avoid" if nested else "legacy")
             if routing not in ("legacy", "avoid"):
                 raise ValueError("Draw.io: routing legacy ou avoid")
             if routing == "avoid":

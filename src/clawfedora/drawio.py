@@ -15,6 +15,7 @@ from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
 from clawfedora.diagram_cards import export_cards
+from clawfedora.diagram_layouts import _absolute, _ancestors
 
 
 def _document(content: str) -> ET.Element:
@@ -315,18 +316,27 @@ def export_page_svg(page: ET.Element) -> str:
     annotations = {cell.attrib["id"]: cell.get("value", "")
                    for cell in root.findall("mxCell[@vertex='1']")
                    if cell.attrib["id"].startswith("annotation-")}
-    for cell in root.findall("mxCell[@vertex='1']"):
+    nested = page.get("clawfedoraArchitecture") == "nested"
+    vertices = root.findall("mxCell[@vertex='1']")
+    by_id = {cell.attrib["id"]: cell for cell in vertices}
+    if nested:
+        # Draw ancestor frames first even after reordering native cells.
+        vertices.sort(key=lambda cell: len(_ancestors(cell, by_id)))
+    for cell in vertices:
         if cell.attrib["id"].startswith("annotation-"):
             continue
-        g = cell.find("mxGeometry")
-        assert g is not None
-        x, y, w, h = (int(g.attrib[k]) for k in ("x", "y", "width", "height"))
-        px, py, _, _ = boxes.get(cell.attrib["parent"], (0, 0, 0, 0))
-        x, y = x + px, y + py
+        if nested:
+            x, y, w, h = _absolute(cell, by_id)
+        else:
+            g = cell.find("mxGeometry")
+            assert g is not None
+            x, y, w, h = (int(g.attrib[k]) for k in ("x", "y", "width", "height"))
+            px, py, _, _ = boxes.get(cell.attrib["parent"], (0, 0, 0, 0))
+            x, y = x + px, y + py
         ident = cell.attrib["id"]
         boxes[ident] = x, y, w, h
         frame = ident.startswith("group")
-        fill = "#E8F0F8" if frame else style(cell, "fillColor", "#FFFFFF")
+        fill = "#E8F0F8" if frame and not nested else style(cell, "fillColor", "#FFFFFF")
         stroke = "#94A7C2" if frame else style(cell, "strokeColor", "#4F5D7E")
         font = "#1D2950" if frame else style(cell, "fontColor", "#1D2950")
         paint = {"fill": fill, "stroke": stroke}
@@ -346,10 +356,13 @@ def export_page_svg(page: ET.Element) -> str:
         lines = wrap(value, max_chars, break_long_words=True) or [""]
         if len(lines) > max(1, (h - 8) // 16):
             raise ValueError("Draw.io: libellé illisible pour la taille de la forme")
-        top = y + 18 if frame else y + (h - 16 * len(lines)) // 2 + 13
+        top = y + (22 if nested else 18) if frame else y + (h - 16 * len(lines)) // 2 + 13
         label = ET.SubElement(svg, "text", {"x": str(x + w // 2),
                               "fill": font, "text-anchor": "middle",
-                              "font-family": FONT_STACK, "font-size": "13"})
+                              "font-family": FONT_STACK,
+                              "font-size": "14" if nested and frame else "13"})
+        if nested and frame:
+            label.set("font-weight", "700")
         for index, line in enumerate(lines):
             ET.SubElement(label, "tspan", {"x": str(x + w // 2),
                           "y": str(top + index * 16)}).text = line
@@ -453,4 +466,7 @@ def export_page_svg(page: ET.Element) -> str:
     ET.SubElement(svg, "line", x1="26", y1="-6", x2=str(width - 26), y2="-6",
                   stroke="#C9D3E2")
     svg.set("viewBox", f"0 {-header} {width} {height}")
-    return ET.tostring(svg, encoding="unicode")
+    result = ET.tostring(svg, encoding="unicode")
+    if nested and len(result.encode("utf-8")) > 16_000:
+        raise ValueError("Draw.io: export SVG trop volumineux ; répartir la vue imbriquée")
+    return result
