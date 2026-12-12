@@ -209,3 +209,15 @@ def test_invalid_print_breaks_are_rejected(case: str) -> None:
     raw["blocks"].insert(index, block)
     with pytest.raises(ValueError):
         normalize(json.dumps(raw))
+
+
+def test_revised_atlas_pdf_keeps_recovery_explanation_and_warning_on_page_two() -> None:
+    raw = (FIXTURE.parent / "after-d08/guide.json").read_text(encoding="utf-8")
+    reader = PdfReader(io.BytesIO(export_spec(raw, "pdf")))
+    assert len(reader.pages) == 2
+    first, second = (" ".join(page.extract_text().split()) for page in reader.pages)
+    assert "Préparer sans modifier le système" in first
+    assert "Passer de la copie à la preuve de reprise" not in first
+    assert "Passer de la copie à la preuve de reprise" in second
+    assert "Ne pas restaurer par-dessus le service actif." in second
+    assert "Savoir expliquer et transférer" in second
