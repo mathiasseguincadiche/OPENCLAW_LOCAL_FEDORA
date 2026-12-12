@@ -52,3 +52,5 @@ Pour un dossier long, consulter à la demande `modeles/continuite-documentaire.m
 Étalons R10 disponibles à la demande : `modeles/choisir-etalon.md`, `modeles/readme-relais.md`, `modeles/cours-cache-http.md`, `modeles/procedure-restauration.md`, `modeles/architecture-file.md`, `modeles/audit-sources.md`, `modeles/dossier-continuite.md`. Choisir un seul exemple utile ; ne pas importer ses faits, commandes ou conclusions fictives.
 
 Pour interpréter les signaux R11, consulter à la demande `modeles/analyse-redactionnelle.md`. Une suggestion de correction doit conserver le sens, les conditions, les termes et les preuves ; aucun signal ne vaut verdict.
+
+Pour une revue indépendante approfondie ou une comparaison avant/après, consulter à la demande `modeles/audit-redactionnel-avance.md`. Utiliser baseline avec content dans clawfedora_doc_review pour localiser les changements, puis vérifier les faits et preuves, y compris les six critères bloquants. Le moteur ne valide pas l'indépendance ni le document.
