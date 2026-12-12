@@ -35,7 +35,10 @@ def _file_identity(info: os.stat_result) -> tuple[int, ...]:
 
 def _read(path: Path, limit: int) -> bytes:
     _unlinked(path)
-    expected = path.lstat()
+    try:
+        expected = path.lstat()
+    except FileNotFoundError as exc:
+        raise ValueError("catalogue : fichier régulier borné requis") from exc
     if not stat.S_ISREG(expected.st_mode) or expected.st_size > limit:
         raise ValueError("catalogue : fichier régulier borné requis")
     # Reject a final-component symlink or FIFO substituted between lstat and open.
