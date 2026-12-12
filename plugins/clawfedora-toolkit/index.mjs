@@ -41,6 +41,9 @@ const graph = {
   status_badge: {type: "string", minLength: 1, maxLength: 60},
   footnote: {type: "string", minLength: 1, maxLength: 200},
 };
+const continuityKey = {type:"string",pattern:"^[a-z][a-z0-9_-]{0,39}$"};
+const continuityValues = {type:"object",maxProperties:12,
+  additionalProperties:{type:"string",minLength:1,maxLength:160}};
 const definitions = [
   ["clawfedora_github_audit", "Relire les rapports GitHub approuvés pour la tâche locale active, au SHA exact. Résumé puis constat privé si detail_available, avec offset et report_sha256. Aucune requête distante ni écriture.", {
     scope: {type:"string",minLength:1,maxLength:280},
@@ -104,7 +107,20 @@ const definitions = [
   ["clawfedora_doc_review", "Préparer un audit structurel, une grille pondérée et les critères bloquants selon le support. Aucun score, verdict sémantique ni visuel automatique.", {
     kind: {type:"string",enum:["readme","procedure","course","wiki_home","architecture","proof","journal","portfolio","release","issue","pull_request"]},
     support: {type:"string",enum:["markdown","github","notion","document"]},
-    content: string
+    content: string,
+    continuity: {type:"object",additionalProperties:false,
+      required:["facts","terms","sections","reviewed_section"],
+      properties:{
+        facts:continuityValues,terms:continuityValues,reviewed_section:continuityKey,
+        sections:{type:"array",minItems:1,maxItems:16,items:{
+          type:"object",additionalProperties:false,
+          required:["id","sha256","depends_on","facts","terms"],
+          properties:{id:continuityKey,sha256:{type:"string",pattern:"^[a-f0-9]{64}$"},
+            depends_on:{type:"array",maxItems:16,uniqueItems:true,items:continuityKey},
+            facts:continuityValues,terms:continuityValues}
+        }}
+      }
+    }
   }, ["kind","content"]],
   ["clawfedora_impact", "Préparer une revue locale des documents GitHub affectés par un changement de fichier. Ne vérifie pas Notion en direct et ne synchronise rien. Le scope est un répertoire snapshot relatif au workspace.", {
     scope: {type:"string",minLength:1,maxLength:200},

@@ -56,6 +56,14 @@ La [fiche de profondeur pédagogique](../templates/pedagogie/profondeur-pedagogi
 
 Le champ `learning_depth_review` prépare des questions sur les dépendances, les exemples, les limites et le transfert. Aucun verdict, score de qualité ou preuve de compréhension ne découle de ces questions. La [recette universelle](PEDAGOGIE_UNIVERSELLE.md) et la qualification R14 restent distinctes.
 
+## R09 — Documents longs et continuité
+
+La [fiche continuité documentaire](../templates/editorial/continuite-documentaire.md) est une ressource à la demande des quatre compétences existantes. Elle définit le fil narratif, le registre de faits et termes, les dépendances, les reprises et la relecture après assemblage. Les exemples de reverse proxy restent fictifs ; un changement de cible ou de décision se traite avec ses sources, non par remplacement aveugle.
+
+Le paramètre facultatif continuity de `clawfedora_doc_review` compare des déclarations structurées : facts et terms (registres de 12 clés au plus chacun), sections (jusqu'à 16 objets id, sha256, depends_on, facts, terms), reviewed_section (id de la section dont le texte est fourni dans content). Identifiants ASCII minuscules, valeurs de 160 caractères au plus. Les limites existantes de 12000 octets pour content et 24000 pour la requête restent inchangées.
+
+La revue contrôle l'empreinte de la seule section reçue, l'ordre des prérequis déclarés, les clés inconnues et les valeurs divergentes du registre. Elle ne reproduit pas ces valeurs et limite le détail à 20 signaux avec total et troncature. Les autres sections sont NOT_READ ; aucune extraction de faits, vérification de sources, détection sémantique ou preuve de cohérence globale n'est revendiquée. Le registre ne doit pas contenir de secrets. L'audit du document complet, les références croisées et la réception native restent nécessaires.
+
 ## Programme et conditions de sortie
 
 | Lot | Résultat observable |
@@ -81,4 +89,4 @@ Ne pas convertir un comptage de mots, de paragraphes ou de titres en verdict éd
 
 Choisir plusieurs briefs fictifs distincts des étalons : README, cours, procédure, architecture, audit, dossier long. Fixer la cible, les références réellement lues, le mode de collaboration et les faits avant la production. Comparer les versions à paramètres et sources comparables ; examiner le texte complet, puis le rendu natif. Conserver les passages observés, le diff, les défauts restants, les critères non évalués. Pour la compréhension, utiliser la recette de pédagogie universelle et une reformulation volontaire. Les signaux automatiques et une revue de modèle ne suffisent pas à établir une qualité humaine.
 
-R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04 ajoute les règles et signaux de paragraphes ; R05 ajoute les architectures différenciées et les questions de revue ; R06 ajoute les choix de composition et leur inventaire de revue ; R07 ajoute les règles de vulgarisation et les questions de revue ; R08 ajoute la profondeur pédagogique et les questions de revue ; R09–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.
+R01 fournit la charte ; R02 fournit les règles et l'étude de correcteur ; R03 ajoute les règles et signaux de titres ; R04 ajoute les règles et signaux de paragraphes ; R05 ajoute les architectures différenciées et les questions de revue ; R06 ajoute les choix de composition et leur inventaire de revue ; R07 ajoute les règles de vulgarisation et les questions de revue ; R08 ajoute la profondeur pédagogique et les questions de revue ; R09 ajoute les règles de continuité et la comparaison de déclarations ; R10–R14 restent à réaliser. Les objectifs d'excellence ne sont pas des notes acquises. La campagne Atlas existante reste le journal de réception, sans nouveau rôle, nouveau modèle ni nouveau droit de publication. Les préconditions de déploiement sont inchangées.

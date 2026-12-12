@@ -577,7 +577,12 @@ def invoke(
         content, kind = data.get("content"), data.get("kind")
         if not isinstance(content, str) or not isinstance(kind, str):
             raise ValueError("contenu et type documentaire texte requis")
-        return inspect_document(content, kind, data.get("support", "markdown"))
+        result = inspect_document(content, kind, data.get("support", "markdown"))
+        if "continuity" in data:
+            from clawfedora.document_continuity import continuity_review
+
+            result["continuity_review"] = continuity_review(content, data["continuity"])
+        return result
     if tool == "clawfedora_impact":
         scope = data.get("scope")
         changed = data.get("changed_paths")

@@ -25,6 +25,8 @@ La [fiche profondeur pédagogique](../templates/pedagogie/profondeur-pedagogique
 
 Avant rédaction, fixer le besoin, le fil narratif, les décisions, les termes stables, les références et les incertitudes. Découper par question ou contribution cohérente selon le plan approuvé ; transmettre les sorties validées par le worker existant. Ne pas ajouter de système de mémoire, de délégation ou de publication. À l'assemblage, relire les transitions et les références croisées : une section doit exploiter ce qui précède plutôt que recommencer la présentation. Vérifier en particulier que les versions, ports, noms, hypothèses et limites sont identiques dans les documents qui décrivent la même cible. Conserver les détails utiles au bon endroit, sans recopier le journal privé dans GitHub.
 
+La [fiche continuité documentaire](../templates/editorial/continuite-documentaire.md) complète ce parcours (R09) : registre de faits et termes, prérequis des sections, reprise et revue des raccords. La revue de déclarations ne remplace jamais la lecture du dossier.
+
 ## Recette de lecture et de continuité
 
 Statut initial : à réaliser. Cette recette humaine complète les dialogues E10 et la campagne Atlas, sans remplacer leurs gates. Aucun résultat de modèle, d'accessibilité ou de compréhension n'est revendiqué.
