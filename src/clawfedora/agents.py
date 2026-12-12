@@ -28,6 +28,7 @@ MAX_SKILL_DESCRIPTION_CHARS = 200
 # Repository templates shipped with a skill as `modeles/<file>`: one source of truth, so the
 # template a role reads is the template the scaffolds and the documentation use.
 SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
+    "document-office": ("templates/editorial/excellence-multisupport.md",),
     "preuves-infraops": ("templates/github/preuve.md", "templates/github/status.md"),
     "plan-projet": ("templates/projet/fiche-projet.md", "templates/projet/bilan-lot.md"),
     "decision-architecture": (
@@ -49,13 +50,17 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/graphique/pedagogie-http.md",
         "templates/graphique/diagnostic.md",
     ),
-    "espace-notion": ("templates/notion/accueil-wiki.md",),
+    "espace-notion": (
+        "templates/editorial/excellence-multisupport.md",
+        "templates/notion/accueil-wiki.md",
+    ),
     "expliquer-et-guider": (
         "templates/pedagogie/profondeur-pedagogique.md",
         "templates/pedagogie/linux-processus-services.md",
         "templates/pedagogie/http-trajet-requete.md",
     ),
     "fiche-cours": (
+        "templates/editorial/excellence-multisupport.md",
         "templates/editorial/analyse-redactionnelle.md",
         "templates/editorial/choisir-etalon.md",
         "templates/editorial/etalons/cours-cache-http.md",
@@ -72,6 +77,7 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/pedagogie/terraform-etat.md",
     ),
     "depot-github": (
+        "templates/editorial/excellence-multisupport.md",
         "templates/editorial/analyse-redactionnelle.md",
         "templates/editorial/choisir-etalon.md",
         "templates/editorial/etalons/readme-relais.md",
@@ -92,6 +98,7 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/editorial/vulgarisation-technique.md",
     ),
     "audit-documentaire": (
+        "templates/editorial/excellence-multisupport.md",
         "templates/editorial/audit-redactionnel-avance.md",
         "templates/editorial/analyse-redactionnelle.md",
         "templates/editorial/choisir-etalon.md",

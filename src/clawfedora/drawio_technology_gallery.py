@@ -74,6 +74,11 @@ def prepare(
 def write_reference(
     runtime: Path, case: str, variant: str, artifacts: dict[str, bytes],
 ) -> Path:
+    if case not in references(REPO_ROOT) or variant not in VARIANTS:
+        raise ValueError("cas ou variante de galerie inconnu")
+    required = {"graph.json", "generic.drawio", "generic.svg", "manifest.json"}
+    if set(artifacts) not in (required, required | {"requests.json"}):
+        raise ValueError("inventaire de galerie inattendu")
     if os.geteuid() == 0:
         raise ValueError("opérateur non root requis")
     require_storage(runtime)

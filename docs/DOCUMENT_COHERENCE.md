@@ -76,3 +76,7 @@ Le contrôle ne remplace ni l'audit du fond, ni la recette graphique,
 ni l'approbation humaine finale. Il ne valide aucun rendu natif et ne
 déclenche aucune publication. Les tests simulent l'auditeur ; C11/C12
 restent à exécuter.
+
+## R13 — Revue éditoriale par support
+
+La commande `python -m clawfedora.document_support_review --root "$SNAPSHOT" --manifest review.json` relance H2e puis prépare les questions propres aux supports sélectionnés, avec empreinte du rapport H2e et couverture explicite des sept supports. Les codes de retour restent 0/1/2 ; 0 ne signifie pas réception éditoriale. Les questions restent non évaluées, le rapport privé ; H2f n'est pas modifié. Voir [la fiche multisupport](../templates/editorial/excellence-multisupport.md).

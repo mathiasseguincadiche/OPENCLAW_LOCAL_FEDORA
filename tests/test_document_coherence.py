@@ -9,6 +9,7 @@ import pytest
 
 from clawfedora.document_coherence import inspect, managed_review
 from clawfedora.document_exports import export_structured
+from clawfedora.document_support_review import PROFILES, prepare_review
 
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "docs/editorial-demo"
@@ -150,3 +151,31 @@ def test_managed_review_excludes_legacy_and_refuses_outside_plan(tmp_path: Path)
     tasks[-1]["expected_outputs"] = [legacy]
     with pytest.raises(ValueError, match="hors plan"):
         managed_review(tmp_path, tasks)
+
+
+def test_support_review_reuses_real_coherence_without_native_claim(tmp_path: Path) -> None:
+    content = (DEMO / "atlas-document-spec.json").read_text()
+    entries = [
+        _add(tmp_path, "github", "github", content, "md"),
+        _add(tmp_path, "word", "docx", content, "docx"),
+        _add(tmp_path, "sheet", "xlsx", (DEMO / "atlas-workbook.json").read_text(), "xlsx"),
+    ]
+    _manifest(tmp_path, entries, [])
+    report = prepare_review(tmp_path, "review.json")
+    assert set(report["coverage"]) == set(PROFILES)
+    assert len(PROFILES) == 7
+    assert report["coverage"]["notion"] == "NOT_SELECTED"
+    assert report["coverage"]["xlsx"] == "SELECTED"
+    assert report["coherence_assessment"] == "NO_DETECTED_DIVERGENCE"
+    assert report["native_review"] == "NOT_RUN" and report["editorial_score"] is None
+    assert all(
+        question["verdict"] == "NOT_EVALUATED"
+        for row in report["artifacts"] for question in row["questions"]
+    )
+    assert not report["publication_approved"]
+    assert "deliverables/" not in json.dumps(report)
+    _write(tmp_path, entries[0]["output"], b"modified")
+    changed = prepare_review(tmp_path, "review.json")
+    assert changed["coherence_finding_count"] > 0
+    assert changed["coherence_sha256"] != report["coherence_sha256"]
+    assert changed["artifacts"][0]["coherence_state"] == "DIVERGENT"

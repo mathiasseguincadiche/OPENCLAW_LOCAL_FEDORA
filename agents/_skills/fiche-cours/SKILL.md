@@ -58,3 +58,5 @@ Pour un dossier long, consulter à la demande `modeles/continuite-documentaire.m
 Étalons R10 disponibles à la demande : `modeles/choisir-etalon.md`, `modeles/cours-cache-http.md`, `modeles/dossier-continuite.md`. Choisir un seul exemple utile ; ne pas importer ses faits, commandes ou conclusions fictives.
 
 Pour interpréter les signaux R11, consulter à la demande `modeles/analyse-redactionnelle.md`. Une suggestion de correction doit conserver le sens, les conditions, les termes et les preuves ; aucun signal ne vaut verdict.
+
+Pour adapter un livrable à son support et préparer la réception, consulter à la demande `modeles/excellence-multisupport.md`. Préserver les faits, les sources, les limites et la diffusion ; ne pas confondre reproduction et lecture native.

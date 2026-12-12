@@ -27,3 +27,5 @@ Un document personnel peut accueillir la vue détaillée privée d'une architect
 ## Production
 
 `clawfedora_artifact` avec le format `document` (exports `docx`, `pdf`, `odt`), `presentation` (`pptx`) ou `workbook` (`xlsx`). La source reste à côté de l'export. Le rendu se contrôle dans ONLYOFFICE ou LibreOffice ; sans ce contrôle, l'écrire.
+
+Pour adapter un livrable à son support et préparer la réception, consulter à la demande `modeles/excellence-multisupport.md`. Préserver les faits, les sources, les limites et la diffusion ; ne pas confondre reproduction et lecture native.
