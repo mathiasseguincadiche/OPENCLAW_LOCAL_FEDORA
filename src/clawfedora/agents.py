@@ -91,6 +91,7 @@ SKILL_RESOURCES: dict[str, tuple[str, ...]] = {
         "templates/editorial/vulgarisation-technique.md",
     ),
     "audit-documentaire": (
+        "templates/editorial/audit-redactionnel-avance.md",
         "templates/editorial/analyse-redactionnelle.md",
         "templates/editorial/choisir-etalon.md",
         "templates/editorial/etalons/readme-relais.md",

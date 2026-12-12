@@ -108,6 +108,7 @@ const definitions = [
     kind: {type:"string",enum:["readme","procedure","course","wiki_home","architecture","proof","journal","portfolio","release","issue","pull_request"]},
     support: {type:"string",enum:["markdown","github","notion","document"]},
     content: string,
+    baseline: {type:"string",minLength:1,maxLength:12000},
     continuity: {type:"object",additionalProperties:false,
       required:["facts","terms","sections","reviewed_section"],
       properties:{

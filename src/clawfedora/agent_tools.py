@@ -582,6 +582,10 @@ def invoke(
             from clawfedora.document_continuity import continuity_review
 
             result["continuity_review"] = continuity_review(content, data["continuity"])
+        if "baseline" in data:
+            from clawfedora.document_revision_audit import revision_review
+
+            result["revision_review"] = revision_review(data["baseline"], content)
         return result
     if tool == "clawfedora_impact":
         scope = data.get("scope")

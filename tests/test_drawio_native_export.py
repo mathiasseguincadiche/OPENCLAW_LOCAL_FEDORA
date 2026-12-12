@@ -8,9 +8,17 @@ from typing import Any
 
 import pytest
 from PIL import Image
+from pypdf import PdfWriter
 
 from clawfedora import drawio_native_export
-from clawfedora.drawio_native_export import EXPORT_SCRIPT, _command, _image, _png, export_png
+from clawfedora.drawio_native_export import (
+    EXPORT_SCRIPT,
+    _command,
+    _image,
+    _png,
+    export_native,
+    export_png,
+)
 
 
 def test_native_export_command_never_uses_network_or_host_display(tmp_path: Path) -> None:
@@ -52,8 +60,9 @@ def test_native_png_is_bounded_and_decoded(tmp_path: Path) -> None:
         _png(path)
 
 
+@pytest.mark.parametrize("kind", ["png", "svg", "pdf"])
 def test_export_persists_only_checked_private_artifacts(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str,
 ) -> None:
     """Fake the container process; this cannot establish native rendering."""
     (tmp_path / ".openclaw-fedora-runtime").touch()
@@ -75,18 +84,34 @@ def test_export_persists_only_checked_private_artifacts(
         calls.append(command)
         if "run" in command:
             target = next(value for value in command if value.endswith(":/output:rw,Z"))
-            Image.new("RGB", (20, 15), "white").save(Path(target.split(":")[0]) / "view.png")
+            output = Path(target.split(":")[0]) / f"view.{kind}"
+            if kind == "png":
+                Image.new("RGB", (20, 15), "white").save(output)
+            elif kind == "svg":
+                output.write_text(
+                    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 15">'
+                    '<path d="M 0 0 L 10 10"/></svg>'
+                )
+            else:
+                writer = PdfWriter()
+                writer.add_blank_page(width=20, height=15)
+                writer.write(output)
         return subprocess.CompletedProcess(command, 0)
 
     monkeypatch.setattr(drawio_native_export.subprocess, "run", process)
-    result = export_png(tmp_path, {}, [], tmp_path, rpm, "sha256:" + "b" * 64, 1)
+    if kind == "png":
+        result = export_png(tmp_path, {}, [], tmp_path, rpm, "sha256:" + "b" * 64, 1)
+    else:
+        result = export_native(tmp_path, {}, [], tmp_path, rpm, "sha256:" + "b" * 64, 1,
+                               kind=kind)
     output = tmp_path / result["output"]
     assert sorted(p.name for p in output.iterdir()) == [
-        "candidate.drawio", "receipt.json", "view.png",
+        "candidate.drawio", "receipt.json", f"view.{kind}",
     ]
     receipt = json.loads((output / "receipt.json").read_text())
-    assert receipt["native_rendering"] == "PNG_PRODUCED_NOT_VISUALLY_QUALIFIED"
+    assert receipt["native_rendering"] == f"{kind.upper()}_PRODUCED_NOT_VISUALLY_QUALIFIED"
+    assert receipt["format"] == kind
     assert receipt["publication"] == "NOT_AUTHORIZED"
     assert "rm" in calls[-1]
     assert output.stat().st_mode & 0o077 == 0
-    assert (output / "view.png").stat().st_mode & 0o222 == 0
+    assert (output / f"view.{kind}").stat().st_mode & 0o222 == 0
