@@ -30,7 +30,7 @@ Le public découvre le projet ; le wiki privé approfondit l'apprentissage.
 | --- | --- | --- |
 | roles | Observer les sept rôles, routage local Qwen/Ornith/Gemma, outils autorisés ; tester un refus | Sessions et inventaire local |
 | markdown | Faire produire README et fiche, avec mécanisme, exemple, exercice, contrôle ; demander une correction réelle | Sources, diff et reçu de boucle |
-| diagrams | Deux vues distinctes, sources Draw.io et SVG concordants ; corriger un chevauchement | Paires et rapport géométrique |
+| diagrams | Présentation, architecture globale et détaillée séparées, vue pédagogique ; ouvrir et éditer les paires dans Draw.io, corriger un défaut et contrôler les variantes selon G08 | Paires, rapport G08 et observations natives |
 | identity | Deux directions distinctes, sources JSON conservées ; vérifier régénération | JSON, SVG et reçu |
 | notion-spec | Revue de la structure, installation, navigation et parcours préservés | JSON, HTML local et reçu |
 | notion-native | Créer un wiki privé, images, relation, galerie et rollup ; cocher une activité fictive | Reçu API et observation de la progression |
@@ -61,6 +61,10 @@ un résultat de modèle favorable n'est pas une validation humaine.
 La [campagne Atlas I](ATLAS_DOCUMENTARY_I.md) réunit les sept supports
 avec les véritables moteurs et le collecteur local. Son reçu CI n'est
 pas une observation native du poste et ne valide aucun cas C11/C12.
+
+## Recette graphique réelle
+
+Appliquer la [recette G08](GRAPHIC_ACCEPTANCE_G08.md) aux cas diagrams, coherence, visual et learning. Le journal conserve ses 18 cas ; les preuves graphiques détaillées sont conservées dans des synthèses privées distinctes par cas. Un artefact CI G08 ne suffit pas pour déclarer un PASS natif.
 
 ## Recette Office réelle
 
