@@ -6,6 +6,7 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 from clawfedora.diagram_cards import card_geometry
+from clawfedora.diagram_edges import edge_signals
 from clawfedora.diagram_layouts import BOUNDARY_HEADER, _absolute, _ancestors, _geom
 
 Box = tuple[int, int, int, int]
@@ -106,4 +107,6 @@ def inspect_page(page: ET.Element) -> dict[str, Any]:
     if nested:
         result.update(_boundary_signals(by_id))
         result["boundary_header_crossings"] = header_crossings
+    if page.get("clawfedoraRouting") == "smart" or page.get("clawfedoraEdgeLabels") == "inline":
+        result.update(edge_signals(page))
     return result

@@ -15,6 +15,7 @@ from defusedxml import ElementTree as SafeET
 from defusedxml.common import DefusedXmlException
 
 from clawfedora.diagram_cards import export_cards
+from clawfedora.diagram_edges import label_anchor, label_box, route
 from clawfedora.diagram_layouts import _absolute, _ancestors
 
 
@@ -372,6 +373,7 @@ def export_page_svg(page: ET.Element) -> str:
     max_x = max(x + w for x, _, w, _ in boxes.values()) + 28
     legend_y = max(y + h for _, y, _, h in boxes.values()) + 24
     markers: list[tuple[str, str, str]] = []
+    inline_labels: list[tuple[str, tuple[int, int, int, int]]] = []
     flows_used: list[tuple[str, str]] = []
     for index, cell in enumerate(root.findall("mxCell[@edge='1']"), 1):
         sx, sy, sw, sh = boxes[cell.attrib["source"]]
@@ -412,6 +414,11 @@ def export_page_svg(page: ET.Element) -> str:
         if (flow := cell.get("clawfedoraFlow")) and (flow, stroke) not in flows_used:
             flows_used.append((flow, stroke))
         if text := cell.get("value"):
+            if (page.get("clawfedoraEdgeLabels") == "inline"
+                    and cell.get("clawfedoraLabelPlacement") == "inline"):
+                center, _ = label_anchor(cell, route(cell, boxes))
+                inline_labels.append((text, label_box(text, center)))
+                continue
             position = points[0].attrib if points else {"x": str(start[0]), "y": str(start[1])}
             markers.append((position["x"], position["y"], str(index)))
             source, target = (names[cell.attrib[key]] for key in ("source", "target"))
@@ -427,6 +434,12 @@ def export_page_svg(page: ET.Element) -> str:
         ET.SubElement(svg, "text", {"x": lane_x, "y": str(int(mid) + 4),
                       "fill": "#ffffff", "text-anchor": "middle",
                       "font-family": FONT_STACK, "font-size": "11"}).text = number
+    for text, (x, y, w, h) in inline_labels:
+        ET.SubElement(svg, "rect", x=str(x), y=str(y), width=str(w), height=str(h),
+                      rx="5", fill="#FFFFFF", stroke="#C9D3E2")
+        ET.SubElement(svg, "text", {"x": str(x + w // 2), "y": str(y + 16),
+                      "fill": "#1D2950", "text-anchor": "middle",
+                      "font-family": FONT_STACK, "font-size": "14"}).text = text
     # Legend limited to the flow kinds actually used (V26).
     legend = [(FLOW_LEGEND.get(flow, flow), stroke) for flow, stroke in flows_used]
     for legend_label, legend_stroke in legend:
@@ -467,6 +480,7 @@ def export_page_svg(page: ET.Element) -> str:
                   stroke="#C9D3E2")
     svg.set("viewBox", f"0 {-header} {width} {height}")
     result = ET.tostring(svg, encoding="unicode")
-    if nested and len(result.encode("utf-8")) > 16_000:
-        raise ValueError("Draw.io: export SVG trop volumineux ; répartir la vue imbriquée")
+    advanced = nested or bool(page.get("clawfedoraEdgeLabels") or page.get("clawfedoraRouting"))
+    if advanced and len(result.encode("utf-8")) > 16_000:
+        raise ValueError("Draw.io: export SVG trop volumineux ; répartir la vue")
     return result
