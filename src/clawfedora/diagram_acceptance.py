@@ -51,8 +51,15 @@ def _card_values(source: str) -> list[tuple[str, str, str]]:
             for cell in root.findall("diagram/mxGraphModel/root/mxCell[@vertex='1']")]
 
 
+def _edge_values(source: str) -> list[tuple[str, str, str, str, str]]:
+    root = SafeET.fromstring(source)
+    return [(cell.get("id", ""), cell.get("source", ""), cell.get("target", ""),
+             cell.get("value", ""), cell.get("clawfedoraFlow", ""))
+            for cell in root.findall("diagram/mxGraphModel/root/mxCell[@edge='1']")]
+
+
 def verify_gallery(artifacts: dict[str, str], commit: str) -> dict[str, Any]:
-    """Bind all thirteen pairs and variants to a synthetic revision report."""
+    """Bind all gallery pairs and variants to a synthetic revision report."""
     if not re.fullmatch(r"[a-f0-9]{40}", commit):
         raise ValueError("G08: SHA de révision exact requis")
     names = (*REFERENCES, *(variant[0] for variant in VARIANTS))
@@ -84,7 +91,7 @@ def verify_gallery(artifacts: dict[str, str], commit: str) -> dict[str, Any]:
         if report["blocking"] or report["pair_matches"] is not True:
             raise ValueError(f"G08: paire refusée : {name}")
         results[name] = report
-    for name in ("architecture-globale", "architecture-detaillee"):
+    for name in ("architecture-globale", "architecture-detaillee", "architecture-globale-mobile"):
         if (
             _without_theme(artifacts[f"{name}.drawio"])
             != _without_theme(artifacts[f"{name}-dark.drawio"])
@@ -97,6 +104,16 @@ def verify_gallery(artifacts: dict[str, str], commit: str) -> dict[str, Any]:
         artifacts["presentation-mobile.drawio"]
     ):
         raise ValueError("G08: contenu des cartes mobiles divergent")
+    original = artifacts["architecture-globale.drawio"]
+    mobile = artifacts["architecture-globale-mobile.drawio"]
+    if (
+        _card_values(original) != _card_values(mobile)
+        or _edge_values(original) != _edge_values(mobile)
+        or compare_views(original, mobile)["assessment"] != "LITERAL_SUBSET_MATCH"
+        or results["architecture-globale-mobile"]["target_readability"]["min_text_px"] < 11
+        or results["architecture-globale-mobile-dark"]["target_readability"]["min_text_px"] < 11
+    ):
+        raise ValueError("G08: contenu ou lisibilité nominale de l'architecture mobile divergents")
     comparison = compare_views(artifacts["architecture-globale.drawio"],
                                artifacts["architecture-detaillee.drawio"])
     if comparison["assessment"] != "LITERAL_SUBSET_MATCH":
@@ -107,6 +124,7 @@ def verify_gallery(artifacts: dict[str, str], commit: str) -> dict[str, Any]:
         "manifest_sha256": _sha(artifacts["manifest.json"]),
         "pair_count": len(results), "pairs": results, "comparison": comparison,
         "theme_structure_preserved": True, "mobile_card_values_preserved": True,
+        "mobile_architecture_graph_preserved": True,
         "native_visual_review": "NOT_RUN", "technical_truth_review": "NOT_RUN",
         "human_comprehension": "NOT_RUN", "target_workstation": "NOT_TESTED",
         "remote_actions_executed": False, "score": None,

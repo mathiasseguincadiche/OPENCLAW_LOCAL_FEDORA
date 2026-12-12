@@ -23,7 +23,7 @@ Depuis la racine du dépôt, dans l'environnement Python installé de l'atelier 
 python -m clawfedora.diagram_gallery --output /tmp/atlas-g06
 ```
 
-Le répertoire doit être nouveau. Les dix sources canoniques sont les objets JSON des fiches ; aucun fichier SVG n'est modifié à la main. Le moteur produit treize paires : dix exemples, une variante mobile de présentation et deux variantes sombres d'architecture. Le manifeste contient les empreintes des fichiers, la diffusion, la lisibilité et les signaux de géométrie. Les exports sont générés à la demande, pas stockés en double dans le dépôt. Les paires sont également générées par le job quality et disponibles dans son artefact `atlas-g06-gallery` après réussite de l'étape de génération.
+Le répertoire doit être nouveau. Les dix sources canoniques sont les objets JSON des fiches ; aucun fichier SVG n'est modifié à la main. Le moteur produit quinze paires : dix exemples, une variante mobile de présentation, deux variantes sombres d'architecture et deux variantes verticales de l'architecture globale (claire et sombre). Le manifeste contient les empreintes des fichiers, la diffusion, la lisibilité et les signaux de géométrie. Les exports sont générés à la demande, pas stockés en double dans le dépôt. Les paires sont également générées par le job quality et disponibles dans son artefact `atlas-g06-gallery` après réussite de l'étape de génération.
 
 La vue détaillée utilise la politique privée dans l'outil, mais uniquement des faits fictifs sans données privées ; elle est publiée ici à titre d'exemple de format. Dans un projet réel, elle reste locale. La génération n'écrit ni dans GitHub ni dans Notion.
 

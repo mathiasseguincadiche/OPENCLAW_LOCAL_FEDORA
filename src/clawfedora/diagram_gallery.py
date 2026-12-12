@@ -27,6 +27,12 @@ VARIANTS = (
     ("presentation-mobile", "presentation", {"card_columns": 1, "target_support": "telephone"}),
     ("architecture-globale-dark", "architecture-globale", {"theme": "dark"}),
     ("architecture-detaillee-dark", "architecture-detaillee", {"theme": "dark"}),
+    ("architecture-globale-mobile", "architecture-globale", {
+        "nested_orientation": "vertical", "target_support": "telephone",
+    }),
+    ("architecture-globale-mobile-dark", "architecture-globale", {
+        "nested_orientation": "vertical", "target_support": "telephone", "theme": "dark",
+    }),
 )
 
 

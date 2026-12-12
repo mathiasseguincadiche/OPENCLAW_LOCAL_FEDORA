@@ -6,7 +6,7 @@ Où s'exécutent les composants et qui communique avec qui ?
 
 ## Choix de composition
 
-Frontières imbriquées pour montrer les périmètres, et non une liste de logos. Limiter la vue aux liens essentiels.
+Frontières imbriquées pour montrer les périmètres, et non une liste de logos. Limiter la vue aux liens essentiels. Pour une consultation à 375 px, conserver cet objet et ajouter `nested_orientation=vertical` avec `target_support=telephone` ; générer une paire séparée et contrôler les renvois, la hauteur et le lien vers la pleine taille.
 
 ## Source reproductible
 

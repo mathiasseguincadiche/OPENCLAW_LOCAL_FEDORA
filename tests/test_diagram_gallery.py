@@ -20,7 +20,7 @@ def test_gallery_is_reproducible_and_pairs_match() -> None:
     manifest = json.loads(artifacts["manifest.json"])
     assert manifest["assessment"] == "SYNTHETIC_GALLERY_NOT_NATIVE_QUALIFICATION"
     assert manifest["human_review"] == "NOT_RUN"
-    assert len(manifest["examples"]) == 13 and len(artifacts) == 27
+    assert len(manifest["examples"]) == 15 and len(artifacts) == 31
     for name, entry in manifest["examples"].items():
         source, svg = artifacts[f"{name}.drawio"], artifacts[f"{name}.svg"]
         assert inspect_source(source, "diagram")[0] == svg
@@ -63,7 +63,7 @@ def test_references_are_installed_on_demand(tmp_path: Path) -> None:
 
 def test_gallery_output_is_new_and_never_overwritten(tmp_path: Path) -> None:
     output = tmp_path / "gallery"
-    assert write_gallery(ROOT, output) == 13
+    assert write_gallery(ROOT, output) == 15
     saved = (output / "manifest.json").read_bytes()
     with pytest.raises(FileExistsError):
         write_gallery(ROOT, output)
