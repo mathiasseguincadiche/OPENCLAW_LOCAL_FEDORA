@@ -4,6 +4,7 @@ from xml.etree import ElementTree as ET
 import pytest
 
 from clawfedora.agent_tools import diagram
+from clawfedora.diagram_routing import _parallel_near
 from clawfedora.drawio import export_page_svg
 
 BASE = {"nodes": ["Source", "Intermédiaire", "Cible"], "edges": [[0, 2]],
@@ -54,3 +55,11 @@ def test_public_pair_refuses_private_page(detail: dict[str, object]) -> None:
         diagram({**BASE, "audience": "public",
                  "views": [{"title": "Détail", **detail}]})
     assert diagram({"nodes": ["Détail"], "audience": "private"})["views_generated"] == 1
+
+
+def test_parallel_border_penalty_preserves_perpendicular_crossings() -> None:
+    frame = (28, 120, 280, 138)
+    assert _parallel_near([((34, 100), (34, 280))], [frame]) == 138
+    assert _parallel_near([((42, 100), (42, 280))], [frame]) == 0
+    assert _parallel_near([((0, 180), (100, 180))], [frame]) == 0
+    assert _parallel_near([((50, 124), (150, 124))], [frame]) == 100

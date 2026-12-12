@@ -22,7 +22,7 @@ from clawfedora.diagram_layouts import style_and_arrange
 from clawfedora.diagram_pictograms import add_pictograms
 from clawfedora.diagram_publication import annotate, publication_check, readability
 from clawfedora.diagram_review import inspect_page
-from clawfedora.diagram_routing import avoid_nodes
+from clawfedora.diagram_routing import avoid_nodes, route_inline_nested
 from clawfedora.diagram_visual import configure_visual, target_readability
 from clawfedora.document_impact import inspect as inspect_impact
 from clawfedora.document_review import inspect_document
@@ -362,10 +362,13 @@ def diagram(data: dict[str, Any]) -> dict[str, Any]:
             routing = view.get("routing", default_routing)
             if routing not in ("legacy", "avoid", "smart"):
                 raise ValueError("Draw.io: routing legacy, avoid ou smart")
-            if routing in ("avoid", "smart"):
-                avoid_nodes(page, smart=routing == "smart")
-            if label_mode == "inline":
-                position_labels(page)
+            if routing == "smart" and nested and label_mode == "inline":
+                route_inline_nested(page)
+            else:
+                if routing in ("avoid", "smart"):
+                    avoid_nodes(page, smart=routing == "smart")
+                if label_mode == "inline":
+                    position_labels(page)
             if icons:
                 add_pictograms(page)
             annotate(page, view)
