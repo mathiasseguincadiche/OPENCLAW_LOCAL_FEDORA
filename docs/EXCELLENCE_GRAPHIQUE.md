@@ -1,0 +1,35 @@
+# Excellence graphique universelle — programme de consolidation
+
+[Studio graphique](GRAPHIC_STUDIO.md) · [Standard éditorial](EXCELLENCE_EDITORIALE.md) · [Pédagogie universelle](PEDAGOGIE_UNIVERSELLE.md)
+
+Le but est de standardiser la qualité, non de reproduire une apparence. Un schéma est d'abord une réponse à une question. Les références OpsDesk V3 ont inspiré des principes de composition ; leurs fichiers et informations de topologie ne sont pas repris ici. Les étalons à publier seront fictifs ou génériques.
+
+| Vue | Question et contenu | Support |
+| --- | --- | --- |
+| Présentation | Pourquoi le projet existe ; fonctions, bénéfices, phases, outils utiles | README / accueil |
+| Globale | Où s'exécutent les composants ; responsabilités, frontières, flux essentiels | GitHub, source publique expurgée |
+| Avancée | Comment exploiter ou diagnostiquer ; flux, protocoles, dépendances, limites et données autorisées | Privé, en grand ou vues complémentaires |
+| Pédagogique | Comment fonctionne un mécanisme ; entrée, traitement, sortie, cas d'échec | Cours ou wiki |
+
+Chaque vue possède un objectif et des sources. Le parcours de lecture n'est pas un flux applicatif ; une flèche technique précise son sens (initiative, collecte, transfert ou autre convention explicitée). Un regroupement éditorial n'est pas une frontière de confiance. Les détails d'une vue ne doivent pas contredire l'autre. Aucun niveau n'est assigné au lecteur.
+
+## Lots et réception
+
+| Lot | Périmètre | État dans ce premier changement |
+| --- | --- | --- |
+| G01 | Chartes, fiches, consignes, séparation des sources privées | Renforcé |
+| G02 | Cartes fonctionnelles riches, phases, pictogrammes bornés et composition | À réaliser |
+| G03 | Hiérarchie de frontières imbriquées et coordonnées locales | À réaliser |
+| G04 | Ports, corridors, labels, croisements et flux parallèles | Première étape : routage opt-in sans traversée de composant ; labels et croisements à compléter |
+| G05 | Lisibilité à largeur réelle, titres, contraste, alternative, thème sombre | Contrôles existants ; approfondissement à réaliser |
+| G06 | Étalons fictifs reproductibles, sources éditables et exports | À réaliser |
+| G07 | Revue des familles de vues et preuves | À compléter |
+| G08 | Recette de paires, non-régression, Draw.io/GitHub/Notion natifs | Tests ciblés ajoutés ; réception native à réaliser |
+
+Conserver le format Draw.io/SVG, les cinq layouts historiques, le plafond de nœuds/liens et les permissions. Les évolutions de rendu sont optionnelles et testées séparément avant généralisation. Pas de nouveau modèle ni de génération distante. En cas de densité excessive, répartir la vue plutôt que réduire mécaniquement le texte.
+
+## Épreuve comparative
+
+Pour la même architecture fictive, produire une présentation, une vue globale publique et une vue détaillée privée (fichiers séparés). Comparer les sources : composants et relations, frontière réelle, statut et vocabulaire. Vérifier la concordance des sources et exports, la géométrie, le sens des liens, les libellés et la confidentialité de chaque page. Contrôler la lisibilité à 950, 760 et 375 px : si le texte essentiel devient illisible, prévoir une vue simplifiée et un accès en grand. Examiner clair/sombre et navigation au clavier selon le support. Les seuils de texte sont des signaux, pas une mesure de compréhension ni une qualification d'accessibilité.
+
+Enregistrer le SHA, le scénario, les exports réellement examinés, les anomalies, corrections et limites. Aucun PASS visuel ne découle du seul XML valide ou de l'absence de signal. La qualification native sur le PC Fedora reste distincte.
