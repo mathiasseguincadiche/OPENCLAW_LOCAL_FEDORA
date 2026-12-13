@@ -89,3 +89,40 @@ def test_execution_requires_exact_operator_plan_before_podman(
     with pytest.raises(ValueError, match="non approuvé"):
         engine.execute(tmp_path, tmp_path / "archive.zip", "sha256:" + "a" * 64,
                        approved_plan="b" * 64)
+
+
+@pytest.mark.parametrize("synthetic_probe", [False, True])
+def test_unqualified_distribution_refuses_arbitrary_prose_before_podman(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, synthetic_probe: bool,
+) -> None:
+    monkeypatch.setattr(engine.os, "geteuid", lambda: 1000)
+    tmp_path.chmod(0o700)
+    content = "Un document de travail reste confidentiel."
+    plan = _json(prepare(content, []))
+    for name, raw in (
+        ("source.md", content.encode()),
+        ("settings.json", b'{"protected_terms":[]}'),
+        ("plan.json", plan),
+    ):
+        target = tmp_path / name
+        target.write_bytes(raw)
+        target.chmod(0o600)
+    monkeypatch.setattr(engine.shutil, "which", lambda _: pytest.fail("Podman not authorized"))
+    with pytest.raises(ValueError, match=engine.DEPLOYMENT_STATUS):
+        engine.execute(tmp_path, tmp_path / "archive.zip", "sha256:" + "a" * 64,
+                       approved_plan=_sha(plan), synthetic_probe=synthetic_probe)
+    assert not (tmp_path / "result.json").exists()
+
+
+def test_operator_cli_refuses_before_execute(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
+) -> None:
+    import sys
+
+    monkeypatch.setattr(engine, "execute", lambda *a, **k: pytest.fail("execution forbidden"))
+    monkeypatch.setattr(sys, "argv", [
+        "grammar", "--folder", str(tmp_path), "--archive", str(tmp_path / "archive.zip"),
+        "--image", "sha256:" + "a" * 64, "--approve-plan", engine.SYNTHETIC_PLAN_SHA256,
+    ])
+    assert engine.main() == 2
+    assert engine.DEPLOYMENT_STATUS in capsys.readouterr().out
