@@ -1,0 +1,218 @@
+{
+  "schema": 1,
+  "assessment": "HISTORICAL_OBSERVATION_NOT_EXPLOITABILITY_VERDICT",
+  "observed_date": "2026-12-13",
+  "source": {
+    "commit": "e5ff041eaa52e96a9132e18981d75e9b7ee3c8b3",
+    "run": 49165190150,
+    "job": 151242965946
+  },
+  "archive_sha256": "53600506b399bb5ffe1e4c8dec794fd378212f14aaf38ccef9b6f89314d11631",
+  "summary": {
+    "jar_count": 141,
+    "coordinates": 113,
+    "jars_without_coordinates": 42,
+    "osv_status": "COMPLETE_FOR_DISCOVERED_COORDINATES",
+    "coordinates_with_advisories": 11,
+    "outer_notice_count": 20,
+    "nested_jars_not_inspected": 0
+  },
+  "advisory_id_count": 47,
+  "advisory_matches": [
+    {
+      "coordinate": [
+        "ch.qos.logback",
+        "logback-core",
+        "1.5.8"
+      ],
+      "advisory_ids": [
+        "GHSA-25qh-j22f-pwp8",
+        "GHSA-6v67-2wr5-gvf4",
+        "GHSA-jhq6-gfmj-v8fx",
+        "GHSA-p47f-322f-whfh",
+        "GHSA-pr98-23f8-jwxv",
+        "GHSA-qqpg-mvqg-649v"
+      ]
+    },
+    {
+      "coordinate": [
+        "com.fasterxml.jackson.core",
+        "jackson-core",
+        "2.18.0"
+      ],
+      "advisory_ids": [
+        "GHSA-72hv-8253-57qq",
+        "GHSA-7hhh-6rmp-j9qf",
+        "GHSA-p6pp-m3f8-5c89",
+        "GHSA-r7wm-3cxj-wff9"
+      ]
+    },
+    {
+      "coordinate": [
+        "com.fasterxml.jackson.core",
+        "jackson-databind",
+        "2.18.0"
+      ],
+      "advisory_ids": [
+        "GHSA-3pjw-73gf-8qr5",
+        "GHSA-5gvw-p9qm-jgwh",
+        "GHSA-5jmj-h7xm-6q6v",
+        "GHSA-cxp5-3px4-pw24",
+        "GHSA-gx83-3vf8-gh7j",
+        "GHSA-hgj6-7826-r7m5",
+        "GHSA-j3rv-43j4-c7qm",
+        "GHSA-mhm7-754m-9p8w",
+        "GHSA-q4xh-88c3-wmh7",
+        "GHSA-rmj7-2vxq-3g9f",
+        "GHSA-vvgp-rfg2-7rr6",
+        "GHSA-wjgm-6hv5-3cvf",
+        "GHSA-wv8q-qhhj-9h54"
+      ]
+    },
+    {
+      "coordinate": [
+        "com.google.guava",
+        "guava",
+        "33.3.1-jre"
+      ],
+      "advisory_ids": [
+        "GHSA-xxph-c9ww-hj94"
+      ]
+    },
+    {
+      "coordinate": [
+        "io.netty",
+        "netty-codec",
+        "4.1.118.Final"
+      ],
+      "advisory_ids": [
+        "GHSA-3p8m-j85q-pgmj",
+        "GHSA-558v-64gr-wgg4",
+        "GHSA-mj4r-2hfc-f8p6"
+      ]
+    },
+    {
+      "coordinate": [
+        "io.netty",
+        "netty-handler",
+        "4.1.118.Final"
+      ],
+      "advisory_ids": [
+        "GHSA-3qp7-7mw8-wx86",
+        "GHSA-c4c3-7fpv-j4q5",
+        "GHSA-c653-97m9-rcg9",
+        "GHSA-fccg-mwvh-qqg4",
+        "GHSA-x4gw-5cx5-pgmh"
+      ]
+    },
+    {
+      "coordinate": [
+        "ognl",
+        "ognl",
+        "3.4.2"
+      ],
+      "advisory_ids": [
+        "GHSA-crwc-vw2r-qr6m"
+      ]
+    },
+    {
+      "coordinate": [
+        "org.apache.commons",
+        "commons-lang3",
+        "3.17.0"
+      ],
+      "advisory_ids": [
+        "GHSA-j288-q9x7-2f5v"
+      ]
+    },
+    {
+      "coordinate": [
+        "org.apache.opennlp",
+        "opennlp-tools",
+        "1.9.4"
+      ],
+      "advisory_ids": [
+        "GHSA-4v8g-86x5-3vrc",
+        "GHSA-659w-93r5-9j6m",
+        "GHSA-cx4m-2p55-rw7j"
+      ]
+    },
+    {
+      "coordinate": [
+        "org.json",
+        "json",
+        "20240303"
+      ],
+      "advisory_ids": [
+        "GHSA-ghc9-756g-vrcv"
+      ]
+    },
+    {
+      "coordinate": [
+        "org.mariadb.jdbc",
+        "mariadb-java-client",
+        "3.4.1"
+      ],
+      "advisory_ids": [
+        "GHSA-4jq2-8v3c-97w8",
+        "GHSA-797x-p4mc-jwpm",
+        "GHSA-fhx5-2xqw-2cgm",
+        "GHSA-g9jj-cgmh-9f38",
+        "GHSA-grfq-r75j-rw9x",
+        "GHSA-h599-m3w5-9m7x",
+        "GHSA-qxvw-fvwx-5cp7",
+        "GHSA-wxmm-q36w-r9xj",
+        "GHSA-xvr9-35cr-46v9"
+      ]
+    }
+  ],
+  "jars_without_coordinates": [
+    "LanguageTool-6.6/libs/annotations.jar",
+    "LanguageTool-6.6/libs/caffeine.jar",
+    "LanguageTool-6.6/libs/checker-qual.jar",
+    "LanguageTool-6.6/libs/fastutil-core.jar",
+    "LanguageTool-6.6/libs/grpc-api.jar",
+    "LanguageTool-6.6/libs/grpc-context.jar",
+    "LanguageTool-6.6/libs/grpc-core.jar",
+    "LanguageTool-6.6/libs/grpc-netty-shaded.jar",
+    "LanguageTool-6.6/libs/grpc-protobuf-lite.jar",
+    "LanguageTool-6.6/libs/grpc-protobuf.jar",
+    "LanguageTool-6.6/libs/grpc-stub.jar",
+    "LanguageTool-6.6/libs/grpc-util.jar",
+    "LanguageTool-6.6/libs/hamcrest-core.jar",
+    "LanguageTool-6.6/libs/jcommander.jar",
+    "LanguageTool-6.6/libs/jna-platform.jar",
+    "LanguageTool-6.6/libs/jna.jar",
+    "LanguageTool-6.6/libs/jsonic.jar",
+    "LanguageTool-6.6/libs/jspecify.jar",
+    "LanguageTool-6.6/libs/junit.jar",
+    "LanguageTool-6.6/libs/linguistics.grammardb.spell.languagetool.jar",
+    "LanguageTool-6.6/libs/lucene-backward-codecs.jar",
+    "LanguageTool-6.6/libs/lucene-core.jar",
+    "LanguageTool-6.6/libs/lucene-gosen-ipadic.jar",
+    "LanguageTool-6.6/libs/micrometer-core.jar",
+    "LanguageTool-6.6/libs/micrometer-registry-prometheus.jar",
+    "LanguageTool-6.6/libs/morfologik-crh-lt.jar",
+    "LanguageTool-6.6/libs/morfologik-fsa-builders.jar",
+    "LanguageTool-6.6/libs/morfologik-fsa.jar",
+    "LanguageTool-6.6/libs/morfologik-speller.jar",
+    "LanguageTool-6.6/libs/morfologik-stemming.jar",
+    "LanguageTool-6.6/libs/morfologik-tools.jar",
+    "LanguageTool-6.6/libs/morfologik-ukrainian-lt.jar",
+    "LanguageTool-6.6/libs/opentelemetry-api.jar",
+    "LanguageTool-6.6/libs/opentelemetry-context.jar",
+    "LanguageTool-6.6/libs/opentelemetry-semconv.jar",
+    "LanguageTool-6.6/libs/perfmark-api.jar",
+    "LanguageTool-6.6/libs/protobuf-java.jar",
+    "LanguageTool-6.6/libs/reactive-streams.jar",
+    "LanguageTool-6.6/libs/reactor-core.jar",
+    "LanguageTool-6.6/libs/resilience4j-circuitbreaker.jar",
+    "LanguageTool-6.6/libs/resilience4j-core.jar",
+    "LanguageTool-6.6/libs/resilience4j-micrometer.jar"
+  ],
+  "outer_uninspected": [],
+  "decision": "BLOCKED_PENDING_SUPPLY_CHAIN_REVIEW",
+  "license_review": "OPEN",
+  "jdk_os_review": "OPEN",
+  "image_provenance": "NOT_ATTESTED"
+}
