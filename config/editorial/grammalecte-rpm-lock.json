@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "assessment": "EXPERIMENTAL_RPM_IDENTITY_LOCK_NOT_DEPLOYMENT_CLEARANCE",
+  "observed_date": "2026-12-13",
+  "source": {
+    "commit": "4f1f533527c91a8083967807e6bdb86395af78ff",
+    "run": 49170460605,
+    "job": 151259811789
+  },
+  "base_config_id": "sha256:483e36937784982f33a9af944b1ab02df2ac7453ad4bf7ebf3d4d02f51b74f81",
+  "base_reference": "quay.io/fedora/fedora:45",
+  "inventory": {
+    "assessment": "RPM_METADATA_OBSERVED_NOT_DEPLOYMENT_CLEARANCE",
+    "base_count": 149,
+    "candidate_count": 157,
+    "added": [
+      {
+        "name": "expat",
+        "epoch": "0",
+        "version": "2.11.0",
+        "release": "1.fc45",
+        "arch": "x86_64",
+        "license": "MIT",
+        "source_rpm": "expat-2.11.0-1.fc45.src.rpm"
+      },
+      {
+        "name": "mpdecimal",
+        "epoch": "0",
+        "version": "4.0.1",
+        "release": "4.fc45",
+        "arch": "x86_64",
+        "license": "BSD-2-Clause",
+        "source_rpm": "mpdecimal-4.0.1-4.fc45.src.rpm"
+      },
+      {
+        "name": "python-pip-wheel",
+        "epoch": "0",
+        "version": "26.1.2",
+        "release": "5.fc45",
+        "arch": "noarch",
+        "license": "MIT AND Python-2.0.1 AND Apache-2.0 AND BSD-2-Clause AND BSD-3-Clause AND ISC AND MPL-2.0 AND (Apache-2.0 OR BSD-2-Clause)",
+        "source_rpm": "python-pip-26.1.2-5.fc45.src.rpm"
+      },
+      {
+        "name": "python-unversioned-command",
+        "epoch": "0",
+        "version": "3.15.2",
+        "release": "1.fc45",
+        "arch": "noarch",
+        "license": "Python-2.0.1",
+        "source_rpm": "python3.15-3.15.2-1.fc45.src.rpm"
+      },
+      {
+        "name": "python3",
+        "epoch": "0",
+        "version": "3.15.2",
+        "release": "1.fc45",
+        "arch": "x86_64",
+        "license": "Python-2.0.1",
+        "source_rpm": "python3.15-3.15.2-1.fc45.src.rpm"
+      },
+      {
+        "name": "python3-bottle",
+        "epoch": "0",
+        "version": "0.13.4",
+        "release": "7.fc45",
+        "arch": "noarch",
+        "license": "MIT",
+        "source_rpm": "python-bottle-0.13.4-7.fc45.src.rpm"
+      },
+      {
+        "name": "python3-grammalecte",
+        "epoch": "0",
+        "version": "2.3.0",
+        "release": "4.fc45",
+        "arch": "noarch",
+        "license": "GPL-3.0-only AND MPL-2.0 AND LGPL-2.1-or-later",
+        "source_rpm": "grammalecte-2.3.0-4.fc45.src.rpm"
+      },
+      {
+        "name": "python3-libs",
+        "epoch": "0",
+        "version": "3.15.2",
+        "release": "1.fc45",
+        "arch": "x86_64",
+        "license": "Python-2.0.1 AND MIT AND BSD-3-Clause AND MIT-CMU AND HPND-SMC AND BSD-2-Clause AND dtoa AND Apache-2.0 AND ISC AND Unicode-3.0",
+        "source_rpm": "python3.15-3.15.2-1.fc45.src.rpm"
+      }
+    ],
+    "removed": [],
+    "changed": [],
+    "candidate_package": {
+      "name": "python3-grammalecte",
+      "epoch": "0",
+      "version": "2.3.0",
+      "release": "4.fc45",
+      "arch": "noarch",
+      "license": "GPL-3.0-only AND MPL-2.0 AND LGPL-2.1-or-later",
+      "source_rpm": "grammalecte-2.3.0-4.fc45.src.rpm"
+    },
+    "license_review": "REQUIRED",
+    "signature_attestation": "NOT_ESTABLISHED_BY_INVENTORY",
+    "vulnerability_review": "REQUIRED",
+    "deployment_clearance": false
+  },
+  "expected_rpm_filenames": [
+    "expat-2.11.0-1.fc45.x86_64.rpm",
+    "mpdecimal-4.0.1-4.fc45.x86_64.rpm",
+    "python-pip-wheel-26.1.2-5.fc45.noarch.rpm",
+    "python-unversioned-command-3.15.2-1.fc45.noarch.rpm",
+    "python3-3.15.2-1.fc45.x86_64.rpm",
+    "python3-bottle-0.13.4-7.fc45.noarch.rpm",
+    "python3-grammalecte-2.3.0-4.fc45.noarch.rpm",
+    "python3-libs-3.15.2-1.fc45.x86_64.rpm"
+  ],
+  "deployment_clearance": false
+}
