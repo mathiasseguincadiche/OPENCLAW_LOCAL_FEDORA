@@ -101,6 +101,7 @@ def command(image: str, name: str) -> list[str]:
         "--pull=never", "--network=none", "--http-proxy=false", "--read-only",
         "--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=65534:65534",
         "--ipc=private", "--pid=private", "--image-volume=ignore", "--log-driver=none",
+        "--systemd=false",
         "--memory=1g", "--cpus=2", "--pids-limit=64",
         "--tmpfs", "/tmp:rw,nosuid,nodev,size=64m,mode=1777",
         "--env", "HOME=/tmp", "--entrypoint", "/usr/bin/python3", image, "-I", "-c", WORKER,
@@ -127,7 +128,7 @@ def main() -> int:
             command(args.image, name), input=json.dumps([
                 {"id": row["id"], "text": row["text"]} for row in plan["segments"]
             ], ensure_ascii=False).encode(),
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=180, check=True,
+            stdout=subprocess.PIPE, timeout=180, check=True,
         )
     finally:
         subprocess.run(
