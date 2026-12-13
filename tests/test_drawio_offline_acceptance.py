@@ -36,6 +36,14 @@ def test_plan_and_coverage_include_absence_and_ambiguous_names() -> None:
     assert [row["registry_candidates"] for row in result] == [1, 0, 0]
     assert [row["matches"] for row in result] == [1, 0, 2]
     assert result[2]["state"] == "NO_ELIGIBLE_STENCIL"
+    assert [row["coverage_reason"] for row in result] == [
+        "UNIQUE_REGISTRY_CANDIDATE", "NO_METADATA_MATCH",
+        "STENCIL_NAME_AMBIGUOUS_OR_UNSUPPORTED",
+    ]
+    metadata_only = d08.coverage(
+        {"test": {"queries": {"0": "switch"}}}, {"rows": [rows[2]]}, raw,
+    )
+    assert metadata_only[0]["coverage_reason"] == "METADATA_ONLY_OTHER_ORIGINS"
 
 
 def test_case_reports_missing_nodes_and_formats(
@@ -143,6 +151,18 @@ def test_catalogue_preflight_reconstructs_real_pipeline_with_synthetic_inputs(tm
     runtime.mkdir()
     report = d08.verify_catalog(repo, runtime, source)
     assert report["index_state"] == "INDEX_NOT_INSTALLED"
+    evidence = d08.source_coverage(repo, source, "a" * 40)
+    assert evidence["catalogue"] == report
+    assert evidence["tested_commit"] == "a" * 40
+    assert evidence["native_qualification"] is False
+    assert evidence["native_rendering"] == "NOT_TESTED"
+    assert evidence["target_workstation"] == "NOT_TESTED"
+    assert evidence["publication"] == "NOT_AUTHORIZED"
+    assert sum(evidence["query_reasons"].values()) == report["query_count"]
+    digest = evidence.pop("report_sha256")
+    assert digest == d08._sha(d08._canonical(evidence))
+    with pytest.raises(ValueError, match="révision"):
+        d08.source_coverage(repo, source, "main")
     assert report["image_files_verified"] == report["stencil_collections"] == 1
     assert report["entries_by_origin"] == {
         "compiled_stencil": 1, "image_path": 1, "native_palette": 1,

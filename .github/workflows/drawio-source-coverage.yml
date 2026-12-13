@@ -1,0 +1,89 @@
+name: Draw.io source coverage
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/drawio-source-coverage.yml"
+      - "config/drawio/**"
+      - "src/clawfedora/drawio_*.py"
+      - "tests/test_drawio_*.py"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/drawio-source-coverage.yml"
+      - "config/drawio/**"
+      - "src/clawfedora/drawio_*.py"
+      - "tests/test_drawio_*.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: drawio-source-coverage-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-coverage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout atelier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install existing project dependencies
+        run: python -m pip install --constraint config/python-runtime-constraints.txt -e ".[dev]"
+      - name: Obtain pinned public Draw.io sources (data only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: jgraph/drawio
+          ref: 87d742c0a2dd2b730fac6a19d1896434367b6dbd
+          path: .drawio-upstream
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /src/main/webapp/js/diagramly/sidebar/
+            /src/main/webapp/js/stencils.min.js
+            /src/main/webapp/img/lib/
+            /src/main/webapp/stencils/LICENSE
+      - name: Rebuild metadata using the real pinned bytes
+        run: |
+          test "$(git -C .drawio-upstream rev-parse HEAD)" = "87d742c0a2dd2b730fac6a19d1896434367b6dbd"
+          python -m clawfedora.drawio_offline_acceptance source-coverage \
+            --source .drawio-upstream --commit "$GITHUB_SHA" \
+            > "$RUNNER_TEMP/drawio-source-coverage.json"
+          python - "$RUNNER_TEMP/drawio-source-coverage.json" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+          from clawfedora.drawio_catalog_cache import _canonical, _sha
+
+          report = json.loads(Path(sys.argv[1]).read_bytes())
+          assert report.pop("report_sha256") == _sha(_canonical(report))
+          assert report["tested_commit"] == os.environ["GITHUB_SHA"]
+          assert report["assessment"] == "PINNED_UPSTREAM_SOURCE_READERS_CHECKED"
+          assert report["native_qualification"] is False
+          assert report["publication"] == "NOT_AUTHORIZED"
+          catalogue = report["catalogue"]
+          assert catalogue["palettes_verified"] == 69
+          assert catalogue["image_files_verified"] == 1918
+          assert catalogue["stencil_collections"] > 0
+          assert catalogue["notice_bytes_verified"] is True
+          assert sum(report["query_reasons"].values()) == catalogue["query_count"]
+          print(json.dumps(report, ensure_ascii=False))
+          PY
+      - name: Save coverage report (no upstream artwork)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: drawio-pinned-source-coverage
+          path: ${{ runner.temp }}/drawio-source-coverage.json
+          if-no-files-found: error
+          retention-days: 7

@@ -212,6 +212,19 @@ La [recette D08](validation/DRAWIO_D08_OFFLINE.md) relie les entrées D01–D06,
 
 Les nouveaux reçus D05 mesurent le temps du processus conteneur (non attesté), sans benchmark matériel automatique. Les constats et preuves restent dans Atlas et la recette globale. La qualification effective sur le poste, la provenance et les droits des ressources, les performances et la fidélité réelle restent NOT_RUN.
 
+## F02a — Mesure des sources réelles et visibilité des candidats
+
+La recherche architecte conserve son classement lexical et ses douze résultats habituels. Elle ajoute les comptes de correspondances par origine et jusqu'à quatre stencils compilés dans une liste distincte. Un résultat peut ainsi rester visible même lorsque de nombreuses images ou entrées de palette occupent la première page. Ces stencils sont des pistes à examiner : le registre unique, l'accord de sélection lié au graphe et les droits restent obligatoires. Aucun nouveau format de ressource n'est activé par ce lot.
+
+Le sous-ordre en lecture seule ci-dessous relit le checkout public épinglé, sans RPM, sans index installé et sans moteur natif. Il utilise les lecteurs D08 existants et un répertoire temporaire vide. Le rapport distingue les correspondances à registre unique, les noms ambigus ou non admissibles, les métadonnées d'autres origines et les absences de résultat. Les comptes portent sur les requêtes des neuf scénarios D06, pas sur tous les logos utilisables.
+
+~~~bash
+python -m clawfedora.drawio_offline_acceptance source-coverage \
+  --source "$SOURCE_CORE" --commit "$SHA_ATELIER"
+~~~
+
+Le workflow Draw.io source coverage récupère uniquement les chemins publics nécessaires au commit exact du verrou Desktop et vérifie leurs octets par les lecteurs du dépôt. Aucun JavaScript amont n'est exécuté ; aucun asset n'est redistribué dans le rapport. Le reçu JSON contient le SHA de l'atelier testé, les empreintes, les comptes et les limites de lecture. Il n'atteste ni une licence, ni un rendu, ni une installation hors ligne. Le workflow est déclenché par les changements pertinents du catalogue ou manuellement ; l'accès réseau en CI n'ajoute aucun accès aux agents sur Fedora. La première exécution réelle devra confirmer la compatibilité des lecteurs avec le bundle complet et les palettes. En cas de refus, corriger la lecture ou le verrou avec preuve, sans réduire les vérifications.
+
 ## Programme de réalisation
 
 | Lot | Résultat et condition de sortie |
