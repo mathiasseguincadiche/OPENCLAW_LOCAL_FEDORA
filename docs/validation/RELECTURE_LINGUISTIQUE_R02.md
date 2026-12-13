@@ -93,3 +93,37 @@ La mesure d'une correction attendue exige que l'application hypothétique d'une 
 Le rapport synthétique de schéma 2 distingue les cas attendus trouvés, les témoins avec signal et les signaux non classés. Ces derniers ne sont pas assimilés automatiquement à des faux positifs ; seule une revue du texte et du sens permet de le décider. Une correction absente ne fait pas échouer la CI technique : elle reste visible comme omission. Les erreurs de sélection, d'intégrité ou d'exécution restent bloquantes. La revue humaine reste NOT_RUN, la cible Fedora NOT_TESTED et aucun score éditorial n'est calculé.
 
 Le moteur, son verrou, l'isolation et les permissions demeurent inchangés. Pour la réception locale, reprendre le corpus sur Fedora avec les mêmes identités, consigner le temps et la mémoire observés, vérifier les signaux non classés, examiner les licences et vulnérabilités des composants Java et la provenance de l'image. Le corpus fixe ne remplace ni des textes inédits de modèles ni la revue indépendante R14. La qualification de déploiement reste ouverte.
+
+### Résultat de confirmation F03c
+
+La [CI de la PR 514](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49163068206/job/151236275015), sur le commit 44988764d61c68ab39b707e6ada67726d423d017, a confirmé le corpus le 13 décembre 2026. La première population obtient trois corrections exactes sur trois ; la seconde cinq sur six. Les sept témoins sont sans signal et les dix exclusions sont respectées. Treize signaux, aucune alternative omise, un signal non classé (F03C-02, PEUT_ETRE_VPPA_OU_ADJ). Le cas F03C-06, « Le service a été arrêter avant la sauvegarde. », n'a produit aucun signal. Ne pas modifier le corpus pour effacer cette omission. Durée du conteneur : 96,202 s sur Ubuntu CI (77,011 s au premier passage de la PR). Ces durées ne constituent pas un benchmark Fedora. Aucune revue humaine indépendante n'est attestée.
+
+## F03d — Chaîne d'approvisionnement du correcteur facultatif
+
+### Licences et provenance
+
+Le cœur de LanguageTool est annoncé sous LGPL 2.1 ou ultérieure ; le [POM de la version 6.6](https://central.sonatype.com/artifact/org.languagetool/languagetool-parent/6.6) distingue le code source des ressources soumises à d'autres licences. Le [README amont des licences tierces](https://github.com/languagetool-org/languagetool/blob/f13e71a7fe85a122290826fd691d267d64e97c33/languagetool-standalone/src/main/resources/third-party-licenses/README.txt) et les notices effectivement présentes dans le ZIP doivent être confrontés aux composants distribués. Ne pas considérer la licence du cœur comme couvrant l'ensemble des bibliothèques et dictionnaires. Aucun binaire ni dictionnaire supplémentaire n'est redistribué par cette PR ; toute redistribution future exige sa propre revue.
+
+L'archive et le digest OCI de CI restent ceux du verrou F03b. Le SHA-256 du ZIP établit l'identité des octets comparés à l'empreinte publiée, pas une signature vérifiée. Le digest OCI fixe une référence de récupération ; l'identité locale observée n'est pas une attestation indépendante de provenance. Consulter les [pratiques de sécurité Adoptium](https://adoptium.net/docs/secure-software) et les [sources de construction des images](https://github.com/adoptium/containers). L'attestation du JDK exact, la correspondance avec l'image cible et les vulnérabilités de l'OS de base et du JDK ne sont pas établies par cet inventaire.
+
+### Inventaire statique et recherche de vulnérabilités connues
+
+Après acquisition séparée du ZIP public, exécuter :
+
+~~~bash
+python scripts/validation/grammar_supply_chain.py --archive "$LT_ZIP"
+python scripts/validation/grammar_supply_chain.py --archive "$LT_ZIP" --query-osv
+~~~
+
+Le script réutilise la vérification d'intégrité et de structure de F03b, n'exécute aucun JAR et ne décompresse rien dans le système de fichiers au-delà de la copie temporaire vérifiée. Il recense les JAR de premier niveau du ZIP, leurs empreintes, les coordonnées Maven littérales découvertes dans les fichiers pom.properties et les chemins et empreintes des notices reconnues. Les JAR sans coordonnées, non lisibles, hors budget, les métadonnées invalides et les JAR imbriqués non inspectés restent visibles. Il ne déduit pas de version d'un nom de fichier. Ce n'est pas une nomenclature logicielle exhaustive : les composants embarqués sans métadonnées, les ressources non identifiées et les licences héritées restent à examiner.
+
+Par défaut aucun réseau. L'option explicite --query-osv transmet uniquement les coordonnées Maven de la distribution publique à l'[API OSV querybatch](https://google.github.io/osv.dev/post-v1-querybatch/), par lots bornés, hors du correcteur isolé. Le rapport date la recherche, distingue les coordonnées découvertes et interrogées, conserve les identifiants d'avis et marque toute réponse incomplète ou paginée comme INCOMPLETE_QUERY_FAILED. Une absence d'avis ne vaut pas absence de vulnérabilité. Les identifiants ne sont pas des verdicts d'exploitabilité ; examiner leurs plages, correctifs et pertinence. Le workflow publie un artefact séparé contenant uniquement ces métadonnées publiques, sans texte utilisateur. Une indisponibilité OSV reste visible dans le rapport mais ne transforme pas le contrôle technique du correcteur en échec réseau. Aucun seuil d'acceptation de déploiement n'est ajouté.
+
+### Conditions restantes avant déploiement
+
+- Lire et rapprocher les licences tierces et les notices des composants et ressources réels ; traiter les entrées non résolues.
+- Examiner chaque avis retourné, avec version affectée, correctif et décision motivée ; compléter par un inventaire et une recherche indépendants pour les composants non identifiés.
+- Vérifier la provenance du JDK et de l'image OCI sélectionnée, leurs composants et les avis de sécurité correspondants.
+- Archiver les preuves datées de cette revue, puis répéter après changement de ZIP, d'image ou d'avis de sécurité.
+
+La PR prépare et collecte des preuves ; elle ne prononce aucune autorisation de déploiement. La CI F03d doit encore fournir son premier inventaire et les résultats de recherche OSV. Les restrictions d'exécution locale F03b, le contrat de relecture et les gates du socle restent identiques.
