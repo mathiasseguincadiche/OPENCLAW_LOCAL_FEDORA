@@ -20,7 +20,10 @@ def test_all_technology_reference_variants_are_generic(tmp_path: Path) -> None:
         original, _ = reference(ROOT, case, "light")
         for variant in VARIANTS:
             graph, item = reference(ROOT, case, variant)
-            for key in ("nodes", "edges", "node_types", "edge_labels", "boundary_paths"):
+            for key in (
+                "nodes", "edges", "node_types", "edge_labels", "edge_types", "boundary_paths",
+                "alt_description", "audience",
+            ):
                 assert original.get(key) == graph.get(key)
             assert all(int(node) < len(graph["nodes"]) for node in item["queries"])
             artifacts = prepare(ROOT, tmp_path, case, variant)
@@ -31,6 +34,11 @@ def test_all_technology_reference_variants_are_generic(tmp_path: Path) -> None:
             assert "inline_label_conflicts" in manifest["geometry"]
             assert manifest["publication"] == "NOT_AUTHORIZED"
             assert manifest["drawio_sha256"] == _sha(artifacts["generic.drawio"])
+            if variant == "mobile":
+                reading = manifest["publication_review"]["target_readability"]
+                assert reading["width_px"] == 375
+                assert reading["min_text_px"] >= 11, (case, reading)
+                assert reading["texts_below_11px"] == 0
             page = _document(artifacts["generic.drawio"].decode()).find("diagram")
             assert page is not None
             assert page.get("clawfedoraNativeCandidate") is None

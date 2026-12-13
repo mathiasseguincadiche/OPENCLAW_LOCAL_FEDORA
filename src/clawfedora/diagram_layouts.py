@@ -139,7 +139,9 @@ def _absolute(node: ET.Element, by_id: dict[str, ET.Element]) -> tuple[int, int,
 
 def canvas_width(page: ET.Element, right: int) -> int:
     """Share the canvas budget between the label planner and SVG exporter."""
-    minimum = 375 if page.get("clawfedoraNestedOrientation") == "vertical" else 720
+    compact = page.get("clawfedoraCompactColumn") == "1"
+    vertical = page.get("clawfedoraNestedOrientation") == "vertical"
+    minimum = 375 if compact or vertical else 720
     return max(minimum, right + 28)
 
 
@@ -334,6 +336,18 @@ def style_and_arrange(page: ET.Element, data: dict[str, Any]) -> str:
             ))
             edge.set("clawfedoraFlow", kind)
     if layout == "column":
+        # A refined, explicitly smart-routed flat phone view needs actual
+        # reflow, not a 720 px canvas scaled down to 375 px. Leave historic
+        # column coordinates and routes untouched in every other profile.
+        if (
+            data.get("visual_profile") == "refined"
+            and data.get("target_support") == "telephone"
+            and data.get("routing") == "smart"
+            and all(node.get("parent") == "1" for node in nodes)
+        ):
+            page.set("clawfedoraCompactColumn", "1")
+            for index, node in enumerate(nodes):
+                _place(node, 72, 28 + index * 144, 230, 88)
         return layout
     if layout == "nested":
         _nested(root, nodes, data)

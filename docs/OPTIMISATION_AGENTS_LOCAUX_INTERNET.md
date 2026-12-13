@@ -1,11 +1,11 @@
-# Atelier local, connecté et productif — Qwen + Ornith
+# Atelier local, connecté et productif — Qwen, Ornith et Gemma
 
-> **Implémentation en PR, pas encore réceptionnée sur Fedora/B580.**
+> **Implémentation intégrée et contrôlée en CI, pas encore réceptionnée sur Fedora/B580.**
 > La documentation décrit les contraintes et les garde-fous, non une certification de performance.
 
 ## Périmètre : local pour l'inférence, connecté pour le travail
 
-- Qwen 3.5 9B et Ornith 1.5 9B sont exécutés par Ollama sur `127.0.0.1:11434`.
+- Qwen 3.5 9B, Ornith 1.5 9B et Gemma 4 12B sont les modèles de référence configurés pour Ollama sur `127.0.0.1:11434` ; leur présence sur le poste reste à vérifier.
 - `OLLAMA_NO_CLOUD=1` empêche une utilisation accidentelle **des modèles distants et de la recherche propre à Ollama**. Cela **ne désactive pas** `web_search` et `web_fetch` d'OpenClaw.
 - Les recherches Internet, les documentations officielles, les dépôts GitHub et les intégrations Notion restent accessibles **via leurs outils dédiés**, selon les habilitations existantes, avec sources non fiables et interdiction d'envoyer des secrets.
 - Le mode Web privé demeure un choix explicite de l'opérateur et ne constitue pas le mode nominal. Le Web est activé par défaut dans `config/core/web_policy.yaml`.
@@ -74,14 +74,14 @@ L'auditeur reçoit les sources, le plan approuvé, les livrables et les preuves 
 
 ## VRAM et contexte
 
-Les deux modèles sont toujours chargés alternativement (`OLLAMA_MAX_LOADED_MODELS=1`). Le contexte contractuel de 32 768 tokens est **conservé** jusqu'à la réception Fedora/B580. Ne pas afficher artificiellement des profils 16K/32K au niveau des agents : le `num_ctx` configuré dans le fournisseur OpenClaw fait autorité et doit rester cohérent avec le service Ollama.
+Les trois modèles sont configurés pour être chargés alternativement (`OLLAMA_MAX_LOADED_MODELS=1`). Le contexte contractuel de 32 768 tokens est **conservé** jusqu'à la réception Fedora/B580. Ne pas afficher artificiellement des profils 16K/32K au niveau des agents : le `num_ctx` configuré dans le fournisseur OpenClaw fait autorité et doit rester cohérent avec le service Ollama.
 
 Le cache KV `f16` et Flash Attention désactivé constituent le profil de référence.
 Trois variantes contrôlées sont disponibles : `gpu-reference`, `gpu-flash`
 et `gpu-q8`, via le menu et uniquement avec `--apply` pour modifier le service.
 Ces variantes permettent de préparer les essais avant même la disponibilité
-du PC cible. Les candidats restent **non qualifiés** tant que Qwen et Ornith
-n'ont pas été comparés à contexte et prompts identiques, et que les journaux
+du PC cible. Les profils restent **non qualifiés** tant que les trois modèles de référence
+n'ont pas été éprouvés à contexte et prompts comparables, et que les journaux
 n'ont pas confirmé leur utilisation effective.
 Voir [Profils GPU réversibles](PROFILS_GPU_EXPERIMENTAUX.md).
 
