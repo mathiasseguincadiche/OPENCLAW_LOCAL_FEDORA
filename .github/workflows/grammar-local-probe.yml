@@ -76,6 +76,15 @@ jobs:
               "jars_without_coordinates": inventory["jars_without_coordinates"],
               "osv_status": report["osv"]["status"],
               "coordinates_with_advisories": report["osv"]["coordinates_with_advisories"],
+              "outer_notice_count": len(inventory["outer_notices"]),
+              "nested_jars_not_inspected": inventory["nested_jars_not_inspected"],
+          }))
+          print(json.dumps({
+              "advisory_matches": [row for row in report["osv"]["results"]
+                                   if row["advisory_ids"]],
+              "jars_without_coordinates": [row["path"] for row in inventory["jars"]
+                                           if not row["coordinates"]],
+              "outer_uninspected": inventory["outer_uninspected"],
           }))
           PY
       - name: Save public supply chain observations
