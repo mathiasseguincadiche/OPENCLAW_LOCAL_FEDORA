@@ -25,7 +25,8 @@ def load_inventory(raw: str) -> dict[tuple[str, str], dict[str, str]]:
             epoch = "0"
         if not epoch.isascii() or not epoch.isdecimal():
             raise ValueError("invalid RPM epoch")
-        key = (name, arch)
+        # RPM stores trusted public keys as pseudo-packages, with several versions possible.
+        key = (f"{name}:{version}-{release}" if name == "gpg-pubkey" else name, arch)
         if key in result:
             raise ValueError("duplicate RPM name and architecture")
         result[key] = dict(zip(
