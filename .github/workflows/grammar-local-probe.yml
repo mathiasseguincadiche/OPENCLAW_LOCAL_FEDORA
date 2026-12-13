@@ -37,7 +37,13 @@ jobs:
           image_ref='docker.io/library/eclipse-temurin@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9'
           podman --remote=false pull --platform linux/amd64 "$image_ref"
           image_id=$(podman --remote=false image inspect --format '{{.Id}}' "$image_ref")
-          printf '%s\n' "$image_id" > "$RUNNER_TEMP/grammar-image-id"
+          # Podman may report a bare 64-digit ID rather than sha256:<ID>.
+          image_hex=${image_id#sha256:}
+          [[ "$image_hex" =~ ^[0-9a-f]{64}$ ]]
+          local_id="sha256:$image_hex"
+          resolved=$(podman --remote=false image inspect --format '{{.Id}}' "$local_id")
+          test "${resolved#sha256:}" = "$image_hex"
+          printf '%s\n' "$local_id" > "$RUNNER_TEMP/grammar-image-id"
       - name: Run actual synthetic corpus without container networking
         run: |
           python scripts/validation/grammar_local_probe.py \
