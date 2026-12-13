@@ -251,13 +251,14 @@ def main() -> int:
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--image", required=True)
     parser.add_argument("--approve-plan", required=True)
-    args = parser.parse_args()
+    parser.parse_args()
     try:
         lock = parse_response(_read(REPO_ROOT / "config/editorial/languagetool-lock.json",
                                     16_000).decode(), {"type": "object"})
         if lock["version"] != VERSION or lock["sha256"] != DIGEST:
             raise ValueError("verrou de distribution divergent")
-        if lock.get("deployment_status") != DEPLOYMENT_STATUS:
+        if (lock.get("deployment_status") != DEPLOYMENT_STATUS
+                or lock.get("synthetic_plan_sha256") != SYNTHETIC_PLAN_SHA256):
             raise ValueError("état de déploiement divergent")
         print(f"GRAMMAR_ENGINE_REFUSE: {DEPLOYMENT_STATUS}")
         return 2
