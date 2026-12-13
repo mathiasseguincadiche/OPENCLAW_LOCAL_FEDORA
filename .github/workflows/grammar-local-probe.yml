@@ -9,6 +9,7 @@ on:
       - "config/editorial/languagetool-lock.json"
       - "src/clawfedora/document_grammar*.py"
       - "scripts/validation/grammar_local_probe.py"
+      - "scripts/validation/grammalecte_candidate_probe.py"
       - "scripts/validation/grammar_supply_chain.py"
       - "tests/test_document_grammar*.py"
 
@@ -92,5 +93,59 @@ jobs:
         with:
           name: grammar-supply-chain-public
           path: ${{ runner.temp }}/grammar-supply-chain.json
+          if-no-files-found: error
+          retention-days: 7
+
+  grammalecte-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install existing project dependencies
+        run: python -m pip install --constraint config/python-runtime-constraints.txt -e ".[dev]"
+      - name: Acquire candidate in disposable Fedora container
+        run: |
+          base=quay.io/fedora/fedora:45
+          podman --remote=false pull --platform linux/amd64 "$base"
+          base_id=$(podman --remote=false image inspect --format '{{.Id}}' "$base")
+          base_hex=${base_id#sha256:}
+          [[ "$base_hex" =~ ^[0-9a-f]{64}$ ]]
+          podman --remote=false image inspect "$base" > "$RUNNER_TEMP/grammalecte-base.json"
+          build_dir=$(mktemp -d)
+          cat > "$build_dir/Containerfile" <<EOF
+          FROM sha256:$base_hex
+          RUN dnf -y --setopt=gpgcheck=1 install python3-grammalecte-2.3.0-4.fc45.noarch && dnf clean all
+          RUN test "\$(rpm -q python3-grammalecte)" = python3-grammalecte-2.3.0-4.fc45.noarch
+          EOF
+          podman --remote=false build --pull=never -t localhost/clawfedora-grammalecte-candidate "$build_dir"
+          image_id=$(podman --remote=false image inspect --format '{{.Id}}' localhost/clawfedora-grammalecte-candidate)
+          image_hex=${image_id#sha256:}
+          [[ "$image_hex" =~ ^[0-9a-f]{64}$ ]]
+          printf 'sha256:%s\n' "$image_hex" > "$RUNNER_TEMP/grammalecte-image-id"
+          podman --remote=false run --rm --pull=never --network=none --entrypoint /usr/bin/rpm \
+            "sha256:$image_hex" -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' \
+            | sort > "$RUNNER_TEMP/grammalecte-rpm-inventory.txt"
+          grep -Fx python3-grammalecte-2.3.0-4.fc45.noarch "$RUNNER_TEMP/grammalecte-rpm-inventory.txt"
+      - name: Compare grammar on fixed public corpus without networking
+        run: |
+          python scripts/validation/grammalecte_candidate_probe.py \
+            --image "$(cat "$RUNNER_TEMP/grammalecte-image-id")" \
+            > "$RUNNER_TEMP/grammalecte-candidate.json"
+          cat "$RUNNER_TEMP/grammalecte-candidate.json"
+      - name: Save candidate observations and package inventory
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grammar-grammalecte-public
+          path: |
+            ${{ runner.temp }}/grammalecte-candidate.json
+            ${{ runner.temp }}/grammalecte-rpm-inventory.txt
+            ${{ runner.temp }}/grammalecte-base.json
+            ${{ runner.temp }}/grammalecte-image-id
           if-no-files-found: error
           retention-days: 7
