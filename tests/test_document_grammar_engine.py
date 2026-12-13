@@ -126,3 +126,18 @@ def test_operator_cli_refuses_before_execute(
     ])
     assert engine.main() == 2
     assert engine.DEPLOYMENT_STATUS in capsys.readouterr().out
+
+
+def test_archived_observation_matches_locked_distribution() -> None:
+    config = engine.REPO_ROOT / "config/editorial"
+    lock = json.loads((config / "languagetool-lock.json").read_text(encoding="utf-8"))
+    observed = json.loads(
+        (config / "languagetool-observations-49165190150.json").read_text(encoding="utf-8")
+    )
+    assert lock["sha256"] == observed["archive_sha256"] == engine.DIGEST
+    assert lock["deployment_status"] == observed["decision"] == engine.DEPLOYMENT_STATUS
+    assert lock["synthetic_plan_sha256"] == engine.SYNTHETIC_PLAN_SHA256
+    assert len(observed["advisory_matches"]) == observed["summary"]["coordinates_with_advisories"]
+    assert len(observed["jars_without_coordinates"]) == observed["summary"]["jars_without_coordinates"]
+    identifiers = {item for row in observed["advisory_matches"] for item in row["advisory_ids"]}
+    assert len(identifiers) == observed["advisory_id_count"] == 47
