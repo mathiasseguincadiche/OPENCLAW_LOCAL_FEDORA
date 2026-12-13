@@ -10,6 +10,7 @@ from typing import Any
 
 from clawfedora.drawio_catalog_cache import _object, _read, _sha
 from clawfedora.drawio_catalog_index import _title, _words
+from clawfedora.drawio_fixed_adapters import CORE, INGRESS_ID
 from clawfedora.storage import REPO_ROOT
 
 PREFIX = "src/main/webapp/js/diagramly/sidebar/"
@@ -66,8 +67,12 @@ def index_palette(raw: bytes, family: str, commit: str) -> dict[str, Any]:
         if tags and _title(tags) is None:
             continue
         identifier = _sha(f"{commit}\0{family}\0{line}".encode())
+        words = _words(tags)
+        # Exact reviewed upstream entry uses the abbreviated name ING.
+        if commit == CORE and identifier == INGRESS_ID and title == "ING":
+            words.append("ingress")
         entries.append({
-            "id": identifier, "title": title, "family": family, "tags": _words(tags),
+            "id": identifier, "title": title, "family": family, "tags": words,
             "source_line": line, "activation": "NOT_AUTHORIZED",
             "rights": "NOT_REVIEWED",
         })

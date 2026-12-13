@@ -77,6 +77,13 @@ jobs:
           assert catalogue["image_files_verified"] == 1918
           assert catalogue["stencil_collections"] > 0
           assert catalogue["notice_bytes_verified"] is True
+          assert catalogue["fixed_adapters_verified"] == [
+              "DOCKER_PACKAGED_IMAGE_FIXED", "KUBERNETES_INGRESS_FIXED",
+          ]
+          for row in catalogue["queries"]:
+              if row["query"] in {"docker", "kubernetes ingress"}:
+                  assert row["fixed_adapter_candidates"] >= 1
+                  assert row["state"] == "REVIEW_REQUIRED"
           assert sum(report["query_reasons"].values()) == catalogue["query_count"]
           print(json.dumps(report, ensure_ascii=False))
           PY
