@@ -1,0 +1,723 @@
+{
+  "schema": 1,
+  "assessment": "HISTORICAL_SYNTHETIC_COMPARISON_NOT_DEPLOYMENT_CLEARANCE",
+  "date": "2026-12-13",
+  "commit": "796944b5a3ce3007dbcc25bbf74ae65fa5c7ac99",
+  "run": 49169274903,
+  "records": [
+    {
+      "job": 151256024949,
+      "name": "grammar-local-probe",
+      "report": {
+        "assessment": "SYNTHETIC_R02_ENGINE_OBSERVATIONS_NOT_QUALIFIED",
+        "report_schema": 2,
+        "execution": {
+          "assessment": "LOCAL_CLI_EXECUTED_NOT_QUALIFIED",
+          "plan_sha256": "32560ef00226c4d26d41cfebf63c71b330251af0b922ec98b024faf33b7cd290",
+          "execution_scope": "FIXED_PUBLIC_SYNTHETIC_CORPUS",
+          "deployment_status": "BLOCKED_PENDING_SUPPLY_CHAIN_REVIEW",
+          "archive_sha256": "53600506b399bb5ffe1e4c8dec794fd378212f14aaf38ccef9b6f89314d11631",
+          "archive_bytes": 251998221,
+          "image_id": "sha256:162f67124a23631df7905012b43f98776698577bd2c9000f6aa2c4bd142e3ec1",
+          "java_version_sha256": "cd888d04e63f50d9b40c31c378040c8ce97d1936f235984c4f07c99a65accce3",
+          "network": "none_requested",
+          "elapsed_ms": 95103,
+          "segments": 16,
+          "suggestion_count": 13,
+          "replacements_omitted": 0,
+          "result_sha256": "72d2bb0a8b1da798571bb17b837d10bab16e9e426ad849f008d900181ca248d9",
+          "automatic_rewrite": false,
+          "image_provenance_attested": false,
+          "editorial_score": null
+        },
+        "baseline": {
+          "cases": [
+            {
+              "case": "R02-01",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "ACCORD_SUJET_VERBE"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-02",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "ETRE_VPPA_OU_ADJ"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-03",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 2,
+              "rules": [
+                "AUX_AVOIR_VCONJ",
+                "R_VAVOIR_VINF"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 2,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-04",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-05",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-06",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-07",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-08",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            }
+          ],
+          "expected_edit_cases": 3,
+          "expected_edit_cases_found": 3,
+          "control_cases": 3,
+          "control_cases_with_signals": 0,
+          "protected_cases": 2,
+          "unclassified_signals": 0
+        },
+        "holdout": {
+          "cases": [
+            {
+              "case": "F03C-01",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 2,
+              "rules": [
+                "ETRE_VPPA_OU_ADJ",
+                "SONT_SON"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 2,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-02",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 2,
+              "rules": [
+                "ACCORD_SUJET_VERBE",
+                "PEUT_ETRE_VPPA_OU_ADJ"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 1,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-03",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 2,
+              "rules": [
+                "CONFUSION_E_ER",
+                "FAIRE_VPPA"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 2,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-04",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 2,
+              "rules": [
+                "D_N_QUE_R_AVOIR_PPA",
+                "QUE_AVOIR"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 2,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-05",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "ACCORD_SUJET_VERBE"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-06",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": false,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-07",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-08",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-09",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-10",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-11",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-12",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-13",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-14",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-15",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-16",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-17",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-18",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            }
+          ],
+          "expected_edit_cases": 6,
+          "expected_edit_cases_found": 5,
+          "control_cases": 4,
+          "control_cases_with_signals": 0,
+          "protected_cases": 8,
+          "unclassified_signals": 1
+        },
+        "human_review": "NOT_RUN",
+        "target_fedora": "NOT_TESTED"
+      }
+    },
+    {
+      "job": 151256025382,
+      "name": "grammalecte-candidate",
+      "report": {
+        "assessment": "SYNTHETIC_GRAMMALECTE_CANDIDATE_NOT_QUALIFIED",
+        "engine": "Grammalecte-2.3.0-fr",
+        "rpm_expected": "python3-grammalecte-2.3.0-4.fc45.noarch",
+        "image_id": "sha256:dbd6521edffc6bfe00d7d0255f5930e5b12939fe1cca42437fe4ff6de1317db2",
+        "plan_sha256": "32560ef00226c4d26d41cfebf63c71b330251af0b922ec98b024faf33b7cd290",
+        "result_sha256": "006a69f9a13b6a70905b75ca7e5580260ef514d517c92a8a44e939d3333c11b5",
+        "elapsed_ms": 389,
+        "replacements_omitted": 1,
+        "segments": 16,
+        "suggestion_count": 11,
+        "rule_aliases": {
+          "GLHASH-04753d9625dd9a764264d1f1326566f2a9e345312b6a5bb730ddb8d66de821ce": "gv1__ppas_sujet_être_accord_pluriel__b1_a2_1",
+          "GLHASH-f9c5ac2876c2a35cbd79792d16df52f13a4193f446042faa32a81c0cb721359d": "gv1__ppas_sujet_être_accord_pluriel__b1_a4_1",
+          "GLHASH-40993fdcb4ac222543173bf0ed9a3fefc4ed9ae67b9fbd6c8fc364fc06cd8638": "gv1__ppas_être_accord_plur__b1_a1_1",
+          "GLHASH-303bcf49e911f509f9b85ab0dc22f38ec004c18bea7bd7ede37e6c7b05233163": "gv1__ppas_avoir_été__b2_a3_1",
+          "GLHASH-a37247f76a2b0521e29c571c5a44370f8edbe3f0a38b14e61a67f9c4d6ba75dd": "gv1__ppas_avoir_été__b2_a4_1"
+        },
+        "baseline": {
+          "cases": [
+            {
+              "case": "R02-01",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "gv2__conj_les_nom__b1_a3_1"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-02",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "GLHASH-04753d9625dd9a764264d1f1326566f2a9e345312b6a5bb730ddb8d66de821ce"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-03",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "gv1__ppas_avoir__b1_a1_1"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-04",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-05",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-06",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 1,
+              "rules": [
+                "nbsp_avant_deux_points"
+              ],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 1,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-07",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "R02-08",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            }
+          ],
+          "expected_edit_cases": 3,
+          "expected_edit_cases_found": 3,
+          "control_cases": 3,
+          "control_cases_with_signals": 1,
+          "protected_cases": 2,
+          "unclassified_signals": 1
+        },
+        "holdout": {
+          "cases": [
+            {
+              "case": "F03C-01",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "GLHASH-f9c5ac2876c2a35cbd79792d16df52f13a4193f446042faa32a81c0cb721359d"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-02",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "GLHASH-40993fdcb4ac222543173bf0ed9a3fefc4ed9ae67b9fbd6c8fc364fc06cd8638"
+              ],
+              "expected_edit_seen": false,
+              "exact_edit_signals": 0,
+              "other_signals": 1,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-03",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "g3__infi_verbes__b3_a1_1"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-04",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "gv1__ppas_det_plur_COD_que_avoir__b1_a3_1"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-05",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 1,
+              "rules": [
+                "gv2__conj_det_sing_nom__b2_a3_1"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-06",
+              "state": "CHECKED",
+              "expectation": "EXACT_EDIT",
+              "suggestions": 2,
+              "rules": [
+                "GLHASH-303bcf49e911f509f9b85ab0dc22f38ec004c18bea7bd7ede37e6c7b05233163",
+                "GLHASH-a37247f76a2b0521e29c571c5a44370f8edbe3f0a38b14e61a67f9c4d6ba75dd"
+              ],
+              "expected_edit_seen": true,
+              "exact_edit_signals": 1,
+              "other_signals": 1,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-07",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-08",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-09",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-10",
+              "state": "CHECKED",
+              "expectation": "CONTROL",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-11",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-12",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-13",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-14",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-15",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-16",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-17",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            },
+            {
+              "case": "F03C-18",
+              "state": "PROTECTED",
+              "expectation": "EXCLUDED",
+              "suggestions": 0,
+              "rules": [],
+              "expected_edit_seen": null,
+              "exact_edit_signals": 0,
+              "other_signals": 0,
+              "human_verdict": "NOT_EVALUATED"
+            }
+          ],
+          "expected_edit_cases": 6,
+          "expected_edit_cases_found": 5,
+          "control_cases": 4,
+          "control_cases_with_signals": 0,
+          "protected_cases": 8,
+          "unclassified_signals": 2
+        },
+        "scope": "GRAMMAR_ONLY_FIXED_PUBLIC_CORPUS",
+        "network": "none_requested",
+        "automatic_rewrite": false,
+        "human_review": "NOT_RUN",
+        "deployment_clearance": false,
+        "target_fedora": "NOT_TESTED"
+      }
+    }
+  ],
+  "decision": "GRAMMALECTE_PREFERRED_CANDIDATE_NOT_AUTHORIZED",
+  "deployment_clearance": false
+}
