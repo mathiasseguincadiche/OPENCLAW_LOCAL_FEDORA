@@ -138,6 +138,8 @@ def test_archived_observation_matches_locked_distribution() -> None:
     assert lock["deployment_status"] == observed["decision"] == engine.DEPLOYMENT_STATUS
     assert lock["synthetic_plan_sha256"] == engine.SYNTHETIC_PLAN_SHA256
     assert len(observed["advisory_matches"]) == observed["summary"]["coordinates_with_advisories"]
-    assert len(observed["jars_without_coordinates"]) == observed["summary"]["jars_without_coordinates"]
+    assert len(observed["jars_without_coordinates"]) == (
+        observed["summary"]["jars_without_coordinates"]
+    )
     identifiers = {item for row in observed["advisory_matches"] for item in row["advisory_ids"]}
     assert len(identifiers) == observed["advisory_id_count"] == 47
