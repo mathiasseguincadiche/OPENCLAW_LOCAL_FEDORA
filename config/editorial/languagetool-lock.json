@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "version": "6.6",
+  "archive": "LanguageTool-6.6.zip",
+  "url": "https://languagetool.org/download/LanguageTool-6.6.zip",
+  "sha256": "53600506b399bb5ffe1e4c8dec794fd378212f14aaf38ccef9b6f89314d11631",
+  "source_commit": "f13e71a7fe85a122290826fd691d267d64e97c33",
+  "release_reference": "https://forum.languagetool.org/t/ann-languagetool-6-6/11206",
+  "release_announcement_date": "2025-03-28",
+  "java_minimum": 17,
+  "assessment": "OPTIONAL_PINNED_DISTRIBUTION_NOT_QUALIFIED",
+  "license_review": "REQUIRED_BEFORE_DEPLOYMENT",
+  "signature": "NOT_VERIFIED",
+  "ci_jdk_image": "docker.io/library/eclipse-temurin@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9"
+}
