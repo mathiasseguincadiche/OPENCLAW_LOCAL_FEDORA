@@ -102,7 +102,7 @@ def _apply(
         registry_name = _registry(indexed_entry)
         if registry_name is not None:
             counts[registry_name] = counts.get(registry_name, 0) + 1
-    changes = []
+    changes: list[dict[str, Any]] = []
     for selection in review["plan"]["selections"]:
         page = pages[selection["view_index"]]
         if (
@@ -127,16 +127,19 @@ def _apply(
                       part.partition("=")[0] not in keys]
             cell.set("style", ";".join([*recipe, *fields]) + ";")
             page.set("clawfedoraNativeCandidate", "1")
-            changes.append({
+            change: dict[str, Any] = {
                 "view_index": selection["view_index"], "node_index": selection["node_index"],
                 "id": selection["id"], "adapter": adapter["adapter"],
                 "source_path": adapter["source_path"], "source_sha256": adapter["source_sha256"],
-                **{key: adapter[key] for key in (
-                    "source_revision", "entry_position", "source_png_sha256",
-                    "normalized_png_sha256", "original_dimensions", "icon_dimensions",
-                    "normalized_bytes",
-                ) if key in adapter},
-            })
+            }
+            for key in (
+                "source_revision", "entry_position", "source_png_sha256",
+                "normalized_png_sha256", "original_dimensions", "icon_dimensions",
+                "normalized_bytes",
+            ):
+                if key in adapter:
+                    change[key] = adapter[key]
+            changes.append(change)
             continue
         entry = by_id.get(selection["id"])
         if entry is None:
