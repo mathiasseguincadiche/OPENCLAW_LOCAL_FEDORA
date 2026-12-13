@@ -12,6 +12,7 @@ import subprocess
 import zlib
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 from xml.etree.ElementTree import ParseError
 
@@ -73,6 +74,11 @@ def coverage(
                 "matches": sum(counts.values()), "origins": dict(sorted(counts.items())),
                 "registry_candidates": selectable,
                 "state": "REVIEW_REQUIRED" if selectable else "NO_ELIGIBLE_STENCIL",
+                "coverage_reason": (
+                    "UNIQUE_REGISTRY_CANDIDATE" if selectable else
+                    "STENCIL_NAME_AMBIGUOUS_OR_UNSUPPORTED" if counts["compiled_stencil"] else
+                    "METADATA_ONLY_OTHER_ORIGINS" if sum(counts.values()) else "NO_METADATA_MATCH"
+                ),
                 "rights": "NOT_REVIEWED",
             })
     return result
@@ -133,6 +139,27 @@ def verify_catalog(
         "rights_verified": False, "activation": "NOT_AUTHORIZED",
         "scope": "PINNED_SOURCE_BYTES_AND_METADATA_ONLY",
     }
+
+
+def source_coverage(repo: Path, source: Path, tested_commit: str) -> dict[str, Any]:
+    """Exercise all pinned core readers without an installed index, RPM or Fedora."""
+    if not re.fullmatch(r"[a-f0-9]{40}", tested_commit):
+        raise ValueError("révision de test invalide")
+    with TemporaryDirectory(prefix="drawio-source-coverage-") as directory:
+        catalogue = verify_catalog(repo, Path(directory), source)
+    if catalogue["index_state"] != "INDEX_NOT_INSTALLED":
+        raise ValueError("preuve de lecture source sans installation requise")
+    reasons = Counter(row["coverage_reason"] for row in catalogue["queries"])
+    report = {
+        "assessment": "PINNED_UPSTREAM_SOURCE_READERS_CHECKED",
+        "tested_commit": tested_commit,
+        "catalogue": catalogue, "query_reasons": dict(sorted(reasons.items())),
+        "complementary_libraries": "NOT_REQUESTED",
+        "native_qualification": False, "native_rendering": "NOT_TESTED",
+        "human_review": "NOT_RUN", "target_workstation": "NOT_TESTED",
+        "publication": "NOT_AUTHORIZED",
+    }
+    return {**report, "report_sha256": _sha(_canonical(report))}
 
 
 def _target(runtime: Path, image: str) -> dict[str, Any]:
@@ -217,6 +244,9 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("plan")
+    coverage_parser = sub.add_parser("source-coverage")
+    coverage_parser.add_argument("--source", type=Path, required=True)
+    coverage_parser.add_argument("--commit", required=True)
     check = sub.add_parser("preflight")
     check.add_argument("--source", type=Path, required=True)
     check.add_argument("--rpm", type=Path, required=True)
@@ -232,6 +262,8 @@ def main() -> int:
     try:
         if args.action == "plan":
             report = plan(REPO_ROOT)
+        elif args.action == "source-coverage":
+            report = source_coverage(REPO_ROOT, args.source.absolute(), args.commit)
         else:
             runtime = load_settings().runtime_root
             if args.action == "preflight":

@@ -6,6 +6,7 @@ import json
 import os
 import re
 import zlib
+from collections import Counter
 from pathlib import Path, PurePosixPath
 from typing import Any
 from xml.etree.ElementTree import ParseError
@@ -210,9 +211,17 @@ def run(runtime: Path, data: dict[str, Any]) -> dict[str, Any]:
                 rank = 0 if title_words in (words, aliases) else 1
                 ranked.append((rank, row["title"].casefold(), row["id"], row))
         ranked.sort(key=lambda item: item[:3])
+        origins = Counter(item[3]["origin"] for item in ranked)
+        # Keep the existing lexical ranking. A separate bounded shortlist prevents
+        # non-renderable metadata from hiding every stencil in the first page.
+        stencils = [item[3] for item in ranked if item[3]["origin"] == "compiled_stencil"]
         return {
             "state": "MATCHES_FOUND" if ranked else "NO_MATCH_IN_INDEX",
             "catalog_sha256": digest, "match_count": len(ranked),
+            "matches_by_origin": dict(sorted(origins.items())),
+            "compiled_stencil_matches": len(stencils),
+            "compiled_stencil_results": [_public(row) for row in stencils[:4]],
+            "compiled_stencil_status": "REGISTRY_AND_RIGHTS_REVIEW_REQUIRED",
             "results": [_public(item[3]) for item in ranked[:MAX_HITS]],
             "activation": "NOT_AUTHORIZED", "fallback": "USE_GENERIC_DECLARED_TYPE",
         }
