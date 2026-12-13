@@ -159,3 +159,26 @@ Le nouveau job exploratoire utilise un conteneur Fedora 45 jetable. Il acquiert 
 La comparaison utilise les mêmes 26 cas et la même empreinte du plan public que F03c. Le processus rootless est sans réseau, sans montage de projet, non privilégié et limité à un Gio, deux CPU et 180 secondes. Seuls les 16 segments admissibles sont envoyés en entrée standard. Le code de comparaison appelle le moteur grammatical, sans suggestions orthographiques distinctes, sans serveur et sans formateur de texte. Les positions Unicode sont converties vers le contrat UTF-16 commun, puis vérifiées par la revue F03a. Les identifiants de règle non compatibles avec le contrat ASCII sont représentés par un alias SHA-256 préfixé GLHASH, avec une table de correspondance vers le nom original dans le rapport public ; les identifiants ASCII ordinaires restent inchangés. Le rapport sépare erreurs attendues, témoins, exclusions et autres signaux ; les omissions de propositions sont comptées. Il n'autorise aucun remplacement et n'accepte aucun fichier de travail.
 
 Ce premier passage doit établir la disponibilité réelle du RPM, la compatibilité de l'API Python et les observations linguistiques. Les mesures de durée incluent des coûts différents de LanguageTool (initialisation unique contre plusieurs JVM) et ne prouvent pas les performances sur le poste. Une comparaison favorable ne suffira pas à autoriser le déploiement : revue des composants RPM, signatures et licences, sources de l'image, faux positifs, textes inédits et recette Fedora physique restent nécessaires. Le blocage F03e de LanguageTool reste inchangé et aucun moteur alternatif n'est activé pour les documents personnels.
+
+## F03g — Sélection provisoire et preuves RPM
+
+La [CI de la PR 517](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49169274903) du 13 décembre 2026 a exécuté les deux moteurs. Le [relevé comparatif daté](../../config/editorial/grammar-comparison-49169274903.json) conserve les deux rapports synthétiques et leurs identités, sans ajouter de verdict humain.
+
+| Indicateur | LanguageTool 6.6 | Grammalecte 2.3.0 |
+| --- | ---: | ---: |
+| Corrections exactes R02 | 3/3 | 3/3 |
+| Corrections exactes F03c | 5/6 | 5/6 |
+| Témoins sans signal | 7/7 | 6/7 |
+| Exclusions respectées | 10/10 | 10/10 |
+| Signaux normalisés | 13 | 11 |
+| Signaux non classés | 1 | 3 |
+| Alternatives omises | 0 | 1 |
+| Durée du passage isolé | 95,103 s | 0,389 s |
+
+Grammalecte corrige F03C-06, omis par LanguageTool, mais ne propose pas la correction exacte de F03C-02, que LanguageTool trouve. Le témoin R02-06 reçoit un signal typographique (espace insécable avant deux-points), pas un faux positif grammatical démontré. Les deux moteurs couvrent ensemble les neuf corrections attendues ; cette union n'est pas une stratégie de production, car elle ne résout ni les divergences ni la sécurité. Les durées incluent des initialisations différentes et sont issues de jobs distincts ; elles ne sont pas un benchmark matériel comparable.
+
+Décision : Grammalecte devient le candidat privilégié pour le français, sans autorisation de déploiement. La distribution LanguageTool reste suspendue. La préférence repose sur une qualité comparable sur ce petit corpus, l'intégration RPM Fedora et la suppression de la pile Java pour cette voie. Elle ne constitue pas une preuve de sécurité de Grammalecte.
+
+F03g enrichit le job de qualification par deux inventaires RPM complets, avant et après installation, avec nom, epoch, version, release, architecture, licence déclarée et RPM source. Le rapport sépare ajouts, suppressions et changements, refuse les identités ambiguës et confirme le paquet exact attendu. Les clés GPG enregistrées comme pseudo-paquets restent visibles séparément. Les données sont extraites hors réseau des images jetables déjà acquises, sans document utilisateur. Les métadonnées de licence ne remplacent pas la lecture des notices ni la revue des obligations. La vérification GPG demandée à DNF ne constitue pas une attestation indépendante de la provenance de l'image ni une preuve archivée de signature de chaque RPM.
+
+Avant toute autorisation, examiner les avis Fedora et les composants de base, archiver les RPM et leur vérification de signature, verrouiller l'image et les dépendances, qualifier les licences, puis rejouer sur des textes inédits et sur le poste physique. Le premier inventaire F03g reste à confirmer en CI. Les agents continuent à utiliser les signaux internes et leur relecture rédactionnelle sans correcteur externe sur les documents de travail.
