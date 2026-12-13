@@ -68,3 +68,33 @@ def test_candidate_command_no_mount_or_network(candidate: dict[str, Any]) -> Non
     assert "-v" not in args and "--mount" not in args
     with pytest.raises(ValueError):
         candidate["command"]("latest", "fixture")
+
+
+def test_candidate_accented_rule_ids_preserved_in_public_aliases(
+    candidate: dict[str, Any],
+) -> None:
+    source = "Un test simple."
+    plan = prepare(source, [])
+    names = ["accord_participe_passé", "accord_participe_passe", "GLHASH-" + "a" * 64]
+    raw = json.dumps({
+        "version": "2.3.0", "segments": [{"id": "p1", "matches": [
+            {"start": 3, "end": 7, "rule": name, "replacements": ["essai"]}
+            for name in names
+        ]}],
+    }).encode()
+    aliases: dict[str, str] = {}
+    result, omitted = candidate["normalize"](raw, plan, rule_aliases=aliases)
+    assert omitted == 0
+    checked = review(source, plan, result)
+    rules = [row["rule"] for row in checked["suggestions"]]
+    assert len(set(rules)) == 3
+    assert aliases[rules[0]] == names[0]
+    assert rules[1] == names[1]
+    assert aliases[rules[2]] == names[2]
+    assert candidate["rule_identifier"](names[0]) == rules[0]
+
+
+@pytest.mark.parametrize("name", ["", "rule\ninvalid", None, "a" * 513])
+def test_candidate_invalid_rule_id_refused(candidate: dict[str, Any], name: Any) -> None:
+    with pytest.raises(ValueError, match="rule identifier"):
+        candidate["rule_identifier"](name)
