@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
@@ -12,7 +13,7 @@ from typing import Any
 from grammar_local_probe import CORPUS, HOLDOUT, build_corpus, observations
 
 from clawfedora.document_grammar_engine import SYNTHETIC_PLAN_SHA256
-from clawfedora.document_grammar_review import MAX_MATCHES, _json, _sha, review
+from clawfedora.document_grammar_review import MAX_MATCHES, RULE, _json, _sha, review
 from clawfedora.structured_response import parse_response
 
 IMAGE = re.compile(r"sha256:[a-f0-9]{64}")
@@ -42,7 +43,20 @@ print(json.dumps({"version": version("grammalecte-fr"), "segments": rows}, ensur
 """
 
 
-def normalize(raw: bytes, plan: dict[str, Any]) -> tuple[dict[str, Any], int]:
+def rule_identifier(value: Any) -> str:
+    """Preserve ASCII IDs; map accented rule names without collisions or lossy folding."""
+    if (not isinstance(value, str) or not 1 <= len(value) <= 512
+            or not value.isprintable()):
+        raise ValueError("invalid candidate rule identifier")
+    if RULE.fullmatch(value) and not value.startswith("GLHASH-"):
+        return value
+    return "GLHASH-" + hashlib.sha256(value.encode("utf-8")).hexdigest()
+
+
+def normalize(
+    raw: bytes, plan: dict[str, Any],
+    *, rule_aliases: dict[str, str] | None = None,
+) -> tuple[dict[str, Any], int]:
     """Convert Python code-point offsets to the shared UTF-16 review contract."""
     if not 0 < len(raw) <= MAX_OUTPUT:
         raise ValueError("candidate output exceeds budget")
@@ -81,10 +95,15 @@ def normalize(raw: bytes, plan: dict[str, Any]) -> tuple[dict[str, Any], int]:
             kept = [item for item in replacements if len(item) <= 160
                     and (not item or item.isprintable())][:5]
             omitted += len(replacements) - len(kept)
+            rule = rule_identifier(match["rule"])
+            if rule_aliases is not None and rule != match["rule"]:
+                previous = rule_aliases.setdefault(rule, match["rule"])
+                if previous != match["rule"]:
+                    raise ValueError("candidate rule alias collision")
             converted.append({
                 "offset": len(text[:lo].encode("utf-16-le")) // 2,
                 "length": len(text[lo:hi].encode("utf-16-le")) // 2,
-                "rule": match["rule"], "replacements": kept,
+                "rule": rule, "replacements": kept,
             })
         output.append({"id": row["id"], "sha256": segment["sha256"], "matches": converted})
     return {
@@ -136,7 +155,8 @@ def main() -> int:
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=20, check=False,
         )
     elapsed = round((time.monotonic() - start) * 1000)
-    result, omitted = normalize(completed.stdout, plan)
+    aliases: dict[str, str] = {}
+    result, omitted = normalize(completed.stdout, plan, rule_aliases=aliases)
     checked = review(text, plan, result)
     print(json.dumps({
         "assessment": "SYNTHETIC_GRAMMALECTE_CANDIDATE_NOT_QUALIFIED",
@@ -144,6 +164,7 @@ def main() -> int:
         "plan_sha256": result["plan_sha256"], "result_sha256": _sha(_json(result)),
         "elapsed_ms": elapsed, "replacements_omitted": omitted,
         "segments": len(plan["segments"]), "suggestion_count": checked["suggestion_count"],
+        "rule_aliases": aliases,
         "baseline": observations(CORPUS, mapping, checked),
         "holdout": observations(HOLDOUT, mapping, checked),
         "scope": "GRAMMAR_ONLY_FIXED_PUBLIC_CORPUS", "network": "none_requested",
