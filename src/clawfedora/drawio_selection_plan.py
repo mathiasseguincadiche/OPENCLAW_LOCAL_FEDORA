@@ -12,8 +12,9 @@ from clawfedora.diagram_publication import publication_check
 from clawfedora.drawio import _document, inspect_diagram
 from clawfedora.drawio_agent_catalog import HEX64, _identity, load_snapshot
 from clawfedora.drawio_catalog_cache import _canonical, _object, _read, _review_text, _sha, _unlinked
+from clawfedora.drawio_complementary_png import prepare_png
 from clawfedora.drawio_fixed_adapters import adapter_for
-from clawfedora.storage import load_settings, require_storage
+from clawfedora.storage import REPO_ROOT, load_settings, require_storage
 
 APPROVALS = Path("runtime/drawio-catalog/approvals")
 MAX_APPROVAL = 24_000
@@ -40,6 +41,7 @@ def build_plan(runtime: Path, drawio: str, requests: Any) -> dict[str, Any]:
     candidates = {row["id"]: row for row in index["rows"]}
     selected: list[dict[str, Any]] = []
     seen: set[tuple[int, int]] = set()
+    complementary: set[str] = set()
     for request in requests:
         if not isinstance(request, dict) or set(request) != {
             "catalog_sha256", "id", "view_index", "node_index", "node_type",
@@ -64,9 +66,17 @@ def build_plan(runtime: Path, drawio: str, requests: Any) -> dict[str, Any]:
         if cell is None or cell.get("clawfedoraKind") != kind:
             raise ValueError("type déclaré ou nœud divergent de la vue")
         candidate = candidates.get(identifier)
-        if candidate is None or (
-            candidate["origin"] != "compiled_stencil" and adapter_for(candidate) is None
-        ):
+        if candidate is None:
+            raise ValueError("identifiant catalogue inconnu")
+        if candidate["origin"] == "complementary":
+            if audience != "private":
+                raise ValueError("adaptateur complémentaire limité à la diffusion privée")
+            if identifier not in complementary:
+                if complementary:
+                    raise ValueError("un seul PNG complémentaire distinct par plan")
+                prepare_png(runtime, REPO_ROOT / "config/drawio", candidate)
+                complementary.add(identifier)
+        elif candidate["origin"] != "compiled_stencil" and adapter_for(candidate) is None:
             raise ValueError("stencil compilé ou adaptateur fixe connu requis")
         selected.append({
             **request, "audience": audience, "origin": candidate["origin"],

@@ -14,6 +14,7 @@ from clawfedora.drawio import _document, inspect_diagram
 from clawfedora.drawio_agent_catalog import load_snapshot
 from clawfedora.drawio_catalog_cache import MAX_SELECTION, _object, _read, _sha
 from clawfedora.drawio_catalog_index import _title
+from clawfedora.drawio_complementary_png import prepare_png
 from clawfedora.drawio_fixed_adapters import verify_adapter
 from clawfedora.drawio_selection_plan import MAX_APPROVAL, assess
 from clawfedora.drawio_stencil_metadata import stencil_entries
@@ -74,6 +75,9 @@ def prepare_candidate(
         row, entry = rows.get(identifier), actual.get(identifier)
         if row is None:
             raise ValueError("métadonnées de sélection absentes")
+        if selection["origin"] == "complementary":
+            fixed[identifier] = prepare_png(runtime, REPO_ROOT / "config/drawio", row)
+            continue
         if selection["origin"] != "compiled_stencil":
             fixed[identifier] = verify_adapter(row, REPO_ROOT / "config/drawio", source)
             continue
@@ -106,9 +110,13 @@ def _apply(
             or page.get("clawfedoraTechnicalPictograms") == "1"
         ):
             raise ValueError("candidat natif incompatible avec cartes ou pictogrammes")
-        if selection["revision"] != commit:
-            raise ValueError("révision native divergente")
         adapter = (fixed or {}).get(selection["id"])
+        if selection.get("origin") == "complementary":
+            if (adapter is None or selection.get("audience") != "private"
+                    or adapter.get("source_revision") != selection["revision"]):
+                raise ValueError("révision PNG complémentaire divergente")
+        elif selection["revision"] != commit:
+            raise ValueError("révision native divergente")
         cell = page.find(f"mxGraphModel/root/mxCell[@id='n{selection['node_index']}']")
         if cell is None:
             raise ValueError("nœud natif absent")
@@ -123,6 +131,11 @@ def _apply(
                 "view_index": selection["view_index"], "node_index": selection["node_index"],
                 "id": selection["id"], "adapter": adapter["adapter"],
                 "source_path": adapter["source_path"], "source_sha256": adapter["source_sha256"],
+                **{key: adapter[key] for key in (
+                    "source_revision", "entry_position", "source_png_sha256",
+                    "normalized_png_sha256", "original_dimensions", "icon_dimensions",
+                    "normalized_bytes",
+                ) if key in adapter},
             })
             continue
         entry = by_id.get(selection["id"])
