@@ -33,6 +33,9 @@ from clawfedora.structured_response import parse_response
 
 VERSION = "6.6"
 DIGEST = "53600506b399bb5ffe1e4c8dec794fd378212f14aaf38ccef9b6f89314d11631"
+# F03e: exact public corpus observed in #514; no arbitrary prose while review is open.
+SYNTHETIC_PLAN_SHA256 = "32560ef00226c4d26d41cfebf63c71b330251af0b922ec98b024faf33b7cd290"
+DEPLOYMENT_STATUS = "BLOCKED_PENDING_SUPPLY_CHAIN_REVIEW"
 IMAGE = re.compile(r"sha256:[a-f0-9]{64}")
 MAX_ARCHIVE = 600_000_000
 MAX_EXPANDED = 1_500_000_000
@@ -150,6 +153,7 @@ def command(
 
 def execute(
     folder: Path, archive: Path, image: str, *, approved_plan: str,
+    synthetic_probe: bool = False,
 ) -> dict[str, Any]:
     """Explicit approval of exact selected prose; no implicit install or pull."""
     if os.geteuid() == 0:
@@ -170,6 +174,8 @@ def execute(
         or approved_plan != _sha(_json(plan)) or not plan["segments"]
     ):
         raise ValueError("plan exact non approuvé ou sans prose admissible")
+    if not synthetic_probe or approved_plan != SYNTHETIC_PLAN_SHA256:
+        raise ValueError(DEPLOYMENT_STATUS)
     if (folder / "result.json").exists() or (folder / "execution.json").exists():
         raise ValueError("résultat existant : nouveau dossier requis")
     podman = shutil.which("podman")
@@ -225,6 +231,8 @@ def execute(
             raise ValueError("source ou plan modifié pendant la relecture")
         receipt: dict[str, Any] = {
             "assessment": "LOCAL_CLI_EXECUTED_NOT_QUALIFIED", "plan_sha256": approved_plan,
+            "execution_scope": "FIXED_PUBLIC_SYNTHETIC_CORPUS",
+            "deployment_status": DEPLOYMENT_STATUS,
             "archive_sha256": DIGEST, "archive_bytes": size, "image_id": image,
             "java_version_sha256": _sha(java), "network": "none_requested",
             "elapsed_ms": elapsed, "segments": len(rows),
@@ -243,20 +251,21 @@ def main() -> int:
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--image", required=True)
     parser.add_argument("--approve-plan", required=True)
-    args = parser.parse_args()
+    parser.parse_args()
     try:
         lock = parse_response(_read(REPO_ROOT / "config/editorial/languagetool-lock.json",
                                     16_000).decode(), {"type": "object"})
         if lock["version"] != VERSION or lock["sha256"] != DIGEST:
             raise ValueError("verrou de distribution divergent")
-        execute(args.folder.absolute(), args.archive.absolute(), args.image,
-                approved_plan=args.approve_plan)
-        print("LOCAL_CLI_EXECUTED_NOT_QUALIFIED")
+        if (lock.get("deployment_status") != DEPLOYMENT_STATUS
+                or lock.get("synthetic_plan_sha256") != SYNTHETIC_PLAN_SHA256):
+            raise ValueError("état de déploiement divergent")
+        print(f"GRAMMAR_ENGINE_REFUSE: {DEPLOYMENT_STATUS}")
+        return 2
     except (OSError, ValueError, KeyError, TypeError, RecursionError, BadZipFile,
             subprocess.SubprocessError) as exc:
         print(f"GRAMMAR_ENGINE_REFUSE: {type(exc).__name__}")
         return 2
-    return 0
 
 
 if __name__ == "__main__":

@@ -145,7 +145,7 @@ def main() -> int:
             path.write_bytes(raw)
             path.chmod(0o600)
         receipt = execute(folder, args.archive.absolute(), args.image,
-                          approved_plan=_sha(_json(plan)))
+                          approved_plan=_sha(_json(plan)), synthetic_probe=True)
         result = json.loads((folder / "result.json").read_bytes())
         checked = review(text, plan, result)
         print(json.dumps({

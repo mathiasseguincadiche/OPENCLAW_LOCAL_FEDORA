@@ -6,6 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from clawfedora.document_grammar_engine import SYNTHETIC_PLAN_SHA256
+from clawfedora.document_grammar_review import _json, _sha
+
 PROBE = runpy.run_path(
     str(Path(__file__).resolve().parents[1] / "scripts/validation/grammar_local_probe.py")
 )
@@ -14,6 +17,7 @@ PROBE = runpy.run_path(
 def test_synthetic_corpus_exact_eligibility() -> None:
     baseline, holdout = PROBE["CORPUS"], PROBE["HOLDOUT"]
     source, plan, mapping = PROBE["build_corpus"](baseline + holdout)
+    assert _sha(_json(plan)) == SYNTHETIC_PLAN_SHA256
     assert len(baseline) == 8 and len(holdout) == 18
     assert len(plan["segments"]) == len(mapping) == 16
     assert len(set(mapping.values())) == 16
