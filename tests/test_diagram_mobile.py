@@ -1,4 +1,4 @@
-"""Vertical nested architecture keeps technical content without shrinking the text."""
+"""Vertical and flat phone compositions keep technical content without shrinking text."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -47,3 +47,52 @@ def test_vertical_option_requires_explicit_compatible_profile(overrides: dict[st
     spec = load_reference(ROOT, "architecture-globale")
     with pytest.raises(ValueError, match="nested_orientation"):
         diagram({**spec, "nested_orientation": "vertical", **overrides})
+
+
+@pytest.mark.parametrize("theme", ["light", "dark"])
+def test_compact_column_preserves_nodes_and_flows(theme: str) -> None:
+    spec = {
+        "title": "Accès au service",
+        "nodes": ["Client", "Fournisseur d'identité", "API"],
+        "node_types": ["person", "security", "service"],
+        "edges": [[0, 1], [0, 2], [2, 1]],
+        "edge_labels": ["Authentification", "Jeton", "Validation"],
+        "edge_types": ["application", "application", "application"],
+        "layout": "column", "visual_profile": "refined", "routing": "smart",
+        "edge_label_mode": "inline", "theme": theme,
+    }
+    wide = diagram(spec)
+    narrow = diagram({**spec, "target_support": "telephone"})
+    assert narrow == diagram({**spec, "target_support": "telephone"})
+    assert compare_views(wide["drawio"], narrow["drawio"])["assessment"] == (
+        "LITERAL_SUBSET_MATCH"
+    )
+    page = ET.fromstring(narrow["drawio"]).find("diagram")
+    assert page is not None
+    assert page.get("clawfedoraCompactColumn") == "1"
+    assert export_page_svg(page) == narrow["svg"]
+    svg = ET.fromstring(narrow["svg"])
+    assert int(svg.attrib["viewBox"].split()[2]) == 375
+    assert narrow["publication"][0]["target_readability"]["min_text_px"] >= 11
+    edges = page.findall("mxGraphModel/root/mxCell[@edge='1']")
+    assert [edge.get("value") for edge in edges] == spec["edge_labels"]
+    for key in ("node_overlaps", "edge_through_nodes", "non_orthogonal_edges",
+                "edge_crossings", "edge_shared_segments", "inline_label_conflicts",
+                "numbered_marker_conflicts"):
+        assert not narrow["geometry_review"][0].get(key), key
+
+
+@pytest.mark.parametrize("overrides", [
+    {"target_support": "github_readme"}, {"visual_profile": "legacy"},
+    {"routing": "legacy"}, {"boundaries": ["Zone", "Zone"]},
+])
+def test_compact_column_does_not_change_other_profiles(overrides: dict[str, object]) -> None:
+    spec = {
+        "nodes": ["Client", "API"], "edges": [[0, 1]],
+        "layout": "column", "visual_profile": "refined", "routing": "smart",
+        "target_support": "telephone",
+    }
+    result = diagram({**spec, **overrides})
+    page = ET.fromstring(result["drawio"]).find("diagram")
+    assert page is not None
+    assert page.get("clawfedoraCompactColumn") is None

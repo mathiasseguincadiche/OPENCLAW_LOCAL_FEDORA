@@ -37,7 +37,11 @@ Ces tests du dépôt **ne sont pas des essais sur le PC cible**. Le projet **n�
 
 Le [programme E00–E13](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md) prolonge C01–C12 et fixe les dépendances, livrables et critères de réception par domaine. E00 reprend la qualification physique C11/C12 : non exécutée. Les autres chantiers sont des objectifs planifiés, non des capacités réceptionnées. Le [registre de réception E12/E13](docs/validation/EXCELLENCE_E12_E13_RECEPTION.md) clôt la préparation initiale des recettes, pas la réalisation ni la qualification des capacités avancées. La grille d'excellence ne remplace ni les preuves ni la décision de l'opérateur.
 
-## Référence logicielle — 11 décembre 2026, après #461
+## Référence logicielle — 12 décembre 2026, après #506
+
+La [CI main](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49035848642) sur `353713182290cf16970e966107ed3b9453aa531f` a réussi ses contrôles. Le [job qualité](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49035848642/job/150830386583) indique 2 645 tests réussis, 16 ignorés, 82 % de couverture, Ruff et Mypy (208 fichiers) réussis. C10 : dix contrôles synthétiques réussis. Les programmes [Draw.io D01–D08](docs/DRAWIO_CATALOGUE_LOCAL.md) et [rédaction R01–R14](docs/EXCELLENCE_REDACTIONNELLE.md) disposent de leurs mécanismes et recettes ; D08 et R14 réels restent NOT_RUN. Voir la [revue transversale](docs/audits/2026-12-12/README.md) et la [simulation Atlas](docs/editorial-demo/after-d08/README.md). Ce relevé daté ne qualifie ni les révisions suivantes ni le poste cible.
+
+## Référence logicielle historique — 11 décembre 2026, après #461
 
 La [CI main](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48850614707) a réussi ses 11 jobs sur `8a284d31edc53ba6fbd82aa316c2b025a09d61fc`.
 Le [job qualité](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48850614707/job/150214727908) compte 2 387 tests réussis, 14 ignorés et 82,07 % de couverture Python.

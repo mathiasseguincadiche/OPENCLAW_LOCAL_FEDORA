@@ -121,9 +121,15 @@ Les nouvelles sources en mode inline indiquent `clawfedoraMarkerPlacement=safe`.
 
 ### Variante verticale pour écran étroit
 
-La CI de la PR #481 a conservé huit renvois sur les 34 libellés de la galerie initiale, sans repère dépourvu de position dégagée selon le contrôle nominal. Les contacts avec les traits des cadres restent signalés. Pour ne pas réduire l'architecture large à une image illisible, `layout=nested`, `visual_profile=refined` et `nested_orientation=vertical` proposent un empilement centré des mêmes périmètres et composants. Choisir `target_support=telephone` pour contrôler la taille nominale à 375 px ; le moteur ne supprime aucun nœud, lien, libellé ou frontière. Les cadres peuvent devenir hauts, et certains flux demander un renvoi numéroté. Les autres compositions et les sources antérieures conservent leur largeur historique.
+La CI de la PR #481 a conservé huit renvois sur les 34 libellés de la galerie initiale, sans repère dépourvu de position dégagée selon le contrôle nominal. Les contacts avec les traits des cadres restent signalés. Pour ne pas réduire l'architecture large à une image illisible, `layout=nested`, `visual_profile=refined` et `nested_orientation=vertical` proposent un empilement centré des mêmes périmètres et composants. Choisir `target_support=telephone` pour contrôler la taille nominale à 375 px ; le moteur ne supprime aucun nœud, lien, libellé ou frontière. Les cadres peuvent devenir hauts, et certains flux demander un renvoi numéroté. Les sources antérieures conservent leur largeur historique. La variante en colonne compacte décrite ci-dessous est également explicite.
 
 La galerie ajoute deux variantes de l'architecture globale (clair et sombre). Le reçu vérifie leur correspondance avec le graphe large, le seuil nominal de texte et la conservation des libellés. Proposer le schéma plein format à côté de la variante étroite ; si celle-ci est trop dense ou si un libellé ne tient pas, scinder explicitement les vues et décrire leurs relations. La lisibilité réelle, notamment la hauteur, le suivi des flèches et les frontières, reste à examiner sur les captures puis les supports natifs.
+
+### Variante en colonne compacte pour écran étroit
+
+L'archive Atlas de main après #506 montre quatre vues D06 à 720 px de largeur, réduites à 375 px sur téléphone : CI/CD, observabilité et sauvegarde atteignent seulement 6,7 px de texte minimal, contrôle d'accès 5,7 px. Les cinq vues nested mobiles atteignent déjà 11 px. La combinaison `layout=column`, `visual_profile=refined`, `target_support=telephone` et `routing=smart`, sans groupe, compose désormais les mêmes nœuds en colonne de cartes de 230 × 88 px, espacées verticalement de 56 px, dans une toile de 375 px. Les routes et libellés sont recalculés sans modifier les relations ni réduire la police. L'attribut source clawfedoraCompactColumn conserve cette largeur lors de la régénération ; les autres profils restent inchangés.
+
+La galerie D06 exige désormais 11 px nominaux sur chacune de ses neuf variantes mobiles, sans affaiblir les contrôles de géométrie. Ce seuil est une condition de test, non un résultat avant la CI. Le rendu réellement lu, la hauteur, les renvois numérotés et le comportement de Draw.io natif restent à vérifier ; conserver une vue plein format.
 
 ### Pictogrammes techniques natifs
 
