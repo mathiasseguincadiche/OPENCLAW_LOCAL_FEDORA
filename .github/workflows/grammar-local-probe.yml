@@ -10,6 +10,7 @@ on:
       - "src/clawfedora/document_grammar*.py"
       - "scripts/validation/grammar_local_probe.py"
       - "scripts/validation/grammalecte_candidate_probe.py"
+      - "scripts/validation/grammalecte_package_evidence.py"
       - "scripts/validation/grammar_supply_chain.py"
       - "tests/test_document_grammar*.py"
 
@@ -134,6 +135,20 @@ jobs:
             "sha256:$image_hex" -qa --qf '%{NAME}-%{VERSION}-%{RELEASE}.%{ARCH}\n' \
             | sort > "$RUNNER_TEMP/grammalecte-rpm-inventory.txt"
           grep -Fx python3-grammalecte-2.3.0-4.fc45.noarch "$RUNNER_TEMP/grammalecte-rpm-inventory.txt"
+      - name: Record candidate package delta and declared licenses
+        run: |
+          format='%{NAME}\t%{EPOCH}\t%{VERSION}\t%{RELEASE}\t%{ARCH}\t%{LICENSE}\t%{SOURCERPM}\n'
+          for kind in base candidate; do
+            podman --remote=false run --rm --pull=never --network=none --read-only \
+              --cap-drop=ALL --security-opt=no-new-privileges --entrypoint /usr/bin/rpm \
+              "localhost/clawfedora-grammalecte-$kind" -qa --qf "$format" \
+              | sort > "$RUNNER_TEMP/grammalecte-$kind-rpm.tsv"
+          done
+          python scripts/validation/grammalecte_package_evidence.py \
+            --base "$RUNNER_TEMP/grammalecte-base-rpm.tsv" \
+            --candidate "$RUNNER_TEMP/grammalecte-candidate-rpm.tsv" \
+            > "$RUNNER_TEMP/grammalecte-package-evidence.json"
+          cat "$RUNNER_TEMP/grammalecte-package-evidence.json"
       - name: Compare grammar on fixed public corpus without networking
         run: |
           python scripts/validation/grammalecte_candidate_probe.py \
@@ -149,5 +164,8 @@ jobs:
             ${{ runner.temp }}/grammalecte-rpm-inventory.txt
             ${{ runner.temp }}/grammalecte-base.json
             ${{ runner.temp }}/grammalecte-image-id
+            ${{ runner.temp }}/grammalecte-base-rpm.tsv
+            ${{ runner.temp }}/grammalecte-candidate-rpm.tsv
+            ${{ runner.temp }}/grammalecte-package-evidence.json
           if-no-files-found: error
           retention-days: 7
