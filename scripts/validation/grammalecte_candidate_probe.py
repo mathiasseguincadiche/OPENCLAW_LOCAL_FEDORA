@@ -24,6 +24,7 @@ WORKER = """
 import contextlib
 import json
 import sys
+from importlib.metadata import version
 from grammalecte import GrammarChecker
 
 segments = json.load(sys.stdin)
@@ -37,7 +38,7 @@ with contextlib.redirect_stdout(sys.stderr):
              "replacements": list(e["aSuggestions"])}
             for e in grammar
         ]})
-print(json.dumps({"version": checker.gce.version, "segments": rows}, ensure_ascii=False))
+print(json.dumps({"version": version("grammalecte-fr"), "segments": rows}, ensure_ascii=False))
 """
 
 
@@ -125,7 +126,8 @@ def main() -> int:
         completed = subprocess.run(
             command(args.image, name), input=json.dumps([
                 {"id": row["id"], "text": row["text"]} for row in plan["segments"]
-            ], ensure_ascii=False).encode(), stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=180, check=True,
+            ], ensure_ascii=False).encode(),
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=180, check=True,
         )
     finally:
         subprocess.run(
