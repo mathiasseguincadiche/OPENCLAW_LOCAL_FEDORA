@@ -10,7 +10,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
-from urllib.error import URLError
 from urllib.request import Request, urlopen
 from zipfile import BadZipFile, ZipFile
 
@@ -183,7 +182,7 @@ def lookup_osv(coords: list[list[str]]) -> dict[str, Any]:
             if len(raw) > 2_000_000:
                 raise ValueError("OSV response over budget")
             ids = decode_osv(raw, len(batch))
-        except (OSError, URLError, ValueError, TypeError, RecursionError):
+        except (OSError, ValueError, TypeError, RecursionError):
             status = "INCOMPLETE_QUERY_FAILED"
             break
         findings.extend({"coordinate": c, "advisory_ids": v}
