@@ -1,0 +1,60 @@
+name: Local grammar probe
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/grammar-local-probe.yml"
+      - "config/editorial/languagetool-lock.json"
+      - "src/clawfedora/document_grammar*.py"
+      - "scripts/validation/grammar_local_probe.py"
+      - "tests/test_document_grammar*.py"
+
+permissions:
+  contents: read
+
+jobs:
+  grammar-local-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install existing project dependencies
+        run: python -m pip install --constraint config/python-runtime-constraints.txt -e ".[dev]"
+      - name: Acquire pinned probe inputs
+        run: |
+          curl --fail --location --proto '=https' --max-time 240 --max-filesize 600000000 \
+            https://languagetool.org/download/LanguageTool-6.6.zip \
+            -o "$RUNNER_TEMP/LanguageTool-6.6.zip"
+          echo "53600506b399bb5ffe1e4c8dec794fd378212f14aaf38ccef9b6f89314d11631  $RUNNER_TEMP/LanguageTool-6.6.zip" | sha256sum -c -
+          image_ref='docker.io/library/eclipse-temurin@sha256:1d0ac6d98a063ae0e3971141faa815077dbf7a76aff7759fd1123d7256307ca9'
+          podman --remote=false pull --platform linux/amd64 "$image_ref"
+          image_id=$(podman --remote=false image inspect --format '{{.Id}}' "$image_ref")
+          # Podman may report a bare 64-digit ID rather than sha256:<ID>.
+          image_hex=${image_id#sha256:}
+          [[ "$image_hex" =~ ^[0-9a-f]{64}$ ]]
+          local_id="sha256:$image_hex"
+          resolved=$(podman --remote=false image inspect --format '{{.Id}}' "$local_id")
+          test "${resolved#sha256:}" = "$image_hex"
+          printf '%s\n' "$local_id" > "$RUNNER_TEMP/grammar-image-id"
+      - name: Run actual synthetic corpus without container networking
+        run: |
+          python scripts/validation/grammar_local_probe.py \
+            --archive "$RUNNER_TEMP/LanguageTool-6.6.zip" \
+            --image "$(cat "$RUNNER_TEMP/grammar-image-id")" \
+            > "$RUNNER_TEMP/grammar-local-probe.json"
+          cat "$RUNNER_TEMP/grammar-local-probe.json"
+      - name: Save synthetic metrics (no private documents)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grammar-local-r02-synthetic
+          path: ${{ runner.temp }}/grammar-local-probe.json
+          if-no-files-found: error
+          retention-days: 7
