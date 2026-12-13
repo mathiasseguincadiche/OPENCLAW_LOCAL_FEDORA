@@ -42,6 +42,30 @@ def _title(value: Any) -> str | None:
     return value.strip()
 
 
+def library_values(raw: bytes) -> list[Any]:
+    """Parse the bounded envelope, never decode or follow the inner payloads."""
+    root = fromstring(raw, forbid_dtd=True, forbid_entities=True, forbid_external=True)
+    if root.tag != "mxlibrary" or len(root) or root.text is None:
+        raise ValueError("catalogue : enveloppe mxlibrary non prise en charge")
+    values = json.loads(root.text)
+    if not isinstance(values, list):
+        raise ValueError("catalogue : liste mxlibrary requise")
+    return values
+
+
+def entry_metadata(item: Any, commit: str, path: str, position: int) -> dict[str, Any] | None:
+    if not isinstance(item, dict):
+        return None
+    title = _title(item.get("title"))
+    payloads = [key for key in ("xml", "data") if isinstance(item.get(key), str) and item[key]]
+    if title is None or len(payloads) != 1:
+        return None
+    return {
+        "id": _sha(f"{commit}\0{path}\0{position}".encode()), "title": title,
+        "library": path, "position": position, "payload_kind": payloads[0],
+    }
+
+
 def build_index(inventory: bytes, revision: Path) -> dict[str, Any]:
     """Revalidate the complete D02a receipt and bytes before indexing titles."""
     raw = _read(revision / "receipt.json", MAX_SELECTION)
@@ -62,31 +86,17 @@ def build_index(inventory: bytes, revision: Path) -> dict[str, Any]:
     examined = 0
     for library in checked["libraries"]:
         path = library["path"]
-        root = fromstring(contents[path], forbid_dtd=True, forbid_entities=True,
-                          forbid_external=True)
-        if root.tag != "mxlibrary" or len(root) or root.text is None:
-            raise ValueError("catalogue : enveloppe mxlibrary non prise en charge")
-        values = json.loads(root.text)
-        if not isinstance(values, list):
-            raise ValueError("catalogue : liste mxlibrary requise")
+        values = library_values(contents[path])
         examined += len(values)
         if examined > MAX_ENTRIES:
             raise ValueError("catalogue : trop d'entrées à indexer")
         for position, item in enumerate(values):
-            if not isinstance(item, dict):
+            metadata = entry_metadata(item, checked["commit"], path, position)
+            if metadata is None:
                 skipped += 1
                 continue
-            title = _title(item.get("title"))
-            payloads = [key for key in ("xml", "data")
-                        if isinstance(item.get(key), str) and item[key]]
-            if title is None or len(payloads) != 1:
-                skipped += 1
-                continue
-            # Keep payloads opaque; title search is never a safety or licensing decision.
-            identifier = _sha(f"{checked['commit']}\0{path}\0{position}".encode())
             entries.append({
-                "id": identifier, "title": title, "library": path,
-                "position": position, "payload_kind": payloads[0],
+                **metadata,
                 "license": library["license"], "scope": library["scope"],
                 "activation": "NOT_AUTHORIZED",
             })
