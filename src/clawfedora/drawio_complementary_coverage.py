@@ -23,6 +23,7 @@ from clawfedora.drawio_catalog_cache import (
     _sha,
 )
 from clawfedora.drawio_catalog_index import MAX_ENTRIES, _words, entry_metadata, library_values
+from clawfedora.drawio_complementary_png import normalize_png
 from clawfedora.drawio_technology_gallery import references
 from clawfedora.storage import REPO_ROOT
 
@@ -30,6 +31,7 @@ MAX_HITS = 8
 MAX_LIBRARIES = 256
 # Do not claim that generic GitHub or Kubernetes shapes are exact product logos.
 TARGETS = ("github actions", "keycloak", "nginx")
+GITHUB_ACTIONS_ID = "78cf72ce2db1d85abead921125967562e2901c966a6a5e9577c45488b7cbede2"
 
 
 def scan(
@@ -59,6 +61,7 @@ def scan(
     exact: Counter[str] = Counter()
     terms = {q: _words(q) for q in queries}
     hits: dict[str, list[dict[str, Any]]] = {q: [] for q in queries}
+    png_probe: dict[str, Any] | None = None
     for record in sorted(records, key=lambda row: row["path"]):
         path = _relative(record["path"])
         size = record["bytes"]
@@ -87,6 +90,16 @@ def scan(
             if entry is None:
                 continue
             accepted += 1
+            if entry["id"] == GITHUB_ACTIONS_ID:
+                # The upstream README warns of missing permission for DigitalOcean artwork.
+                # This diagnostic checks pixels only, never creates a D02a receipt.
+                try:
+                    _, proof = normalize_png(item.get("data"))
+                    png_probe = {"state": "PNG_PIXELS_CHECKED", **proof}
+                except ValueError:
+                    png_probe = {"state": "PNG_REFUSED"}
+                png_probe.update({"id": entry["id"], "rights": "NOT_REVIEWED",
+                                  "activation": "NOT_AUTHORIZED"})
             title = _words(entry["title"])
             # Search titles and library names; rank exact title above family-only matches.
             family = _words(path.removesuffix(".xml"))
@@ -124,6 +137,7 @@ def scan(
             "state": "METADATA_FOUND" if matches[q] else
                      "NO_MATCH_IN_READABLE_METADATA" if refused else "NO_METADATA_MATCH",
         } for q in queries],
+        "github_actions_png_probe": png_probe,
         "rights_verified": False, "cache_installed": False, "native_rendering": "NOT_TESTED",
         "activation": "NOT_AUTHORIZED", "publication": "NOT_AUTHORIZED",
     }

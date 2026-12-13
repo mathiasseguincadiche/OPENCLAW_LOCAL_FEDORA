@@ -66,8 +66,10 @@ def entry_metadata(item: Any, commit: str, path: str, position: int) -> dict[str
     }
 
 
-def build_index(inventory: bytes, revision: Path) -> dict[str, Any]:
-    """Revalidate the complete D02a receipt and bytes before indexing titles."""
+def verified_revision(
+    inventory: bytes, revision: Path, *, max_bytes: int | None = None,
+) -> tuple[dict[str, Any], dict[str, bytes]]:
+    """Revalidate the exact D02a receipt and locked bytes, optionally with a lower budget."""
     raw = _read(revision / "receipt.json", MAX_SELECTION)
     receipt = _object(raw)
     if revision.name != _sha(raw) or receipt.get("activation") != "NOT_AUTHORIZED":
@@ -78,9 +80,19 @@ def build_index(inventory: bytes, revision: Path) -> dict[str, Any]:
         "libraries": [{k: entry[k] for k in SELECTION_FIELDS}
                       for entry in receipt["libraries"]],
     }
+    if max_bytes is not None:
+        sizes = {row["path"]: row["bytes"] for row in _object(inventory)["complementary_libraries"]}
+        if sum(sizes[row["path"]] for row in selection["libraries"]) > max_bytes:
+            raise ValueError("catalogue : révision trop grande pour cet adaptateur")
     checked, contents = prepare(inventory, _canonical(selection), revision)
     if _canonical(checked) != raw:
         raise ValueError("catalogue : reçu divergent")
+    return checked, contents
+
+
+def build_index(inventory: bytes, revision: Path) -> dict[str, Any]:
+    """Revalidate the complete D02a receipt and bytes before indexing titles."""
+    checked, contents = verified_revision(inventory, revision)
     entries: list[dict[str, Any]] = []
     skipped = 0
     examined = 0
