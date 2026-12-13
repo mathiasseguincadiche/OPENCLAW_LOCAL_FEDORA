@@ -45,7 +45,7 @@ F03a ne lance aucun correcteur ni réseau et ne crée aucune permission agent. L
 
 Distribution de référence : LanguageTool 6.6, dernière archive ZIP numérotée, annoncée le 28 mars 2025 avec SHA-256 officiel (voir [annonce amont](https://forum.languagetool.org/t/ann-languagetool-6-6/11206)). Le [verrou](../../config/editorial/languagetool-lock.json) fixe cette archive, pas un snapshot flottant. Ce choix n'est pas une affirmation de dernière version ni de sécurité de ses dépendances Java en 2026 ; vérifier licences et vulnérabilités avant déploiement. Java 17 minimum, JDK avec jar, image OCI locale choisie et vérifiée par l'opérateur. Aucun paquet ajouté au socle.
 
-Après F03a, relire la totalité de plan.json et relever son empreinte brute SHA-256. Préparer séparément l'archive officielle et l'image locale (identité sha256, pas un tag). Exécuter explicitement :
+Procédure historique F03b, suspendue depuis F03e : ne pas exécuter sur un document de travail. Après F03a, relire la totalité de plan.json et relever son empreinte brute SHA-256. Préparer séparément l'archive officielle et l'image locale (identité sha256, pas un tag). Exécuter explicitement :
 
 ~~~bash
 python -m clawfedora.document_grammar_engine --folder "$REVIEW_DIR" \
@@ -126,4 +126,24 @@ Par défaut aucun réseau. L'option explicite --query-osv transmet uniquement le
 - Vérifier la provenance du JDK et de l'image OCI sélectionnée, leurs composants et les avis de sécurité correspondants.
 - Archiver les preuves datées de cette revue, puis répéter après changement de ZIP, d'image ou d'avis de sécurité.
 
-La PR prépare et collecte des preuves ; elle ne prononce aucune autorisation de déploiement. La CI F03d doit encore fournir son premier inventaire et les résultats de recherche OSV. Les restrictions d'exécution locale F03b, le contrat de relecture et les gates du socle restent identiques.
+La PR prépare et collecte des preuves ; elle ne prononce aucune autorisation de déploiement. La CI F03d a fourni son premier inventaire et les résultats OSV, consignés dans F03e ci-dessous. Les restrictions d'exécution locale F03b, le contrat de relecture et les gates du socle restent identiques.
+
+## F03e — Résultat de la recherche et suspension du déploiement
+
+La [CI de la PR 515](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49165190150/job/151242965946) du 13 décembre 2026 a terminé la recherche pour toutes les coordonnées Maven découvertes. Les résultats sont conservés dans le [relevé daté](../../config/editorial/languagetool-observations-49165190150.json), avec les identifiants des avis et les composants non identifiés. Il s'agit d'une observation historique, non d'une base de vulnérabilités actualisée.
+
+| Indicateur | Observation |
+| --- | ---: |
+| JAR inspectés | 141 |
+| Coordonnées Maven distinctes interrogées | 113 |
+| JAR sans coordonnées Maven | 42 |
+| Coordonnées associées à des avis | 11 |
+| Identifiants d'avis distincts | 47 |
+| Notices externes recensées | 20 |
+| JAR imbriqués détectés et non inspectés | 0 |
+
+Les familles concernées comprennent Logback, Jackson, Guava, Netty, OGNL, Commons Lang, OpenNLP, JSON et MariaDB JDBC. Les avis exigent une revue de leur portée et des versions corrigées ; le nombre d'avis ne mesure pas leur gravité ni leur exploitabilité dans le CLI isolé. Les JAR sans coordonnées, les licences des ressources, le JDK et l'OS restent à examiner.
+
+**Décision conservatoire : BLOCKED_PENDING_SUPPLY_CHAIN_REVIEW.** La distribution numérotée épinglée ne doit pas recevoir de documents de travail, même après approbation d'un plan. La commande opérateur historique refuse désormais toute exécution avec un code de sortie 2. La préparation F03a et la revue rédactionnelle sans moteur restent utilisables. Le runner CI conserve uniquement l'exécution du corpus public fixe R02/F03c : le plan exact et son empreinte sont contrôlés, aucun argument ne permet de lui fournir un texte arbitraire. Il reste possible de rejouer ce corpus sur Fedora pour la recette technique, en conservant le confinement existant. Ce contrôle dans le code de l'atelier n'est pas une barrière contre un opérateur qui modifie lui-même les sources ou lance Java hors du projet.
+
+Ne pas contourner le refus, ne pas mettre à jour des JAR isolément dans le ZIP et ne pas activer un snapshot flottant. Une distribution de remplacement éventuelle devra être épinglée, accompagnée de preuves de provenance, inventoriée et évaluée sur les mêmes cas, y compris les omissions, puis qualifiée sur Fedora. L'examen des avis, des licences et de l'image doit précéder une décision de réactivation distincte et revue. La fonctionnalité demeure facultative : elle ne bloque pas l'installation du socle et n'ajoute aucun droit aux agents.
