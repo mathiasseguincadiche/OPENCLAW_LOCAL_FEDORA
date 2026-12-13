@@ -12,6 +12,7 @@ from clawfedora.diagram_publication import publication_check
 from clawfedora.drawio import _document, inspect_diagram
 from clawfedora.drawio_agent_catalog import HEX64, _identity, load_snapshot
 from clawfedora.drawio_catalog_cache import _canonical, _object, _read, _review_text, _sha, _unlinked
+from clawfedora.drawio_fixed_adapters import adapter_for
 from clawfedora.storage import load_settings, require_storage
 
 APPROVALS = Path("runtime/drawio-catalog/approvals")
@@ -63,8 +64,10 @@ def build_plan(runtime: Path, drawio: str, requests: Any) -> dict[str, Any]:
         if cell is None or cell.get("clawfedoraKind") != kind:
             raise ValueError("type déclaré ou nœud divergent de la vue")
         candidate = candidates.get(identifier)
-        if candidate is None or candidate["origin"] != "compiled_stencil":
-            raise ValueError("seuls les stencils compilés connus sont admissibles à ce stade")
+        if candidate is None or (
+            candidate["origin"] != "compiled_stencil" and adapter_for(candidate) is None
+        ):
+            raise ValueError("stencil compilé ou adaptateur fixe connu requis")
         selected.append({
             **request, "audience": audience, "origin": candidate["origin"],
             "revision": candidate["revision"],

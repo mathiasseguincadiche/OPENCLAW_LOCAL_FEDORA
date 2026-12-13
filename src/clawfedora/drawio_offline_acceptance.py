@@ -22,6 +22,7 @@ from clawfedora.drawio_agent_catalog import load_snapshot, snapshot
 from clawfedora.drawio_catalog_cache import MAX_SELECTION, _canonical, _object, _read, _sha, _unlinked
 from clawfedora.drawio_catalog_index import _words, build_index
 from clawfedora.drawio_desktop_release import verify_rpm
+from clawfedora.drawio_fixed_adapters import adapter_for, verify_adapter
 from clawfedora.drawio_native_candidate import _registry
 from clawfedora.drawio_native_export import _image, _probe
 from clawfedora.drawio_native_index import ALIASES, build_native_index
@@ -62,6 +63,7 @@ def coverage(
             aliases = [ALIASES.get(word, word) for word in words]
             counts: Counter[str] = Counter()
             selectable = 0
+            fixed = 0
             for row in index["rows"]:
                 terms = row["terms"]
                 if all(word in terms or alias in terms
@@ -69,13 +71,16 @@ def coverage(
                     counts[row["origin"]] += 1
                     if row["origin"] == "compiled_stencil" and row["id"] in eligible:
                         selectable += 1
+                    if adapter_for(row) is not None:
+                        fixed += 1
             result.append({
                 "case": case, "node_index": int(node), "query": query,
                 "matches": sum(counts.values()), "origins": dict(sorted(counts.items())),
-                "registry_candidates": selectable,
-                "state": "REVIEW_REQUIRED" if selectable else "NO_ELIGIBLE_STENCIL",
+                "registry_candidates": selectable, "fixed_adapter_candidates": fixed,
+                "state": "REVIEW_REQUIRED" if selectable or fixed else "NO_ELIGIBLE_STENCIL",
                 "coverage_reason": (
                     "UNIQUE_REGISTRY_CANDIDATE" if selectable else
+                    "FIXED_ADAPTER_CANDIDATE" if fixed else
                     "STENCIL_NAME_AMBIGUOUS_OR_UNSUPPORTED" if counts["compiled_stencil"] else
                     "METADATA_ONLY_OTHER_ORIGINS" if sum(counts.values()) else "NO_METADATA_MATCH"
                 ),
@@ -122,6 +127,10 @@ def verify_catalog(
         state = "INSTALLED_INDEX_DIVERGENT"
     else:
         state = "INSTALLED_INDEX_MATCHES_LOCAL_INPUTS"
+    adapters = [
+        verify_adapter(row, config, source)["adapter"]
+        for row in expected["rows"] if adapter_for(row) is not None
+    ]
     queries = coverage(references(repo), expected, raw["entries"])
     return {
         "core_commit": native["core_commit"], "catalog_sha256": expected_sha,
@@ -135,6 +144,11 @@ def verify_catalog(
         "query_count": len(queries),
         "queries_without_registry_candidate": sum(
             row["registry_candidates"] == 0 for row in queries
+        ),
+        "fixed_adapters_verified": sorted(adapters),
+        "queries_without_adapter_candidate": sum(
+            row["registry_candidates"] == 0 and row["fixed_adapter_candidates"] == 0
+            for row in queries
         ),
         "rights_verified": False, "activation": "NOT_AUTHORIZED",
         "scope": "PINNED_SOURCE_BYTES_AND_METADATA_ONLY",

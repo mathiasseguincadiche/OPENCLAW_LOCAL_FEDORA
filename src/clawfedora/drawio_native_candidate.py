@@ -14,6 +14,7 @@ from clawfedora.drawio import _document, inspect_diagram
 from clawfedora.drawio_agent_catalog import load_snapshot
 from clawfedora.drawio_catalog_cache import MAX_SELECTION, _object, _read, _sha
 from clawfedora.drawio_catalog_index import _title
+from clawfedora.drawio_fixed_adapters import verify_adapter
 from clawfedora.drawio_selection_plan import MAX_APPROVAL, assess
 from clawfedora.drawio_stencil_metadata import stencil_entries
 from clawfedora.drawio_unified_index import verified_bundle
@@ -67,21 +68,27 @@ def prepare_candidate(
         raise ValueError("catalogue modifié pendant la préparation")
     rows = {row["id"]: row for row in loaded[0]["rows"]}
     actual = {entry["id"]: entry for entry in entries}
+    fixed: dict[str, dict[str, Any]] = {}
     for selection in review["plan"]["selections"]:
         identifier = selection["id"]
         row, entry = rows.get(identifier), actual.get(identifier)
-        if row is None or entry is None or any(
+        if row is None:
+            raise ValueError("métadonnées de sélection absentes")
+        if selection["origin"] != "compiled_stencil":
+            fixed[identifier] = verify_adapter(row, REPO_ROOT / "config/drawio", source)
+            continue
+        if entry is None or any(
             row[field] != _title(entry[field]) for field in ("title", "family")
         ):
             raise ValueError("métadonnées de stencil divergentes du bundle")
     if assess(runtime, generic, requests) != review:
         raise ValueError("accord modifié pendant la préparation")
-    return _apply(generic, review, entries, commit, _sha(bundle))
+    return _apply(generic, review, entries, commit, _sha(bundle), fixed=fixed)
 
 
 def _apply(
     generic: str, review: dict[str, Any], entries: list[dict[str, Any]],
-    commit: str, bundle_sha256: str,
+    commit: str, bundle_sha256: str, *, fixed: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     document = _document(generic)
     pages = document.findall("diagram")
@@ -99,15 +106,31 @@ def _apply(
             or page.get("clawfedoraTechnicalPictograms") == "1"
         ):
             raise ValueError("candidat natif incompatible avec cartes ou pictogrammes")
+        if selection["revision"] != commit:
+            raise ValueError("révision native divergente")
+        adapter = (fixed or {}).get(selection["id"])
+        cell = page.find(f"mxGraphModel/root/mxCell[@id='n{selection['node_index']}']")
+        if cell is None:
+            raise ValueError("nœud natif absent")
+        if adapter is not None:
+            recipe = adapter["style"]
+            keys = {field.partition("=")[0] for field in recipe} | {"rounded", "aspect"}
+            fields = [part for part in cell.get("style", "").split(";") if part and
+                      part.partition("=")[0] not in keys]
+            cell.set("style", ";".join([*recipe, *fields]) + ";")
+            page.set("clawfedoraNativeCandidate", "1")
+            changes.append({
+                "view_index": selection["view_index"], "node_index": selection["node_index"],
+                "id": selection["id"], "adapter": adapter["adapter"],
+                "source_path": adapter["source_path"], "source_sha256": adapter["source_sha256"],
+            })
+            continue
         entry = by_id.get(selection["id"])
-        if entry is None or selection["revision"] != commit:
+        if entry is None:
             raise ValueError("stencil absent de la révision vérifiée")
         name = _registry(entry)
         if name is None or counts[name] != 1 or _title(entry["title"]) is None:
             raise ValueError("nom de stencil non admissible ou ambigu")
-        cell = page.find(f"mxGraphModel/root/mxCell[@id='n{selection['node_index']}']")
-        if cell is None:
-            raise ValueError("nœud natif absent")
         old = cell.get("style", "")
         fields = [part for part in old.split(";") if part and
                   part.partition("=")[0] not in {"shape", "rounded", "aspect"}]

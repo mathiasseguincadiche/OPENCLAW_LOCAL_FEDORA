@@ -16,6 +16,7 @@ from defusedxml.common import DefusedXmlException
 from clawfedora.diagram_layouts import NODE_TYPES
 from clawfedora.drawio_catalog_cache import MAX_SELECTION, _canonical, _object, _read, _sha, _unlinked
 from clawfedora.drawio_catalog_index import _title, _words, build_index
+from clawfedora.drawio_fixed_adapters import adapter_for
 from clawfedora.drawio_native_index import ALIASES, FAMILY_TERMS, build_native_index
 from clawfedora.drawio_stencil_metadata import stencil_entries
 from clawfedora.drawio_unified_index import image_entries, verified_bundle
@@ -215,6 +216,7 @@ def run(runtime: Path, data: dict[str, Any]) -> dict[str, Any]:
         # Keep the existing lexical ranking. A separate bounded shortlist prevents
         # non-renderable metadata from hiding every stencil in the first page.
         stencils = [item[3] for item in ranked if item[3]["origin"] == "compiled_stencil"]
+        fixed = [item[3] for item in ranked if adapter_for(item[3]) is not None]
         return {
             "state": "MATCHES_FOUND" if ranked else "NO_MATCH_IN_INDEX",
             "catalog_sha256": digest, "match_count": len(ranked),
@@ -222,6 +224,9 @@ def run(runtime: Path, data: dict[str, Any]) -> dict[str, Any]:
             "compiled_stencil_matches": len(stencils),
             "compiled_stencil_results": [_public(row) for row in stencils[:4]],
             "compiled_stencil_status": "REGISTRY_AND_RIGHTS_REVIEW_REQUIRED",
+            "fixed_adapter_matches": len(fixed),
+            "fixed_adapter_results": [_public(row) for row in fixed[:4]],
+            "fixed_adapter_status": "SOURCE_AND_RIGHTS_REVIEW_REQUIRED",
             "results": [_public(item[3]) for item in ranked[:MAX_HITS]],
             "activation": "NOT_AUTHORIZED", "fallback": "USE_GENERIC_DECLARED_TYPE",
         }
