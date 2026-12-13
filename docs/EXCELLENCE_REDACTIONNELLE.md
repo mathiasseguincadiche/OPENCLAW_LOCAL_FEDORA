@@ -12,7 +12,7 @@ La [charte de rédaction](../templates/editorial/charte-redaction.md) est une re
 
 La [fiche de français technique](../templates/editorial/francais-technique.md) complète la charte : accords, syntaxe, référents, temps, ponctuation, espaces, nombres, unités et terminologie. Elle est accessible dans les mêmes quatre compétences. Les exemples distinguent les conventions de prose de la syntaxe informatique ; aucune substitution automatique sur les commandes, les sources ou les preuves.
 
-L'[étude R02](validation/RELECTURE_LINGUISTIQUE_R02.md) décrit LanguageTool autonome comme correcteur facultatif, sans service réseau ni installation dans le socle. F03a prépare la prose protégée ; F03b exécute la distribution épinglée dans un conteneur local isolé et a produit des observations synthétiques en CI. F03c ajoute un corpus de confirmation et une mesure des corrections exactes, distincte du jugement humain. La recette Fedora, la revue des composants Java et les effets sur les textes des modèles restent à mesurer.
+L'[étude R02](validation/RELECTURE_LINGUISTIQUE_R02.md) décrit LanguageTool autonome comme correcteur facultatif, sans service réseau ni installation dans le socle. F03a prépare la prose protégée ; F03b exécute la distribution épinglée dans un conteneur local isolé et a produit des observations synthétiques en CI. F03c ajoute un corpus de confirmation et une mesure des corrections exactes, distincte du jugement humain. F03d a relevé des avis de sécurité sur les composants Java ; F03e suspend l'exécution sur les documents de travail et conserve seulement le corpus public fixe. La recette Fedora, la résolution des avis et les effets sur les textes des modèles restent à mesurer.
 
 ## R03 — Titres et sous-titres
 
