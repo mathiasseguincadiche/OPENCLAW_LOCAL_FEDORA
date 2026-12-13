@@ -123,7 +123,10 @@ jobs:
           podman --remote=false tag "sha256:$base_hex" localhost/clawfedora-grammalecte-base
           lock=config/editorial/grammalecte-rpm-lock.json
           expected_base=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["base_config_id"])' "$lock")
-          test "sha256:$base_hex" = "$expected_base"
+          if [[ "sha256:$base_hex" != "$expected_base" ]]; then
+            echo "Fedora base identity drift: expected $expected_base, got sha256:$base_hex"
+            exit 1
+          fi
           printf 'sha256:%s\n' "$base_hex" > "$RUNNER_TEMP/grammalecte-base-id"
           build_dir=$(mktemp -d)
           mkdir "$build_dir/rpms"
@@ -185,13 +188,23 @@ jobs:
             --rpm-dir "$(cat "$RUNNER_TEMP/grammalecte-build-dir")/rpms" \
             --inventory "$RUNNER_TEMP/grammalecte-package-evidence.json" \
             > "$RUNNER_TEMP/grammalecte-rpm-verified.json"
+          python - "$RUNNER_TEMP" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          before = json.loads((root / "grammalecte-rpm-bytes.json").read_text())
+          after = json.loads((root / "grammalecte-rpm-verified.json").read_text())
+          if before["rpms"] != after["rpms"]:
+              raise SystemExit("RPM bytes changed during build")
+          PY
           cat "$RUNNER_TEMP/grammalecte-rpm-verified.json"
       - name: Observe Fedora security updates on disposable candidate
         run: |
           date -u +%FT%TZ > "$RUNNER_TEMP/grammalecte-security-status.txt"
           if timeout 180 podman --remote=false run --rm --pull=never \
             --entrypoint /usr/bin/dnf "$(cat "$RUNNER_TEMP/grammalecte-image-id")" \
-            --refresh --setopt=skip_if_unavailable=False advisory list --security --available \
+            --refresh --setopt=\'*.skip_if_unavailable=False\' advisory list --security --available \
             > "$RUNNER_TEMP/grammalecte-security-advisories.txt" 2>&1; then
             echo QUERY_COMPLETED_NOT_CLEARANCE >> "$RUNNER_TEMP/grammalecte-security-status.txt"
           else
