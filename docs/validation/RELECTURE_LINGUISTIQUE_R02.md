@@ -10,7 +10,7 @@ Références consultées le 12 décembre 2026 :
 - [Mode serveur local et limites](https://dev.languagetool.org/http-server.html)
 - [API Java et prérequis](https://dev.languagetool.org/java-api.html)
 
-Aucun binaire n'est installé ou exécuté par ce lot. Avant intégration, épingler une distribution, vérifier provenance, empreinte et licences, mesurer mémoire et temps sur le poste, et vérifier l'absence de trafic sortant. Ne pas utiliser de snapshot flottant ni télécharger automatiquement Java ou un correcteur au moment d'une tâche. L'atelier conserve ses dépendances et ses gates.
+Aucun binaire n'était installé ou exécuté pendant cette étude initiale. Avant intégration, épingler une distribution, vérifier provenance, empreinte et licences, mesurer mémoire et temps sur le poste, et vérifier l'absence de trafic sortant. Ne pas utiliser de snapshot flottant ni télécharger automatiquement Java ou un correcteur au moment d'une tâche. L'atelier conserve ses dépendances et ses gates.
 
 ## Corpus de comparaison fictif
 
@@ -29,7 +29,7 @@ Tester séparément les passages de prose ci-dessous, sans fournir de texte priv
 
 Ajouter un document inédit contenant prose, blocs de code, code en ligne, liens, tableaux, citations et résultats attendus. Pour une intégration future, extraire uniquement les segments de prose avec leurs positions d'origine, en excluant les zones protégées et les cas ambigus. Vérifier que le correcteur ne reçoit aucune commande, citation ni donnée privée non autorisée. Toute correction reste une proposition associée à un passage localisé ; aucun remplacement automatique, aucun score de qualité. Un signal erroné peut être ignoré en motivant le choix. Rejouer la comparaison après changement de version.
 
-Statut : étude documentée, corpus non exécuté, performances et qualification Fedora non évaluées.
+Statut de l'étude initiale : corpus alors non exécuté. Voir F03b et F03c ci-dessous pour les observations ultérieures ; la qualification Fedora reste ouverte.
 
 ## F03a — Contrat de préparation et de reprise des suggestions
 
@@ -55,4 +55,41 @@ python -m clawfedora.document_grammar_review review --folder "$REVIEW_DIR"
 
 L'adaptateur refuse root, un plan non approuvé, une archive divergente et un répertoire non privé. Il copie et vérifie l'archive, contrôle le ZIP avant exécution puis lance uniquement le CLI français JSON dans Podman rootless local, sans réseau ni pull, sans capacités, racine en lecture seule, avec deux CPU, 3 Gio et durée maximale de 360 secondes. Les segments retenus sont les seuls textes transmis ; le source et le glossaire ne sont pas montés. Les réponses brutes restent temporaires ; result.json normalisé et execution.json privés, sans écrasement. Les propositions écartées par le budget (5 par signal, longueur et caractères) sont comptabilisées. Le reçu indique durée, empreintes et identité de l'image déclarée ; ne constitue ni une attestation indépendante de provenance, ni une mesure du trafic, ni une qualification de grammaire. Un échec ou une écriture partielle exige un nouveau dossier. Ne jamais utiliser un document privé pour les essais CI.
 
-Le workflow Local grammar probe acquiert séparément les deux distributions épinglées, puis appelle le même adaptateur sur huit passages fictifs R02. Les six passages de prose sont analysés, les deux passages techniques exclus ; les règles, corrections attendues présentes ou absentes et suggestions sur phrases témoins sont relevées sans seuil artificiel de réussite grammaticale. La lecture humaine, les faux positifs, l'usage des ressources, la revue de dépendances Java et la recette Fedora restent à réaliser. Le workflow est nouveau et son premier résultat doit être contrôlé.
+Le workflow Local grammar probe acquiert séparément les deux distributions épinglées, puis appelle le même adaptateur sur huit passages fictifs R02. Les six passages de prose sont analysés, les deux passages techniques exclus ; les règles, corrections attendues présentes ou absentes et suggestions sur phrases témoins sont relevées sans seuil artificiel de réussite grammaticale. La lecture humaine, les faux positifs, l'usage des ressources, la revue de dépendances Java et la recette Fedora restent à réaliser. Le premier résultat du workflow est consigné ci-dessous.
+
+## F03c — Observation réelle et corpus de confirmation
+
+### Résultat archivé de F03b
+
+Le [journal CI de la PR 513](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49159422430/job/151224550480) atteste le premier passage réussi sur Ubuntu le 13 décembre 2026 (commit 877c742595b863a50df137cec12d13464516f95e). Les observations ci-dessous sont celles du rapport historique, dont le contrôle cherchait la présence d'une proposition attendue sans vérifier l'effet exact du remplacement.
+
+| Indicateur | Observation historique |
+| --- | --- |
+| Passages analysés | 6 |
+| Passages protégés | 2 |
+| Cas fautifs avec proposition attendue présente | 3 sur 3 |
+| Cas témoins avec signal | 0 sur 3 |
+| Signaux normalisés | 4 |
+| Alternatives omises | 0 |
+| Durée du conteneur, nettoyage compris | 34,649 s |
+
+R02-01 : ACCORD_SUJET_VERBE ; R02-02 : ETRE_VPPA_OU_ADJ ; R02-03 : AUX_AVOIR_VCONJ et R_VAVOIR_VINF. Les trois phrases témoins n'ont reçu aucun signal. Les deux passages techniques ont été exclus. Ce résultat porte sur un petit corpus fictif : il ne mesure ni la précision générale, ni la mémoire réelle, ni le trafic observé, ni les performances du poste Fedora.
+
+### Protocole de confirmation
+
+Le [script de validation](../../scripts/validation/grammar_local_probe.py) conserve les huit cas R02 et ajoute dix-huit cas F03c fixés avant leur première exécution. Le rapport sépare les deux populations : ne pas agréger les résultats pour masquer une omission ou un signal sur un témoin. Le corpus entier est public et fictif ; aucun document de travail n'est accepté en entrée.
+
+| Population | R02 | F03c |
+| --- | --- | --- |
+| Erreurs avec correction de référence | 3 | 6 |
+| Témoins de prose | 3 | 4 |
+| Cas à protéger | 2 | 8 |
+| Total | 8 | 18 |
+
+Les erreurs couvrent les accords sujet-verbe, adjectif, participe passé et infinitif. Les témoins incluent une proposition conditionnelle et un paragraphe sur deux lignes. Les exclusions F03c couvrent code en ligne, bloc de code, lien, citation, tableau, glossaire, nombre et liste. L'éligibilité est vérifiée par ligne de départ et égalité exacte du texte, avant l'exécution du moteur. Une sélection inattendue arrête la recette.
+
+La mesure d'une correction attendue exige que l'application hypothétique d'une seule alternative, à la plage Unicode validée, produise exactement le paragraphe de référence. Elle n'écrit rien dans la source. Une alternative correcte au mauvais endroit ne compte pas ; plusieurs signaux équivalents ne font compter le cas qu'une seule fois. Le rapport conserve aussi le nombre de signaux exacts et les autres signaux à examiner.
+
+Le rapport synthétique de schéma 2 distingue les cas attendus trouvés, les témoins avec signal et les signaux non classés. Ces derniers ne sont pas assimilés automatiquement à des faux positifs ; seule une revue du texte et du sens permet de le décider. Une correction absente ne fait pas échouer la CI technique : elle reste visible comme omission. Les erreurs de sélection, d'intégrité ou d'exécution restent bloquantes. La revue humaine reste NOT_RUN, la cible Fedora NOT_TESTED et aucun score éditorial n'est calculé.
+
+Le moteur, son verrou, l'isolation et les permissions demeurent inchangés. Pour la réception locale, reprendre le corpus sur Fedora avec les mêmes identités, consigner le temps et la mémoire observés, vérifier les signaux non classés, examiner les licences et vulnérabilités des composants Java et la provenance de l'image. Le corpus fixe ne remplace ni des textes inédits de modèles ni la revue indépendante R14. La qualification de déploiement reste ouverte.
