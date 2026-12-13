@@ -1,0 +1,68 @@
+"""F03h: verify experimental RPM closure and record hashes before offline build."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+RPM_FILENAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.+-]{1,200}\.rpm")
+SHA256_ID = re.compile(r"sha256:[a-f0-9]{64}")
+MAX_RPM = 100_000_000
+
+
+def verify(
+    lock: dict[str, Any], base_id: str, folder: Path,
+    inventory: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Fail on drift; hash bytes without treating hashes as trusted signatures."""
+    if not SHA256_ID.fullmatch(base_id) or lock["base_config_id"] != base_id:
+        raise ValueError("Fedora base identity drift: review lock before retry")
+    if lock["deployment_clearance"] is not False:
+        raise ValueError("experimental lock must not authorize deployment")
+    expected = lock["expected_rpm_filenames"]
+    if (not isinstance(expected, list) or not expected
+            or any(not isinstance(item, str) or not RPM_FILENAME.fullmatch(item)
+                   for item in expected)
+            or len(set(expected)) != len(expected)):
+        raise ValueError("invalid experimental RPM lock")
+    files = sorted(folder.iterdir(), key=lambda p: p.name)
+    if [p.name for p in files] != sorted(expected):
+        raise ValueError("RPM closure drift: missing or unexpected file")
+    rows = []
+    for path in files:
+        if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= MAX_RPM:
+            raise ValueError("invalid RPM input")
+        with path.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        rows.append({"filename": path.name, "bytes": path.stat().st_size, "sha256": digest})
+    if inventory is not None and inventory != lock["inventory"]:
+        raise ValueError("installed RPM delta differs from observed lock")
+    return {
+        "assessment": "EXPERIMENTAL_RPM_BYTES_OBSERVED_NOT_DEPLOYMENT_CLEARANCE",
+        "base_config_id": base_id, "rpms": rows,
+        "installed_delta": "MATCHED" if inventory is not None else "NOT_CHECKED",
+        "hashes_previously_pinned": False,
+        "signatures": "SEPARATE_RPMKEYS_CHECK_REQUIRED",
+        "deployment_clearance": False,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lock", type=Path, required=True)
+    parser.add_argument("--base-id", required=True)
+    parser.add_argument("--rpm-dir", type=Path, required=True)
+    parser.add_argument("--inventory", type=Path)
+    args = parser.parse_args()
+    lock = json.loads(args.lock.read_text(encoding="utf-8"))
+    inventory = (json.loads(args.inventory.read_text(encoding="utf-8"))
+                 if args.inventory else None)
+    print(json.dumps(verify(lock, args.base_id, args.rpm_dir, inventory), indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
