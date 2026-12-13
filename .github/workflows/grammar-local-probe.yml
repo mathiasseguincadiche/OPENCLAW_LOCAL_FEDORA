@@ -117,13 +117,15 @@ jobs:
           base_hex=${base_id#sha256:}
           [[ "$base_hex" =~ ^[0-9a-f]{64}$ ]]
           podman --remote=false image inspect "$base" > "$RUNNER_TEMP/grammalecte-base.json"
+          podman --remote=false tag "sha256:$base_hex" localhost/clawfedora-grammalecte-base
           build_dir=$(mktemp -d)
           cat > "$build_dir/Containerfile" <<EOF
-          FROM sha256:$base_hex
+          FROM localhost/clawfedora-grammalecte-base
           RUN dnf -y --setopt=gpgcheck=1 install python3-grammalecte-2.3.0-4.fc45.noarch && dnf clean all
           RUN test "\$(rpm -q python3-grammalecte)" = python3-grammalecte-2.3.0-4.fc45.noarch
           EOF
-          podman --remote=false build --pull=never -t localhost/clawfedora-grammalecte-candidate "$build_dir"
+          podman --remote=false build --pull=never \
+            -t localhost/clawfedora-grammalecte-candidate "$build_dir"
           image_id=$(podman --remote=false image inspect --format '{{.Id}}' localhost/clawfedora-grammalecte-candidate)
           image_hex=${image_id#sha256:}
           [[ "$image_hex" =~ ^[0-9a-f]{64}$ ]]
