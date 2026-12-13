@@ -9,6 +9,7 @@ on:
       - "config/editorial/languagetool-lock.json"
       - "src/clawfedora/document_grammar*.py"
       - "scripts/validation/grammar_local_probe.py"
+      - "scripts/validation/grammar_supply_chain.py"
       - "tests/test_document_grammar*.py"
 
 permissions:
@@ -56,5 +57,31 @@ jobs:
         with:
           name: grammar-local-r02-synthetic
           path: ${{ runner.temp }}/grammar-local-probe.json
+          if-no-files-found: error
+          retention-days: 7
+      - name: Inventory pinned public distribution and query Maven advisories
+        run: |
+          python scripts/validation/grammar_supply_chain.py \
+            --archive "$RUNNER_TEMP/LanguageTool-6.6.zip" --query-osv \
+            > "$RUNNER_TEMP/grammar-supply-chain.json"
+          python - "$RUNNER_TEMP/grammar-supply-chain.json" <<'PY'
+          import json
+          import sys
+          with open(sys.argv[1], encoding="utf-8") as stream:
+              report = json.load(stream)
+          inventory = report["inventory"]
+          print(json.dumps({
+              "jar_count": inventory["jar_count"],
+              "coordinates": len(inventory["coordinates"]),
+              "jars_without_coordinates": inventory["jars_without_coordinates"],
+              "osv_status": report["osv"]["status"],
+              "coordinates_with_advisories": report["osv"]["coordinates_with_advisories"],
+          }))
+          PY
+      - name: Save public supply chain observations
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: grammar-supply-chain-public
+          path: ${{ runner.temp }}/grammar-supply-chain.json
           if-no-files-found: error
           retention-days: 7
