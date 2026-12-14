@@ -266,3 +266,42 @@ def test_maintenance_guides_preserve_integrity_and_restore_boundaries() -> None:
     assert "ne pas restaurer un ancien arbre npm" in maintenance
     assert "la sauvegarde ou l'arrêt peut lui-même échouer" in maintenance
     assert "contrôles d'intégrité et l'audit" in maintenance
+
+
+def test_public_documentation_indexes_cover_reference_and_acceptance_pages() -> None:
+    docs = ROOT / "docs"
+    indexes = (docs / "README.md", docs / "reference/README.md", docs / "validation/README.md")
+    scope = {
+        *docs.glob("*.md"),
+        *(docs / "validation").glob("*.md"),
+        *(docs / "fiches").glob("*.md"),
+    }
+    indexed = set(indexes)
+    for index in indexes:
+        for match in LOCAL_LINK.finditer(index.read_text(encoding="utf-8")):
+            href = match.group(1).strip().split(' "', 1)[0].strip("<>")
+            if not href or href.startswith(("#", "http://", "https://", "mailto:", "data:")):
+                continue
+            target = unquote(href.split("#", 1)[0].split("?", 1)[0])
+            if target:
+                indexed.add((index.parent / target).resolve())
+    missing = sorted(scope - indexed)
+    assert not missing, "Documents absents des index :\n" + "\n".join(
+        str(path.relative_to(ROOT)) for path in missing
+    )
+
+
+def test_documentation_onboarding_precedes_advanced_topics() -> None:
+    docs = ROOT / "docs"
+    index = (docs / "README.md").read_text(encoding="utf-8")
+    headings = (
+        "## Commencer simplement", "## Les 11 fiches pédagogiques",
+        "## Trouver une référence ou une preuve", "## Choisir les modèles selon le travail",
+    )
+    positions = [index.index(heading) for heading in headings]
+    assert positions == sorted(positions)
+    for destination in ("reference/README.md", "validation/README.md", "archives/2026/README.md"):
+        assert f"]({destination})" in index[index.index(headings[2]):index.index(headings[3])]
+    home = (ROOT / "README.md").read_text(encoding="utf-8")
+    for destination in ("docs/README.md", "docs/reference/README.md", "docs/validation/README.md"):
+        assert f"]({destination})" in home
