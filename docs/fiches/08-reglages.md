@@ -14,10 +14,11 @@ Le choix des modèles est fixé dans `config/model_catalog.yaml` (les trois mod�
 
 | Réglage | Valeur | Fichier |
 |---|---|---|
-| Modèle | Qwen 3.5 9B, quantification Q4_K_M, environ 6,6 Go | `config/model_catalog.yaml` |
+| Modèles | Qwen 3.5 9B (6,15 Gio), Ornith 1.5 9B (6,2 Gio), Gemma 4 12B (7,5 Gio) ; Q4_K_M, poids approximatifs des fichiers | `config/model_catalog.yaml` |
 | Contexte | 32 768 tokens | `config/core/openclaw_policy.yaml` |
 | Longueur maximale d'une réponse | 4 096 tokens | `config/core/openclaw_policy.yaml` |
-| Historique transmis par le chat | 32 000 octets | `config/core/openclaw_policy.yaml` (`chat`) |
+| Plafond configuré d'historique | 32 000 octets | `config/core/openclaw_policy.yaml` (`chat`) |
+| Sélection native des échanges | 20 000 caractères, message courant inclus ; jusqu'à six échanges récents et trois anciens pertinents | `src/clawfedora/chat_context.py` |
 | Générations simultanées | une seule | service Ollama et verrou de l'atelier |
 | Déchargement du modèle | après 3 minutes d'inactivité | `config/core/openclaw_policy.yaml` |
 | Raisonnement (« thinking ») | court (`low`) pour l'ingénieur DevOps sur Ornith, désactivé pour les six autres rôles | `config/model_catalog.yaml` (`thinking_default`) |
@@ -86,7 +87,7 @@ Si la sonde répond autre chose qu'un chargement complet sur la carte, reviens a
 
 ## Le raisonnement, réservé à Ornith
 
-Seul Ornith déclare la capacité `thinking` dans le catalogue, et seul son rôle (l'ingénieur DevOps) raisonne avant de répondre, au niveau court `low`. Les six autres rôles restent à `off`, comme la valeur globale d'OpenClaw. Un niveau long consommerait le budget de 4 096 tokens de réponse avant le code lui-même.
+Qwen et Ornith déclarent la capacité `thinking` dans le catalogue. Seul Ornith active explicitement ce mode par défaut (`low`) pour l'ingénieur DevOps. Les six autres rôles restent à `off`, comme la valeur globale d'OpenClaw. Un niveau long consommerait le budget de 4 096 tokens de réponse avant le code lui-même.
 
 Le niveau se change dans `config/model_catalog.yaml`, clé `thinking_default` (`off`, `minimal`, `low`, `medium` ou `high`). La validation refuse un niveau sur un modèle qui n'a pas la capacité `thinking`, et le même niveau sert à la configuration d'OpenClaw et aux tâches lancées par l'atelier.
 
@@ -115,13 +116,11 @@ Le mode jeu refuse de démarrer si une génération est en cours. Mets d'abord t
 
 ## Changer de modèle
 
-Le projet est réglé pour un seul modèle. Pour en essayer un autre :
+Le contrat de référence impose trois modèles locaux, avec leurs identités SHA-256, leur quantification, leurs capacités et leurs affectations. Un modèle à tester reste un candidat expérimental ; un simple changement de tag ne suffit pas à modifier le contrat.
 
-1. Télécharge-le : `ollama pull <nom>`.
-2. Dans `config/model_catalog.yaml`, remplace `runtime_id` et `quantization` par ceux du nouveau modèle.
-3. Lance `./menu.sh --action install --apply`, puis `./menu.sh --action context-probe --apply`.
+Suivre la [qualification comparative et les règles de promotion](../EXCELLENCE_NATIVE_QUALIFICATION.md) : mesurer les résultats par rôle et la mémoire sur la B580, puis préparer une PR distincte qui aligne le catalogue, le routage, les budgets et les preuves, avec une procédure de retour à la référence. Vérifier la compatibilité des outils et de la vision. Ne pas modifier le socle actif pour un essai non qualifié.
 
-Sur 12 Go de mémoire vidéo, un modèle dont le fichier dépasse environ 8 Go ne laissera plus assez de place pour un contexte de 32K. Qwen 3.5 existe aussi en 27B (17 Go) : il ne tient pas sur cette carte.
+La taille des fichiers ne suffit pas à prédire la VRAM : il faut aussi compter le cache de contexte, les buffers et la mémoire utilisée par le système. Les contextes 32K et 64K restent à mesurer sur le PC.
 
 ## Changer de version d'OpenClaw ou d'Ollama
 
@@ -146,4 +145,4 @@ scripts/linux/06_install.sh --apply --enable-linger
 
 ## Recherche Web : mode privé ou connecté
 
-L'inférence Qwen peut rester locale même si les outils Web consultent Internet. Pour interdire les outils Web des **sept rôles** après installation, lancer `./menu.sh --action web-private --apply`. La procédure applique le nouveau contrat et vérifie que le Gateway redémarre ; les modèles Ollama restent locaux, même quand un outil Web consulte des sources publiques. Voir [la procédure et ses limites](../WEB_ACCESS_PRIVATE_MODE.md).
+L'inférence des trois modèles reste locale même si les outils Web consultent Internet. Pour interdire les outils Web des **sept rôles** après installation, lancer `./menu.sh --action web-private --apply`. La procédure applique le nouveau contrat et vérifie que le Gateway redémarre ; les modèles Ollama restent locaux, même quand un outil Web consulte des sources publiques. Voir [la procédure et ses limites](../WEB_ACCESS_PRIVATE_MODE.md).
