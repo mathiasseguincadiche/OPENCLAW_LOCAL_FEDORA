@@ -6,7 +6,9 @@ approvals, or a substitute for the project's canonical records.
 """
 from __future__ import annotations
 
+import json
 import re
+from collections.abc import Callable
 
 # Characters, not tokens: intentionally conservative relative to the 32K model
 # contract, which also has to accommodate role instructions, tools and the reply.
@@ -25,6 +27,11 @@ def _terms(value: str) -> set[str]:
             if word not in _STOP}
 
 
+def json_message_cost(message: dict[str, str]) -> int:
+    """UTF-8 compact JSON object plus its separator (one list bracket is extra)."""
+    return len(json.dumps(message, ensure_ascii=False, separators=(",", ":")).encode()) + 1
+
+
 def select_history(
     messages: list[dict[str, str]],
     current_message: str,
@@ -32,6 +39,9 @@ def select_history(
     char_budget: int = HISTORY_CHAR_BUDGET,
     recent_turns: int = RECENT_TURNS,
     recalled_turns: int = RECALLED_TURNS,
+    byte_budget: int | None = None,
+    byte_cost: Callable[[dict[str, str]], int] = json_message_cost,
+    prefix: tuple[dict[str, str], ...] = (),
 ) -> tuple[list[dict[str, str]], dict[str, int]]:
     """Keep a recent contiguous suffix, then a few relevant older user/assistant pairs.
 
@@ -54,15 +64,28 @@ def select_history(
         pairs.append((user, assistant))
 
     remaining = char_budget - len(current_message)
+    used_bytes = 1 + sum(byte_cost(item) for item in prefix) + byte_cost(
+        {"role": "user", "content": current_message}
+    )
+    if byte_budget is not None and used_bytes > byte_budget:
+        raise ValueError("Message courant et contexte fixe supérieurs au budget JSON du chat")
+    costs = [
+        (sum(len(msg["content"]) for msg in pair), sum(byte_cost(msg) for msg in pair))
+        for pair in pairs
+    ]
+
+    def fits(cost: int, encoded: int) -> bool:
+        return cost <= remaining and (byte_budget is None or used_bytes + encoded <= byte_budget)
     selected: set[int] = set()
     recent_start = max(0, len(pairs) - recent_turns)
     # A contiguous suffix is more reliable than isolated recent exchanges.
     for i in range(len(pairs) - 1, recent_start - 1, -1):
-        cost = sum(len(msg["content"]) for msg in pairs[i])
-        if cost > remaining:
+        cost, encoded = costs[i]
+        if not fits(cost, encoded):
             break
         selected.add(i)
         remaining -= cost
+        used_bytes += encoded
 
     query = _terms(current_message)
     older: list[tuple[int, int]] = []
@@ -79,10 +102,11 @@ def select_history(
     for _, i in older:
         if recalled >= recalled_turns:
             break
-        cost = sum(len(msg["content"]) for msg in pairs[i])
-        if cost <= remaining:
+        cost, encoded = costs[i]
+        if fits(cost, encoded):
             selected.add(i)
             remaining -= cost
+            used_bytes += encoded
             recalled += 1
 
     result = [
@@ -90,7 +114,7 @@ def select_history(
         for i in sorted(selected)
         for message in pairs[i]
     ]
-    return result, {
+    stats = {
         "stored_turns": len(pairs),
         "sent_turns": len(selected),
         "omitted_turns": len(pairs) - len(selected),
@@ -98,3 +122,6 @@ def select_history(
         "sent_chars": char_budget - remaining,
         "budget_chars": char_budget,
     }
+    if byte_budget is not None:
+        stats.update(budget_bytes=byte_budget, sent_json_bytes_upper_bound=used_bytes)
+    return result, stats
