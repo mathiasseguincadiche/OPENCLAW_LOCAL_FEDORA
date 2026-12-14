@@ -77,6 +77,7 @@ Les fichiers YAML/JSON du dossier `config/` et le code de `src/` font foi lorsqu
 - [Non-régression](../NOTION_NON_REGRESSION.md)
 - [Rationalisation](../NOTION_RATIONALIZATION.md)
 - [Références](../NOTION_REFERENCES.md)
+- [Édition riche à segment ciblé](../NOTION_RICH_TEXT.md)
 - [Source de vérité](../NOTION_SOURCE_TRUTH.md)
 - [Audit par le worker](../NOTION_WORKER_AUDIT.md)
 
