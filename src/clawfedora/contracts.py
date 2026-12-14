@@ -118,7 +118,9 @@ def validate_repository(root: Path) -> ContractReport:
         runtime_id = spec.get("runtime_id")
         if (
             not isinstance(runtime_id, str)
-            or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*(?::[A-Za-z0-9][A-Za-z0-9_.-]*)", runtime_id)
+            or not re.fullmatch(
+                r"[A-Za-z0-9][A-Za-z0-9_.-]*:[A-Za-z0-9][A-Za-z0-9_.-]*", runtime_id
+            )
             or runtime_id.casefold() in runtime_ids
         ):
             failures.append(f"models: runtime_id absents ou dupliqués: {alias}")
