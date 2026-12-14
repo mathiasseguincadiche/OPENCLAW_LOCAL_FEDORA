@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -136,7 +135,7 @@ def validate_repository(root: Path) -> ContractReport:
         if spec.get("quantization") != "Q4_K_M":
             failures.append(f"models: quantification nominale Q4_K_M requise: {alias}")
         weight = spec.get("approximate_weight_gib")
-        if type(weight) not in (int, float) or not math.isfinite(weight) or not 0 < weight < 12:
+        if type(weight) not in (int, float) or not 0 < weight < 12:
             failures.append(f"models: poids nominal invalide: {alias}")
         inputs = spec.get("input")
         capabilities = spec.get("capabilities")
@@ -155,6 +154,8 @@ def validate_repository(root: Path) -> ContractReport:
             failures.append(f"models: vision réservée à Qwen: {alias}")
         if alias == "ornith-code" and not {"coding", "thinking"} <= set(capabilities):
             failures.append("models: Ornith doit déclarer coding et thinking")
+        if ("thinking" in capabilities) != (alias in {"qwen-max", "ornith-code"}):
+            failures.append(f"models: capacité thinking divergente: {alias}")
         if alias in {"qwen-max", "gemma-expert"} and "research" not in capabilities:
             failures.append(f"models: capacité research requise: {alias}")
         level = spec.get("thinking_default", "off")
