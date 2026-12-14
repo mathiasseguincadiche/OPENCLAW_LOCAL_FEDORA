@@ -109,7 +109,7 @@ def _gpu_trial(
         raise ValueError("Un seul contexte GPU par essai")
     measured = rows[0]
     if (
-        measured.get("context_tokens") != context
+        type(measured.get("context_tokens")) is not int or measured["context_tokens"] != context
         or measured.get("model_digest") != spec["reference_digest"]
         or measured.get("identity_verified") is not True
         or type(measured.get("resident_model_count")) is not int
@@ -124,10 +124,18 @@ def _gpu_trial(
         and measured.get("near_limit_qualified") is True
         and type(tokens) is int and 80 * context <= 100 * tokens
         and tokens < context - 128
-        and measured.get("allocated_context_tokens") == context
+        and type(measured.get("allocated_context_tokens")) is int
+        and measured["allocated_context_tokens"] == context
         and not isinstance(share, bool) and share == 100
     )
-    return {"status": "MEASURED", "near_limit_observation": qualified}
+    if measured.get("verdict") not in (
+        "FULL_GPU", "PARTIAL_CPU_OFFLOAD", "CPU_ONLY", "PROMPT_TRUNCATED",
+    ):
+        raise ValueError("Verdict GPU inconnu")
+    return {
+        "status": "MEASURED", "near_limit_observation": qualified,
+        "verdict": measured["verdict"],
+    }
 
 
 def consolidate(root: Path, revision: str, ledger: object) -> dict[str, Any]:
@@ -238,8 +246,10 @@ def consolidate(root: Path, revision: str, ledger: object) -> dict[str, Any]:
         "public_missing": missing,
         "public_blocked": sorted(blocked),
         "roles": roles,
+        "public_observations": observed,
         "gpu_profile": profile,
         "gpu_context_tokens": context,
+        "gpu_observations": gpu_observed,
         "gpu_missing": gpu_missing,
         "gpu_blocked": sorted(gpu_blocked),
         "gpu_observation_status": (
