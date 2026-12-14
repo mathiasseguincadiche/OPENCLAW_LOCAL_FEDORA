@@ -2,6 +2,8 @@
 
 [← Documentation](README.md) · [État](../STATUS.md) · [Essai Live USB](LIVE_USB_FEDORA45_PREQUALIFICATION.md)
 
+**Périmètre historique :** cet audit décrit la révision du 27 octobre 2026, pas l'état actif de l'atelier. Les références à l'ancienne interface et à la route cloud sont conservées comme constats datés. Pour l'installation et les limites actuelles, consulter [STATUS](../STATUS.md), la [recette globale](RECETTE_GLOBALE.md) et les audits ultérieurs.
+
 ## Verdict
 
 **Le socle est cohérent et suffisamment construit pour une campagne d'essais, mais la fiabilité quotidienne de l'atelier n'est pas encore démontrée.** Des défauts de maintenance, de gestion des erreurs et de consentement cloud restent à corriger avant une réception complète.
