@@ -18,6 +18,9 @@ def _sandbox(tmp_path: Path) -> Path:
     shutil.copy(ROOT / "VERSION", tmp_path / "VERSION")
     shutil.copytree(ROOT / "config", tmp_path / "config")
     shutil.copytree(ROOT / "agents", tmp_path / "agents")
+    # Full core validation also checks skill resources and toolkit manifests.
+    shutil.copytree(ROOT / "templates", tmp_path / "templates")
+    shutil.copytree(ROOT / "plugins", tmp_path / "plugins")
     return tmp_path
 
 
