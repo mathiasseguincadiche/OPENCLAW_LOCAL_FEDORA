@@ -36,7 +36,7 @@ agents:
   max_concurrent: 1
   max_output_tokens: 4096
   keep_alive: 3m
-# Atelier chat: newest complete messages kept, in UTF-8 bytes, before the prompt is built.
+# Native selection and bridge: compact JSON UTF-8 byte ceiling, current message included.
 chat:
   max_history_bytes: 32000
 workspace:

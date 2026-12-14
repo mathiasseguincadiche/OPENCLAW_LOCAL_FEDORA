@@ -3,8 +3,10 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+import pytest
 import yaml
 
+from clawfedora.core_config import daily_limits
 from clawfedora.core_contracts import validate_core_contracts
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -120,3 +122,31 @@ def test_daily_limits_drift_between_contracts_is_rejected(tmp_path: Path) -> Non
     )
     failures, _ = validate_core_contracts(root)
     assert any("openclaw_agent_context_tokens" in failure for failure in failures)
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value"),
+    [
+        ("agents", "context_tokens", -32768),
+        ("agents", "max_output_tokens", True),
+        ("agents", "max_output_tokens", "4096"),
+        ("agents", "max_output_tokens", 4096.5),
+        ("agents", "compaction_reserve_tokens", 0),
+        ("agents", "compaction_reserve_tokens", 32768),
+        ("agents", "bootstrap_max_chars", 24001),
+        ("agents", "bootstrap_total_max_chars", -1),
+        ("agents", "keep_alive", True),
+        ("agents", "keep_alive", " "),
+        ("chat", "max_history_bytes", -1),
+    ],
+)
+def test_daily_limits_reject_invalid_types_and_relationships(
+    tmp_path: Path, section: str, key: str, value: object,
+) -> None:
+    root = _sandbox(tmp_path)
+    _mutate_yaml(
+        root, "config/core/openclaw_policy.yaml",
+        lambda payload: payload[section].__setitem__(key, value),
+    )
+    with pytest.raises(ValueError, match="limites quotidiennes"):
+        daily_limits(root)

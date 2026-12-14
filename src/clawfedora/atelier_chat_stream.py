@@ -17,8 +17,8 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora import atelier_chat, chat_approvals, chat_projects, native_stream
-from clawfedora.chat_context import select_history
 from clawfedora.chat_gateway import make_server as make_policy_bridge
+from clawfedora.chat_gateway import select_native_history
 from clawfedora.stream_transport import MAX_SSE_EVENT_BYTES, content_deltas
 
 MAX_OUTPUT_BYTES = 64_000
@@ -59,7 +59,7 @@ def _bridge_deltas(
     repo_root: Path, runtime: Path, document: dict[str, Any], message: str,
 ) -> Generator[str, None, None]:
     """Consume validated OpenAI-compatible SSE through a private loopback bridge."""
-    history, stats = select_history(document["messages"], message)
+    history, stats = select_native_history(repo_root, document["messages"], message)
     document["context_window"] = stats
     payload = {
         "model": "openclaw/" + document["agent"],

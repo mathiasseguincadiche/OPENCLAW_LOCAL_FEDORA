@@ -29,17 +29,19 @@ Un token est un fragment de mot. En français, compte environ 3 caractères par 
 
 ## Pourquoi 32 768 tokens de contexte
 
-Le contexte est tout ce que le modèle a sous les yeux pour répondre. À chaque message, OpenClaw y place d'abord ses propres consignes, celles du rôle et la description des outils : entre 8 700 et 10 700 tokens selon le rôle. Vient ensuite ta conversation, et il faut garder de la place pour la réponse.
+Le contexte est ce que le modèle reçoit : consignes, descriptions des outils, historique sélectionné et autres données utiles. La limite de sortie de 4 096 tokens doit aussi tenir dans les 32 768 tokens du contexte.
 
-OpenClaw réserve un quart du contexte à la réponse. Avec 8 192 tokens, il ne restait donc rien pour toi. À 32 768, il reste 24 576 tokens pour les consignes et la conversation, et une conversation à son maximum en occupe environ 20 200.
+Ne pas confondre cette limite avec les 8 192 tokens de `compaction_reserve_tokens` : OpenClaw les reçoit comme `compaction.keepRecentTokens`, un réglage de conservation des messages récents lors de la compaction, pas une réservation de 8 192 tokens pour la réponse.
 
-Ces chiffres sont mesurés avec le vrai OpenClaw, par la commande `make native-prompt` du dépôt, qui tourne aussi à chaque modification sur GitHub.
+La [CI de la PR #526](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49348572062) a relevé, avec OpenClaw 2026.12.7 et un serveur Ollama factice, des estimations de 9 198 à 14 508 tokens selon le rôle pour « Bonjour », et de 21 356 tokens pour le scénario du mentor avec historique long. Ce sont des estimations du logiciel sur ces entrées, pas des mesures du tokenizer ni des performances GPU. La commande `make native-prompt` reproduit le contrôle de pression du prompt sur le contrat courant.
 
-Ce que cette mesure ne dit pas : si 32 768 tokens tiennent dans les 12 Go de ta carte. C'est le rôle de la sonde du [premier essai](02-premier-essai.md).
+F05b applique le plafond JSON UTF-8 du pont dès la sélection des échanges natifs, en plus du plafond de 20 000 caractères. Le message courant et, le cas échéant, le marqueur de projet sont comptés avant les échanges ; la taille est bornée avant et après le nettoyage des messages. Un échange est conservé en entier ou omis en entier. Les données privées de métadonnées des livrables ne sont pas incluses. Le transcript complet reste local.
+
+Ce contrôle ne garantit pas que les 32 768 tokens tiennent dans les 12 Gio de VRAM, ni que tout prompt enrichi d'outils ou de documents tient dans le contexte. Suivre la [qualification native](../EXCELLENCE_NATIVE_QUALIFICATION.md) sur le PC.
 
 ## Changer la taille du contexte
 
-Si la sonde répond `PARTIAL_CPU_OFFLOAD`, réduis à 16 384. Modifie ces valeurs :
+Le profil 16K ci-dessous est une hypothèse d'essai si la sonde répond `PARTIAL_CPU_OFFLOAD`. Les consignes actuelles peuvent être trop volumineuses : requalifier tous les rôles avec `make native-prompt` avant tout changement du profil actif. Préparer une modification cohérente de ces valeurs :
 
 | Fichier | Clé | 32K | 16K |
 |---|---|---|---|
@@ -58,13 +60,13 @@ Puis :
 
 Toutes les générations utilisent le même contexte. C'est voulu : Ollama recharge le modèle à chaque fois que cette valeur change, ce qui prend plusieurs secondes.
 
-À 16K, l'atelier reste utilisable mais le chat a la mémoire courte : il ne transmet plus que 3 000 octets d'historique, environ 500 mots. La raison : OpenClaw réserve un quart du contexte à la réponse, et les consignes fixes occupent déjà environ 10 000 des 12 000 tokens restants. Ces valeurs sont vérifiées avec le vrai OpenClaw ; `make native-prompt` échoue si tu en choisis de trop grandes.
+À 16K, la compatibilité des sept rôles n'est pas établie. Le plafond de 3 000 octets inclut le message courant et l'encodage JSON : un message trop long est refusé, même si la limite générale de saisie est de 8 000 octets. Ne pas adopter ce profil si les contrôles de pression du prompt ou les essais par rôle échouent.
 
 ## Passer à 64K avec le cache q8_0
 
-Le contexte de 64K est une option, pas le réglage par défaut : personne ne l'a encore mesuré sur la B580. Il double la mémoire du cache, et seul un cache compressé en `q8_0` peut le faire tenir à côté d'un modèle de 6 à 7,5 Go.
+Le contexte de 64K est une option, pas le réglage par défaut : personne ne l'a encore mesuré sur la B580. Il augmente la mémoire du cache ; le cache `q8_0` est une piste expérimentale, sans garantie de tenir à côté des poids du modèle et des buffers.
 
-Les valeurs ci-dessous passent déjà les contrôles avec le vrai OpenClaw 2026.12.7 (`PROMPT_SIZE=PASS context=65536`, rôle le plus chargé à environ 31 000 tokens avec l'historique au maximum) :
+Les valeurs ci-dessous sont une variante expérimentale à soumettre aux contrôles de pression du prompt et à la qualification physique ; l'ancien résultat 64K ne qualifie pas les consignes actuelles :
 
 | Fichier | Clé | 32K | 64K |
 |---|---|---|---|
@@ -89,9 +91,9 @@ Si la sonde répond autre chose qu'un chargement complet sur la carte, reviens a
 
 Qwen et Ornith déclarent la capacité `thinking` dans le catalogue. Seul Ornith active explicitement ce mode par défaut (`low`) pour l'ingénieur DevOps. Les six autres rôles restent à `off`, comme la valeur globale d'OpenClaw. Un niveau long consommerait le budget de 4 096 tokens de réponse avant le code lui-même.
 
-Le niveau se change dans `config/model_catalog.yaml`, clé `thinking_default` (`off`, `minimal`, `low`, `medium` ou `high`). La validation refuse un niveau sur un modèle qui n'a pas la capacité `thinking`, et le même niveau sert à la configuration d'OpenClaw et aux tâches lancées par l'atelier.
+Le niveau nominal est verrouillé par F05a dans `config/model_catalog.yaml` : `low` pour Ornith, `off` ailleurs. Toute modification du niveau exige un essai expérimental et une révision explicite du contrat avant promotion.
 
-Les mesures de référence d'Ornith ont été faites sans raisonnement. Ce réglage reste donc à requalifier sur le PC, avec les cas DevOps du [premier essai](02-premier-essai.md) : si les réponses se coupent avant la fin, remets `off`.
+Les mesures de référence d'Ornith ont été faites sans raisonnement. Ce réglage reste donc à requalifier sur le PC, avec les cas DevOps du [premier essai](02-premier-essai.md) : si les réponses se coupent avant la fin, comparer un profil expérimental sans réflexion avant toute promotion.
 
 ## Modèles locaux et retrait de la passerelle
 

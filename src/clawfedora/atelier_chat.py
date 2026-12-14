@@ -22,8 +22,8 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora import chat_artifacts, chat_projects
-from clawfedora.chat_context import select_history
 from clawfedora.chat_gateway import make_server as make_policy_bridge
+from clawfedora.chat_gateway import select_native_history
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.project_common import PROJECT_ID_RE
 from clawfedora.project_worker import worker_lock
@@ -321,7 +321,9 @@ def _policy_answer(
             document["project"], "Contexte de conversation Atelier figé."
         )}
     ] if document["project"] else []
-    relevant_history, context_stats = select_history(document["messages"], message)
+    relevant_history, context_stats = select_native_history(
+        repo_root, document["messages"], message, prefix=tuple(history),
+    )
     history.extend(relevant_history)
     history.append({"role": "user", "content": message})
     # Counts only; the full, unmodified transcript stays in the private chat file.

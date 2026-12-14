@@ -191,7 +191,7 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
                     "allowAgents": [],
                 },
                 "compaction": {
-                    "keepRecentTokens": int(defaults["compaction_reserve_tokens"]),
+                    "keepRecentTokens": int(limits["compaction_reserve_tokens"]),
                     "memoryFlush": {"enabled": False},
                 },
                 "model": {"primary": daily_model, "fallbacks": []},

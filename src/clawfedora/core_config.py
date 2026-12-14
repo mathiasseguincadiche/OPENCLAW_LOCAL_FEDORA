@@ -54,22 +54,33 @@ def daily_limits(repo_root: Path) -> dict[str, Any]:
     agents, chat = policy.get("agents"), policy.get("chat")
     if not isinstance(agents, dict) or not isinstance(chat, dict):
         raise ValueError("openclaw_policy.yaml: agents et chat doivent être des mappings")
-    limits: dict[str, Any] = {
-        "context_tokens": int(agents.get("context_tokens", 0) or 0),
-        "max_output_tokens": int(agents.get("max_output_tokens", 0) or 0),
-        "keep_alive": str(agents.get("keep_alive", "")),
-        "bootstrap_max_chars": int(agents.get("bootstrap_max_chars", 0) or 0),
-        "bootstrap_total_max_chars": int(agents.get("bootstrap_total_max_chars", 0) or 0),
-        "max_history_bytes": int(chat.get("max_history_bytes", 0) or 0),
+    numeric = {
+        "context_tokens": agents.get("context_tokens"),
+        "max_output_tokens": agents.get("max_output_tokens"),
+        "compaction_reserve_tokens": agents.get("compaction_reserve_tokens"),
+        "bootstrap_max_chars": agents.get("bootstrap_max_chars"),
+        "bootstrap_total_max_chars": agents.get("bootstrap_total_max_chars"),
+        "max_history_bytes": chat.get("max_history_bytes"),
     }
-    if not all(limits.values()):
-        raise ValueError("limites quotidiennes incomplètes: openclaw_policy.yaml")
+    limits: dict[str, Any] = {}
+    for key, value in numeric.items():
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            raise ValueError(f"limites quotidiennes: entier positif requis pour {key}")
+        limits[key] = value
+    keep_alive = agents.get("keep_alive")
+    if not isinstance(keep_alive, str) or not keep_alive.strip():
+        raise ValueError("limites quotidiennes: keep_alive requis")
+    limits["keep_alive"] = keep_alive
+    if limits["bootstrap_max_chars"] > limits["bootstrap_total_max_chars"]:
+        raise ValueError("limites quotidiennes: plafond bootstrap individuel supérieur au total")
     fleet = root_contract(repo_root, "model_catalog.yaml").get("fleet_policy")
     declared = fleet.get("openclaw_agent_context_tokens") if isinstance(fleet, dict) else None
     if declared != limits["context_tokens"]:
         raise ValueError(
             "model_catalog.yaml: openclaw_agent_context_tokens doit égaler le contexte quotidien"
         )
+    if limits["compaction_reserve_tokens"] >= limits["context_tokens"]:
+        raise ValueError("limites quotidiennes: conservation de compaction hors contexte")
     if limits["max_output_tokens"] * 2 > limits["context_tokens"]:
         raise ValueError("limites quotidiennes: la sortie ne peut dépasser la moitié du contexte")
     return limits

@@ -26,6 +26,7 @@ from clawfedora import (
     chat_projects,
     chat_run,
 )
+from clawfedora.chat_context import json_message_cost, select_history
 from clawfedora.chat_gateway_stream import progressive_completion
 from clawfedora.core_config import AGENT_IDS, daily_limits
 from clawfedora.local_http import LocalServer
@@ -100,6 +101,29 @@ def last_answer(messages: list[dict[str, Any]], model: str) -> chat_projects.Ans
         text = strip_banners(content).strip()
         return chat_projects.Answer(text, "local", model.rsplit("/", 1)[-1])
     return None
+
+
+def _native_message_cost(item: dict[str, str]) -> int:
+    # Preserve the raw history for project markers and approval handling, but also
+    # account for any placeholder the policy bridge substitutes before inference.
+    cleaned = chat_projects.sanitize_history([item])[0]
+    content = cleaned["content"]
+    if item["role"] == "assistant":
+        content = strip_banners(content)
+    return max(json_message_cost(item), json_message_cost({
+        "role": item["role"], "content": content,
+    }))
+
+
+def select_native_history(
+    repo_root: Path, messages: list[dict[str, str]], current_message: str,
+    *, prefix: tuple[dict[str, str], ...] = (),
+) -> tuple[list[dict[str, str]], dict[str, int]]:
+    """Use the same serialized byte ceiling as the policy bridge for both routes."""
+    return select_history(
+        messages, current_message, byte_budget=daily_limits(repo_root)["max_history_bytes"],
+        byte_cost=_native_message_cost, prefix=prefix,
+    )
 
 
 def bounded_history(history: list[dict[str, str]], max_bytes: int) -> tuple[str, int]:

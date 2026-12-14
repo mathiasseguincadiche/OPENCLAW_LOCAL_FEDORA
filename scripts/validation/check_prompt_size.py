@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora.agents import bootstrap_chars, deploy_workspaces, effective_instructions
-from clawfedora.chat_gateway import chat_prompt
+from clawfedora.chat_gateway import chat_prompt, select_native_history
 from clawfedora.core_config import AGENT_IDS, core_contract, daily_limits, root_contract
 from clawfedora.openclaw_config import build_openclaw_patch
 from clawfedora.version_lock import extract_openclaw_version
@@ -142,6 +142,31 @@ def main() -> None:
             )
             cases = [(agent, "Bonjour") for agent in AGENT_IDS]
             cases.append(("chef-operations", longest))
+
+            # Exercise the actual native selection policy for every role with a long,
+            # multilingual transcript. The fake endpoint measures OpenClaw pressure,
+            # not model tokenization or GPU residency.
+            transcript = [
+                {"role": role, "content": (sentence + "État vérifié. Référence : \\n. ") * 6}
+                for _ in range(12)
+                for role in ("user", "assistant")
+            ]
+            current = "Explique le diagnostic du service et les vérifications à refaire."
+            selected, stats = select_native_history(repo, transcript, current)
+            if stats["sent_turns"] == 0:
+                _fail("historique natif de test vide")
+            for agent in AGENT_IDS:
+                _, native_prompt = chat_prompt(
+                    {"model": "openclaw/" + agent, "messages": [
+                        *selected, {"role": "user", "content": current},
+                    ]},
+                    max_tokens=limits["max_output_tokens"],
+                    max_history_bytes=limits["max_history_bytes"],
+                )
+                actual = json.loads(native_prompt.split("\n", 1)[1])
+                if len(actual) != len(selected) + 1:
+                    _fail(f"{agent}: deuxième découpage de l'historique natif")
+                cases.append((agent, native_prompt))
 
             for agent, message in cases:
                 before = len(captured)
