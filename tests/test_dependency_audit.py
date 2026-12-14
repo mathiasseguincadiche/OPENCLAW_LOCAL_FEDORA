@@ -267,3 +267,97 @@ def test_revoked_approval_and_reintroduced_waivers_block(tmp_path: Path) -> None
 def test_old_tar_and_undici_advisories_have_no_active_waivers(tmp_path: Path) -> None:
     assert run(tmp_path, "npm", npm_report(via(QUARANTINED_TAR, "high", "tar"))) == 1
     assert run(tmp_path, "npm", npm_report(via("GHSA-xjj6-f33q-929c", "high"))) == 1
+
+
+def _locked_python_report() -> dict[str, Any]:
+    lock = runpy.run_path(str(ROOT / "scripts/validation/check_python_lock.py"))
+    identities = {
+        (name, version)
+        for file in ("python-runtime-constraints.txt", "python-build-constraints.txt")
+        for name, version in lock["constraints"](ROOT / "config" / file).items()
+    }
+    return {"dependencies": [
+        {"name": name, "version": version, "vulns": []}
+        for name, version in sorted(identities)
+    ]}
+
+
+def _run_locked(tmp_path: Path, report: Any, code: int) -> int:
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps(report), encoding="utf-8")
+    return int(audit["main"]([
+        "python", str(path), "--locked-root", str(ROOT), "--scanner-exit-code", str(code),
+    ]))
+
+
+def test_locked_audit_checks_all_production_and_build_identities(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str],
+) -> None:
+    report = _locked_python_report()
+    assert len(report["dependencies"]) == 26
+    assert _run_locked(tmp_path, report, 0) == 0
+    assert "PYTHON_AUDIT_COVERAGE=PASS identities=26" in capsys.readouterr().out
+    report["dependencies"][0]["vulns"] = [{"id": "PYSEC-SYNTHETIC", "fix_versions": []}]
+    assert _run_locked(tmp_path, report, 1) == 1
+    assert _run_locked(tmp_path, report, 0) == 2
+
+
+@pytest.mark.parametrize("damage", [
+    "empty", "missing", "extra", "wrong_version", "skipped", "missing_vulns",
+    "null_vulns", "bad_dependency", "bad_advisory", "missing_fix_versions",
+    "contradictory_duplicate",
+])
+def test_locked_audit_refuses_partial_or_malformed_evidence(tmp_path: Path, damage: str) -> None:
+    report = _locked_python_report()
+    rows = report["dependencies"]
+    first = rows[0]
+    if damage == "empty":
+        rows.clear()
+    elif damage == "missing":
+        rows.pop()
+    elif damage == "extra":
+        rows.append({"name": "unlocked", "version": "1.0", "vulns": []})
+    elif damage == "wrong_version":
+        first["version"] = "0.0.0"
+    elif damage == "skipped":
+        first["skip_reason"] = "unavailable"
+    elif damage == "missing_vulns":
+        first.pop("vulns")
+    elif damage == "null_vulns":
+        first["vulns"] = None
+    elif damage == "bad_dependency":
+        rows[0] = "invalid"
+    elif damage == "bad_advisory":
+        first["vulns"] = [{"id": "", "fix_versions": []}]
+    elif damage == "missing_fix_versions":
+        first["vulns"] = [{"id": "PYSEC-SYNTHETIC"}]
+    else:
+        rows.append({**first, "vulns": [{"id": "PYSEC-SYNTHETIC", "fix_versions": []}]})
+    assert _run_locked(tmp_path, report, 0) == 2
+
+
+@pytest.mark.parametrize("code", [1, 2, 127])
+def test_clean_audit_cannot_mask_scanner_failure(tmp_path: Path, code: int) -> None:
+    assert _run_locked(tmp_path, _locked_python_report(), code) == 2
+
+
+def test_locked_audit_normalizes_names_without_losing_identity(tmp_path: Path) -> None:
+    report = _locked_python_report()
+    report["dependencies"][0]["name"] = report["dependencies"][0]["name"].upper().replace("-", "_")
+    assert _run_locked(tmp_path, report, 0) == 0
+
+
+def test_locked_coverage_options_must_be_used_together(tmp_path: Path) -> None:
+    path = tmp_path / "report.json"
+    path.write_text(json.dumps(_locked_python_report()))
+    args = ["python", str(path)]
+    assert audit["main"]([*args, "--locked-root", str(ROOT)]) == 2
+    assert audit["main"]([*args, "--scanner-exit-code", "0"]) == 2
+
+
+def test_ci_enforces_complete_python_audit_and_preserves_scanner_status() -> None:
+    text = (ROOT / ".github/workflows/dependency-audit.yml").read_text()
+    assert "pip-audit --strict --disable-pip --no-deps" in text
+    assert "|| audit_rc=$?" in text
+    assert '--locked-root "$PWD" --scanner-exit-code "$audit_rc"' in text
+    assert "set +e" not in text
