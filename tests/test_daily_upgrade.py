@@ -192,3 +192,25 @@ def test_upgrade_preview_refuses_missing_version_pin(tmp_path: Path) -> None:
     assert "UPGRADE_DRY_RUN=PASS" not in result.stdout
     assert "UPGRADE_PLAN" not in result.stdout
     assert not runtime.exists()
+
+
+@pytest.mark.parametrize("arguments", [
+    ["backup", "--unknown"],
+    ["backup", "--output-dir"],
+    ["backup", "--output-dir", "/tmp", "extra"],
+    ["restore", "archive.tar.gz", "destination", "extra"],
+])
+def test_backup_restore_script_rejects_ambiguous_arguments(
+    tmp_path: Path, arguments: list[str],
+) -> None:
+    scripts = _operator_scripts(tmp_path)
+    shutil.copy2(ROOT / "scripts/linux/08_backup_restore.sh", scripts / "08_backup_restore.sh")
+    runtime = tmp_path / "runtime"
+    result = subprocess.run(
+        ["bash", str(scripts / "08_backup_restore.sh"), *arguments],
+        env={**os.environ, "OPENCLAW_LOCAL_FEDORA_ROOT": str(runtime)},
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 2
+    assert "Usage:" in result.stderr
+    assert not runtime.exists()
