@@ -21,18 +21,18 @@ Consulter `modeles/francais-technique.md` pour la relecture linguistique et `mod
 | Sous le capot (replié) | Détails, compromis, cas limites, documentation officielle |
 | 3. Un exemple complet | **Un autre cas que l'exercice**, entièrement réalisé, sorties expliquées |
 | 4. Préparer | Vérifications de départ avec commande et résultat attendu ; installation conditionnelle |
-| 5. À toi de jouer | État voulu, livrable, trois indices repliés ; aucune solution |
+| 5. À toi de jouer (si consenti) | État voulu, livrable, trois indices repliés ; solution séparée sauf demande explicite |
 | 6. Vérifier | Ce qu'on vérifie, la commande, le résultat attendu |
 | 7. Erreurs fréquentes | Ce que tu vois, cause probable, que faire |
-| 8. Ce que tu dois savoir expliquer | Quatre à six questions à cocher |
+| 8. Ce que tu peux vérifier | Questions facultatives, sans note automatique |
 | 9. Et ailleurs ? | Ce qui reste valable ailleurs, une question de transposition |
 | Pied de page | Fiche suivante et ce qu'il faut noter dans le suivi |
 
 Fiche de lecture, sans terminal : les sections 3 à 7 deviennent un exemple commenté, ce qu'il faut produire et comment vérifier sa compréhension.
 
-## Exemple complet, oui ; solution, non
+## Exemple complet et exercice consenti
 
-Les trois indices vont du général au précis : par où commencer, quoi chercher, si ça bloque. Le corrigé, s'il existe, vit sur une page séparée, à ouvrir après une vraie tentative.
+En mode direct, fournir la solution complète demandée, sans imposer d'exercice. En guidé consenti, les trois indices vont du général au précis : par où commencer, quoi chercher, si ça bloque. Le corrigé peut rester séparé ; donner la solution si elle est explicitement demandée, conformément au contrat pédagogique.
 
 ## Progression
 

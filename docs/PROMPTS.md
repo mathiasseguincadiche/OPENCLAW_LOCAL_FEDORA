@@ -1,4 +1,4 @@
-> **Archive de conception 2026.** Ce document conserve l'historique des décisions sur les prompts et les anciennes routes cloud. Ne pas exécuter les commandes OpenRouter qu'il contient. Politique actuelle : [architecture locale Qwen/Ornith](ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
+> **Archive de conception 2026.** Mise à jour du contrat actif en F04d. Les sections historiques conservent les anciennes routes cloud ; ne pas exécuter leurs commandes. La politique active est [locale, à trois modèles](ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
 
 # Consignes pédagogiques et contrôles d'intégration
 
@@ -8,6 +8,26 @@
 contrôles.** Il ne remplace pas les fiches pédagogiques : leurs exemples expliquent le
 comportement attendu, tandis que `agents/` et `config/core/tool_policy.yaml` fixent
 ce que le modèle reçoit réellement et les outils qu'il peut employer.
+
+## F04d — Contrat actif des consignes
+
+Le contrat effectif reste composé de PEDAGOGY, AGENTS du rôle, TOOLS et CONTRACT, dans cet ordre. Les instructions sont neutres vis-à-vis du modèle ; l'inférence distante et son repli sont interdits. Les outils Web restent distincts de l'inférence. Les formats disponibles dépendent du rôle et de clawfedora_tool_status, non d'une permission supposée. Les CLI opérateur ne sont pas des outils libres du modèle.
+
+La revue F04d a rapproché les sept missions, les trois textes communs et quatre skills du contrat actif : réponse utile d'abord, profondeur adaptable, pratique consentie, sources applicables réellement lues, autorisations explicites, preuves et arrêt sur échec. La grille éditoriale ne remplace jamais le verdict du worker. Les exemples et gabarits restent consultables à la demande.
+
+Mesure statique sur la référence #523 et les textes F04d, en unités UTF-16 (AGENTS.md assemblé, séparateurs inclus ; hors autres fichiers et outils) :
+
+| Rôle | Avant | F04d | Marge sur 12 000 |
+| --- | ---: | ---: | ---: |
+| Mentor | 11 701 | 11 390 | 610 |
+| Recherche | 9 785 | 9 147 | 2 853 |
+| Architecte | 11 561 | 11 242 | 758 |
+| DevOps | 11 956 | 11 686 | 314 |
+| Sécurité | 10 134 | 9 804 | 2 196 |
+| Rédacteur | 11 661 | 11 400 | 600 |
+| Auditeur | 11 724 | 11 409 | 591 |
+
+Ces valeurs ne sont pas des nombres de tokens ni des mesures de pertinence. Le contrôle OpenClaw natif de la CI doit encore vérifier les prompts réellement injectés. La qualité des réponses, la pédagogie et les performances sur la B580 restent à mesurer par rôle ; aucun score ne découle de la réduction de longueur. Les sections suivantes retracent les décisions historiques, dont certaines ne s'appliquent plus au contrat local actuel.
 
 ## Documents de référence et confrontation
 

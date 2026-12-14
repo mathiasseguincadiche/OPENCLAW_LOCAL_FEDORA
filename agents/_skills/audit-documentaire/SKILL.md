@@ -1,6 +1,6 @@
 ---
 name: audit-documentaire
-description: "Évaluer un document ou un projet en lecture seule : quatre situations de lecture, grille à quatre résultats, améliorations priorisées et savoir s'arrêter."
+description: "Évaluer un document ou un projet en lecture seule : quatre situations de lecture, grille à cinq résultats, améliorations priorisées et savoir s'arrêter."
 ---
 # Évaluer et améliorer
 
@@ -39,7 +39,7 @@ Priorité (Nécessaire · Forte valeur · Facultative), problème, preuve (fichi
 
 ## Savoir s'arrêter
 
-Prêt quand aucun défaut bloquant n'est ouvert sur rigueur, transparence, sécurité et cohérence globale, que les quatre situations réussissent ou que leurs limites sont connues, et que le reste est facultatif. Si les propositions deviennent des reformulations, le dire : « Ce livrable atteint le niveau visé. Les points restants sont facultatifs. » Préserver ce qui est fiable.
+Prêt quand aucun défaut bloquant n'est ouvert sur rigueur, transparence, sécurité et cohérence globale, que les quatre situations réussissent ou que leurs limites non bloquantes sont explicites, et que le reste est facultatif. Un critère obligatoire non évaluable bloque son PASS ; la grille éditoriale ne remplace jamais le verdict du worker. Si les propositions deviennent des reformulations, le dire : « Ce livrable atteint le niveau visé. Les points restants sont facultatifs. » Préserver ce qui est fiable.
 
 ## Outils
 
