@@ -16,11 +16,12 @@ claw_repo_root() {
 
 # Use the system standard library even before the managed venv exists.
 claw_storage() {
-  local python
+  local python repo_root
   python="$(command -v python3 2>/dev/null)" || {
     echo "ERREUR: python3 requis pour vérifier le stockage." >&2; return 127;
   }
-  "$python" -I -S "$(claw_repo_root)/src/clawfedora/storage.py" "$@"
+  repo_root="$(claw_repo_root)" || return $?
+  "$python" -I -S "$repo_root/src/clawfedora/storage.py" "$@"
 }
 
 claw_runtime_root() { claw_storage root; }
@@ -55,8 +56,8 @@ claw_extract_ollama_version() {
 
 claw_python() {
   local runtime_root repo_root system_python
-  runtime_root="$(claw_runtime_root)"
-  repo_root="$(claw_repo_root)"
+  runtime_root="$(claw_runtime_root)" || return $?
+  repo_root="$(claw_repo_root)" || return $?
 
   if [[ -x "$runtime_root/runtime/venv/bin/python" ]]; then
     printf '%s\n' "$runtime_root/runtime/venv/bin/python"
@@ -76,7 +77,9 @@ claw_python() {
 }
 
 claw_openclaw_state() {
-  printf '%s/state/openclaw\n' "$(claw_runtime_root)"
+  local runtime_root
+  runtime_root="$(claw_runtime_root)" || return $?
+  printf '%s/state/openclaw\n' "$runtime_root"
 }
 
 # The CLI installed by 15_verified_installer.sh, found even from a fresh terminal whose PATH
@@ -182,8 +185,8 @@ claw_uninstall_gateway() {
 
 claw_pin() {
   local section="$1" key="$2" repo_root python
-  repo_root="$(claw_repo_root)"
-  python="$(claw_python)"
+  repo_root="$(claw_repo_root)" || return $?
+  python="$(claw_python)" || return $?
   # Runs before bootstrap: parse only the contract's quoted scalar pins with stdlib.
   "$python" -I -S - "$repo_root/config/runtime_versions.yaml" "$section" "$key" <<'PY'
 import re, sys
@@ -202,8 +205,8 @@ PY
 
 claw_lock_worker() {
   local runtime_root lock_path expected_identity inherited_identity previous_umask
-  runtime_root="$(claw_runtime_root)"
-  claw_require_storage "$runtime_root"
+  runtime_root="$(claw_runtime_root)" || return $?
+  claw_require_storage "$runtime_root" || return $?
   lock_path="$runtime_root/state/worker.lock"
   [[ -f "$runtime_root/.openclaw-fedora-runtime" ]] || { echo "ERREUR: runtime géré requis" >&2; return 2; }
   [[ ! -L "$runtime_root" && ! -L "$runtime_root/state" && ! -L "$lock_path" ]] || { echo "ERREUR: verrou lié interdit" >&2; return 2; }
@@ -225,6 +228,10 @@ claw_lock_worker() {
 
 # The guard covers every explicit root, not only the preferred path.
 claw_require_storage() {
-  claw_storage check --runtime-root "${1:-$(claw_runtime_root)}"
+  local runtime_root="${1:-}"
+  if [[ -z "$runtime_root" ]]; then
+    runtime_root="$(claw_runtime_root)" || return $?
+  fi
+  claw_storage check --runtime-root "$runtime_root"
 }
 
