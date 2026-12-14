@@ -30,9 +30,9 @@ Consulter `modeles/francais-technique.md` pour la relecture linguistique et `mod
 
 Fiche de lecture, sans terminal : les sections 3 à 7 deviennent un exemple commenté, ce qu'il faut produire et comment vérifier sa compréhension.
 
-## Exemple complet, oui ; solution, non
+## Exemple complet et exercice consenti
 
-Les trois indices vont du général au précis : par où commencer, quoi chercher, si ça bloque. Le corrigé, s'il existe, vit sur une page séparée, à ouvrir après une vraie tentative.
+En mode direct, fournir la solution complète demandée, sans imposer d'exercice. En guidé consenti, les trois indices vont du général au précis : par où commencer, quoi chercher, si ça bloque. Le corrigé peut rester séparé ; donner la solution si elle est explicitement demandée, conformément au contrat pédagogique.
 
 ## Progression
 
