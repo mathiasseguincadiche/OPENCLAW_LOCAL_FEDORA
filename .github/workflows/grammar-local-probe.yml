@@ -128,6 +128,23 @@ jobs:
             exit 1
           fi
           printf 'sha256:%s\n' "$base_hex" > "$RUNNER_TEMP/grammalecte-base-id"
+          # Fedora 45 installs its public keys under /usr/share/pki/rpm-gpg.
+          key_path=/usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary
+          podman --remote=false run --rm --pull=never --network=none --read-only \
+            --entrypoint /usr/bin/cat "sha256:$base_hex" "$key_path" \
+            > "$RUNNER_TEMP/grammalecte-fedora-key.asc"
+          gpg_home=$(mktemp -d)
+          gpg --batch --no-options --homedir "$gpg_home" --with-colons --show-keys \
+            "$RUNNER_TEMP/grammalecte-fedora-key.asc" \
+            > "$RUNNER_TEMP/grammalecte-fedora-key-info.txt"
+          # Match the Fedora Project's published Fedora 45 primary fingerprint.
+          fingerprint=$(awk -F: '
+            $1 == "pub" { count++; primary=1; next }
+            $1 == "fpr" && primary { print $10; primary=0 }
+            END { if (count != 1) exit 1 }
+          ' "$RUNNER_TEMP/grammalecte-fedora-key-info.txt")
+          test "$fingerprint" = 4F50A6114CD5C6976A7F1179655A4B02F577861E
+          printf '%s\n' "$fingerprint"
           build_dir=$(mktemp -d)
           mkdir "$build_dir/rpms"
           printf '%s\n' "$build_dir" > "$RUNNER_TEMP/grammalecte-build-dir"
@@ -150,7 +167,7 @@ jobs:
           cat > "$build_dir/Containerfile" <<'EOF'
           FROM localhost/clawfedora-grammalecte-base
           COPY rpms /rpms
-          RUN rpmkeys --import /etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary && \
+          RUN rpmkeys --import /usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-primary && \
               rpmkeys --define '_pkgverify_level signature' --checksig --verbose /rpms/*.rpm && \
               dnf --disable-repo='*' -y --setopt=localpkg_gpgcheck=1 install /rpms/*.rpm && \
               dnf clean all && rm -rf /rpms
@@ -231,6 +248,7 @@ jobs:
             ${{ runner.temp }}/grammalecte-candidate-rpm.tsv
             ${{ runner.temp }}/grammalecte-package-evidence.json
             ${{ runner.temp }}/grammalecte-base-id
+            ${{ runner.temp }}/grammalecte-fedora-key-info.txt
             ${{ runner.temp }}/grammalecte-rpm-bytes.json
             ${{ runner.temp }}/grammalecte-rpm-verified.json
             ${{ runner.temp }}/grammalecte-rpm-signature-build.log
