@@ -35,7 +35,7 @@ Sept rôles, trois modèles locaux, OpenClaw et Ollama, worker central, approbat
 
 ## Règles de livraison
 
-Le moteur doit distinguer spécification, artefact éditable et rendu. Ne pas annoncer la production PPTX ou XLSX tant que leurs générateurs ne sont pas intégrés et testés. Ne pas confondre lecture textuelle et lecture visuelle. Aucun téléchargement implicite de ressources, aucun macro-code, aucun lien externe actif non approuvé, aucun écrasement des sources. Les dépendances doivent être verrouillées et auditées selon le contrat existant.
+Le moteur doit distinguer spécification, artefact éditable et rendu. Les générateurs PPTX et XLSX sont intégrés et contrôlés structurellement (lots D et E) ; distinguer cette preuve logicielle de la réception native du rendu, de l'édition et du recalcul. Ne pas confondre lecture textuelle et lecture visuelle. Aucun téléchargement implicite de ressources, aucun macro-code, aucun lien externe actif non approuvé, aucun écrasement des sources. Les dépendances doivent être verrouillées et auditées selon le contrat existant.
 
 Pour le DOCX/PPTX, comparer le rendu local au document source ; pour XLSX, vérifier aussi les calculs avec un moteur approprié. Les alertes de vision restent consultatives. Les captures et preuves privées restent hors Git. Un contrôle structurel ou une CI verte ne certifie pas la qualité graphique.
 

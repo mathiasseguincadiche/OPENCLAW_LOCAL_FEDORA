@@ -52,7 +52,7 @@ clawfedora-gpu-benchmark --root "$PWD" --models all --near-limit
 clawfedora-gpu-benchmark --root "$PWD" --models all --near-limit --apply
 ```
 
-Cette commande teste 8K, 16K puis 32K séparément pour Qwen et Ornith
+Cette commande teste 8K, 16K puis 32K séparément pour Qwen, Ornith et Gemma
 via Ollama **exclusivement local** (option explicite `--models all`), enregistre les tokens/s et la part VRAM et
 propose le plus grand contexte entièrement sur GPU parmi les mesures,
 mais **le profil normal ne remplit que 60 % du contexte : sa recommandation est provisoire**.

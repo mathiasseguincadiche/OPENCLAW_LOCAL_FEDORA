@@ -1,4 +1,6 @@
-# Comparaison réelle des deux modèles locaux sur CPU distant
+# Comparaison historique Qwen / Ornith sur CPU distant
+
+**Périmètre historique :** cette campagne à deux modèles ne décrit pas le parc actuel. Pour le choix actif Qwen, Ornith et Gemma et les mesures sur la B580, consulter la [qualification native des trois modèles](EXCELLENCE_NATIVE_QUALIFICATION.md). Les résultats ci-dessous restent conservés avec leur périmètre d'origine.
 
 Le workflow manuel `Local model comparison (CPU)` utilise deux runners Linux standards
 indépendants, chacun chargeant un seul des modèles déclarés : Qwen 3.5 9B Q4_K_M ou

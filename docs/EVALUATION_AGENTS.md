@@ -12,7 +12,7 @@ Chaque modèle évalué répond **aux mêmes cas**, dans des sessions séparées
 
 ## Comparer les versions des rôles
 
-Garder la révision initiale `af9df90282fc4422478c7efe5acc67e54a96ecf5` et le commit candidat. Pour remettre uniquement les questions au producteur, utiliser `clawfedora-evals --inputs-only` et `clawfedora-pedagogy --inputs-only`. Conserver les sorties réelles par rôle, version et route. Le plan complet et les attendus servent à la relecture. Comparer d’abord les deux versions sur Qwen avec les mêmes entrées et le même mode, puis éventuellement sur la route cloud approuvée.
+Garder la révision initiale `af9df90282fc4422478c7efe5acc67e54a96ecf5` et le commit candidat. Pour remettre uniquement les questions au producteur, utiliser `clawfedora-evals --inputs-only` et `clawfedora-pedagogy --inputs-only`. Conserver les sorties réelles par rôle, version et route. Le plan complet et les attendus servent à la relecture. Comparer d’abord les deux révisions avec le même modèle local, les mêmes entrées et le même mode. Pour chaque rôle, utiliser ensuite son modèle de référence indiqué dans la [décision active](DECISION_MODELE.md). Une comparaison avec un autre candidat local reste une expérience distincte ; aucune route d’inférence cloud n’est autorisée.
 
 ## Consulter les sept scénarios
 
@@ -83,4 +83,4 @@ La suite **prépare** une évaluation ; elle ne la réalise pas d'elle-même. Au
 
 La règle à respecter est : **l'outil peut vérifier la complétude d'un rapport, pas la vérité des jugements humains qu'il contient**.
 
-Pour une comparaison réelle des deux modèles Ollama sur un runner CPU public : [protocole comparatif local](LOCAL_MODEL_COMPARISON.md).
+Le [protocole comparatif local historique](LOCAL_MODEL_COMPARISON.md) porte sur Qwen et Ornith sur CPU public. La [qualification des trois modèles actuels](EXCELLENCE_NATIVE_QUALIFICATION.md) est la référence pour la réception sur la B580.
