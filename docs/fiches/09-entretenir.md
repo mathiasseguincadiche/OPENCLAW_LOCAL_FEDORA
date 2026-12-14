@@ -28,6 +28,8 @@ Vers un autre disque :
 scripts/linux/08_backup_restore.sh backup --output-dir /chemin/vers/le/disque
 ```
 
+Choisis un dossier de sortie distinct des arbres sauvegardés (état, projets, preuves, espaces de travail et runtime/generated), même sur le disque de données. Le programme refuse une destination qui pourrait inclure l'archive en cours de création dans sa propre sauvegarde. Un fichier spécial non sauvegardable est signalé, pas silencieusement omis.
+
 Les sauvegardes locales habituelles **ne sont pas chiffrées** : elles peuvent contenir tes conversations et les documents du projet. Protège l'archive comme des données confidentielles. Elles excluent les anciens secrets OpenRouter et Open WebUI éventuels ainsi que les codes d'approbation encore en attente. Après une récupération opérateur effectivement autorisée, vérifier la configuration de l'Atelier natif et les trois modèles Ollama Qwen, Ornith et Gemma ; une simple restauration isolée ne demande aucun redéploiement. La route OpenRouter ne doit pas être réactivée ; les anciens journaux de facturation restent des archives.
 
 Pour une copie externe chiffrée, suivre la [procédure age](../ENCRYPTED_BACKUPS.md). Le chiffrement est facultatif et ne remplace pas les sauvegardes locales.
@@ -38,7 +40,7 @@ Pour une copie externe chiffrée, suivre la [procédure age](../ENCRYPTED_BACKUP
 scripts/linux/08_backup_restore.sh restore ARCHIVE DESTINATION
 ```
 
-La destination doit être un dossier vide, privé et distinct du runtime actif. Le manifeste et les empreintes sont vérifiés avant publication ; la restauration ne remplace jamais le runtime actif. Depuis le venv géré, `clawfedora-backup-verify ARCHIVE` teste aussi une extraction temporaire et les bases SQLite. Prévoir assez de place et un emplacement temporaire protégé.
+La destination doit être un dossier vide, privé et distinct du runtime actif, sans lien symbolique dans son chemin. Le manifeste, les empreintes et le périmètre des données autorisées sont vérifiés avant publication. Une archive dont les empreintes sont cohérentes mais qui contient des modèles, le venv ou les anciens secrets et approbations explicitement exclus est refusée ; la restauration ne remplace jamais le runtime actif. Depuis le venv géré, `clawfedora-backup-verify ARCHIVE` teste aussi une extraction temporaire et les bases SQLite. Prévoir assez de place et un emplacement temporaire protégé.
 
 Pour la réception, vérifier séparément un projet, une discussion et un reçu de fichier restaurés, ainsi que les permissions. Ne pas déplacer la copie restaurée à la place de `/data/IA/Openclaw` : les sources, les modèles et le runtime Python n'y figurent pas. Une récupération après sinistre exige une procédure opérateur distincte, des services arrêtés, un inventaire et une sauvegarde de l'état existant, puis une reconstruction à partir de la référence Git et des composants qualifiés. Aucun basculement automatique du runtime n'est fourni. Voir la [recette de restauration](../RECETTE_GLOBALE.md#6-sauvegarde-et-restauration).
 
