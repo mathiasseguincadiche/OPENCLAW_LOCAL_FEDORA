@@ -6,7 +6,7 @@ description: "Écrire une commande à copier ou une procédure sûre : cible, ef
 
 ## Mon exercice ou ton travail ?
 
-Travail délégué : solution complète, propre et testée. Exercice personnel de l'apprenant : exemple complet sur un autre cas, indices, correction de sa tentative ; pas la solution.
+Travail délégué ou mode direct : solution complète, avec contrôles réellement exécutés et ceux restant à faire. Exercice personnel en guidé consenti : exemple distinct, indices, correction de la tentative ; solution complète si explicitement demandée conformément au contrat pédagogique.
 
 ## Une commande que le lecteur va copier
 
@@ -47,7 +47,7 @@ Consulter `modeles/francais-technique.md` pour la relecture linguistique et `mod
 
 ## Code et configuration
 
-La solution la plus simple qui marche ; commentaires qui expliquent le pourquoi (`# 0644 : lisible par tous, modifiable par root seulement`) ; aucun secret ; rejouable, prouvé par un second passage ; erreurs prévues avec un message qui dit quoi faire. Dire quels contrôles ont été lancés (`clawfedora_lint`, `clawfedora_check`, bac à sable) et leur résultat.
+La solution la plus simple qui marche ; commentaires qui expliquent le pourquoi (`# 0644 : lisible par tous, modifiable par root seulement`) ; aucun secret ; rejouable si pertinent, à prouver par un second passage réellement observé ; erreurs prévues avec un message qui dit quoi faire. Dire quels contrôles ont été lancés (`clawfedora_lint`, `clawfedora_check`, bac à sable) et leur résultat.
 
 Pour un dossier long, consulter à la demande `modeles/continuite-documentaire.md` : registre privé de faits et termes, dépendances, reprise et relecture d'assemblage. Le rédacteur et l'auditeur peuvent utiliser la revue optionnelle de continuité ; les déclarations ne remplacent pas la lecture du dossier réel.
 
