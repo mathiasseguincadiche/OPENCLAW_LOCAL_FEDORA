@@ -1,6 +1,8 @@
 """Bounded native-chat context selection never mutates the durable transcript."""
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from clawfedora.chat_context import select_history
@@ -65,3 +67,38 @@ def test_refuses_invalid_history_or_undersized_budget() -> None:
         select_history(_turn("x", "y")[::-1], "message")
     with pytest.raises(ValueError, match="insuffisant"):
         select_history([], "grand message", char_budget=5)
+
+
+@pytest.mark.parametrize("text", ["é" * 200, "😀" * 100, '"\\\n' * 100])
+def test_serialized_byte_budget_keeps_whole_turns(text: str) -> None:
+    history = _turn(text, text) + _turn("recent", "answer")
+    current = {"role": "user", "content": "question"}
+    expected = history[-2:] + [current]
+    budget = len(json.dumps(expected, ensure_ascii=False, separators=(",", ":")).encode())
+    selected, stats = select_history(
+        history, current["content"], byte_budget=budget, recalled_turns=0,
+    )
+    assert selected == history[-2:]
+    assert stats["sent_json_bytes_upper_bound"] == budget
+    assert stats["omitted_turns"] == 1
+    selected, stats = select_history(
+        history, current["content"], byte_budget=budget - 1, recalled_turns=0,
+    )
+    assert selected == []
+    assert stats["omitted_turns"] == 2
+
+
+def test_prefix_and_current_message_are_charged_before_history() -> None:
+    prefix = ({"role": "assistant", "content": "projet"},)
+    current = {"role": "user", "content": "question"}
+    history = _turn("recent", "answer")
+    budget = len(json.dumps(
+        [*prefix, current], ensure_ascii=False, separators=(",", ":"),
+    ).encode())
+    selected, stats = select_history(
+        history, current["content"], prefix=prefix, byte_budget=budget,
+    )
+    assert selected == []
+    assert stats["sent_json_bytes_upper_bound"] == budget
+    with pytest.raises(ValueError, match="budget JSON"):
+        select_history(history, current["content"], prefix=prefix, byte_budget=budget - 1)
