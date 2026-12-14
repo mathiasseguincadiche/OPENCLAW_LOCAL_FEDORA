@@ -16,7 +16,7 @@ Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures B580
 | Dimension | Statut | Preuve ou limite |
 | --- | --- | --- |
 | **Code, règles et installation** | Contrats automatisés réussis ; défauts de l’audit corrigés (A01 à A13) | Tests Python 3.12/3.13, ShellCheck, conteneurs Fedora 44/45, OpenClaw natif ; [audit et corrections](docs/AUDIT_SOURCE_2026_10_27.md) |
-| **Analyse statique** | Succès sur cette référence | [CodeQL du 11 décembre](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48839529475) ; chaque nouvelle PR repasse ce contrôle |
+| **Analyse statique** | Succès sur la référence #524 | [CodeQL de la PR #524](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49238645195) ; chaque nouvelle PR repasse ce contrôle |
 | **Audit du 27 octobre** | 13 défauts sur 13 corrigés, avec tests de régression | A01–A12 corrigés par les PR #157 à #163 ; A13 (refus explicite d'une installation depuis une session Live) corrigé le 10 décembre 2026. Des tests verts ne couvrent pas tous les scénarios de panne réels. |
 | **Dépendances npm** | **Verrou candidat OpenClaw 2026.12.7 ; réapprouvé le 10 décembre (#441)** | npm 12.2.3 reconstruit, tar 8.1.1, cross-spawn 7.1.2, undici 8.14.1 ; audit strict sans avis critique/élevé ni exception, cinq avis modérés suivis. Release reconstruite sur main (brouillon privé untagged-ca978e8de950f5a714c5) et réapprouvée : `deployment_approved: true` ; qualification physique à réaliser. [Contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). |
 | **Réception sur le PC** | **À faire** | [Recette globale native](docs/RECETTE_GLOBALE.md) et [préqualification Live USB facultative](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
@@ -28,7 +28,7 @@ Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures B580
 | **Retrait OpenRouter** | Code cloud supprimé ; une garde testée refuse tout modèle cloud, échoue si l'ancien contrat réapparaît et désactive l'ancien service | Réception Fedora à vérifier. |
 | **Maintenance** | Désinstallation, purge, sauvegarde et réparation protégées | Arrêt vérifié avant suppression, purge sans perte partielle, maintenance refusée pendant une génération. Restauration du vrai état de l’installation **À faire**. |
 | **Parcours natif simplifié** | PR #268 fusionnée ; navigateur synthétique réussi | Mentor par défaut et aide par rôle ; voir [la prise en main](docs/fiches/03-discuter.md). Rendu réel Fedora à qualifier. |
-| **Documents ODT** | Export éditable et import textuel implémentés | Limites d’import [documentées](docs/fiches/06-fichiers-et-schemas.md) ; réception dans le navigateur Fedora à effectuer |
+| **Documents multiformats** | PDF, DOCX, ODT, PPTX et XLSX intégrés ; simulations synthétiques | [Socle éditorial](docs/SOCLE_EDITORIAL.md), [recette Atlas](docs/validation/ATLAS_DOCUMENTARY_I.md) ; rendu, édition et recalcul natifs à recevoir |
 | **GitHub / Notion** | Import en lecture seule ; GitHub sous approbation ; écriture Notion sous approbation (bloc simple et lot multi-blocs) fusionnée ; panneau de revue local fusionné #216 ; édition par segment enrichi fusionnée #217 ; gestion de légendes et cellules fusionnée #218 | [Panneau Notion](docs/NOTION_DASHBOARD.md) ; [édits multi-blocs](docs/NOTION_MULTI_BLOCK.md) ; [mode texte enrichi](docs/NOTION_RICH_TEXT.md) ; [tableaux et images](docs/NOTION_TABLES_IMAGES.md) ; [recette complète](docs/validation/NOTION_GITHUB_ACCEPTANCE.md). Réception sur Fedora, compte Notion et navigateur réel **à faire**. |
 
 Ces tests du dépôt **ne sont pas des essais sur le PC cible**. Le projet **n’a pas encore été réceptionné sur cette machine**.
@@ -37,7 +37,13 @@ Ces tests du dépôt **ne sont pas des essais sur le PC cible**. Le projet **n�
 
 Le [programme E00–E13](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md) prolonge C01–C12 et fixe les dépendances, livrables et critères de réception par domaine. E00 reprend la qualification physique C11/C12 : non exécutée. Les autres chantiers sont des objectifs planifiés, non des capacités réceptionnées. Le [registre de réception E12/E13](docs/validation/EXCELLENCE_E12_E13_RECEPTION.md) clôt la préparation initiale des recettes, pas la réalisation ni la qualification des capacités avancées. La grille d'excellence ne remplace ni les preuves ni la décision de l'opérateur.
 
-## Référence logicielle — 12 décembre 2026, après #506
+## Référence logicielle — 14 décembre 2026, PR #524
+
+La [CI de la PR #524](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49238644936) a réussi ses 11 jobs. Le [job qualité](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49238644936/job/151479527211) indique 2 752 tests réussis, 16 ignorés, 82 % de couverture affichée, Ruff et Mypy (213 fichiers) réussis. Le SHA exécuté est `19115ddf5b0ec1986e9277874513195c00a3c700` ; le SHA de fusion sur main est `66f120f1ea52facccb51b82dd87b94d0f4599fd3`. Les deux ont le même arbre Git `ddf9156854bd756fdda85ba044a0cd01caf629d7`. Cela établit l'identité des fichiers, pas une exécution distincte de CI sur main.
+
+Les cinq workflows déclenchés sur la PR sont verts : CI, CodeQL, Dependency Review, Dependency Audit et reconstruction npm. Voir la [revue de finition documentaire F04](docs/audits/2026-12-14/README.md) pour le périmètre et les limites. Aucun essai physique n'est déclaré réussi.
+
+## Référence logicielle historique — 12 décembre 2026, après #506
 
 La [CI main](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49035848642) sur `353713182290cf16970e966107ed3b9453aa531f` a réussi ses contrôles. Le [job qualité](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49035848642/job/150830386583) indique 2 645 tests réussis, 16 ignorés, 82 % de couverture, Ruff et Mypy (208 fichiers) réussis. C10 : dix contrôles synthétiques réussis. Les programmes [Draw.io D01–D08](docs/DRAWIO_CATALOGUE_LOCAL.md) et [rédaction R01–R14](docs/EXCELLENCE_REDACTIONNELLE.md) disposent de leurs mécanismes et recettes ; D08 et R14 réels restent NOT_RUN. Voir la [revue transversale](docs/audits/2026-12-12/README.md) et la [simulation Atlas](docs/editorial-demo/after-d08/README.md). Ce relevé daté ne qualifie ni les révisions suivantes ni le poste cible.
 
@@ -139,7 +145,7 @@ Audit de cohérence préinstallation : [constats et corrections du 20 novembre 2
 3. Utiliser **`./menu.sh --action acceptance-inspect`**, puis **`quick-check`** pour les courtes inférences des trois modèles.
 4. Dérouler la [recette globale native](docs/RECETTE_GLOBALE.md), sans fournisseur de modèles cloud.
 
-**Fedora 45 :** d’après la presse spécialisée, la version finale a été déclarée « GO » le 29 octobre (RC 1.4), pour une sortie le 3 novembre ([Phoronix](https://phoronix.com/news/Fedora-45-Ships-Next-Week)). Vérifier l’annonce officielle sur [fedoraproject.org](https://fedoraproject.org/) avant de choisir l’ISO.
+**Fedora 45 :** la cible est celle du [contrat de plateforme](config/platform.yaml). Avant de choisir l'ISO, vérifier la disponibilité de l'édition Workstation stable sur [fedoraproject.org](https://fedoraproject.org/) et suivre le [contrôle Live facultatif](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md). Une annonce de sortie ne constitue pas une preuve de compatibilité matérielle.
 
 Les benchmarks poussés, les cycles de veille et reprise et les canaries (streaming, vision) sont dans [les diagnostics avancés](docs/validation/README.md), **sans obligation au premier lancement**.
 
@@ -152,6 +158,8 @@ La [revue de préparation après #505](docs/audits/2026-12-12/README.md) disting
 | Réception sur le PC | Mesures et essais réels selon la [recette globale](docs/RECETTE_GLOBALE.md) |
 | [Qualification Fedora 45 / B580](docs/RECETTE_GLOBALE.md) | C11 et C12 à recevoir sur le PC cible |
 | [Intégrité et limites de reproductibilité](docs/INSTALLATION_INTEGRITE.md) | Vérifications réseau et dépendances système à poursuivre |
+| [Correcteur linguistique facultatif](docs/validation/RELECTURE_LINGUISTIQUE_R02.md) | Aucun correcteur externe activé ; Grammalecte candidat synthétique, LanguageTool suspendu ; qualification séparée avant activation |
+| [Catalogue Draw.io](docs/DRAWIO_CATALOGUE_LOCAL.md) | Réception native, couverture et droits des ressources à vérifier ; pas de certification à partir des simulations |
 | File persistante multi-projets | CLI bornée déjà présente ; réception, concurrence et intégration à l'interface à approfondir dans E04 ; ancien suivi #124 fermé |
 
 Les anciennes étapes d’octobre (OpenClaw 2026.10.3, Ollama 0.40.4, WebUI 0.12.1, migration depuis Fedora 44) appartiennent à [l’historique de 2026](docs/archives/2026/README.md), **pas aux versions de la nouvelle installation**.

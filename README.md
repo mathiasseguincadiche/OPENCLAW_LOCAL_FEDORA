@@ -76,13 +76,13 @@ L'Atelier natif est la seule interface : chat et projets.
 
 ## État et preuves
 
-**Prochaine phase : [ClawFedora Excellence](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md).** Le programme E00–E13 vise une autonomie utile, une recherche approfondie et des livrables vérifiés pour l'InfraOps. Les objectifs ne sont pas des capacités déjà réceptionnées. E00 reprend C11/C12 sur le PC cible avant toute promotion fonctionnelle.
+**Programme de préparation et de réception : [ClawFedora Excellence](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md).** Le programme E00–E13 vise une autonomie utile, une recherche approfondie et des livrables vérifiés pour l'InfraOps. Les objectifs ne sont pas des capacités déjà réceptionnées. E00 reprend C11/C12 sur le PC cible avant toute promotion fonctionnelle.
 
 | Élément | Avancement | Contrôle | Preuve |
 | --- | --- | --- | --- |
 | Agents, worker et contrôles | Réalisé | Vérifié en CI sur données synthétiques | [Recette globale](docs/RECETTE_GLOBALE.md) |
-| Recette logicielle globale | Réalisé | Vérifié en [CI le 11 décembre 2026 après #461](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48850614707) (2 387 tests sur le SHA indiqué dans STATUS) | [STATUS](STATUS.md) |
-| Installation sur Fedora 45 | Réalisé | Non vérifié | [Guide](docs/INSTALLATION_SIMPLE_FEDORA45.md) |
+| Recette logicielle globale | Réalisé | Vérifié en CI sur la référence datée | [STATUS : SHA testé, résultats et limites](STATUS.md) |
+| Installation sur Fedora 45 | Procédure et scripts intégrés ; installation physique à faire | Non vérifié sur le PC | [Guide](docs/INSTALLATION_SIMPLE_FEDORA45.md) |
 | Mesures sur la B580 (VRAM, débit, contexte) | Prévu | Non vérifié | [Qualification](docs/EXCELLENCE_NATIVE_QUALIFICATION.md) |
 | Qualité des réponses par rôle | Prévu | Non vérifié | [Évaluation](docs/EVALUATION_PEDAGOGIE.md) |
 
@@ -97,7 +97,7 @@ Les treize défauts relevés par l'[audit du 27 octobre](docs/AUDIT_SOURCE_2026_
 - Aucun repli vers un modèle cloud, même en cas d'échec.
 - SELinux reste en mode Enforcing.
 
-Les outils de recherche Web consultent Internet pour récupérer des sources ; le [mode Web privé](docs/WEB_ACCESS_PRIVATE_MODE.md) les coupe. Signaler une faille : [SECURITY.md](SECURITY.md).
+Les outils de recherche Web consultent Internet pour récupérer des sources ; le [mode Web privé](docs/WEB_ACCESS_PRIVATE_MODE.md) les désactive dans la configuration ; l'absence de trafic réel reste à vérifier. Signaler une faille : [SECURITY.md](SECURITY.md).
 
 ## Documentation
 

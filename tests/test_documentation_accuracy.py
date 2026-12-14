@@ -305,3 +305,52 @@ def test_documentation_onboarding_precedes_advanced_topics() -> None:
     home = (ROOT / "README.md").read_text(encoding="utf-8")
     for destination in ("docs/README.md", "docs/reference/README.md", "docs/validation/README.md"):
         assert f"]({destination})" in home
+
+
+def test_public_entrypoint_markdown_anchors_resolve() -> None:
+    from urllib.parse import urlsplit
+
+    from clawfedora.github_document_links import _document
+
+    entrypoints = (
+        "README.md", "STATUS.md", "docs/README.md", "docs/reference/README.md",
+        "docs/validation/README.md", "docs/GUIDE.md",
+    )
+    broken = []
+    for name in entrypoints:
+        source = ROOT / name
+        document = _document(source.read_text(encoding="utf-8"))
+        for line, href in document.links:
+            url = urlsplit(href)
+            if url.scheme or url.netloc or not url.fragment:
+                continue
+            target = source.parent / unquote(url.path) if url.path else source
+            if target.suffix.lower() != ".md":
+                continue
+            if not target.is_file() or unquote(url.fragment) not in _document(
+                target.read_text(encoding="utf-8")
+            ).anchors:
+                broken.append(f"{name}:{line}: {href}")
+    assert not broken, "Ancres locales introuvables :\n" + "\n".join(broken)
+
+
+def test_current_status_distinguishes_software_and_physical_reception() -> None:
+    import json
+
+    status = (ROOT / "STATUS.md").read_text(encoding="utf-8")
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    grammar = json.loads(
+        (ROOT / "config/editorial/grammalecte-rpm-lock.json").read_text(encoding="utf-8")
+    )
+    language_tool = json.loads(
+        (ROOT / "config/editorial/languagetool-lock.json").read_text(encoding="utf-8")
+    )
+    assert "NOT_END_TO_END_QUALIFIED" in status and "NOT_END_TO_END_QUALIFIED" in readme
+    assert "installation physique à faire" in readme
+    assert "SHA testé, résultats et limites](STATUS.md)" in readme
+    assert "2 387 tests" not in readme
+    assert grammar["decision"]["production_activation"] is False
+    assert grammar["decision"]["default_external_checker"] == "NONE"
+    assert language_tool["deployment_status"] == "BLOCKED_PENDING_SUPPLY_CHAIN_REVIEW"
+    assert "Aucun correcteur externe activé" in status
+    assert "LanguageTool suspendu" in status
