@@ -21,6 +21,9 @@ def test_public_comparison_covers_each_paired_trial_once() -> None:
     plan = build_plan(ROOT, REVISION)
     assert plan == build_plan(ROOT, REVISION)
     assert plan["status"] == "PLAN_ONLY_NO_MODEL_CALLS"
+    assert plan["plan_sha256"] == suite_digest({
+        key: value for key, value in plan.items() if key != "plan_sha256"
+    })
     assert plan["revision_declared"] == REVISION
     assert plan["native_qualification"] is False
     assert plan["promotion_authorized"] is False
@@ -48,7 +51,9 @@ def test_public_comparison_covers_each_paired_trial_once() -> None:
         a, b = rows[start:start + 2]
         assert a["scenario"] == b["scenario"] and a["repeat"] == b["repeat"]
         assert a["digest"] != b["digest"]
-        assert a["arm"] == ("primary" if a["repeat"] % 2 else "alternative")
+        offset = 0 if a["suite"] == "reasoning" else 1
+        assert a["arm"] == ("primary" if (a["repeat"] + offset) % 2 else "alternative")
+    assert Counter(row["arm"] for row in rows[::2]) == {"primary": 21, "alternative": 21}
 
 
 def test_confirmation_is_distinct_and_has_two_turns_per_role() -> None:
