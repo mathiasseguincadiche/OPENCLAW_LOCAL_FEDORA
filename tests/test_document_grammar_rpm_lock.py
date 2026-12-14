@@ -21,6 +21,10 @@ def fixture_lock(tmp_path: Path) -> dict[str, Any]:
     return {
         "base_config_id": BASE, "deployment_clearance": False,
         "expected_rpm_filenames": [NAME], "inventory": {"added": ["fixture"]},
+        "expected_rpm_bytes": [{
+            "filename": NAME, "bytes": len(b"synthetic rpm bytes"),
+            "sha256": hashlib.sha256(b"synthetic rpm bytes").hexdigest(),
+        }],
     }
 
 
@@ -33,11 +37,13 @@ def test_rpm_bytes_and_delta_observations(
         "sha256": hashlib.sha256(b"synthetic rpm bytes").hexdigest(),
     }]
     assert report["installed_delta"] == "MATCHED"
-    assert report["hashes_previously_pinned"] is False
+    assert report["hashes_previously_pinned"] is True
     assert report["deployment_clearance"] is False
 
 
-@pytest.mark.parametrize("change", ["base", "missing", "extra", "symlink", "empty", "delta", "clear"])
+@pytest.mark.parametrize("change", [
+    "base", "missing", "extra", "symlink", "empty", "delta", "clear", "same_size", "unpinned",
+])
 def test_rpm_lock_drift_refused(
     tmp_path: Path, fixture_lock: dict[str, Any], change: str,
 ) -> None:
@@ -55,6 +61,10 @@ def test_rpm_lock_drift_refused(
         path.symlink_to("/dev/null")
     elif change == "empty":
         path.write_bytes(b"")
+    elif change == "same_size":
+        path.write_bytes(b"X" * len(b"synthetic rpm bytes"))
+    elif change == "unpinned":
+        del fixture_lock["expected_rpm_bytes"]
     elif change == "delta":
         inventory = {"added": []}
     elif change == "clear":
@@ -75,4 +85,7 @@ def test_archived_real_delta_and_filenames_match() -> None:
         for row in delta["added"]
     )
     assert len(lock["expected_rpm_filenames"]) == 8
+    assert [row["filename"] for row in lock["expected_rpm_bytes"]] == lock["expected_rpm_filenames"]
+    assert lock["byte_evidence"]["signature_count"] == 8
+    assert lock["byte_evidence"]["security_query"] == "QUERY_FAILED_NOT_CLEARANCE"
     assert lock["deployment_clearance"] is False
