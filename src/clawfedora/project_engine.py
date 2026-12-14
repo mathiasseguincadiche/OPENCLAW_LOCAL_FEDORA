@@ -11,6 +11,7 @@ from clawfedora.artifact_exchange import (
 )
 from clawfedora.core_config import AGENT_IDS, core_contract, role_model
 from clawfedora.document_exports import output_bytes
+from clawfedora.orchestration_contract import orchestration_contract
 from clawfedora.project_common import (
     aggregate_records,
     assert_no_symlinks,
@@ -47,7 +48,7 @@ def current_status(project: Path) -> str:
 
 
 def _policy(repo_root: Path) -> dict[str, Any]:
-    return core_contract(repo_root, "orchestration_policy.yaml")
+    return orchestration_contract(repo_root)
 
 
 def _artifact(repo_root: Path, project: Path, artifact_id: str) -> Path:
