@@ -191,7 +191,7 @@ parcours cloud (y compris FinOps) et Open WebUI ont été retirés ; leurs pages
 sont dans les [archives de 2026](archives/2026/README.md). La qualification graphique et matérielle
 reste celle de la recette globale.
 
-## Approfondir par type de besoin
+## Approfondir, sans alourdir le premier démarrage
 
 Les pages ci-dessous sont classées par **ce que tu cherches à faire**.
 
