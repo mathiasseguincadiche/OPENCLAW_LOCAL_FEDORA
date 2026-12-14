@@ -16,7 +16,7 @@ Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures B580
 | Dimension | Statut | Preuve ou limite |
 | --- | --- | --- |
 | **Code, règles et installation** | Contrats automatisés réussis ; défauts de l’audit corrigés (A01 à A13) | Tests Python 3.12/3.13, ShellCheck, conteneurs Fedora 44/45, OpenClaw natif ; [audit et corrections](docs/AUDIT_SOURCE_2026_10_27.md) |
-| **Analyse statique** | Succès sur la référence #524 | [CodeQL de la PR #524](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49238645195) ; chaque nouvelle PR repasse ce contrôle |
+| **Analyse statique** | Succès sur la référence #540 | [CodeQL de la PR #540](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49420485085) ; chaque nouvelle PR repasse ce contrôle |
 | **Audit du 27 octobre** | 13 défauts sur 13 corrigés, avec tests de régression | A01–A12 corrigés par les PR #157 à #163 ; A13 (refus explicite d'une installation depuis une session Live) corrigé le 10 décembre 2026. Des tests verts ne couvrent pas tous les scénarios de panne réels. |
 | **Dépendances npm** | **Verrou candidat OpenClaw 2026.12.7 ; réapprouvé le 10 décembre (#441)** | npm 12.2.3 reconstruit, tar 8.1.1, cross-spawn 7.1.2, undici 8.14.1 ; audit strict sans avis critique/élevé ni exception, cinq avis modérés suivis. Release reconstruite sur main (brouillon privé untagged-ca978e8de950f5a714c5) et réapprouvée : `deployment_approved: true` ; qualification physique à réaliser. [Contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). |
 | **Réception sur le PC** | **À faire** | [Recette globale native](docs/RECETTE_GLOBALE.md) et [préqualification Live USB facultative](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
@@ -37,7 +37,13 @@ Ces tests du dépôt **ne sont pas des essais sur le PC cible**. Le projet **n�
 
 Le [programme E00–E13](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md) prolonge C01–C12 et fixe les dépendances, livrables et critères de réception par domaine. E00 reprend la qualification physique C11/C12 : non exécutée. Les autres chantiers sont des objectifs planifiés, non des capacités réceptionnées. Le [registre de réception E12/E13](docs/validation/EXCELLENCE_E12_E13_RECEPTION.md) clôt la préparation initiale des recettes, pas la réalisation ni la qualification des capacités avancées. La grille d'excellence ne remplace ni les preuves ni la décision de l'opérateur.
 
-## Référence logicielle — 14 décembre 2026, PR #524
+## Bilan de préparation F06f — 14 décembre 2026
+
+La [revue finale F06f](docs/audits/2026-12-14/F06F.md) consolide F01–F06 et définit les conditions de passage vers les essais physiques. Après validation et fusion de la clôture documentaire, le verdict de préparation est `READY_FOR_LIVE_PREFLIGHT`, et non une autorisation d'installation. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED`. La prochaine étape recommandée est Try Fedora sans mutation des disques internes.
+
+La [CI de #540](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49420485230) a réussi onze jobs et cinq workflows ; 2 951 tests réussis, 16 ignorés, 82 % de couverture affichée, Ruff et Mypy (216 sources) réussis. L'arbre du SHA exécuté est identique à celui du main après #540. Ce relevé daté est détaillé dans F06f ; il ne constitue pas un run distinct sur main ni une preuve de réception physique.
+
+## Référence logicielle historique — 14 décembre 2026, PR #524
 
 La [CI de la PR #524](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49238644936) a réussi ses 11 jobs. Le [job qualité](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49238644936/job/151479527211) indique 2 752 tests réussis, 16 ignorés, 82 % de couverture affichée, Ruff et Mypy (213 fichiers) réussis. Le SHA exécuté est `19115ddf5b0ec1986e9277874513195c00a3c700` ; le SHA de fusion sur main est `66f120f1ea52facccb51b82dd87b94d0f4599fd3`. Les deux ont le même arbre Git `ddf9156854bd756fdda85ba044a0cd01caf629d7`. Cela établit l'identité des fichiers, pas une exécution distincte de CI sur main.
 
@@ -140,10 +146,11 @@ Audit de cohérence préinstallation : [constats et corrections du 20 novembre 2
 
 ## Parcours de qualification retenu
 
-1. Installer Fedora 45 Workstation stable et monter le deuxième disque sur `/data`.
-2. Installer l’Atelier natif selon [la procédure simple](docs/INSTALLATION_SIMPLE_FEDORA45.md).
-3. Utiliser **`./menu.sh --action acceptance-inspect`**, puis **`quick-check`** pour les courtes inférences des trois modèles.
-4. Dérouler la [recette globale native](docs/RECETTE_GLOBALE.md), sans fournisseur de modèles cloud.
+1. Geler une référence verte et suivre le [bilan F06f](docs/audits/2026-12-14/F06F.md) ; réaliser la préqualification Try Fedora recommandée.
+2. Après décision opérateur, installer Fedora 45 Workstation stable et monter le deuxième disque sur `/data`.
+3. Vérifier les préconditions puis installer l’Atelier natif selon [la procédure simple](docs/INSTALLATION_SIMPLE_FEDORA45.md).
+4. Utiliser **`./menu.sh --action acceptance-inspect`**, puis **`quick-check`** pour les courtes inférences des trois modèles.
+5. Dérouler la [recette globale native](docs/RECETTE_GLOBALE.md), sans fournisseur de modèles cloud.
 
 **Fedora 45 :** la cible est celle du [contrat de plateforme](config/platform.yaml). Avant de choisir l'ISO, vérifier la disponibilité de l'édition Workstation stable sur [fedoraproject.org](https://fedoraproject.org/) et suivre le [contrôle Live facultatif](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md). Une annonce de sortie ne constitue pas une preuve de compatibilité matérielle.
 
