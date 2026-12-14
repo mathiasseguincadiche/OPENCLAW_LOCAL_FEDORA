@@ -34,6 +34,7 @@ from clawfedora.knowledge import build_index, search, store_note
 from clawfedora.learning import awaiting, pending_feedback, submit
 from clawfedora.local_http import LocalServer
 from clawfedora.mentor import profile, save_profile
+from clawfedora.orchestration_contract import orchestration_contract
 from clawfedora.project_common import failure_message, read_json
 from clawfedora.project_control import is_paused, progress, request_pause, worker_active
 from clawfedora.project_engine import current_status, transition_project
@@ -50,9 +51,7 @@ def snapshot(repo_root: Path, runtime: Path) -> dict[str, Any]:
         try:
             manifest = read_json(path)
             # The path is contract-owned, not inferred from dashboard labels.
-            from clawfedora.core_config import core_contract
-
-            task_relative = core_contract(repo_root, "orchestration_policy.yaml")["artifacts"][
+            task_relative = orchestration_contract(repo_root)["artifacts"][
                 "assignments"
             ]
             tasks_file = path.parent / task_relative

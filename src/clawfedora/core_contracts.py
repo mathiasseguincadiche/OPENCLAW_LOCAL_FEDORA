@@ -11,6 +11,7 @@ from clawfedora.core_config import (
     daily_limits,
     root_contract,
 )
+from clawfedora.orchestration_contract import orchestration_failures
 
 CORE_FILES = (
     "agents.yaml",
@@ -104,33 +105,7 @@ def _validate_project_contracts(
     ):
         failures.append("core/ingestion: plafonds XML Office positifs requis (partie ≤ total)")
 
-    orchestration = contracts["orchestration_policy.yaml"]
-    engine = _mapping(orchestration.get("engine"))
-    if engine.get("fail_closed") is not True:
-        failures.append("core/orchestration: fail-closed requis")
-    if engine.get("final_human_approval_required") is not True:
-        failures.append("core/orchestration: approbation humaine finale requise")
-    if engine.get("artifact_exchange_fail_closed") is not True:
-        failures.append("core/orchestration: artifact exchange fail-closed requis")
-    expected_flow = [
-        "INTAKE_READY",
-        "ANALYZED",
-        "CLARIFICATION_REQUIRED",
-        "PLANNED",
-        "ASSIGNED",
-        "IN_PROGRESS",
-        "VALIDATING",
-        "REVIEW",
-        "PACKAGING",
-        "COMPLETE",
-    ]
-    if orchestration.get("status_flow") != expected_flow:
-        failures.append("core/orchestration: machine d'états canonique requise")
-    execution = _mapping(orchestration.get("execution"))
-    if int(execution.get("max_task_attempts", 0)) != 2:
-        failures.append("core/orchestration: deux tentatives maximum par tâche")
-    if int(execution.get("max_parallel_tasks", 0)) != 1:
-        failures.append("core/orchestration: parallélisme initial doit rester à 1")
+    failures.extend(orchestration_failures(contracts["orchestration_policy.yaml"]))
 
     exchange = contracts["artifact_exchange_policy.yaml"]
     principles = _mapping(exchange.get("principles"))
@@ -309,6 +284,19 @@ def validate_core_contracts(
             failures.append(f"core/openclaw: upgrade_policy.{key}=true requis")
     if upgrade_policy.get("automatic_runtime_upgrade") is not False:
         failures.append("core/openclaw: automatic_runtime_upgrade=false requis")
+
+    defaults_agents = _mapping(openclaw.get("agents"))
+    if defaults_agents.get("default_agent") != policy.get("default_agent"):
+        failures.append("core/openclaw: agent par défaut divergent du roster")
+    if (
+        type(defaults_agents.get("max_concurrent")) is not int
+        or defaults_agents["max_concurrent"] != 1
+    ):
+        failures.append("core/openclaw: une seule génération simultanée requise")
+    if gateway.get("lifecycle") != "systemd-user":
+        failures.append("core/openclaw: cycle de vie Gateway systemd-user requis")
+    if security.get("default_llm") != "local" or security.get("cloud_default_enabled") is not False:
+        failures.append("core/openclaw: inférence locale sans cloud requise")
 
     if gateway.get("mode") != "local" or gateway.get("bind") != "loopback":
         failures.append("core/openclaw: Gateway local loopback requis")

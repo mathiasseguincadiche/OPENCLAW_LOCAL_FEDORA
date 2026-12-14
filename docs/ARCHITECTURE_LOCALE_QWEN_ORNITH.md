@@ -62,7 +62,13 @@ Pour une ancienne installation gérée, après sauvegarde vérifiée :
 
 Le retrait arrête l'ancien service de passerelle et efface **uniquement** la clé locale, le jeton de passerelle et l'activation après les vérifications de chemin. Les journaux de facturation historiques sont conservés. Cela n'annule ni abonnement Anthropic ni recharge automatique éventuellement activée chez un fournisseur : ces opérations restent à faire sur leurs sites respectifs.
 
-**Important :** les agents restent aujourd'hui en lecture/proposition de fichiers, avec outils spécialisés. `exec`, `edit`, `write`, `apply_patch` et l'administration privilégiée sont interdits en profil quotidien. L'ajout d'une boucle autonome *modifier → tester → corriger* nécessite un chantier distinct avec workspace jetable, commandes autorisées, validations avant publication, preuve de rollback et isolation du PC. Ne pas présenter cette migration de moteurs comme une telle fonctionnalité déjà opérationnelle.
+**Important :** `exec`, `edit`, `write`, `apply_patch` et l'administration privilégiée restent interdits en profil quotidien. La [boucle DevOps édition → tests → correction](BOUCLE_ORNITH_EDIT_TEST.md) est intégrée pour les tâches approuvées, dans un espace de travail privé et avec des validateurs prédéfinis en conteneurs rootless sans réseau. Elle ne donne pas accès à un shell arbitraire, au dépôt source en écriture ou à la machine hôte. Son exécution native et l'image de validateurs restent à recevoir sur Fedora ; les autres rôles ne bénéficient pas de cette autorisation.
+
+## F06a — Frontières d'orchestration vérifiées
+
+Le [contrat YAML](../config/core/orchestration_policy.yaml) décrit la machine d'états, les huit chemins internes de preuves et les limites de fonctionnement. Le validateur partagé `orchestration_contract.py` contrôle les transitions exactes et les chemins canoniques, pas seulement la présence des dix états. Les lecteurs du moteur, du worker, des échanges d'artefacts et du tableau de bord refusent une configuration divergente. Le moteur conserve ses propres contrôles de validation, de revue et d'approbation finale ; la validation statique ne remplace pas ces contrôles ni l'isolation des fichiers.
+
+Les déclarations de verrou global, de délégation native interdite, de propriétaire du traitement, des quatre portes humaines et des limites d'exécution sont vérifiées avant utilisation. Le nombre de tâches simultanées reste un ; les deux tentatives par tâche et les trois essais du bac à sable DevOps sont des limites distinctes. La préférence d'affinité entre tâches indépendantes reste une option booléenne. Les valeurs d'architecture nominales n'ont pas changé ; les déclarations seules ne prouvent pas le fonctionnement du verrou ou la capacité matérielle.
 
 ## Réception et refus de faux succès
 
@@ -73,7 +79,7 @@ Le retrait arrête l'ancien service de passerelle et efface **uniquement** la cl
 5. Tests fonctionnels InfraOps réels et reçus : les fichiers valides ne prouvent ni infrastructure déployée ni travail personnel.
 6. Historique des discussions, projets GitHub/Notion et permissions conservés.
 
-**Statut : migration de code en PR ; réception Fedora, performances, et workflows agentiques complets non vérifiés.**
+**Statut : architecture de référence intégrée ; réception Fedora, performances, et workflows agentiques complets non vérifiés sur le PC.**
 
 ## Références de modèles
 
