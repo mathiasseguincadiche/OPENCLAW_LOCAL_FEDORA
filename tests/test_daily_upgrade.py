@@ -175,3 +175,20 @@ def test_upgrade_quarantine_refuses_before_service_or_backup(tmp_path: Path) -> 
     assert result.returncode == 2
     assert "RUNTIME_QUARANTINE=REFUSED" in result.stdout
     assert not log.exists()
+
+
+def test_upgrade_preview_refuses_missing_version_pin(tmp_path: Path) -> None:
+    scripts = _operator_scripts(tmp_path)
+    versions = scripts.parents[1] / "config/runtime_versions.yaml"
+    source = versions.read_text()
+    versions.write_text(source.replace('version: "2026.12.7"', 'invalid: "2026.12.7"'))
+    runtime = tmp_path / "runtime"
+    result = subprocess.run(
+        ["bash", str(scripts / "12_upgrade.sh")],
+        env={**os.environ, "OPENCLAW_LOCAL_FEDORA_ROOT": str(runtime)},
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode != 0
+    assert "UPGRADE_DRY_RUN=PASS" not in result.stdout
+    assert "UPGRADE_PLAN" not in result.stdout
+    assert not runtime.exists()
