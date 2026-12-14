@@ -81,6 +81,6 @@ Teste aussi la **recherche Web**, qui sert aux informations récentes (version, 
 
 ## 5. Décider
 
-- Réponses utiles et vitesse correcte : l'atelier est prêt pour le quotidien.
-- Réponses trop faibles pour ton besoin : c'est la limite d'un modèle de 9 milliards de paramètres, pas un défaut d'installation. Découper la demande en étapes plus petites aide souvent ; changer de modèle local est décrit dans [Réglages](08-reglages.md#changer-de-modèle).
+- Réponses utiles et vitesse correcte : commencer avec un projet fictif ; cela ne vaut pas réception complète. Suivre la [recette globale](../RECETTE_GLOBALE.md) avant des usages importants.
+- Réponses trop faibles pour ton besoin : distinguer une limite du modèle, un contexte insuffisant, un défaut d'outil ou une configuration incorrecte avant de conclure. Découper la demande en étapes plus petites aide souvent ; changer de modèle local est décrit dans [Réglages](08-reglages.md#changer-de-modèle).
 - Problème matériel ou d'installation : [Dépanner](10-depanner.md).
