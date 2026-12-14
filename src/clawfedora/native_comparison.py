@@ -52,11 +52,11 @@ def build_plan(root: Path, revision: str) -> dict[str, Any]:
             or alternative not in models or primary == alternative
         ):
             raise ValueError(f"Candidats divergents pour {role}")
-        for name, suite in cases.items():
+        for suite_index, (name, suite) in enumerate(cases.items()):
             case = next(item for item in suite["scenarios"] if item["role"] == role)
             for repeat in range(1, 4):
                 # Alternate execution order to mitigate systematic warm/cold order bias.
-                order = ARMS if repeat % 2 else tuple(reversed(ARMS))
+                order = ARMS if (repeat + suite_index) % 2 else tuple(reversed(ARMS))
                 for arm in order:
                     family = pair[arm]
                     spec = models[family]
@@ -73,7 +73,7 @@ def build_plan(root: Path, revision: str) -> dict[str, Any]:
                         "thinking": spec.get("thinking_default", "off"),
                         "status": "NOT_RUN",
                     })
-    return {
+    plan: dict[str, Any] = {
         "status": "PLAN_ONLY_NO_MODEL_CALLS",
         "revision_declared": revision,
         "context_tokens": limits["context_tokens"],
@@ -86,6 +86,8 @@ def build_plan(root: Path, revision: str) -> dict[str, Any]:
         "private_unseen_min_trials": len(AGENT_IDS) * 2 * 3,
         "trials": trials,
     }
+    plan["plan_sha256"] = suite_digest(plan)
+    return plan
 
 
 def main(argv: list[str] | None = None) -> int:
