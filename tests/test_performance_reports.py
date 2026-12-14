@@ -291,6 +291,7 @@ def test_special_gpu_report_is_rejected_without_blocking(
 
 @pytest.mark.parametrize("changes", [
     {"prompt_tokens": 13107, "prompt_fill_pct": 80.0},
+    {"allocated_context_tokens": 32768},
     {"prompt_tokens": 16384 - 128},
     {"gpu_share_pct": 99.9},
     {"prompt_tokens": None},
@@ -313,3 +314,17 @@ def test_e11_unsubstantiated_near_limit_is_never_displayed(
     report = performance_reports.view(runtime)
     assert report["status"] == "UNVERIFIED"
     assert all(not model["results"] for model in report["models"])
+
+
+def test_explicit_64k_measurement_can_be_saved_without_hardware_certification(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    measure = _measure("gemma-expert", near_limit=True)
+    measure["results"][0].update(
+        context_tokens=65536, allocated_context_tokens=65536,
+        prompt_tokens=58000, prompt_fill_pct=88.5,
+    )
+    performance_reports.save(runtime, {"gemma-expert": measure})
+    report = performance_reports.view(runtime)
+    assert report["status"] == "MEASURED"
+    assert report["models"][2]["qualified_near_limit_context"] == 65536
+    assert report["hardware_certified"] is False
