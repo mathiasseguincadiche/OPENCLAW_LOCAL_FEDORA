@@ -25,6 +25,7 @@ for arg in "$@"; do
 done
 
 RUNTIME_ROOT="$(claw_runtime_root)"
+STATE_ROOT="$RUNTIME_ROOT/state/openclaw"
 cat <<EOF
 UNINSTALL_PLAN runtime=$RUNTIME_ROOT
   service Atelier (et anciens services WebUI/voix s'ils existent): stop verified
@@ -48,7 +49,7 @@ if ! claw_retire_webui || ! claw_retire_units clawfedora-dashboard.service; then
   exit 2
 fi
 # Managed CLI + managed state, stop proven before the first deletion (A02).
-claw_uninstall_gateway "$(claw_openclaw_state)" || {
+claw_uninstall_gateway "$STATE_ROOT" || {
   echo "UNINSTALL_RESULT=FAIL Gateway OpenClaw non arrêté de façon vérifiée; données intactes" >&2
   exit 2
 }
