@@ -2,8 +2,8 @@
 
 ## Objectif et limites
 
-L'atelier conserve Ollama, Vulkan, un modèle résident à la fois et les deux
-modèles locaux Qwen 3.5 9B / Ornith 1.5 9B. Aucun changement de modèle, de
+L'atelier conserve Ollama, Vulkan, un modèle résident à la fois et les trois
+modèles locaux Qwen 3.5 9B, Ornith 1.5 9B et Gemma 4 12B. Aucun changement de modèle, de
 quantification des poids, de routage des sept agents ou de permissions.
 
 Les variantes ci-dessous sont **implémentées dans le dépôt mais non qualifiées
@@ -17,7 +17,7 @@ prend réellement en charge la fonctionnalité. Aucune accélération annoncée.
 | `gpu-q8` | 1 | q8_0 |
 
 Les trois profils conservent le contexte du contrat (32 768 tokens par
-défaut, 65 536 après la bascule décrite dans la fiche Réglages), le keep-alive de
+défaut ; une migration éventuelle vers 65 536 exige la qualification décrite dans la fiche Réglages), le keep-alive de
 3 minutes, le parallélisme de 1, le maximum d'un modèle et la file de 4.
 Le profil de référence est installé par défaut, sans opt-in expérimental.
 La variable historique `CLAWFEDORA_KV_CACHE_TYPE=q8_0` reste une option
@@ -96,7 +96,7 @@ identiques ; ne pas prendre un débit isolé pour une preuve de supériorité.
 ## Décision après mesures
 
 Comparer référence / Flash Attention / Flash Attention + q8_0 pour
-chaque modèle et chaque taille 8K, 16K, 32K. Examiner la résidence VRAM,
+chaque modèle et chaque taille 8K, 16K, 32K. Le 64K est un essai séparé, explicitement demandé, jamais une extension automatique du profil de référence. Examiner la résidence VRAM,
 les deux débits tokens/s, le remplissage effectif, le temps de chargement,
 les journaux Ollama et les tâches InfraOps représentatives. Répéter les essais
 avec les mêmes conditions ; pour la recette près de la limite, utiliser
@@ -108,5 +108,30 @@ seulement le service Ollama en espérant un effet. Les mesures à froid/à
 chaud et une éventuelle migration du contrat de contexte seront une étape
 séparée après la qualification du GPU.
 
+## F05e — Répétitions, identité et profil 64K
+
+Pour une comparaison exploitable, garder le même checkout, les mêmes digests, la même version Ollama, le même profil systemd, le même pilote et les mêmes conditions d'affichage. Chaque mesure vérifie l'identité installée avant génération puis celle du seul modèle résident après génération. L'export complet de la commande contient les champs `model_digest`, `identity_verified`, `resident_model_count`, `thinking_requested`, ainsi que `total_seconds`, `output_tokens` et `done_reason` lorsqu'ils sont disponibles. Une durée absente reste null ; elle ne vaut pas zéro. La page Performances reste une projection indicative du dernier relevé, pas l'archive de qualification.
+
+Effectuer au minimum trois répétitions par modèle, contexte, profil et régime observé (froid ou chaud). Par exemple, après validation du profil de référence et de l'essai 8K de base :
+
+```bash
+# Chaque lancement est explicite et indépendant ; conserver les trois fichiers.
+umask 077
+clawfedora-gpu-benchmark --root "$PWD" --models qwen-max --contexts 8192 --near-limit --apply > "$HOME/gpu-reception/qwen-8k-r1.json"
+# Rejouer deux fois avec des noms r2 et r3, sans écraser un relevé.
+```
+
+Noter le chargement effectif et l'état de résidence avant/après, sans assimiler automatiquement deux appels successifs à un essai froid/chaud contrôlé. Comparer les médianes et la dispersion ; conserver également les échecs et les temps de rechargement. Les sondes demandent `think: false`, y compris pour Ornith : elles comparent un profil de débit technique, pas son profil de raisonnement nominal `low`. La mesure SSE du premier fragment, les pics VRAM/RAM, les températures, le backend effectif et les transitions entre modèles nécessitent des observations séparées sur le poste.
+
+Le 64K devient accessible dans le benchmark et son rapport uniquement par `--contexts 65536` (les valeurs par défaut restent 8K, 16K, 32K). Ne le tenter qu'après vérification du 32K, de la stabilité et de la marge matérielle avec le profil candidat approuvé. Prévisualiser d'abord, puis demander explicitement `--apply`. Un essai ne change pas la configuration quotidienne ni le cache KV et n'autorise pas une migration. Arrêter la progression sur refus, troncature ou offload et conserver le relevé.
+
+```bash
+clawfedora-gpu-benchmark --root "$PWD" --models gemma-expert --contexts 65536 --near-limit
+# Sur le poste qualifié, seulement après décision de l'opérateur :
+clawfedora-gpu-benchmark --root "$PWD" --models gemma-expert --contexts 65536 --near-limit --apply
+```
+
+Aucune mesure B580 n'a été exécutée dans F05e ; le protocole et les tests utilisent des réponses simulées.
+
 **Aucun profil candidat ne doit devenir le profil quotidien par défaut
-avant validation matérielle et fonctionnelle des deux modèles.**
+avant validation matérielle et fonctionnelle des trois modèles et des sept rôles.**

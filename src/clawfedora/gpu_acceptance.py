@@ -10,7 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from clawfedora.context_probe import probe_context
+from clawfedora.context_probe import ALLOWED_CONTEXTS, probe_context
 from clawfedora.gpu_profiles import PROFILES, require_configured
 from clawfedora.storage import load_settings, require_storage
 
@@ -21,12 +21,12 @@ def benchmark(
     repo: Path, *, context_sizes: tuple[int, ...], near_limit: bool = False,
     model_alias: str | None = None, probe: Probe = probe_context,
 ) -> dict[str, Any]:
-    if not context_sizes or len(context_sizes) > 3 or (
+    if not context_sizes or len(context_sizes) > len(ALLOWED_CONTEXTS) or (
         len(set(context_sizes)) != len(context_sizes)
     ) or any(
-        context not in (8192, 16384, 32768) for context in context_sizes
+        type(context) is not int or context not in ALLOWED_CONTEXTS for context in context_sizes
     ):
-        raise ValueError("contextes autorisés: 8192, 16384, 32768 (maximum 3)")
+        raise ValueError("contextes autorisés: 8192, 16384, 32768, 65536 (maximum 4)")
     requested_fill = 0.9 if near_limit else 0.6
     results: list[dict[str, Any]] = []
     for context in context_sizes:
@@ -51,7 +51,7 @@ def benchmark(
             and result["verdict"] == "FULL_GPU"
             and isinstance(actual_fill, (float, int)) and not isinstance(actual_fill, bool)
             and float(actual_fill) >= 80.0
-            and type(allocated) is int and allocated >= context
+            and type(allocated) is int and allocated == context
             and type(prompt_tokens) is int
             and 80 * context <= 100 * prompt_tokens
             and prompt_tokens < context - 128
@@ -60,9 +60,11 @@ def benchmark(
         entry = {
             key: result.get(key)
             for key in (
+                "model_digest", "identity_verified", "resident_model_count", "thinking_requested",
                 "context_tokens", "prompt_tokens", "prompt_fill_pct",
                 "allocated_context_tokens", "gpu_share_pct",
-                "resident_gib", "resident_vram_gib", "load_seconds",
+                "resident_gib", "resident_vram_gib", "load_seconds", "total_seconds",
+                "output_tokens", "done_reason",
                 "prompt_tokens_per_second", "output_tokens_per_second", "verdict",
             )
         }
@@ -98,7 +100,10 @@ def main(argv: list[str] | None = None) -> int:
         description="Mesurer Qwen, Ornith et Gemma sur la B580 sans mutation",
     )
     parser.add_argument("--root", required=True, type=Path)
-    parser.add_argument("--contexts", default="8192,16384,32768")
+    parser.add_argument(
+        "--contexts", default="8192,16384,32768",
+        help="64K (65536) uniquement sur demande explicite ; profil expérimental",
+    )
     parser.add_argument(
         "--models", choices=("qwen-max", "ornith-code", "gemma-expert", "all"), default="qwen-max",
         help="Modèle à mesurer, ou les trois modèles locaux (all)",
@@ -132,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("--runtime-root exige --apply")
         contexts = tuple(int(item) for item in args.contexts.split(","))
         if not contexts or len(set(contexts)) != len(contexts) or any(
-            item not in (8192, 16384, 32768) for item in contexts
+            item not in ALLOWED_CONTEXTS for item in contexts
         ):
             raise ValueError("liste de contextes invalide")
         aliases = (
@@ -173,7 +178,7 @@ def main(argv: list[str] | None = None) -> int:
                 save(runtime, measured, configured_profile=args.expected_profile)
         report = (
             {
-                "scope": "local_ollama_two_model_benchmark",
+                "scope": "local_ollama_three_model_benchmark",
                 "config_modified": False, "cloud_used": False,
                 "benchmarks": measured,
             } if args.models == "all" else measured[aliases[0]]

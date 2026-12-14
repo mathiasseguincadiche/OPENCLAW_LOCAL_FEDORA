@@ -14,13 +14,14 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from clawfedora.context_probe import ALLOWED_CONTEXTS
 from clawfedora.gpu_profiles import PROFILES
 
 ALIASES = ("qwen-max", "ornith-code", "gemma-expert")
 LABELS = {
     "qwen-max": "Qwen 3.5 9B", "ornith-code": "Ornith 1.5 9B", "gemma-expert": "Gemma 4 12B",
 }
-CONTEXTS = (8192, 16384, 32768)
+CONTEXTS = ALLOWED_CONTEXTS
 VERDICTS = {"FULL_GPU", "PARTIAL_CPU_OFFLOAD", "CPU_ONLY", "PROMPT_TRUNCATED"}
 RELATIVE = Path("state/performance/gpu-benchmark.json")
 SOURCE = "clawfedora-gpu-benchmark"
@@ -118,7 +119,7 @@ def _normalise(value: Any) -> dict[str, Any]:
                 and verdict == "FULL_GPU"
                 and clean_row["prompt_fill_pct"] is not None
                 and row["prompt_fill_pct"] >= 80
-                and allocated is not None and allocated >= ctx
+                and allocated is not None and allocated == ctx
                 and prompt_tokens is not None
                 and 80 * ctx <= 100 * prompt_tokens
                 and prompt_tokens < ctx - 128

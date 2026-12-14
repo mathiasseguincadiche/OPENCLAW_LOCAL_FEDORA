@@ -88,7 +88,7 @@ def test_near_limit_context_qualification_requires_real_fill_and_allocation(
     assert provisional["recommended_context_is_provisional"] is True
 
 
-@pytest.mark.parametrize("bad_fill, bad_alloc", [(10.0, 32768), (90.0, 8192)])
+@pytest.mark.parametrize("bad_fill, bad_alloc", [(10.0, 32768), (90.0, 8192), (90.0, 65536)])
 def test_near_limit_rejects_false_full_gpu_evidence(
     tmp_path: Path, bad_fill: float, bad_alloc: int,
 ) -> None:
@@ -192,3 +192,37 @@ def test_e11_near_limit_requires_raw_token_count_and_full_gpu(
     result = benchmark(tmp_path, context_sizes=(8192,), near_limit=True, probe=probe)
     assert result["qualified_near_limit_context"] is None
     assert result["recommended_context_is_provisional"] is True
+
+
+def test_64k_is_explicit_and_never_part_of_default_plan(tmp_path: Path, capsys: Any) -> None:
+    import json
+
+    assert main(["--root", str(tmp_path)]) == 0
+    assert json.loads(capsys.readouterr().out)["contexts"] == [8192, 16384, 32768]
+    assert main(["--root", str(tmp_path), "--contexts", "65536", "--near-limit"]) == 0
+    planned = json.loads(capsys.readouterr().out)
+    assert planned["contexts"] == [65536]
+    assert planned["model_calls"] == 0
+    assert planned["config_modified"] is False
+
+
+def test_64k_measurement_preserves_identity_and_timing(tmp_path: Path) -> None:
+    def fake(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        assert kwargs["context_tokens"] == 65536
+        return {
+            "context_tokens": 65536, "allocated_context_tokens": 65536,
+            "prompt_tokens": 58000, "prompt_fill_pct": 88.5,
+            "gpu_share_pct": 100.0, "verdict": "FULL_GPU",
+            "identity_verified": True, "model_digest": "a" * 64,
+            "resident_model_count": 1, "thinking_requested": False,
+            "total_seconds": 55.25, "output_tokens": 32, "done_reason": "stop",
+        }
+
+    report = benchmark(tmp_path, context_sizes=(65536,), near_limit=True, probe=fake)
+    row = report["results"][0]
+    assert row["model_digest"] == "a" * 64
+    assert row["total_seconds"] == 55.25
+    assert row["identity_verified"] is True
+    assert row["output_tokens"] == 32
+    assert report["qualified_near_limit_context"] == 65536
+    assert report["recommendation_requires_human_approval"] is True
