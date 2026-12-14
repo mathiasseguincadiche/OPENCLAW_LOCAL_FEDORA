@@ -30,9 +30,11 @@ pas encore les API directement.
 
 Les [simulations révisées Atlas](editorial-demo/after-d08/README.md) et la [revue de préparation après #505](audits/2026-12-12/README.md) relient la charte aux livrables générés. Les recettes [D08](validation/DRAWIO_D08_OFFLINE.md) et [R14](EXCELLENCE_REDACTIONNELLE.md) restent à réaliser sur cible.
 
-[Programme de consolidation documentaire multiformat](DOCUMENTARY_CONSOLIDATION.md) : périmètre, priorités et critères de réception des prochains lots. Les capacités cibles ne sont pas des fonctions livrées.
+[Programme de consolidation documentaire multiformat](DOCUMENTARY_CONSOLIDATION.md) : périmètre, priorités et critères de réception des prochains lots. Les capacités cibles restent distinctes des fonctions déjà intégrées et de leur réception native.
 
 Le [schéma du secrétariat documentaire](SOCLE_EDITORIAL.md#secrétariat-documentaire) montre comment un gabarit prévalidé guide les livrables locaux, GitHub et Notion.
+
+La [relecture linguistique R02/F03](validation/RELECTURE_LINGUISTIQUE_R02.md) documente la comparaison des correcteurs et les conditions d'une activation future. Aucun correcteur externe n'est activé par défaut.
 
 Le [socle éditorial](SOCLE_EDITORIAL.md) fixe la palette, la typographie, les statuts et les règles communes à GitHub, Notion, Word, ODT, PowerPoint et aux tableurs. Le [standard d'excellence éditoriale V2](EXCELLENCE_EDITORIALE.md) réunit la grille pondérée, les critères bloquants, la séparation GitHub/Notion et les [démonstrations](editorial-demo/README.md). La [direction artistique Premium V2](EDITORIAL_PREMIUM_V2.md) ajoute un moteur d'identité graphique et de nouveaux blocs Notion. Le rendu natif reste une réception distincte.
 
