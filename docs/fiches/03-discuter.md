@@ -17,12 +17,12 @@ pour en changer, crée un autre fil.
 | Besoin | Rôle / modèle |
 | --- | --- |
 | Comprendre, pratiquer, débloquer | Mentor / Qwen |
-| Vérifier une version, une source | Recherche / Qwen |
-| Concevoir, justifier, dessiner | Architecte / Qwen |
+| Vérifier une version, une source | Recherche / Gemma |
+| Concevoir, justifier, dessiner | Architecte / Gemma |
 | Écrire ou corriger le code | DevOps / Ornith |
-| Vérifier risques et accès | Sécurité / Qwen |
-| Rédiger un guide | Rédacteur / Qwen |
-| Contrôler les preuves | Auditeur / Qwen |
+| Vérifier risques et accès | Sécurité / Gemma |
+| Rédiger un guide | Rédacteur / Gemma |
+| Contrôler les preuves | Auditeur / Gemma |
 
 ## Bien demander
 
