@@ -5,7 +5,7 @@
 Suivre la [préqualification Live Fedora 45 / GNOME 51](../LIVE_USB_FEDORA45_PREQUALIFICATION.md).
 Le script observe le matériel, sans installer l’Atelier ni télécharger les modèles. Un essai complet
 de l'atelier demande une installation et des données persistantes ; il ne découle pas
-d'un résultat vert du contrôle Live. Voir l'[audit et ses priorités](../AUDIT_SOURCE_2026_10_27.md).
+d'un résultat vert du contrôle Live. Voir [STATUS](../../STATUS.md) pour les limites actuelles et l'[audit historique](../AUDIT_SOURCE_2026_10_27.md) pour le contexte.
 
 ## Recette globale de l’Atelier natif
 
@@ -51,5 +51,23 @@ des résultats de CI. Ces étapes restent à exécuter sur le Fedora cible.
 | Préqualification matérielle avant installation | [Live USB](../LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
 
 Les rapports de CI établissent les résultats des scénarios synthétiques. La réception sur le PC et celle des infrastructures générées demandent des mesures sur leurs cibles respectives.
+
+## Recettes par domaine
+
+Ces protocoles complètent le parcours court. Leur présence dans l'index ne signifie pas que les essais sur le PC ont été exécutés.
+
+| Domaine | Recettes et preuves à consulter |
+| --- | --- |
+| Réception physique | [Qualification finale Fedora](../QUALIFICATION_FINALE_FEDORA.md) · [Recette globale](../RECETTE_GLOBALE.md) |
+| Installation et intégrité | [Livraison npm/tar](NPM_TAR8_DELIVERY.md) · [Intégrité de l'installation](../INSTALLATION_INTEGRITE.md) |
+| Orchestration et reprise | [Orchestration](ORCHESTRATION_ACCEPTANCE.md) · [Continuité](CONTINUITY_ACCEPTANCE.md) |
+| Documents et qualité éditoriale | [Recette éditoriale](EDITORIAL_ACCEPTANCE.md) · [Atlas multiformat](ATLAS_DOCUMENTARY_I.md) · [Documents G1](ATLAS_DOCUMENT_G1.md) · [Office G2](ATLAS_OFFICE_G2.md) |
+| Graphisme et langue | [Recette graphique G08](GRAPHIC_ACCEPTANCE_G08.md) · [Catalogue Draw.io hors ligne](DRAWIO_D08_OFFLINE.md) · [Relecture linguistique R02/F03](RELECTURE_LINGUISTIQUE_R02.md) |
+| GitHub | [Recette documentaire GitHub](GITHUB_DOCUMENTARY_ACCEPTANCE.md) |
+| Notion | [Recette Atlas](NOTION_ATLAS_ACCEPTANCE.md) · [Recette Notion/GitHub](NOTION_GITHUB_ACCEPTANCE.md) |
+| Interface | [Réception visuelle native](VISUAL_RECEPTION_NATIVE.md) · [Constats navigateur du 21 novembre 2026](WORKBENCH_BROWSER_VISUAL_FINDINGS_20261121.md) |
+| Sauvegarde | [Recette de restauration isolée](../RECETTE_GLOBALE.md#6-sauvegarde-et-restauration) · [Copies chiffrées](../ENCRYPTED_BACKUPS.md) |
+
+Un protocole, un résultat synthétique et une observation matérielle sont trois niveaux de preuve distincts. Les constats datés ne remplacent pas une nouvelle réception après changement de configuration.
 
 [← Sommaire de la documentation](../README.md)
