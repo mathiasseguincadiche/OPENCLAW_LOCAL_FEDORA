@@ -89,3 +89,57 @@ def test_archived_real_delta_and_filenames_match() -> None:
     assert lock["byte_evidence"]["signature_count"] == 8
     assert lock["byte_evidence"]["security_query"] == "QUERY_FAILED_NOT_CLEARANCE"
     assert lock["deployment_clearance"] is False
+
+
+@pytest.fixture
+def historical_replay() -> tuple[dict[str, Any], dict[str, Any]]:
+    lock = json.loads(
+        (ROOT / "config/editorial/grammalecte-rpm-lock.json").read_text(encoding="utf-8")
+    )
+    comparison = json.loads(
+        (ROOT / "config/editorial/grammar-comparison-49169274903.json").read_text(
+            encoding="utf-8",
+        )
+    )
+    report = next(
+        record["report"] for record in comparison["records"]
+        if record["name"] == "grammalecte-candidate"
+    )
+    return lock, report
+
+
+def test_historical_public_replay_is_stable(
+    historical_replay: tuple[dict[str, Any], dict[str, Any]],
+) -> None:
+    lock, report = historical_replay
+    PROBE["verify_synthetic_replay"](lock, report)
+    report["elapsed_ms"] += 500
+    PROBE["verify_synthetic_replay"](lock, report)
+
+
+@pytest.mark.parametrize("key, value", [
+    ("plan_sha256", "0" * 64), ("result_sha256", "0" * 64),
+    ("engine", "unqualified"), ("automatic_rewrite", True),
+    ("deployment_clearance", True), ("deployment_clearance", 0),
+    ("scope", "PRIVATE_DOCUMENTS"),
+])
+def test_synthetic_replay_drift_refused(
+    historical_replay: tuple[dict[str, Any], dict[str, Any]], key: str, value: Any,
+) -> None:
+    lock, report = historical_replay
+    report[key] = value
+    with pytest.raises(ValueError, match="public synthetic replay differs"):
+        PROBE["verify_synthetic_replay"](lock, report)
+
+
+@pytest.mark.parametrize("key, value", [
+    ("production_activation", True), ("default_external_checker", "Grammalecte"),
+    ("state", "APPROVED"),
+])
+def test_synthetic_replay_cannot_grant_production_clearance(
+    historical_replay: tuple[dict[str, Any], dict[str, Any]], key: str, value: Any,
+) -> None:
+    lock, report = historical_replay
+    lock["decision"][key] = value
+    with pytest.raises(ValueError, match="not authorized"):
+        PROBE["verify_synthetic_replay"](lock, report)
