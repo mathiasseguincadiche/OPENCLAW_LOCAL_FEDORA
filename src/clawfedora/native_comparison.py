@@ -8,6 +8,8 @@ import re
 from pathlib import Path
 from typing import Any
 
+import yaml
+
 from clawfedora.agent_eval import load_suite, suite_digest
 from clawfedora.core_config import AGENT_IDS, core_contract, daily_limits, root_contract
 
@@ -99,7 +101,7 @@ def main(argv: list[str] | None = None) -> int:
         plan = build_plan(args.root, args.revision)
         print(json.dumps(plan, ensure_ascii=False, indent=2))
         return 0
-    except (OSError, ValueError, KeyError, TypeError) as exc:
+    except (OSError, ValueError, KeyError, TypeError, yaml.YAMLError) as exc:
         print(json.dumps({"status": "REFUSED", "reason": str(exc)}, ensure_ascii=False))
         return 2
 
