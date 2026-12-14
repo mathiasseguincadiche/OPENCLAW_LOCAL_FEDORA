@@ -14,7 +14,7 @@ Observer, isoler la couche en cause, corriger le minimum, vérifier. Commence to
 
 Les couches, de bas en haut : matériel et pilote → Vulkan → Ollama → modèle → OpenClaw → chat et atelier. Une couche ne peut pas fonctionner si celle du dessous est en panne : remonte dans cet ordre.
 
-Deux choses à ne jamais faire pour « que ça passe » : désactiver SELinux (`setenforce 0`) ou ouvrir le pare-feu. Tout écoute sur `127.0.0.1` ; un blocage vient d'un service ou d'une configuration, pas du réseau.
+Deux choses à ne jamais faire pour « que ça passe » : désactiver SELinux (`setenforce 0`) ou ouvrir le pare-feu. Les services gérés écoutent sur `127.0.0.1`. Vérifier leur état et les journaux ; une panne DNS, réseau ou fournisseur peut toutefois affecter les téléchargements et la recherche Web.
 
 ## La carte graphique n'est pas vue
 
@@ -57,7 +57,7 @@ Si le mode jeu est actif, Ollama est arrêté volontairement : `./menu.sh --acti
 
 ## Les réponses sont très lentes
 
-Le modèle tourne probablement sur le processeur.
+Un chargement CPU ou un offload partiel est une hypothèse ; vérifier avant de conclure. Le contexte, le chargement à froid et les outils peuvent aussi expliquer le délai.
 
 ```bash
 ./menu.sh --action context-probe --apply
@@ -74,7 +74,7 @@ ollama list
 ./menu.sh --action models --apply
 ```
 
-Message « digest déjà adopté divergent » : le modèle a été retéléchargé dans une version différente de celle enregistrée à l'installation. Si c'est voulu, supprime `/data/IA/Openclaw/state/model-identities.json` puis relance `./menu.sh --action install --apply`.
+Message « digest déjà adopté divergent » ou « digest de référence divergent » : l'identité observée ne correspond pas au verrou local ou au catalogue de référence. **Ne pas supprimer `state/model-identities.json` pour contourner ce refus.** Conserver le verrou, le SHA Git et l'inventaire `ollama list` ; comparer les empreintes avec le catalogue et les preuves de téléchargement. Si le tag a évolué, examiner le candidat selon la [qualification des modèles](../EXCELLENCE_NATIVE_QUALIFICATION.md) avant toute adoption explicite. Une réinstallation ne constitue pas une autorisation de changer d'identité.
 
 ## OpenClaw ne démarre pas
 
@@ -133,7 +133,7 @@ Le dossier doit t'appartenir. Ne règle pas le problème avec `chmod -R 777`.
 du -sh /data/IA/Openclaw/* | sort -h
 ```
 
-Supprime d'anciennes sauvegardes dans `backups/`.
+Identifier les fichiers volumineux avant toute suppression. Conserver au moins une copie externe protégée et dont la restauration est vérifiée ; ne supprimer une ancienne archive qu'après examen de sa nécessité et avec accord explicite.
 
 ## L'ancienne route OpenRouter apparaît encore
 
