@@ -223,3 +223,44 @@ def test_readme_routes_live_prequalification_and_installation_to_separate_guides
     assert "\\`" not in live
     assert "INSTALLATION_AUTHORIZED=false" in live
     assert "ni OpenClaw, ni les modèles, ni l'Atelier" in live
+
+
+def test_first_use_guides_do_not_send_readers_to_retired_interface() -> None:
+    for name in ("01-installer.md", "02-premier-essai.md", "03-discuter.md"):
+        guide = (ROOT / "docs/fiches" / name).read_text(encoding="utf-8")
+        assert "http://127.0.0.1:18890" in guide
+        assert "http://127.0.0.1:3000" not in guide
+    first = (ROOT / "docs/fiches/02-premier-essai.md").read_text(encoding="utf-8")
+    assert "cela ne vaut pas réception complète" in first
+    assert "rapport privé" in first
+
+
+def test_installation_delivery_documentation_matches_approved_policy() -> None:
+    import json
+
+    policy = json.loads(
+        (ROOT / "config/npm-tar8-candidate/policy.json").read_text(encoding="utf-8")
+    )
+    guide = (ROOT / "docs/INSTALLATION_SIMPLE_FEDORA45.md").read_text(encoding="utf-8")
+    assert policy["deployment_approved"] is True
+    assert policy["legacy"]["deployment_approved"] is False
+    assert policy["release"]["zip_sha256"] in guide
+    assert policy["release"]["draft"] in guide
+    assert guide.index("sha256sum -c -") < guide.index("pack_npm_tar8_delivery.py verify")
+    assert guide.index("pack_npm_tar8_delivery.py verify") < guide.index("python3 -m zipfile -e")
+    assert guide.index("--verify-candidate") < guide.index("./menu.sh --action install --apply")
+    assert "s'arrêter au premier échec" in guide
+
+
+def test_maintenance_guides_preserve_integrity_and_restore_boundaries() -> None:
+    help_text = (ROOT / "docs/fiches/10-depanner.md").read_text(encoding="utf-8")
+    maintenance = (ROOT / "docs/fiches/09-entretenir.md").read_text(encoding="utf-8")
+    assert "Ne pas supprimer `state/model-identities.json`" in help_text
+    assert "digest de référence divergent" in help_text
+    assert "supprime `/data/IA/Openclaw/state/model-identities.json`" not in help_text
+    assert "distinct du runtime actif" in maintenance
+    assert "clawfedora-backup-verify ARCHIVE" in maintenance
+    assert "Ne pas déplacer la copie restaurée à la place de" in maintenance
+    assert "ne pas restaurer un ancien arbre npm" in maintenance
+    assert "la sauvegarde ou l'arrêt peut lui-même échouer" in maintenance
+    assert "contrôles d'intégrité et l'audit" in maintenance
