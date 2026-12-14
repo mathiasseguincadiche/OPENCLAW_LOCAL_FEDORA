@@ -178,8 +178,29 @@ def test_uninstall_script_proves_the_stop_before_the_first_deletion() -> None:
     assert "gateway uninstall || true" not in text
     assert "command -v openclaw" not in text
     lock = text.index("claw_lock_worker\n")
-    stop = text.index('claw_uninstall_gateway "$(claw_openclaw_state)"')
+    stop = text.index('claw_uninstall_gateway "$STATE_ROOT"')
     first_removal = text.index("rm -f")
     cleanup = text.index("cleanup --apply")
     assert lock < stop < first_removal < cleanup
     assert os.access(ROOT / "scripts/linux/10_uninstall.sh", os.X_OK)
+
+
+@pytest.mark.parametrize("state", ["", "relative/state/openclaw", "/tmp/unmanaged"])
+def test_invalid_state_refused_before_any_gateway_command(
+    host: dict[str, Path], state: str,
+) -> None:
+    _executable(host["home"] / ".openclaw/bin/openclaw", OPENCLAW)
+    host["log"].touch()
+    env = {
+        "PATH": f"{host['stubs']}:/usr/bin:/bin",
+        "HOME": str(host["home"]),
+        "FAKE_LOG": str(host["log"]),
+    }
+    result = subprocess.run(
+        ["bash", "-c", 'source "$1"; claw_uninstall_gateway "$2"',
+         "bash", str(RUNTIME_SH), state],
+        env=env, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 2
+    assert "état Gateway absolu géré requis" in result.stderr
+    assert not _calls(host)
