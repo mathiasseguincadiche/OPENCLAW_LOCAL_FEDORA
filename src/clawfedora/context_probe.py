@@ -32,7 +32,6 @@ def _rate(count: Any, duration_ns: Any) -> float | None:
     return round(count / (duration_ns / 1_000_000_000), 1)
 
 
-
 def _seconds(duration_ns: Any) -> float | None:
     if type(duration_ns) is not int or duration_ns < 0:
         return None
@@ -122,9 +121,7 @@ def probe_context(
         verdict = "PROMPT_TRUNCATED"
     elif verify_near_limit and 100 * prompt_tokens < 80 * context:
         verdict = "CONTEXT_UNDERFILLED"
-    elif verify_near_limit and not (
-        allocation == context
-    ):
+    elif verify_near_limit and allocation != context:
         verdict = "CONTEXT_ALLOCATION_UNVERIFIED"
     elif verify_near_limit and (not isinstance(response, str) or not response.strip()):
         verdict = "EMPTY_MODEL_RESPONSE"
