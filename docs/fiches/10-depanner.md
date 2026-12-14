@@ -137,7 +137,7 @@ Supprime d'anciennes sauvegardes dans `backups/`.
 
 ## L'ancienne route OpenRouter apparaît encore
 
-Depuis le passage à Qwen + Ornith, aucun modèle cloud n'est autorisé. Un ancien service peut néanmoins rester sur une installation existante : la reconfiguration ci-dessous le désactive et retire `cloudgw` de la configuration OpenClaw. D'anciens fichiers `state/cloud/*.key` éventuels ne sont plus lus ; tu peux les effacer à la main.
+Le contrat actif impose les trois modèles locaux Qwen, Ornith et Gemma ; aucun modèle cloud n'est autorisé. Un ancien service peut néanmoins rester sur une installation existante : la reconfiguration ci-dessous le désactive et retire `cloudgw` de la configuration OpenClaw. D'anciens fichiers `state/cloud/*.key` éventuels ne sont plus lus ; tu peux les effacer à la main.
 
 ```bash
 ./menu.sh --action configure-openclaw --apply
