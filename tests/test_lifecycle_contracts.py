@@ -3,6 +3,7 @@ from __future__ import annotations
 import shutil
 from pathlib import Path
 
+import pytest
 import yaml
 
 from clawfedora.lifecycle_contracts import validate_lifecycle_contracts
@@ -71,3 +72,29 @@ def test_lifecycle_rejects_fedora_44_as_installation_target(tmp_path: Path) -> N
     config.write_text(yaml.safe_dump(payload, sort_keys=False), encoding="utf-8")
     failures, _ = validate_lifecycle_contracts(root)
     assert any("Fedora 45 requis" in failure for failure in failures)
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value", "expected"),
+    [
+        ("installation", "fedora_release", 45.9, "Fedora 45 requis"),
+        ("installation", "fedora_release", "45", "Fedora 45 requis"),
+        ("installation", "fedora_release", None, "Fedora 45 requis"),
+        ("installation", "fedora_release", {}, "Fedora 45 requis"),
+        ("service", "restart_prevent_exit_status", 78.9, "RestartPreventExitStatus=78"),
+        ("service", "restart_prevent_exit_status", "78", "RestartPreventExitStatus=78"),
+        ("service", "restart_prevent_exit_status", True, "RestartPreventExitStatus=78"),
+        ("service", "restart_prevent_exit_status", [], "RestartPreventExitStatus=78"),
+    ],
+)
+def test_lifecycle_rejects_malformed_numeric_fields_without_exception(
+    tmp_path: Path, section: str, key: str, value: object, expected: str,
+) -> None:
+    root = _sandbox(tmp_path)
+    path = root / "config/lifecycle_policy.yaml"
+    payload = yaml.safe_load(path.read_text(encoding="utf-8"))
+    payload[section][key] = value
+    path.write_text(yaml.safe_dump(payload), encoding="utf-8")
+    failures, warnings = validate_lifecycle_contracts(root)
+    assert any(expected in failure for failure in failures)
+    assert warnings == ()

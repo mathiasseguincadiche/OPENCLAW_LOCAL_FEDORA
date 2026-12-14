@@ -5,6 +5,8 @@ import re
 import subprocess
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -132,7 +134,8 @@ def test_uninstall_preserves_data_without_explicit_purge() -> None:
     assert "APPLY=0" in text
     assert "PURGE=0" in text
     assert "--purge-data" in text
-    assert 'claw_uninstall_gateway "$(claw_openclaw_state)"' in text
+    assert 'STATE_ROOT="$RUNTIME_ROOT/state/openclaw"' in text
+    assert 'claw_uninstall_gateway "$STATE_ROOT"' in text
     assert '"$cli" gateway uninstall' in _read("scripts/linux/lib/runtime.sh")
     assert "cleanup --apply" in text
 
@@ -367,3 +370,51 @@ def test_native_wayland_build_is_separate_from_locked_runtime() -> None:
     assert "-Wl,-z,defs" in build
     assert 'MODE=install' in build and '&& "$EUID" == 0' in build
     assert "clawfedora_eis_click" in build and "clawfedora_eis_move" in build
+
+
+@pytest.mark.parametrize("helper", [
+    "claw_openclaw_state", "claw_python", "claw_lock_worker", "claw_require_storage",
+])
+def test_runtime_helpers_propagate_lookup_failure_in_conditional(helper: str) -> None:
+    script = """
+source scripts/linux/lib/runtime.sh
+claw_runtime_root() { return 37; }
+claw_storage() { printf 'UNEXPECTED STORAGE CALL'; return 0; }
+if "$1"; then
+    exit 99
+else
+    exit "$?"
+fi
+"""
+    result = subprocess.run(
+        ["bash", "-c", script, "bash", helper], cwd=ROOT,
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 37
+    assert result.stdout == ""
+
+
+def test_storage_helper_propagates_repository_lookup_failure() -> None:
+    script = """
+source scripts/linux/lib/runtime.sh
+claw_repo_root() { return 38; }
+if claw_storage root; then exit 99; else exit "$?"; fi
+"""
+    result = subprocess.run(
+        ["bash", "-c", script], cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 38
+    assert result.stdout == ""
+
+
+def test_pin_helper_does_not_run_after_python_lookup_failure() -> None:
+    script = """
+source scripts/linux/lib/runtime.sh
+claw_python() { return 39; }
+if claw_pin openclaw version; then exit 99; else exit "$?"; fi
+"""
+    result = subprocess.run(
+        ["bash", "-c", script], cwd=ROOT, capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 39
+    assert result.stdout == ""
