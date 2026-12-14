@@ -876,6 +876,7 @@ def run_project_tasks(
     """Execute an approved plan, stopping before independent validation/review."""
     results: list[dict[str, Any]] = []
     with worker_lock(runtime):
+        orchestration_contract(repo_root)
         if current_status(project) not in {"ASSIGNED", "IN_PROGRESS"}:
             raise ValueError("worker: projet ASSIGNED ou IN_PROGRESS requis")
         if (
@@ -1282,6 +1283,7 @@ def review_project(
     if current_status(project) != expected_state:
         raise ValueError(f"review: état {expected_state} requis")
     with worker_lock(runtime):
+        orchestration_contract(repo_root)
         if is_paused(runtime, project):
             raise ValueError("projet en pause: reprendre avant l'audit")
         role = "auditeur-qualite"
