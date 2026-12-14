@@ -31,6 +31,14 @@ sont conservés pour une durée limitée.
 | C07 — Interface | Parcours des panneaux, autorisations et récupération de revue visuelle | `workbench-browser` · `panels.xml` dans `browser-c05-synthetic` et `workbench-browser-synthetic-screenshots` |
 | C08 — Résilience | Reprise, concurrence, refus locaux, erreurs d’intégrations et non-rejeu visuel | `quality` · `resilience-c08-synthetic` |
 
+### F06b — Robustesse des états et des scripts
+
+Les écritures JSON communes utilisent un fichier temporaire privé et exclusif, créé dans le même répertoire que la destination, puis un remplacement atomique. Une valeur non sérialisable ou non finie, ou un remplacement refusé, ne doit pas détruire l'état précédent. Les nouveaux fichiers sont privés (0600). Le test de concurrence vérifie que deux écritures indépendantes ne se partagent pas le même fichier temporaire ; il ne garantit pas la fusion de mises à jour concurrentes, qui reste du ressort des verrous métier. La résistance à une coupure d'alimentation n'est pas attestée par ce test.
+
+Les fonctions Bash de résolution du runtime, du stockage et de l'interpréteur propagent explicitement un échec, même si elles sont appelées dans une condition où `errexit` est inhibé. La désinstallation réutilise le chemin du runtime résolu et refuse un chemin d'état Gateway absent ou de forme non conforme avant les commandes de service. Les tests emploient des commandes simulées, sans arrêt de service de l'hôte. Le contrat de cycle de vie refuse les versions et codes de sortie de type incorrect, sans conversion silencieuse.
+
+Ces contrôles s'ajoutent à la recette logicielle ; ils ne constituent pas une qualification du disque ni des services installés sur Fedora.
+
 ### Campagne globale C10
 
 Atlas sert de projet fictif pour l’inventaire Notion, les contrôles de
