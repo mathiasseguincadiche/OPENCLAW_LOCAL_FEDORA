@@ -160,7 +160,7 @@ def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
         if reasoning:
             critical_results[key] = _review_reasoning_case(by_id[key], result)
     count = len(expected)
-    summary = {
+    summary: dict[str, Any] = {
         "route": route,
         "scenarios": count,
         "criterion_means": {name: round(total / count, 2) for name, total in totals.items()},
@@ -186,7 +186,6 @@ def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
     return summary
 
 
-
 def suite_digest(suite: dict[str, Any]) -> str:
     encoded = json.dumps(suite, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return sha256(encoded.encode()).hexdigest()
@@ -197,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument(
         "--suite", choices=tuple(SUITES), default="devops",
-        help="scénarios génériques ou laboratoire InfraOps réaliste (aucun appel IA)",
+        help="DevOps, InfraOps ou raisonnement à deux tours (aucun appel IA)",
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--plan", action="store_true", help="afficher les sept cas synthétiques")
