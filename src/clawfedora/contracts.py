@@ -137,7 +137,10 @@ def validate_repository(root: Path) -> ContractReport:
         if spec.get("quantization") != "Q4_K_M":
             failures.append(f"models: quantification nominale Q4_K_M requise: {alias}")
         weight = spec.get("approximate_weight_gib")
-        if type(weight) not in (int, float) or not 0 < weight < 12:
+        if (
+            isinstance(weight, bool) or not isinstance(weight, (int, float))
+            or not 0 < weight < 12
+        ):
             failures.append(f"models: poids nominal invalide: {alias}")
         inputs = spec.get("input")
         capabilities = spec.get("capabilities")
