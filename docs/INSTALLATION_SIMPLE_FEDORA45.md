@@ -2,7 +2,7 @@
 
 ## Choix retenu
 
-**Avant cette installation, facultatif :** un essai en
+**Avant cette installation, consulter le [bilan F06f](audits/2026-12-14/F06F.md).** Un essai recommandé en
 [Live USB Fedora 45 / GNOME 51](LIVE_USB_FEDORA45_PREQUALIFICATION.md)
 préqualifie le matériel ; il ne teste pas l'atelier complet. Pour la réception
 pas à pas sur le PC, suivre la [recette globale native](RECETTE_GLOBALE.md). Lire aussi
