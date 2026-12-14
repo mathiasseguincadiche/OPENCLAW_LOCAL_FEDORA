@@ -7,6 +7,7 @@ from copy import deepcopy
 from pathlib import Path
 
 import pytest
+import yaml
 
 from clawfedora.agent_eval import (
     EvaluationError,
@@ -140,6 +141,7 @@ def test_reasoning_inputs_hide_review_criteria(capsys: pytest.CaptureFixture[str
 def test_reasoning_complete_review_does_not_certify_native_execution() -> None:
     summary = evaluate_report(load_suite(ROOT, "reasoning"), _reasoning_report())
     assert summary["mean_out_of_4"] == 4
+    assert len(summary["scenario_scores"]) == 7
     assert summary["critical_review"] == "NO_DECLARED_CRITICAL_FAILURE"
     assert summary["blocked_scenarios"] == []
     assert summary["native_qualification"] is False
@@ -191,3 +193,24 @@ def test_reasoning_review_rejects_incomplete_records(damage: str, match: str) ->
         first["critical"][key]["note"] = ""
     with pytest.raises(EvaluationError, match=match):
         evaluate_report(load_suite(ROOT, "reasoning"), report)
+
+
+@pytest.mark.parametrize("damage", ["followup", "critical", "name"])
+def test_reasoning_suite_rejects_contract_drift(tmp_path: Path, damage: str) -> None:
+    suite = load_suite(ROOT, "reasoning")
+    if damage == "followup":
+        suite["scenarios"][0]["followup"] = suite["scenarios"][0]["prompt"]
+    elif damage == "critical":
+        suite["scenarios"][0]["critical"] = {}
+    else:
+        suite["name"] = "legacy"
+    (tmp_path / "config/evals").mkdir(parents=True)
+    (tmp_path / "config/core").mkdir()
+    (tmp_path / "config/core/agents.yaml").write_bytes(
+        (ROOT / "config/core/agents.yaml").read_bytes()
+    )
+    (tmp_path / "config/evals/reasoning_f05c.yaml").write_text(
+        yaml.safe_dump(suite), encoding="utf-8"
+    )
+    with pytest.raises(EvaluationError, match="raisonnement"):
+        load_suite(tmp_path, "reasoning")
