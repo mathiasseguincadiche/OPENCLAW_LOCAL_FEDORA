@@ -44,3 +44,37 @@ Le [wiki Notion V1](NOTION_DOCUMENT_RENDER.md) reste privé et hors publication 
 Le [contrôle multiformat H2e](DOCUMENT_COHERENCE.md) est une revue locale des reçus.
 H2f raccorde le contrôle au circuit de validation indépendant et
 interdit un PASS divergent, sans supprimer les approbations.
+
+
+## F06e — Réception des fichiers et portée des capacités
+
+Le reçu est publié seulement après production des fichiers et récupération
+des versions des moteurs. Les fichiers d'un appel en échec sont nettoyés
+lorsque l'erreur est interceptée ; ce nettoyage ne constitue pas une garantie
+contre une interruption brutale du processus. Chaque nom dérivé respecte
+la limite de 100 caractères. À la lecture, le format déclaré doit être
+autorisé pour le rôle, l'extension doit appartenir à ce format précis
+(et non à l'union des formats du rôle), et l'identité, le nom, l'empreinte
+et la taille des fichiers documentaires doivent correspondre au reçu.
+Les reçus historiques de diagrammes restent distincts et vérifiés par
+leur empreinte ; ils ne déclarent pas de taille.
+
+La [CI de la PR #539](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49411235357)
+a réussi les contrôles Atlas C02 (7 cas GitHub), C03 (6 cas d'orchestration),
+C04 (6 cas de continuité), C05 (8 contrôles navigateur), C06 (5 cas bureau),
+C08 (6 contrôles de résilience), C10 (10 groupes) et Atlas I. Le vrai
+OpenClaw 2026.12.7 a également validé la pression des prompts des sept
+rôles avec Ollama simulé et les propositions navigateur DevOps/auditeur.
+Ce sont des preuves logicielles sur données synthétiques, pas une
+qualification de la recherche réelle, des connexions GitHub/Notion du
+propriétaire, du bureau GNOME, des modèles ou de la qualité visuelle.
+
+Le [contrat des outils](../config/core/tool_policy.yaml) maintient
+la lecture et la recherche Web pour les sept rôles, la création gérée
+de fichiers pour chacun, les diagrammes pour l'architecte, le wiki
+structuré et l'identité graphique pour l'architecte/rédacteur, les
+propositions navigateur pour DevOps/auditeur et la boucle de laboratoire
+bornée pour DevOps. Aucun droit supplémentaire ne découle de cet audit.
+Les validations éditoriales et pédagogiques restent distinctes des
+contrôles de provenance et d'intégrité des fichiers. Les recettes
+physiques et les revues humaines demeurent nécessaires.

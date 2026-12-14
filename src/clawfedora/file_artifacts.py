@@ -60,7 +60,7 @@ def produce(
     media_pack: str | None = None, media_scope: str | None = None,
 ) -> dict[str, Any]:
     kind, content, exports = data.get("format"), data.get("content"), data.get("exports", [])
-    if kind not in formats(role):
+    if role not in AGENT_IDS or not isinstance(kind, str) or kind not in formats(role):
         raise ValueError("format de fichier interdit pour ce rôle")
     if not isinstance(content, str) or not 0 < len(content.encode()) <= 12000 or "\x00" in content:
         raise ValueError("contenu UTF-8 non vide, sans NUL, limité à 12000 octets")
@@ -135,55 +135,71 @@ def produce(
         generated["media"] = media_pack.encode("utf-8")
     if any(len(value) > 2_000_000 for value in generated.values()):
         raise ValueError("fichier généré limité à 2 Mo")
-    directory = workspace / ".clawfedora-tool-evidence"
-    assert_no_symlinks(directory, label="artefacts")
-    directory.mkdir(exist_ok=True)
-    directory.chmod(0o750)
     identifier = uuid4().hex
     records = {}
     for ext, value in generated.items():
-        target = directory / f"{identifier}.artifact.{ext}.data"
-        target.write_bytes(value)
-        target.chmod(0o440)
         download_name = filename
         if ext == "notion":
             download_name = filename.removesuffix(".notion-source.json") + ".notion.json"
         elif ext != extension:
             suffix = ".media.json" if ext == "media" else "." + ext
             download_name = str(Path(filename).with_suffix(suffix))
+        if not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", download_name):
+            raise ValueError("nom de fichier dérivé limité à 100 caractères")
         records[ext] = {
-            "name": target.name,
+            "name": f"{identifier}.artifact.{ext}.data",
             "sha256": hashlib.sha256(value).hexdigest(),
             "size": len(value),
             "download_name": download_name,
         }
+    # Resolve metadata before creating files; a missing renderer must not leave
+    # a partially produced bundle behind.
+    versions = {
+        name: importlib.metadata.version(name)
+        for name in ("reportlab", "python-docx", "markdown-it-py", "python-pptx", "XlsxWriter")
+    }
+    directory = workspace / ".clawfedora-tool-evidence"
+    assert_no_symlinks(directory, label="artefacts")
+    directory.mkdir(exist_ok=True)
+    directory.chmod(0o750)
     proof = directory / f"{identifier}.json"
-    write_json(
-        proof,
-        {
-            "origin": "managed-tool-runner",
-            "tool": "clawfedora_artifact",
-            "role": role,
-            "at": now(),
-            "format": kind,
-            "artifacts": records,
-            "runtime_tested": False,
-            "visual_qualification": False,
-            "publication_approved": False,
-            "source_bytes_verified": False,
-            "renderer_versions": {
-                name: importlib.metadata.version(name)
-                for name in (
-                    "reportlab", "python-docx", "markdown-it-py", "python-pptx", "XlsxWriter",
-                )
+    created: list[Path] = []
+    try:
+        for ext, value in generated.items():
+            target = directory / str(records[ext]["name"])
+            with target.open("xb") as handle:
+                created.append(target)
+                handle.write(value)
+            target.chmod(0o440)
+        # Publish the receipt only after every output is present.
+        if proof.exists() or proof.is_symlink():
+            raise ValueError("identifiant de reçu déjà utilisé")
+        write_json(
+            proof,
+            {
+                "origin": "managed-tool-runner",
+                "tool": "clawfedora_artifact",
+                "role": role,
+                "at": now(),
+                "format": kind,
+                "artifacts": records,
+                "runtime_tested": False,
+                "visual_qualification": False,
+                "publication_approved": False,
+                "source_bytes_verified": False,
+                "renderer_versions": versions,
+                "source_sha256": hashlib.sha256(content.encode()).hexdigest(),
+                **({"media_scope": media_scope, "media_pack_sha256": hashlib.sha256(
+                    generated["media"],
+                ).hexdigest()} if media_pack is not None else {}),
             },
-            "source_sha256": hashlib.sha256(content.encode()).hexdigest(),
-            **({"media_scope": media_scope, "media_pack_sha256": hashlib.sha256(
-                generated["media"],
-            ).hexdigest()} if media_pack is not None else {}),
-        },
-    )
-    proof.chmod(0o440)
+        )
+        created.append(proof)
+        proof.chmod(0o440)
+    except BaseException:
+        for target in reversed(created):
+            target.unlink(missing_ok=True)
+        raise
     return {
         "references": {ext: f"@tool-file:{identifier}:{ext}" for ext in generated},
         "receipt": proof.relative_to(workspace).as_posix(),
@@ -221,37 +237,50 @@ def read_artifact(
     if receipt is None:
         raise ValueError("reçu d’artefact absent")
     proof = read_json(receipt)
-    records = proof.get("artifacts", {})
+    records = proof.get("artifacts")
     if (
         proof.get("origin") != "managed-tool-runner"
         or proof.get("tool") not in {"clawfedora_artifact", "clawfedora_diagram"}
         or proof.get("role") != role
-        or extension not in records
+        or not isinstance(records, dict) or extension not in records
     ):
         raise ValueError("artefact non produit par ce rôle")
     record = records[extension]
     expected = f"{identifier}.artifact.{extension}.data"
-    permitted = {*formats(role).values(), *EXPORT_KINDS}
-    if proof["tool"] == "clawfedora_artifact" and proof.get("format") in STRUCTURED_FORMATS:
-        if proof["format"] == "notion-wiki" and role not in IDENTITY_ROLES:
-            raise ValueError("wiki réservé à l’architecte ou au rédacteur")
-        permitted = {"json", *STRUCTURED_FORMATS[proof["format"]]}
-        if proof.get("media_scope") and proof["format"] in {"document", "presentation"}:
-            permitted.add("media")
-    if proof["tool"] == "clawfedora_artifact" and proof.get("format") == "identity":
-        if role not in IDENTITY_ROLES:
-            raise ValueError("identité graphique interdite pour ce rôle")
-        permitted = {"svg", "json"}
     if proof["tool"] == "clawfedora_diagram":
         if role != "architecte-solutions":
             raise ValueError("artefact de schéma réservé à l’architecte")
         expected = f"{identifier}.{extension}"
         permitted = {"svg", "drawio"}
-    if record.get("name") != expected or extension not in permitted:
+    else:
+        kind = proof.get("format")
+        if not isinstance(kind, str) or kind not in formats(role):
+            raise ValueError("format de reçu interdit pour ce rôle")
+        permitted = {formats(role)[kind]}
+        if kind in STRUCTURED_FORMATS:
+            permitted.update(STRUCTURED_FORMATS[kind])
+            if proof.get("media_scope") and kind in {"document", "presentation"}:
+                permitted.add("media")
+        elif kind == "identity":
+            permitted.add("json")
+        elif kind == "markdown":
+            permitted.update(EXPORT_KINDS)
+    if (
+        not isinstance(record, dict) or record.get("name") != expected
+        or extension not in permitted
+        or not isinstance(record.get("sha256"), str)
+        or not re.fullmatch(r"[0-9a-f]{64}", record["sha256"])
+        or not isinstance(record.get("download_name"), str)
+        or not re.fullmatch(r"[A-Za-z0-9_.-]{1,100}", record["download_name"])
+        or ".." in record["download_name"] or record["download_name"] == "."
+    ):
         raise ValueError("format ou chemin d’artefact invalide")
     path = managed.get(expected)
     if (
         path is None or path.is_symlink() or path.stat().st_size > 2_000_000
+        or (proof["tool"] == "clawfedora_artifact" and (
+            type(record.get("size")) is not int or record["size"] != path.stat().st_size
+        ))
         or sha256_file(path) != record["sha256"]
     ):
         raise ValueError("artefact modifié ou absent")

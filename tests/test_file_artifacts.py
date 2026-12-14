@@ -285,3 +285,86 @@ def test_professional_exports_preserve_heading_levels_and_quotes() -> None:
     assert "terraform validate" in extracted
     assert export(source, "pdf") == export(source, "pdf")
     assert export(source, "docx") == export(source, "docx")
+
+
+@pytest.mark.parametrize("damage", ["format", "role_format", "size", "bool_size",
+                                    "record", "records", "download", "digest"])
+def test_artifact_reader_refuses_inconsistent_receipt(
+    tmp_path: Path, damage: str,
+) -> None:
+    role = "redacteur-pedagogique"
+    workspace = tmp_path / "workspaces" / role
+    workspace.mkdir(parents=True)
+    result = produce(workspace, role, {"format": "markdown", "content": SOURCE})
+    proof_path = workspace / result["receipt"]
+    proof = read_json(proof_path)
+    record = proof["artifacts"]["md"]
+    if damage == "format":
+        proof["format"] = "text"
+    elif damage == "role_format":
+        proof["format"] = "shell"
+    elif damage == "size":
+        record["size"] += 1
+    elif damage == "bool_size":
+        record["size"] = True
+    elif damage == "record":
+        proof["artifacts"]["md"] = []
+    elif damage == "records":
+        proof["artifacts"] = None
+    elif damage == "download":
+        record["download_name"] = "../guide.md"
+    else:
+        record["sha256"] = None
+    write_json(proof_path, proof)
+    with pytest.raises(ValueError):
+        read_artifact(workspace, role, proof_path.stem, "md")
+
+
+def test_derived_filename_limit_is_checked_before_publication(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    with pytest.raises(ValueError, match="dérivé"):
+        produce(workspace, "redacteur-pedagogique", {
+            "format": "markdown", "content": SOURCE,
+            "filename": "a" * 97 + ".md", "exports": ["docx"],
+        })
+    assert not list(workspace.iterdir())
+
+
+@pytest.mark.parametrize("role, kind", [("unknown", "text"), ("chef-operations", [])])
+def test_artifact_rejects_unknown_role_or_malformed_format(
+    tmp_path: Path, role: str, kind: Any,
+) -> None:
+    with pytest.raises(ValueError, match="format"):
+        produce(tmp_path, role, {"format": kind, "content": "test"})
+    assert not list(tmp_path.iterdir())
+
+
+def test_failed_bundle_publication_removes_staged_outputs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from clawfedora import file_artifacts
+
+    def refuse(*_args: Any, **_kwargs: Any) -> None:
+        raise OSError("publication refusée")
+
+    monkeypatch.setattr(file_artifacts, "write_json", refuse)
+    with pytest.raises(OSError, match="publication refusée"):
+        produce(tmp_path, "redacteur-pedagogique", {
+            "format": "markdown", "content": SOURCE, "exports": ["pdf", "docx"],
+        })
+    assert not list((tmp_path / ".clawfedora-tool-evidence").iterdir())
+
+
+def test_missing_renderer_metadata_leaves_no_partial_bundle(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from clawfedora import file_artifacts
+
+    def refuse(_name: str) -> str:
+        raise OSError("métadonnées indisponibles")
+
+    monkeypatch.setattr(file_artifacts.importlib.metadata, "version", refuse)
+    with pytest.raises(OSError, match="métadonnées indisponibles"):
+        produce(tmp_path, "redacteur-pedagogique", {"format": "text", "content": "test"})
+    assert not list(tmp_path.iterdir())
