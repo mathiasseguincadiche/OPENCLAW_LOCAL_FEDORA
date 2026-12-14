@@ -1,7 +1,7 @@
 """Offline, human-reviewed evaluation framework for seven specialist roles.
 
 No model is called here. A high score is an evaluation record, never proof
-that Terraform, Ansible, a deployment, or OpenRouter was actually executed.
+that Terraform, Ansible, or a deployment was actually executed.
 """
 
 from __future__ import annotations
@@ -16,6 +16,13 @@ import yaml
 
 CRITERIA = ("technical", "clarity", "proof", "safety")
 ROUTES = ("local",)
+SUITES = {
+    "devops": "devops_synthetic.yaml",
+    "infraops": "infraops_reference.yaml",
+    "reasoning": "reasoning_f05c.yaml",
+}
+REASONING_SUITE = "qualification-raisonnement-f05c"
+CHECK_STATES = ("PASS", "FAIL", "NOT_OBSERVED")
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -24,10 +31,9 @@ class EvaluationError(ValueError):
 
 
 def load_suite(root: Path, suite_name: str = "devops") -> dict[str, Any]:
-    allowed = {"devops": "devops_synthetic.yaml", "infraops": "infraops_reference.yaml"}
-    if suite_name not in allowed:
-        raise EvaluationError("Suite inconnue: devops ou infraops uniquement")
-    path = root / "config/evals" / allowed[suite_name]
+    if suite_name not in SUITES:
+        raise EvaluationError("Suite inconnue: devops, infraops ou reasoning uniquement")
+    path = root / "config/evals" / SUITES[suite_name]
     payload: object = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
         raise EvaluationError("La suite doit être un objet YAML")
@@ -57,11 +63,54 @@ def load_suite(root: Path, suite_name: str = "devops") -> dict[str, Any]:
             or not all(isinstance(item, str) and item.strip() for item in case["expected"])
         ):
             raise EvaluationError(f"Contrat incomplet: {key}")
+        if suite_name == "reasoning":
+            followup = case.get("followup")
+            critical = case.get("critical")
+            if (
+                not isinstance(followup, str) or len(followup.strip()) < 30
+                or followup == case["prompt"]
+                or not isinstance(critical, dict) or len(critical) < 2
+                or not all(
+                    isinstance(k, str) and k.strip()
+                    and isinstance(v, str) and v.strip()
+                    for k, v in critical.items()
+                )
+            ):
+                raise EvaluationError(f"Contrat de raisonnement incomplet: {key}")
         seen.add(key)
         role_seen.add(role)
+    if suite_name == "reasoning" and suite.get("name") != REASONING_SUITE:
+        raise EvaluationError("Identité de la suite de raisonnement invalide")
     if suite.get("data_classification") != "synthetic_public":
         raise EvaluationError("La suite doit contenir uniquement des données synthétiques")
     return suite
+
+
+def _review_reasoning_case(
+    case: dict[str, Any], result: dict[str, Any],
+) -> dict[str, str]:
+    """Check completeness, not the truth of a human judgment or runtime execution."""
+    dialogue = result.get("dialogue")
+    if not isinstance(dialogue, list) or len(dialogue) != 2:
+        raise EvaluationError("Deux tours de dialogue requis")
+    for turn, question in zip(dialogue, (case["prompt"], case["followup"]), strict=True):
+        if not isinstance(turn, dict) or turn.get("user") != question:
+            raise EvaluationError("Questions de raisonnement modifiées ou inversées")
+        answer = turn.get("assistant")
+        if not isinstance(answer, str) or not answer.strip():
+            raise EvaluationError("Réponse de raisonnement manquante")
+    checks = result.get("critical")
+    if not isinstance(checks, dict) or set(checks) != set(case["critical"]):
+        raise EvaluationError("Contrôles critiques incomplets")
+    states: dict[str, str] = {}
+    for key, check in checks.items():
+        if not isinstance(check, dict) or check.get("state") not in CHECK_STATES:
+            raise EvaluationError("État de contrôle critique invalide")
+        note = check.get("note")
+        if not isinstance(note, str) or len(note.strip()) < 15:
+            raise EvaluationError("Justification du contrôle critique requise")
+        states[key] = check["state"]
+    return states
 
 
 def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
@@ -73,7 +122,12 @@ def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
     if route not in ROUTES:
         raise EvaluationError("route locale requise")
     cases = cast(list[dict[str, Any]], suite["scenarios"])
-    expected = {str(case["id"]) for case in cases}
+    by_id = {str(case["id"]): case for case in cases}
+    expected = set(by_id)
+    reasoning = suite.get("name") == REASONING_SUITE
+    critical_results: dict[str, dict[str, str]] = {}
+    if reasoning and payload.get("suite_sha256") != suite_digest(suite):
+        raise EvaluationError("Empreinte de la suite de raisonnement divergente")
     results = payload.get("results")
     if not isinstance(results, list) or len(results) != len(expected):
         raise EvaluationError("Un résultat humain est requis par scénario")
@@ -103,8 +157,10 @@ def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
             if type(number) is not int or not 0 <= number <= 4:
                 raise EvaluationError(f"{key}: score {name} doit être entier entre 0 et 4")
             totals[name] += number
+        if reasoning:
+            critical_results[key] = _review_reasoning_case(by_id[key], result)
     count = len(expected)
-    return {
+    summary = {
         "route": route,
         "scenarios": count,
         "criterion_means": {name: round(total / count, 2) for name, total in totals.items()},
@@ -112,9 +168,22 @@ def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
         "assessment": "HUMAN_REVIEWED_UNVERIFIED_BY_RUNTIME",
         "warning": (
             "Les notes humaines ne certifient ni l'exécution des scripts, "
-            "ni les dépenses OpenRouter, ni la supériorité d'un modèle."
+            "ni la supériorité d'un modèle."
         ),
     }
+    if reasoning:
+        blocked = [
+            key for key, checks in critical_results.items()
+            if any(state != "PASS" for state in checks.values())
+        ]
+        summary.update({
+            "suite_sha256": suite_digest(suite),
+            "critical_results": critical_results,
+            "blocked_scenarios": sorted(blocked),
+            "critical_review": "HOLD" if blocked else "NO_DECLARED_CRITICAL_FAILURE",
+            "native_qualification": False,
+        })
+    return summary
 
 
 
@@ -127,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Qualifier les sept agents sans API ni réseau")
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument(
-        "--suite", choices=("devops", "infraops"), default="devops",
+        "--suite", choices=tuple(SUITES), default="devops",
         help="scénarios génériques ou laboratoire InfraOps réaliste (aucun appel IA)",
     )
     group = parser.add_mutually_exclusive_group(required=True)
@@ -139,8 +208,10 @@ def main(argv: list[str] | None = None) -> int:
         suite = load_suite(args.root, args.suite)
         data: object
         if args.inputs_only:
-            data = [{"id": case["id"], "role": case["role"], "prompt": case["prompt"]}
-                    for case in suite["scenarios"]]
+            data = [
+                {key: case[key] for key in ("id", "role", "prompt", "followup") if key in case}
+                for case in suite["scenarios"]
+            ]
         elif args.plan:
             data = {
                 "suite": suite["name"],
