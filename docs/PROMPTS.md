@@ -1,4 +1,4 @@
-> **Historique de conception 2026 et mise à jour F04d.** Les sections historiques conservent les anciennes routes cloud ; ne pas exécuter leurs commandes. La politique active est [locale, à trois modèles](ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
+> **Archive de conception 2026.** Mise à jour du contrat actif en F04d. Les sections historiques conservent les anciennes routes cloud ; ne pas exécuter leurs commandes. La politique active est [locale, à trois modèles](ARCHITECTURE_LOCALE_QWEN_ORNITH.md).
 
 # Consignes pédagogiques et contrôles d'intégration
 
