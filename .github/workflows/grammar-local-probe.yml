@@ -221,7 +221,10 @@ jobs:
           date -u +%FT%TZ > "$RUNNER_TEMP/grammalecte-security-status.txt"
           if timeout 180 podman --remote=false run --rm --pull=never \
             --entrypoint /usr/bin/dnf "$(cat "$RUNNER_TEMP/grammalecte-image-id")" \
-            --refresh --setopt=\'*.skip_if_unavailable=False\' advisory list --security --available \
+            --refresh --repo=fedora,updates \
+            --setopt=fedora.skip_if_unavailable=False \
+            --setopt=updates.skip_if_unavailable=False \
+            advisory list --security --available \
             > "$RUNNER_TEMP/grammalecte-security-advisories.txt" 2>&1; then
             echo QUERY_COMPLETED_NOT_CLEARANCE >> "$RUNNER_TEMP/grammalecte-security-status.txt"
           else
@@ -235,6 +238,9 @@ jobs:
             --image "$(cat "$RUNNER_TEMP/grammalecte-image-id")" \
             > "$RUNNER_TEMP/grammalecte-candidate.json"
           cat "$RUNNER_TEMP/grammalecte-candidate.json"
+          python scripts/validation/grammalecte_rpm_lock.py \
+            --lock config/editorial/grammalecte-rpm-lock.json \
+            --synthetic-report "$RUNNER_TEMP/grammalecte-candidate.json"
       - name: Save candidate observations and package inventory
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
