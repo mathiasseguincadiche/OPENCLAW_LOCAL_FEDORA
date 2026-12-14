@@ -38,13 +38,17 @@ def verify(
         with path.open("rb") as stream:
             digest = hashlib.file_digest(stream, "sha256").hexdigest()
         rows.append({"filename": path.name, "bytes": path.stat().st_size, "sha256": digest})
+    # A signed historical observation is mandatory for every subsequent replay.
+    pinned = lock.get("expected_rpm_bytes")
+    if not isinstance(pinned, list) or not pinned or rows != pinned:
+        raise ValueError("RPM bytes differ from signed historical observation")
     if inventory is not None and inventory != lock["inventory"]:
         raise ValueError("installed RPM delta differs from observed lock")
     return {
         "assessment": "EXPERIMENTAL_RPM_BYTES_OBSERVED_NOT_DEPLOYMENT_CLEARANCE",
         "base_config_id": base_id, "rpms": rows,
         "installed_delta": "MATCHED" if inventory is not None else "NOT_CHECKED",
-        "hashes_previously_pinned": False,
+        "hashes_previously_pinned": True,
         "signatures": "SEPARATE_RPMKEYS_CHECK_REQUIRED",
         "deployment_clearance": False,
     }
