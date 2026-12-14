@@ -6,8 +6,10 @@ from pathlib import Path
 import pytest
 import yaml
 
+from clawfedora import project_engine
 from clawfedora.core_config import daily_limits
 from clawfedora.core_contracts import validate_core_contracts
+from clawfedora.orchestration_contract import orchestration_contract
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -150,3 +152,97 @@ def test_daily_limits_reject_invalid_types_and_relationships(
     )
     with pytest.raises(ValueError, match="limites quotidiennes"):
         daily_limits(root)
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value"),
+    [
+        ("transitions", "INTAKE_READY", ["PACKAGING"]),
+        ("transitions", "COMPLETE", ["IN_PROGRESS"]),
+        ("transitions", "ANALYZED", ["PLANNED"]),
+        ("artifacts", "validation", "../other-project/validation.json"),
+        ("artifacts", "assignments", "/tmp/assignments.json"),
+        ("artifacts", "review", "evidence/validation_report.json"),
+        ("engine", "native_subagent_delegation", True),
+        ("engine", "local_first", False),
+        ("engine", "document_ingestion_required_before_analysis", False),
+        ("engine", "final_human_approval_required", False),
+        ("execution", "global_inference_lock", False),
+        ("execution", "owner", "model"),
+        ("execution", "max_parallel_tasks", True),
+        ("execution", "max_task_attempts", "2"),
+        ("execution", "queue_limit", 8),
+        ("execution", "task_output_namespaced_by_task", False),
+        ("execution", "propagate_passed_outputs_to_dependents", False),
+        ("execution", "model_affinity_for_independent_tasks", "false"),
+        ("human_gates", "blocking_clarifications", False),
+        ("human_gates", "destructive_actions", False),
+        ("human_gates", "remote_publication", False),
+        ("human_gates", "final_completion", False),
+    ],
+)
+def test_orchestration_drift_is_refused_by_preflight_and_runtime(
+    tmp_path: Path, section: str, key: str, value: object,
+) -> None:
+    root = _sandbox(tmp_path)
+    _mutate_yaml(
+        root, "config/core/orchestration_policy.yaml",
+        lambda payload: payload[section].__setitem__(key, value),
+    )
+    failures, _ = validate_core_contracts(root)
+    assert any("core/orchestration:" in failure for failure in failures)
+    with pytest.raises(ValueError, match="core/orchestration:"):
+        orchestration_contract(root)
+
+
+def test_model_affinity_remains_a_supported_boolean_option(tmp_path: Path) -> None:
+    root = _sandbox(tmp_path)
+    _mutate_yaml(
+        root, "config/core/orchestration_policy.yaml",
+        lambda payload: payload["execution"].__setitem__(
+            "model_affinity_for_independent_tasks", False
+        ),
+    )
+    assert validate_core_contracts(root) == ((), ())
+    assert orchestration_contract(root)["execution"]["model_affinity_for_independent_tasks"] is False
+
+
+def test_runtime_transition_refuses_modified_graph_before_writing_manifest(tmp_path: Path) -> None:
+    root = _sandbox(tmp_path)
+    project = root / "synthetic-project"
+    project.mkdir()
+    manifest = project / "project.json"
+    manifest.write_text('{"status":"INTAKE_READY"}', encoding="utf-8")
+    before = manifest.read_bytes()
+    _mutate_yaml(
+        root, "config/core/orchestration_policy.yaml",
+        lambda payload: payload["transitions"].__setitem__("INTAKE_READY", ["PACKAGING"]),
+    )
+    with pytest.raises(ValueError, match="transitions canonique"):
+        project_engine.transition_project(
+            root, project, "PACKAGING", actor="fixture", reason="transition interdite",
+        )
+    assert manifest.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value"),
+    [
+        ("agents", "default_agent", "ingenieur-devops"),
+        ("agents", "max_concurrent", 2),
+        ("agents", "max_concurrent", True),
+        ("gateway", "lifecycle", "systemd-system"),
+        ("security", "default_llm", "remote"),
+        ("security", "cloud_default_enabled", True),
+    ],
+)
+def test_openclaw_policy_cannot_contradict_nominal_architecture(
+    tmp_path: Path, section: str, key: str, value: object,
+) -> None:
+    root = _sandbox(tmp_path)
+    _mutate_yaml(
+        root, "config/core/openclaw_policy.yaml",
+        lambda payload: payload[section].__setitem__(key, value),
+    )
+    failures, _ = validate_core_contracts(root)
+    assert any("core/openclaw:" in failure for failure in failures)
