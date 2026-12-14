@@ -70,8 +70,7 @@ Un fichier, un schéma ou un PASS statique ne prouve pas un déploiement.
 Le message est limité à 8 000 octets. Le sélecteur d'historique dispose
 d'un budget de 20 000 caractères, message courant inclus : jusqu'à six
 échanges récents et trois échanges plus anciens pertinents, selon la place
-disponible. Les échanges omis restent enregistrés localement. Ce budget
-n'est pas le nombre de tokens du modèle.
+disponible. Le plafond configuré de 32 000 octets de JSON UTF-8 est également appliqué à la sélection, message courant et éventuel marqueur de projet compris. Les échanges omis restent enregistrés localement ; aucun échange sélectionné n'est découpé par le pont. Ces plafonds ne sont pas un nombre de tokens du modèle. Un profil expérimental plus restrictif peut refuser un message trop long.
 
 ## Anciennes interfaces
 
