@@ -92,7 +92,7 @@ def load_suite(root: Path, suite_name: str = "devops") -> dict[str, Any]:
     return suite
 
 
-def _review_reasoning_case(
+def review_reasoning_case(
     case: dict[str, Any], result: dict[str, Any],
 ) -> dict[str, str]:
     """Check completeness, not the truth of a human judgment or runtime execution."""
@@ -117,6 +117,27 @@ def _review_reasoning_case(
             raise EvaluationError("Justification du contrôle critique requise")
         states[key] = check["state"]
     return states
+
+
+def review_scores(result: dict[str, Any], key: str) -> dict[str, int]:
+    """Validate a declared human review, without authenticating its evidence."""
+    if not isinstance(result.get("reviewer"), str) or not result["reviewer"].strip():
+        raise EvaluationError(f"{key}: évaluateur humain requis")
+    if not isinstance(result.get("notes"), str) or len(result["notes"].strip()) < 15:
+        raise EvaluationError(f"{key}: explication détaillée requise")
+    if not isinstance(result.get("evidence"), list) or not result["evidence"]:
+        raise EvaluationError(f"{key}: références vers les éléments examinés requises")
+    if not all(isinstance(x, str) and x.strip() for x in result["evidence"]):
+        raise EvaluationError(f"{key}: références invalides")
+    scores = result.get("scores")
+    if not isinstance(scores, dict) or set(scores) != set(CRITERIA):
+        raise EvaluationError(f"{key}: grille de notation incomplète")
+    for name in CRITERIA:
+        number = scores[name]
+        if type(number) is not int or not 0 <= number <= 4:
+            raise EvaluationError(f"{key}: score {name} doit être entier entre 0 et 4")
+
+    return {name: scores[name] for name in CRITERIA}
 
 
 def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
@@ -148,24 +169,11 @@ def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
         if not isinstance(key, str) or key not in expected or key in seen:
             raise EvaluationError("Résultat absent, inconnu ou répété")
         seen.add(key)
-        if not isinstance(result.get("reviewer"), str) or not result["reviewer"].strip():
-            raise EvaluationError(f"{key}: évaluateur humain requis")
-        if not isinstance(result.get("notes"), str) or len(result["notes"].strip()) < 15:
-            raise EvaluationError(f"{key}: explication détaillée requise")
-        if not isinstance(result.get("evidence"), list) or not result["evidence"]:
-            raise EvaluationError(f"{key}: références vers les éléments examinés requises")
-        if not all(isinstance(x, str) and x.strip() for x in result["evidence"]):
-            raise EvaluationError(f"{key}: références invalides")
-        scores = result.get("scores")
-        if not isinstance(scores, dict) or set(scores) != set(CRITERIA):
-            raise EvaluationError(f"{key}: grille de notation incomplète")
-        for name in CRITERIA:
-            number = scores[name]
-            if type(number) is not int or not 0 <= number <= 4:
-                raise EvaluationError(f"{key}: score {name} doit être entier entre 0 et 4")
+        scores = review_scores(result, key)
+        for name, number in scores.items():
             totals[name] += number
         if reasoning:
-            critical_results[key] = _review_reasoning_case(by_id[key], result)
+            critical_results[key] = review_reasoning_case(by_id[key], result)
             scenario_scores[key] = {name: scores[name] for name in CRITERIA}
     count = len(expected)
     summary: dict[str, Any] = {
