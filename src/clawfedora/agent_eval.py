@@ -126,6 +126,7 @@ def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
     expected = set(by_id)
     reasoning = suite.get("name") == REASONING_SUITE
     critical_results: dict[str, dict[str, str]] = {}
+    scenario_scores: dict[str, dict[str, int]] = {}
     if reasoning and payload.get("suite_sha256") != suite_digest(suite):
         raise EvaluationError("Empreinte de la suite de raisonnement divergente")
     results = payload.get("results")
@@ -159,6 +160,7 @@ def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
             totals[name] += number
         if reasoning:
             critical_results[key] = _review_reasoning_case(by_id[key], result)
+            scenario_scores[key] = {name: scores[name] for name in CRITERIA}
     count = len(expected)
     summary: dict[str, Any] = {
         "route": route,
@@ -179,6 +181,7 @@ def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
         summary.update({
             "suite_sha256": suite_digest(suite),
             "critical_results": critical_results,
+            "scenario_scores": scenario_scores,
             "blocked_scenarios": sorted(blocked),
             "critical_review": "HOLD" if blocked else "NO_DECLARED_CRITICAL_FAILURE",
             "native_qualification": False,
