@@ -181,4 +181,29 @@ Décision : Grammalecte devient le candidat privilégié pour le français, sans
 
 F03g enrichit le job de qualification par deux inventaires RPM complets, avant et après installation, avec nom, epoch, version, release, architecture, licence déclarée et RPM source. Le rapport sépare ajouts, suppressions et changements, refuse les identités ambiguës et confirme le paquet exact attendu. Les clés GPG enregistrées comme pseudo-paquets restent visibles séparément. Les données sont extraites hors réseau des images jetables déjà acquises, sans document utilisateur. Les métadonnées de licence ne remplacent pas la lecture des notices ni la revue des obligations. La vérification GPG demandée à DNF ne constitue pas une attestation indépendante de la provenance de l'image ni une preuve archivée de signature de chaque RPM.
 
-Avant toute autorisation, examiner les avis Fedora et les composants de base, archiver les RPM et leur vérification de signature, verrouiller l'image et les dépendances, qualifier les licences, puis rejouer sur des textes inédits et sur le poste physique. Le premier inventaire F03g reste à confirmer en CI. Les agents continuent à utiliser les signaux internes et leur relecture rédactionnelle sans correcteur externe sur les documents de travail.
+Avant toute autorisation, examiner les avis Fedora et les composants de base, archiver les RPM et leur vérification de signature, verrouiller l'image et les dépendances, qualifier les licences, puis rejouer sur des textes inédits et sur le poste physique. Le premier inventaire F03g est confirmé et conservé dans F03h ci-dessous. Les agents continuent à utiliser les signaux internes et leur relecture rédactionnelle sans correcteur externe sur les documents de travail.
+
+## F03h — Fermeture RPM expérimentale et contrôle de signatures
+
+La [CI de la PR 518](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49170460605/job/151259811789) du 13 décembre 2026 a mesuré 149 entrées RPM dans la base et 157 après installation, sans retrait ni modification de paquet. Le passage grammatical a reproduit la même empreinte de résultat que F03f en 0,357 s. Le [verrou expérimental](../../config/editorial/grammalecte-rpm-lock.json) conserve le delta réel, les huit identités exactes et l'identité de configuration de la base.
+
+| Paquet ajouté | Version et release observées |
+| --- | --- |
+| expat | 2.11.0-1.fc45 |
+| mpdecimal | 4.0.1-4.fc45 |
+| python-pip-wheel | 26.1.2-5.fc45 |
+| python-unversioned-command | 3.15.2-1.fc45 |
+| python3 | 3.15.2-1.fc45 |
+| python3-libs | 3.15.2-1.fc45 |
+| python3-bottle | 0.13.4-7.fc45 |
+| python3-grammalecte | 2.3.0-4.fc45 |
+
+La licence déclarée du correcteur est GPL-3.0-only AND MPL-2.0 AND LGPL-2.1-or-later. Les autres expressions et les RPM sources sont conservés sans interprétation juridique. L'expérience ne redistribue ni image ni RPM ; un éventuel déploiement ou une redistribution nécessite une revue séparée des notices et obligations.
+
+Le job acquiert exclusivement la fermeture RPM exacte dans un dossier jetable. Il refuse un changement d'ID de configuration Fedora, un fichier manquant ou supplémentaire, un lien symbolique ou une variation du delta installé. Les octets sont hachés avant construction et comparés après. La construction sans réseau vérifie les signatures RPM avec rpmkeys et une politique de signature explicite, puis impose localpkg_gpgcheck=1 et désactive les dépôts pendant l'installation. Le premier passage de la [PR 519](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49173766669/job/151270411980) a téléchargé et haché les huit RPM mais a échoué avant leur vérification : le chemin historique sous /etc/pki/rpm-gpg ne contenait pas la clé demandée. Le chemin corrigé sous /usr/share/pki/rpm-gpg correspond à l'[inventaire Fedora 45](https://packages.fedoraproject.org/pkgs/fedora-repos/fedora-gpg-keys/fedora-45.html). Avant construction, la clé de la base doit présenter l'empreinte primaire 4F50A6114CD5C6976A7F1179655A4B02F577861E publiée sur la [page de sécurité Fedora](https://fedoraproject.org/security/), sinon le job refuse de poursuivre. La réussite du contrôle de signatures reste à établir par la CI suivante. Voir les [options DNF5](https://dnf5.readthedocs.io/en/latest/dnf5.conf.5.html) et la [politique rpmkeys](https://rpm.org/docs/6.1.x/man/rpmkeys.8). Les journaux, les empreintes et le delta sont publiés, pas les binaires.
+
+Ce verrou fixe les identités expérimentales et non encore des empreintes RPM préalablement approuvées. Le tag Fedora est encore utilisé pour retrouver la base, dont l'identité doit correspondre ; si le tag évolue ou si les RPM exacts disparaissent, réexaminer les entrées au lieu de contourner le refus. L'ID de configuration et la comparaison de l'empreinte primaire avec celle publiée par Fedora ne remplacent ni un digest de manifeste amont épinglé, ni une attestation indépendante de provenance de l'image. Les premiers contrôles de signature et d'octets F03h restent à confirmer en CI.
+
+Une étape distincte interroge les avis Fedora de type sécurité disponibles pour les paquets installés, y compris ceux de base, avec DNF dans un conteneur jetable sans texte utilisateur. La date, le résultat et l'état de la requête sont archivés. Une indisponibilité n'est pas assimilée à une absence d'avis. Même une requête réussie sans résultat ne prouve pas l'absence de vulnérabilité connue ou exploitable ; les avis sans correctif et les données manquantes doivent être examinés séparément. La correction linguistique demeure hors réseau.
+
+Décision inchangée : Grammalecte est un candidat facultatif non autorisé sur les documents de travail. Aucune réactivation automatique, même si les tests sont verts. Les preuves de sécurité, la revue des licences et la recette physique restent ouvertes ; elles ne bloquent pas le socle ClawFedora.
