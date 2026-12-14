@@ -116,6 +116,8 @@ Pour effectuer la comparaison après installation :
 
 Au total, 84 essais publics et au moins 42 essais supplémentaires indépendants sont à préparer pour ce programme comparatif, en plus de la recette native des outils, du GPU et des livrables. Il s'agit de dialogues, pas de 126 appels uniques. Aucun résultat n'est présumé ; le manifeste reste NOT_RUN, et toute promotion reste une décision séparée fondée sur la [qualification native](EXCELLENCE_NATIVE_QUALIFICATION.md).
 
+La [consolidation F05f](EXCELLENCE_NATIVE_QUALIFICATION.md#f05f--consolidation-des-observations-sans-promotion-automatique) accepte un registre partiel de la campagne et rapproche chaque revue individuelle du manifeste. Elle conserve incidents, critères critiques, dispersion et durées par régime de résidence, sans certification native.
+
 ## Limites voulues
 
 La suite **prépare** une évaluation ; elle ne la réalise pas d'elle-même. Aucune requête n'est envoyée aux modèles, aucun secret n'est stocké dans le dépôt, aucun appel à GitHub ou Podman n'est déclenché. L'évaluation complète et l'ajustement final des prompts sont prévus pour la **dernière phase**, après stabilisation du code et de l'interface.

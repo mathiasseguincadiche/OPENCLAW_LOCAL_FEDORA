@@ -86,6 +86,28 @@ La [suite de raisonnement F05c](EVALUATION_AGENTS.md#f05c--raisonnement-révisab
 
 Le [protocole F05d](EVALUATION_AGENTS.md#f05d--comparaison-appariée-et-transfert-sur-cas-distincts) prépare 84 essais publics appariés et au moins 42 essais supplémentaires sur une réserve synthétique privée à constituer après gel. Ce plan est une extension de la préparation ; il ne remplace pas les recettes physiques ni la grille de promotion ci-dessous.
 
+## F05f — Consolidation des observations sans promotion automatique
+
+Après gel du checkout, produire le plan public F05d puis un registre JSON local privé. La consolidation est hors ligne, ne lance aucune inférence et ne modifie aucun réglage. Elle reconstruit le plan depuis le checkout fourni et refuse une empreinte divergente. Ne pas modifier le checkout entre planification et consolidation.
+
+```bash
+umask 077
+mkdir -p "$HOME/gpu-reception"
+python -m clawfedora.native_comparison --root "$PWD" --revision "$(git rev-parse HEAD)" > "$HOME/gpu-reception/plan.json"
+# Après les essais, préparer le registre privé décrit ci-dessous.
+python -m clawfedora.native_consolidation --root "$PWD" --revision "$(git rev-parse HEAD)" --ledger /chemin/prive/registre.json
+```
+
+Conserver plan et registre dans un dossier de réception privé hors des sources versionnées. Le registre contient `plan_sha256` (du manifeste), `environment_sha256` (empreinte d'un relevé figé du matériel, pilote, versions, configuration et conditions de test), `gpu_profile` (reference, flash ou q8), `trials` et `gpu_trials` (listes). Les deux listes peuvent être vides. Les entrées absentes restent manquantes, jamais notées zéro ou réussies.
+
+Pour chaque essai public réellement évalué, reprendre son `id`, `model`, `digest`, `thinking`, `suite_sha256` et ajouter `status: REVIEWED`, `revision`, `route: local`, `context_tokens`, `max_output_tokens`, `duration_seconds` (durée totale du dialogue en secondes), `residency` (cold, warm ou unknown) et `evidence_sha256` (empreinte d'une enveloppe privée de preuves propre à cet essai, incluant son identifiant). Le champ `review` reprend un résultat individuel du rapport de [la suite correspondante](EVALUATION_AGENTS.md), avec les deux questions et réponses exactes, l'identifiant du scénario, les quatre notes humaines, les références et les critères critiques motivés. Pour un incident, fournir uniquement l'identifiant de l'essai, `status: ERROR`, `note` explicative et `evidence_sha256`. Ne pas supprimer un échec ni attribuer artificiellement une durée. Garder les nouvelles tentatives hors de la campagne initiale ; ouvrir une autre campagne après correction.
+
+Le registre GPU couvre au minimum neuf observations ciblées au contexte nominal (3 modèles × 3 répétitions), dans un seul profil choisi. Identifiants : alias nominal suivi de -1, -2 ou -3. Pour chaque mesure, inscrire `id`, `status: MEASURED`, `evidence_sha256`, et `report` contenant le JSON complet de la commande mono-modèle, mono-contexte, près de la limite, avec `--record --runtime-root` et `--expected-profile`. Conserver l'export original en dehors du tableau de bord, qui ne garde que le dernier relevé. Un incident se déclare comme pour les essais publics. Ce contrôle exige identité du modèle, profil configuré, allocation exacte, 80 % de remplissage réel et résidence complète rapportée par Ollama. Il ne remplace pas la campagne GPU détaillée, la mesure des régimes froid/chaud, du pic mémoire et de la stabilité.
+
+La sortie conserve les observations individuelles (sans réponses ni références privées en clair), le nombre d'essais, les identifiants manquants ou bloqués, les médianes et amplitudes de notes et de durées par rôle/candidat, sans mélanger les régimes de résidence. Une empreinte réutilisée entre essais est refusée. Les empreintes et métadonnées sont déclarées : le programme ne relit pas les enveloppes privées et n'authentifie pas leur contenu.
+
+Même 84 revues publiques complètes et neuf observations GPU favorables laissent le verdict global HOLD : les 42 essais de réserve privée, la grille native pondérée sur 100, les preuves réelles d'outils et de livrables, la stabilité et la décision indépendante restent nécessaires. Le registre sur 4 ne constitue pas un score natif sur 100 ; aucune conversion ni sélection automatique du meilleur modèle. Le verdict HOLD n'autorise ni publication ni changement de routage. Un code de retour zéro signifie seulement que la consolidation a été produite.
+
 ## Critères de promotion
 
 Reprendre les sept dimensions de la [grille existante](EXCELLENCE_MODEL_SCREENING.md) : exactitude 25, raisonnement 20, instructions 15, outils 15, livrable 10, correction 10, performance 5. Notes 0 à 4 sur preuves attribuables à chaque réponse ; score pondéré /100. Une dimension non observée reste non notée, le score complet est différé. L'opérateur indépendant relit chaque essai, compare au contrat, vérifie provenance, captures et sorties natives ; aucun modèle n'est son propre certificateur.
