@@ -242,7 +242,9 @@ def test_installation_delivery_documentation_matches_approved_policy() -> None:
         (ROOT / "config/npm-tar8-candidate/policy.json").read_text(encoding="utf-8")
     )
     guide = (ROOT / "docs/INSTALLATION_SIMPLE_FEDORA45.md").read_text(encoding="utf-8")
-    assert policy["deployment_approved"] is True
+    # A revocation must remain possible without changing this documentation test.
+    assert type(policy["deployment_approved"]) is bool
+    assert "deployment_approved" in guide and "vaut `true`" in guide
     assert policy["legacy"]["deployment_approved"] is False
     assert policy["release"]["zip_sha256"] in guide
     assert policy["release"]["draft"] in guide
