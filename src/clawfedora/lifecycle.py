@@ -291,6 +291,7 @@ def _sha256(path: Path) -> str:
 # Backups are not encrypted. Old provider credentials, old WebUI tokens/session keys and
 # outstanding one-use chat approvals are deliberately excluded; regenerate after restore.
 SECRET_BACKUP_SUFFIXES = {".key", ".token", ".tmp"}
+BACKUP_ROOTS = ("state", "projects", "proofs", "workspaces", "runtime/generated")
 
 
 def _is_backup_secret(relative: Path) -> bool:
@@ -302,9 +303,8 @@ def _is_backup_secret(relative: Path) -> bool:
 
 
 def _backup_sources(runtime_root: Path) -> list[Path]:
-    names = ("state", "projects", "proofs", "workspaces", "runtime/generated")
     sources: list[Path] = []
-    for name in names:
+    for name in BACKUP_ROOTS:
         source = runtime_root / name
         # rglob does not inspect its root. Refuse linked roots and
         # intermediate components, including dangling links.
@@ -358,6 +358,12 @@ def create_backup(runtime_root: Path, output_dir: Path | None = None) -> Path:
     if marker.is_symlink():
         raise ValueError("backup: marqueur runtime lié interdit")
     backup_dir = (output_dir or runtime / "backups").resolve()
+    # A backup inside any input tree would read its own growing partial archive.
+    if any(
+        backup_dir == runtime / name or runtime / name in backup_dir.parents
+        for name in BACKUP_ROOTS
+    ):
+        raise ValueError("backup: destination dans un arbre sauvegardé interdite")
     backup_dir.mkdir(parents=True, exist_ok=True)
     stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     archive = backup_dir / f"openclaw-local-fedora-{stamp}.tar.gz"
@@ -373,8 +379,10 @@ def create_backup(runtime_root: Path, output_dir: Path | None = None) -> Path:
                 for path in sorted(source.rglob("*")):
                     if path.is_symlink():
                         raise ValueError(f"backup: symlink interdit: {path}")
-                    if not path.is_file():
+                    if path.is_dir():
                         continue
+                    if not path.is_file():
+                        raise ValueError(f"backup: source non régulière: {path}")
                     relative = path.relative_to(runtime)
                     if _is_backup_secret(relative):
                         continue
@@ -408,6 +416,20 @@ def _safe_member(name: str) -> Path:
     return value
 
 
+def _check_restore_scope(path: Path, *, directory: bool = False) -> None:
+    """Only restore the data trees produced by create_backup, never old approvals."""
+    if path.as_posix() in {RUNTIME_MARKER, "BACKUP_MANIFEST.json"} and not directory:
+        return
+    roots = tuple(Path(name) for name in BACKUP_ROOTS)
+    if _is_backup_secret(path):
+        raise ValueError(f"restore: secret ou approbation exclu: {path}")
+    if any(root in path.parents for root in roots):
+        return
+    if directory and any(path == root or path in root.parents for root in roots):
+        return
+    raise ValueError(f"restore: chemin hors périmètre de sauvegarde: {path}")
+
+
 def _manifest_from_archive(tar: tarfile.TarFile) -> dict[str, Any]:
     try:
         member = tar.getmember("BACKUP_MANIFEST.json")
@@ -435,6 +457,7 @@ def _extract_verified_backup(archive: Path, target: Path) -> None:
             names.add(member.name)
             if not (member.isfile() or member.isdir()):
                 raise ValueError(f"restore: type archive interdit: {member.name}")
+            _check_restore_scope(name, directory=member.isdir())
         manifest = _manifest_from_archive(tar)
         files = manifest.get("files", {})
         if manifest.get("schema_version") != "1.0.0" or not isinstance(files, dict):
@@ -474,8 +497,9 @@ def _extract_verified_backup(archive: Path, target: Path) -> None:
 def restore_backup(archive: Path, destination: Path) -> Path:
     if archive.is_symlink() or not archive.is_file():
         raise ValueError("restore: archive absente ou liée")
-    if destination.is_symlink():
-        raise ValueError("restore: destination liée")
+    absolute = destination.absolute()
+    if any(part.is_symlink() for part in (absolute, *absolute.parents)):
+        raise ValueError("restore: destination liée ou parent lié")
     target = destination.resolve()
     if target.exists() and (not target.is_dir() or any(target.iterdir())):
         raise ValueError("restore: destination doit être vide")
