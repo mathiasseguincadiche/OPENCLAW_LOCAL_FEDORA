@@ -69,13 +69,13 @@ Si le verdict n'est pas `FULL_GPU`, ou si la vitesse ne te convient pas, compare
 
 Puis applique la valeur retenue comme expliqué dans [Réglages](08-reglages.md#changer-la-taille-du-contexte).
 
-Note les chiffres obtenus dans [`STATUS.md`](../../STATUS.md) : ce sont les premières mesures réelles du projet.
+Conserve les chiffres dans un rapport privé, avec le SHA Git, le modèle, le contexte et la date. Ne mettre à jour [STATUS](../../STATUS.md) qu'avec des conclusions vérifiées, sans données personnelles ni journaux bruts.
 
 ## 4. Les réponses sont-elles utiles ?
 
-Ouvre `http://127.0.0.1:3000` et pose au mentor une vraie question de ta semaine, puis poursuis sur cinq ou six échanges.
+Ouvre `http://127.0.0.1:18890/discussions.html` et pose au mentor une vraie question de ta semaine, puis poursuis sur cinq ou six échanges.
 
-À observer : la réponse est-elle juste ? Est-elle utile ? Le temps d'attente est-il acceptable ? La réponse arrive d'un bloc, sans s'afficher mot à mot : c'est une limite connue de cette version.
+À observer : la réponse est-elle juste ? Est-elle utile ? Le temps d'attente est-il acceptable ? Par défaut, la réponse arrive d'un bloc ; le streaming natif est un canary facultatif, à qualifier séparément selon la [recette SSE](../STREAMING_DISCUSSIONS_NATIVES.md).
 
 Teste aussi la **recherche Web**, qui sert aux informations récentes (version, option, prix, sécurité). Tous les rôles, mentor compris, peuvent chercher (4 résultats, puis lire une page jusqu'à 4 000 caractères) avec le fournisseur gratuit `parallel-free`. Demande par exemple : « Quelle est la dernière version stable d'Ansible ? Cherche sur le Web et donne tes sources. » À observer : la réponse cite-t-elle une page réellement consultée, avec sa date ? Le mentor écrit-il « NON VÉRIFIÉ ACTUELLEMENT » s'il n'a pas pu l'ouvrir ? Cette recherche n'a jamais été essayée sur ta machine : si elle échoue ou renvoie toujours le même résultat, note-le dans [STATUS](../../STATUS.md), c'est un défaut à corriger. Le fournisseur gratuit peut aussi limiter le nombre de requêtes.
 
