@@ -221,7 +221,10 @@ jobs:
           date -u +%FT%TZ > "$RUNNER_TEMP/grammalecte-security-status.txt"
           if timeout 180 podman --remote=false run --rm --pull=never \
             --entrypoint /usr/bin/dnf "$(cat "$RUNNER_TEMP/grammalecte-image-id")" \
-            --refresh --setopt=\'*.skip_if_unavailable=False\' advisory list --security --available \
+            --refresh --repo=fedora,updates \
+            --setopt=fedora.skip_if_unavailable=False \
+            --setopt=updates.skip_if_unavailable=False \
+            advisory list --security --available \
             > "$RUNNER_TEMP/grammalecte-security-advisories.txt" 2>&1; then
             echo QUERY_COMPLETED_NOT_CLEARANCE >> "$RUNNER_TEMP/grammalecte-security-status.txt"
           else
