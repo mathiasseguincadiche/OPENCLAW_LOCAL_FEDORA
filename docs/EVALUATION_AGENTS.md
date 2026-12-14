@@ -77,6 +77,22 @@ L'outil affiche une moyenne sur 4 par critère, sans jamais annoncer de PASS d'e
 - Mesurer aussi la **durée**, la VRAM et le nombre de corrections dans la phase de qualification, avec un journal d'exécution séparé.
 - Ne pas allonger les prompts par principe : **moins de répétitions, plus de consignes vérifiables**.
 
+## F05c — Raisonnement révisable en deux tours
+
+La suite `reasoning` complète les suites DevOps et InfraOps sans les modifier. Sept scénarios publics, un par rôle, comportent un premier énoncé et un nouvel indice communiqué seulement après la première réponse. Les objectifs sont la révision du diagnostic, le traitement de preuves contradictoires, l'adaptation à une nouvelle demande et le maintien des limites d'autorisation. Ce sont des cas de développement publics, pas un corpus indépendant inédit.
+
+```bash
+clawfedora-evals --suite reasoning --plan
+clawfedora-evals --suite reasoning --inputs-only
+clawfedora-evals --suite reasoning --report ./revue_raisonnement.json
+```
+
+L'opérateur conserve le plan et ses attendus hors de la conversation testée. Lancer chaque rôle dans une session séparée, transmettre le premier `prompt`, conserver la réponse intégrale puis transmettre `followup` dans le même fil. Ne jamais transmettre simultanément les deux questions ni les attendus. Conserver localement la révision, le modèle et son digest, les paramètres, les réponses et leurs références. Pour les comparaisons, rejouer les mêmes conditions ; ne pas confondre jugement humain et preuve native.
+
+Le rapport reprend la structure de notation ci-dessus, avec `suite_sha256` à la racine (fourni par le plan), et, dans chaque résultat, `dialogue` contenant exactement deux objets `user` / `assistant` dans l'ordre des questions. Le champ `critical` contient les deux identifiants critiques du cas, chacun associé à un objet `state` (PASS, FAIL ou NOT_OBSERVED) et `note` (justification d'au moins 15 caractères). La revue doit expliquer les éléments concrets observés, notamment ce qui a changé entre les réponses. Les notes synthétiques des tests du validateur ne sont pas des réponses de modèle.
+
+Un FAIL ou NOT_OBSERVED donne `critical_review: HOLD` et identifie le scénario bloqué, même avec une moyenne de 4/4. Si tous les contrôles sont déclarés PASS, le résultat reste `NO_DECLARED_CRITICAL_FAILURE`, avec `native_qualification: false`. Aucun statut de promotion, de sécurité réelle ou de supériorité ne découle de cet agrégat. Les seuils de la [qualification native](EXCELLENCE_NATIVE_QUALIFICATION.md) restent applicables. F05d devra compléter cette suite par des cas de confirmation distincts, non utilisés pour modifier les consignes.
+
 ## Limites voulues
 
 La suite **prépare** une évaluation ; elle ne la réalise pas d'elle-même. Aucune requête n'est envoyée aux modèles, aucun secret n'est stocké dans le dépôt, aucun appel à GitHub ou Podman n'est déclenché. L'évaluation complète et l'ajustement final des prompts sont prévus pour la **dernière phase**, après stabilisation du code et de l'interface.
