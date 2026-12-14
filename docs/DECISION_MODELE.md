@@ -15,3 +15,18 @@
 - **État** : décision de conception fondée sur des essais CPU synthétiques ; débit, VRAM, contexte et qualité par rôle restent à mesurer sur Fedora.
 
 [Analyse détaillée et scénarios OpsDesk](ARCHITECTURE_LOCALE_QWEN_ORNITH.md) · [Consolidation des essais](EXCELLENCE_NATIVE_QUALIFICATION.md)
+
+
+## F05a — Contrat du parc nominal
+
+Les trois références restent inchangées. Le contrôle du dépôt refuse désormais un modèle nominal supplémentaire ou non requis, un identifiant sans tag explicite, un identifiant dupliqué (sans distinction de casse), un digest de référence mal formé ou réutilisé, une quantification hors Q4_K_M, un poids non numérique ou hors borne matérielle et des modalités ou capacités incompatibles avec la politique nominale. La cible VRAM du catalogue doit correspondre au contrat matériel ; le poids des fichiers ne garantit pas la place du cache de contexte.
+
+| Modèle | Poids indicatif (Gio) | Entrées autorisées | Réflexion par défaut |
+| --- | ---: | --- | --- |
+| Qwen | 6,15 | Texte, image | off |
+| Ornith | 6,2 | Texte | low |
+| Gemma | 7,5 | Texte | off |
+
+Total indicatif : 19,85 Gio sur disque, hors autres composants. Un seul modèle résident est prévu ; la VRAM réelle et les capacités effectives doivent être vérifiées sur la cible. Une capacité déclarée n'est pas une preuve de qualité ni de compatibilité native.
+
+La vérification de l'inventaire Ollama refuse désormais les entrées dupliquées et les noms contradictoires au lieu de choisir silencieusement la dernière entrée. La comparaison des digests de référence reste obligatoire lors de la vérification de provisionnement. Une nouvelle référence exige une revue explicite du contrat et des preuves ; les candidats expérimentaux restent hors du parc nominal. Aucun changement de modèle, d'empreinte, de routage, de contexte ou de permission dans F05a.

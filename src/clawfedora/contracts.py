@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -98,26 +99,89 @@ def validate_repository(root: Path) -> ContractReport:
         failures.append("hardware: Resizable BAR doit rester requis")
 
     models = contracts["models"]
-    model_map = models.get("models", {})
-    required_models = {key for key, value in model_map.items() if value.get("required") is True}
-    if required_models != {"qwen-max", "ornith-code", "gemma-expert"}:
+    model_map = models.get("models")
+    expected = {"qwen-max", "ornith-code", "gemma-expert"}
+    if not isinstance(model_map, dict) or set(model_map) != expected:
         failures.append("models: Qwen, Ornith et Gemma sont les trois modèles locaux requis")
-    runtime_ids = [str(value.get("runtime_id", "")) for value in model_map.values()]
-    runtime_ids_invalid = any(not runtime_id for runtime_id in runtime_ids)
-    runtime_ids_duplicated = len(runtime_ids) != len(set(runtime_ids))
-    if runtime_ids_invalid or runtime_ids_duplicated:
-        failures.append("models: runtime_id absents ou dupliqués")
-    fleet_policy = models.get("fleet_policy", {})
-    if int(fleet_policy.get("exact_required_model_count", 0)) != 3:
+    if not isinstance(model_map, dict):
+        model_map = {}
+    runtime_ids: set[str] = set()
+    digests: set[str] = set()
+    for alias, spec in model_map.items():
+        if not isinstance(spec, dict):
+            failures.append(f"models: déclaration invalide: {alias}")
+            continue
+        if spec.get("required") is not True:
+            failures.append(f"models: modèle requis: {alias}")
+        if spec.get("provider") != "ollama":
+            failures.append("models: aucun fournisseur distant autorisé")
+        runtime_id = spec.get("runtime_id")
+        if (
+            not isinstance(runtime_id, str)
+            or not re.fullmatch(
+                r"[A-Za-z0-9][A-Za-z0-9_.-]*:[A-Za-z0-9][A-Za-z0-9_.-]*", runtime_id
+            )
+            or runtime_id.casefold() in runtime_ids
+        ):
+            failures.append(f"models: runtime_id absents ou dupliqués: {alias}")
+        else:
+            runtime_ids.add(runtime_id.casefold())
+        digest = spec.get("reference_digest")
+        if (
+            not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest)
+            or digest in digests
+        ):
+            failures.append(f"models: reference_digest invalide ou dupliqué: {alias}")
+        else:
+            digests.add(digest)
+        if spec.get("quantization") != "Q4_K_M":
+            failures.append(f"models: quantification nominale Q4_K_M requise: {alias}")
+        weight = spec.get("approximate_weight_gib")
+        if (
+            isinstance(weight, bool) or not isinstance(weight, (int, float))
+            or not 0 < weight < 12
+        ):
+            failures.append(f"models: poids nominal invalide: {alias}")
+        inputs = spec.get("input")
+        capabilities = spec.get("capabilities")
+        if inputs != (["text", "image"] if alias == "qwen-max" else ["text"]):
+            failures.append(f"models: entrées nominales divergentes: {alias}")
+        if (
+            not isinstance(capabilities, list)
+            or any(not isinstance(item, str) for item in capabilities)
+            or len(capabilities) != len(set(capabilities))
+        ):
+            failures.append(f"models: capacités invalides: {alias}")
+            continue
+        if "tools" not in capabilities or "orchestration" not in capabilities:
+            failures.append(f"models: capacités outils/orchestration requises: {alias}")
+        if ("vision" in capabilities) != (alias == "qwen-max"):
+            failures.append(f"models: vision réservée à Qwen: {alias}")
+        if alias == "ornith-code" and not {"coding", "thinking"} <= set(capabilities):
+            failures.append("models: Ornith doit déclarer coding et thinking")
+        if ("thinking" in capabilities) != (alias in {"qwen-max", "ornith-code"}):
+            failures.append(f"models: capacité thinking divergente: {alias}")
+        if alias in {"qwen-max", "gemma-expert"} and "research" not in capabilities:
+            failures.append(f"models: capacité research requise: {alias}")
+        level = spec.get("thinking_default", "off")
+        if level != ("low" if alias == "ornith-code" else "off"):
+            failures.append(f"models: profil de réflexion nominal divergent: {alias}")
+    fleet_policy = models.get("fleet_policy")
+    if not isinstance(fleet_policy, dict):
+        fleet_policy = {}
+    if fleet_policy.get("exact_required_model_count") != 3:
         failures.append("models: trois modèles locaux requis")
     if (
         fleet_policy.get("local_only") is not True
         or fleet_policy.get("cloud_models_supported") is not False
+        or fleet_policy.get("cloud_enabled_by_default") is not False
     ):
         failures.append("models: fonctionnement exclusivement local requis")
-    if any(value.get("provider") != "ollama" for value in model_map.values()):
-        failures.append("models: aucun fournisseur distant autorisé")
     if fleet_policy.get("cloud_model_as_local_fallback") is not False:
         failures.append("models: fallback cloud interdit")
+    if fleet_policy.get("identity_digest_required") is not True:
+        failures.append("models: identité digest obligatoire")
+    if fleet_policy.get("target_gpu_vram_gib") != gpu.get("vram_gib"):
+        failures.append("models: cible VRAM divergente du contrat matériel")
 
     return ContractReport(tuple(failures), tuple(warnings))

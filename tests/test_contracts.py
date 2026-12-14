@@ -60,3 +60,55 @@ def test_old_platform_versions_are_rejected(
     report = validate_repository(root)
     assert not report.ok
     assert any(error in failure for failure in report.failures)
+
+
+@pytest.mark.parametrize(
+    ("alias", "key", "value", "error"),
+    [
+        ("qwen-max", "reference_digest", "not-a-digest", "reference_digest invalide"),
+        ("qwen-max", "reference_digest", True, "reference_digest invalide"),
+        ("qwen-max", "runtime_id", "-bad:tag", "runtime_id absents ou dupliqués"),
+        ("ornith-code", "runtime_id", "QWEN3.5:9B-Q4_K_M", "runtime_id absents ou dupliqués"),
+        ("ornith-code", "quantization", "Q8_0", "quantification nominale"),
+        ("gemma-expert", "approximate_weight_gib", True, "poids nominal invalide"),
+        ("gemma-expert", "approximate_weight_gib", float("nan"), "poids nominal invalide"),
+        ("gemma-expert", "input", ["text", "image"], "entrées nominales"),
+        ("qwen-max", "input", ["text"], "entrées nominales"),
+        ("gemma-expert", "capabilities", ["tools", "orchestration", "vision"], "vision réservée"),
+        ("ornith-code", "capabilities", ["tools", "orchestration"], "coding et thinking"),
+        ("qwen-max", "capabilities", ["tools", "orchestration", "research", "vision"],
+         "thinking divergente"),
+        ("gemma-expert", "capabilities", ["tools", "tools"], "capacités invalides"),
+        ("ornith-code", "thinking_default", "high", "profil de réflexion nominal"),
+        ("gemma-expert", "required", False, "modèle requis"),
+    ],
+)
+def test_nominal_model_metadata_drift_is_rejected(
+    tmp_path: Path, alias: str, key: str, value: object, error: str,
+) -> None:
+    root = _sandbox(tmp_path)
+    path = root / "config/model_catalog.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    data["models"][alias][key] = value
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert any(error in failure for failure in validate_repository(root).failures)
+
+
+@pytest.mark.parametrize("damage", ["extra", "duplicate_digest", "identity", "vram", "cloud"])
+def test_nominal_fleet_policy_drift_is_rejected(tmp_path: Path, damage: str) -> None:
+    root = _sandbox(tmp_path)
+    path = root / "config/model_catalog.yaml"
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    models = data["models"]
+    if damage == "extra":
+        models["experimental"] = {**models["qwen-max"], "required": False}
+    elif damage == "duplicate_digest":
+        models["ornith-code"]["reference_digest"] = models["qwen-max"]["reference_digest"]
+    elif damage == "identity":
+        data["fleet_policy"]["identity_digest_required"] = False
+    elif damage == "vram":
+        data["fleet_policy"]["target_gpu_vram_gib"] = 16
+    else:
+        data["fleet_policy"]["cloud_enabled_by_default"] = True
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    assert not validate_repository(root).ok

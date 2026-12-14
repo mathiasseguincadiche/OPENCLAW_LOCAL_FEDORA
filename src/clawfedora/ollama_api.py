@@ -55,9 +55,16 @@ def model_inventory(
     for raw in raw_models:
         if not isinstance(raw, dict):
             continue
-        name = str(raw.get("name") or raw.get("model") or "")
-        if name:
-            indexed[name.casefold()] = raw
+        name = raw.get("name") or raw.get("model")
+        if not isinstance(name, str) or not name:
+            continue
+        alternate = raw.get("model")
+        if alternate not in (None, "", name):
+            raise ValueError("Ollama /api/tags: noms de modèle contradictoires")
+        key = name.casefold()
+        if key in indexed:
+            raise ValueError(f"Ollama /api/tags: identité dupliquée: {name}")
+        indexed[key] = raw
     inventory: list[dict[str, Any]] = []
     for model in required:
         runtime_id = str(model["runtime_id"])
