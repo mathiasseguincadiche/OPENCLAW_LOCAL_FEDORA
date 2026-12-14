@@ -113,5 +113,61 @@
     "python3-grammalecte-2.3.0-4.fc45.noarch.rpm",
     "python3-libs-3.15.2-1.fc45.x86_64.rpm"
   ],
-  "deployment_clearance": false
+  "deployment_clearance": false,
+  "expected_rpm_bytes": [
+    {
+      "filename": "expat-2.11.0-1.fc45.x86_64.rpm",
+      "bytes": 149197,
+      "sha256": "888a75230fa9e994ea189cf24162a9158f1f717a68e19b33412f59333711ae36"
+    },
+    {
+      "filename": "mpdecimal-4.0.1-4.fc45.x86_64.rpm",
+      "bytes": 100875,
+      "sha256": "27d5661e3734dde39a290698b56b510d8d03bf632585864f1c2f47c7a7f52d10"
+    },
+    {
+      "filename": "python-pip-wheel-26.1.2-5.fc45.noarch.rpm",
+      "bytes": 1232289,
+      "sha256": "f93313670cd7a8116c52a828bffff6ff40a8861695ec53893e492155c08bbe2f"
+    },
+    {
+      "filename": "python-unversioned-command-3.15.2-1.fc45.noarch.rpm",
+      "bytes": 10224,
+      "sha256": "caf50dd1ff016862690a1271180efa03f20d776e09f0217db589e6ec6c32ebb7"
+    },
+    {
+      "filename": "python3-3.15.2-1.fc45.x86_64.rpm",
+      "bytes": 28527,
+      "sha256": "95c4a51c0e68cebadc5905ecf684eafb1f2c357615e5a37bc903cec414458709"
+    },
+    {
+      "filename": "python3-bottle-0.13.4-7.fc45.noarch.rpm",
+      "bytes": 342720,
+      "sha256": "16f4823700344f339e177a0c42d7ce9667c7b037d2e70f7dc81698f069760261"
+    },
+    {
+      "filename": "python3-grammalecte-2.3.0-4.fc45.noarch.rpm",
+      "bytes": 9003682,
+      "sha256": "11553fb7122ee0e84c523ae00cb1f2b0e69989df43e82a7561bcf934e4a8c0dc"
+    },
+    {
+      "filename": "python3-libs-3.15.2-1.fc45.x86_64.rpm",
+      "bytes": 11773668,
+      "sha256": "cf21fa8f6d54c0d596fb973b0e810b7147de4e6864a721f96e74c0e5fa3dc6d2"
+    }
+  ],
+  "byte_evidence": {
+    "commit": "8b1cc155dc5c36d8ce4ab8dbe007ff68de3d1fde",
+    "run": 49183692827,
+    "job": 151302291503,
+    "observed_at_utc": "2026-12-14T00:15:09.5612272Z",
+    "signature_count": 8,
+    "key_fingerprint": "4F50A6114CD5C6976A7F1179655A4B02F577861E",
+    "signatures": "RPMKEYS_OK_IN_OBSERVED_CI",
+    "installed_delta": "MATCHED",
+    "security_query": "QUERY_FAILED_NOT_CLEARANCE",
+    "security_query_reason": "No matching repositories for '*.",
+    "synthetic_result_sha256": "006a69f9a13b6a70905b75ca7e5580260ef514d517c92a8a44e939d3333c11b5",
+    "synthetic_elapsed_ms": 314
+  }
 }
