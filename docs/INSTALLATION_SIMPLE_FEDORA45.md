@@ -6,14 +6,14 @@
 [Live USB Fedora 45 / GNOME 51](LIVE_USB_FEDORA45_PREQUALIFICATION.md)
 préqualifie le matériel ; il ne teste pas l'atelier complet. Pour la réception
 pas à pas sur le PC, suivre la [recette globale native](RECETTE_GLOBALE.md). Lire aussi
-les [corrections ouvertes de l'audit](AUDIT_SOURCE_2026_10_27.md) avant la réception.
+l'[audit historique](AUDIT_SOURCE_2026_10_27.md) pour le contexte et [STATUS](../STATUS.md) pour les limites actuelles avant la réception.
 
 Fedora 45 Workstation / GNOME 51 est installé **normalement sur le SSD système**.
 Le Python 3.15 du système n'est pas modifié : l'atelier utilise un venv isolé
 en **Python 3.13** (fourni par Fedora), dont les dépendances sont verrouillées par empreinte.
 Le deuxième disque, formaté en EXT4, est
 monté au démarrage sous **`/data`**. L'atelier utilise **`/data/IA/Openclaw/`**.
-La clé Live constitue l'étape matérielle préalable retenue ; les benchmarks longs restent facultatifs.
+La clé Live est recommandée avant installation physique ; elle reste facultative et ne qualifie pas l'atelier. Les benchmarks longs restent facultatifs pour le premier usage.
 
 ## 1. Préparer le deuxième disque une seule fois
 
@@ -58,7 +58,7 @@ getenforce
 
 Attendus : Fedora 45 Workstation stable, GNOME Shell 51, session `wayland`, SELinux `Enforcing`. Si l'un manque, corriger l'environnement avant de lancer le script. Le contrôle du montage `/data` de l'étape 1 est obligatoire ; l'aperçu d'installation seul **ne vérifie pas le GPU ni tous les prérequis**.
 
-Dans le terminal Fedora (compte normal, pas root), installer `git` **seulement s'il est absent**, puis cloner le dépôt dans le dossier des sources du SSD secondaire :
+Dans le terminal Fedora (compte normal, pas root), installer `git` **seulement s'il est absent**, puis cloner le dépôt dans le dossier des sources du SSD secondaire. Exécuter chaque étape séparément et **s'arrêter au premier échec**, y compris si le montage ou le clonage échoue. Ne poursuivre dans un dépôt existant qu'après avoir confirmé son chemin, le montage et sa référence Git :
 
 ```bash
 command -v git >/dev/null 2>&1 || sudo dnf5 install -y git
@@ -114,7 +114,7 @@ Seulement après réussite du pré-check et de cette vérification :
 
 **Lire le verdict du pré-check :** `PRECHECK=READY_TO_INSTALL` autorise la suite, `PRECHECK=BLOCKED` impose de corriger les `FAIL` (Fedora/GNOME, matériel B580/xe, UEFI, SELinux, `/data`, RAM ou session) avant tout déploiement ; les `REVIEW` portent sur les paquets que le bootstrap installera, Internet, ReBAR et les mesures GPU encore à effectuer. Les outils de vérification préalables manquants sont des `FAIL`, pas des `REVIEW`. **Le même pré-check est exécuté à nouveau dans `install --apply` avant toute installation de paquets**, pour éviter un oubli accidentel.
 
-**Ne pas lancer directement les scripts du répertoire `scripts/linux/` :** le lanceur `menu.sh` sélectionne la procédure et propage `--apply` au bon script. Ne pas recopier `git clone` si le dépôt existe déjà ; ouvrir son dossier. Les opérations de préparation peuvent demander le mot de passe `sudo`, télécharger plusieurs Go et nécessitent une connexion Internet. L'installateur conserve le format du disque et le Python système.
+**Privilégier le lanceur `menu.sh` pour l'installation et la maintenance :** il sélectionne la procédure et propage `--apply` au bon script. Les seuls appels directs à des scripts sont les opérations explicitement documentées (par exemple la vérification du candidat npm/tar ou la restauration isolée). Ne pas recopier `git clone` si le dépôt existe déjà ; ouvrir son dossier. Les opérations de préparation peuvent demander le mot de passe `sudo`, télécharger plusieurs Go et nécessitent une connexion Internet. L'installateur conserve le format du disque et le Python système.
 
 Le bootstrap vérifie le second disque avant d'installer des paquets.
 Il crée `/data/IA/Openclaw` et ses répertoires, installe les versions épinglées
@@ -135,8 +135,7 @@ cd "/data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA"
 ./menu.sh --action atelier-status
 ```
 
-L'installation principale a déjà créé le service utilisateur de l'Atelier
-Ouvrir **`http://127.0.0.1:18890`**,
+L'installation principale a déjà créé le service utilisateur de l'Atelier. Si son statut est conforme, ouvrir **`http://127.0.0.1:18890`**,
 puis utiliser la section **Discussions** pour les sept agents et les projets.
 Si nécessaire après une installation plus ancienne :
 
@@ -191,7 +190,7 @@ La commande refait le contrôle court puis demande à Qwen une réponse sur un c
 ```text
 /data/IA/Openclaw/
 ├── sources/OPENCLAW_LOCAL_FEDORA/ Dépôt Git et code source de l'atelier
-├── models/ollama/     Modèle Qwen et autres téléchargements Ollama
+├── models/ollama/     Trois modèles Ollama : Qwen, Ornith et Gemma
 ├── projects/          Projet 1, Projet 2, Projet 3, Projet 4…
 ├── workspaces/        Espace de travail de chaque agent
 ├── state/openclaw/    Configuration et état OpenClaw
