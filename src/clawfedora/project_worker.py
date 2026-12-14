@@ -37,6 +37,7 @@ from clawfedora.core_config import (
 from clawfedora.knowledge import build_index, search
 from clawfedora.learning import awaiting, instructions, pending_feedback, stage, task_mode
 from clawfedora.mentor import copy_profile
+from clawfedora.orchestration_contract import orchestration_contract
 from clawfedora.project_common import (
     assert_no_symlinks,
     read_json,
@@ -831,7 +832,7 @@ def _write_task_failure(
     task_id = result["task_id"]
     assignments = read_json(project / "context/task_assignments.json")["tasks"]
     current = next(item for item in assignments if item["task_id"] == task_id)
-    limits = core_contract(repo_root, "orchestration_policy.yaml")["execution"]
+    limits = orchestration_contract(repo_root)["execution"]
     attempts = int(current["attempts"]) - int(current.get("revision_attempt_base", 0))
     blocked = result.get("failure_code") == "no_progress" or (
         attempts >= int(limits["max_task_attempts"])
@@ -939,7 +940,7 @@ def run_project_tasks(
             verify_model_lock(runtime, identities)
             # A new or resumed worker may reuse the model left by a discussion
             # or previous project. No load, eviction or routing change here.
-            if core_contract(repo_root, "orchestration_policy.yaml")["execution"].get(
+            if orchestration_contract(repo_root)["execution"].get(
                 "model_affinity_for_independent_tasks"
             ) is True:
                 previous_model = ollama_api.resident_model_alias(
