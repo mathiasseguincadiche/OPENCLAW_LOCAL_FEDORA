@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora.core_config import core_contract
+from clawfedora.orchestration_contract import orchestration_contract
 from clawfedora.project_common import (
     aggregate_records,
     assert_no_symlinks,
@@ -22,7 +23,7 @@ LEGACY_BUNDLE_SCHEMA = "1.0.0"
 
 
 def _orchestration_artifact(repo_root: Path, project: Path, artifact_id: str) -> Path:
-    policy = core_contract(repo_root, "orchestration_policy.yaml")
+    policy = orchestration_contract(repo_root)
     relative = dict(policy["artifacts"]).get(artifact_id)
     if not relative:
         raise KeyError(f"artefact orchestration inconnu: {artifact_id}")
