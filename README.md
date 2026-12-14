@@ -108,7 +108,9 @@ Les outils de recherche Web consultent Internet pour récupérer des sources ; l
 | Comprendre les rôles | [Rôles et outils](docs/fiches/07-roles-et-outils.md) |
 | Dépanner | [Dépannage](docs/fiches/10-depanner.md) |
 | Rédiger un livrable | [Socle éditorial](docs/SOCLE_EDITORIAL.md) |
-| Versions et verrous | [Références techniques](docs/reference/README.md) · [Sommaire complet](docs/README.md) |
+| Versions, contrats et outils | [Références techniques](docs/reference/README.md) |
+| Vérifier et réceptionner | [Validation et preuves](docs/validation/README.md) |
+| Trouver un document | [Sommaire complet](docs/README.md) |
 
 ## Limites connues
 
