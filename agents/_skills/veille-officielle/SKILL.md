@@ -14,7 +14,7 @@ description: "Établir un fait technique évolutif (version, option, compatibili
 
 ## Règles
 
-- Viser une source de moins de 30 jours pour un fait évolutif, quand elle existe.
+- Pour un fait évolutif, vérifier l'état actuel et la version applicable au moment de répondre ; une documentation officielle stable peut être plus ancienne. Dater la lecture, ne pas confondre date de publication et validité.
 - Un tutoriel explique ; il ne fait pas référence pour une option ou une règle de sécurité.
 - Relire la source avant de la citer ; aucune URL ni citation reconstituée de mémoire.
 - Dire ce que la source ne couvre pas.
