@@ -12,6 +12,8 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import re
+import runpy
 from pathlib import Path
 from typing import Any
 
@@ -80,23 +82,73 @@ def npm_advisories(report: dict[str, Any]) -> list[dict[str, str]]:
     return sorted(found.values(), key=lambda item: item["id"])
 
 
-def python_advisories(report: Any) -> list[dict[str, str]]:
+def _python_name(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _python_entries(report: Any) -> list[dict[str, Any]]:
     dependencies = report.get("dependencies") if isinstance(report, dict) else None
-    if not isinstance(dependencies, list):
-        raise ValueError("rapport pip-audit illisible")
-    found: list[dict[str, str]] = []
+    if not isinstance(dependencies, list) or not dependencies:
+        raise ValueError("rapport pip-audit illisible ou vide")
     for dependency in dependencies:
-        for vuln in dependency.get("vulns", []) if isinstance(dependency, dict) else []:
+        if not isinstance(dependency, dict) or "skip_reason" in dependency:
+            raise ValueError("dépendance Python non auditée ou invalide")
+        for field in ("name", "version"):
+            value = dependency.get(field)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"identité Python incomplète: {field}")
+        vulns = dependency.get("vulns")
+        if not isinstance(vulns, list):
+            raise ValueError("liste d'avis Python absente ou invalide")
+        for vuln in vulns:
+            if (
+                not isinstance(vuln, dict)
+                or not isinstance(vuln.get("id"), str) or not vuln["id"].strip()
+                or not isinstance(vuln.get("fix_versions"), list)
+                or any(not isinstance(value, str) for value in vuln["fix_versions"])
+            ):
+                raise ValueError("avis Python invalide")
+    return dependencies
+
+
+def python_advisories(report: Any) -> list[dict[str, str]]:
+    found: list[dict[str, str]] = []
+    for dependency in _python_entries(report):
+        for vuln in dependency["vulns"]:
             entry = {
-                "id": str(vuln.get("id", "?")), "package": str(dependency.get("name", "?")),
+                "id": vuln["id"], "package": _python_name(dependency["name"]),
                 # pip-audit reports no severity: every Python advisory is treated as serious.
                 "severity": "unrated",
-                "title": ", ".join(str(v) for v in vuln.get("fix_versions", []))[:120],
+                "title": ", ".join(vuln["fix_versions"])[:120],
             }
-            # The same artifact may be listed by several lock files: report it once.
             if entry not in found:
                 found.append(entry)
     return sorted(found, key=lambda item: item["id"])
+
+
+def verify_python_coverage(report: Any, root: Path, scanner_exit_code: int) -> int:
+    """Compare the exact audited identities to both reviewed constraint files."""
+    reader = runpy.run_path(str(ROOT / "scripts/validation/check_python_lock.py"))
+    expected: set[tuple[str, str]] = set()
+    for filename in ("python-runtime-constraints.txt", "python-build-constraints.txt"):
+        expected.update(reader["constraints"](root / "config" / filename).items())
+    observed: set[tuple[str, str]] = set()
+    records: dict[tuple[str, str], list[Any]] = {}
+    for dependency in _python_entries(report):
+        key = (_python_name(dependency["name"]), dependency["version"])
+        if key in records and records[key] != dependency["vulns"]:
+            raise ValueError("résultats Python contradictoires pour une même identité")
+        records[key] = dependency["vulns"]
+        observed.add(key)
+    if observed != expected:
+        raise ValueError(
+            f"couverture Python divergente: absents={len(expected - observed)} "
+            f"inattendus={len(observed - expected)}"
+        )
+    has_advisories = any(records.values())
+    if scanner_exit_code != (1 if has_advisories else 0):
+        raise ValueError("code de sortie pip-audit incompatible avec le rapport")
+    return len(expected)
 
 
 def _matches_npm_bundle(
@@ -171,12 +223,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--code-only", action="store_true", help="quarantaine documentée, pas de déploiement",
     )
+    parser.add_argument("--locked-root", type=Path, help="vérifier les deux locks Python")
+    parser.add_argument("--scanner-exit-code", type=int)
     args = parser.parse_args(argv)
     try:
         report = json.loads(args.report.read_text(encoding="utf-8"))
         advisories = (
             npm_advisories(report) if args.ecosystem == "npm" else python_advisories(report)
         )
+        if args.locked_root is not None or args.scanner_exit_code is not None:
+            if (
+                args.ecosystem != "python" or args.locked_root is None
+                or args.scanner_exit_code is None
+            ):
+                raise ValueError("couverture Python: racine et code de sortie requis ensemble")
+            count = verify_python_coverage(report, args.locked_root, args.scanner_exit_code)
+            print(f"PYTHON_AUDIT_COVERAGE=PASS identities={count}")
         ok, lines = verdict(
             args.ecosystem,
             advisories,

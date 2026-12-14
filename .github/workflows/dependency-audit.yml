@@ -90,6 +90,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
@@ -97,14 +99,15 @@ jobs:
       - name: Audit the locked Python artifacts (production and build)
         shell: bash
         run: |
+          set -euo pipefail
           python -m pip install pip-audit==2.10.1
-          set +e
-          pip-audit --disable-pip --no-deps --progress-spinner off --format json \
+          audit_rc=0
+          pip-audit --strict --disable-pip --no-deps --progress-spinner off --format json \
             --output "$RUNNER_TEMP/pip-audit.json" \
             -r config/python-runtime-hashes.txt \
-            -r config/python-build-hashes.txt
-          set -e
-          python scripts/validation/check_dependency_audit.py python "$RUNNER_TEMP/pip-audit.json"
+            -r config/python-build-hashes.txt || audit_rc=$?
+          python scripts/validation/check_dependency_audit.py python "$RUNNER_TEMP/pip-audit.json" \
+            --locked-root "$PWD" --scanner-exit-code "$audit_rc"
       - name: Preserve Python audit evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

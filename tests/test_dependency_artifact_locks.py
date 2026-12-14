@@ -157,3 +157,18 @@ def test_npm_bundled_tar_remains_visible_without_external_copy() -> None:
     bundled = packages["node_modules/npm/node_modules/tar"]
     assert bundled["inBundle"] is True
     assert bundled["version"] == "7.5.22"
+
+
+def test_normalized_duplicate_production_pin_is_refused(tmp_path: Path) -> None:
+    config = tmp_path / "config"
+    config.mkdir()
+    original = (ROOT / "config/python-runtime-constraints.txt").read_text()
+    pin = next(line for line in original.splitlines() if line.startswith("pypdf=="))
+    (config / "python-runtime-constraints.txt").write_text(
+        original + "\n" + pin.replace("pypdf", "PyPDF", 1) + "\n"
+    )
+    (config / "python-runtime-hashes.txt").write_text(
+        (ROOT / "config/python-runtime-hashes.txt").read_text()
+    )
+    with pytest.raises(ValueError, match="duplicate Python production pin"):
+        lock["check_python"](tmp_path)

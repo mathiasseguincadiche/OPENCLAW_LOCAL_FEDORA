@@ -32,7 +32,10 @@ def check_python(root: Path) -> int:
             match = PIN.fullmatch(line)
             if match is None:
                 raise ValueError("invalid Python production version")
-            pins[canonical(match[1])] = match[2]
+            key = canonical(match[1])
+            if key in pins:
+                raise ValueError("duplicate Python production pin")
+            pins[key] = match[2]
     hashed = (root / "config/python-runtime-hashes.txt").read_text()
     logical = hashed.replace("\\\n", " ").splitlines()
     checks: dict[str, str] = {}
