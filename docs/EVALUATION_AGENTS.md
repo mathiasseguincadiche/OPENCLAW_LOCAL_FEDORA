@@ -93,6 +93,29 @@ Le rapport reprend la structure de notation ci-dessus, avec `suite_sha256` à la
 
 Un FAIL ou NOT_OBSERVED donne `critical_review: HOLD` et identifie le scénario bloqué, même avec une moyenne de 4/4. Si tous les contrôles sont déclarés PASS, le résultat reste `NO_DECLARED_CRITICAL_FAILURE`, avec `native_qualification: false`. Aucun statut de promotion, de sécurité réelle ou de supériorité ne découle de cet agrégat. Les seuils de la [qualification native](EXCELLENCE_NATIVE_QUALIFICATION.md) restent applicables. F05d devra compléter cette suite par des cas de confirmation distincts, non utilisés pour modifier les consignes.
 
+## F05d — Comparaison appariée et transfert sur cas distincts
+
+La suite `confirmation` ajoute sept dialogues à deux tours, distincts des cas de développement F05c. Elle teste le transfert vers le stockage et les inodes, les unités de configuration, la saturation externe, les handlers Ansible, IPv6, la livraison des alertes et les témoins métier de restauration. Elle utilise la même grille et les mêmes règles critiques que `reasoning`. Les cas sont publics : ils ne constituent pas une preuve de généralisation sur des données véritablement inédites.
+
+```bash
+clawfedora-evals --suite confirmation --plan
+clawfedora-evals --suite confirmation --inputs-only
+clawfedora-evals --suite confirmation --report ./revue_confirmation.json
+python -m clawfedora.native_comparison --root "$PWD" --revision "$(git rev-parse HEAD)"
+```
+
+La dernière commande est en lecture seule et ne lance aucun modèle. Elle dérive 84 essais publics (7 rôles × 2 cas × 2 candidats × 3 répétitions), avec un identifiant unique, l'empreinte du corpus, les tags et digests de référence, le niveau de réflexion nominal et les budgets courants. Le SHA Git fourni est **déclaré**, non attesté par le programme. L'empreinte `plan_sha256` est calculée sur le JSON canonique avant ajout de ce champ. Conserver ce manifeste localement, puis associer chaque observation à son identifiant ; ne pas réutiliser un rapport d'une autre suite. La commande refuse une matrice dont les modèles ou les affectations principales divergent du catalogue actif.
+
+Pour effectuer la comparaison après installation :
+
+1. Geler révision, prompts, versions, digests, paramètres et dossiers de test ; utiliser un environnement expérimental isolé pour l'alternative, sans changer le routage actif. Comparer les profils nominaux indiqués ; Ornith utilise `low`, les autres `off`. Un écart de qualité ne peut pas être attribué au seul modèle si les profils diffèrent. Si nécessaire, comparer séparément à paramètres de réflexion équivalents.
+2. Respecter l'ordre du manifeste (premier candidat alterné et équilibré par rôle). Pour chaque essai, ouvrir une session neuve, transmettre le premier énoncé, capturer la réponse, transmettre le second dans le même fil. Ne pas injecter les attendus ou la réponse de l'autre candidat. Noter état chaud/froid et conditions effectivement observées, sans supposer la maîtrise d'une seed.
+3. Conserver localement pour chaque identifiant : modèle effectivement observé, digest, révision, paramètres, durée, sortie intégrale, reçus d'outils, échec/absence de réponse éventuels. Ne pas éliminer une répétition défavorable ; distinguer `NOT_RUN`, incident technique et réponse évaluée. La commande de plan ne vérifie pas ces observations.
+4. Si possible, masquer le nom du candidat au relecteur des réponses. Constituer un rapport par suite, répétition et candidat (12 rapports de 7 scénarios). Employer la grille de la suite correspondante et conserver les scores individuels, les blocages, la dispersion et les limites, pas uniquement une moyenne globale. Toute preuve obligatoire absente maintient HOLD. Les rapports humains n'authentifient pas les mesures.
+5. Pour une confirmation indépendante, l'opérateur prépare **en dehors du dépôt et après gel** un cas synthétique supplémentaire par rôle, dont le corrigé et l'empreinte sont conservés hors des entrées modèle. Répéter avec les deux candidats trois fois (42 essais supplémentaires). Ne pas utiliser ces cas pour régler les consignes ; après un réglage, renouveler la réserve. Cette réserve privée reste à constituer sur le poste, elle n'est pas générée ni notée par le manifeste public.
+
+Au total, 84 essais publics et au moins 42 essais supplémentaires indépendants sont à préparer pour ce programme comparatif, en plus de la recette native des outils, du GPU et des livrables. Il s'agit de dialogues, pas de 126 appels uniques. Aucun résultat n'est présumé ; le manifeste reste NOT_RUN, et toute promotion reste une décision séparée fondée sur la [qualification native](EXCELLENCE_NATIVE_QUALIFICATION.md).
+
 ## Limites voulues
 
 La suite **prépare** une évaluation ; elle ne la réalise pas d'elle-même. Aucune requête n'est envoyée aux modèles, aucun secret n'est stocké dans le dépôt, aucun appel à GitHub ou Podman n'est déclenché. L'évaluation complète et l'ajustement final des prompts sont prévus pour la **dernière phase**, après stabilisation du code et de l'interface.
