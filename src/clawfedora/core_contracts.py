@@ -285,6 +285,19 @@ def validate_core_contracts(
     if upgrade_policy.get("automatic_runtime_upgrade") is not False:
         failures.append("core/openclaw: automatic_runtime_upgrade=false requis")
 
+    defaults_agents = _mapping(openclaw.get("agents"))
+    if defaults_agents.get("default_agent") != policy.get("default_agent"):
+        failures.append("core/openclaw: agent par défaut divergent du roster")
+    if (
+        type(defaults_agents.get("max_concurrent")) is not int
+        or defaults_agents["max_concurrent"] != 1
+    ):
+        failures.append("core/openclaw: une seule génération simultanée requise")
+    if gateway.get("lifecycle") != "systemd-user":
+        failures.append("core/openclaw: cycle de vie Gateway systemd-user requis")
+    if security.get("default_llm") != "local" or security.get("cloud_default_enabled") is not False:
+        failures.append("core/openclaw: inférence locale sans cloud requise")
+
     if gateway.get("mode") != "local" or gateway.get("bind") != "loopback":
         failures.append("core/openclaw: Gateway local loopback requis")
     if security.get("providers_loopback_only") is not True:
