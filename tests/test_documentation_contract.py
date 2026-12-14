@@ -50,3 +50,56 @@ def test_october_stabilization_docs_do_not_overclaim_runtime() -> None:
     assert "pas des essais sur le PC cible" in status
     assert "dépendances transitives" in programme
     assert not (ROOT / "config/webui_policy.yaml").exists()
+
+
+def test_discussion_role_table_matches_active_agent_catalog() -> None:
+    agents = root_contract(ROOT, "core/agents.yaml")["agents"]
+    models = root_contract(ROOT, "model_catalog.yaml")["models"]
+    guide = (ROOT / "docs/fiches/03-discuter.md").read_text(encoding="utf-8")
+    labels = {
+        "Mentor": "chef-operations",
+        "Recherche": "expert-recherche",
+        "Architecte": "architecte-solutions",
+        "DevOps": "ingenieur-devops",
+        "Sécurité": "ingenieur-securite",
+        "Rédacteur": "redacteur-pedagogique",
+        "Auditeur": "auditeur-qualite",
+    }
+    assert set(labels.values()) == set(agents)
+    table = guide.split("| Besoin | Rôle / modèle |", 1)[1].split("\n\n", 1)[0]
+    rows = {}
+    for line in table.splitlines():
+        if " / " in line:
+            label, family = line.split("|")[2].strip().split(" / ")
+            assert label not in rows
+            rows[label] = family.lower()
+    assert rows == {
+        label: models[agents[role]["model"]]["family"] for label, role in labels.items()
+    }
+
+
+def test_settings_distinguish_history_limits_and_reasoning_capabilities() -> None:
+    models = root_contract(ROOT, "model_catalog.yaml")["models"]
+    settings = (ROOT / "docs/fiches/08-reglages.md").read_text(encoding="utf-8")
+    assert {name for name, spec in models.items() if "thinking" in spec["capabilities"]} == {
+        "qwen-max", "ornith-code",
+    }
+    assert {name for name, spec in models.items() if spec.get("thinking_default") == "low"} == {
+        "ornith-code",
+    }
+    assert "Qwen et Ornith déclarent la capacité" in settings
+    assert "Seul Ornith active explicitement" in settings
+    assert "Plafond configuré d'historique | 32 000 octets" in settings
+    assert f"Sélection native des échanges | {HISTORY_CHAR_BUDGET:,}".replace(",", " ") in settings
+    assert "Le projet est réglé pour un seul modèle" not in settings
+    assert "simple changement de tag ne suffit pas" in settings
+
+
+def test_active_evaluation_and_reception_guides_preserve_local_fleet() -> None:
+    evaluation = (ROOT / "docs/EVALUATION_AGENTS.md").read_text(encoding="utf-8")
+    reception = (ROOT / "docs/QUALIFICATION_FINALE_FEDORA.md").read_text(encoding="utf-8")
+    assert "route cloud approuvée" not in evaluation
+    assert "aucune route d’inférence cloud n’est autorisée" in evaluation
+    assert "Qwen, Ornith et Gemma" in reception
+    assert "8K, 16K puis 32K séparément pour Qwen, Ornith et Gemma" in reception
+    assert "qualification des trois modèles actuels" in evaluation
