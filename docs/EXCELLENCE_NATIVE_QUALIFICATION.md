@@ -92,7 +92,8 @@ Après gel du checkout, produire le plan public F05d puis un registre JSON local
 
 ```bash
 umask 077
-python -m clawfedora.native_comparison --root "$PWD" --revision "$(git rev-parse HEAD)" > plan.json
+mkdir -p "$HOME/gpu-reception"
+python -m clawfedora.native_comparison --root "$PWD" --revision "$(git rev-parse HEAD)" > "$HOME/gpu-reception/plan.json"
 # Après les essais, préparer le registre privé décrit ci-dessous.
 python -m clawfedora.native_consolidation --root "$PWD" --revision "$(git rev-parse HEAD)" --ledger /chemin/prive/registre.json
 ```
