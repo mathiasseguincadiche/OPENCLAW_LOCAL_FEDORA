@@ -168,6 +168,21 @@
     "security_query": "QUERY_FAILED_NOT_CLEARANCE",
     "security_query_reason": "No matching repositories for '*.",
     "synthetic_result_sha256": "006a69f9a13b6a70905b75ca7e5580260ef514d517c92a8a44e939d3333c11b5",
-    "synthetic_elapsed_ms": 314
+    "synthetic_elapsed_ms": 314,
+    "synthetic_plan_sha256": "32560ef00226c4d26d41cfebf63c71b330251af0b922ec98b024faf33b7cd290"
+  },
+  "decision": {
+    "state": "SYNTHETIC_ONLY_DEFERRED_TO_POST_INSTALLATION",
+    "preferred_candidate": "Grammalecte-2.3.0-fr",
+    "default_external_checker": "NONE",
+    "production_activation": false,
+    "remaining_gates": [
+      "FEDORA_SECURITY_ADVISORY_AND_COMPONENT_REVIEW",
+      "LICENSE_NOTICES_AND_OBLIGATIONS_REVIEW",
+      "UPSTREAM_MANIFEST_AND_PROVENANCE_REVIEW",
+      "FRESH_CORPUS_AND_HUMAN_REVIEW",
+      "PHYSICAL_FEDORA_RECEPTION",
+      "EXPLICIT_REACTIVATION_REVIEW"
+    ]
   }
 }
