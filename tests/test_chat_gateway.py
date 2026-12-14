@@ -13,6 +13,7 @@ from clawfedora.chat_gateway import (
     bounded_history,
     chat_prompt,
     make_server,
+    select_native_history,
 )
 from clawfedora.project_worker import worker_lock
 
@@ -269,3 +270,34 @@ def test_long_history_keeps_newest_messages_without_reserializing(monkeypatch: A
     encoded, omitted = bounded_history(history, 1024)
     assert calls == len(history)
     assert omitted > 4900 and json.loads(encoded) == history[omitted:]
+
+
+@pytest.mark.parametrize("budget", [3000, 32000])
+def test_native_selection_reaches_gateway_without_second_trim(monkeypatch, budget):
+    from clawfedora import chat_gateway, chat_projects
+
+    monkeypatch.setattr(chat_gateway, "daily_limits", lambda _: {"max_history_bytes": budget})
+    prefix = ({"role": "assistant", "content": chat_projects.bridge_reply("opsdesk", "état")},)
+    history = [
+        {"role": role, "content": "😀" * 1300}
+        for role in ("user", "assistant")
+    ] * 4
+    history += [
+        {"role": "user", "content": "question"},
+        {"role": "assistant", "content": "réponse", "artifacts": [{"opaque": "x" * 30000}]},
+    ]
+    current = "suite"
+    selected, stats = select_native_history(ROOT, history, current, prefix=prefix)
+    payload = [*prefix, *selected, {"role": "user", "content": current}]
+    _, prompt = chat_prompt(
+        {"model": MODEL_IDS[0], "messages": payload}, max_history_bytes=budget,
+    )
+    encoded = prompt.split("\n", 1)[1]
+    decoded = json.loads(encoded)
+    assert len(decoded) == len(payload)
+    assert len(encoded.encode()) <= stats["sent_json_bytes_upper_bound"] <= budget
+    assert len(selected) == 2 * stats["sent_turns"]
+    assert decoded[0]["content"] == chat_projects.BRIDGE_PLACEHOLDER
+    assert decoded[-1]["content"] == current
+    assert "opaque" not in encoded and "artifacts" not in encoded
+    assert "0 anciens messages retirés" in prompt
