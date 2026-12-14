@@ -84,6 +84,8 @@ La [recette globale native](RECETTE_GLOBALE.md) et l'[installation](INSTALLATION
 
 La [suite de raisonnement F05c](EVALUATION_AGENTS.md#f05c--raisonnement-révisable-en-deux-tours) ajoute sept cas publics à deux tours pour la préparation des consignes. Elle ne remplace ni les essais natifs avec outils réels, ni les cas inédits de confirmation, ni les répétitions par candidat.
 
+Le [protocole F05d](EVALUATION_AGENTS.md#f05d--comparaison-appariée-et-transfert-sur-cas-distincts) prépare 84 essais publics appariés et au moins 42 essais supplémentaires sur une réserve synthétique privée à constituer après gel. Ce plan est une extension de la préparation ; il ne remplace pas les recettes physiques ni la grille de promotion ci-dessous.
+
 ## Critères de promotion
 
 Reprendre les sept dimensions de la [grille existante](EXCELLENCE_MODEL_SCREENING.md) : exactitude 25, raisonnement 20, instructions 15, outils 15, livrable 10, correction 10, performance 5. Notes 0 à 4 sur preuves attribuables à chaque réponse ; score pondéré /100. Une dimension non observée reste non notée, le score complet est différé. L'opérateur indépendant relit chaque essai, compare au contrat, vérifie provenance, captures et sorties natives ; aucun modèle n'est son propre certificateur.

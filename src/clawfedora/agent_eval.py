@@ -20,8 +20,12 @@ SUITES = {
     "devops": "devops_synthetic.yaml",
     "infraops": "infraops_reference.yaml",
     "reasoning": "reasoning_f05c.yaml",
+    "confirmation": "confirmation_f05d.yaml",
 }
-REASONING_SUITE = "qualification-raisonnement-f05c"
+DIALOGUE_SUITES = {
+    "reasoning": "qualification-raisonnement-f05c",
+    "confirmation": "qualification-confirmation-f05d",
+}
 CHECK_STATES = ("PASS", "FAIL", "NOT_OBSERVED")
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -32,7 +36,9 @@ class EvaluationError(ValueError):
 
 def load_suite(root: Path, suite_name: str = "devops") -> dict[str, Any]:
     if suite_name not in SUITES:
-        raise EvaluationError("Suite inconnue: devops, infraops ou reasoning uniquement")
+        raise EvaluationError(
+            "Suite inconnue: devops, infraops, reasoning ou confirmation uniquement"
+        )
     path = root / "config/evals" / SUITES[suite_name]
     payload: object = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
@@ -63,7 +69,7 @@ def load_suite(root: Path, suite_name: str = "devops") -> dict[str, Any]:
             or not all(isinstance(item, str) and item.strip() for item in case["expected"])
         ):
             raise EvaluationError(f"Contrat incomplet: {key}")
-        if suite_name == "reasoning":
+        if suite_name in DIALOGUE_SUITES:
             followup = case.get("followup")
             critical = case.get("critical")
             if (
@@ -79,7 +85,7 @@ def load_suite(root: Path, suite_name: str = "devops") -> dict[str, Any]:
                 raise EvaluationError(f"Contrat de raisonnement incomplet: {key}")
         seen.add(key)
         role_seen.add(role)
-    if suite_name == "reasoning" and suite.get("name") != REASONING_SUITE:
+    if suite_name in DIALOGUE_SUITES and suite.get("name") != DIALOGUE_SUITES[suite_name]:
         raise EvaluationError("Identité de la suite de raisonnement invalide")
     if suite.get("data_classification") != "synthetic_public":
         raise EvaluationError("La suite doit contenir uniquement des données synthétiques")
@@ -124,7 +130,7 @@ def evaluate_report(suite: dict[str, Any], report: object) -> dict[str, Any]:
     cases = cast(list[dict[str, Any]], suite["scenarios"])
     by_id = {str(case["id"]): case for case in cases}
     expected = set(by_id)
-    reasoning = suite.get("name") == REASONING_SUITE
+    reasoning = suite.get("name") in DIALOGUE_SUITES.values()
     critical_results: dict[str, dict[str, str]] = {}
     scenario_scores: dict[str, dict[str, int]] = {}
     if reasoning and payload.get("suite_sha256") != suite_digest(suite):
@@ -199,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     parser.add_argument(
         "--suite", choices=tuple(SUITES), default="devops",
-        help="DevOps, InfraOps ou raisonnement à deux tours (aucun appel IA)",
+        help="DevOps, InfraOps, raisonnement ou confirmation (aucun appel IA)",
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--plan", action="store_true", help="afficher les sept cas synthétiques")

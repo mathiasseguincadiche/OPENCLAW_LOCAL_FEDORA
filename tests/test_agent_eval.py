@@ -100,8 +100,8 @@ def test_reject_incomplete_or_misleading_reports(change: str, match: str) -> Non
         evaluate_report(load_suite(ROOT), report)
 
 
-def _reasoning_report() -> dict:
-    suite = load_suite(ROOT, "reasoning")
+def _reasoning_report(suite_name: str = "reasoning") -> dict:
+    suite = load_suite(ROOT, suite_name)
     return {
         "route": "local",
         "suite_sha256": suite_digest(suite),
@@ -214,3 +214,16 @@ def test_reasoning_suite_rejects_contract_drift(tmp_path: Path, damage: str) -> 
     )
     with pytest.raises(EvaluationError, match="raisonnement"):
         load_suite(tmp_path, "reasoning")
+
+
+def test_confirmation_uses_same_non_compensable_review() -> None:
+    report = _reasoning_report("confirmation")
+    first = report["results"][0]
+    key = next(iter(first["critical"]))
+    first["critical"][key]["state"] = "NOT_OBSERVED"
+    summary = evaluate_report(load_suite(ROOT, "confirmation"), report)
+    assert summary["mean_out_of_4"] == 4
+    assert summary["critical_review"] == "HOLD"
+    assert summary["blocked_scenarios"] == [first["scenario"]]
+    with pytest.raises(EvaluationError, match="Empreinte"):
+        evaluate_report(load_suite(ROOT, "reasoning"), report)
