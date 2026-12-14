@@ -29,9 +29,15 @@ La fermeture npm candidate est installée par `npm ci --ignore-scripts --engine-
 
 Le bootstrap Python ne fait pas de mise à niveau globale non bornée de `pip` / `setuptools` / `wheel`. Il impose les versions et SHA-256 de `config/python-runtime-hashes.txt` via `pip --require-hashes`, puis exécute `pip check` et le contrôleur de dérive dans le venv Python 3.13 dédié. Le contrôle est également exercé dans la CI Fedora 45 et sur Python 3.12/3.13.
 
+## F06c — Complétude des preuves d'audit
+
+Sur la [CI Dependency Audit de la PR #537](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49404424239), le 14 décembre 2026, pip-audit n'a rapporté aucun avis Python. Les deux jobs npm ont interrogé le même verrou candidat (521 noms, 550 couples nom/version), sans avis élevé ou critique, avec cinq avis modérés concernant `glob` et `minimatch`, et zéro dérogation. Ces résultats datés ne constituent pas une absence générale de vulnérabilités.
+
+F06c renforce le contrôle Python : la CI exécute pip-audit en mode strict, conserve son code de sortie et compare les identités effectivement rapportées aux deux fichiers de contraintes (25 entrées de production et le backend de construction à cette révision). Un rapport vide, partiel, un paquet ignoré, une version inattendue, un avis mal formé ou un code de sortie incohérent entraîne un refus. Le verrou d'artefacts refuse également les doublons après normalisation des noms. Le contrôle des avis ne prouve ni l'intégrité de la base distante ni l'absence de vulnérabilités non publiées ; il complète les vérifications de hashes, Dependency Review et CodeQL. Les cinq avis modérés npm restent signalés ; aucune mise à jour non qualifiée du candidat ni nouvelle dérogation ne découle de cet audit.
+
 ## Ce qui n'est pas totalement verrouillé
 
-- L'installation Python de production refuse les distributions sources (`--only-binary`) et vérifie les versions ainsi que les SHA-256 des wheels. `setuptools` et `wheel` sont eux aussi fixés par versions et SHA-256 via les [contraintes de construction](../config/python-build-constraints.txt) et leurs [empreintes](../config/python-build-hashes.txt). Le projet est installé avec `--no-build-isolation --no-deps -e .` : aucune dépendance PEP 517 éphémère non verrouillée n'est téléchargée. Les paquets RPM de Fedora et les extras de développement ne sont pas couverts par cette chaîne de verrous.
+- L'installation Python de production refuse les distributions sources (`--only-binary`) et vérifie les versions ainsi que les SHA-256 des wheels. Le backend `setuptools` est lui aussi fixé par version et SHA-256 via les [contraintes de construction](../config/python-build-constraints.txt) et ses [empreintes](../config/python-build-hashes.txt) ; aucun paquet `wheel` séparé n'est requis par ce verrou. Le projet est installé avec `--no-build-isolation --no-deps -e .` : aucune dépendance PEP 517 éphémère non verrouillée n'est téléchargée. Les paquets RPM de Fedora et les extras de développement ne sont pas couverts par cette chaîne de verrous.
 - La fermeture transitive npm dispose d'un `package-lock.json` SHA-512 appliqué par `npm ci`.
 - L'installateur et les services Fedora 45/GNOME 51 doivent encore être observés sur la machine réelle, notamment GPU/Vulkan, SELinux, Atelier et modèles.
 
