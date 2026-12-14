@@ -1,11 +1,49 @@
 # Documentation de l’Atelier IA
 
-**Réception actuelle :** [recette globale de l’Atelier natif](RECETTE_GLOBALE.md).
+**Réception à réaliser sur le PC :** [recette globale de l’Atelier natif](RECETTE_GLOBALE.md).
 Le mode plan ne déclenche aucune installation, inférence ou opération distante.
 
 **Point d’entrée unique** : cette page oriente vers la procédure adaptée à ton besoin, sans demander de lire toute l’architecture. L’environnement cible est **Fedora 45 Workstation / GNOME 51**, avec les données de l’atelier sur le volume secondaire **`/data/IA/Openclaw/`**.
 
 > **Règle de lecture :** un test de CI réussi n’équivaut pas à une réception du logiciel sur le PC Fedora/Intel Arc B580. Les fonctions facultatives ou expérimentales sont identifiées comme telles. L’état réel est dans [STATUS](../STATUS.md).
+
+## Commencer simplement
+
+| Je veux… | Ouvrir |
+| --- | --- |
+| Comprendre le projet en quelques minutes | [Présentation](../README.md) puis [Guide de découverte](GUIDE.md) |
+| Essayer Fedora sur la machine avant installation (facultatif) | [Live USB : contrôle matériel et limites](LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
+| Installer Fedora et l’atelier | [Installation simple et vérification unique](INSTALLATION_SIMPLE_FEDORA45.md) |
+| Réceptionner l’atelier sur le PC, étape par étape | [Recette globale native](RECETTE_GLOBALE.md) |
+| Vérifier que mon installation fonctionne | [Premiers essais](fiches/02-premier-essai.md) : **`./menu.sh --action quick-check`** |
+| Discuter avec le mentor ou un spécialiste | [Fiche 03 — Discussion](fiches/03-discuter.md) |
+| Créer ou reprendre un projet | [Fiche 04 — Atelier Projets](fiches/04-atelier-projets.md) |
+| Savoir ce qui est réellement testé | [État et limites](../STATUS.md) |
+
+## Les 11 fiches pédagogiques
+
+Les fiches sont un **parcours de référence**, pas onze étapes obligatoires à exécuter.
+
+| Découverte et utilisation | Configuration et maintenance |
+| --- | --- |
+| [01 — Installer](fiches/01-installer.md) | [07 — Rôles et outils](fiches/07-roles-et-outils.md) |
+| [02 — Premier essai](fiches/02-premier-essai.md) | [08 — Réglages](fiches/08-reglages.md) |
+| [03 — Discuter](fiches/03-discuter.md) | [09 — Entretenir et sauvegarder](fiches/09-entretenir.md) |
+| [04 — Atelier Projets](fiches/04-atelier-projets.md) | [10 — Dépanner](fiches/10-depanner.md) |
+| [05 — Apprendre](fiches/05-apprendre.md) | [11 — Architecture expliquée](fiches/11-comment-ca-marche.md) |
+| [06 — Fichiers et schémas](fiches/06-fichiers-et-schemas.md) | |
+
+## Trouver une référence ou une preuve
+
+Pour une recherche approfondie, les trois index suivants évitent de parcourir tout le dépôt :
+
+| Je cherche… | Index de référence |
+| --- | --- |
+| Les contrats, moteurs, outils et décisions techniques | [Références techniques par domaine](reference/README.md) |
+| Les protocoles de test, campagnes et critères de réception | [Validation et preuves](validation/README.md) |
+| Une décision ou une architecture ancienne | [Archives de conception](archives/2026/README.md) |
+
+Les références expliquent le fonctionnement ; les recettes expliquent comment le vérifier. Les archives conservent leur périmètre historique. Aucun index ne constitue une preuve de réception sur le PC.
 
 ## Choisir les modèles selon le travail
 
@@ -153,33 +191,7 @@ parcours cloud (y compris FinOps) et Open WebUI ont été retirés ; leurs pages
 sont dans les [archives de 2026](archives/2026/README.md). La qualification graphique et matérielle
 reste celle de la recette globale.
 
-## Commencer simplement
-
-| Je veux… | Ouvrir |
-| --- | --- |
-| Comprendre le projet en quelques minutes | [Présentation](../README.md) puis [Guide de découverte](GUIDE.md) |
-| Essayer Fedora sur la machine avant installation (facultatif) | [Live USB : contrôle matériel et limites](LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
-| Installer Fedora et l’atelier | [Installation simple et vérification unique](INSTALLATION_SIMPLE_FEDORA45.md) |
-| Réceptionner l’atelier sur le PC, étape par étape | [Recette globale native](RECETTE_GLOBALE.md) |
-| Vérifier que mon installation fonctionne | [Premiers essais](fiches/02-premier-essai.md) : **`./menu.sh --action quick-check`** |
-| Discuter avec Qwen | [Fiche 03 — Discussion](fiches/03-discuter.md) |
-| Créer ou reprendre un projet | [Fiche 04 — Atelier Projets](fiches/04-atelier-projets.md) |
-| Savoir ce qui est réellement testé | [État et limites](../STATUS.md) |
-
-## Les 11 fiches pédagogiques
-
-Les fiches sont un **parcours de référence**, pas onze étapes obligatoires à exécuter.
-
-| Découverte et utilisation | Configuration et maintenance |
-| --- | --- |
-| [01 — Installer](fiches/01-installer.md) | [07 — Rôles et outils](fiches/07-roles-et-outils.md) |
-| [02 — Premier essai](fiches/02-premier-essai.md) | [08 — Réglages](fiches/08-reglages.md) |
-| [03 — Discuter](fiches/03-discuter.md) | [09 — Entretenir et sauvegarder](fiches/09-entretenir.md) |
-| [04 — Atelier Projets](fiches/04-atelier-projets.md) | [10 — Dépanner](fiches/10-depanner.md) |
-| [05 — Apprendre](fiches/05-apprendre.md) | [11 — Architecture expliquée](fiches/11-comment-ca-marche.md) |
-| [06 — Fichiers et schémas](fiches/06-fichiers-et-schemas.md) | |
-
-## Approfondir, sans alourdir le premier démarrage
+## Approfondir par type de besoin
 
 Les pages ci-dessous sont classées par **ce que tu cherches à faire**.
 
