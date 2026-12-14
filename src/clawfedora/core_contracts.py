@@ -11,6 +11,7 @@ from clawfedora.core_config import (
     daily_limits,
     root_contract,
 )
+from clawfedora.orchestration_contract import orchestration_failures
 
 CORE_FILES = (
     "agents.yaml",
@@ -104,33 +105,7 @@ def _validate_project_contracts(
     ):
         failures.append("core/ingestion: plafonds XML Office positifs requis (partie ≤ total)")
 
-    orchestration = contracts["orchestration_policy.yaml"]
-    engine = _mapping(orchestration.get("engine"))
-    if engine.get("fail_closed") is not True:
-        failures.append("core/orchestration: fail-closed requis")
-    if engine.get("final_human_approval_required") is not True:
-        failures.append("core/orchestration: approbation humaine finale requise")
-    if engine.get("artifact_exchange_fail_closed") is not True:
-        failures.append("core/orchestration: artifact exchange fail-closed requis")
-    expected_flow = [
-        "INTAKE_READY",
-        "ANALYZED",
-        "CLARIFICATION_REQUIRED",
-        "PLANNED",
-        "ASSIGNED",
-        "IN_PROGRESS",
-        "VALIDATING",
-        "REVIEW",
-        "PACKAGING",
-        "COMPLETE",
-    ]
-    if orchestration.get("status_flow") != expected_flow:
-        failures.append("core/orchestration: machine d'états canonique requise")
-    execution = _mapping(orchestration.get("execution"))
-    if int(execution.get("max_task_attempts", 0)) != 2:
-        failures.append("core/orchestration: deux tentatives maximum par tâche")
-    if int(execution.get("max_parallel_tasks", 0)) != 1:
-        failures.append("core/orchestration: parallélisme initial doit rester à 1")
+    failures.extend(orchestration_failures(contracts["orchestration_policy.yaml"]))
 
     exchange = contracts["artifact_exchange_policy.yaml"]
     principles = _mapping(exchange.get("principles"))
