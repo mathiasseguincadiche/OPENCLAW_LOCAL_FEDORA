@@ -132,6 +132,10 @@ claw_uninstall_gateway() {
   local cli="" unit_known=0 cli_rc=0 waited=0
   local wait_limit="${CLAW_GATEWAY_STOP_WAIT:-10}"
   local drop_in="$HOME/.config/systemd/user/$unit.d/openclaw-daily.conf"
+  [[ "$state_dir" == /*/state/openclaw ]] || {
+    echo "ERREUR: état Gateway absolu géré requis; aucune action" >&2
+    return 2
+  }
   cli="$(claw_openclaw_bin || true)"
   if systemctl --user cat "$unit" >/dev/null 2>&1; then unit_known=1; fi
   if [[ -z "$cli" && "$unit_known" == 0 ]]; then
