@@ -58,11 +58,11 @@ propose le plus grand contexte entièrement sur GPU parmi les mesures,
 mais **le profil normal ne remplit que 60 % du contexte : sa recommandation est provisoire**.
 Le mode `--near-limit` sollicite environ 90 % du contexte et ne reconnaît
 `qualified_near_limit_context` que si le serveur rapporte **au moins 80 % de tokens
-entrants**, une allocation de contexte suffisante et un modèle totalement en VRAM.
-Toute mesure tronquée, offload CPU ou preuve incomplète laisse ce champ vide.
+entrants**, une allocation exactement égale au contexte demandé et un modèle totalement en VRAM.
+Une mesure tronquée, un offload CPU ou une allocation non démontrée ne qualifie pas le contexte correspondant.
 Même un rapport favorable exige les tests de stabilité et une réception humaine
 sur la vraie machine Fedora 45/B580.
-Elle ne change **aucun** réglage. Voir aussi [Optimisations pour projets longs](PERFORMANCE_PROJETS_LONGS.md)
+Le benchmark ne change **aucun** réglage. Avant toute inférence, F05e vérifie le tag installé, le digest de référence et la quantification. Après génération, le nom retourné, le digest et l'unicité du modèle résident sont contrôlés. L'export JSON conserve ces observations et les durées disponibles, sans texte du modèle. La résidence rapportée par Ollama ne prouve ni le pic VRAM, ni la stabilité, ni l'activation effective du backend Vulkan. Voir aussi [Optimisations pour projets longs](PERFORMANCE_PROJETS_LONGS.md)
 pour la sélection bornée des anciens échanges et les limites de cette première tranche. L'opérateur décide ensuite si 16K
 est préférable à 32K ; aucune vitesse ou qualité ne peut être affirmée
 sans les mesures sur la vraie B580.
