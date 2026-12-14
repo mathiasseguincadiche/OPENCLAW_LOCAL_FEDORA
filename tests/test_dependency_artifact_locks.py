@@ -163,7 +163,10 @@ def test_normalized_duplicate_production_pin_is_refused(tmp_path: Path) -> None:
     config = tmp_path / "config"
     config.mkdir()
     original = (ROOT / "config/python-runtime-constraints.txt").read_text()
-    (config / "python-runtime-constraints.txt").write_text(original + "\nPyPDF==7.3.1\n")
+    pin = next(line for line in original.splitlines() if line.startswith("pypdf=="))
+    (config / "python-runtime-constraints.txt").write_text(
+        original + "\n" + pin.replace("pypdf", "PyPDF", 1) + "\n"
+    )
     (config / "python-runtime-hashes.txt").write_text(
         (ROOT / "config/python-runtime-hashes.txt").read_text()
     )
