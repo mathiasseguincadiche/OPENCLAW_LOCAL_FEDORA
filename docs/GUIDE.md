@@ -103,11 +103,11 @@ Après installation et ouverture de la session Fedora, depuis le dépôt :
 ```
 
 Un résultat `READY_FOR_FIRST_PROJECT` ouvre le premier essai de discussion et de petit
-projet. Il reste à vérifier les [défauts ouverts de l'audit](AUDIT_SOURCE_2026_10_27.md),
-les réponses réelles et la restauration avant de considérer l'atelier fiable au quotidien.
+projet fictif. Il reste à vérifier les limites indiquées dans [STATUS](../STATUS.md),
+les réponses réelles et la restauration avant de considérer l'atelier fiable au quotidien. L'[audit d'octobre](AUDIT_SOURCE_2026_10_27.md) est une référence historique.
 Les benchmarks et canaries restent facultatifs.
 
-→ [Réception détaillée et limites des preuves](validation/README.md).
+→ [Réception détaillée et limites des preuves](validation/README.md) · [Sommaire de la documentation](README.md).
 
 ## 7. Documents, dessins et validations : ne pas mélanger
 
