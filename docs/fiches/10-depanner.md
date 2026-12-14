@@ -43,7 +43,7 @@ ls -l /dev/dri/renderD*
 journalctl -u ollama.service -b --no-pager | grep -Ei 'permission|vulkan|render|device'
 ```
 
-Si l'unité ne contient pas les groupes attendus, après le montage de `/data` et la vérification des journaux, relancer l'installation gérée (`./menu.sh --action install --apply`) depuis le répertoire GitHub, ou [réparer](09-entretenir.md), plutôt que d'ouvrir les permissions GPU à tous les comptes (`chmod 666`). Une CI verte ne garantit pas encore ce comportement sur la B580 réelle.
+Si l'unité ne contient pas les groupes attendus, après le montage de `/data` et la vérification des journaux, relancer l'installation gérée (`./menu.sh --action install --apply`) depuis le dépôt local qualifié, après les précontrôles et la vérification du candidat npm/tar, plutôt que d'ouvrir les permissions GPU à tous les comptes (`chmod 666`). Une CI verte ne garantit pas encore ce comportement sur la B580 réelle.
 
 ## Ollama ne répond pas
 
@@ -87,12 +87,12 @@ journalctl --user -u openclaw-gateway.service -n 200 --no-pager
 
 ## « OpenClaw divergent » ou « Ollama divergent »
 
-La version installée n'est pas celle écrite dans `config/runtime_versions.yaml`. Une mise à jour s'est faite en dehors du projet.
+La version installée n'est pas celle attendue dans `config/runtime_versions.yaml`. Vérifier l'origine de l'écart avant de muter le runtime. Préparer la [mise à niveau contrôlée](09-entretenir.md#mettre-à-niveau), y compris le candidat npm/tar et la sauvegarde.
 
 ```bash
 openclaw --version
 ollama --version
-./menu.sh --action upgrade --apply    # revient aux versions prévues
+./menu.sh --action upgrade            # aperçu, puis --apply seulement après les vérifications
 ```
 
 ## Le chat répond « occupé » ou une erreur
