@@ -25,6 +25,12 @@ claw_require_storage "$RUNTIME_ROOT"
 case "${1:-}" in
   backup)
     shift
+    if (( $# != 0 )); then
+      [[ $# == 2 && "$1" == "--output-dir" && -n "$2" ]] || {
+        echo "Usage: $0 backup [--output-dir PATH]" >&2
+        exit 2
+      }
+    fi
     # One consistent instant: refused while a chat, task or audit runs (A04). Reuses the
     # descriptor of a parent that already holds the lock (12_upgrade, 09_repair).
     claw_lock_worker
@@ -36,7 +42,7 @@ case "${1:-}" in
     fi
     ;;
   restore)
-    [[ -n "${2:-}" && -n "${3:-}" ]] || {
+    [[ $# == 3 && -n "${2:-}" && -n "${3:-}" ]] || {
       echo "Usage: $0 restore ARCHIVE DESTINATION" >&2
       exit 2
     }
