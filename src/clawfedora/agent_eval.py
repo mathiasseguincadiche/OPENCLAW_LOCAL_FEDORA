@@ -36,7 +36,9 @@ class EvaluationError(ValueError):
 
 def load_suite(root: Path, suite_name: str = "devops") -> dict[str, Any]:
     if suite_name not in SUITES:
-        raise EvaluationError("Suite inconnue: devops, infraops, reasoning ou confirmation uniquement")
+        raise EvaluationError(
+            "Suite inconnue: devops, infraops, reasoning ou confirmation uniquement"
+        )
     path = root / "config/evals" / SUITES[suite_name]
     payload: object = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(payload, dict):
