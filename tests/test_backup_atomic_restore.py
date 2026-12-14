@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+import hashlib
 import io
 import json
+import os
 import tarfile
 from pathlib import Path
 
@@ -113,3 +115,64 @@ def test_e12_backup_refuses_linked_source_roots(
     assert not list(output.iterdir())
     if not dangling:
         assert (external / "private.txt").read_text() == "outside runtime"
+
+
+@pytest.mark.parametrize("relative", [
+    "state", "projects/archives", "proofs", "workspaces/archive", "runtime/generated/copies",
+])
+def test_backup_refuses_destination_in_its_input_trees(tmp_path: Path, relative: str) -> None:
+    runtime = tmp_path / "runtime-root"
+    (runtime / "state").mkdir(parents=True)
+    (runtime / "state/notes.txt").write_text("unchanged", encoding="utf-8")
+    output = runtime / relative
+    with pytest.raises(ValueError, match="arbre sauvegardé"):
+        create_backup(runtime, output)
+    assert not list(runtime.rglob("*.tar.gz*"))
+    assert (runtime / "state/notes.txt").read_text(encoding="utf-8") == "unchanged"
+
+
+def test_backup_refuses_fifo_instead_of_silently_omitting_it(tmp_path: Path) -> None:
+    runtime = tmp_path / "runtime-root"
+    (runtime / "state").mkdir(parents=True)
+    os.mkfifo(runtime / "state/channel")
+    output = tmp_path / "copies"
+    with pytest.raises(ValueError, match="source non régulière"):
+        create_backup(runtime, output)
+    assert not list(output.iterdir())
+
+
+@pytest.mark.parametrize("name", [
+    "models/model.gguf", "runtime/venv/bin/python", "unexpected.txt",
+    "state/chat-approvals/old.json", "state/cloud/upstream.key", "state/webui/session.key",
+])
+def test_matching_manifest_cannot_restore_excluded_data(tmp_path: Path, name: str) -> None:
+    archive = tmp_path / "excluded.tar.gz"
+    data = b"synthetic excluded payload"
+    manifest = json.dumps({
+        "schema_version": "1.0.0",
+        "files": {name: hashlib.sha256(data).hexdigest()},
+    }).encode()
+    with tarfile.open(archive, "w:gz") as tar:
+        for path, content in [("BACKUP_MANIFEST.json", manifest), (name, data)]:
+            info = tarfile.TarInfo(path)
+            info.size = len(content)
+            tar.addfile(info, io.BytesIO(content))
+    target = tmp_path / "restored"
+    with pytest.raises(ValueError, match="hors périmètre|approbation exclu"):
+        restore_backup(archive, target)
+    assert not target.exists()
+    assert not list(tmp_path.glob(".clawfedora-restore-*"))
+
+
+def test_restore_refuses_linked_destination_parent(tmp_path: Path) -> None:
+    runtime = tmp_path / "runtime-root"
+    (runtime / "state").mkdir(parents=True)
+    (runtime / "state/notes.txt").write_text("private", encoding="utf-8")
+    archive = create_backup(runtime)
+    external = tmp_path / "external"
+    external.mkdir()
+    alias = tmp_path / "alias"
+    alias.symlink_to(external, target_is_directory=True)
+    with pytest.raises(ValueError, match="parent lié"):
+        restore_backup(archive, alias / "new" / "restored")
+    assert not list(external.iterdir())

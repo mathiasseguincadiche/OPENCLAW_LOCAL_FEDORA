@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rôle       : Passer aux versions prévues par le dépôt : arrêt, sauvegarde, installation, remise en service.
 # Usage      : 12_upgrade.sh [--apply]
-# Effets     : sans --apply : plan seulement (UPGRADE_DRY_RUN=PASS). Avec --apply : arrête les services, sauvegarde, réinstalle ; en cas d'échec, les services restent arrêtés.
+# Effets     : sans --apply : plan seulement (UPGRADE_DRY_RUN=PASS). Avec --apply : arrête les services, sauvegarde, réinstalle ; en cas d'échec après mutation, tente d'arrêter les services ; vérifier leur état.
 # Prérequis  : compte Fedora normal ; aucune génération en cours ; mode jeux désactivé.
 # Appelé par : ./menu.sh --action upgrade
 set -Eeuo pipefail
@@ -16,7 +16,9 @@ case "${1:-}" in
 esac
 (( $# <= 1 )) || { echo "ERREUR: arguments supplémentaires" >&2; exit 2; }
 RUNTIME_ROOT="$(claw_runtime_root)"
-printf 'UPGRADE_PLAN runtime=%s openclaw=%s ollama=%s\n' "$RUNTIME_ROOT" "$(claw_pin openclaw version)" "$(claw_pin ollama version)"
+OPENCLAW_PIN="$(claw_pin openclaw version)"
+OLLAMA_PIN="$(claw_pin ollama version)"
+printf 'UPGRADE_PLAN runtime=%s openclaw=%s ollama=%s\n' "$RUNTIME_ROOT" "$OPENCLAW_PIN" "$OLLAMA_PIN"
 echo "Arrêt des services, sauvegarde cohérente, convergence des versions, migration et health --probe."
 ((APPLY == 1)) || { echo "UPGRADE_DRY_RUN=PASS"; exit 0; }
 ((EUID != 0)) || { echo "ERREUR: lancer avec le compte Fedora habituel" >&2; exit 2; }
@@ -34,7 +36,7 @@ finish() {
   if ((result != 0)); then
     systemctl --user stop clawfedora-dashboard.service openclaw-gateway.service 2>/dev/null || true
     sudo systemctl stop ollama.service 2>/dev/null || true
-    printf 'UPGRADE_RESULT=FAIL services arrêtés; sauvegardes: %s/backups; suivre docs/fiches/09-entretenir.md\n' "$RUNTIME_ROOT" >&2
+    printf 'UPGRADE_RESULT=FAIL arrêt des services tenté, état à vérifier; sauvegardes à vérifier: %s/backups; suivre docs/fiches/09-entretenir.md\n' "$RUNTIME_ROOT" >&2
   fi
 }
 trap finish EXIT

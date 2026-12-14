@@ -175,3 +175,42 @@ def test_upgrade_quarantine_refuses_before_service_or_backup(tmp_path: Path) -> 
     assert result.returncode == 2
     assert "RUNTIME_QUARANTINE=REFUSED" in result.stdout
     assert not log.exists()
+
+
+def test_upgrade_preview_refuses_missing_version_pin(tmp_path: Path) -> None:
+    scripts = _operator_scripts(tmp_path)
+    versions = scripts.parents[1] / "config/runtime_versions.yaml"
+    source = versions.read_text()
+    versions.write_text(source.replace('version: "2026.12.7"', 'invalid: "2026.12.7"'))
+    runtime = tmp_path / "runtime"
+    result = subprocess.run(
+        ["bash", str(scripts / "12_upgrade.sh")],
+        env={**os.environ, "OPENCLAW_LOCAL_FEDORA_ROOT": str(runtime)},
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode != 0
+    assert "UPGRADE_DRY_RUN=PASS" not in result.stdout
+    assert "UPGRADE_PLAN" not in result.stdout
+    assert not runtime.exists()
+
+
+@pytest.mark.parametrize("arguments", [
+    ["backup", "--unknown"],
+    ["backup", "--output-dir"],
+    ["backup", "--output-dir", "/tmp", "extra"],
+    ["restore", "archive.tar.gz", "destination", "extra"],
+])
+def test_backup_restore_script_rejects_ambiguous_arguments(
+    tmp_path: Path, arguments: list[str],
+) -> None:
+    scripts = _operator_scripts(tmp_path)
+    shutil.copy2(ROOT / "scripts/linux/08_backup_restore.sh", scripts / "08_backup_restore.sh")
+    runtime = tmp_path / "runtime"
+    result = subprocess.run(
+        ["bash", str(scripts / "08_backup_restore.sh"), *arguments],
+        env={**os.environ, "OPENCLAW_LOCAL_FEDORA_ROOT": str(runtime)},
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 2
+    assert "Usage:" in result.stderr
+    assert not runtime.exists()
