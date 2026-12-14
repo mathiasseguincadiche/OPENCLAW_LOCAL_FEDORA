@@ -61,7 +61,10 @@ def select_history(
                 or not isinstance(user.get("content"), str)
                 or not isinstance(assistant.get("content"), str)):
             raise ValueError("Historique de conversation invalide")
-        pairs.append((user, assistant))
+        pairs.append((
+            {"role": "user", "content": user["content"]},
+            {"role": "assistant", "content": assistant["content"]},
+        ))
 
     remaining = char_budget - len(current_message)
     used_bytes = 1 + sum(byte_cost(item) for item in prefix) + byte_cost(
@@ -76,6 +79,7 @@ def select_history(
 
     def fits(cost: int, encoded: int) -> bool:
         return cost <= remaining and (byte_budget is None or used_bytes + encoded <= byte_budget)
+
     selected: set[int] = set()
     recent_start = max(0, len(pairs) - recent_turns)
     # A contiguous suffix is more reliable than isolated recent exchanges.
