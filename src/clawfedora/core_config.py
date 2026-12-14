@@ -73,14 +73,14 @@ def daily_limits(repo_root: Path) -> dict[str, Any]:
     limits["keep_alive"] = keep_alive
     if limits["bootstrap_max_chars"] > limits["bootstrap_total_max_chars"]:
         raise ValueError("limites quotidiennes: plafond bootstrap individuel supérieur au total")
-    if limits["compaction_reserve_tokens"] >= limits["context_tokens"]:
-        raise ValueError("limites quotidiennes: conservation de compaction hors contexte")
     fleet = root_contract(repo_root, "model_catalog.yaml").get("fleet_policy")
     declared = fleet.get("openclaw_agent_context_tokens") if isinstance(fleet, dict) else None
     if declared != limits["context_tokens"]:
         raise ValueError(
             "model_catalog.yaml: openclaw_agent_context_tokens doit égaler le contexte quotidien"
         )
+    if limits["compaction_reserve_tokens"] >= limits["context_tokens"]:
+        raise ValueError("limites quotidiennes: conservation de compaction hors contexte")
     if limits["max_output_tokens"] * 2 > limits["context_tokens"]:
         raise ValueError("limites quotidiennes: la sortie ne peut dépasser la moitié du contexte")
     return limits
