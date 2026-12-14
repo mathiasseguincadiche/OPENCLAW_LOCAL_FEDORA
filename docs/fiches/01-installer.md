@@ -6,7 +6,7 @@ Pour découvrir **ce que tu installes** avant de lancer les scripts, consulte le
 
 **Premier essai prévu :** [Live USB Fedora 45 / GNOME 51](../LIVE_USB_FEDORA45_PREQUALIFICATION.md).
 Il vérifie le matériel sans installer l'atelier. Cette fiche s'applique ensuite à Fedora installé,
-avec les [défauts ouverts de l'audit](../AUDIT_SOURCE_2026_10_27.md) à traiter avant réception complète.
+avec l'[audit historique](../AUDIT_SOURCE_2026_10_27.md) comme contexte et [STATUS](../../STATUS.md) comme état des limites actuelles.
 
 ## Ce qu'il faut avant de commencer
 
@@ -26,6 +26,8 @@ Utiliser une image **stable officiellement publiée** de Fedora 45 Workstation ;
 > **Parcours court recommandé :** [Fedora installé, stockage `/data/IA/Openclaw`, installation et un seul `quick-check`](../INSTALLATION_SIMPLE_FEDORA45.md). Le reste de cette fiche détaille les étapes facultatives de dépannage.
 
 ## Installer
+
+Exécuter chaque étape séparément et s'arrêter au premier échec. Si le montage ou le clonage échoue, ne pas lancer les commandes suivantes. Pour un clone existant, vérifier le vrai montage, le chemin et le SHA plutôt que recloner.
 
 ```bash
 # Git peut ne pas être présent sur un Fedora tout juste installé.
@@ -88,7 +90,7 @@ L'Atelier natif est la seule interface : Open WebUI a été retiré.
 | 8. Vérification | Contrôle de santé avec une courte génération | `./menu.sh --action quick-check` |
 | 9. Atelier natif | Démarrage de l’interface unique avec les sept agents | `./menu.sh --action atelier-status` |
 
-Les versions installées sont écrites dans `config/runtime_versions.yaml`. L'installation refuse de continuer si une autre version est présente : voir [Réglages](08-reglages.md) pour en changer volontairement.
+Les versions attendues sont écrites dans `config/runtime_versions.yaml`. L'installateur converge vers ces versions après vérification des composants et refuse de poursuivre si la version obtenue diffère. Voir [Réglages](08-reglages.md) et le [contrat de livraison](../validation/NPM_TAR8_DELIVERY.md).
 
 ## Où sont rangées les données
 

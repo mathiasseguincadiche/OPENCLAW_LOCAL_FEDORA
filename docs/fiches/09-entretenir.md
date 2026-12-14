@@ -28,7 +28,7 @@ Vers un autre disque :
 scripts/linux/08_backup_restore.sh backup --output-dir /chemin/vers/le/disque
 ```
 
-Les sauvegardes locales habituelles **ne sont pas chiffrées** : elles peuvent contenir tes conversations et les documents du projet. Protège l'archive comme des données confidentielles. Elles excluent les anciens secrets OpenRouter et Open WebUI éventuels ainsi que les codes d'approbation encore en attente. Après restauration, reconfigure l'Atelier natif et vérifie les trois modèles Ollama Qwen, Ornith et Gemma. La route OpenRouter ne doit pas être réactivée ; les anciens journaux de facturation restent des archives.
+Les sauvegardes locales habituelles **ne sont pas chiffrées** : elles peuvent contenir tes conversations et les documents du projet. Protège l'archive comme des données confidentielles. Elles excluent les anciens secrets OpenRouter et Open WebUI éventuels ainsi que les codes d'approbation encore en attente. Après une récupération opérateur effectivement autorisée, vérifier la configuration de l'Atelier natif et les trois modèles Ollama Qwen, Ornith et Gemma ; une simple restauration isolée ne demande aucun redéploiement. La route OpenRouter ne doit pas être réactivée ; les anciens journaux de facturation restent des archives.
 
 Pour une copie externe chiffrée, suivre la [procédure age](../ENCRYPTED_BACKUPS.md). Le chiffrement est facultatif et ne remplace pas les sauvegardes locales.
 
@@ -38,22 +38,22 @@ Pour une copie externe chiffrée, suivre la [procédure age](../ENCRYPTED_BACKUP
 scripts/linux/08_backup_restore.sh restore ARCHIVE DESTINATION
 ```
 
-La destination doit être un dossier vide : la restauration n'écrase jamais des données existantes. Vérifie le contenu restauré avant de le mettre à la place de `/data/IA/Openclaw`, puis relance `./menu.sh --action install --apply` et `./menu.sh --action health`.
+La destination doit être un dossier vide, privé et distinct du runtime actif. Le manifeste et les empreintes sont vérifiés avant publication ; la restauration ne remplace jamais le runtime actif. Depuis le venv géré, `clawfedora-backup-verify ARCHIVE` teste aussi une extraction temporaire et les bases SQLite. Prévoir assez de place et un emplacement temporaire protégé.
 
+Pour la réception, vérifier séparément un projet, une discussion et un reçu de fichier restaurés, ainsi que les permissions. Ne pas déplacer la copie restaurée à la place de `/data/IA/Openclaw` : les sources, les modèles et le runtime Python n'y figurent pas. Une récupération après sinistre exige une procédure opérateur distincte, des services arrêtés, un inventaire et une sauvegarde de l'état existant, puis une reconstruction à partir de la référence Git et des composants qualifiés. Aucun basculement automatique du runtime n'est fourni. Voir la [recette de restauration](../RECETTE_GLOBALE.md#6-sauvegarde-et-restauration).
 
 ## Mettre à niveau
 
-Quand le dépôt passe à de nouvelles versions d'OpenClaw ou d'Ollama :
+Quand une nouvelle référence est approuvée, hors recette en cours, conserver le SHA et les réglages locaux, contrôler la copie externe et sa restauration, puis examiner les changements du dépôt et sélectionner le commit qualifié. Préparer le candidat npm/tar approuvé correspondant, selon le [contrat de livraison](../validation/NPM_TAR8_DELIVERY.md), avant toute mise à niveau.
 
 ```bash
-git pull
 ./menu.sh --action upgrade            # aperçu
 ./menu.sh --action upgrade --apply
 ```
 
 La commande arrête les services, fait une sauvegarde, installe les versions prévues, réapplique la configuration, redémarre et vérifie avec une courte génération.
 
-Si elle échoue, les services restent arrêtés et la sauvegarde est intacte. Pour revenir en arrière : reviens au commit précédent du dépôt (`git checkout <commit>`), restaure la sauvegarde dans un dossier vide, puis relance l'installation.
+Si un précontrôle échoue, le script s'arrête avant la phase d'arrêt des services. Après entrée dans la phase de mutation, il tente d'arrêter les services en cas d'échec ; vérifier leur état réel et la présence de l'archive, car la sauvegarde ou l'arrêt peut lui-même échouer. Conserver les journaux, le SHA et les preuves. Le retour arrière n'est pas automatique : ne pas restaurer un ancien arbre npm ni écraser le runtime actif. Une référence antérieure n'est utilisable que si elle satisfait encore la politique de quarantaine et les contrôles d'intégrité. Préparer une restauration isolée et examiner le plan de récupération avant de relancer une installation.
 
 Refais ensuite la mesure du [premier essai](02-premier-essai.md) : une nouvelle version peut changer la vitesse.
 
@@ -68,7 +68,7 @@ Si quelque chose est incohérent après une manipulation :
 ./menu.sh --action repair --apply
 ```
 
-La réparation sauvegarde, redépose les consignes des rôles, réapplique la configuration, redémarre OpenClaw et vérifie. Si le problème persiste, ne la relance pas en boucle : va à [Dépanner](10-depanner.md).
+La réparation acquiert le verrou du worker, sauvegarde, réinstalle le candidat OpenClaw approuvé (qui doit être disponible et passer les contrôles d'intégrité et l'audit), valide les contrats, exécute le diagnostic, redépose les consignes, réapplique la configuration, redémarre OpenClaw et vérifie la santé. Elle ne constitue pas une restauration des données ni une réception matérielle. Si le problème persiste, ne la relance pas en boucle : va à [Dépanner](10-depanner.md).
 
 ## Surveiller la place
 
@@ -77,7 +77,7 @@ df -h /data/IA/Openclaw
 du -sh /data/IA/Openclaw/* | sort -h
 ```
 
-Ce qui grossit : `backups/` (supprime les anciennes sauvegardes dont tu n'as plus besoin) et `projects/`.
+Ce qui grossit : `backups/` et `projects/`. Avant toute suppression, vérifier que les copies externes nécessaires sont présentes et restaurables.
 
 ## La veille de nuit
 
@@ -99,7 +99,7 @@ La veille ne met jamais rien à jour et ne lance aucun agent. Le planificateur i
 
 ```bash
 ./menu.sh --action uninstall                       # aperçu
-./menu.sh --action uninstall --apply               # garde projets, modèle et sauvegardes
+./menu.sh --action uninstall --apply               # garde projets, modèles et sauvegardes
 ./menu.sh --action uninstall --apply --purge-data  # supprime aussi les données
 ```
 

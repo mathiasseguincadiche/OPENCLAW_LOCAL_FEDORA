@@ -15,7 +15,7 @@ Pour la procédure quotidienne, suivre [Installer Fedora et vérifier l'atelier]
 | Python de production | `pip` avec fichier de contraintes | Versions exactes et hashes SHA-256 des distributions de production contrôlées par [le verrou Python](PYTHON_RUNTIME_LOCK.md) |
 | Runtime et données | Second disque monté sous `/data` | Refus avant installation si `/data` n'est pas le montage distinct attendu ; rejet des chemins non canoniques et liens symboliques dans les dossiers gérés ; services conditionnés au montage |
 
-**Correctif de sécurité du 20 octobre 2026 :** Pillow **13.0.0** remplace 12.3.0 après le signalement de huit vulnérabilités dans Dependency Review. La nouvelle version est fixée dans `pyproject.toml`, `config/python-runtime-constraints.txt` et `config/python-runtime-hashes.txt` ; les SHA-256 des artefacts Linux x86_64 Python 3.12/3.13 proviennent de [PyPI](https://pypi.org/project/pillow/13.0.0/). Ce changement doit passer intégralement la CI et ne modifie pas la politique du cloud.
+**Correctif de sécurité du 20 octobre 2026 :** Pillow **13.0.0** remplace 12.3.0 après le signalement de huit vulnérabilités dans Dependency Review. La nouvelle version est fixée dans `pyproject.toml`, `config/python-runtime-constraints.txt` et `config/python-runtime-hashes.txt` ; les SHA-256 des artefacts Linux x86_64 Python 3.12/3.13 proviennent de [PyPI](https://pypi.org/project/pillow/13.0.0/). Cette note décrit un changement historique ; les versions actives sont celles des contraintes et des empreintes versionnées.
 
 Le passage à OpenClaw et Parallel 2026.12.1 ne corrige pas la copie de `tar` 7.5.22 embarquée dans `npm` 12.2.1. Le nouveau verrou ne contient plus de copie externe de `tar` ; son override devenu inapplicable est retiré. L’audit strict et la garde de déploiement restent bloquants ; voir [la quarantaine](audits/2026-12-02/README.md).
 
@@ -25,7 +25,7 @@ Le passage à OpenClaw et Parallel 2026.12.7 (10 décembre 2026) garde npm 12.2.
 
 `scripts/linux/15_verified_installer.sh` n'exécute pas de script `curl | bash` téléchargé à la volée. Il vérifie l'archive autorisée et son empreinte officielle avant installation. OpenClaw est installé dans le préfixe utilisateur `~/.openclaw` avec `--ignore-scripts` ; le binaire Ollama est extrait sous `/usr/local`.
 
-La fermeture npm est installée par `npm ci --ignore-scripts --engine-strict` à partir du `package-lock.json` approuvé, puis contrôlée en staging avant promotion. Le plugin Parallel utilise ce même arbre npm verrouillé, sans résolution indépendante. Les descendants embarqués (`inBundle`) sont couverts par l'empreinte de leur archive parente.
+La fermeture npm candidate est installée par `npm ci --ignore-scripts --engine-strict` à partir du `package-lock.json` approuvé, avec le npm reconstruit, en staging hors réseau après acquisition contrôlée des archives. Le préfixe historique est quarantiné ; le pointeur actif n'est promu qu'après les contrôles prévus. Voir [la livraison npm/tar](validation/NPM_TAR8_DELIVERY.md). Le plugin Parallel utilise ce même arbre npm verrouillé, sans résolution indépendante. Les descendants embarqués (`inBundle`) sont couverts par l'empreinte de leur archive parente.
 
 Le bootstrap Python ne fait pas de mise à niveau globale non bornée de `pip` / `setuptools` / `wheel`. Il impose les versions et SHA-256 de `config/python-runtime-hashes.txt` via `pip --require-hashes`, puis exécute `pip check` et le contrôleur de dérive dans le venv Python 3.13 dédié. Le contrôle est également exercé dans la CI Fedora 45 et sur Python 3.12/3.13.
 
