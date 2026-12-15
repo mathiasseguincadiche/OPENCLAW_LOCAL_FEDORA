@@ -39,9 +39,11 @@ Le [programme E00–E13](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md) prolonge C01�
 
 ## Bilan de préparation F06f — 14 décembre 2026
 
-La [revue finale F06f](docs/audits/2026-12-14/F06F.md) consolide F01–F06 et définit les conditions de passage vers les essais physiques. Après validation et fusion de la clôture documentaire, le verdict de préparation est `READY_FOR_LIVE_PREFLIGHT`, et non une autorisation d'installation. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED`. La prochaine étape recommandée est Try Fedora sans mutation des disques internes.
+La [revue finale F06f](docs/audits/2026-12-14/F06F.md) consolide F01–F06 et définit les conditions de passage vers les essais physiques. La [PR #541](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/541) est fusionnée et sa CI de main est verte : le verdict de préparation est `READY_FOR_LIVE_PREFLIGHT` pour cette référence, et non une autorisation d'installation. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED`. La prochaine étape recommandée est Try Fedora sans mutation des disques internes.
 
 La [CI de #540](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49420485230) a réussi onze jobs et cinq workflows ; 2 951 tests réussis, 16 ignorés, 82 % de couverture affichée, Ruff et Mypy (216 sources) réussis. L'arbre du SHA exécuté est identique à celui du main après #540. Ce relevé daté est détaillé dans F06f ; il ne constitue pas un run distinct sur main ni une preuve de réception physique.
+
+La [CI main après #541](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49424124993) confirme 11/11 jobs réussis, 2 951 tests réussis, 16 ignorés et 82 % de couverture affichée pour `6f091950ae6a4de0e5ad18c3c2bc6fb5b7e75f82`. [CodeQL](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49424125007) et [Dependency Audit](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49424125011) ont également réussi sur cette référence. Ces résultats datés ne se transmettent pas automatiquement à une nouvelle révision. Le [carnet E00](docs/validation/EXCELLENCE_E00_CARNET.md) constitue le support opérateur unique pour geler le SHA testé et suivre les étapes physiques.
 
 ## Référence logicielle historique — 14 décembre 2026, PR #524
 

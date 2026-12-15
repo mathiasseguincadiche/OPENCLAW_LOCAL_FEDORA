@@ -13,6 +13,7 @@ Le mode plan ne déclenche aucune installation, inférence ou opération distant
 | --- | --- |
 | Comprendre le projet en quelques minutes | [Présentation](../README.md) puis [Guide de découverte](GUIDE.md) |
 | Vérifier le bilan final et les conditions de passage | [Bilan F06f](audits/2026-12-14/F06F.md) |
+| Préparer ma campagne, de la référence gelée à la réception | [Carnet opérateur E00](validation/EXCELLENCE_E00_CARNET.md) |
 | Essayer Fedora sur la machine avant installation (recommandé) | [Live USB : contrôle matériel et limites](LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
 | Installer Fedora et l’atelier | [Installation simple et vérification unique](INSTALLATION_SIMPLE_FEDORA45.md) |
 | Réceptionner l’atelier sur le PC, étape par étape | [Recette globale native](RECETTE_GLOBALE.md) |

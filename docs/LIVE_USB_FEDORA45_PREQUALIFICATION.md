@@ -59,23 +59,36 @@ modification et le précontrôle d'installation (`19_preinstall_check.sh`, appel
 
 ### Lancer le contrôle autonome (sans sudo)
 
-Le dépôt est public. Dans un terminal de la session Live, avec connexion
-Internet disponible :
+Le dépôt est public. Avant de démarrer la Live, choisir le SHA fusionné
+et contrôlé en CI conformément au [carnet E00](validation/EXCELLENCE_E00_CARNET.md).
+Dans un terminal de la session Live, avec connexion Internet disponible,
+remplacer la valeur de SHA par le SHA Git complet noté dans le carnet :
 
 ```bash
-git clone --depth 1 https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA \
-  /tmp/clawfedora-live
-cd /tmp/clawfedora-live
-bash scripts/linux/16_live_usb_preflight.sh
+SHA='REMPLACER_PAR_LE_SHA_COMPLET_VERIFIE'
+mkdir /tmp/clawfedora-live &&
+  git -C /tmp/clawfedora-live init &&
+  git -C /tmp/clawfedora-live fetch --depth 1 https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA.git "$SHA" &&
+  git -C /tmp/clawfedora-live checkout --detach FETCH_HEAD &&
+  cd /tmp/clawfedora-live &&
+  test "$(git rev-parse HEAD)" = "$SHA" &&
+  test -z "$(git status --porcelain)" &&
+  bash scripts/linux/16_live_usb_preflight.sh
 ```
 
-Si `git` ou Internet est indisponible sur la session Live, **copier le
-dépôt sur un média amovible depuis un autre ordinateur** puis exécuter
-la même commande Bash dans ce dossier. Ne pas installer un gestionnaire
-de paquets simplement pour lancer l'audit.
+Le répertoire temporaire doit être neuf. Arrêter si une étape échoue ;
+ne pas poursuivre avec un autre dépôt ou un SHA différent. Si `git` ou
+Internet est indisponible sur la Live, **préparer sur un autre ordinateur
+une copie du dépôt vérifiée au SHA retenu, sans modification**, puis la
+transférer sur un média amovible et exécuter la commande Bash dans cette
+copie. Consigner le contrôle de référence effectué sur l'autre ordinateur ;
+si l'intégrité de la copie est incertaine, reporter le contrôle. Ne pas
+installer de paquet simplement pour lancer l'audit.
 
 Rapport JSON synthétique (sans numéros de série/SSID/UUID ni sortie brute des
-commandes ; seule la session Live peut posséder une copie temporaire) :
+commandes ; seule la session Live peut posséder une copie temporaire). Le
+lancer dans le dépôt dont la référence a été vérifiée ci-dessus, même si
+le premier contrôle matériel a signalé un FAIL, pour conserver ce constat :
 
 ```bash
 bash scripts/linux/16_live_usb_preflight.sh --json > /tmp/clawfedora-live-report.json
