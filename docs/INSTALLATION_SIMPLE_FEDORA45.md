@@ -2,7 +2,7 @@
 
 ## Choix retenu
 
-**Avant cette installation, consulter le [bilan F06f](audits/2026-12-14/F06F.md).** Un essai recommandé en
+**Avant cette installation, consulter le [bilan F06f](audits/2026-12-14/F06F.md) et ouvrir le [carnet E00](validation/EXCELLENCE_E00_CARNET.md).** Un essai recommandé en
 [Live USB Fedora 45 / GNOME 51](LIVE_USB_FEDORA45_PREQUALIFICATION.md)
 préqualifie le matériel ; il ne teste pas l'atelier complet. Pour la réception
 pas à pas sur le PC, suivre la [recette globale native](RECETTE_GLOBALE.md). Lire aussi
@@ -69,16 +69,37 @@ mountpoint -q /data &&
   git -C /data/IA/Openclaw/sources clone https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA.git
 cd "/data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA"
 command -v curl >/dev/null 2>&1 || sudo dnf5 install -y curl
-# Noter le SHA et les éventuels réglages locaux avant la qualification.
+# Vérifier la référence du dépôt avant tout précontrôle.
 git rev-parse HEAD
 git status --short
-./menu.sh --action precheck       # audit machine AVANT toute installation (lecture seule)
+```
+
+Comparer le SHA au SHA complet retenu en P0 dans le carnet E00.
+Si le clone neuf pointe sur un autre commit, sélectionner explicitement le
+SHA déjà vérifié, uniquement dans ce clone propre et avant toute configuration
+ou installation. Ne pas réinitialiser un dépôt existant modifié. Si le SHA
+n'est pas disponible ou si le dépôt ne correspond pas au carnet, arrêter
+et résoudre l'écart avant de continuer.
+
+```bash
+SHA='REMPLACER_PAR_LE_SHA_COMPLET_VERIFIE'
+# Seulement si un clone neuf et propre doit être placé au SHA retenu :
+# git checkout --detach "$SHA"
+test "$(git rev-parse HEAD)" = "$SHA" &&
+  ./menu.sh --action precheck
+```
+
+Après un précontrôle réussi, consulter le plan sans mutation :
+
+```bash
 ./menu.sh --action install        # plan seulement ; ne certifie pas la compatibilité matérielle
 ```
 
 Pendant la recette, conserver le SHA contrôlé en CI et ne pas changer de
 branche, faire de `git pull` ou modifier le code des services. Consigner
 séparément les réglages locaux nécessaires (par exemple l'UUID du disque).
+Vérifier de nouveau le SHA et les réglages avant `install --apply`.
+Un changement de référence impose la revue d'impact décrite dans le carnet E00.
 Le pré-check exige aussi `curl` et `sha256sum` avant le bootstrap.
 Une VM sans B580 et sans les caractéristiques matérielles requises ne peut pas
 valider ce parcours ; utiliser les contrats Fedora en conteneur pour les essais
