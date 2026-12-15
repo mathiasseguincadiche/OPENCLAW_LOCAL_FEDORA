@@ -85,7 +85,7 @@ et résoudre l'écart avant de continuer.
 SHA='REMPLACER_PAR_LE_SHA_COMPLET_VERIFIE'
 # Seulement si un clone neuf et propre doit être placé au SHA retenu :
 # git checkout --detach "$SHA"
-test "$(git rev-parse HEAD)" = "$SHA" &&
+test -n "$SHA" && test "$(git rev-parse HEAD)" = "$SHA" &&
   ./menu.sh --action precheck
 ```
 
@@ -127,10 +127,13 @@ printf '%s  %s\n' 'e9f76343744d5472a4ffeb4a0cbbff7ee1c5843e6308618034fa11d34c112
 Arrêter si une commande échoue ; ne pas écraser un candidat existant ni
 utiliser le verrou npm historique. L'audit frais nécessite `curl` et Internet.
 Le [contrat de livraison](validation/NPM_TAR8_DELIVERY.md) détaille les preuves.
-Seulement après réussite du pré-check et de cette vérification :
+Seulement après réussite du pré-check, de la vérification du candidat et
+revue des réglages locaux, dans la même session (sinon renseigner de nouveau
+`SHA` depuis le carnet) :
 
 ```bash
-./menu.sh --action install --apply
+test -n "$SHA" && test "$(git rev-parse HEAD)" = "$SHA" &&
+  ./menu.sh --action install --apply
 ```
 
 **Lire le verdict du pré-check :** `PRECHECK=READY_TO_INSTALL` autorise la suite, `PRECHECK=BLOCKED` impose de corriger les `FAIL` (Fedora/GNOME, matériel B580/xe, UEFI, SELinux, `/data`, RAM ou session) avant tout déploiement ; les `REVIEW` portent sur les paquets que le bootstrap installera, Internet, ReBAR et les mesures GPU encore à effectuer. Les outils de vérification préalables manquants sont des `FAIL`, pas des `REVIEW`. **Le même pré-check est exécuté à nouveau dans `install --apply` avant toute installation de paquets**, pour éviter un oubli accidentel.
