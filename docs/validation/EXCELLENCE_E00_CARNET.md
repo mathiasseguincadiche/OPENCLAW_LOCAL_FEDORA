@@ -8,11 +8,56 @@ Ce carnet est un support vierge de collecte opérateur. Il reprend les
 Il ne lance rien et ne change aucun seuil. Toutes les lignes sont
 NOT_RUN ; aucune preuve native n'est revendiquée.
 
-## Préparer une copie privée
+## Avant le Live USB : ouvrir la campagne
+
+Sur le système actuel, préparer une copie privée de ce carnet et un support
+externe protégé pour les preuves. Ne pas attendre l'installation de Fedora :
+la référence logicielle, la sauvegarde et l'origine de l'ISO se vérifient avant
+tout changement de système. La copie du carnet, et non le fichier versionné,
+sert de registre de travail. Suivre les [portes P0–P5 du bilan F06f](../audits/2026-12-14/F06F.md) ;
+les procédures et leurs seuils restent la source de vérité.
+
+| Porte | Contrôle avant de poursuivre | Résultat initial | Preuve / décision privée |
+| --- | --- | --- | --- |
+| P0 — Référence | SHA fusionné exact, CI et audits réussis sur ce SHA, alertes fraîches examinées | NOT_RUN | — |
+| P1 — Live recommandé | Sauvegarde préalable, ISO stable officielle vérifiée, script Live et observations manuelles sans échec critique, sans mutation des SSD internes | NOT_RUN | — |
+| P2 — Fedora installé | Accord humain distinct, bon disque système, sauvegardes, EXT4 secondaire monté sur /data, 50 Gio données et 8 Gio système au minimum | NOT_RUN | — |
+| P3 — Précontrôles atelier | Fedora/GNOME/Wayland, protections, READY_TO_INSTALL, candidat npm approuvé, ZIP vérifié et audit frais réussi | NOT_RUN | — |
+| P4 — Premier usage | Installation volontaire, santé, quick-check des trois modèles et précontrôle de recette | NOT_RUN | — |
+| P5 — Réception complète | Registre C12/E00 ci-dessous, preuves natives et décision humaine ; capacités non reçues explicitement exclues | NOT_RUN | — |
+
+Pour P0, consigner le SHA complet, les liens des workflows réussis sur ce
+SHA, la date de vérification et les alertes résiduelles. La référence
+F06f validée est documentée dans le bilan ; si une PR ultérieure est
+fusionnée, contrôler sa propre CI de main avant de la retenir.
+Vérifier que le dépôt utilisé en Live et celui utilisé pour l'installation
+correspondent au SHA choisi ; ne pas assimiler un nom de branche à une
+référence gelée. En cas de changement, noter l'ancien et le nouveau SHA,
+les raisons, la CI du nouveau SHA et les essais à refaire.
+
+Pour P1, suivre le [guide Live USB](../LIVE_USB_FEDORA45_PREQUALIFICATION.md).
+Si cette étape facultative est reportée, consigner DEFERRED, la raison et
+la décision humaine ; ne jamais déclarer le matériel préqualifié. Si elle
+est réalisée, conserver le rapport JSON et les observations sur une
+seconde clé de données. Le rapport automatique n'autorise jamais
+l'installation. Un échec critique ou une preuve ambiguë impose un arrêt.
+Pour P2/P3, ne pas utiliser de commande de formatage ou d'installation
+pour contourner un contrôle.
+
+Une décision humaine datée est requise à chaque passage. En cas d'échec,
+noter la porte, le symptôme, le SHA, la preuve privée, l'impact, la
+correction éventuelle et le résultat du retest. Conserver l'observation
+initiale ; les incidents et preuves détaillés restent dans le registre
+ci-dessous, sans créer un second carnet.
+
+## Préparer une copie privée après installation
 
 Sur Fedora installé, une fois le montage et l'emplacement du dépôt
 vérifiés, créer un dossier privé hors dépôt, puis copier ce carnet.
-Adapter le chemin du dépôt si nécessaire. Ne pas exécuter ces commandes
+Si la campagne a commencé avant le Live, reprendre la copie déjà renseignée
+et ses preuves depuis le support externe ; ne pas l'écraser avec le modèle
+vierge. Les commandes de création suivantes sont destinées à une nouvelle
+copie uniquement. Adapter le chemin du dépôt si nécessaire. Ne pas exécuter ces commandes
 depuis le Live USB. Ne pas enregistrer de jeton, mot de passe, contenu
 de configuration sensible ni identifiant de compte dans les preuves.
 
@@ -49,7 +94,7 @@ synthétiques ; conserver une copie sur support distinct protégé.
 
 ## Ordre opérateur
 
-1. Facultatif : Live USB selon le guide dédié. Ce n'est pas C11.
+1. P0 puis P1 : référence gelée, Live USB recommandé selon le guide dédié. Ce n'est pas C11.
 2. C11 : Fedora installé, deuxième SSD monté, seuils 50 Gio et 8 Gio,
    candidat npm exact approuvé et vérifié, précheck, aperçu puis
    installation volontaire selon le guide actif. Arrêter si FAIL.
