@@ -148,19 +148,24 @@ def _record_model_run(
     runtime: Path, session: str, role: str, route: str, envelope: dict[str, Any],
 ) -> dict[str, Any]:
     """Keep which model really answered. No content is stored."""
+    # Any shape is recorded: a missing or malformed field is stored as null, never raised.
     result = envelope.get("result")
-    meta = result.get("meta", {}) if isinstance(result, dict) else {}
-    agent_meta = meta.get("agentMeta", {}) if isinstance(meta, dict) else {}
-    usage = agent_meta.get("usage") if isinstance(agent_meta, dict) else None
+    meta = result.get("meta") if isinstance(result, dict) else None
+    meta = meta if isinstance(meta, dict) else {}
+    agent_meta = meta.get("agentMeta")
+    agent_meta = agent_meta if isinstance(agent_meta, dict) else {}
+    usage = agent_meta.get("usage")
+
+    def text(value: Any) -> str | None:
+        return value if isinstance(value, str) else None
+
     record = {
         "session_id": session,
         "role": role,
         "route": route,
-        "provider": agent_meta.get("provider") if isinstance(agent_meta, dict) else None,
-        "model": agent_meta.get("model") if isinstance(agent_meta, dict) else None,
-        "stop_reason": (
-            meta.get("stopReason") if isinstance(meta.get("stopReason"), str) else None
-        ),
+        "provider": text(agent_meta.get("provider")),
+        "model": text(agent_meta.get("model")),
+        "stop_reason": text(meta.get("stopReason")),
         "usage": {
             key: value
             for key, value in (usage.items() if isinstance(usage, dict) else [])
@@ -171,6 +176,25 @@ def _record_model_run(
     name = re.sub(r"[^A-Za-z0-9_.-]", "_", session)[:120] or "session"
     write_json(runtime / "state/model-runs" / f"{name}.json", record)
     return record
+
+
+def _record_incomplete_run(
+    runtime: Path, session: str, role: str, route: str, envelope: dict[str, Any],
+    incomplete: IncompleteGeneration,
+) -> None:
+    """Trace an unproven end without ever replacing it.
+
+    A logging failure must not turn a truncation or an uncertain execution into an
+    ordinary (retryable) error: the same IncompleteGeneration is raised, with the
+    logging failure in its message so the blocked task keeps the trace.
+    """
+    try:
+        _record_model_run(runtime, session, role, route, envelope)
+    except Exception as log_error:  # noqa: BLE001 - the original end takes precedence
+        raise IncompleteGeneration(
+            incomplete.reason,
+            f"{incomplete} ; journal model-runs non écrit ({type(log_error).__name__})",
+        ) from incomplete
 
 
 def openclaw_runner(
@@ -338,12 +362,20 @@ def openclaw_runner(
         # IncompleteGeneration (uncertain execution), not become an ordinary error.
         try:
             finish = termination(envelope)
-        finally:
-            _record_model_run(runtime, session, role, route, envelope)
+        except IncompleteGeneration as exc:
+            _record_incomplete_run(runtime, session, role, route, envelope, exc)
+            raise
+        if finish == TRUNCATED and not allow_truncated:
+            _record_incomplete_run(
+                runtime, session, role, route, envelope,
+                IncompleteGeneration(TRUNCATED, TRUNCATED_MESSAGE),
+            )
+            raise IncompleteGeneration(TRUNCATED, TRUNCATED_MESSAGE)
+        # A proven end must be traced before its content is used: a write failure
+        # refuses the turn (fail-closed), as before.
+        _record_model_run(runtime, session, role, route, envelope)
         assert_agent_success(envelope, "ollama")
         text = visible_text(envelope)
-        if finish == TRUNCATED and not allow_truncated:
-            raise IncompleteGeneration(TRUNCATED, TRUNCATED_MESSAGE)
         if plain_text:
             return {"text": text, "route": route, "finish_reason": finish}
         schema = response_schema(prompt)

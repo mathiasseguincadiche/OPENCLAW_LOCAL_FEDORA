@@ -439,6 +439,107 @@ def test_an_unproven_end_is_classified_before_the_identity_checks(
     assert (runtime / "state/model-runs/s-late.json").is_file()
 
 
+# -- tracing an unproven end never replaces it ----------------------------------------
+def _answering(monkeypatch: pytest.MonkeyPatch, envelope: dict[str, Any]) -> None:
+    def answer(command: list[str], **_kwargs: Any) -> Any:
+        return subprocess.CompletedProcess(command, 0, json.dumps(envelope), "")
+
+    _agent_call(monkeypatch, answer)
+
+
+def _failing_model_runs(monkeypatch: pytest.MonkeyPatch, error: Exception) -> None:
+    original = project_worker.write_json
+
+    def write(path: Path, value: Any) -> None:
+        if "model-runs" in path.parts:
+            raise error
+        original(path, value)
+
+    monkeypatch.setattr(project_worker, "write_json", write)
+
+
+@pytest.mark.parametrize("label,change", [
+    ("meta null", lambda e: e["result"].update(meta=None)),
+    ("meta list", lambda e: e["result"].update(meta=["stop"])),
+    ("meta text", lambda e: e["result"].update(meta="stop")),
+    ("result null", lambda e: e.update(result=None)),
+    ("agentMeta list", lambda e: _meta(e).update(agentMeta=["ollama"], stopReason=None)),
+    ("usage text", lambda e: (_meta(e)["agentMeta"].update(usage="50"),
+                              e.update(status="timeout"))),
+])
+def test_malformed_metadata_keeps_the_unproven_end_and_its_trace(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, label: str, change: Any,
+) -> None:
+    runner, _, runtime = _runner(monkeypatch, tmp_path, "json")
+    _answering(monkeypatch, _mutated("json", change))
+    with pytest.raises(IncompleteGeneration) as caught:
+        runner("expert-recherche", TASK_PROMPT, "s-bad")
+    assert caught.value.reason != TRUNCATED
+    record = json.loads((runtime / "state/model-runs/s-bad.json").read_text())
+    assert record["session_id"] == "s-bad" and record["role"] == "expert-recherche"
+    assert all(record[key] is None or isinstance(record[key], str)
+               for key in ("provider", "model", "stop_reason"))
+
+
+def test_invalid_agent_metadata_on_a_complete_turn_still_fails_identity(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    runner, _, runtime = _runner(monkeypatch, tmp_path, "json")
+    _answering(monkeypatch, _mutated("json", lambda e: _meta(e).update(agentMeta="ollama")))
+    with pytest.raises(RuntimeError, match="provider") as caught:
+        runner("expert-recherche", TASK_PROMPT, "s-id")
+    assert not isinstance(caught.value, IncompleteGeneration)
+    record = json.loads((runtime / "state/model-runs/s-id.json").read_text())
+    assert record["provider"] is None and record["stop_reason"] == "stop"
+
+
+@pytest.mark.parametrize("error", [OSError("disque plein"), ValueError("journal lié"),
+                                   TypeError("valeur non sérialisable")])
+@pytest.mark.parametrize("name,reason", [
+    ("length_valid", TRUNCATED), ("empty", "error"), ("slow", "timeout"),
+])
+def test_a_logging_failure_never_turns_an_unproven_end_into_an_ordinary_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str, reason: str,
+    error: Exception,
+) -> None:
+    runner, _, _ = _runner(monkeypatch, tmp_path, "json")
+    # Returned with code 0 so that the end is read from the envelope by termination().
+    _answering(monkeypatch, fixture(name)["envelope"])
+    _failing_model_runs(monkeypatch, error)
+    with pytest.raises(IncompleteGeneration, match="journal model-runs non écrit") as caught:
+        runner("expert-recherche", TASK_PROMPT, "s-log")
+    assert caught.value.reason == reason
+
+
+def test_a_logging_failure_on_a_proven_end_refuses_the_turn(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    runner, repairs, _ = _runner(monkeypatch, tmp_path, "json")
+    _failing_model_runs(monkeypatch, OSError("disque plein"))
+    with pytest.raises(OSError, match="disque plein"):  # traceability stays fail-closed
+        runner("expert-recherche", TASK_PROMPT, "s-trace")
+    assert repairs == []
+
+
+@pytest.mark.parametrize("name,code", [
+    ("slow", "uncertain_execution"), ("length_valid", "no_progress"),
+])
+def test_the_blocking_state_is_recorded_even_when_the_log_cannot_be(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, planned: tuple[Path, Path],
+    name: str, code: str,
+) -> None:
+    from clawfedora.project_engine import ready_tasks
+
+    runtime, project = planned
+    runner, _, _ = _runner(monkeypatch, tmp_path, "json")
+    _answering(monkeypatch, fixture(name)["envelope"])
+    _failing_model_runs(monkeypatch, OSError("disque plein"))
+    results = project_worker.run_project_tasks(ROOT, runtime, project, runner=runner)
+    assert results[0]["failure_code"] == code
+    assert "journal model-runs non écrit" in results[0]["summary"]
+    assert ready_tasks(ROOT, project) == []
+
+
 def test_a_truncated_audit_never_yields_a_verdict(planned: tuple[Path, Path]) -> None:
     runtime, project = planned
 
