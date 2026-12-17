@@ -156,7 +156,8 @@ def test_worker_executes_dependency_order_then_requires_real_review(
             "verdict": "FAIL",
             "findings": [{"reason": "preuves insuffisantes"}],
             "criteria": {
-                task: [{"passed": False, "evidence": "report.md: sans source"}]
+                task: [{"passed": False, "evidence": "report.md: sans source",
+                        "reference": "report.md"}]
                 for task in ("design-choice", "research-check")
             },
         }

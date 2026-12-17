@@ -1434,6 +1434,8 @@ def review_project(
             "acquise. Rends uniquement JSON: "
             '{"verdict":"PASS ou FAIL","findings":[],"criteria":'
             '{"task-id":[{"passed":true,"evidence":"justification","reference":"chemin exact"}]}}. '
+            "Chaque entrée porte une reference non vide, même si passed=false: chemin "
+            "examiné ou attendu. "
             "Pour un critère de contenu réussi, reference = sortie exacte de la tâche. "
             "Pour [preuve lint], reçu evidence/<tâche>/tool-*.json du bon fichier. "
             "Pour [preuve lab/ci/observation], lis context/operator-proofs/<tâche>/<numéro>.json "

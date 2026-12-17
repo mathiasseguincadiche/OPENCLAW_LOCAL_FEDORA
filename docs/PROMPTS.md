@@ -145,13 +145,16 @@ plan et des contenus non vides. Retour pédagogique, audit indépendant et audit
 partir des données approuvées (sorties attendues, critères, profil éditorial) et
 transmis explicitement à l'exécuteur (`structured_response.task_schema`,
 `feedback_schema`, `independent_audit_schema`, `editorial_cycle.audit_schema`). La
-formulation d'un prompt ne le choisit jamais.
+formulation d'un prompt ne le choisit jamais. Dans l'audit indépendant, chaque critère,
+réussi ou non, porte une `reference` non vide ; le contrôle des preuves décide ensuite si
+elle est recevable. Le retour pédagogique n'en demande pas.
 
 Une réponse structurée invalide est refusée. Seule une enveloppe de présentation
 reconnue peut être retirée sans modification du contenu : un objet seul entouré
 d'espaces, ou un unique bloc Markdown `json` (ou sans langage) qui contient exactement
 un objet. Aucun appel au modèle ne répare ni ne complète une réponse. Les clés
-dupliquées, `NaN`, les infinis, plusieurs objets ou un texte autour de l'objet sont
+dupliquées, `NaN`, les infinis, plusieurs objets, un texte autour de l'objet ou une
+imbrication de plus de 32 niveaux (comptée avant le décodage, hors chaînes) sont
 refusés. Une tâche dont la réponse est refusée après une fin normale reste soumise à
 la limite de deux tentatives. Chaque tentative repart d'une session et d'un snapshot
 neufs. Les anciens fichiers `state/response-repairs/` ne sont plus écrits ; ils restent

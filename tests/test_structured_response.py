@@ -11,12 +11,14 @@ import pytest
 from clawfedora import editorial_cycle, structured_response
 from clawfedora.structured_response import (
     MAX_RESPONSE_CHARS,
+    MAX_RESPONSE_DEPTH,
     check_schema,
     feedback_schema,
     independent_audit_schema,
     parse_model_response,
     parse_response,
     task_schema,
+    validate_response,
 )
 
 PATH = "deliverables/task-one/file.md"
@@ -65,7 +67,13 @@ def test_audit_contract_covers_every_task_and_criterion_with_references() -> Non
     criteria = schema["properties"]["criteria"]
     assert criteria["required"] == ["task-one", "task-two"]
     assert criteria["properties"]["task-one"]["minItems"] == 2
-    assert "reference" in criteria["properties"]["task-two"]["items"]["properties"]
+    item = criteria["properties"]["task-two"]["items"]
+    assert item["required"] == ["passed", "reference", "evidence"]
+    assert item["properties"]["reference"]["minLength"] == 1
+    # The learning feedback contract never asks for a reference.
+    feedback_item = feedback_schema(1)["properties"]["criteria"]["items"]
+    assert feedback_item["required"] == ["passed", "evidence"]
+    assert "reference" not in feedback_item["properties"]
     for bad in ({}, {"task-one": []}, {"task-one": "a"}, ["a"]):
         with pytest.raises(ValueError, match="contrat d'audit"):
             independent_audit_schema(bad)  # type: ignore[arg-type]
@@ -171,7 +179,7 @@ def test_nested_duplicate_keys_are_refused_at_any_depth() -> None:
         {"passed": True, "evidence": "x"}]}}, "enum"),
     ({"verdict": "PASS", "findings": [], "criteria": {"task-one": []}}, "liste"),
     ({"verdict": "PASS", "findings": [], "criteria": {"task-one": [
-        {"passed": "true", "evidence": "x"}]}}, "booléen"),
+        {"passed": "true", "evidence": "x", "reference": "r"}]}}, "booléen"),
     ({"verdict": "PASS", "findings": [], "criteria": {"task-one": [
         {"passed": True, "evidence": "x"}], "task-two": [
         {"passed": True, "evidence": "x"}]}}, "divergentes"),
@@ -188,14 +196,102 @@ def test_feedback_with_missing_criteria_is_refused() -> None:
         parse_model_response(json.dumps(value), feedback_schema(2))
 
 
+AUDIT = independent_audit_schema({"task-one": ["a", "b"]})
+
+
+def audit(*criteria: dict[str, Any], findings: Any = ()) -> str:
+    return json.dumps({"verdict": "FAIL", "findings": list(findings),
+                       "criteria": {"task-one": list(criteria)}})
+
+
+def test_an_audit_with_references_is_accepted_for_passed_and_failed_criteria() -> None:
+    value = parse_model_response(audit(
+        {"passed": True, "reference": PATH, "evidence": "contenu contrôlé"},
+        {"passed": False, "reference": "evidence/task-one/tool-x.json", "evidence": "absent"},
+    ), AUDIT)
+    assert [item["reference"] for item in value["criteria"]["task-one"]] == [
+        PATH, "evidence/task-one/tool-x.json",
+    ]
+
+
+@pytest.mark.parametrize("passed", [True, False])
+def test_an_audit_criterion_without_reference_is_refused(passed: bool) -> None:
+    good = {"passed": True, "reference": PATH, "evidence": "x"}
+    with pytest.raises(ValueError, match="divergentes"):
+        parse_model_response(audit(good, {"passed": passed, "evidence": "x"}), AUDIT)
+
+
+@pytest.mark.parametrize("reference", ["", "   ", None, 3])
+def test_an_empty_or_non_text_reference_is_refused(reference: Any) -> None:
+    good = {"passed": True, "reference": PATH, "evidence": "x"}
+    with pytest.raises(ValueError, match="chaîne"):
+        parse_model_response(
+            audit(good, {"passed": False, "reference": reference, "evidence": "x"}), AUDIT,
+        )
+
+
+def test_learning_feedback_without_reference_is_still_accepted() -> None:
+    value = {"verdict": "REVISE", "feedback": "f", "next_action": "n",
+             "criteria": [{"passed": True, "evidence": "x"}, {"passed": False, "evidence": "y"}]}
+    assert parse_model_response(json.dumps(value), feedback_schema(2)) == value
+    value["criteria"][0]["reference"] = PATH
+    with pytest.raises(ValueError, match="divergentes"):
+        parse_model_response(json.dumps(value), feedback_schema(2))
+
+
+def nested_findings(depth: int) -> str:
+    # Root object (1) + findings array (2) + nested finding objects: total = depth.
+    finding = '{"n":' * (depth - 3) + "{}" + "}" * (depth - 3)
+    return audit(
+        {"passed": True, "reference": PATH, "evidence": "x"},
+        {"passed": True, "reference": PATH, "evidence": "y"},
+    ).replace('"findings": []', '"findings": [' + finding + "]")
+
+
+def test_a_deep_but_schema_valid_audit_finding_is_refused_before_decoding() -> None:
+    accepted = parse_model_response(nested_findings(MAX_RESPONSE_DEPTH), AUDIT)
+    assert accepted["findings"][0]["n"]
+    with pytest.raises(ValueError, match="imbrication excessive"):
+        parse_model_response(nested_findings(MAX_RESPONSE_DEPTH + 1), AUDIT)
+    # Without the explicit bound the same text decodes and satisfies the contract:
+    # the refusal comes from the limit, not from the schema or the interpreter.
+    inner = nested_findings(MAX_RESPONSE_DEPTH + 1)
+    validate_response(json.loads(inner), AUDIT)
+    fenced = "```json\n" + inner + "\n```"
+    with pytest.raises(ValueError, match="imbrication excessive"):
+        parse_model_response(fenced, AUDIT)
+
+
 def test_excessive_size_or_depth_is_a_controlled_refusal() -> None:
     with pytest.raises(ValueError, match="trop volumineux"):
         parse_model_response(" " * (MAX_RESPONSE_CHARS + 1), task())
     deep = '{"files":' + "[" * 100_000 + "]" * 100_000 + ',"summary":"ok"}'
-    # Selon l'interpréteur, le décodeur refuse l'imbrication ou la construit :
-    # dans les deux cas le refus reste une ValueError contrôlée, jamais un crash.
-    with pytest.raises(ValueError, match="imbrication|divergente|objet requis"):
+    with pytest.raises(ValueError, match="imbrication excessive"):
         parse_model_response(deep, task())
+
+
+@pytest.mark.parametrize("content", [
+    "[[[[" * 200 + "{{{{" * 200,
+    'guillemet \\"[[[[ échappé ' + "]" * 50 + "{" * 40,
+    "\\" * 3 + "[" * 64,
+    "```json\n" + "{" * 100 + "\n```",
+])
+def test_brackets_inside_strings_never_count_as_nesting(content: str) -> None:
+    value = {"files": {PATH: content}, "summary": "[" * 40}
+    assert parse_model_response(json.dumps(value), task()) == value
+
+
+def test_legitimate_documents_and_findings_stay_accepted() -> None:
+    document = "# Titre\n\n```json\n{\"a\": [1, {\"b\": [2]}]}\n```\n- [x] liste\n"
+    assert parse_model_response(json.dumps({"files": {PATH: document}, "summary": "ok"}),
+                                task())["files"][PATH] == document
+    findings = [{"severity": "major", "location": {"file": PATH, "lines": [1, 2]},
+                 "details": [{"kind": "lint", "items": [{"rule": "MD001"}]}]}]
+    value = json.loads(audit(
+        {"passed": True, "reference": PATH, "evidence": "x"},
+        {"passed": False, "reference": PATH, "evidence": "y"}, findings=findings,
+    ))
+    assert parse_model_response(json.dumps(value), AUDIT) == value
 
 
 def test_stored_files_keep_the_strict_parser_without_any_envelope() -> None:

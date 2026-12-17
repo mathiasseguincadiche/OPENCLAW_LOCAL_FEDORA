@@ -13,15 +13,21 @@ import re
 from typing import Any
 
 MAX_RESPONSE_CHARS = 1_000_000
+# Explicit nesting bound for model answers, checked before decoding so the refusal never
+# depends on the interpreter's recursion limit. Production contracts need depth 4; the
+# free-form audit findings get ample room.
+MAX_RESPONSE_DEPTH = 32
 _TYPES = {"object", "array", "string", "boolean"}
 # One whole-answer fence, ```json or bare ```, with nothing before or after it.
 _FENCE = re.compile(r"```(?:json)?[ \t]*\n(.*)\n```", re.DOTALL)
 
 
 def _criterion(properties: dict[str, Any]) -> dict[str, Any]:
+    # Every declared property is required: the feedback criterion has no reference,
+    # the audit criterion must name what it examined, even for a failed criterion.
     return {
         "type": "object",
-        "required": ["passed", "evidence"],
+        "required": list(properties),
         "additionalProperties": False,
         "properties": properties,
     }
@@ -191,6 +197,28 @@ def parse_response(text: str, schema: dict[str, Any]) -> dict[str, Any]:
     return value
 
 
+def _check_depth(text: str) -> None:
+    """Refuse nesting deeper than MAX_RESPONSE_DEPTH, ignoring brackets inside strings."""
+    depth = 0
+    in_string = escaped = False
+    for char in text:
+        if in_string:
+            if escaped:
+                escaped = False
+            elif char == "\\":
+                escaped = True
+            elif char == '"':
+                in_string = False
+        elif char == '"':
+            in_string = True
+        elif char in "[{":
+            depth += 1
+            if depth > MAX_RESPONSE_DEPTH:
+                raise ValueError("réponse structurée : imbrication excessive")
+        elif char in "]}":
+            depth -= 1
+
+
 def parse_model_response(text: str, schema: dict[str, Any]) -> dict[str, Any]:
     """Read a model's structured answer as written, or refuse it.
 
@@ -206,4 +234,5 @@ def parse_model_response(text: str, schema: dict[str, Any]) -> dict[str, Any]:
         if fenced is None:
             raise ValueError("réponse structurée : enveloppe Markdown non reconnue")
         stripped = fenced.group(1)
+    _check_depth(stripped)
     return parse_response(stripped, schema)
