@@ -179,7 +179,9 @@ def test_excessive_size_or_depth_is_a_controlled_refusal() -> None:
     with pytest.raises(ValueError, match="trop volumineux"):
         parse_model_response(" " * (MAX_RESPONSE_CHARS + 1), task())
     deep = '{"files":' + "[" * 100_000 + "]" * 100_000 + ',"summary":"ok"}'
-    with pytest.raises(ValueError, match="imbrication|divergente"):
+    # Selon l'interpréteur, le décodeur refuse l'imbrication ou la construit :
+    # dans les deux cas le refus reste une ValueError contrôlée, jamais un crash.
+    with pytest.raises(ValueError, match="imbrication|divergente|objet requis"):
         parse_model_response(deep, task())
 
 

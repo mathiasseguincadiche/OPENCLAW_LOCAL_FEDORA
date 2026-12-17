@@ -3,8 +3,9 @@
 Unit tests read recorded envelopes; this check proves those envelopes are what the
 pinned binary really emits, and that the worker, the chat and the SSE transport handle
 each end the same way, and that a structured answer is accepted as written (one
-recognised fence at most) or refused without any repair call. It starts the real Gateway and a fake Ollama on loopback: no
-model, GPU or external network is used. CI runs it with the approved candidate.
+recognised fence at most) or refused without any repair call. It starts the real
+Gateway and a fake Ollama on loopback: no model, GPU or external network is used.
+CI runs it with the approved candidate.
 
     check_termination_contract.py [--fixtures DIR | --record DIR]
 
