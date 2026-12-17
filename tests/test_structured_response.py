@@ -146,6 +146,19 @@ def test_non_json_constants_cannot_hide_in_audit_findings(constant: str) -> None
         parse_model_response(text, independent_audit_schema({"task-one": ["a"]}))
 
 
+@pytest.mark.parametrize("text", [
+    '{"files":{},"files":{"' + PATH + '":"x"},"summary":"ok"}',
+    '{"files":{"' + PATH + '":"a","' + PATH + '":"b"},"summary":"ok"}',
+    '{"files":{"' + PATH + '":"x"},"summary":"ok","summary":"changed"}',
+])
+def test_duplicate_json_keys_fail_closed(text: str) -> None:
+    # Contrôle C08 : aucune clé dupliquée n'est retenue, ni par le lecteur strict
+    # des fichiers du programme, ni par le lecteur des réponses du modèle.
+    for parse in (parse_response, parse_model_response):
+        with pytest.raises(ValueError, match="dupliquée"):
+            parse(text, task())
+
+
 def test_nested_duplicate_keys_are_refused_at_any_depth() -> None:
     text = ('{"verdict":"PASS","findings":[{"a":{"b":1,"b":2}}],'
             '"criteria":{"task-one":[{"passed":true,"evidence":"x"}]}}')
