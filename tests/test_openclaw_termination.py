@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import subprocess
 import urllib.request
 from pathlib import Path
@@ -37,6 +38,31 @@ TASK_PROMPT = 'Contrôle\n{"expected_outputs": ["a.md"]}'
 EXPECTED = {"files": {"a.md": "ok"}, "summary": "fini"}
 CONTRACT = task_schema(["a.md"])
 EXPECTED_TEXT = '{"files": {"a.md": "ok"}, "summary": "fini"}'
+# What the fake CLI read from --message-file, as the pinned binary does (G01-3).
+RECEIVED: list[dict[str, Any]] = []
+
+
+def read_message_file(command: list[str], env: dict[str, str] | None) -> str:
+    """Behave like the pinned CLI: the prompt comes from the file, never from argv.
+
+    Fails if any line of the prompt also reached the command or the environment.
+    """
+    assert "--message" not in command
+    path = Path(command[command.index("--message-file") + 1])
+    info, parent = path.stat(), path.parent.stat()
+    text = path.read_bytes().decode("utf-8")
+    # What the worker adds to the inherited environment (pytest itself puts the test id,
+    # with its parameters, in PYTEST_CURRENT_TEST).
+    added = [value for key, value in (env or {}).items() if os.environ.get(key) != value]
+    for line in text.splitlines():
+        if line.strip():
+            assert all(line not in part for part in command)
+            assert all(line not in value for value in added)
+    RECEIVED.append({
+        "text": text, "path": path, "file_mode": info.st_mode & 0o777,
+        "dir_mode": parent.st_mode & 0o777, "owner": info.st_uid,
+    })
+    return text
 
 
 def fixture(name: str) -> dict[str, Any]:
@@ -162,13 +188,16 @@ def _runner(
     def request_json(url: str) -> dict[str, Any]:
         return {"version": pins["ollama"]["version"]} if url.endswith("/version") else {}
 
-    def run(command: list[str], **_kwargs: Any) -> subprocess.CompletedProcess[str]:
+    RECEIVED.clear()
+
+    def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
         if command[1] == "--version":
             return subprocess.CompletedProcess(
                 command, 0, f"OpenClaw {pins['openclaw']['version']} (pin)", "")
         if command[1] == "config":
             return subprocess.CompletedProcess(command, 0, json.dumps(config["agents"]), "")
         assert command[1] == "agent"
+        read_message_file(command, kwargs.get("env"))
         return subprocess.CompletedProcess(
             command, recorded["returncode"], json.dumps(recorded["envelope"]), "")
 
@@ -192,6 +221,7 @@ def test_worker_accepts_complete_turns_with_or_without_tools(
     runner, repairs, runtime = _runner(monkeypatch, tmp_path, name)
     assert runner("expert-recherche", TASK_PROMPT, "s-" + name, schema=CONTRACT) == EXPECTED
     assert repairs == []
+    assert [item["text"] for item in RECEIVED] == [TASK_PROMPT]
     record = json.loads((runtime / f"state/model-runs/s-{name}.json").read_text())
     assert record["stop_reason"] == "stop" and record["provider"] == "ollama"
 

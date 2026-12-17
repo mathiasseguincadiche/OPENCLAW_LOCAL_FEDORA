@@ -16,8 +16,10 @@ differs from the recorded one; ``--record`` rewrites the minimal recorded envelo
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -27,6 +29,7 @@ import sys
 import tempfile
 import threading
 import time
+import traceback
 import uuid
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -67,6 +70,15 @@ REFUSED = {
     "syntax_stop": 1, "fenced_invalid": 1, "off_schema": 1, "duplicate": 1,
     "two_objects": 1, "tool_then_invalid": 2,
 }
+# G01-3: a fictitious sentinel prompt that must reach the model intact and never appear
+# in any process argv or environment. Unicode, tabs, quotes, backslashes, an embedded
+# JSON block and significant outer spaces and newlines.
+SENTINEL = "sentinelle-g013-7f3a9c"
+TRANSPORT_PROMPT = (
+    f"  Consigne {SENTINEL} : é à ü ß 漢字 🚀\n\tindentation\t \n"
+    '```json\n{"clé": [1, "\\n"], "q": "\\"", "chemin": "C:\\\\x\\\\y.md"}\n```\n'
+    "Fin « citée » avec espaces   \n\n"
+)
 
 
 def _frame(model: str, content: str = "", *, done: bool = False, reason: str | None = None,
@@ -94,6 +106,10 @@ class FakeOllama(BaseHTTPRequestHandler):
     requests: list[dict[str, Any]] = []
     models: list[dict[str, Any]] = []
     version = ""
+    # Called while the CLI waits for this provider request (G01-3 transport check).
+    observe: Callable[[], dict[str, Any]] | None = None
+    observed: list[dict[str, Any]] = []
+    expected = b""
 
     def log_message(self, format: str, *args: Any) -> None:
         pass
@@ -129,9 +145,15 @@ class FakeOllama(BaseHTTPRequestHandler):
         messages = body.get("messages", [])
         tools_done = sum(1 for item in messages if item.get("role") == "tool")
         mode = type(self).scenario
+        users = [item.get("content") for item in messages if item.get("role") == "user"
+                 and SENTINEL in str(item.get("content"))]
         type(self).requests.append(
-            {"scenario": mode, "tool_results": tools_done, "repair": "format" in body}
+            {"scenario": mode, "tool_results": tools_done, "repair": "format" in body,
+             "user": users[-1] if users else None}
         )
+        observe = type(self).observe
+        if observe is not None:
+            type(self).observed.append(observe())
         if "format" in body:  # a schema-constrained repair call: answered, counted, refused
             raw = json.dumps({"model": model, "done": True, "done_reason": "stop",
                               "message": {"role": "assistant", "content": FINAL}}).encode()
@@ -299,6 +321,60 @@ def classify(returncode: int, stdout: str) -> tuple[str, dict[str, Any] | None]:
         return exc.reason, raw if isinstance(raw, dict) else None
 
 
+class Launches:
+    """What the worker really passes to the pinned binary: argv, environment, file."""
+
+    commands: list[list[str]] = []
+    environments: list[dict[str, str]] = []
+    timeout: int | None = None
+
+
+def watched(original: Callable[..., Any]) -> Callable[..., Any]:
+    def run(command: list[str], **kwargs: Any) -> Any:
+        if command[1] == "agent":
+            Launches.commands.append(list(command))
+            Launches.environments.append(dict(kwargs.get("env") or {}))
+            if Launches.timeout is not None:
+                kwargs["timeout"] = Launches.timeout
+        return original(command, **kwargs)
+    return run
+
+
+def message_path(command: list[str]) -> Path:
+    return Path(command[command.index("--message-file") + 1])
+
+
+def in_flight() -> dict[str, Any]:
+    """While the CLI waits for the provider: /proc of every process, and the file.
+
+    OpenClaw rewrites its own process title, so /proc no longer shows the CLI argv
+    once it runs: the argv given to exec is checked from Launches instead.
+    """
+    marker = SENTINEL.encode()
+    seen: dict[str, Any] = {"proc_leak": False}
+    for entry in Path("/proc").iterdir():
+        if entry.name.isdigit():
+            try:
+                raw = (entry / "cmdline").read_bytes() + (entry / "environ").read_bytes()
+            except OSError:
+                continue
+            seen["proc_leak"] = seen["proc_leak"] or marker in raw
+    path = message_path(Launches.commands[-1])
+    try:
+        info, parent, area = path.lstat(), path.parent.lstat(), path.parent.parent.lstat()
+        seen.update(
+            exact=path.read_bytes() == FakeOllama.expected,
+            file_mode=oct(info.st_mode & 0o777), dir_mode=oct(parent.st_mode & 0o777),
+            owner=info.st_uid == os.geteuid() == parent.st_uid == area.st_uid,
+            # The call directory sits in the area reserved to the transport, also 0700.
+            reserved=path.parent.parent.name.startswith("clawfedora-prompts")
+            and area.st_mode & 0o777 == 0o700,
+        )
+    except OSError:
+        seen["missing"] = True
+    return seen
+
+
 def _fail(message: str) -> None:
     raise SystemExit("TERMINATION_CONTRACT=FAIL " + message)
 
@@ -311,6 +387,144 @@ def _expect_incomplete(action: Callable[[], Any], reason: str, label: str) -> No
             _fail(f"{label}: raison {exc.reason} au lieu de {reason}")
         return
     _fail(f"{label}: génération incomplète acceptée")
+
+
+def _leftover(directories: list[str]) -> bool:
+    return any(Path(item).exists() for item in directories)
+
+
+def _model_view(user: str) -> str:
+    """The user message without its per-turn parts (timestamp, session key)."""
+    return re.sub(r"session=\S+", "session=", re.sub(r"^\[[^\]]*\]", "", user))
+
+
+def reference_turns(cli: str, env: dict[str, str], runtime: Path) -> None:
+    """The model sees the same message whether the CLI got it by argv or by file.
+
+    Run once with fictitious data only: this is the one place --message is used.
+    """
+    message = runtime / "reference-message.txt"
+    message.write_bytes(TRANSPORT_PROMPT.encode("utf-8"))
+    FakeOllama.scenario = "json"
+    views = []
+    for flag in (["--message", TRANSPORT_PROMPT], ["--message-file", str(message)]):
+        before = len(FakeOllama.requests)
+        subprocess.run([cli, "agent", "--agent", "expert-recherche", "--session-id",
+                        str(uuid.uuid4()), *flag, "--json", "--timeout", "90"],
+                       env=env, capture_output=True, text=True, timeout=200, check=False)
+        users = [item["user"] for item in FakeOllama.requests[before:] if item["user"]]
+        if not users:
+            _fail(f"référence {flag[0]}: aucun message reçu")
+        views.append(_model_view(users[0]))
+    if views[0] != views[1] or TRANSPORT_PROMPT.strip() not in views[1]:
+        _fail("référence: --message-file ne transmet pas le même message que --message")
+    trimmed = TRANSPORT_PROMPT not in views[1]
+    # The old transport could not carry a prompt over the kernel's 128 KiB argument limit.
+    try:
+        subprocess.run([cli, "agent", "--agent", "expert-recherche", "--message",
+                        "x" * 200_000, "--json"], env=env, capture_output=True, timeout=60,
+                       check=False)
+        _fail("référence: argument de 200 000 octets accepté par le noyau")
+    except OSError as exc:
+        if exc.errno != errno.E2BIG:
+            raise
+    print(f"  reference: --message-file == --message for the model, outer spaces trimmed "
+          f"by the Gateway in both cases: {trimmed}")
+
+
+def _launch_clean(label: str, prompt: str) -> None:
+    command, env = Launches.commands[-1], Launches.environments[-1]
+    if (
+        "--message" in command or SENTINEL in " ".join(command)
+        or any(SENTINEL in value for value in env.values())
+    ):
+        _fail(f"{label}: prompt dans argv ou l'environnement du CLI")
+    if message_path(command).parent.exists():
+        _fail(f"{label}: fichier de message laissé après le tour")
+    del prompt
+
+
+def transport(runner: Callable[..., dict[str, Any]], state: Path) -> None:
+    """G01-3 on the real binary: the worker hands the prompt through a private file."""
+    from clawfedora import project_worker
+
+    original = project_worker.subprocess.run
+    project_worker.subprocess.run = watched(original)
+    FakeOllama.observe = in_flight
+    # Large but inside the current 32k-token context: the budgets are unchanged, and the
+    # Gateway itself refuses a prompt that does not fit, without any model call.
+    large = TRANSPORT_PROMPT + ("Donnée volumineuse autorisée. " * 2000)
+    cases = (
+        ("json", "stop", TRANSPORT_PROMPT), ("tool", "stop", TRANSPORT_PROMPT),
+        ("json", "stop", large), ("length_invalid", "length", TRANSPORT_PROMPT),
+        ("syntax_stop", "invalid", TRANSPORT_PROMPT), ("drop", "error", TRANSPORT_PROMPT),
+    )
+    try:
+        for scenario, outcome, prompt in cases:
+            FakeOllama.scenario = scenario
+            FakeOllama.expected = prompt.encode("utf-8")
+            before, seen_before = len(FakeOllama.requests), len(FakeOllama.observed)
+            session, label = str(uuid.uuid4()), f"transport {scenario} {len(prompt)}"
+            try:
+                result: Any = runner("expert-recherche", prompt, session, schema=CONTRACT)
+                got = "stop" if result == EXPECTED else "altered"
+            except IncompleteGeneration as exc:
+                got = exc.reason
+            except ValueError:
+                got = "invalid"
+            if got != outcome:
+                _fail(f"{label}: {got}, attendu {outcome}")
+            requests = FakeOllama.requests[before:]
+            seen = FakeOllama.observed[seen_before:]
+            # The Gateway trims the outer whitespace and adds its own context, as it
+            # always did with --message (see the reference turns).
+            if not requests or any(
+                item["user"] is None or prompt.strip() not in item["user"] for item in requests
+            ):
+                _fail(f"{label}: prompt absent ou altéré avant le modèle")
+            if not seen or any(
+                item["proc_leak"] or item.get("missing") or not item["exact"]
+                or item["file_mode"] != "0o600" or item["dir_mode"] != "0o700"
+                or not item["owner"] or not item["reserved"]
+                for item in seen
+            ):
+                _fail(f"{label}: fichier absent, altéré ou ouvert, ou fuite /proc "
+                      f"{[sorted(item.items()) for item in seen]}")
+            _launch_clean(label, prompt)
+            if scenario == "tool" and tool_runs(state, "expert-recherche", session) != 1:
+                _fail("transport tool: outil absent ou rejoué")
+        print(f"  transport: {len(cases)} worker turns (one of {len(large.encode())} bytes) "
+              "through a private 0600 file, exact content, no argv/env/proc leak, "
+              "no leftover")
+    finally:
+        FakeOllama.observe = None
+        project_worker.subprocess.run = original
+
+
+def worker_timeout(runner: Callable[..., dict[str, Any]]) -> None:
+    """The worker kills a CLI that outlives its limit: uncertain, nothing left behind.
+
+    The real limit is 630 s; it is lowered to 4 s here, the only change. Run last, as
+    the Gateway turn keeps going after the CLI is gone.
+    """
+    from clawfedora import project_worker
+
+    original = project_worker.subprocess.run
+    project_worker.subprocess.run = watched(original)
+    Launches.timeout = 4
+    FakeOllama.scenario = "slow"
+    try:
+        runner("expert-recherche", TRANSPORT_PROMPT, str(uuid.uuid4()), schema=CONTRACT)
+    except IncompleteGeneration as exc:
+        if exc.reason != "timeout" or SENTINEL in "".join(traceback.format_exception(exc)):
+            _fail(f"worker timeout: raison {exc.reason} ou prompt dans l'erreur")
+    else:
+        _fail("worker timeout: tour arrêté accepté")
+    finally:
+        Launches.timeout = None
+        project_worker.subprocess.run = original
+    _launch_clean("worker timeout", TRANSPORT_PROMPT)
+    print("  worker timeout: uncertain end, message file removed, prompt not in the error")
 
 
 def main() -> None:
@@ -493,6 +707,8 @@ def main() -> None:
                     _fail("worker tool_then_invalid: outil absent ou rejoué")
             print(f"  structured: fenced accepted, {len(REFUSED)} invalid answers refused "
                   "without any repair call")
+            reference_turns(cli, env, runtime)
+            transport(runner, state)
 
             # 3. Plain text: strict by default, partial only for the free discussion.
             plain = openclaw_runner(runtime, REPO, plain_text=True)
@@ -547,6 +763,9 @@ def main() -> None:
                 _fail("SSE en erreur présenté comme simple troncature")
             except StreamingRefused:
                 pass
+
+            # 6. Last (see "slow" above): the worker stops a CLI that outlives its limit.
+            worker_timeout(runner)
     finally:
         if gateway is not None:
             gateway.terminate()
