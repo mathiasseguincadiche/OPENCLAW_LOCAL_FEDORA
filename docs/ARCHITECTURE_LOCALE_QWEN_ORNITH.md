@@ -109,6 +109,18 @@ Une tâche `STOPPED_NO_PROGRESS` ou `STOPPED_UNCERTAIN` n'est relancée ni par u
    jq -r 'select(.stop_reason == "stop" and (.usage.output // 0) >= 4096) | .session_id' "$RUNTIME"/state/model-runs/*.json
    ```
 
+## Transmission du prompt au CLI OpenClaw
+
+Le worker ne passe plus le prompt dans les arguments du processus (`--message`). Ces arguments apparaissaient dans la commande que Python garde en mémoire et dans les exceptions de délai. Ils étaient aussi lisibles dans `/proc` jusqu'à ce que le CLI réécrive son titre de processus, et ils étaient limités par le noyau à 128 Kio. Le prompt passe désormais par `--message-file`, l'option native du binaire épinglé (`prompt_transport.py`) :
+
+- Chaque appel crée son propre dossier avec `mkdtemp` (nom imprévisible, création exclusive, mode `0700`) sous `XDG_RUNTIME_DIR` s'il est vérifié : dossier réel, non lié, appartenant à l'utilisateur, fermé aux autres. C'est un tmpfs propre à l'utilisateur, hors sauvegardes. À défaut, le dossier est créé sous `/tmp`, dont le bit sticky est contrôlé. Le fichier `message.txt` y est créé avec `O_EXCL | O_NOFOLLOW` en mode `0600`, indépendamment de l'umask. Aucune variable d'environnement ne porte le prompt.
+- Le fichier contient exactement le prompt en UTF-8. OpenClaw le lit une seule fois dans le processus CLI, avant d'envoyer le tour au Gateway, et le Gateway le transmet au modèle exactement comme avec `--message`. Dans les deux cas, le Gateway retire les espaces extérieurs et ajoute son propre contexte (horodatage, session). Cette équivalence est vérifiée sur le binaire réel. Sont refusés avant tout lancement les prompts qu'OpenClaw altérerait ou refuserait : vide, U+FEFF initial (retiré par OpenClaw), texte non encodable, plus de 4 Mio. Les budgets ne changent pas : un prompt qui dépasse le contexte de 32K jetons reste refusé par le Gateway, sans appel au modèle.
+- Si le fichier ne peut pas être préparé, aucun processus n'est lancé et il n'y a pas de repli vers `--message` : c'est une erreur ordinaire avant lancement, avec la politique bornée de deux tentatives. Une fois le tour lancé, les règles ci-dessus s'appliquent sans changement (délai : `STOPPED_UNCERTAIN`).
+- Le dossier est supprimé dès que le CLI a rendu la main : fin normale, troncature, erreur, délai, exception ou interruption Python. Un échec de suppression est journalisé sans contenu ; il ne remplace jamais l'erreur du tour et ne fait pas rejouer un tour réussi.
+- Un arrêt non intercepté (SIGKILL, SIGTERM du service sans gestionnaire, coupure de courant) laisse au plus un dossier privé. L'appel suivant le supprime, et seulement lui : préfixe exact, propriétaire, mode `0700`, contenu limité à `message.txt`, aucun verrou actif, plus d'une minute d'existence. Un dossier encore utilisé par une autre invocation n'est jamais supprimé. Le tmpfs disparaît de toute façon au redémarrage.
+
+**Limites.** Un processus du même utilisateur ou root peut lire le fichier pendant le tour : la protection supprime l'exposition supplémentaire liée au transport, pas toute observation locale. OpenClaw conserve normalement la conversation dans ses propres fichiers de session ; ce mécanisme ne la supprime pas. Les discussions en flux et le préflight SSE passent par HTTP et ne sont pas concernés.
+
 ## Références de modèles
 
 - [Qwen 3.5 9B sur Ollama](https://ollama.com/library/qwen3.5)

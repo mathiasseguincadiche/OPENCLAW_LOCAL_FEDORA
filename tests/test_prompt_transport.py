@@ -1,0 +1,499 @@
+"""G01-3: the worker hands each prompt to OpenClaw through a private file, never argv.
+
+The fake CLI below reads ``--message-file`` like the pinned binary does; the native
+check (scripts/validation/check_termination_contract.py) repeats the essential cases
+against the real binary. Sentinels are fictitious: no real secret is used here.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import stat
+import subprocess
+import threading
+import time
+import traceback
+from pathlib import Path
+from typing import Any
+
+import pytest
+from test_daily_worker import planned as planned
+from test_openclaw_termination import CONTRACT, EXPECTED, RECEIVED, _runner
+
+from clawfedora import project_worker, prompt_transport
+from clawfedora.openclaw_reply import TRUNCATED, IncompleteGeneration
+from clawfedora.prompt_transport import (
+    MESSAGE_FILE_MAX_BYTES,
+    PREFIX,
+    PromptTransportError,
+    message_file,
+    remove_leftovers,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+SENTINEL = "sentinelle-fictive-g013"
+PROMPTS = {
+    "normal": f"Produis le livrable demandé. {SENTINEL}",
+    "unicode": f"é à ü ß Œ 漢字 Ελληνικά 🚀 ﬁ \u00a0insécable {SENTINEL}",
+    "multiline": f"ligne 1\n\n\tindentée\t \nligne finale  \n{SENTINEL}\n\n",
+    "json": f'{{"clé": [1, "\\n", "\\"", null], "chemin": "C:\\\\x\\\\y.md"}} {SENTINEL}',
+    "code": f"```python\nprint('{SENTINEL}')\n```\n```json\n{{\"a\": 1}}\n```\n",
+    "spaces": f"   {SENTINEL} entouré d'espaces   ",
+    "carriage": f"windows\r\nfin\r{SENTINEL}",
+    # Past the kernel's 128 KiB single-argument limit, which --message could not carry.
+    "large": SENTINEL + "\n" + "Paragraphe pédagogique long. " * 6000,
+}
+
+
+@pytest.fixture
+def base(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
+    """A private XDG_RUNTIME_DIR of this test: every per-call directory lands here."""
+    runtime = tmp_path / "xdg"
+    runtime.mkdir(mode=0o700)
+    runtime.chmod(0o700)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
+    return runtime
+
+
+def leftovers(base: Path) -> list[str]:
+    return sorted(item.name for item in base.iterdir() if item.name.startswith(PREFIX))
+
+
+def mode(path: Path) -> int:
+    return stat.S_IMODE(path.stat().st_mode)
+
+
+# -- the content reaches OpenClaw exactly, through a private file only ---------------
+@pytest.mark.parametrize("name", sorted(PROMPTS))
+def test_the_worker_hands_the_exact_prompt_through_a_private_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path, name: str,
+) -> None:
+    runner, repairs, _ = _runner(monkeypatch, tmp_path, "json")
+    assert runner("expert-recherche", PROMPTS[name], "s-" + name, schema=CONTRACT) == EXPECTED
+    [received] = RECEIVED
+    assert received["text"] == PROMPTS[name]  # byte for byte, nothing trimmed
+    assert received["file_mode"] == 0o600 and received["dir_mode"] == 0o700
+    assert received["owner"] == os.geteuid()
+    assert received["path"].parent.parent == base and received["path"].name == "message.txt"
+    assert not received["path"].parent.exists()  # removed once the CLI has returned
+    assert repairs == [] and leftovers(base) == []
+
+
+def test_argv_and_environment_never_carry_the_prompt(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path,
+) -> None:
+    runner, _, _ = _runner(monkeypatch, tmp_path, "json")
+    launches: list[tuple[list[str], dict[str, str]]] = []
+    fake = project_worker.subprocess.run
+
+    def spy(command: list[str], **kwargs: Any) -> Any:
+        if command[1] == "agent":
+            launches.append((list(command), dict(kwargs["env"])))
+            # The file exists, is complete and private before the process starts.
+            path = Path(command[command.index("--message-file") + 1])
+            assert path.read_text(encoding="utf-8") == PROMPTS["normal"]
+            assert mode(path) == 0o600 and mode(path.parent) == 0o700
+        return fake(command, **kwargs)
+
+    monkeypatch.setattr(project_worker.subprocess, "run", spy)
+    runner("expert-recherche", PROMPTS["normal"], "s-argv", schema=CONTRACT)
+    [(command, env)] = launches
+    assert "--message" not in command and command.count("--message-file") == 1
+    assert SENTINEL not in json.dumps(command) and SENTINEL not in json.dumps(env)
+    # The other options keep their place and value.
+    assert command[:6] == ["openclaw", "agent", "--agent", "expert-recherche",
+                           "--session-id", "s-argv"]
+    assert command[-3:] == ["--json", "--timeout", "600"]
+    assert not any(SENTINEL in value for value in os.environ.values())
+
+
+def test_reasoning_option_is_kept_for_the_reasoning_role(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path,
+) -> None:
+    runner, _, _ = _runner(monkeypatch, tmp_path, "thinking")
+    commands: list[list[str]] = []
+    fake = project_worker.subprocess.run
+
+    def spy(command: list[str], **kwargs: Any) -> Any:
+        commands.append(command)
+        return fake(command, **kwargs)
+
+    monkeypatch.setattr(project_worker.subprocess, "run", spy)
+    runner("ingenieur-devops", PROMPTS["normal"], "s-think", schema=CONTRACT)
+    [agent] = [command for command in commands if command[1] == "agent"]
+    thinking = project_worker.role_thinking(ROOT, "ingenieur-devops")
+    assert thinking is not None
+    assert agent[agent.index("--message-file") + 2:] == [
+        "--thinking", thinking, "--json", "--timeout", "600",
+    ]
+
+
+# -- cleanup after every ordinary end, the first error always kept -------------------
+@pytest.mark.parametrize("name,failure", [
+    ("length_invalid", IncompleteGeneration),
+    ("drop", IncompleteGeneration),
+    ("empty", IncompleteGeneration),
+    ("text", ValueError),  # a normal end with an answer that is not JSON
+])
+def test_the_file_is_removed_after_every_kind_of_end(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path, name: str,
+    failure: type[Exception],
+) -> None:
+    runner, _, _ = _runner(monkeypatch, tmp_path, name)
+    with pytest.raises(failure) as caught:
+        runner("expert-recherche", PROMPTS["multiline"], "s-" + name, schema=CONTRACT)
+    assert [item["text"] for item in RECEIVED] == [PROMPTS["multiline"]]
+    assert leftovers(base) == []
+    assert SENTINEL not in "".join(traceback.format_exception(caught.value))
+    if name == "length_invalid":
+        assert isinstance(caught.value, IncompleteGeneration)
+        assert caught.value.reason == TRUNCATED  # still a blocking truncation
+
+
+@pytest.mark.parametrize("raised", [
+    OSError("binaire openclaw absent"), RuntimeError("panne"), KeyboardInterrupt(),
+])
+def test_a_launch_failure_or_interruption_still_removes_the_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path, raised: BaseException,
+) -> None:
+    runner, _, _ = _runner(monkeypatch, tmp_path, "json")
+    fake = project_worker.subprocess.run
+    paths: list[Path] = []
+
+    def fail(command: list[str], **kwargs: Any) -> Any:
+        if command[1] != "agent":
+            return fake(command, **kwargs)
+        paths.append(Path(command[command.index("--message-file") + 1]))
+        raise raised
+
+    monkeypatch.setattr(project_worker.subprocess, "run", fail)
+    with pytest.raises(type(raised)):
+        runner("expert-recherche", PROMPTS["normal"], "s-launch", schema=CONTRACT)
+    assert len(paths) == 1 and not paths[0].parent.exists() and leftovers(base) == []
+
+
+def test_a_cli_timeout_stays_uncertain_and_its_error_never_holds_the_prompt(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path,
+) -> None:
+    runner, _, _ = _runner(monkeypatch, tmp_path, "json")
+    fake = project_worker.subprocess.run
+
+    def expire(command: list[str], **kwargs: Any) -> Any:
+        if command[1] != "agent":
+            return fake(command, **kwargs)
+        assert Path(command[command.index("--message-file") + 1]).is_file()
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(project_worker.subprocess, "run", expire)
+    with pytest.raises(IncompleteGeneration, match="exécution incertaine") as caught:
+        runner("expert-recherche", PROMPTS["normal"], "s-timeout", schema=CONTRACT)
+    assert caught.value.reason == "timeout"
+    assert caught.value.__cause__ is None and caught.value.__suppress_context__
+    assert SENTINEL not in "".join(traceback.format_exception(caught.value))
+    assert leftovers(base) == []
+
+
+def test_a_timed_out_task_is_still_blocked_as_uncertain(
+    planned: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path,
+) -> None:
+    from clawfedora.project_engine import ready_tasks
+
+    runtime, project = planned
+    runner, _, _ = _runner(monkeypatch, tmp_path, "json")
+    fake = project_worker.subprocess.run
+
+    def expire(command: list[str], **kwargs: Any) -> Any:
+        if command[1] != "agent":
+            return fake(command, **kwargs)
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    monkeypatch.setattr(project_worker.subprocess, "run", expire)
+    results = project_worker.run_project_tasks(ROOT, runtime, project, runner=runner)
+    assert results[0]["status"] == "FAIL" and results[0]["failure_code"] == "uncertain_execution"
+    assert ready_tasks(ROOT, project) == []  # blocked until an approved revision
+    assert leftovers(base) == []
+
+
+# -- a prompt that cannot be prepared safely never starts a process ------------------
+def _no_launch(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> tuple[Any, list[Any]]:
+    runner, _, _ = _runner(monkeypatch, tmp_path, "json")
+    fake = project_worker.subprocess.run
+    agents: list[Any] = []
+
+    def run(command: list[str], **kwargs: Any) -> Any:
+        if command[1] == "agent":
+            agents.append(command)
+        return fake(command, **kwargs)
+
+    monkeypatch.setattr(project_worker.subprocess, "run", run)
+    return runner, agents
+
+
+@pytest.mark.parametrize("prompt,match", [
+    ("", "vide"), ("  \n\t ", "vide"), ("\ufeffConsigne", "U\\+FEFF"),
+    ("demi-paire \ud800", "UTF-8"), ("x" * (MESSAGE_FILE_MAX_BYTES + 1), "4 Mio"),
+])
+def test_a_prompt_openclaw_would_alter_or_refuse_is_refused_before_launch(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path, prompt: str, match: str,
+) -> None:
+    runner, agents = _no_launch(monkeypatch, tmp_path)
+    with pytest.raises(PromptTransportError, match=match) as caught:
+        runner("expert-recherche", prompt, "s-refused", schema=CONTRACT)
+    assert agents == [] and leftovers(base) == []
+    # A fixed message: the prompt is neither quoted nor chained to the error.
+    assert caught.value.__cause__ is None
+    assert str(caught.value).startswith("transport du prompt :")
+    assert "Consigne" not in str(caught.value) and "demi-paire" not in str(caught.value)
+
+
+def test_the_limit_is_exactly_the_cli_one() -> None:
+    with message_file("é" * (MESSAGE_FILE_MAX_BYTES // 2)) as path:
+        assert path.stat().st_size == MESSAGE_FILE_MAX_BYTES
+
+
+def _is_message(fd: int) -> bool:
+    """Only the transport's own file: the os module is shared with the whole worker."""
+    try:
+        target = os.readlink(f"/proc/self/fd/{fd}")
+    except OSError:
+        return False
+    return PREFIX in target and target.endswith("/message.txt")
+
+
+@pytest.mark.parametrize("step", ["mkdtemp", "open", "write", "fstat"])
+def test_a_creation_or_write_failure_launches_nothing_and_cleans_up(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path, step: str,
+) -> None:
+    runner, agents = _no_launch(monkeypatch, tmp_path)
+    module = prompt_transport
+    if step == "mkdtemp":
+        monkeypatch.setattr(module.tempfile, "mkdtemp",
+                            lambda **_kw: (_ for _ in ()).throw(OSError(28, "ENOSPC")))
+    elif step == "open":
+        original_open = os.open
+
+        def refuse(path: Any, flags: int, *args: Any, **kwargs: Any) -> int:
+            if path == "message.txt":
+                raise OSError(13, "EACCES")
+            return original_open(path, flags, *args, **kwargs)
+
+        monkeypatch.setattr(module.os, "open", refuse)
+    elif step == "write":
+        original_write = os.write
+
+        def full(fd: int, data: Any) -> int:
+            if _is_message(fd):
+                raise OSError(28, "ENOSPC")
+            return original_write(fd, data)
+
+        monkeypatch.setattr(module.os, "write", full)
+    else:
+        original = os.fstat
+
+        def short(fd: int) -> os.stat_result:
+            info = original(fd)
+            if _is_message(fd):  # the written file: pretend a short write
+                values = list(info)
+                values[stat.ST_SIZE] = 1
+                return os.stat_result(values)
+            return info
+
+        monkeypatch.setattr(module.os, "fstat", short)
+    with pytest.raises(PromptTransportError, match="transport du prompt") as caught:
+        runner("expert-recherche", PROMPTS["normal"], "s-" + step, schema=CONTRACT)
+    assert agents == [] and leftovers(base) == []
+    assert SENTINEL not in "".join(traceback.format_exception(caught.value))
+
+
+def test_there_is_no_fallback_to_the_message_option() -> None:
+    source = Path(project_worker.__file__).read_text(encoding="utf-8")
+    assert '"--message",' not in source and '"--message"' not in source
+    assert source.count('"--message-file"') == 1
+
+
+# -- a cleanup failure never hides the first error, nor fails a finished turn --------
+def test_a_cleanup_failure_keeps_the_truncation_and_logs_no_content(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    runner, _, _ = _runner(monkeypatch, tmp_path, "length_invalid")
+    original_rmdir = os.rmdir
+
+    def busy(path: Any, *args: Any, **kwargs: Any) -> None:
+        if PREFIX in str(path):
+            raise OSError(16, "EBUSY")
+        original_rmdir(path, *args, **kwargs)
+
+    monkeypatch.setattr(prompt_transport.os, "rmdir", busy)
+    with caplog.at_level(logging.WARNING), pytest.raises(IncompleteGeneration) as caught:
+        runner("expert-recherche", PROMPTS["normal"], "s-busy", schema=CONTRACT)
+    assert caught.value.reason == TRUNCATED and caught.value.__context__ is None
+    assert "non supprimé (EBUSY)" in caplog.text and SENTINEL not in caplog.text
+    # The file itself is gone; only the empty private directory is left for later.
+    [left] = leftovers(base)
+    assert list((base / left).iterdir()) == [] and mode(base / left) == 0o700
+
+
+def test_a_cleanup_failure_after_a_valid_turn_never_replays_it(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    runner, _, _ = _runner(monkeypatch, tmp_path, "json")
+    original_unlink = os.unlink
+
+    def denied(path: Any, *args: Any, **kwargs: Any) -> None:
+        if path == "message.txt" and "dir_fd" in kwargs:
+            raise OSError(1, "EPERM")
+        original_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(prompt_transport.os, "unlink", denied)
+    with caplog.at_level(logging.WARNING):
+        assert runner("expert-recherche", PROMPTS["normal"], "s-ok", schema=CONTRACT) == EXPECTED
+    assert len(RECEIVED) == 1 and SENTINEL not in caplog.text
+    assert "non supprimé (EPERM)" in caplog.text
+    [left] = leftovers(base)
+    assert mode(base / left / "message.txt") == 0o600  # still private until the next call
+
+
+# -- several invocations never share or overwrite a file -----------------------------
+def test_successive_and_concurrent_calls_never_collide(base: Path) -> None:
+    with message_file("premier") as first, message_file("second") as second:
+        assert first != second and first.parent != second.parent
+        assert first.read_text() == "premier" and second.read_text() == "second"
+    seen: dict[int, tuple[Path, bool]] = {}
+    barrier = threading.Barrier(12)
+
+    def call(index: int) -> None:
+        with message_file(f"appel {index} {SENTINEL}") as path:
+            barrier.wait(timeout=10)
+            seen[index] = (path, path.read_text() == f"appel {index} {SENTINEL}")
+
+    threads = [threading.Thread(target=call, args=(index,)) for index in range(12)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    assert len({path for path, _ in seen.values()}) == 12
+    assert all(exact for _, exact in seen.values()) and leftovers(base) == []
+
+
+# -- the location is verified, never trusted from the environment --------------------
+@pytest.mark.parametrize("kind", ["missing", "symlink", "open", "relative", "file"])
+def test_an_unsafe_runtime_directory_falls_back_to_the_sticky_tmp(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, kind: str,
+) -> None:
+    real = tmp_path / "real"
+    real.mkdir(mode=0o700)
+    real.chmod(0o700)
+    candidate = {
+        "missing": tmp_path / "absent", "symlink": tmp_path / "link",
+        "open": tmp_path / "open", "relative": Path("relatif"), "file": tmp_path / "file",
+    }[kind]
+    if kind == "symlink":
+        candidate.symlink_to(real)
+    elif kind == "open":
+        candidate.mkdir()
+        candidate.chmod(0o755)
+    elif kind == "file":
+        candidate.write_text("x")
+        candidate.chmod(0o600)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(candidate))
+    assert prompt_transport.base_directory() == "/tmp"
+    with message_file("contenu") as path:
+        assert path.parent.parent == Path("/tmp") and mode(path.parent) == 0o700
+    assert not list(real.iterdir())
+
+
+def test_a_runtime_directory_of_another_user_is_not_used(
+    monkeypatch: pytest.MonkeyPatch, base: Path,
+) -> None:
+    uid = os.geteuid()
+    monkeypatch.setattr(prompt_transport.os, "geteuid", lambda: uid + 1)
+    assert prompt_transport.base_directory() != str(base)
+
+
+def test_without_any_safe_directory_nothing_is_written(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
+    monkeypatch.setattr(prompt_transport, "_sticky_base", lambda _c: False)
+    monkeypatch.setattr(prompt_transport, "_private_base", lambda _c: False)
+    with pytest.raises(PromptTransportError, match="aucun répertoire"), message_file("x"):
+        pass
+
+
+def test_the_file_is_private_even_under_a_permissive_umask(base: Path) -> None:
+    previous = os.umask(0)
+    try:
+        with message_file("contenu") as path:
+            assert mode(path) == 0o600 and mode(path.parent) == 0o700
+    finally:
+        os.umask(previous)
+
+
+# -- leftovers of a stopped process: removed only with a proven provenance -----------
+def _leftover(base: Path, name: str, *, content: bool = True) -> Path:
+    directory = base / (PREFIX + name)
+    directory.mkdir(mode=0o700)
+    directory.chmod(0o700)
+    if content:
+        (directory / "message.txt").write_text(SENTINEL)
+    return directory
+
+
+def test_leftovers_of_dead_invocations_are_removed_and_nothing_else(
+    monkeypatch: pytest.MonkeyPatch, base: Path, tmp_path: Path,
+) -> None:
+    dead = _leftover(base, "dead")
+    empty = _leftover(base, "empty", content=False)
+    foreign = _leftover(base, "foreign")
+    (foreign / "autre.txt").write_text("inconnu")
+    shared = _leftover(base, "shared")
+    shared.chmod(0o750)
+    victim = tmp_path / "victim"
+    victim.mkdir()
+    (victim / "message.txt").write_text("à garder")
+    (base / (PREFIX + "link")).symlink_to(victim)
+    (base / "autre-dossier").mkdir()
+    now = time.time()
+    monkeypatch.setattr(prompt_transport.time, "time", lambda: now + 120)
+    held = _leftover(base, "held")
+    import fcntl
+
+    descriptor = os.open(held, os.O_RDONLY | os.O_DIRECTORY)
+    fcntl.flock(descriptor, fcntl.LOCK_EX)
+    try:
+        assert remove_leftovers(str(base)) == 2  # only dead and empty
+    finally:
+        os.close(descriptor)
+    assert not dead.exists() and not empty.exists()
+    assert foreign.exists() and shared.exists() and held.exists()
+    assert (victim / "message.txt").read_text() == "à garder"
+    assert (base / "autre-dossier").exists()
+
+
+def test_a_fresh_directory_is_never_taken_for_a_leftover(base: Path) -> None:
+    fresh = _leftover(base, "fresh")
+    assert remove_leftovers(str(base)) == 0 and fresh.exists()
+
+
+def test_an_active_invocation_is_never_removed_by_another(
+    monkeypatch: pytest.MonkeyPatch, base: Path,
+) -> None:
+    now = time.time()
+    with message_file("en cours") as path:
+        monkeypatch.setattr(prompt_transport.time, "time", lambda: now + 3600)
+        assert remove_leftovers(str(base)) == 0
+        assert path.read_text() == "en cours"
+    assert leftovers(base) == []
+
+
+def test_a_leftover_is_removed_by_the_next_call(
+    monkeypatch: pytest.MonkeyPatch, base: Path,
+) -> None:
+    _leftover(base, "killed")
+    now = time.time()
+    monkeypatch.setattr(prompt_transport.time, "time", lambda: now + 120)
+    with message_file("suivant") as path:
+        assert leftovers(base) == [path.parent.name]
+    assert leftovers(base) == []

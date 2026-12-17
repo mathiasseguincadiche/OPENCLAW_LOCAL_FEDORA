@@ -58,6 +58,7 @@ from clawfedora.project_engine import (
 )
 from clawfedora.project_intake import validate_input_integrity
 from clawfedora.project_revision import stage_audit_correction
+from clawfedora.prompt_transport import message_file
 from clawfedora.structured_response import (
     check_schema,
     independent_audit_schema,
@@ -330,33 +331,39 @@ def openclaw_runner(
         # only the Ornith role reasons; every other local role stays "off".
         thinking = role_thinking(repo_root, role)
         thinking_args = ["--thinking", thinking] if thinking is not None else []
-        try:
-            completed = subprocess.run(
-                [
-                    "openclaw",
-                    "agent",
-                    "--agent",
-                    role,
-                    "--session-id",
-                    session,
-                    "--message",
-                    prompt,
-                    *thinking_args,
-                    "--json",
-                    "--timeout",
-                    "600",
-                ],
-                env=env,
-                capture_output=True,
-                text=True,
-                check=False,
-                timeout=630,
-            )
-        except subprocess.TimeoutExpired as exc:
-            # The CLI is stopped, not the Gateway turn: a tool may have acted or still act.
-            raise IncompleteGeneration(
-                "timeout", "tour OpenClaw arrêté sans fin démontrée (630 s) : exécution incertaine"
-            ) from exc
+        # The prompt goes through a private file read by the CLI, never through argv
+        # (G01-3). A preparation failure raises before any process starts, and there
+        # is no fallback to --message.
+        with message_file(prompt) as message_path:
+            try:
+                completed = subprocess.run(
+                    [
+                        "openclaw",
+                        "agent",
+                        "--agent",
+                        role,
+                        "--session-id",
+                        session,
+                        "--message-file",
+                        str(message_path),
+                        *thinking_args,
+                        "--json",
+                        "--timeout",
+                        "600",
+                    ],
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=630,
+                )
+            except subprocess.TimeoutExpired:
+                # The CLI is stopped, not the Gateway turn: a tool may have acted or still
+                # act. Raised without the command, which names only the file anyway.
+                raise IncompleteGeneration(
+                    "timeout",
+                    "tour OpenClaw arrêté sans fin démontrée (630 s) : exécution incertaine",
+                ) from None
         from clawfedora.openclaw_reply import (
             TRUNCATED_MESSAGE,
             assert_agent_success,
