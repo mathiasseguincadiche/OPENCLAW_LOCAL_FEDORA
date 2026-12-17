@@ -269,16 +269,174 @@ def test_a_truncated_task_fails_and_waits_for_an_approved_resumption(
     assert len(calls) == 1
 
 
-def test_a_transport_failure_keeps_the_bounded_attempt_policy(
+def _assignment(project: Path) -> dict[str, Any]:
+    from clawfedora.project_common import read_json
+
+    return next(
+        item for item in read_json(project / "context/task_assignments.json")["tasks"]
+        if item.get("attempts")
+    )
+
+
+def test_an_interruption_after_a_tool_waits_for_a_checked_resumption(
     planned: tuple[Path, Path],
 ) -> None:
+    from clawfedora.project_engine import ready_tasks, record_task_result
+    from clawfedora.project_revision import revise
+
+    runtime, project = planned
+    calls: list[str] = []
+
+    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+        calls.append(role)
+        if len(calls) == 1:
+            # The managed tool acted (receipt written), then the turn was cut.
+            evidence = runtime / "workspaces" / role / ".clawfedora-tool-evidence"
+            evidence.mkdir(exist_ok=True)
+            (evidence / f"{session}.json").write_text("{}")
+            raise IncompleteGeneration("error", "OpenClaw a échoué (code=1)")
+        task = json.loads(prompt.rsplit("\n", 1)[1])
+        return {"files": {p: "Contenu vérifié." for p in task["expected_outputs"]},
+                "summary": "collecté"}
+
+    results = project_worker.run_project_tasks(ROOT, runtime, project, runner=runner)
+    assert results[0]["status"] == "FAIL"
+    assert results[0]["failure_code"] == "uncertain_execution"
+    assert "1 nouveau(x) reçu(s) d'outil" in results[0]["summary"]
+    assert "approuver une révision" in results[0]["summary"]
+    task = _assignment(project)
+    assert task["failure_code"] == "uncertain_execution" and task["attempts"] == 1
+    # Neither a new worker pass, an operator "resume" nor a direct result replays it.
+    assert ready_tasks(ROOT, project) == []
+    assert project_worker.run_project_tasks(ROOT, runtime, project, runner=runner) == []
+    assert project_worker.run_project_tasks(
+        ROOT, runtime, project, runner=runner, resume=True) == []
+    with pytest.raises(ValueError, match="exécution incertaine"):
+        record_task_result(ROOT, project, task_id=task["task_id"], agent=task["role"],
+                           status="FAIL", outputs=[], summary="forcé")
+    assert len(calls) == 1
+    # The existing operator decision (approved revision) is the only way back.
+    revise(project, task["task_id"], "Effets vérifiés : aucun fichier modifié",
+           human_approved=True)
+    assert [row["task_id"] for row in ready_tasks(ROOT, project)] == [task["task_id"]]
+    project_worker.run_project_tasks(ROOT, runtime, project, runner=runner)
+    assert len(calls) >= 2 and "failure_code" not in _assignment(project)
+
+
+@pytest.mark.parametrize("reason", ["timeout", "error", "contradictory", "unproven"])
+def test_every_unproven_end_is_an_uncertain_execution(
+    planned: tuple[Path, Path], reason: str,
+) -> None:
+    from clawfedora.project_control import progress
+    from clawfedora.project_engine import task_readiness
+    from clawfedora.project_resume import _TASK_STATES
+
     runtime, project = planned
 
     def runner(*_args: Any) -> dict[str, Any]:
-        raise IncompleteGeneration("error", "OpenClaw a échoué (code=1)")
+        raise IncompleteGeneration(reason, "fin non démontrée")
+
+    results = project_worker.run_project_tasks(ROOT, runtime, project, runner=runner)
+    assert results[0]["failure_code"] == "uncertain_execution"
+    assert "0 nouveau(x) reçu(s)" in results[0]["summary"]  # absence proves nothing
+    task = _assignment(project)
+    assert task_readiness(task, {}, 2) == "STOPPED_UNCERTAIN"
+    assert "STOPPED_UNCERTAIN" in _TASK_STATES
+    assert progress(runtime)["phase"] == "blocked_local"  # not "failed": no retry
+
+
+@pytest.mark.parametrize("failure,code", [
+    (IncompleteGeneration(TRUNCATED, "limite de sortie"), "no_progress"),
+    (IncompleteGeneration("timeout", "délai dépassé"), "uncertain_execution"),
+])
+def test_the_queue_never_replays_a_stopped_task(
+    planned: tuple[Path, Path], failure: Exception, code: str,
+) -> None:
+    from clawfedora import project_queue
+
+    runtime, project = planned
+    calls: list[str] = []
+
+    def agent(role: str, *_args: Any) -> dict[str, Any]:
+        calls.append(role)
+        raise failure
+
+    def worker(repo_root: Path, rt: Path, path: Path) -> list[dict[str, Any]]:
+        return project_worker.run_project_tasks(repo_root, rt, path, runner=agent, resume=True)
+
+    project_queue.enqueue(runtime, "daily-project")
+    first = project_queue.run_next(ROOT, runtime, apply=True, runner=worker)
+    assert first["tasks"][0]["status"] == "FAIL"
+    for _ in range(3):
+        project_queue.run_next(ROOT, runtime, apply=True, runner=worker)
+    assert len(calls) == 1 and _assignment(project)["failure_code"] == code
+
+
+@pytest.mark.parametrize("failure", [
+    ValueError("réponse JSON invalide après une fin normale"),
+    OSError("binaire openclaw absent"),
+    RuntimeError("preuve provider=ollama absente"),
+])
+def test_ordinary_failures_keep_the_bounded_attempt_policy(
+    planned: tuple[Path, Path], failure: Exception,
+) -> None:
+    from clawfedora.project_engine import ready_tasks
+
+    runtime, project = planned
+    calls: list[str] = []
+
+    def runner(role: str, *_args: Any) -> dict[str, Any]:
+        calls.append(role)
+        raise failure
 
     results = project_worker.run_project_tasks(ROOT, runtime, project, runner=runner)
     assert results[0]["status"] == "FAIL" and "failure_code" not in results[0]
+    assert ready_tasks(ROOT, project)  # a proven, side-effect-free failure is retried
+    project_worker.run_project_tasks(ROOT, runtime, project, runner=runner)
+    assert len(calls) == 2 and ready_tasks(ROOT, project) == []  # attempts exhausted
+
+
+def _agent_call(
+    monkeypatch: pytest.MonkeyPatch, agent: Any,
+) -> None:
+    original = project_worker.subprocess.run
+
+    def run(command: list[str], **kwargs: Any) -> Any:
+        return agent(command, **kwargs) if command[1] == "agent" else original(command, **kwargs)
+
+    monkeypatch.setattr(project_worker.subprocess, "run", run)
+
+
+def test_a_stopped_cli_is_an_uncertain_timeout_not_a_retryable_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    runner, _, _ = _runner(monkeypatch, tmp_path, "json")
+
+    def expire(command: list[str], **kwargs: Any) -> Any:
+        raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+    _agent_call(monkeypatch, expire)
+    with pytest.raises(IncompleteGeneration, match="exécution incertaine") as caught:
+        runner("expert-recherche", TASK_PROMPT, "s-cli")
+    assert caught.value.reason == "timeout"
+
+
+def test_an_unproven_end_is_classified_before_the_identity_checks(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    runner, _, runtime = _runner(monkeypatch, tmp_path, "json")
+    envelope = copy.deepcopy(fixture("json")["envelope"])
+    envelope["status"] = "timeout"
+    _meta(envelope).pop("agentMeta")  # would be an ordinary identity error if read first
+
+    def timed_out(command: list[str], **_kwargs: Any) -> Any:
+        return subprocess.CompletedProcess(command, 0, json.dumps(envelope), "")
+
+    _agent_call(monkeypatch, timed_out)
+    with pytest.raises(IncompleteGeneration) as caught:
+        runner("expert-recherche", TASK_PROMPT, "s-late")
+    assert caught.value.reason == "timeout"
+    assert (runtime / "state/model-runs/s-late.json").is_file()
 
 
 def test_a_truncated_audit_never_yields_a_verdict(planned: tuple[Path, Path]) -> None:

@@ -19,6 +19,7 @@ import os
 import secrets
 import shutil
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -233,12 +234,38 @@ ENVELOPES: dict[str, tuple[str, int, str]] = {
 }
 
 
+# Scenario -> tool executions the runtime must record. A tool call cut by the output
+# limit is never executed, and an interruption after a tool never executes it again,
+# even though OpenClaw retries the provider request several times.
+TOOL_RUNS = {
+    "tool": 1, "tools_parallel": 2, "tools_sequence": 2, "tool_then_length": 1,
+    "tool_call_length": 0, "tool_then_drop": 1,
+}
+
+
+def tool_runs(state: Path, agent: str, session: str) -> int:
+    """Tool results the runtime itself recorded in the session transcript.
+
+    This is OpenClaw's execution record (one ``toolResult`` per executed call), not a
+    reading of what was sent to the provider. A schema change fails the check.
+    """
+    database = state / "agents" / agent / "agent/openclaw-agent.sqlite"
+    with sqlite3.connect(f"file:{database}?mode=ro", uri=True) as connection:
+        row = connection.execute(
+            "SELECT count(*) FROM transcript_events "
+            "WHERE session_id = ? AND message_role = 'toolResult'",
+            (session,),
+        ).fetchone()
+    return int(row[0])
+
+
 def classify(returncode: int, stdout: str) -> tuple[str, dict[str, Any] | None]:
     """The same parsing and checks as the worker runner, on one CLI result."""
     try:
         envelope = parse_agent_output(returncode, stdout)
+        finish = termination(envelope)
         assert_agent_success(envelope, "ollama")
-        return termination(envelope), envelope
+        return finish, envelope
     except IncompleteGeneration as exc:
         try:
             raw = json.loads(stdout)
@@ -346,8 +373,9 @@ def main() -> None:
                 FakeOllama.scenario = scenario
                 before = len(FakeOllama.requests)
                 thinking = ["--thinking", "low"] if agent == "ingenieur-devops" else []
+                session = str(uuid.uuid4())
                 result = subprocess.run(
-                    [cli, "agent", "--agent", agent, "--session-id", str(uuid.uuid4()),
+                    [cli, "agent", "--agent", agent, "--session-id", session,
                      "--message-file", str(message), *thinking, "--json",
                      "--timeout", str(timeout)],
                     env=env, capture_output=True, text=True, timeout=timeout + 120, check=False,
@@ -358,10 +386,14 @@ def main() -> None:
                 requests = FakeOllama.requests[before:]
                 if any(item["repair"] for item in requests):
                     _fail(f"{scenario}: réparation JSON appelée")
-                if scenario == "tool_then_drop" and max(
-                    item["tool_results"] for item in requests
-                ) != 1:
-                    _fail("tool_then_drop: outil rejoué après la coupure")
+                if scenario in TOOL_RUNS:
+                    runs = tool_runs(state, agent, session)
+                    if runs != TOOL_RUNS[scenario]:
+                        _fail(f"{scenario}: {runs} exécution(s) d'outil, "
+                              f"attendu {TOOL_RUNS[scenario]}")
+                    if scenario == "tool_then_drop":
+                        print(f"  tool_then_drop: {len(requests)} requêtes fournisseur, "
+                              f"{runs} exécution d'outil")
                 if envelope is None:
                     _fail(f"{scenario}: aucune enveloppe JSON")
                 recorded[scenario] = {
@@ -394,6 +426,16 @@ def main() -> None:
                 lambda: runner("expert-recherche", TASK_PROMPT, str(uuid.uuid4())),
                 "error", "worker empty",
             )
+            # An interruption after a tool: never a result and never a length end (the
+            # worker then blocks the task as an uncertain execution); the tool ran once.
+            FakeOllama.scenario = "tool_then_drop"
+            session = str(uuid.uuid4())
+            _expect_incomplete(
+                lambda: runner("expert-recherche", TASK_PROMPT, session),
+                "error", "worker tool_then_drop",
+            )
+            if tool_runs(state, "expert-recherche", session) != 1:
+                _fail("worker tool_then_drop: outil absent ou rejoué")
             # A complete turn with a syntax error still reaches the bounded repair (G01-2).
             FakeOllama.scenario = "syntax_stop"
             before = len(FakeOllama.requests)

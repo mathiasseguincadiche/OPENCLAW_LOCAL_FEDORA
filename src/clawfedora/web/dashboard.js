@@ -445,8 +445,14 @@ async function loadProject(id) {
     const stopped = data.tasks.filter(task => task.failure_code === "no_progress");
     if (stopped.length) {
       const names = stopped.map(task => task.task_id).join(", ");
-      $("editor-next").append(node("strong", " Correction inchangée (" + names
+      $("editor-next").append(node("strong", " Sans progrès : correction inchangée ou limite de génération atteinte (" + names
         + "). Une nouvelle reprise approuvée est nécessaire pour ces tâches."));
+    }
+    const uncertain = data.tasks.filter(task => task.failure_code === "uncertain_execution");
+    if (uncertain.length) {
+      const names = uncertain.map(task => task.task_id).join(", ");
+      $("editor-next").append(node("strong", " Exécution incertaine (" + names
+        + ") : vérifiez les effets du tour interrompu avant d'approuver une reprise."));
     }
     $("editor-actions").replaceChildren();
     const addAction = (label, path, extra = {}) => {

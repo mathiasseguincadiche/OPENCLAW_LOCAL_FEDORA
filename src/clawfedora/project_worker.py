@@ -48,6 +48,7 @@ from clawfedora.project_common import (
 )
 from clawfedora.project_control import clear_pause, is_paused, write_progress
 from clawfedora.project_engine import (
+    BLOCKING_FAILURES,
     all_tasks_pass,
     current_status,
     ready_tasks,
@@ -297,27 +298,33 @@ def openclaw_runner(
         # only the Ornith role reasons; every other local role stays "off".
         thinking = role_thinking(repo_root, role)
         thinking_args = ["--thinking", thinking] if thinking is not None else []
-        completed = subprocess.run(
-            [
-                "openclaw",
-                "agent",
-                "--agent",
-                role,
-                "--session-id",
-                session,
-                "--message",
-                prompt,
-                *thinking_args,
-                "--json",
-                "--timeout",
-                "600",
-            ],
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=630,
-        )
+        try:
+            completed = subprocess.run(
+                [
+                    "openclaw",
+                    "agent",
+                    "--agent",
+                    role,
+                    "--session-id",
+                    session,
+                    "--message",
+                    prompt,
+                    *thinking_args,
+                    "--json",
+                    "--timeout",
+                    "600",
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=630,
+            )
+        except subprocess.TimeoutExpired as exc:
+            # The CLI is stopped, not the Gateway turn: a tool may have acted or still act.
+            raise IncompleteGeneration(
+                "timeout", "tour OpenClaw arrêté sans fin démontrée (630 s) : exécution incertaine"
+            ) from exc
         from clawfedora.openclaw_reply import (
             TRUNCATED_MESSAGE,
             assert_agent_success,
@@ -327,11 +334,13 @@ def openclaw_runner(
         )
 
         envelope = parse_agent_output(completed.returncode, completed.stdout)
-        assert_agent_success(envelope, "ollama")
+        # The end is classified first: an interrupted turn must stay an
+        # IncompleteGeneration (uncertain execution), not become an ordinary error.
         try:
             finish = termination(envelope)
         finally:
             _record_model_run(runtime, session, role, route, envelope)
+        assert_agent_success(envelope, "ollama")
         text = visible_text(envelope)
         if finish == TRUNCATED and not allow_truncated:
             raise IncompleteGeneration(TRUNCATED, TRUNCATED_MESSAGE)
@@ -833,6 +842,24 @@ def _editorial_revision(
     return response, receipts_before, report
 
 
+def _uncertain_summary(message: str, workspace: Path, before: set[Path]) -> str:
+    """Tell the operator what to check. New receipts prove a tool acted; their absence
+    proves nothing (a tool may have been interrupted before writing its receipt)."""
+    try:
+        receipts = len(_tool_receipts(workspace) - before)
+    except (OSError, ValueError):
+        receipts = -1
+    observed = (
+        "reçus d'outils non lisibles" if receipts < 0
+        else f"{receipts} nouveau(x) reçu(s) d'outil observé(s)"
+    )
+    return (
+        f"exécution incertaine : {message} ; {observed}. Vérifier les effets du tour "
+        "interrompu (workspace, reçus, services) puis approuver une révision avant "
+        "toute nouvelle invocation."
+    )
+
+
 class _NoProgress(ValueError):
     """A checked correction returned to the approved baseline."""
 
@@ -857,7 +884,7 @@ def _write_task_failure(
     current = next(item for item in assignments if item["task_id"] == task_id)
     limits = orchestration_contract(repo_root)["execution"]
     attempts = int(current["attempts"]) - int(current.get("revision_attempt_base", 0))
-    blocked = result.get("failure_code") == "no_progress" or (
+    blocked = result.get("failure_code") in BLOCKING_FAILURES or (
         attempts >= int(limits["max_task_attempts"])
     )
     write_progress(runtime, project, "blocked_local" if blocked else "failed",
@@ -1167,7 +1194,7 @@ def run_project_tasks(
             receipts_before = _tool_receipts(workspace)
             if hasattr(invoke, "task"):
                 invoke.task = task_id
-            no_progress = False
+            no_progress = uncertain = False
             try:
                 from clawfedora import editorial_graphics as eg
 
@@ -1274,6 +1301,12 @@ def run_project_tasks(
                 no_progress = isinstance(exc, _NoProgress) or (
                     isinstance(exc, IncompleteGeneration) and exc.reason == TRUNCATED
                 )
+                # Any other unproven end (timeout, interruption, error envelope,
+                # contradictory metadata) may follow a tool call: no new invocation
+                # until the operator has checked the effects and approved a revision.
+                uncertain = isinstance(exc, IncompleteGeneration) and not no_progress
+                if uncertain:
+                    summary = _uncertain_summary(summary, workspace, receipts_before)
             results.append(
                 record_task_result(
                     repo_root,
@@ -1284,6 +1317,7 @@ def run_project_tasks(
                     outputs=outputs,
                     summary=summary,
                     no_progress=no_progress,
+                    uncertain=uncertain,
                 )
             )
             if status == "PASS":
