@@ -49,12 +49,33 @@ PROMPTS = {
 
 @pytest.fixture
 def base(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Path:
-    """A private XDG_RUNTIME_DIR of this test: every per-call directory lands here."""
-    runtime = tmp_path / "xdg"
-    runtime.mkdir(mode=0o700)
+    """A verified runtime directory of this test; returns its reserved area.
+
+    ``/run/user/<uid>`` is replaced by a private directory under tmp_path, accepted as
+    a tmpfs mount point; ``/tmp`` by a sticky directory under tmp_path. Every
+    component above them is the real, verified path of tmp_path.
+    """
+    runtime = tmp_path / "run/user" / str(os.geteuid())
+    runtime.mkdir(parents=True)
     runtime.chmod(0o700)
-    monkeypatch.setenv("XDG_RUNTIME_DIR", str(runtime))
-    return runtime
+    shared = tmp_path / "tmp"
+    shared.mkdir()
+    shared.chmod(0o1777)
+    monkeypatch.setattr(prompt_transport, "RUN_USER", str(tmp_path / "run/user"))
+    monkeypatch.setattr(prompt_transport, "SHARED_TMP", str(shared))
+    monkeypatch.setattr(prompt_transport, "_tmpfs_mount", lambda path: path == str(runtime))
+    area = runtime / prompt_transport.AREA
+    area.mkdir(mode=0o700)
+    area.chmod(0o700)
+    return area
+
+
+def sweep(area: Path) -> int:
+    descriptor = os.open(area, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        return remove_leftovers(descriptor)
+    finally:
+        os.close(descriptor)
 
 
 def leftovers(base: Path) -> list[str]:
@@ -262,15 +283,21 @@ def _is_message(fd: int) -> bool:
     return PREFIX in target and target.endswith("/message.txt")
 
 
-@pytest.mark.parametrize("step", ["mkdtemp", "open", "write", "fstat"])
+@pytest.mark.parametrize("step", ["mkdir", "open", "write", "fstat"])
 def test_a_creation_or_write_failure_launches_nothing_and_cleans_up(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path, step: str,
 ) -> None:
     runner, agents = _no_launch(monkeypatch, tmp_path)
     module = prompt_transport
-    if step == "mkdtemp":
-        monkeypatch.setattr(module.tempfile, "mkdtemp",
-                            lambda **_kw: (_ for _ in ()).throw(OSError(28, "ENOSPC")))
+    if step == "mkdir":
+        original_mkdir = os.mkdir
+
+        def no_space(path: Any, *args: Any, **kwargs: Any) -> None:
+            if str(path).startswith(PREFIX):
+                raise OSError(28, "ENOSPC")
+            original_mkdir(path, *args, **kwargs)
+
+        monkeypatch.setattr(module.os, "mkdir", no_space)
     elif step == "open":
         original_open = os.open
 
@@ -379,47 +406,135 @@ def test_successive_and_concurrent_calls_never_collide(base: Path) -> None:
     assert all(exact for _, exact in seen.values()) and leftovers(base) == []
 
 
-# -- the location is verified, never trusted from the environment --------------------
-@pytest.mark.parametrize("kind", ["missing", "symlink", "open", "relative", "file"])
-def test_an_unsafe_runtime_directory_falls_back_to_the_sticky_tmp(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, kind: str,
+# -- the location is verified from /, never trusted from the environment ------------
+def test_the_runtime_directory_is_used_and_environment_variables_are_ignored(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path,
 ) -> None:
-    real = tmp_path / "real"
-    real.mkdir(mode=0o700)
-    real.chmod(0o700)
-    candidate = {
-        "missing": tmp_path / "absent", "symlink": tmp_path / "link",
-        "open": tmp_path / "open", "relative": Path("relatif"), "file": tmp_path / "file",
-    }[kind]
-    if kind == "symlink":
-        candidate.symlink_to(real)
-    elif kind == "open":
-        candidate.mkdir()
-        candidate.chmod(0o755)
-    elif kind == "file":
-        candidate.write_text("x")
-        candidate.chmod(0o600)
-    monkeypatch.setenv("XDG_RUNTIME_DIR", str(candidate))
-    assert prompt_transport.base_directory() == "/tmp"
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir(mode=0o700)
+    monkeypatch.setenv("XDG_RUNTIME_DIR", str(elsewhere))
+    monkeypatch.setenv("TMPDIR", str(elsewhere))
     with message_file("contenu") as path:
-        assert path.parent.parent == Path("/tmp") and mode(path.parent) == 0o700
-    assert not list(real.iterdir())
+        assert path.parent.parent == base and mode(base) == 0o700
+    assert list(elsewhere.iterdir()) == []
 
 
-def test_a_runtime_directory_of_another_user_is_not_used(
-    monkeypatch: pytest.MonkeyPatch, base: Path,
+def _fallback(tmp_path: Path) -> Path:
+    return tmp_path / "tmp" / f"{prompt_transport.AREA}-{os.geteuid()}"
+
+
+@pytest.mark.parametrize("kind", [
+    "not_tmpfs", "open_runtime", "writable_parent", "intermediate_link", "final_link",
+])
+def test_an_untrusted_runtime_path_falls_back_to_the_sticky_tmp(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path, kind: str,
+) -> None:
+    runtime = base.parent
+    target = tmp_path / "target"
+    (target / "user" / runtime.name).mkdir(parents=True)
+    (target / "user" / runtime.name).chmod(0o700)
+    if kind == "not_tmpfs":
+        monkeypatch.setattr(prompt_transport, "_tmpfs_mount", lambda _path: False)
+    elif kind == "open_runtime":
+        runtime.chmod(0o755)
+    elif kind == "writable_parent":
+        runtime.parent.chmod(0o777)  # another account could swap /run/user/<uid>
+    elif kind == "intermediate_link":
+        (tmp_path / "linked").symlink_to(target)
+        linked = tmp_path / "linked/user"
+        monkeypatch.setattr(prompt_transport, "RUN_USER", str(linked))
+        monkeypatch.setattr(prompt_transport, "_tmpfs_mount",
+                            lambda path: path == f"{linked}/{runtime.name}")
+    else:
+        moved = tmp_path / "run/user-real"
+        runtime.rename(moved)
+        runtime.symlink_to(target / "user" / runtime.name)
+    with message_file("contenu") as path:
+        assert path.parent.parent == _fallback(tmp_path)
+        assert mode(path.parent.parent) == 0o700 and mode(path) == 0o600
+    # Nothing was ever written through the untrusted path.
+    assert list((target / "user" / runtime.name).iterdir()) == []
+
+
+def test_a_path_owned_by_another_account_is_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path,
 ) -> None:
     uid = os.geteuid()
-    monkeypatch.setattr(prompt_transport.os, "geteuid", lambda: uid + 1)
-    assert prompt_transport.base_directory() != str(base)
+    monkeypatch.setattr(prompt_transport.os, "geteuid", lambda: uid + 1 if uid else 4242)
+    other = tmp_path / "run/user" / str(prompt_transport.os.geteuid())
+    other.mkdir()
+    other.chmod(0o700)
+    monkeypatch.setattr(prompt_transport, "_tmpfs_mount", lambda path: path == str(other))
+    # The components belong to the real test user, not to the pretended one: refused
+    # on the path (ordinary user) or, when the test runs as root (trusted as owner of
+    # system directories), on the reserved area that root would create.
+    with pytest.raises(PromptTransportError, match="aucun répertoire|non privé"), \
+            message_file("x"):
+        pass
+    assert not (other / prompt_transport.AREA).exists()
 
 
-def test_without_any_safe_directory_nothing_is_written(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("XDG_RUNTIME_DIR", raising=False)
-    monkeypatch.setattr(prompt_transport, "_sticky_base", lambda _c: False)
-    monkeypatch.setattr(prompt_transport, "_private_base", lambda _c: False)
+@pytest.mark.parametrize("kind", ["open_tmp", "relative"])
+def test_without_any_trusted_directory_nothing_is_written(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path, kind: str,
+) -> None:
+    monkeypatch.setattr(prompt_transport, "_tmpfs_mount", lambda _path: False)
+    if kind == "open_tmp":
+        (tmp_path / "tmp").chmod(0o777)  # world-writable without the sticky bit
+    else:
+        monkeypatch.setattr(prompt_transport, "SHARED_TMP", "tmp")
     with pytest.raises(PromptTransportError, match="aucun répertoire"), message_file("x"):
         pass
+    assert not _fallback(tmp_path).exists()
+
+
+@pytest.mark.parametrize("kind", ["link", "open", "file"])
+def test_a_reserved_area_taken_or_weakened_by_someone_else_is_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path, kind: str,
+) -> None:
+    monkeypatch.setattr(prompt_transport, "_tmpfs_mount", lambda _path: False)
+    area = _fallback(tmp_path)
+    decoy = tmp_path / "decoy"
+    decoy.mkdir(mode=0o700)
+    if kind == "link":
+        area.symlink_to(decoy)
+    elif kind == "open":
+        area.mkdir()
+        area.chmod(0o755)
+    else:
+        area.write_text("x")
+    with pytest.raises(PromptTransportError, match="réservé"), message_file("x"):
+        pass
+    assert list(decoy.iterdir()) == []
+
+
+@pytest.mark.skipif(os.geteuid() != 0, reason="changer de propriétaire exige root")
+def test_a_reserved_area_of_another_account_is_refused(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path,
+) -> None:
+    monkeypatch.setattr(prompt_transport, "_tmpfs_mount", lambda _path: False)
+    area = _fallback(tmp_path)
+    area.mkdir(mode=0o700)
+    os.chown(area, 4242, 4242)
+    with pytest.raises(PromptTransportError, match="non privé"), message_file("x"):
+        pass
+
+
+def test_only_a_tmpfs_mount_point_counts_as_a_runtime_directory(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    table = tmp_path / "mountinfo"
+    table.write_text(
+        "30 1 0:27 / /run/user/1000 rw,nosuid,nodev shared:5 - tmpfs tmpfs rw,mode=700\n"
+        "31 1 8:1 / /run/user/1001 rw - ext4 /dev/sda1 rw\n"
+        "32 1 0:28 / /run/user rw - tmpfs tmpfs rw\n", encoding="utf-8",
+    )
+    monkeypatch.setattr(prompt_transport, "MOUNTINFO", str(table))
+    assert prompt_transport._tmpfs_mount("/run/user/1000")
+    assert not prompt_transport._tmpfs_mount("/run/user/1001")  # not tmpfs
+    assert not prompt_transport._tmpfs_mount("/run/user/1002")  # not a mount point
+    monkeypatch.setattr(prompt_transport, "MOUNTINFO", str(tmp_path / "absent"))
+    assert not prompt_transport._tmpfs_mount("/run/user/1000")
 
 
 def test_the_file_is_private_even_under_a_permissive_umask(base: Path) -> None:
@@ -431,9 +546,64 @@ def test_the_file_is_private_even_under_a_permissive_umask(base: Path) -> None:
         os.umask(previous)
 
 
-# -- leftovers of a stopped process: removed only with a proven provenance -----------
-def _leftover(base: Path, name: str, *, content: bool = True) -> Path:
-    directory = base / (PREFIX + name)
+# -- an interruption while the file is prepared --------------------------------------
+@pytest.mark.parametrize("step", ["open_directory", "write"])
+def test_an_interruption_during_preparation_cleans_up_and_is_kept(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path, step: str,
+) -> None:
+    runner, agents = _no_launch(monkeypatch, tmp_path)
+    if step == "write":
+        original_write = os.write
+
+        def interrupted(fd: int, data: Any) -> int:
+            if _is_message(fd):
+                raise KeyboardInterrupt
+            return original_write(fd, data)
+
+        monkeypatch.setattr(prompt_transport.os, "write", interrupted)
+    else:
+        original_open = os.open
+
+        def interrupted_open(path: Any, flags: int, *args: Any, **kwargs: Any) -> int:
+            if str(path).startswith(PREFIX):
+                raise KeyboardInterrupt
+            return original_open(path, flags, *args, **kwargs)
+
+        monkeypatch.setattr(prompt_transport.os, "open", interrupted_open)
+    with pytest.raises(KeyboardInterrupt):
+        runner("expert-recherche", PROMPTS["normal"], "s-ctrl-c", schema=CONTRACT)
+    assert agents == [] and leftovers(base) == []
+
+
+def test_a_failed_cleanup_during_preparation_keeps_the_first_error(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, base: Path,
+) -> None:
+    runner, agents = _no_launch(monkeypatch, tmp_path)
+    original_write, original_unlink = os.write, os.unlink
+
+    def full(fd: int, data: Any) -> int:
+        if _is_message(fd):
+            raise OSError(28, "ENOSPC")
+        return original_write(fd, data)
+
+    def denied(path: Any, *args: Any, **kwargs: Any) -> None:
+        if path == "message.txt" and "dir_fd" in kwargs:
+            raise OSError(1, "EPERM")
+        original_unlink(path, *args, **kwargs)
+
+    monkeypatch.setattr(prompt_transport.os, "write", full)
+    monkeypatch.setattr(prompt_transport.os, "unlink", denied)
+    with pytest.raises(PromptTransportError, match="ENOSPC") as caught:
+        runner("expert-recherche", PROMPTS["normal"], "s-enospc", schema=CONTRACT)
+    assert "EPERM" not in str(caught.value) and agents == []
+    # The directory stays private, inside the reserved area, for the next call.
+    [left] = leftovers(base)
+    assert mode(base / left) == 0o700
+
+
+# -- leftovers of a stopped process: only inside the reserved area -------------------
+def _leftover(area: Path, name: str, *, content: bool = True) -> Path:
+    directory = area / (PREFIX + name)
     directory.mkdir(mode=0o700)
     directory.chmod(0o700)
     if content:
@@ -455,15 +625,15 @@ def test_leftovers_of_dead_invocations_are_removed_and_nothing_else(
     (victim / "message.txt").write_text("à garder")
     (base / (PREFIX + "link")).symlink_to(victim)
     (base / "autre-dossier").mkdir()
+    held = _leftover(base, "held")
     now = time.time()
     monkeypatch.setattr(prompt_transport.time, "time", lambda: now + 120)
-    held = _leftover(base, "held")
     import fcntl
 
     descriptor = os.open(held, os.O_RDONLY | os.O_DIRECTORY)
     fcntl.flock(descriptor, fcntl.LOCK_EX)
     try:
-        assert remove_leftovers(str(base)) == 2  # only dead and empty
+        assert sweep(base) == 2  # only dead and empty
     finally:
         os.close(descriptor)
     assert not dead.exists() and not empty.exists()
@@ -472,18 +642,35 @@ def test_leftovers_of_dead_invocations_are_removed_and_nothing_else(
     assert (base / "autre-dossier").exists()
 
 
+def test_a_directory_outside_the_reserved_area_is_never_removed(
+    monkeypatch: pytest.MonkeyPatch, base: Path, tmp_path: Path,
+) -> None:
+    # Same layout, same owner, same mode, old and unlocked: but not in the area.
+    beside = _leftover(base.parent, "beside")
+    in_tmp = _leftover(tmp_path / "tmp", "in-tmp")
+    stray = _leftover(tmp_path, "stray")
+    now = time.time()
+    monkeypatch.setattr(prompt_transport.time, "time", lambda: now + 3600)
+    with message_file("suivant"):
+        pass
+    assert beside.exists() and in_tmp.exists() and stray.exists()
+    assert (beside / "message.txt").read_text() == SENTINEL
+
+
 def test_a_fresh_directory_is_never_taken_for_a_leftover(base: Path) -> None:
     fresh = _leftover(base, "fresh")
-    assert remove_leftovers(str(base)) == 0 and fresh.exists()
+    assert sweep(base) == 0 and fresh.exists()
 
 
-def test_an_active_invocation_is_never_removed_by_another(
+def test_an_active_invocation_keeps_its_file(
     monkeypatch: pytest.MonkeyPatch, base: Path,
 ) -> None:
     now = time.time()
     with message_file("en cours") as path:
         monkeypatch.setattr(prompt_transport.time, "time", lambda: now + 3600)
-        assert remove_leftovers(str(base)) == 0
+        assert sweep(base) == 0
+        with message_file("autre appel") as other:  # its own sweep runs here too
+            assert other != path
         assert path.read_text() == "en cours"
     assert leftovers(base) == []
 

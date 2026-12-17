@@ -361,11 +361,14 @@ def in_flight() -> dict[str, Any]:
             seen["proc_leak"] = seen["proc_leak"] or marker in raw
     path = message_path(Launches.commands[-1])
     try:
-        info, parent = path.lstat(), path.parent.lstat()
+        info, parent, area = path.lstat(), path.parent.lstat(), path.parent.parent.lstat()
         seen.update(
             exact=path.read_bytes() == FakeOllama.expected,
             file_mode=oct(info.st_mode & 0o777), dir_mode=oct(parent.st_mode & 0o777),
-            owner=info.st_uid == os.geteuid() == parent.st_uid,
+            owner=info.st_uid == os.geteuid() == parent.st_uid == area.st_uid,
+            # The call directory sits in the area reserved to the transport, also 0700.
+            reserved=path.parent.parent.name.startswith("clawfedora-prompts")
+            and area.st_mode & 0o777 == 0o700,
         )
     except OSError:
         seen["missing"] = True
@@ -482,7 +485,7 @@ def transport(runner: Callable[..., dict[str, Any]], state: Path) -> None:
             if not seen or any(
                 item["proc_leak"] or item.get("missing") or not item["exact"]
                 or item["file_mode"] != "0o600" or item["dir_mode"] != "0o700"
-                or not item["owner"]
+                or not item["owner"] or not item["reserved"]
                 for item in seen
             ):
                 _fail(f"{label}: fichier absent, altéré ou ouvert, ou fuite /proc "
