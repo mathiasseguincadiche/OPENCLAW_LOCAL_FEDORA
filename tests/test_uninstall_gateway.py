@@ -8,6 +8,7 @@ stopped, installed or removed.
 from __future__ import annotations
 
 import os
+import shlex
 import socket
 import subprocess
 from collections.abc import Iterator
@@ -29,10 +30,10 @@ case "$2" in
 esac
 """
 OPENCLAW = """#!/usr/bin/env bash
-echo "openclaw $*|${OPENCLAW_STATE_DIR:-}|${OPENCLAW_CONFIG_PATH:-unset}" >> "$FAKE_LOG"
+echo "openclaw $*|${OPENCLAW_STATE_DIR:-}|${OPENCLAW_CONFIG_PATH:-unset}" >> __LOG__
 case "$2" in
-  stop) exit "${FAKE_CLI_STOP_RC:-0}" ;;
-  uninstall) exit "${FAKE_CLI_UNINSTALL_RC:-0}" ;;
+  stop) exit __STOP_RC__ ;;
+  uninstall) exit __UNINSTALL_RC__ ;;
 esac
 """
 
@@ -67,7 +68,14 @@ def host(tmp_path: Path) -> dict[str, Path]:
 def _run(host: dict[str, Path], port: int, *, cli: bool = True,
          **fake: str) -> subprocess.CompletedProcess[str]:
     if cli:
-        _executable(host["home"] / ".openclaw/bin/openclaw", OPENCLAW)
+        # Fake control settings are deliberately baked into the stub, not inherited
+        # from the operator environment: the real launcher filters arbitrary names.
+        executable = (
+            OPENCLAW.replace("__LOG__", shlex.quote(str(host["log"])))
+            .replace("__STOP_RC__", shlex.quote(fake.get("FAKE_CLI_STOP_RC", "0")))
+            .replace("__UNINSTALL_RC__", shlex.quote(fake.get("FAKE_CLI_UNINSTALL_RC", "0")))
+        )
+        _executable(host["home"] / ".openclaw/bin/openclaw", executable)
     host["log"].touch()
     env = {
         # A fresh terminal: ~/.openclaw/bin is NOT on the PATH.

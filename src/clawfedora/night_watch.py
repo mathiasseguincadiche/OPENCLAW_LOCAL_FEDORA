@@ -19,7 +19,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from clawfedora.core_config import resolve_runtime_root, root_contract
+from clawfedora.agent_environment import AGENT_CWD
+from clawfedora.core_config import openclaw_environment, resolve_runtime_root, root_contract
 from clawfedora.project_common import write_json
 
 REPORTS_KEPT = 14
@@ -48,7 +49,9 @@ def _run(command: list[str]) -> str:
     if binary is None:
         return ""
     completed = subprocess.run(
-        [binary, *command[1:]], capture_output=True, text=True, check=False, timeout=30
+        [binary, *command[1:]], capture_output=True, text=True, check=False, timeout=30,
+        env=openclaw_environment() if command[0] == "openclaw" else None,
+        cwd=AGENT_CWD if command[0] == "openclaw" else None,
     )
     return completed.stdout + completed.stderr
 

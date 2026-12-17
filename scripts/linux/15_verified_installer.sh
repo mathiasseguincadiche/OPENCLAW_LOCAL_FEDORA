@@ -71,10 +71,11 @@ UNIT
     sudo systemctl daemon-reload
   fi
 fi
-VERSION_TEXT="$("$TOOL" --version 2>&1)"
 if [[ "$KIND" == openclaw ]]; then
+  VERSION_TEXT="$(claw_agent_exec "$(claw_runtime_root)" "$TOOL" --version 2>&1)"
   ACTUAL="$(claw_extract_openclaw_version "$VERSION_TEXT" || true)"
 else
+  VERSION_TEXT="$("$TOOL" --version 2>&1)"
   ACTUAL="$(claw_extract_ollama_version "$VERSION_TEXT" || true)"
 fi
 [[ "$ACTUAL" == "$PIN" ]] || { echo "VERSION_MISMATCH: attendu=$PIN détecté=$VERSION_TEXT" >&2; exit 2; }

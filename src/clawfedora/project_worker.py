@@ -20,6 +20,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from clawfedora.agent_environment import AGENT_CWD
 from clawfedora.artifact_exchange import (
     prepare_task_inputs,
     stage_task_inputs,
@@ -264,6 +265,7 @@ def openclaw_runner(
             version = subprocess.run(
                 ["openclaw", "--version"],
                 env=env,
+                cwd=AGENT_CWD,
                 capture_output=True,
                 text=True,
                 check=False,
@@ -294,6 +296,7 @@ def openclaw_runner(
             roster_result = subprocess.run(
                 ["openclaw", "config", "get", "agents", "--json"],
                 env=env,
+                cwd=AGENT_CWD,
                 capture_output=True,
                 text=True,
                 check=False,
@@ -352,6 +355,7 @@ def openclaw_runner(
                         "600",
                     ],
                     env=env,
+                    cwd=AGENT_CWD,
                     capture_output=True,
                     text=True,
                     check=False,

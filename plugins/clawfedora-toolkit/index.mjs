@@ -1,5 +1,19 @@
 import { execFile } from "node:child_process";
 import { join, isAbsolute } from "node:path";
+// A second, narrower boundary even if the Gateway was started outside our launcher.
+// Keep in parity with SESSION_ENV in agent_environment.py; tools need no Gateway token.
+const toolEnvNames = [
+  "HOME", "USER", "LOGNAME", "PATH", "LANG", "LANGUAGE", "LC_ALL",
+  "LC_ADDRESS", "LC_COLLATE", "LC_CTYPE", "LC_IDENTIFICATION", "LC_MEASUREMENT",
+  "LC_MESSAGES", "LC_MONETARY", "LC_NAME", "LC_NUMERIC", "LC_PAPER",
+  "LC_TELEPHONE", "LC_TIME", "TERM", "NO_COLOR", "TZ", "XDG_RUNTIME_DIR",
+  "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME",
+  "XDG_DATA_DIRS", "XDG_CONFIG_DIRS", "XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE",
+  "DBUS_SESSION_BUS_ADDRESS", "DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY",
+  "OPENCLAW_LOCAL_FEDORA_MOUNT", "OPENCLAW_LOCAL_FEDORA_ROOT",
+];
+const toolEnvironment = () => Object.fromEntries(toolEnvNames
+  .filter(name => Object.hasOwn(process.env, name)).map(name => [name, process.env[name]]));
 const string = { type: "string", maxLength: 12000 };
 const index = {type: "integer", minimum: 0, maximum: 7};
 const labels = (maxItems) => ({type: "array", maxItems, items: {type: "string", maxLength: 60}});
@@ -177,7 +191,7 @@ export default {
               const child = execFile(join(runtime, "runtime/venv/bin/python"),
                 ["-m", "clawfedora.agent_tools", role, workspace, name],
                 { timeout: ["clawfedora_sandbox_validate", "clawfedora_sandbox_iterate"].includes(name) ? 215000 : 10000,
-                  maxBuffer: 32000, signal, env: process.env },
+                  maxBuffer: 32000, signal, env: toolEnvironment() },
                 (error, stdout) => error ? reject(new Error(stdout || "Outil refusé")) : resolve(stdout));
               child.stdin.end(input);
             });

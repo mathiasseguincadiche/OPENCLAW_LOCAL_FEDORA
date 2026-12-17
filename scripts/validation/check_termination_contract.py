@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora import atelier_chat
+from clawfedora.agent_environment import AGENT_CWD
 from clawfedora.agents import deploy_workspaces
 from clawfedora.core_config import openclaw_environment, root_contract
 from clawfedora.lifecycle import model_plan
@@ -434,6 +435,8 @@ def reference_turns(cli: str, env: dict[str, str], runtime: Path) -> None:
 
 def _launch_clean(label: str, prompt: str) -> None:
     command, env = Launches.commands[-1], Launches.environments[-1]
+    if any("fictitious-credential-g0201" in value for value in env.values()):
+        _fail(f"{label}: jeton opérateur transmis au CLI")
     if (
         "--message" in command or SENTINEL in " ".join(command)
         or any(SENTINEL in value for value in env.values())
@@ -589,10 +592,17 @@ def main() -> None:
                 name: {"digest": digest, "quantization_level": "Q4_K_M"}
                 for name, digest in identities.items()
             }}))
+            # Fictitious operator credentials are present in the parent, not the
+            # managed Gateway or worker subprocess. CI must not hide telemetry.
+            for name in ("GITHUB_TOKEN", "NOTION_API_TOKEN", "NOTION_WRITE_TOKEN",
+                         "UNREVIEWED_FUTURE_TOKEN", "PARALLEL_API_KEY"):
+                os.environ[name] = "fictitious-credential-g0201"
             env = openclaw_environment(runtime)
+            if any("fictitious-credential-g0201" in value for value in env.values()):
+                _fail("Gateway : jeton de l’opérateur dans son environnement")
             with (runtime / "gateway.log").open("wb") as log:
                 gateway = subprocess.Popen(
-                    [cli, "gateway"], env=env, stdout=log, stderr=subprocess.STDOUT,
+                    [cli, "gateway"], env=env, cwd=AGENT_CWD, stdout=log, stderr=subprocess.STDOUT,
                 )
             deadline = time.monotonic() + 120
             while True:
@@ -604,6 +614,9 @@ def main() -> None:
                         _fail("Gateway non démarré")
                     time.sleep(1)
             time.sleep(3)
+            if b"fictitious-credential-g0201" in Path(f"/proc/{gateway.pid}/environ").read_bytes():
+                _fail("Gateway : jeton de l’opérateur observé dans /proc")
+            print("AGENT_ENVIRONMENT=PASS gateway_secret_inheritance=false")
 
             # 1. Raw envelopes of the pinned binary, classified by the worker's own code.
             message = runtime / "message.txt"

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Any, cast
 
 import yaml
 
+from clawfedora.agent_environment import agent_environment, managed_path
 from clawfedora.storage import load_settings
 
 AGENT_IDS = (
@@ -17,11 +17,6 @@ AGENT_IDS = (
     "redacteur-pedagogique",
     "auditeur-qualite",
 )
-
-
-# Credentials of the retired cloud route. They are stripped from every agent process so that
-# a leftover variable can never reach OpenClaw (inference is local only).
-RETIRED_CLOUD_ENV = ("CLAWFEDORA_CLOUD_GATEWAY_TOKEN", "OPENROUTER_API_KEY")
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -133,23 +128,8 @@ def openclaw_path(inherited: str | None = None) -> str:
     The installer puts OpenClaw in ~/.openclaw/bin and never edits shell profiles: every
     command that needs the CLI searches the managed locations first, then the inherited PATH.
     """
-    current = os.environ.get("PATH", "") if inherited is None else inherited
-    return os.pathsep.join(
-        [str(Path.home() / ".openclaw/bin"), str(Path.home() / ".local/bin"), current]
-    )
+    return managed_path(inherited)
 
 
 def openclaw_environment(runtime: Path | None = None) -> dict[str, str]:
-    root = runtime or resolve_runtime_root()
-    env = dict(os.environ)
-    env.pop("OPENCLAW_CONFIG_PATH", None)
-    env.update(
-        PATH=openclaw_path(env.get("PATH", "")),
-        OPENCLAW_STATE_DIR=str(root / "state/openclaw"),
-        OPENCLAW_LOCAL_FEDORA_ROOT=str(root),
-        OLLAMA_API_KEY="ollama-local",
-    )
-    # A retired cloud credential must never be inherited by an agent process.
-    for name in RETIRED_CLOUD_ENV:
-        env.pop(name, None)
-    return env
+    return agent_environment(runtime or resolve_runtime_root())
