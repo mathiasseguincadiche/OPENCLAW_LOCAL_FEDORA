@@ -81,6 +81,34 @@ Les déclarations de verrou global, de délégation native interdite, de propri�
 
 **Statut : architecture de référence intégrée ; réception Fedora, performances, et workflows agentiques complets non vérifiés sur le PC.**
 
+## Fin de génération démontrée et reprise après interruption
+
+Un tour d'agent n'est accepté que si l'enveloppe OpenClaw démontre une fin normale cohérente (`stop`). Le contrôle `scripts/validation/check_termination_contract.py` le vérifie en CI sur le binaire épinglé. Les autres fins sont traitées ainsi :
+
+| Fin observée | Travail structuré | Reprise |
+|---|---|---|
+| `length` démontrée | refusée, jamais réparée | tâche `STOPPED_NO_PROGRESS` |
+| coupure, délai, erreur, métadonnées absentes ou contradictoires | refusée | tâche `STOPPED_UNCERTAIN` : un outil a pu agir avant l'interruption |
+| erreur démontrée sans exécution incertaine (lancement impossible, réponse complète invalide, identité de modèle refusée) | refusée | politique bornée de deux tentatives, inchangée |
+
+Une tâche `STOPPED_NO_PROGRESS` ou `STOPPED_UNCERTAIN` n'est relancée ni par un nouveau passage du worker, ni par la file, ni par « Reprendre ». Seule une révision approuvée (`project_revision.revise`, mécanisme existant) la rend de nouveau exécutable. Pour une exécution incertaine, l'opérateur vérifie d'abord les effets du tour interrompu : le résumé indique combien de nouveaux reçus d'outils ont été observés. Un reçu prouve qu'un outil a agi. Son absence ne prouve rien, car un outil interrompu peut n'avoir rien écrit.
+
+**Risque résiduel connu.** OpenClaw 2026.12.7 transforme un `done_reason` Ollama absent, nul ou inconnu en `stop`. ClawFedora ne peut donc pas distinguer ce cas d'une fin normale ; aucune protection n'est revendiquée ici. Ollama est censé renvoyer `done_reason: "length"` quand la limite `num_predict` est atteinte ; ce cas est bien remonté par OpenClaw (vérifié en CI avec un Ollama simulé, pas encore avec le vrai Ollama). Le risque porte sur un Ollama qui omettrait ce champ ou en changerait la valeur.
+
+**Vérification possible sur Fedora.**
+1. Interroger directement Ollama avec une petite limite et contrôler le champ :
+
+   ```bash
+   curl -s http://127.0.0.1:11434/api/chat -d '{"model":"qwen3.5:9b-q4_K_M","stream":false,"messages":[{"role":"user","content":"Décris Fedora en détail."}],"options":{"num_predict":16}}' | jq '{done_reason, eval_count}'
+   ```
+
+   Le résultat attendu est `"length"` et `16`.
+2. Surveiller les tours enregistrés (`RUNTIME` désigne le dossier runtime de l'installation) : chaque `state/model-runs/<session>.json` contient `stop_reason` et `usage.output`, sans contenu. Un tour `stop` dont la sortie atteint la limite contractuelle (4096 jetons) est suspect :
+
+   ```bash
+   jq -r 'select(.stop_reason == "stop" and (.usage.output // 0) >= 4096) | .session_id' "$RUNTIME"/state/model-runs/*.json
+   ```
+
 ## Références de modèles
 
 - [Qwen 3.5 9B sur Ollama](https://ollama.com/library/qwen3.5)

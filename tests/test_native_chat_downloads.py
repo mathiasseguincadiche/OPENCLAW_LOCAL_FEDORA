@@ -42,7 +42,7 @@ def test_native_downloads_survive_bridge_shutdown_and_bind_to_turn(
     def runner(role: str, _prompt: str, _session: str) -> dict[str, Any]:
         assert role == ROLE
         _produce(tmp_path)
-        return {"text": "Voici le guide."}
+        return {"text": "Voici le guide.", "finish_reason": "stop"}
 
     def source(role: str, _prompt: str, _session: str) -> Generator[str, None, None]:
         assert role == ROLE

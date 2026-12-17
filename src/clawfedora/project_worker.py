@@ -37,6 +37,7 @@ from clawfedora.core_config import (
 from clawfedora.knowledge import build_index, search
 from clawfedora.learning import awaiting, instructions, pending_feedback, stage, task_mode
 from clawfedora.mentor import copy_profile
+from clawfedora.openclaw_reply import TRUNCATED, IncompleteGeneration
 from clawfedora.orchestration_contract import orchestration_contract
 from clawfedora.project_common import (
     assert_no_symlinks,
@@ -47,6 +48,7 @@ from clawfedora.project_common import (
 )
 from clawfedora.project_control import clear_pause, is_paused, write_progress
 from clawfedora.project_engine import (
+    BLOCKING_FAILURES,
     all_tasks_pass,
     current_status,
     ready_tasks,
@@ -146,16 +148,24 @@ def _record_model_run(
     runtime: Path, session: str, role: str, route: str, envelope: dict[str, Any],
 ) -> dict[str, Any]:
     """Keep which model really answered. No content is stored."""
+    # Any shape is recorded: a missing or malformed field is stored as null, never raised.
     result = envelope.get("result")
-    meta = result.get("meta", {}) if isinstance(result, dict) else {}
-    agent_meta = meta.get("agentMeta", {}) if isinstance(meta, dict) else {}
-    usage = agent_meta.get("usage") if isinstance(agent_meta, dict) else None
+    meta = result.get("meta") if isinstance(result, dict) else None
+    meta = meta if isinstance(meta, dict) else {}
+    agent_meta = meta.get("agentMeta")
+    agent_meta = agent_meta if isinstance(agent_meta, dict) else {}
+    usage = agent_meta.get("usage")
+
+    def text(value: Any) -> str | None:
+        return value if isinstance(value, str) else None
+
     record = {
         "session_id": session,
         "role": role,
         "route": route,
-        "provider": agent_meta.get("provider") if isinstance(agent_meta, dict) else None,
-        "model": agent_meta.get("model") if isinstance(agent_meta, dict) else None,
+        "provider": text(agent_meta.get("provider")),
+        "model": text(agent_meta.get("model")),
+        "stop_reason": text(meta.get("stopReason")),
         "usage": {
             key: value
             for key, value in (usage.items() if isinstance(usage, dict) else [])
@@ -168,10 +178,39 @@ def _record_model_run(
     return record
 
 
+def _record_incomplete_run(
+    runtime: Path, session: str, role: str, route: str, envelope: dict[str, Any],
+    incomplete: IncompleteGeneration,
+) -> None:
+    """Trace an unproven end without ever replacing it.
+
+    A logging failure must not turn a truncation or an uncertain execution into an
+    ordinary (retryable) error: the same IncompleteGeneration is raised, with the
+    logging failure in its message so the blocked task keeps the trace.
+    """
+    try:
+        _record_model_run(runtime, session, role, route, envelope)
+    except Exception as log_error:  # noqa: BLE001 - the original end takes precedence
+        raise IncompleteGeneration(
+            incomplete.reason,
+            f"{incomplete} ; journal model-runs non écrit ({type(log_error).__name__})",
+        ) from incomplete
+
+
 def openclaw_runner(
     runtime: Path, repo_root: Path, *, plain_text: bool = False,
-    preflight_only: bool = False,
+    preflight_only: bool = False, allow_truncated: bool = False,
 ) -> AgentRunner:
+    """Run one agent turn through the pinned Gateway and prove how it ended.
+
+    A turn is returned only when its envelope proves a normal end (``stop``). With
+    ``allow_truncated`` (free discussion only, plain text), a turn proven to stop at the
+    output limit is returned as ``finish_reason="length"`` so the chat can show and store
+    it as incomplete. Structured work never accepts a partial answer, and a partial
+    answer never reaches the JSON repair.
+    """
+    if allow_truncated and not plain_text:
+        raise ValueError("une réponse partielle n'est admise que pour la discussion libre")
     checked_binary: tuple[str, int, int] | None = None
     roster_stamp: tuple[int, int] | None = None
 
@@ -283,37 +322,62 @@ def openclaw_runner(
         # only the Ornith role reasons; every other local role stays "off".
         thinking = role_thinking(repo_root, role)
         thinking_args = ["--thinking", thinking] if thinking is not None else []
-        completed = subprocess.run(
-            [
-                "openclaw",
-                "agent",
-                "--agent",
-                role,
-                "--session-id",
-                session,
-                "--message",
-                prompt,
-                *thinking_args,
-                "--json",
-                "--timeout",
-                "600",
-            ],
-            env=env,
-            capture_output=True,
-            text=True,
-            check=False,
-            timeout=630,
+        try:
+            completed = subprocess.run(
+                [
+                    "openclaw",
+                    "agent",
+                    "--agent",
+                    role,
+                    "--session-id",
+                    session,
+                    "--message",
+                    prompt,
+                    *thinking_args,
+                    "--json",
+                    "--timeout",
+                    "600",
+                ],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=630,
+            )
+        except subprocess.TimeoutExpired as exc:
+            # The CLI is stopped, not the Gateway turn: a tool may have acted or still act.
+            raise IncompleteGeneration(
+                "timeout", "tour OpenClaw arrêté sans fin démontrée (630 s) : exécution incertaine"
+            ) from exc
+        from clawfedora.openclaw_reply import (
+            TRUNCATED_MESSAGE,
+            assert_agent_success,
+            parse_agent_output,
+            termination,
+            visible_text,
         )
-        if completed.returncode != 0:
-            raise ValueError(f"OpenClaw a échoué (code={completed.returncode})")
-        envelope = json.loads(completed.stdout)
-        from clawfedora.openclaw_reply import assert_agent_success, visible_text
 
-        assert_agent_success(envelope, "ollama")
+        envelope = parse_agent_output(completed.returncode, completed.stdout)
+        # The end is classified first: an interrupted turn must stay an
+        # IncompleteGeneration (uncertain execution), not become an ordinary error.
+        try:
+            finish = termination(envelope)
+        except IncompleteGeneration as exc:
+            _record_incomplete_run(runtime, session, role, route, envelope, exc)
+            raise
+        if finish == TRUNCATED and not allow_truncated:
+            _record_incomplete_run(
+                runtime, session, role, route, envelope,
+                IncompleteGeneration(TRUNCATED, TRUNCATED_MESSAGE),
+            )
+            raise IncompleteGeneration(TRUNCATED, TRUNCATED_MESSAGE)
+        # A proven end must be traced before its content is used: a write failure
+        # refuses the turn (fail-closed), as before.
         _record_model_run(runtime, session, role, route, envelope)
+        assert_agent_success(envelope, "ollama")
         text = visible_text(envelope)
         if plain_text:
-            return {"text": text, "route": route}
+            return {"text": text, "route": route, "finish_reason": finish}
         schema = response_schema(prompt)
         try:
             value = parse_response(text, schema)
@@ -810,6 +874,24 @@ def _editorial_revision(
     return response, receipts_before, report
 
 
+def _uncertain_summary(message: str, workspace: Path, before: set[Path]) -> str:
+    """Tell the operator what to check. New receipts prove a tool acted; their absence
+    proves nothing (a tool may have been interrupted before writing its receipt)."""
+    try:
+        receipts = len(_tool_receipts(workspace) - before)
+    except (OSError, ValueError):
+        receipts = -1
+    observed = (
+        "reçus d'outils non lisibles" if receipts < 0
+        else f"{receipts} nouveau(x) reçu(s) d'outil observé(s)"
+    )
+    return (
+        f"exécution incertaine : {message} ; {observed}. Vérifier les effets du tour "
+        "interrompu (workspace, reçus, services) puis approuver une révision avant "
+        "toute nouvelle invocation."
+    )
+
+
 class _NoProgress(ValueError):
     """A checked correction returned to the approved baseline."""
 
@@ -834,7 +916,7 @@ def _write_task_failure(
     current = next(item for item in assignments if item["task_id"] == task_id)
     limits = orchestration_contract(repo_root)["execution"]
     attempts = int(current["attempts"]) - int(current.get("revision_attempt_base", 0))
-    blocked = result.get("failure_code") == "no_progress" or (
+    blocked = result.get("failure_code") in BLOCKING_FAILURES or (
         attempts >= int(limits["max_task_attempts"])
     )
     write_progress(runtime, project, "blocked_local" if blocked else "failed",
@@ -1144,7 +1226,7 @@ def run_project_tasks(
             receipts_before = _tool_receipts(workspace)
             if hasattr(invoke, "task"):
                 invoke.task = task_id
-            no_progress = False
+            no_progress = uncertain = False
             try:
                 from clawfedora import editorial_graphics as eg
 
@@ -1245,7 +1327,18 @@ def run_project_tasks(
                         "Workspace Guard: projet central modifié; intervention requise"
                     ) from exc
                 outputs, status, summary = [], "FAIL", str(exc)
-                no_progress = isinstance(exc, _NoProgress)
+                # Replaying a prompt that stopped at the output limit would stop there
+                # again: a truncated task waits for an approved resumption, like a
+                # correction without progress.
+                no_progress = isinstance(exc, _NoProgress) or (
+                    isinstance(exc, IncompleteGeneration) and exc.reason == TRUNCATED
+                )
+                # Any other unproven end (timeout, interruption, error envelope,
+                # contradictory metadata) may follow a tool call: no new invocation
+                # until the operator has checked the effects and approved a revision.
+                uncertain = isinstance(exc, IncompleteGeneration) and not no_progress
+                if uncertain:
+                    summary = _uncertain_summary(summary, workspace, receipts_before)
             results.append(
                 record_task_result(
                     repo_root,
@@ -1256,6 +1349,7 @@ def run_project_tasks(
                     outputs=outputs,
                     summary=summary,
                     no_progress=no_progress,
+                    uncertain=uncertain,
                 )
             )
             if status == "PASS":

@@ -1,0 +1,39 @@
+{
+ "agent": "expert-recherche",
+ "envelope": {
+  "result": {
+   "meta": {
+    "aborted": false,
+    "agentMeta": {
+     "model": "gemma4:12b-it-q4_K_M",
+     "provider": "ollama"
+    },
+    "completion": {
+     "finishReason": "error",
+     "stopReason": "error"
+    },
+    "error": {
+     "kind": "incomplete_turn"
+    },
+    "finalAssistantVisibleText": "",
+    "livenessState": "abandoned",
+    "replayInvalid": true,
+    "stopReason": "error",
+    "terminalReply": {
+     "disposition": "visible"
+    }
+   },
+   "payloads": [
+    {
+     "isError": true,
+     "text": "⚠️ The model reached its output token limit before generating an answer. Please try again."
+    }
+   ]
+  },
+  "status": "error",
+  "summary": "failed"
+ },
+ "expected": "error",
+ "openclaw": "2026.12.7",
+ "returncode": 1
+}

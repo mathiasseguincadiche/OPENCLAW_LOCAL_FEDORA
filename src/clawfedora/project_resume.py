@@ -188,7 +188,8 @@ _TASK_STATES = {
     "AWAITING_FEEDBACK": "retour attendu",
     "AWAITING_PRACTICE": "travail de l’apprenant attendu",
     "ATTEMPTS_EXHAUSTED": "tentatives épuisées",
-    "STOPPED_NO_PROGRESS": "correction inchangée",
+    "STOPPED_NO_PROGRESS": "sans progrès (correction inchangée ou limite de génération)",
+    "STOPPED_UNCERTAIN": "exécution incertaine à vérifier",
     "COLLECTED": "sorties collectées",
 }
 _EXECUTION_STATES = {"ASSIGNED", "IN_PROGRESS", "VALIDATING", "REVIEW", "PACKAGING", "COMPLETE"}

@@ -1,0 +1,35 @@
+{
+ "agent": "expert-recherche",
+ "envelope": {
+  "result": {
+   "meta": {
+    "aborted": false,
+    "agentMeta": {
+     "model": "gemma4:12b-it-q4_K_M",
+     "provider": "ollama"
+    },
+    "completion": {
+     "finishReason": "stop",
+     "stopReason": "stop"
+    },
+    "finalAssistantVisibleText": "Bonjour, voici la réponse.",
+    "livenessState": "working",
+    "replayInvalid": false,
+    "stopReason": "stop",
+    "terminalReply": {
+     "disposition": "visible"
+    }
+   },
+   "payloads": [
+    {
+     "text": "Bonjour, voici la réponse."
+    }
+   ]
+  },
+  "status": "ok",
+  "summary": "completed"
+ },
+ "expected": "stop",
+ "openclaw": "2026.12.7",
+ "returncode": 0
+}

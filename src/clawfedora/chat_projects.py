@@ -520,6 +520,11 @@ def _proposal_command(
             return bridge_reply(
                 current, "Aucune réponse du rôle à garder. Demandez d'abord le document."
             )
+        if not answer.complete:
+            return bridge_reply(
+                current, "Rien n'est gardé : la dernière réponse est incomplète (limite de "
+                "génération atteinte). Demandez une version plus courte ou par parties.",
+            )
         try:
             with worker_lock(runtime, allow_gaming=True):
                 _assert_open(project)
@@ -677,6 +682,8 @@ class Answer:
     text: str
     route: str
     model: str
+    # False when the answer stopped at the model output limit: never kept as a deliverable.
+    complete: bool = True
 
 
 def _resolve(runtime: Path, repo_root: Path, wanted: str) -> tuple[str | None, str]:

@@ -95,8 +95,11 @@
     for (const entry of chat.messages) {
       const bubble = document.createElement("article");
       bubble.className = "chat-message " + entry.role;
+      const incomplete = entry.role === "assistant" && entry.incomplete === "length";
+      if (incomplete) bubble.classList.add("incomplete");
       const who = document.createElement("strong");
-      who.textContent = entry.role === "user" ? "Vous" : "OpenClaw";
+      who.textContent = entry.role === "user" ? "Vous"
+        : incomplete ? "OpenClaw · réponse incomplète" : "OpenClaw";
       const text = document.createElement("p");
       text.textContent = entry.content;
       bubble.append(who, text);

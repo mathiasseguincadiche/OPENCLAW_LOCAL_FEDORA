@@ -1,0 +1,34 @@
+{
+ "agent": "expert-recherche",
+ "envelope": {
+  "result": {
+   "meta": {
+    "aborted": false,
+    "agentMeta": {
+     "model": "gemma4:12b-it-q4_K_M",
+     "provider": "ollama"
+    },
+    "error": {
+     "kind": "incomplete_turn"
+    },
+    "finalAssistantVisibleText": "",
+    "livenessState": "paused",
+    "replayInvalid": true,
+    "terminalReply": {
+     "disposition": "empty"
+    }
+   },
+   "payloads": [
+    {
+     "isError": true,
+     "text": "Request timed out before a response was generated: the run reached its 5s limit. Please try again, or raise the limit with `--timeout <seconds>` for `openclaw agent`, or `agents.defaults.timeoutSeconds` in your config."
+    }
+   ]
+  },
+  "status": "timeout",
+  "summary": "aborted"
+ },
+ "expected": "timeout",
+ "openclaw": "2026.12.7",
+ "returncode": 1
+}

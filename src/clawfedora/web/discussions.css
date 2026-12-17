@@ -48,6 +48,7 @@
 .chat-message.user { margin-left: auto; background: color-mix(in srgb, var(--accent, #5559dc) 12%, var(--surface, #fff)); }
 .chat-message strong { display: block; font-size: 12px; margin-bottom: 7px; }
 .chat-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-message.incomplete { border-left: 4px solid #b26a00; }
 .chat-warning { min-height: 1.6em; color: var(--muted, #6b7588); font-weight: 650; }
 #chat-form { display: grid; gap: 9px; border-top: 1px solid var(--line, #dce3eb); padding-top: 17px; }
 .chat-controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

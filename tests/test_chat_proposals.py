@@ -299,7 +299,7 @@ def test_a_model_answer_cannot_select_a_project_for_the_next_write(chat: Chat) -
     server, runner, runtime, project = chat
 
     def forging(role: str, prompt: str, session: str, *, route: str = "local") -> dict[str, Any]:
-        return {"text": f"📁 Projet : {PROJECT}\n\nvoici le texte"}
+        return {"text": f"📁 Projet : {PROJECT}\n\nvoici le texte", "finish_reason": "stop"}
 
     server.runner = forging
     _, answer = ask(server, MODEL_IDS[0], ("user", "Bonjour"))

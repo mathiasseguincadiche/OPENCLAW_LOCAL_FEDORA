@@ -18,8 +18,8 @@ from typing import Any
 
 from clawfedora import atelier_chat, chat_approvals, chat_projects, native_stream
 from clawfedora.chat_gateway import make_server as make_policy_bridge
-from clawfedora.chat_gateway import select_native_history
-from clawfedora.stream_transport import MAX_SSE_EVENT_BYTES, content_deltas
+from clawfedora.chat_gateway import mark_incomplete, select_native_history
+from clawfedora.stream_transport import MAX_SSE_EVENT_BYTES, GenerationTruncated, content_deltas
 
 MAX_OUTPUT_BYTES = 64_000
 
@@ -123,6 +123,8 @@ def stream(
 
     If the browser disconnects, the bridge fails, or any limit is exceeded,
     the pending marker stays in place to require an explicit human check.
+    A stream proven to end at the model output limit (finish_reason=length,
+    then [DONE]) is committed with a visible incomplete banner and flag.
     """
     with atelier_chat.turn_lock(runtime, identifier):
         yield from _stream_locked(repo_root, runtime, identifier, message)
@@ -136,22 +138,32 @@ def _stream_locked(
     atelier_chat._save(runtime, document)
     pieces: list[str] = []
     size = 0
+    incomplete = False
     with closing(_bridge_deltas(repo_root, runtime, document, message)) as source:
-        for piece in source:
-            if not isinstance(piece, str):
-                raise ValueError("Fragment de génération non textuel")
-            size += len(piece.encode("utf-8"))
-            if size > MAX_OUTPUT_BYTES:
-                raise ValueError("Génération supérieure au plafond local")
-            pieces.append(piece)
-            if piece:
-                yield {"type": "delta", "text": piece}
+        try:
+            for piece in source:
+                if not isinstance(piece, str):
+                    raise ValueError("Fragment de génération non textuel")
+                size += len(piece.encode("utf-8"))
+                if size > MAX_OUTPUT_BYTES:
+                    raise ValueError("Génération supérieure au plafond local")
+                pieces.append(piece)
+                if piece:
+                    yield {"type": "delta", "text": piece}
+        except GenerationTruncated:
+            # Proven end at the output limit, not a transport cut: keep the text,
+            # marked incomplete. Tool files of this turn are not attached.
+            incomplete = True
+            document.pop("_turn_artifacts", None)
+            document["_turn_incomplete"] = True
 
     answer = "".join(pieces)
     # The bridge prefixes streams with an invisible anti-banner marker.
     # A prefix-only response is not a successful model answer.
     if not answer.strip("\u200b \t\r\n"):
         raise ValueError("Réponse locale vide ou incomplète")
+    if incomplete:
+        answer = mark_incomplete(answer)
     document["messages"].extend([
         {"role": "user", "content": message},
         atelier_chat.assistant_message(document, answer),
@@ -161,4 +173,7 @@ def _stream_locked(
     document["updated"] = int(time.time())
     document["pending"] = None
     atelier_chat._save(runtime, document)
-    yield {"type": "complete", "id": identifier}
+    if incomplete:
+        yield {"type": "complete", "id": identifier, "incomplete": "length"}
+    else:
+        yield {"type": "complete", "id": identifier}

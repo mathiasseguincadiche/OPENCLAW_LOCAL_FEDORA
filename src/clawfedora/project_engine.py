@@ -438,6 +438,17 @@ def create_assignments(repo_root: Path, project: Path) -> Path:
     return path
 
 
+# Failures that stop a task until an approved revision (``project_revision.revise``)
+# clears them. ``no_progress``: the same work would end the same way (unchanged
+# correction, output limit reached). ``uncertain_execution``: the agent turn ended
+# without a proven end, so a tool may already have acted: the operator checks the
+# effects before any new invocation.
+BLOCKING_FAILURES = {
+    "no_progress": "STOPPED_NO_PROGRESS",
+    "uncertain_execution": "STOPPED_UNCERTAIN",
+}
+
+
 def task_readiness(
     task: dict[str, Any], by_id: dict[str, dict[str, Any]], maximum: int,
 ) -> str:
@@ -447,8 +458,8 @@ def task_readiness(
     status = task.get("status")
     if status == "PASS":
         return "COLLECTED"
-    if task.get("failure_code") == "no_progress":
-        return "STOPPED_NO_PROGRESS"
+    if (blocked := BLOCKING_FAILURES.get(str(task.get("failure_code")))) is not None:
+        return blocked
     if status == "AWAITING_PRACTICE":
         return "AWAITING_PRACTICE"
     if status == "AWAITING_FEEDBACK":
@@ -585,8 +596,8 @@ def _finish_task_promotion(
         raise ValueError("publication à reprendre : tentative différente dans l’historique")
     task.update(status=status, attempts=attempt, updated_at=result["at"])
     task.pop("failure_code", None)
-    if result.get("failure_code") == "no_progress":
-        task["failure_code"] = "no_progress"
+    if result.get("failure_code") in BLOCKING_FAILURES:
+        task["failure_code"] = result["failure_code"]
     write_json(assignments_path, assignments)
     if not existing:
         results.append(result)
@@ -622,13 +633,18 @@ def record_task_result(
     outputs: list[str],
     summary: str,
     no_progress: bool = False,
+    uncertain: bool = False,
 ) -> dict[str, Any]:
     if current_status(project) != "IN_PROGRESS":
         raise ValueError("résultat tâche autorisé uniquement en IN_PROGRESS")
     _assert_input_integrity(project)
     normalized_task_id = validate_task_id(task_id)
     normalized = status.strip().upper()
-    if normalized not in {"PASS", "FAIL"} or no_progress and normalized != "FAIL":
+    if (
+        normalized not in {"PASS", "FAIL"}
+        or (no_progress or uncertain) and normalized != "FAIL"
+        or no_progress and uncertain
+    ):
         raise ValueError("résultat tâche: PASS ou FAIL requis")
     journal = project / TASK_PROMOTION_PATH
     if journal.resolve() != journal.absolute() or journal.exists():
@@ -646,6 +662,10 @@ def record_task_result(
         raise PermissionError(f"{normalized_task_id}: agent attendu={task.get('role')} reçu={agent}")
     if task.get("failure_code") == "no_progress":
         raise ValueError("absence de progrès : une nouvelle reprise doit être approuvée")
+    if task.get("failure_code") == "uncertain_execution":
+        raise ValueError(
+            "exécution incertaine : vérifier les effets puis approuver une nouvelle reprise"
+        )
     dependencies = task.get("depends_on", [])
     if not isinstance(dependencies, list):
         raise ValueError(f"{normalized_task_id}: depends_on invalide")
@@ -702,6 +722,8 @@ def record_task_result(
     }
     if no_progress:
         result["failure_code"] = "no_progress"
+    if uncertain:
+        result["failure_code"] = "uncertain_execution"
     pending = {
         "schema_version": "1.0.0", "project_id": manifest(project)["project_id"],
         "revision": task.get("revision", 0), "previous_status": task["status"],

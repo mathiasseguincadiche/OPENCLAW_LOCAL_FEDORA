@@ -1,0 +1,38 @@
+{
+ "agent": "expert-recherche",
+ "envelope": {
+  "result": {
+   "meta": {
+    "aborted": false,
+    "agentMeta": {
+     "model": "gemma4:12b-it-q4_K_M",
+     "provider": "ollama"
+    },
+    "completion": {
+     "finishReason": "length",
+     "stopReason": "length"
+    },
+    "finalAssistantVisibleText": "{\"files\": {\"a.md\": \"début",
+    "livenessState": "working",
+    "replayInvalid": false,
+    "stopReason": "length",
+    "terminalReply": {
+     "disposition": "visible"
+    }
+   },
+   "payloads": [
+    {
+     "text": "{\"files\": {\"a.md\": \"début"
+    },
+    {
+     "text": "⚠️ Reply truncated at the model's output token limit. The text above is partial — ask to continue it."
+    }
+   ]
+  },
+  "status": "ok",
+  "summary": "completed"
+ },
+ "expected": "length",
+ "openclaw": "2026.12.7",
+ "returncode": 0
+}

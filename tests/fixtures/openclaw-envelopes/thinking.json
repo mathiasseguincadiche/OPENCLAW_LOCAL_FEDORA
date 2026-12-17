@@ -1,0 +1,35 @@
+{
+ "agent": "ingenieur-devops",
+ "envelope": {
+  "result": {
+   "meta": {
+    "aborted": false,
+    "agentMeta": {
+     "model": "ornith-1.5:9b",
+     "provider": "ollama"
+    },
+    "completion": {
+     "finishReason": "stop",
+     "stopReason": "stop"
+    },
+    "finalAssistantVisibleText": "{\"files\": {\"a.md\": \"ok\"}, \"summary\": \"fini\"}",
+    "livenessState": "working",
+    "replayInvalid": false,
+    "stopReason": "stop",
+    "terminalReply": {
+     "disposition": "visible"
+    }
+   },
+   "payloads": [
+    {
+     "text": "{\"files\": {\"a.md\": \"ok\"}, \"summary\": \"fini\"}"
+    }
+   ]
+  },
+  "status": "ok",
+  "summary": "completed"
+ },
+ "expected": "stop",
+ "openclaw": "2026.12.7",
+ "returncode": 0
+}

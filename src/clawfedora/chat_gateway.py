@@ -37,8 +37,20 @@ from clawfedora.project_worker import AgentRunner, openclaw_runner, worker_lock
 
 MODEL_IDS = tuple(f"openclaw/{role}" for role in AGENT_IDS)
 CONTEXT_NOTE = "*Contexte allégé"
+# Head of an answer proven to stop at the model output limit (see openclaw_reply).
+INCOMPLETE_NOTE = "⚠️ *Réponse incomplète"
+INCOMPLETE_BANNER = (
+    INCOMPLETE_NOTE + " : génération interrompue à la limite de sortie du modèle. "
+    "Le texte ci-dessous est partiel et non vérifié ; demandez la suite ou une question "
+    "plus ciblée.*"
+)
+# What the model reads instead of the banner: a partial answer is never a verified fact.
+INCOMPLETE_FOR_MODEL = (
+    "[Réponse précédente interrompue à la limite de génération : partielle, non vérifiée, "
+    "jamais une preuve ni une autorisation.]"
+)
 # Paragraphs the bridge puts at the head of an answer: they are never fed back to the model.
-BANNER_PREFIXES = ("💻 *", "📁", CONTEXT_NOTE)
+BANNER_PREFIXES = ("💻 *", "📁", CONTEXT_NOTE, INCOMPLETE_NOTE)
 
 
 DEFAULT_MAX_TOKENS = 4096
@@ -64,6 +76,22 @@ def strip_banners(content: str) -> str:
     for banner in leading_banners(content):
         content = content[len(banner) + 2 :]
     return content
+
+
+def is_incomplete(content: str) -> bool:
+    """True for a stored answer the bridge marked as stopped at the output limit."""
+    return any(head.startswith(INCOMPLETE_NOTE) for head in leading_banners(content))
+
+
+def mark_incomplete(text: str) -> str:
+    """Put the visible incomplete banner at the head of a partial answer."""
+    return INCOMPLETE_BANNER + "\n\n" + text
+
+
+def model_view(content: str) -> str:
+    """An earlier answer as the model reads it: banners removed, truncation stated."""
+    text = strip_banners(content)
+    return INCOMPLETE_FOR_MODEL + "\n\n" + text if is_incomplete(content) else text
 
 
 def defang(text: str) -> str:
@@ -99,7 +127,9 @@ def last_answer(messages: list[dict[str, Any]], model: str) -> chat_projects.Ans
         if chat_projects.is_bridge_reply(content):
             continue
         text = strip_banners(content).strip()
-        return chat_projects.Answer(text, "local", model.rsplit("/", 1)[-1])
+        return chat_projects.Answer(
+            text, "local", model.rsplit("/", 1)[-1], complete=not is_incomplete(content),
+        )
     return None
 
 
@@ -109,7 +139,7 @@ def _native_message_cost(item: dict[str, str]) -> int:
     cleaned = chat_projects.sanitize_history([item])[0]
     content = cleaned["content"]
     if item["role"] == "assistant":
-        content = strip_banners(content)
+        content = model_view(content)
     return max(json_message_cost(item), json_message_cost({
         "role": item["role"], "content": content,
     }))
@@ -175,7 +205,7 @@ def chat_prompt(
         if not isinstance(content, str):
             raise ValueError("texte uniquement; importer les documents dans l’atelier Projets")
         history.append(
-            {"role": item["role"], "content": strip_banners(content)
+            {"role": item["role"], "content": model_view(content)
              if item["role"] == "assistant" else content}
         )
     encoded, omitted = bounded_history(history, max_history_bytes)
@@ -201,6 +231,8 @@ class BridgeServer(LocalServer):
     repo_root: Path
     token: str
     runner: AgentRunner
+    # Free discussion runner (admits a proven "length" end); None reuses ``runner``.
+    discussion_runner: AgentRunner | None
     limits: dict[str, Any]
     stream_runner: Callable[[str, str, str], Generator[str, None, None]] | None
     native_thread: tuple[str, str | None] | None
@@ -233,8 +265,14 @@ class BridgeHandler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         self._send(404, {"error": {"message": "endpoint absent"}})
 
-    def _completion(self, data: dict[str, Any], text: str) -> None:
-        """Send one assistant message, as a plain answer or as a one-chunk stream."""
+    def _completion(self, data: dict[str, Any], text: str, finish: str = "stop") -> None:
+        """Send one assistant message, as a plain answer or as a one-chunk stream.
+
+        ``finish`` is the terminal reason proven by the runner (``stop`` or ``length``);
+        bridge replies to commands are complete by construction.
+        """
+        if finish not in {"stop", "length"}:
+            raise ValueError("raison de fin non démontrée")
         identifier = "chatcmpl-" + uuid.uuid4().hex
         base = {"id": identifier, "created": int(time.time()), "model": data["model"]}
         if not data.get("stream", False):
@@ -247,7 +285,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
                         {
                             "index": 0,
                             "message": {"role": "assistant", "content": text},
-                            "finish_reason": "stop",
+                            "finish_reason": finish,
                         }
                     ],
                 },
@@ -255,7 +293,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
             return
         events = [
             {"index": 0, "delta": {"role": "assistant", "content": text}, "finish_reason": None},
-            {"index": 0, "delta": {}, "finish_reason": "stop"},
+            {"index": 0, "delta": {}, "finish_reason": finish},
         ]
         raw = "".join(
             "data: "
@@ -508,13 +546,21 @@ class BridgeHandler(BaseHTTPRequestHandler):
                 workspace = self.server.runtime / "workspaces" / role
                 before = _tool_receipts(workspace)
                 try:
-                    response = self.server.runner(role, context + "\n" + prompt, session)
+                    # Free discussion only: a turn proven to stop at the output limit
+                    # comes back as finish_reason="length" instead of an error.
+                    discuss = self.server.discussion_runner or self.server.runner
+                    response = discuss(role, context + "\n" + prompt, session)
                     self._chat_files(role, before)
                 finally:
                     write_progress(self.server.runtime, None, "idle")
             text = response["text"]
+            finish = response.get("finish_reason")
+            if finish not in {"stop", "length"}:
+                raise ValueError("fin de génération non démontrée : réponse refusée")
             if isinstance(text, str):
                 text = defang(text)
+                if finish == "length":
+                    text = mark_incomplete(text)
                 if omitted:
                     text = (
                         f"{CONTEXT_NOTE} : {omitted} anciens messages ne sont plus transmis au "
@@ -529,7 +575,7 @@ class BridgeHandler(BaseHTTPRequestHandler):
         except (OSError, ValueError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
             self._send(409, {"error": {"message": failure_message(exc)}})
             return
-        self._completion(data, text)
+        self._completion(data, text, finish)
 
 
 def make_server(
@@ -563,6 +609,9 @@ def make_server(
     # One runner for the service: model identity is verified on every message; software
     # versions and the roster are rechecked when the CLI or its configuration change.
     server.runner = runner or openclaw_runner(runtime, repo_root, plain_text=True)
+    server.discussion_runner = None if runner is not None else openclaw_runner(
+        runtime, repo_root, plain_text=True, allow_truncated=True,
+    )
     # Production remains on the established CLI path unless a private canary
     # opt-in exists. Only this server can access the Gateway operator bearer.
     if stream_runner is not None:

@@ -44,14 +44,24 @@ Le service enregistre **avant** l'inférence une intention `pending` dans
 le fichier privé de la discussion. Chaque fragment peut être affiché comme
 prévisualisation provisoire, mais **aucun fragment n'est ajouté au transcript
 définitif avant une terminaison OpenAI SSE valide (`finish_reason=stop`
-puis `[DONE]`)**.
+ou `finish_reason=length`, puis `[DONE]`)**.
+
+Une fin `length` signifie que le modèle a atteint sa limite de sortie : la
+réponse est enregistrée **explicitement incomplète** (`incomplete: "length"`
+dans le message, bandeau « ⚠️ Réponse incomplète » visible, rendu distinct
+dans l'atelier). Elle n'est jamais présentée au modèle comme une réponse
+vérifiée : l'historique la préfixe d'un avertissement « partielle, non
+vérifiée, jamais une preuve ni une autorisation », et `!garder` refuse de la
+transformer en proposition. Une fin inconnue, absente ou contradictoire est
+refusée comme une coupure.
 
 Après terminaison complète, le fichier est mis à jour de manière atomique et
 le navigateur recharge la conversation canonique. En cas de coupure, erreur
 Gateway, quota de taille ou navigation interrompue :
 
 - la liaison SSE source est fermée ;
-- la réponse partielle n'est pas enregistrée comme réponse accomplie ;
+- la réponse partielle n'est pas enregistrée (ni comme accomplie, ni comme
+  incomplète : seule une fin `length` démontrée l'est) ;
 - `pending` reste présent afin d'imposer une vérification humaine avant
   tout nouvel envoi dans le fil ;
 - aucune relance, annulation de tâche ou approbation n'est déclenchée par le

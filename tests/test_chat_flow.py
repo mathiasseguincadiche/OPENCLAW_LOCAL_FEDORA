@@ -43,7 +43,7 @@ class Drafter:
             return {"text": json.dumps(self.analysis(prompt))}
         if "Proposer plan;" in prompt:
             return {"text": json.dumps(self.plan())}
-        return {"text": "Réponse"}
+        return {"text": "Réponse", "finish_reason": "stop"}
 
     def analysis(self, prompt: str) -> dict[str, Any]:
         name = re.search(r"projects/([a-z0-9-]+)/ui/", prompt)
