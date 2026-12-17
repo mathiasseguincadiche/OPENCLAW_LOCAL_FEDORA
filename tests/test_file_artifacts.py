@@ -225,7 +225,7 @@ def test_chat_hands_verified_files_to_the_atelier_without_links(tmp_path: Path) 
                 "exports": ["pdf", "docx", "odt", "txt"],
             },
         )
-        return {"text": "Voici le guide."}
+        return {"text": "Voici le guide.", "finish_reason": "stop"}
 
     captured: list[dict[str, Any]] = []
     with make_server(ROOT, tmp_path, token, 0, runner=runner) as server:

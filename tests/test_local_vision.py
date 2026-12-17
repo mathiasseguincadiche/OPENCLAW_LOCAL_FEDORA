@@ -87,7 +87,7 @@ def test_vision_uses_exact_local_model_and_preflight_under_worker_lock(
         assert payload["think"] is False
         assert payload["options"]["num_predict"] == 512
         return {
-            "model": "qwen3.5:9b-q4_K_M", "done": True,
+            "model": "qwen3.5:9b-q4_K_M", "done": True, "done_reason": "stop",
             "message": {"role": "assistant", "content": "Une architecture réseau."},
         }
 
@@ -112,6 +112,16 @@ def test_vision_uses_exact_local_model_and_preflight_under_worker_lock(
     ({"capabilities": ["vision"]}, {
         "model": "qwen3.5:9b-q4_K_M", "done": True,
         "message": {"role": "tool", "content": "wrong role"},
+    }),
+    # Cut at num_predict: a partial description is never handed on (G01).
+    ({"capabilities": ["vision"]}, {
+        "model": "qwen3.5:9b-q4_K_M", "done": True, "done_reason": "length",
+        "message": {"role": "assistant", "content": "Une architecture rés"},
+    }),
+    # No terminal reason at all: not proof of a normal end.
+    ({"capabilities": ["vision"]}, {
+        "model": "qwen3.5:9b-q4_K_M", "done": True,
+        "message": {"role": "assistant", "content": "Une architecture réseau."},
     }),
 ])
 def test_vision_refuses_unverified_capabilities_and_model(

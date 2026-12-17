@@ -1,0 +1,12 @@
+{
+ "agent": "expert-recherche",
+ "envelope": {
+  "error": {
+   "type": "cli_error"
+  },
+  "ok": false
+ },
+ "expected": "error",
+ "openclaw": "2026.12.7",
+ "returncode": 1
+}

@@ -38,7 +38,7 @@ class Runner:
         self, role: str, prompt: str, session: str, *, route: str = "local"
     ) -> dict[str, Any]:
         self.calls.append((route, role, prompt))
-        return {"text": f"Réponse {route}."}
+        return {"text": f"Réponse {route}.", "finish_reason": "stop"}
 
 
 @pytest.fixture

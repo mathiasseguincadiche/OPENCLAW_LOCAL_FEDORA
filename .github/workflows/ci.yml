@@ -341,14 +341,15 @@ jobs:
             bash scripts/validation/stage_npm_tar8_candidate.sh "$GITHUB_WORKSPACE" \
             "$RUNNER_TEMP/native-delivery" "$root/reviewed" "$root/home" \
             "$root/evidence" "$root/staged"
-      - name: Native schema, toolkit and prompt limits using approved candidate
+      - name: Native schema, toolkit, prompt limits and termination contract using approved candidate
         shell: bash
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/native-candidate"
           py="$(command -v python)"
           native_path="$root/staged/node_modules/.bin:$(dirname "$(command -v node)"):$(dirname "$py"):/usr/bin:/bin"
-          for check in check_openclaw_schema.py check_agent_toolkit.py check_prompt_size.py; do
+          for check in check_openclaw_schema.py check_agent_toolkit.py check_prompt_size.py \
+            check_termination_contract.py; do
             # The fake Ollama probe requires loopback; no external interfaces exist.
             sudo unshare --net -- bash -c '
               set -e

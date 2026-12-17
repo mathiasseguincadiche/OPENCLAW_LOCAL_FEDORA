@@ -37,6 +37,7 @@ from clawfedora.core_config import (
 from clawfedora.knowledge import build_index, search
 from clawfedora.learning import awaiting, instructions, pending_feedback, stage, task_mode
 from clawfedora.mentor import copy_profile
+from clawfedora.openclaw_reply import TRUNCATED, IncompleteGeneration
 from clawfedora.orchestration_contract import orchestration_contract
 from clawfedora.project_common import (
     assert_no_symlinks,
@@ -156,6 +157,9 @@ def _record_model_run(
         "route": route,
         "provider": agent_meta.get("provider") if isinstance(agent_meta, dict) else None,
         "model": agent_meta.get("model") if isinstance(agent_meta, dict) else None,
+        "stop_reason": (
+            meta.get("stopReason") if isinstance(meta.get("stopReason"), str) else None
+        ),
         "usage": {
             key: value
             for key, value in (usage.items() if isinstance(usage, dict) else [])
@@ -170,8 +174,18 @@ def _record_model_run(
 
 def openclaw_runner(
     runtime: Path, repo_root: Path, *, plain_text: bool = False,
-    preflight_only: bool = False,
+    preflight_only: bool = False, allow_truncated: bool = False,
 ) -> AgentRunner:
+    """Run one agent turn through the pinned Gateway and prove how it ended.
+
+    A turn is returned only when its envelope proves a normal end (``stop``). With
+    ``allow_truncated`` (free discussion only, plain text), a turn proven to stop at the
+    output limit is returned as ``finish_reason="length"`` so the chat can show and store
+    it as incomplete. Structured work never accepts a partial answer, and a partial
+    answer never reaches the JSON repair.
+    """
+    if allow_truncated and not plain_text:
+        raise ValueError("une réponse partielle n'est admise que pour la discussion libre")
     checked_binary: tuple[str, int, int] | None = None
     roster_stamp: tuple[int, int] | None = None
 
@@ -304,16 +318,25 @@ def openclaw_runner(
             check=False,
             timeout=630,
         )
-        if completed.returncode != 0:
-            raise ValueError(f"OpenClaw a échoué (code={completed.returncode})")
-        envelope = json.loads(completed.stdout)
-        from clawfedora.openclaw_reply import assert_agent_success, visible_text
+        from clawfedora.openclaw_reply import (
+            TRUNCATED_MESSAGE,
+            assert_agent_success,
+            parse_agent_output,
+            termination,
+            visible_text,
+        )
 
+        envelope = parse_agent_output(completed.returncode, completed.stdout)
         assert_agent_success(envelope, "ollama")
-        _record_model_run(runtime, session, role, route, envelope)
+        try:
+            finish = termination(envelope)
+        finally:
+            _record_model_run(runtime, session, role, route, envelope)
         text = visible_text(envelope)
+        if finish == TRUNCATED and not allow_truncated:
+            raise IncompleteGeneration(TRUNCATED, TRUNCATED_MESSAGE)
         if plain_text:
-            return {"text": text, "route": route}
+            return {"text": text, "route": route, "finish_reason": finish}
         schema = response_schema(prompt)
         try:
             value = parse_response(text, schema)
@@ -1245,7 +1268,12 @@ def run_project_tasks(
                         "Workspace Guard: projet central modifié; intervention requise"
                     ) from exc
                 outputs, status, summary = [], "FAIL", str(exc)
-                no_progress = isinstance(exc, _NoProgress)
+                # Replaying a prompt that stopped at the output limit would stop there
+                # again: a truncated task waits for an approved resumption, like a
+                # correction without progress.
+                no_progress = isinstance(exc, _NoProgress) or (
+                    isinstance(exc, IncompleteGeneration) and exc.reason == TRUNCATED
+                )
             results.append(
                 record_task_result(
                     repo_root,

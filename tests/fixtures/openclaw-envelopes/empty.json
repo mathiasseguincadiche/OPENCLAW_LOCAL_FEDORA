@@ -1,0 +1,33 @@
+{
+ "agent": "expert-recherche",
+ "envelope": {
+  "result": {
+   "meta": {
+    "aborted": false,
+    "agentMeta": {
+     "model": "gemma4:12b-it-q4_K_M",
+     "provider": "ollama"
+    },
+    "completion": {
+     "finishReason": "error",
+     "stopReason": "error"
+    },
+    "error": {
+     "kind": "incomplete_turn"
+    },
+    "livenessState": "abandoned",
+    "replayInvalid": true,
+    "stopReason": "error",
+    "terminalReply": {
+     "disposition": "empty"
+    }
+   },
+   "payloads": []
+  },
+  "status": "error",
+  "summary": "failed"
+ },
+ "expected": "error",
+ "openclaw": "2026.12.7",
+ "returncode": 1
+}

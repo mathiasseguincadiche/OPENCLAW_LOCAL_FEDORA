@@ -43,7 +43,7 @@ def test_bridge_preserves_admission_and_never_exposes_gateway_auth(tmp_path: Pat
         assert "aucun changement d’état" in prompt
         with pytest.raises(ValueError, match="déjà actif"), worker_lock(tmp_path):
             pass
-        return {"text": "Vérifier le service et ses journaux."}
+        return {"text": "Vérifier le service et ses journaux.", "finish_reason": "stop"}
 
     with make_server(ROOT, tmp_path, TOKEN, 0, runner=runner) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -112,7 +112,7 @@ def test_a_second_turn_is_refused_while_a_chat_is_running(tmp_path: Path) -> Non
     def runner(*_args: Any) -> dict[str, Any]:
         entered.set()
         assert release.wait(timeout=4)
-        return {"text": "Terminé"}
+        return {"text": "Terminé", "finish_reason": "stop"}
 
     with make_server(ROOT, tmp_path, TOKEN, 0, runner=runner) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -189,7 +189,7 @@ def test_chat_uses_approved_notes_and_displays_history_omission(tmp_path: Path) 
 
     def runner(_role: str, prompt: str, _session: str) -> dict[str, Any]:
         captured.append(prompt)
-        return {"text": "Vérifions une observation."}
+        return {"text": "Vérifions une observation.", "finish_reason": "stop"}
 
     with make_server(ROOT, tmp_path, TOKEN, 0, runner=runner) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -213,7 +213,7 @@ def test_the_bridge_takes_no_cloud_switch(tmp_path: Path) -> None:
     with pytest.raises(TypeError):
         make_server(  # type: ignore[call-arg]
             ROOT, tmp_path, TOKEN, 0, cloud_ready=lambda: True,
-            runner=lambda *_args: {"text": "test"},
+            runner=lambda *_args: {"text": "test", "finish_reason": "stop"},
         )
 
 
@@ -222,7 +222,7 @@ def test_a_retired_cloud_model_is_refused(tmp_path: Path) -> None:
 
     def runner(_role: str, prompt: str, _session: str) -> dict[str, Any]:
         prompts.append(prompt)
-        return {"text": "Réponse"}
+        return {"text": "Réponse", "finish_reason": "stop"}
 
     with make_server(ROOT, tmp_path, TOKEN, 0, runner=runner) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)

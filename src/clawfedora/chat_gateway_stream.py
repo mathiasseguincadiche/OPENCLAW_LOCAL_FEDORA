@@ -9,10 +9,12 @@ from __future__ import annotations
 import json
 import time
 import uuid
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler
 from typing import Any
+
+from clawfedora.stream_transport import GenerationTruncated
 
 MAX_OUTPUT_BYTES = 64_000
 
@@ -37,8 +39,9 @@ def progressive_completion(
     """Push each delta before requesting the next one; return a bounded status.
 
     If the source fails after headers, send a generic error and [DONE] but
-    NEVER finish_reason=stop. Disconnect closes the generator, which should
-    propagate cancellation to the upstream connection.
+    NEVER finish_reason=stop. A source proven to stop at the output limit after
+    visible text ends with finish_reason=length, never stop. Disconnect closes
+    the generator, which should propagate cancellation to the upstream connection.
     """
     if not 0 < max_output_bytes <= MAX_OUTPUT_BYTES:
         raise ValueError("limite SSE invalide")
@@ -86,10 +89,23 @@ def progressive_completion(
         except (BrokenPipeError, ConnectionResetError, TimeoutError):
             # Closing pieces is mandatory even if the client disappears.
             return "CANCELLED"
-        except (OSError, ValueError, RuntimeError):
+        except GenerationTruncated:
+            if not visible:
+                return _fail(send)
             try:
-                send(b'data: {"error":{"message":"generation interrompue"}}\n\n')
+                send(_event(base, {}, "length"))
                 send(b"data: [DONE]\n\n")
             except (BrokenPipeError, ConnectionResetError, TimeoutError, OSError):
                 return "CANCELLED"
-            return "FAILED"
+            return "TRUNCATED"
+        except (OSError, ValueError, RuntimeError):
+            return _fail(send)
+
+
+def _fail(send: Callable[[bytes], None]) -> str:
+    try:
+        send(b'data: {"error":{"message":"generation interrompue"}}\n\n')
+        send(b"data: [DONE]\n\n")
+    except (BrokenPipeError, ConnectionResetError, TimeoutError, OSError):
+        return "CANCELLED"
+    return "FAILED"

@@ -111,7 +111,7 @@ def test_streaming_falls_back_to_existing_cli_path_when_source_not_approved(
 
     def runner(role: str, _prompt: str, _session: str) -> dict[str, Any]:
         used.append(role)
-        return {"text": "Réponse classique en un bloc"}
+        return {"text": "Réponse classique en un bloc", "finish_reason": "stop"}
 
     with make_server(ROOT, tmp_path, TOKEN, 0, runner=runner) as server:
         thread = threading.Thread(target=server.serve_forever, daemon=True)

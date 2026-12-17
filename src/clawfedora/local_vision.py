@@ -136,6 +136,10 @@ def _describe(model: str, image_data: bytes, prompt: str) -> str:
         or not isinstance(message, dict) or message.get("role") != "assistant"
     ):
         raise ValueError("inférence vision Qwen non vérifiable ou interrompue")
+    # A description cut at num_predict is incomplete: it is never handed on as the
+    # description of the image. Ollama reports a normal end as done_reason="stop".
+    if reply.get("done_reason") != "stop":
+        raise ValueError("description de vision incomplète : fin de génération non démontrée")
     text = message.get("content")
     if not isinstance(text, str) or not text.strip() or len(text.encode()) > 4000:
         raise ValueError("description de vision vide ou trop volumineuse")

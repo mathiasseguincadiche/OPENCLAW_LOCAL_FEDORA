@@ -162,6 +162,10 @@ def read(runtime: Path, identifier: str) -> dict[str, Any]:
     ):
         raise ValueError("Messages enregistrés invalides")
     for message in document["messages"]:
+        if "incomplete" in message and (
+            message["role"] != "assistant" or message["incomplete"] != "length"
+        ):
+            raise ValueError("état incomplet de message invalide")
         if "artifacts" not in message:
             continue
         artifacts = message["artifacts"]
@@ -223,8 +227,17 @@ def download(runtime: Path, identifier: str, receipt: str, extension: str) -> tu
 
 
 def assistant_message(document: dict[str, Any], reply: str) -> dict[str, Any]:
-    """Attach ephemeral receipt metadata only when the caller commits a complete turn."""
+    """Attach ephemeral receipt metadata only when the caller commits a complete turn.
+
+    An answer proven to stop at the model output limit (ephemeral ``_turn_incomplete``)
+    is stored with a persistent ``incomplete`` flag; its reply already carries the
+    visible banner and no tool file of that turn is attached.
+    """
     message: dict[str, Any] = {"role": "assistant", "content": reply}
+    if document.pop("_turn_incomplete", False) is True:
+        message["incomplete"] = "length"
+        document.pop("_turn_artifacts", None)
+        return message
     references = document.pop("_turn_artifacts", [])
     if references:
         message["artifacts"] = [chat_artifacts.validate_reference(item) for item in references]
@@ -351,10 +364,15 @@ def _policy_answer(
                 if response.status != 200:
                     reason = value.get("error", {}).get("message", "réponse refusée")
                     raise ValueError("Pont OpenClaw : " + str(reason)[:250])
-                answer = value["choices"][0]["message"]["content"]
+                choice = value["choices"][0]
+                answer = choice["message"]["content"]
                 if not isinstance(answer, str) or len(answer.encode()) > 100_000:
                     raise ValueError("Réponse OpenClaw invalide")
+                finish = choice.get("finish_reason")
+                if finish not in {"stop", "length"}:
+                    raise ValueError("Réponse OpenClaw sans fin de génération démontrée")
                 document["_turn_artifacts"] = captured
+                document["_turn_incomplete"] = finish == "length"
                 return answer
             finally:
                 client.close()

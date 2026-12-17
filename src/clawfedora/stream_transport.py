@@ -29,6 +29,15 @@ class StreamingRefused(ValueError):
     """Bad or untrusted Gateway response. Never claim it was a completed answer."""
 
 
+class GenerationTruncated(StreamingRefused):
+    """A well-formed stream that ended with finish_reason=length, then [DONE].
+
+    Every caller that only knows StreamingRefused keeps refusing it. Only a free
+    discussion may keep the text already received, explicitly marked incomplete.
+    A transport cut or a malformed stream is never this exception.
+    """
+
+
 def content_deltas(
     lines: Iterable[bytes],
     *,
@@ -39,12 +48,15 @@ def content_deltas(
     A data line is not an event until the terminating empty line arrives.
     This avoids displaying an incomplete or malformed frame as trusted text.
     Gateway and browser errors must never be represented as finish=stop.
+    A stream that ends with finish_reason=length raises GenerationTruncated only
+    after the same terminal checks ([DONE], no event after the end) have passed.
     """
     if not 0 < max_output_bytes <= MAX_TOTAL_BYTES:
         raise StreamingRefused("taille de sortie non autorisée")
     total = 0
     saw_stop = False
     saw_done = False
+    truncated = False
     event_bytes = 0
     data_line: bytes | None = None
     for raw in lines:
@@ -115,11 +127,12 @@ def content_deltas(
             raise StreamingRefused("delta de texte invalide")
         finish = item.get("finish_reason")
         if finish is not None:
-            if finish != "stop":
+            if finish not in {"stop", "length"}:
                 raise StreamingRefused("génération arrêtée ou incomplète")
             if piece:
                 raise StreamingRefused("texte et terminaison mélangés")
             saw_stop = True
+            truncated = finish == "length"
         if piece:
             total += len(piece.encode("utf-8"))
             if total > max_output_bytes:
@@ -129,6 +142,10 @@ def content_deltas(
         raise StreamingRefused("événement SSE non terminé")
     if not saw_stop or not saw_done:
         raise StreamingRefused("flux interrompu avant confirmation de fin")
+    if truncated:
+        raise GenerationTruncated(
+            "génération interrompue à la limite de sortie du modèle : réponse incomplète"
+        )
 
 
 def gateway_local_deltas(
