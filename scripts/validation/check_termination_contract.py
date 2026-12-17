@@ -2,7 +2,8 @@
 
 Unit tests read recorded envelopes; this check proves those envelopes are what the
 pinned binary really emits, and that the worker, the chat and the SSE transport handle
-each end the same way. It starts the real Gateway and a fake Ollama on loopback: no
+each end the same way, and that a structured answer is accepted as written (one
+recognised fence at most) or refused without any repair call. It starts the real Gateway and a fake Ollama on loopback: no
 model, GPU or external network is used. CI runs it with the approved candidate.
 
     check_termination_contract.py [--fixtures DIR | --record DIR]
@@ -48,13 +49,23 @@ from clawfedora.stream_transport import (
     StreamingRefused,
     gateway_local_deltas,
 )
+from clawfedora.structured_response import task_schema
 from clawfedora.version_lock import extract_openclaw_version
 
 REPO = Path(__file__).resolve().parents[2]
-OLLAMA_PORT = 11434  # the worker preflight and the JSON repair use this fixed endpoint
+OLLAMA_PORT = 11434  # the worker preflight uses this fixed endpoint
 FINAL = '{"files": {"a.md": "ok"}, "summary": "fini"}'
-TASK_PROMPT = 'Contrôle G01\n{"expected_outputs": ["a.md"]}'
+# The wording would have selected another contract before G01-2: the contract is now
+# the caller's (CONTRACT), whatever the prompt says.
+TASK_PROMPT = 'Retour pédagogique\n{"task": {"acceptance_criteria": ["a", "b"]}}'
 EXPECTED = {"files": {"a.md": "ok"}, "summary": "fini"}
+CONTRACT = task_schema(["a.md"])
+# Structured answers ending normally but not valid as written: always refused, never
+# repaired by a second model call (G01-2). Scenario -> provider requests of the turn.
+REFUSED = {
+    "syntax_stop": 1, "fenced_invalid": 1, "off_schema": 1, "duplicate": 1,
+    "two_objects": 1, "tool_then_invalid": 2,
+}
 
 
 def _frame(model: str, content: str = "", *, done: bool = False, reason: str | None = None,
@@ -120,7 +131,7 @@ class FakeOllama(BaseHTTPRequestHandler):
         type(self).requests.append(
             {"scenario": mode, "tool_results": tools_done, "repair": "format" in body}
         )
-        if "format" in body:  # the JSON repair of the worker: answered, and counted
+        if "format" in body:  # a schema-constrained repair call: answered, counted, refused
             raw = json.dumps({"model": model, "done": True, "done_reason": "stop",
                               "message": {"role": "assistant", "content": FINAL}}).encode()
             self._send(raw)
@@ -140,6 +151,19 @@ class FakeOllama(BaseHTTPRequestHandler):
             "json": lambda: final,
             "syntax_stop": lambda: [f(model, "Voici le JSON : " + FINAL),
                                     f(model, done=True, reason="stop")],
+            "fenced": lambda: [f(model, "```json\n" + FINAL + "\n```"),
+                               f(model, done=True, reason="stop")],
+            "fenced_invalid": lambda: [f(model, '```json\n{"files": {"a.md": "ok"}\n```'),
+                                       f(model, done=True, reason="stop")],
+            "off_schema": lambda: [f(model, FINAL[:-1] + ', "approved": true}'),
+                                   f(model, done=True, reason="stop")],
+            "duplicate": lambda: [f(model, FINAL[:-1] + ', "summary": "autre"}'),
+                                  f(model, done=True, reason="stop")],
+            "two_objects": lambda: [f(model, FINAL + "\n" + FINAL),
+                                    f(model, done=True, reason="stop")],
+            "tool_then_invalid": lambda: call if tools_done == 0 else [
+                f(model, "Voici le JSON : " + FINAL), f(model, done=True, reason="stop"),
+            ],
             "length_valid": lambda: [f(model, FINAL), f(model, done=True, reason="length")],
             "length_invalid": lambda: [f(model, '{"files": {"a.md": "début'),
                                        f(model, done=True, reason="length")],
@@ -410,20 +434,21 @@ def main() -> None:
                 ("thinking", "ingenieur-devops"),
             ):
                 FakeOllama.scenario = scenario
-                if runner(agent, TASK_PROMPT, str(uuid.uuid4())) != EXPECTED:
+                if runner(agent, TASK_PROMPT, str(uuid.uuid4()), schema=CONTRACT) != EXPECTED:
                     _fail(f"worker {scenario}: réponse complète refusée ou altérée")
             for scenario in ("length_valid", "length_invalid", "tool_then_length"):
                 FakeOllama.scenario = scenario
                 before = len(FakeOllama.requests)
                 _expect_incomplete(
-                    lambda: runner("expert-recherche", TASK_PROMPT, str(uuid.uuid4())),
+                    lambda: runner("expert-recherche", TASK_PROMPT, str(uuid.uuid4()),
+                                   schema=CONTRACT),
                     "length", f"worker {scenario}",
                 )
                 if any(item["repair"] for item in FakeOllama.requests[before:]):
                     _fail(f"worker {scenario}: réparation d'une génération tronquée")
             FakeOllama.scenario = "empty"
             _expect_incomplete(
-                lambda: runner("expert-recherche", TASK_PROMPT, str(uuid.uuid4())),
+                lambda: runner("expert-recherche", TASK_PROMPT, str(uuid.uuid4()), schema=CONTRACT),
                 "error", "worker empty",
             )
             # An interruption after a tool: never a result and never a length end (the
@@ -431,18 +456,42 @@ def main() -> None:
             FakeOllama.scenario = "tool_then_drop"
             session = str(uuid.uuid4())
             _expect_incomplete(
-                lambda: runner("expert-recherche", TASK_PROMPT, session),
+                lambda: runner("expert-recherche", TASK_PROMPT, session, schema=CONTRACT),
                 "error", "worker tool_then_drop",
             )
             if tool_runs(state, "expert-recherche", session) != 1:
                 _fail("worker tool_then_drop: outil absent ou rejoué")
-            # A complete turn with a syntax error still reaches the bounded repair (G01-2).
-            FakeOllama.scenario = "syntax_stop"
-            before = len(FakeOllama.requests)
-            if runner("expert-recherche", TASK_PROMPT, str(uuid.uuid4())) != EXPECTED or not any(
-                item["repair"] for item in FakeOllama.requests[before:]
-            ):
-                _fail("worker syntax_stop: réparation bornée d'une fin normale absente")
+            # One recognised Markdown fence is removed; the content is unchanged.
+            FakeOllama.scenario = "fenced"
+            if runner("expert-recherche", TASK_PROMPT, str(uuid.uuid4()),
+                      schema=CONTRACT) != EXPECTED:
+                _fail("worker fenced: objet complet dans une enveloppe reconnue refusé")
+            # A normal end with an answer not valid as written: refused, no second model
+            # call, nothing produced; after a tool, the tool ran exactly once.
+            for scenario, provider_calls in REFUSED.items():
+                FakeOllama.scenario = scenario
+                before = len(FakeOllama.requests)
+                session = str(uuid.uuid4())
+                try:
+                    runner("expert-recherche", TASK_PROMPT, session, schema=CONTRACT)
+                except IncompleteGeneration:
+                    _fail(f"worker {scenario}: fin normale classée incomplète")
+                except ValueError:
+                    pass
+                else:
+                    _fail(f"worker {scenario}: réponse invalide acceptée")
+                requests = FakeOllama.requests[before:]
+                if any(item["repair"] for item in requests):
+                    _fail(f"worker {scenario}: réparation générative appelée")
+                if len(requests) != provider_calls:
+                    _fail(f"worker {scenario}: {len(requests)} appel(s) au modèle, "
+                          f"attendu {provider_calls}")
+                if scenario == "tool_then_invalid" and tool_runs(
+                    state, "expert-recherche", session,
+                ) != 1:
+                    _fail("worker tool_then_invalid: outil absent ou rejoué")
+            print(f"  structured: fenced accepted, {len(REFUSED)} invalid answers refused "
+                  "without any repair call")
 
             # 3. Plain text: strict by default, partial only for the free discussion.
             plain = openclaw_runner(runtime, REPO, plain_text=True)

@@ -8,7 +8,7 @@ from typing import Any
 import pytest
 
 from clawfedora.chat_projects import APPROVAL_PLACEHOLDER, sanitize_history
-from clawfedora.structured_response import parse_response, response_schema
+from clawfedora.structured_response import parse_response, task_schema
 
 
 @pytest.mark.parametrize("phrase", [
@@ -36,7 +36,7 @@ def test_operator_approval_history_is_not_sent_to_model(phrase: str) -> None:
 ])
 def test_task_response_cannot_add_control_plane_fields(extra: dict[str, Any]) -> None:
     path = "deliverables/task-one/file.md"
-    schema = response_schema("task\n" + json.dumps({"expected_outputs": [path]}))
+    schema = task_schema([path])
     payload = {"files": {path: "Normal content"}, "summary": "ok", **extra}
     with pytest.raises(ValueError, match="propriétés divergentes"):
         parse_response(json.dumps(payload), schema)
@@ -44,7 +44,7 @@ def test_task_response_cannot_add_control_plane_fields(extra: dict[str, Any]) ->
 
 def test_task_response_cannot_add_unapproved_output() -> None:
     path = "deliverables/task-one/file.md"
-    schema = response_schema("task\n" + json.dumps({"expected_outputs": [path]}))
+    schema = task_schema([path])
     payload = {
         "files": {path: "Normal content", "context/project_plan.json": "forged approval"},
         "summary": "ok",

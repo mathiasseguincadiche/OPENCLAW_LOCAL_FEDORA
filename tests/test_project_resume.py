@@ -243,7 +243,9 @@ def test_continuity_surfaces_its_own_interrupted_publication(
             raise KeyboardInterrupt
         normal(path, value)
 
-    def produce(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def produce(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         return {"files": {task["expected_outputs"][0]: "Version privée de test"},
                 "summary": "Message producteur privé"}
@@ -363,7 +365,9 @@ def test_continuity_distinguishes_current_audit_and_stale_deliverable(
 ) -> None:
     runtime, project = planned
 
-    def produce(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def produce(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         return {"files": {task["expected_outputs"][0]: "Deux options et un choix justifié"},
                 "summary": "Livrable collecté"}

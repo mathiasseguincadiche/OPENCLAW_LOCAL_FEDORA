@@ -11,6 +11,7 @@ from __future__ import annotations
 import copy
 import json
 import subprocess
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -28,11 +29,13 @@ from clawfedora.openclaw_reply import (
     parse_agent_output,
     termination,
 )
+from clawfedora.structured_response import task_schema
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/fixtures/openclaw-envelopes"
 TASK_PROMPT = 'Contrôle\n{"expected_outputs": ["a.md"]}'
 EXPECTED = {"files": {"a.md": "ok"}, "summary": "fini"}
+CONTRACT = task_schema(["a.md"])
 EXPECTED_TEXT = '{"files": {"a.md": "ok"}, "summary": "fini"}'
 
 
@@ -169,15 +172,16 @@ def _runner(
         return subprocess.CompletedProcess(
             command, recorded["returncode"], json.dumps(recorded["envelope"]), "")
 
-    def repair(text: str, *_args: Any, **_kwargs: Any) -> dict[str, Any]:
-        repairs.append(text)
-        return dict(EXPECTED)
+    def model_call(request: Any, *_args: Any, **_kwargs: Any) -> Any:
+        # Any HTTP call besides the patched Ollama checks would be a second inference.
+        repairs.append(getattr(request, "full_url", str(request)))
+        raise AssertionError("appel HTTP inattendu : aucune réparation par modèle")
 
     monkeypatch.setattr(ollama_api, "request_json", request_json)
     monkeypatch.setattr(ollama_api, "model_inventory", lambda _tags, _plan: [])
     monkeypatch.setattr(model_identity, "verify_model_lock", lambda _runtime, _ids: None)
     monkeypatch.setattr(project_worker.subprocess, "run", run)
-    monkeypatch.setattr(project_worker, "repair_response", repair)
+    monkeypatch.setattr(urllib.request, "urlopen", model_call)
     return project_worker.openclaw_runner(runtime, ROOT, **options), repairs, runtime
 
 
@@ -186,7 +190,7 @@ def test_worker_accepts_complete_turns_with_or_without_tools(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, name: str,
 ) -> None:
     runner, repairs, runtime = _runner(monkeypatch, tmp_path, name)
-    assert runner("expert-recherche", TASK_PROMPT, "s-" + name) == EXPECTED
+    assert runner("expert-recherche", TASK_PROMPT, "s-" + name, schema=CONTRACT) == EXPECTED
     assert repairs == []
     record = json.loads((runtime / f"state/model-runs/s-{name}.json").read_text())
     assert record["stop_reason"] == "stop" and record["provider"] == "ollama"
@@ -198,7 +202,7 @@ def test_worker_refuses_truncation_without_any_repair(
 ) -> None:
     runner, repairs, runtime = _runner(monkeypatch, tmp_path, name)
     with pytest.raises(IncompleteGeneration, match="limite de sortie") as caught:
-        runner("expert-recherche", TASK_PROMPT, "s-trunc")
+        runner("expert-recherche", TASK_PROMPT, "s-trunc", schema=CONTRACT)
     assert caught.value.reason == TRUNCATED
     assert repairs == []  # a partial answer is never completed by a second model call
     # The model that answered is still recorded, with its real end.
@@ -212,16 +216,17 @@ def test_worker_propagates_openclaw_failures(
 ) -> None:
     runner, repairs, _ = _runner(monkeypatch, tmp_path, name)
     with pytest.raises(IncompleteGeneration):
-        runner("expert-recherche", TASK_PROMPT, "s-fail")
+        runner("expert-recherche", TASK_PROMPT, "s-fail", schema=CONTRACT)
     assert repairs == []
 
 
-def test_syntax_repair_is_reached_only_after_a_proven_normal_end(
+def test_invalid_json_after_a_proven_end_is_refused_without_any_model_call(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
 ) -> None:
-    runner, repairs, _ = _runner(monkeypatch, tmp_path, "text")  # stop, but not JSON
-    assert runner("expert-recherche", TASK_PROMPT, "s-text") == EXPECTED
-    assert repairs == ["Bonjour, voici la réponse."]
+    runner, repairs, runtime = _runner(monkeypatch, tmp_path, "text")  # stop, but not JSON
+    with pytest.raises(ValueError, match="Expecting"):
+        runner("expert-recherche", TASK_PROMPT, "s-text", schema=CONTRACT)
+    assert repairs == [] and not (runtime / "state/response-repairs").exists()
 
 
 def test_plain_text_is_strict_and_only_the_discussion_keeps_a_partial_answer(
@@ -242,7 +247,7 @@ def test_plain_text_is_strict_and_only_the_discussion_keeps_a_partial_answer(
 
 
 # -- what a partial answer does to the project state ---------------------------------
-def _truncating(*_args: Any) -> dict[str, Any]:
+def _truncating(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
     raise IncompleteGeneration(TRUNCATED, "génération interrompue à la limite de sortie")
 
 
@@ -255,7 +260,9 @@ def test_a_truncated_task_fails_and_waits_for_an_approved_resumption(
     runtime, project = planned
     calls: list[str] = []
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         calls.append(role)
         return _truncating()
 
@@ -287,7 +294,9 @@ def test_an_interruption_after_a_tool_waits_for_a_checked_resumption(
     runtime, project = planned
     calls: list[str] = []
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         calls.append(role)
         if len(calls) == 1:
             # The managed tool acted (receipt written), then the turn was cut.
@@ -333,7 +342,7 @@ def test_every_unproven_end_is_an_uncertain_execution(
 
     runtime, project = planned
 
-    def runner(*_args: Any) -> dict[str, Any]:
+    def runner(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         raise IncompleteGeneration(reason, "fin non démontrée")
 
     results = project_worker.run_project_tasks(ROOT, runtime, project, runner=runner)
@@ -357,7 +366,7 @@ def test_the_queue_never_replays_a_stopped_task(
     runtime, project = planned
     calls: list[str] = []
 
-    def agent(role: str, *_args: Any) -> dict[str, Any]:
+    def agent(role: str, *_args: Any, **_kwargs: Any) -> dict[str, Any]:
         calls.append(role)
         raise failure
 
@@ -385,7 +394,7 @@ def test_ordinary_failures_keep_the_bounded_attempt_policy(
     runtime, project = planned
     calls: list[str] = []
 
-    def runner(role: str, *_args: Any) -> dict[str, Any]:
+    def runner(role: str, *_args: Any, **_kwargs: Any) -> dict[str, Any]:
         calls.append(role)
         raise failure
 
@@ -417,7 +426,7 @@ def test_a_stopped_cli_is_an_uncertain_timeout_not_a_retryable_error(
 
     _agent_call(monkeypatch, expire)
     with pytest.raises(IncompleteGeneration, match="exécution incertaine") as caught:
-        runner("expert-recherche", TASK_PROMPT, "s-cli")
+        runner("expert-recherche", TASK_PROMPT, "s-cli", schema=CONTRACT)
     assert caught.value.reason == "timeout"
 
 
@@ -434,7 +443,7 @@ def test_an_unproven_end_is_classified_before_the_identity_checks(
 
     _agent_call(monkeypatch, timed_out)
     with pytest.raises(IncompleteGeneration) as caught:
-        runner("expert-recherche", TASK_PROMPT, "s-late")
+        runner("expert-recherche", TASK_PROMPT, "s-late", schema=CONTRACT)
     assert caught.value.reason == "timeout"
     assert (runtime / "state/model-runs/s-late.json").is_file()
 
@@ -473,7 +482,7 @@ def test_malformed_metadata_keeps_the_unproven_end_and_its_trace(
     runner, _, runtime = _runner(monkeypatch, tmp_path, "json")
     _answering(monkeypatch, _mutated("json", change))
     with pytest.raises(IncompleteGeneration) as caught:
-        runner("expert-recherche", TASK_PROMPT, "s-bad")
+        runner("expert-recherche", TASK_PROMPT, "s-bad", schema=CONTRACT)
     assert caught.value.reason != TRUNCATED
     record = json.loads((runtime / "state/model-runs/s-bad.json").read_text())
     assert record["session_id"] == "s-bad" and record["role"] == "expert-recherche"
@@ -487,7 +496,7 @@ def test_invalid_agent_metadata_on_a_complete_turn_still_fails_identity(
     runner, _, runtime = _runner(monkeypatch, tmp_path, "json")
     _answering(monkeypatch, _mutated("json", lambda e: _meta(e).update(agentMeta="ollama")))
     with pytest.raises(RuntimeError, match="provider") as caught:
-        runner("expert-recherche", TASK_PROMPT, "s-id")
+        runner("expert-recherche", TASK_PROMPT, "s-id", schema=CONTRACT)
     assert not isinstance(caught.value, IncompleteGeneration)
     record = json.loads((runtime / "state/model-runs/s-id.json").read_text())
     assert record["provider"] is None and record["stop_reason"] == "stop"
@@ -507,7 +516,7 @@ def test_a_logging_failure_never_turns_an_unproven_end_into_an_ordinary_error(
     _answering(monkeypatch, fixture(name)["envelope"])
     _failing_model_runs(monkeypatch, error)
     with pytest.raises(IncompleteGeneration, match="journal model-runs non écrit") as caught:
-        runner("expert-recherche", TASK_PROMPT, "s-log")
+        runner("expert-recherche", TASK_PROMPT, "s-log", schema=CONTRACT)
     assert caught.value.reason == reason
 
 
@@ -517,7 +526,7 @@ def test_a_logging_failure_on_a_proven_end_refuses_the_turn(
     runner, repairs, _ = _runner(monkeypatch, tmp_path, "json")
     _failing_model_runs(monkeypatch, OSError("disque plein"))
     with pytest.raises(OSError, match="disque plein"):  # traceability stays fail-closed
-        runner("expert-recherche", TASK_PROMPT, "s-trace")
+        runner("expert-recherche", TASK_PROMPT, "s-trace", schema=CONTRACT)
     assert repairs == []
 
 
@@ -543,7 +552,9 @@ def test_the_blocking_state_is_recorded_even_when_the_log_cannot_be(
 def test_a_truncated_audit_never_yields_a_verdict(planned: tuple[Path, Path]) -> None:
     runtime, project = planned
 
-    def producer(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def producer(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         return {"files": {p: "Contenu vérifié." for p in task["expected_outputs"]},
                 "summary": "collecté"}

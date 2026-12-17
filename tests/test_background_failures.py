@@ -131,7 +131,9 @@ def test_bridge_answers_a_model_timeout_with_a_clear_409_and_frees_the_lock(
     from clawfedora.chat_gateway import MODEL_IDS, make_server
     from clawfedora.project_worker import worker_lock
 
-    def runner(_role: str, _prompt: str, _session: str) -> dict[str, Any]:
+    def runner(
+        _role: str, _prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         raise TIMEOUT
 
     root = Path(__file__).resolve().parents[1]

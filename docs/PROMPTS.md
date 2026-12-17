@@ -140,9 +140,22 @@ avec le modèle local reste nécessaire.
 
 En chat, la réponse est du texte français naturel. Pour une tâche de projet,
 le worker attend uniquement `files` et `summary`, avec les chemins exacts du
-schéma et des contenus non vides. Feedback et audit conservent leurs schémas
-spécifiques. Les clés dupliquées, `NaN` et les infinis sont rejetés sans réparation
-automatique. La réparation de syntaxe existante reste bornée et locale.
+plan et des contenus non vides. Retour pédagogique, audit indépendant et audit
+éditorial ont leurs propres contrats. Chaque contrat est construit par le programme à
+partir des données approuvées (sorties attendues, critères, profil éditorial) et
+transmis explicitement à l'exécuteur (`structured_response.task_schema`,
+`feedback_schema`, `independent_audit_schema`, `editorial_cycle.audit_schema`). La
+formulation d'un prompt ne le choisit jamais.
+
+Une réponse structurée invalide est refusée. Seule une enveloppe de présentation
+reconnue peut être retirée sans modification du contenu : un objet seul entouré
+d'espaces, ou un unique bloc Markdown `json` (ou sans langage) qui contient exactement
+un objet. Aucun appel au modèle ne répare ni ne complète une réponse. Les clés
+dupliquées, `NaN`, les infinis, plusieurs objets ou un texte autour de l'objet sont
+refusés. Une tâche dont la réponse est refusée après une fin normale reste soumise à
+la limite de deux tentatives. Chaque tentative repart d'une session et d'un snapshot
+neufs. Les anciens fichiers `state/response-repairs/` ne sont plus écrits ; ils restent
+en place comme historique.
 
 Le validateur compare les permissions de chaque rôle aux outils métier réellement
 déclarés. Les outils d'exécution, d'écriture native, de publication et de

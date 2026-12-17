@@ -92,7 +92,9 @@ def _plan(runtime: Path, prepare_sources: Callable[[Path], None]) -> Path:
         _task(REMOVED, "ingenieur-securite", "Proposer un contrôle supplémentaire.", []),
     ]}
 
-    def chief(role: str, prompt: str, _session: str) -> dict[str, str]:
+    def chief(
+        role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, str]:
         assert role == "chef-operations" and "role_reason" in prompt
         return {"text": json.dumps(proposed)}
 
@@ -202,7 +204,9 @@ class Exercise:
         self.handoff_attempts: list[int] = []
         self.checked_correction = False
 
-    def produce(self, role: str, prompt: str, session: str) -> dict[str, Any]:
+    def produce(
+        self, role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         task_id = task["id"]
         assert role == task["role"] and session not in self.producer_sessions
@@ -235,7 +239,9 @@ class Exercise:
         }[task_id]
         return {"files": {_output(task_id): content}, "summary": "Contribution collectée"}
 
-    def audit(self, role: str, _prompt: str, session: str) -> dict[str, Any]:
+    def audit(
+        self, role: str, _prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         assert role == "auditeur-qualite"
         assert session not in self.audit_sessions and session not in self.producer_sessions
         self.audit_sessions.append(session)
