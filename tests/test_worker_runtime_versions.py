@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from clawfedora import ollama_api, project_worker
+from clawfedora.structured_response import task_schema
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,7 +28,7 @@ def test_ollama_neighbor_version_stops_before_openclaw_or_inference(
     monkeypatch.setattr(project_worker.subprocess, "run", forbidden)
     runner = project_worker.openclaw_runner(tmp_path, ROOT)
     with pytest.raises(ValueError, match="Ollama divergent"):
-        runner("expert-recherche", "task", "session")
+        runner("expert-recherche", "task", "session", schema=task_schema(["a.md"]))
     assert calls == ["http://127.0.0.1:11434/api/version"]
 
 
@@ -48,5 +49,5 @@ def test_openclaw_neighbor_version_stops_before_loading_model(
     monkeypatch.setattr(project_worker.subprocess, "run", run)
     runner = project_worker.openclaw_runner(tmp_path, ROOT)
     with pytest.raises(ValueError, match="OpenClaw divergent"):
-        runner("expert-recherche", "task", "session")
+        runner("expert-recherche", "task", "session", schema=task_schema(["a.md"]))
     assert calls == ["http://127.0.0.1:11434/api/version"]

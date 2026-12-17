@@ -67,7 +67,7 @@ def test_worker_revises_before_collecting(planned):
     calls = []
     sessions = set()
 
-    def runner(role, prompt, session):
+    def runner(role, prompt, session, *, schema=None):
         assert session not in sessions
         sessions.add(session)
         calls.append(role)
@@ -98,7 +98,7 @@ def test_worker_revises_before_collecting(planned):
 @pytest.mark.parametrize("planned", [[TASK]], indirect=True)
 def test_worker_does_not_collect_rejected_draft(planned):
     runtime, project = planned
-    def runner(role, prompt, _session):
+    def runner(role, prompt, _session, *, schema=None):
         if role == "auditeur-qualite":
             return verdict(INITIAL, revise=True)
         return {"files": {OUTPUT: INITIAL}, "summary": "Brouillon"}

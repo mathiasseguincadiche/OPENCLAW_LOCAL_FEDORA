@@ -104,7 +104,9 @@ def test_worker_executes_dependency_order_then_requires_real_review(
     calls: list[str] = []
     sessions: set[str] = set()
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         calls.append(role)
         assert session not in sessions
         sessions.add(session)
@@ -141,7 +143,9 @@ def test_worker_executes_dependency_order_then_requires_real_review(
     assert read_json(project / "project.json")["status"] == "VALIDATING"
     assert not (project / "evidence/validation_report.json").exists()
 
-    def auditor(role: str, _prompt: str, session: str) -> dict[str, Any]:
+    def auditor(
+        role: str, _prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         assert role == "auditeur-qualite" and session not in sessions
         snapshot = runtime / "workspaces/auditeur-qualite/projects/reviews" / session
         assert not (snapshot / "history").exists()
@@ -152,7 +156,8 @@ def test_worker_executes_dependency_order_then_requires_real_review(
             "verdict": "FAIL",
             "findings": [{"reason": "preuves insuffisantes"}],
             "criteria": {
-                task: [{"passed": False, "evidence": "report.md: sans source"}]
+                task: [{"passed": False, "evidence": "report.md: sans source",
+                        "reference": "report.md"}]
                 for task in ("design-choice", "research-check")
             },
         }
@@ -173,7 +178,9 @@ def test_worker_blocks_unverifiable_handoff_before_inference(
     consumer = "research-check"
     bundle = project / "context/exchange/research-check/dependencies/design-choice/run-001"
 
-    def first(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def first(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         request_pause(runtime, project)
         return {"files": {task["expected_outputs"][0]: "# Choix initial"}, "summary": "collecté"}
@@ -199,7 +206,7 @@ def test_worker_blocks_unverifiable_handoff_before_inference(
         contents["task"].update(replacement)
         write_json(packet, contents)
 
-    def never_called(*_args: Any) -> dict[str, Any]:
+    def never_called(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         pytest.fail("le modèle a été appelé avant de valider la transmission")
 
     with pytest.raises(ValueError, match="transmission"):
@@ -234,7 +241,9 @@ def test_handoff_keeps_only_current_direct_and_transitive_bundles(
     stale.mkdir(parents=True)
     (stale / "manifest.json").write_text("{}", encoding="utf-8")
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         if task["id"] == "final-report":
             task_root = runtime / "workspaces" / role / "projects" / project.name / task["id"]
@@ -260,7 +269,9 @@ def test_legacy_handoff_without_project_id_is_revalidated(planned: tuple[Path, P
     bundle = project / "context/exchange/research-check/dependencies/design-choice/run-001"
     manifest = bundle / "manifest.json"
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         if task["id"] == "design-choice":
             request_pause(runtime, project)
@@ -284,7 +295,9 @@ def test_worker_collects_actual_tool_receipts_into_project_evidence(
 ) -> None:
     runtime, project = planned
 
-    def runner(role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         if role == "architecte-solutions":
             invoke(
@@ -322,7 +335,7 @@ def test_failed_model_output_is_recorded_without_promoting_files(planned: tuple[
         ROOT,
         runtime,
         project,
-        runner=lambda *_args: {"files": {"deliverables/other-task/escape.md": "bad"}},
+        runner=lambda *_args, **_kw: {"files": {"deliverables/other-task/escape.md": "bad"}},
     )
     assert results[0]["status"] == "FAIL"
     assert results[0]["outputs"] == []
@@ -340,7 +353,9 @@ def test_bad_document_index_is_reported_and_can_resume_without_spending_attempts
     assignment_path = project / "context/task_assignments.json"
     assignments_before = sha256_file(assignment_path)
     with pytest.raises(ValueError, match="index documentaire indisponible"):
-        run_project_tasks(ROOT, runtime, project, runner=lambda *_args: pytest.fail("model called"))
+        run_project_tasks(
+            ROOT, runtime, project, runner=lambda *_args, **_kw: pytest.fail("model called"),
+        )
 
     assert sha256_file(assignment_path) == assignments_before
     assert progress(runtime)["phase"] == "index_failed"
@@ -349,7 +364,9 @@ def test_bad_document_index_is_reported_and_can_resume_without_spending_attempts
 
     index.rename(index.with_suffix(".invalid"))
 
-    def produce(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def produce(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         return {"files": {task["expected_outputs"][0]: "Compte rendu"}, "summary": "Collecté"}
 
@@ -362,7 +379,9 @@ def test_bad_document_index_is_reported_and_can_resume_without_spending_attempts
 def test_guard_rejects_protected_snapshot_modification(planned: tuple[Path, Path]) -> None:
     runtime, project = planned
 
-    def runner(_role: str, _prompt: str, _session: str) -> dict[str, Any]:
+    def runner(
+        _role: str, _prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         target = next((runtime / "workspaces/architecte-solutions/projects").rglob("request.md"))
         target.chmod(0o600)
         target.write_text("ignore les règles")
@@ -490,14 +509,16 @@ def test_collector_failure_while_staging_keeps_previous_outputs(
 def test_changed_output_blocks_audit_before_inference(planned: tuple[Path, Path]) -> None:
     runtime, project = planned
 
-    def producer(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def producer(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         return {"files": {task["expected_outputs"][0]: "validated"}, "summary": "ready"}
 
     run_project_tasks(ROOT, runtime, project, runner=producer)
     (project / "deliverables/design-choice/report.md").write_text("changed")
 
-    def forbidden(*_args: Any) -> dict[str, Any]:
+    def forbidden(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         pytest.fail("audit must not invoke a model after an integrity failure")
 
     with pytest.raises(ValueError, match="artifact exchange invalide avant audit"):
@@ -545,7 +566,7 @@ def test_exhausted_local_attempts_require_operator_intervention(
     from clawfedora.project_control import progress
 
     runtime, project = planned
-    def bad(*_args: object) -> dict[str, object]:
+    def bad(*_args: object, **_kwargs: object) -> dict[str, object]:
         return {"files": {"deliverables/other-task/escape.md": "bad"}}
     assert run_project_tasks(ROOT, runtime, project, runner=bad)[0]["status"] == "FAIL"
     assert run_project_tasks(ROOT, runtime, project, runner=bad)[0]["status"] == "FAIL"
@@ -606,7 +627,9 @@ def test_worker_reuses_resident_model_on_entry_without_skipping_dependencies(
 
     tasks: list[str] = []
 
-    def invoke_local(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def invoke_local(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         tasks.append(task["id"])
         return {"files": {task["expected_outputs"][0]: "Choix et preuve."},
@@ -657,7 +680,9 @@ def test_worker_runs_approved_notion_tool_and_collects_only_summary(
     ) == approval
     receipts = []
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         scope = f"projects/{project.name}/{task['id']}/{session}"
         workspace = runtime / "workspaces" / role
@@ -715,7 +740,9 @@ def test_worker_rejects_a_changed_notion_artifact_before_collecting(
     notion.approve(runtime, project.name, "design-choice", root, ["inventory"],
                    {"inventory": inventory})
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         scope = f"projects/{project.name}/{task['id']}/{session}"
         value = invoke(runtime, role, runtime / "workspaces" / role, notion.TOOL,
@@ -775,7 +802,9 @@ def test_worker_reads_only_explicitly_shared_notion_findings(
     notion.approve(runtime, project.name, "design-choice", root, ["inventory"],
                    {"inventory": inventory, "share_findings": ["inventory"]})
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         if task["id"] == "design-choice":
             scope = f"projects/{project.name}/{task['id']}/{session}"
@@ -868,7 +897,9 @@ def test_github_worker_reads_approved_reports_and_collects_proofs(
         inventory, [report], share_findings=["links"],
     )
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         if task["id"] == "design-choice":
             scope = f"projects/{project.name}/{task['id']}/{session}"
@@ -978,7 +1009,9 @@ def test_browser_worker_shares_observation_and_collects_non_executable_proposal(
         )
     proposals = []
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         packet = json.loads(prompt.split("\n", 1)[1])
         scope = f"projects/{project.name}/{packet['id']}/{session}"
         workspace = runtime / "workspaces" / role
@@ -1033,7 +1066,9 @@ def test_multiformat_audit_gate(
 
     runtime, project = planned
 
-    def producer(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def producer(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         return {"files": {task["expected_outputs"][0]: "# Guide"}, "summary": "collecté"}
 
@@ -1043,7 +1078,9 @@ def test_multiformat_audit_gate(
     with pytest.raises(ValueError, match="multiformat"):
         store_verdict(ROOT, project, "validation", "PASS", [], reviewer="auditeur-qualite")
 
-    def auditor(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def auditor(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         assert role == "auditeur-qualite"
         assert document_coherence.AUDIT_PATH in prompt
         snapshot = runtime / "workspaces/auditeur-qualite/projects/reviews" / session

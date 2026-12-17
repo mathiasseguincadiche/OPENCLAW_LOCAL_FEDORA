@@ -23,7 +23,7 @@ from clawfedora.project_control import write_progress
 from clawfedora.project_engine import all_tasks_pass, record_task_result, transition_project
 from clawfedora.project_intake import validate_input_integrity
 from clawfedora.specialist_tools import lint
-from clawfedora.structured_response import response_schema, validate_response
+from clawfedora.structured_response import feedback_schema, validate_response
 
 
 def review_submission(
@@ -108,6 +108,7 @@ def review_submission(
         if file.is_file():
             file.chmod(0o440)
     guard, central_guard = _guard(snapshot), _guard(project)
+    contract = feedback_schema(len(task["acceptance_criteria"]))
     prompt = (
         "Retour pédagogique: lire les fichiers du snapshot et la soumission. Ne corrige aucun "
         "fichier. Vérifie chaque critère dans l’ordre; passed ne vaut vrai que sur une preuve "
@@ -123,10 +124,10 @@ def review_submission(
         + json.dumps(payload, ensure_ascii=False)
     )
     write_progress(runtime, project, "feedback", task=task_id, role=role, session=session)
-    response = invoke(role, prompt, session)
+    response = invoke(role, prompt, session, schema=contract)
     if _guard(snapshot) != guard or _guard(project) != central_guard:
         raise ValueError("Workspace Guard: brouillon ou projet modifié pendant le retour")
-    validate_response(response, response_schema(prompt))
+    validate_response(response, contract)
     passed = all(item["passed"] for item in response["criteria"])
     if (response["verdict"] == "PASS") != passed:
         raise ValueError("retour pédagogique: verdict incompatible avec les critères")

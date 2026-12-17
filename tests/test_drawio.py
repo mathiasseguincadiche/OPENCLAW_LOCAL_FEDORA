@@ -132,7 +132,7 @@ def test_guided_diagram_is_private_until_review_of_actual_edited_xml(tmp_path: P
     runtime = tmp_path / "runtime"
     project = create_drawio_project(runtime)
     result = run_project_tasks(
-        ROOT, runtime, project, runner=lambda *args: diagram_starter(runtime, *args)
+        ROOT, runtime, project, runner=lambda *args, **_kw: diagram_starter(runtime, *args)
     )
     assert result[0]["status"] == "AWAITING_PRACTICE"
     item = awaiting(project)[0]
@@ -159,7 +159,9 @@ def test_guided_diagram_is_private_until_review_of_actual_edited_xml(tmp_path: P
     submitted = pending_feedback(project)[0]["files"][path]
     assert "CI : vérifier la syntaxe" in submitted and "<mxGraphModel" in submitted
 
-    def review(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def review(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         data = json.loads(prompt.split("\n", 1)[1])
         assert (Path(data["snapshot"]) / path).read_text() == submitted
         assert data["checks"][0]["format"] == "drawio"

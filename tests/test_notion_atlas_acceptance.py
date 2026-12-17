@@ -193,7 +193,9 @@ def _worker(
     })
     report_path: Path | None = None
 
-    def runner(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         nonlocal report_path
         task = json.loads(prompt.split("\n", 1)[1])
         if task["id"] == task_id:

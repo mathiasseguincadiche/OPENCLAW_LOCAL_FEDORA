@@ -27,7 +27,9 @@ def test_guided_submission_and_revision_api_require_local_explicit_human_action(
     project = server.runtime / "projects/daily-project"
     initialize(project, mode="guided")
 
-    def guide(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def guide(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         return {
             "files": {path: "# Amorce\n\nTODO: choisir.\n" for path in task["expected_outputs"]},
@@ -173,7 +175,7 @@ def test_browser_workflow_uses_real_gates_and_collector_with_simulated_models(
                 ROOT,
                 server.runtime,
                 project,
-                runner=lambda *_call: {
+                runner=lambda *_call, schema: {
                     "files": {
                         expected: "Deux stratégies: copie simple ou snapshot. Choix: snapshot. "
                         "Vérifier restauration. Rollback: restaurer la précédente version."
@@ -198,7 +200,9 @@ def test_browser_workflow_uses_real_gates_and_collector_with_simulated_models(
     )
 
     def audited(_repo: Path, _runtime: Path, _project: Path, kind: str) -> Path:
-        def reviewer(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+        def reviewer(
+            _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+        ) -> dict[str, Any]:
             criteria = json.loads(prompt.split("\n", 1)[1])
             return {
                 "verdict": "PASS",
@@ -250,7 +254,7 @@ def test_draft_failure_does_not_promote_state_or_inputs(server: DashboardServer)
     project = server.runtime / "projects" / created["project_id"]
     original = (project / "intake/demande.md").read_text()
 
-    def mutate(*_args: Any) -> dict[str, Any]:
+    def mutate(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         (project / "intake/demande.md").chmod(0o600)
         (project / "intake/demande.md").write_text("injected")
         return {"text": json.dumps(analysis(project))}

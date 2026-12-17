@@ -67,7 +67,7 @@ def test_worker_corrects_managed_diagram_before_collecting(planned):
     runtime, project = planned
     calls = []
 
-    def runner(role, prompt, session):
+    def runner(role, prompt, session, *, schema=None):
         calls.append(role)
         assert not (project / SVG).exists()
         if role == "auditeur-qualite":
@@ -103,7 +103,7 @@ def test_worker_corrects_managed_diagram_before_collecting(planned):
 @pytest.mark.parametrize("planned", [[{**TASK, "expected_outputs": [IDENTITY, SVG]}]], indirect=True)
 def test_worker_accepts_managed_identity_pair(planned):
     runtime, project = planned
-    def runner(role, prompt, _session):
+    def runner(role, prompt, _session, *, schema=None):
         if role == "auditeur-qualite":
             payload = json.loads(prompt.split("\n", 1)[1])
             assert payload["profile"] == "identity"

@@ -21,7 +21,9 @@ def test_pause_finishes_current_task_and_resume_skips_passed_tasks(
     runtime, project = planned
     sessions: list[str] = []
 
-    def first(_role: str, prompt: str, session: str) -> dict[str, Any]:
+    def first(
+        _role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         sessions.append(session)
         request_pause(runtime, project)
@@ -36,7 +38,9 @@ def test_pause_finishes_current_task_and_resume_skips_passed_tasks(
     assert run_project_tasks(ROOT, runtime, project, runner=first) == []
     clear_pause(runtime, project)
 
-    def second(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def second(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         assert role == "expert-recherche" and session not in sessions
         task = json.loads(prompt.split("\n", 1)[1])
         return {"files": {task["expected_outputs"][0]: "Second task"}, "summary": "collecté"}
@@ -54,7 +58,9 @@ def test_interrupted_task_is_detected_and_retried_with_fresh_session(
     runtime, project = planned
     sessions: list[str] = []
 
-    def interrupted(_role: str, _prompt: str, session: str) -> dict[str, Any]:
+    def interrupted(
+        _role: str, _prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         sessions.append(session)
         raise KeyboardInterrupt
 
@@ -62,7 +68,9 @@ def test_interrupted_task_is_detected_and_retried_with_fresh_session(
         run_project_tasks(ROOT, runtime, project, runner=interrupted)
     assert progress(runtime)["phase"] == "interrupted"
 
-    def resumed(_role: str, prompt: str, session: str) -> dict[str, Any]:
+    def resumed(
+        _role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         assert session not in sessions
         task = json.loads(prompt.split("\n", 1)[1])
         request_pause(runtime, project)
@@ -85,7 +93,9 @@ def test_resume_finishes_publication_without_running_the_producer_again(
     journal = project / project_engine.TASK_PROMOTION_PATH
     calls: list[str] = []
 
-    def runner(role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def runner(
+        role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         calls.append(role)
         return {"files": {task["expected_outputs"][0]: f"Version de {role}"}, "summary": "collecté"}
@@ -136,7 +146,9 @@ def test_resume_refuses_modified_output_of_an_interrupted_publication(
     runtime, project = planned
     original_write = project_engine.write_json
 
-    def collect(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def collect(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         return {"files": {task["expected_outputs"][0]: "# Rapport"}, "summary": "collecté"}
 
@@ -151,7 +163,7 @@ def test_resume_refuses_modified_output_of_an_interrupted_publication(
             run_project_tasks(ROOT, runtime, project, runner=collect)
     (project / "deliverables/design-choice/report.md").write_text("# Changé", encoding="utf-8")
 
-    def never(*_args: Any) -> dict[str, Any]:
+    def never(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         pytest.fail("le modèle ne doit pas être relancé sur une publication divergente")
 
     with pytest.raises(ValueError, match="sorties modifiées"):

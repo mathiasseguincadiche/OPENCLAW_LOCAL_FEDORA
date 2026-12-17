@@ -55,7 +55,9 @@ def test_writer_depends_on_all_technical_work_transitively() -> None:
         _validate_plan(tasks)
 
 
-def result(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+def result(
+    _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     task = json.loads(prompt.split("\n", 1)[1])
     return {
         "files": {p: "Version actuelle, choix et preuves." for p in task["expected_outputs"]},
@@ -106,7 +108,9 @@ def _audit_output(
 ) -> Path:
     runtime, project = planned
 
-    def auditor(role: str, _prompt: str, session: str) -> dict[str, Any]:
+    def auditor(
+        role: str, _prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         assert role == "auditeur-qualite" and session not in sessions
         sessions.append(session)
         root = runtime / "workspaces/auditeur-qualite/projects/reviews" / session
@@ -154,7 +158,9 @@ def test_audit_correction_targets_producer_then_requires_fresh_audit(
     assert revision["audit"]["sha256"] == candidate["sha256"]
     assert revision["affected_tasks"] == ["design-choice", "research-check"]
 
-    def producer(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def producer(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         task_root = runtime / "workspaces" / role / "projects" / project.name / task["id"]
         context = task_root / session / "context"
@@ -215,7 +221,7 @@ def test_changed_archived_output_is_refused_before_model_call(planned: tuple[Pat
     prior.write_text("Contenu modifié", encoding="utf-8")
     attempts = read_json(project / "context/task_assignments.json")["tasks"][0]["attempts"]
 
-    def never_called(*_args: Any) -> dict[str, Any]:
+    def never_called(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         pytest.fail("le producteur ne doit pas recevoir la sortie modifiée")
 
     with pytest.raises(ValueError, match="sortie historique modifiée"):

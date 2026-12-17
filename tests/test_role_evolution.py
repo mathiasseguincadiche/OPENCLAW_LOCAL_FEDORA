@@ -56,7 +56,9 @@ def test_operator_workflow_binds_scope_revision_and_observation(
     task = plan["tasks"][0]
     target = RESTORE
 
-    def producer(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def producer(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         data = json.loads(prompt.split("\n", 1)[1])
         return {"files": {p: "contenu contrôlé" for p in data["expected_outputs"]}, "summary": "lu"}
 
@@ -68,7 +70,7 @@ def test_operator_workflow_binds_scope_revision_and_observation(
     obs_path = project_proofs.receipt_path(identifier, 2)
     assert not (project / lab_path).exists()
 
-    def forbidden_audit(*_args: Any) -> dict[str, Any]:
+    def forbidden_audit(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         pytest.fail("aucun appel modèle si une preuve obligatoire manque")
 
     with pytest.raises(ValueError, match="preuves obligatoires.*critère 1.*critère 2"):
@@ -95,7 +97,9 @@ def test_operator_workflow_binds_scope_revision_and_observation(
         project, identifier, 2, apply=True, observation="témoin fictif présent", outcome="PASS"
     )
 
-    def reviewer(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def reviewer(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         rows = {
             t["id"]: [
                 {
@@ -252,7 +256,9 @@ def test_kubernetes_receipt_never_executes_an_agent_command(
 ) -> None:
     runtime, project = planned
 
-    def producer(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def producer(
+        _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         return {
             "files": {task["expected_outputs"][0]: "apiVersion: v1\nkind: Pod\n"},

@@ -40,7 +40,9 @@ def test_reviewed_draft_has_matching_proof_and_only_then_unlocks_dependents(
             summary="bypass",
         )
 
-    def review(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def review(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         data = json.loads(prompt.split("\n", 1)[1])
         snapshot = Path(data["snapshot"])
         assert (snapshot / "context/project_analysis.json").is_file()
@@ -63,7 +65,9 @@ def test_correction_preserves_draft_and_waits_for_resubmission(planned: tuple[Pa
     runtime, project = planned
     item = prepare(runtime, project)
 
-    def revise(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def revise(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         value = reviewer(role, prompt, session)
         value.update(
             verdict="REVISE",
@@ -106,7 +110,9 @@ def test_false_or_mutating_review_does_not_publish(
         checkpoint["files"] = {"deliverables/design-choice/report.yaml": "bad: ["}
         write_json(project / "context/learning/tasks/design-choice.json", checkpoint)
 
-    def bad(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def bad(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         value = reviewer(role, prompt, session)
         if problem == "contradiction":
             value["criteria"][0]["passed"] = False
@@ -131,7 +137,7 @@ def test_feedback_retry_budget_resets_only_on_human_resubmission(planned: tuple[
     item = prepare(runtime, project)
     count = 0
 
-    def failing(*_args: Any) -> dict[str, Any]:
+    def failing(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         nonlocal count
         count += 1
         raise ValueError("model unavailable")

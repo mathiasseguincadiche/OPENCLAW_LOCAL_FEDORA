@@ -43,6 +43,7 @@ from clawfedora.project_worker import (
     project_runner,
     worker_lock,
 )
+from clawfedora.structured_response import parse_model_response
 
 UPLOAD_FORMATS = {
     ".txt": ".txt",
@@ -283,9 +284,9 @@ def propose(
         raw = invoke("chef-operations", prompt, session)["text"]
         if _guard(snapshot) != snapshot_guard or _guard(project) != central_guard:
             raise ValueError("Workspace Guard: modification pendant la proposition")
-        value = json.loads(raw)
-        if not isinstance(value, dict):
-            raise ValueError("proposition JSON objet requise")
+        # Text transport, then the same strict reading as any structured answer:
+        # duplicate keys and non-JSON constants refused, no repair, one fence at most.
+        value = parse_model_response(raw, {"type": "object"})
         if kind == "analysis" and set(value) != ANALYSIS_FIELDS:
             raise ValueError("analyse proposée incomplète")
         if kind == "plan":

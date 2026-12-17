@@ -116,7 +116,7 @@ def test_worker_repairs_wiki_before_collection(planned, monkeypatch):
         raise AssertionError("aucun appel Notion")
     monkeypatch.setattr(ns, "_request", no_network)
 
-    def runner(role, prompt, session):
+    def runner(role, prompt, session, *, schema=None):
         calls.append(role)
         assert not (project / OUTPUT).exists()
         if role == "auditeur-qualite":

@@ -19,7 +19,9 @@ from clawfedora.project_worker import run_project_tasks, worker_lock
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def starter(role: str, prompt: str, _session: str) -> dict[str, Any]:
+def starter(
+    role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     task = json.loads(prompt.split("\n", 1)[1])
     return {
         "files": {
@@ -30,7 +32,9 @@ def starter(role: str, prompt: str, _session: str) -> dict[str, Any]:
     }
 
 
-def reviewer(_role: str, prompt: str, _session: str) -> dict[str, Any]:
+def reviewer(
+    _role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     data = json.loads(prompt.split("\n", 1)[1])
     return {
         "verdict": "PASS",
@@ -121,7 +125,9 @@ def test_guidance_does_not_publish_or_complete_work_and_resume_waits_for_learner
     initialize(project, mode="guided", goals=["Comparer et vérifier une architecture"])
     calls: list[str] = []
 
-    def guide(role: str, prompt: str, session: str) -> dict[str, Any]:
+    def guide(
+        role: str, prompt: str, session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         calls.append(role)
         assert "Mode guidé" in prompt and "ne valide aucune tâche" in prompt
         snapshots = list((runtime / "workspaces" / role).rglob("contract.json"))
@@ -240,7 +246,7 @@ def test_resume_recovers_published_guided_feedback_without_extra_model_calls(
             run_project_tasks(ROOT, runtime, project, runner=reviewer)
     assert checkpoints(project)[0]["status"] == "AWAITING_FEEDBACK"
 
-    def never(*_args: Any) -> dict[str, Any]:
+    def never(*_args: Any, **_kwargs: Any) -> dict[str, Any]:
         pytest.fail("la reprise ne doit demander ni nouveau retour ni nouvelle contribution")
 
     restored = run_project_tasks(ROOT, runtime, project, runner=never, resume=True)

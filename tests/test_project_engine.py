@@ -23,6 +23,7 @@ from clawfedora.project_engine import (
     transition_project,
 )
 from clawfedora.project_intake import create_project
+from clawfedora.structured_response import independent_audit_schema, validate_response
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -584,6 +585,28 @@ def test_store_verdict_rejects_malformed_criteria(tmp_path: Path, criterion: obj
             criteria={"build-output": [criterion]},
         )
     assert not (project / "evidence/validation_report.json").exists()
+
+@pytest.mark.parametrize("reference", ["work/build-output/other.txt", "../result.txt", "x"])
+def test_a_schema_valid_reference_still_needs_an_approved_output(
+    tmp_path: Path, reference: str,
+) -> None:
+    # The audit contract requires a non-empty reference; the proof check still decides.
+    criterion = {"passed": True, "reference": reference, "evidence": "checked"}
+    validate_response(
+        {"verdict": "PASS", "findings": [], "criteria": {"build-output": [criterion]}},
+        independent_audit_schema({"build-output": ["fichier présent"]}),
+    )
+    project = _project(tmp_path)
+    _start_single_task(project)
+    _pass_single_task(project)
+    transition_project(ROOT, project, "VALIDATING", actor="auditeur-qualite", reason="test")
+    with pytest.raises(ValueError, match="hors des sorties approuvées"):
+        store_verdict(
+            ROOT, project, "validation", "PASS", [], reviewer="auditeur-qualite",
+            criteria={"build-output": [criterion]},
+        )
+    assert not (project / "evidence/validation_report.json").exists()
+
 
 def test_task_tiers_are_checked_before_a_plan_is_accepted() -> None:
     from clawfedora.project_engine import _validate_plan

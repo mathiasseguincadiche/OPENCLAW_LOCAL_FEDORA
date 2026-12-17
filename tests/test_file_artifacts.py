@@ -175,7 +175,9 @@ def test_guided_feedback_publishes_exact_reviewed_binary_exports(
     write_json(task_path, packet)
     initialize(project, "guided")
 
-    def starter(role: str, prompt: str, _session: str) -> dict[str, Any]:
+    def starter(
+        role: str, prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         task = json.loads(prompt.split("\n", 1)[1])
         result = invoke(
             runtime,
@@ -212,7 +214,9 @@ def test_chat_hands_verified_files_to_the_atelier_without_links(tmp_path: Path) 
     deploy_workspaces(ROOT, tmp_path)
     token = "a" * 64
 
-    def runner(role: str, _prompt: str, _session: str) -> dict[str, Any]:
+    def runner(
+        role: str, _prompt: str, _session: str, *, schema: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         invoke(
             tmp_path,
             role,
