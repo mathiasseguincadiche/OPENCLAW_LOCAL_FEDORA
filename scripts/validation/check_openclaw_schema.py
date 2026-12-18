@@ -131,7 +131,9 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-schema-") as temporar
         raise SystemExit(f"Wrong local model fleet: {actual}")
     current = json.loads(json.dumps(config))
     current["update"]["checkOnStart"] = True
+    current["update"]["auto"]["enabled"] = True
     current["telemetry"]["enabled"] = True
+    current["gateway"]["port"] = 18790
     current["agents"]["defaults"]["heartbeat"] = {"every": "0m"}
     chief = current["agents"]["entries"]["chef-operations"]
     # An older installation still lists retired roles: the migration must remove them.
@@ -204,6 +206,12 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-schema-") as temporar
             or status.get("installationCountEnabled") is not False):
         raise SystemExit("Native migration did not disable update checks and telemetry")
     migrated = json.loads(path.read_text(encoding="utf-8"))
+    if migrated.get("update", {}).get("checkOnStart") is not False:
+        raise SystemExit("Native migration did not disable update checks")
+    if migrated.get("update", {}).get("auto", {}).get("enabled") is not False:
+        raise SystemExit("Native migration did not disable automatic updates")
+    if migrated.get("gateway", {}).get("port") != config["gateway"]["port"]:
+        raise SystemExit("Native migration did not persist the managed Gateway port")
     if migrated.get("telemetry", {}).get("enabled") is not False:
         raise SystemExit("Native migration did not persist telemetry.enabled=false")
     if migrated.get("env", {}).get("shellEnv", {}).get("enabled") is not False:

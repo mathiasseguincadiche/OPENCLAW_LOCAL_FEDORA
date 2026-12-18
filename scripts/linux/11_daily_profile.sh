@@ -72,6 +72,35 @@ print(daily_limits(Path(sys.argv[1]))["context_tokens"])
         exit 2
       }
     done
+    # The managed service uses the dedicated account and the official install paths.
+    # Refuse an incompatible custom layout instead of blindly changing another unit
+    # or applying a privileged operation to a binary selected by an arbitrary PATH.
+    OLLAMA_BIN="$(readlink -f "$(command -v ollama)")"
+    case "$OLLAMA_BIN" in
+      /usr/local/bin/ollama|/usr/bin/ollama) ;;
+      *) echo "ERREUR: binaire Ollama hors des emplacements système gérés" >&2; exit 2 ;;
+    esac
+    OLLAMA_MODE="$(stat -c %a "$OLLAMA_BIN")"
+    if ! [[ -f "$OLLAMA_BIN" && -x "$OLLAMA_BIN" && ! -L "$OLLAMA_BIN" &&
+           "$(stat -c %u "$OLLAMA_BIN")" == 0 && "$OLLAMA_MODE" =~ ^[0-7]{3,4}$ ]] ||
+       ! (( (8#$OLLAMA_MODE & 022) == 0 )); then
+      echo "ERREUR: binaire Ollama système non conforme" >&2; exit 2
+    fi
+    [[ "$(systemctl show ollama.service -p User --value)" == ollama &&
+       "$(getent passwd ollama | cut -d: -f6)" == /usr/share/ollama &&
+       -d /usr/share/ollama && ! -L /usr/share/ollama ]] || {
+      echo "ERREUR: compte/unité Ollama hors du profil géré; consulter docs/fiches/10-depanner.md" >&2
+      exit 2
+    }
+    # Verify the service actually uses the binary whose file capability is checked.
+    OLLAMA_EXEC="$(systemctl show ollama.service -p ExecStart --value)"
+    [[ "$OLLAMA_EXEC" == "{ path=$OLLAMA_BIN ; argv[]=$OLLAMA_BIN serve ; "* &&
+       "$OLLAMA_EXEC" != *"} {"* ]] || {
+      echo "ERREUR: ExecStart Ollama non géré; vérifier l’unité avant migration" >&2; exit 2;
+    }
+    # Remove the old global cap before enabling an ambient service capability.
+    # Refuse unexpected file capabilities rather than clearing them indiscriminately.
+    claw_ollama_revoke_legacy_capability "$OLLAMA_BIN"
     # Models belong to the service user; preserve SELinux protections.
     sudo install -d -m 0750 -o ollama -g ollama "$RUNTIME_ROOT/models/ollama"
     sudo restorecon -RF "$RUNTIME_ROOT/models/ollama"
@@ -81,6 +110,7 @@ print(daily_limits(Path(sys.argv[1]))["context_tokens"])
 $(claw_storage units --runtime-root "$RUNTIME_ROOT")
 [Service]
 SupplementaryGroups=render video
+$(claw_ollama_service_hardening "$RUNTIME_ROOT")
 Environment="OLLAMA_HOST=127.0.0.1:11434"
 Environment="OLLAMA_MODELS=$RUNTIME_ROOT/models/ollama"
 Environment="OLLAMA_VULKAN=1"
@@ -103,15 +133,10 @@ EOF
       parent="$(dirname -- "$parent")"
     done
     sudo setfacl -m u:ollama:--x "$mount" "$RUNTIME_ROOT/models"
-    # Vulkan: without this capability Ollama cannot read free VRAM and only estimates it.
-    # A file capability is lost when the binary is replaced: reapplied on every configure.
-    OLLAMA_BIN="$(readlink -f "$(command -v ollama)")"
-    if [[ -x "$OLLAMA_BIN" && ! -L "$OLLAMA_BIN" ]]; then
-      sudo setcap cap_perfmon+ep "$OLLAMA_BIN"
-      getcap "$OLLAMA_BIN" | grep -q cap_perfmon || echo "WARN: cap_perfmon non appliquée; VRAM estimée" >&2
-    fi
     sudo systemctl daemon-reload
+    claw_ollama_verify_service_hardening "$RUNTIME_ROOT"
     sudo systemctl restart ollama.service
+    systemctl is-active --quiet ollama.service
     ;;
   configure-gateway)
     REPO_ROOT="$(claw_repo_root)"

@@ -45,6 +45,36 @@ journalctl -u ollama.service -b --no-pager | grep -Ei 'permission|vulkan|render|
 
 Si l'unité ne contient pas les groupes attendus, après le montage de `/data` et la vérification des journaux, relancer l'installation gérée (`./menu.sh --action install --apply`) depuis le dépôt local qualifié, après les précontrôles et la vérification du candidat npm/tar, plutôt que d'ouvrir les permissions GPU à tous les comptes (`chmod 666`). Une CI verte ne garantit pas encore ce comportement sur la B580 réelle.
 
+### Vérifier le durcissement du service Ollama
+
+Le service géré porte `CAP_PERFMON` pour sa mesure GPU ; le binaire Ollama
+ne porte plus cette capacité de fichier. Le profil quotidien limite aussi
+les écritures du service à `/usr/share/ollama` (son état) et au répertoire
+des modèles sur `/data`, plus ses temporaires privés. Les périphériques
+GPU restent visibles, et SELinux reste actif.
+
+```bash
+getcap -n "$(readlink -f "$(command -v ollama)")"  # aucune sortie attendue
+systemctl show ollama.service -p User -p AmbientCapabilities -p CapabilityBoundingSet \
+  -p NoNewPrivileges -p ProtectSystem -p ProtectHome -p PrivateTmp -p PrivateDevices -p ReadWritePaths
+```
+
+Attendu : `User=ollama`, les deux ensembles de capacités limités à
+`cap_perfmon`, `NoNewPrivileges=yes`, `ProtectSystem=strict`, `ProtectHome=yes`,
+`PrivateTmp=yes`, `PrivateDevices=no` et uniquement les deux chemins d'écriture
+attendus. La migration retire exactement l'ancien `cap_perfmon=ep` du binaire
+système exécuté par le service ; une autre capacité ou une unité personnalisée
+incompatible provoque un refus explicite, sans écrasement de l'unité de base.
+Le compte géré doit avoir son répertoire personnel dans `/usr/share/ollama`.
+Une unité nouvellement créée attend le complément quotidien avant de démarrer.
+En cas de refus, inspecter `systemctl cat ollama.service` et le diagnostic ;
+ne pas réattribuer une capacité globale ni affaiblir SELinux.
+
+Ces propriétés décrivent l'unité chargée, pas encore l'accès GPU du processus
+réel. La recette Fedora doit vérifier les capacités du processus, le premier
+chargement de modèle, un téléchargement, la mesure VRAM Vulkan et les passages
+jeu/quotidien. Voir [Qualification finale](../QUALIFICATION_FINALE_FEDORA.md).
+
 ## Ollama ne répond pas
 
 ```bash

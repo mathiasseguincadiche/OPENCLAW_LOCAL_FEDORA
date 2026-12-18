@@ -107,7 +107,7 @@ PACKAGES=(
   python3 python3-pip python3-virtualenv python3.13 python3.13-devel
   vulkan-tools mesa-vulkan-drivers
   gcc pkgconf-pkg-config libei-devel kernel-headers python3-gobject python3-gstreamer1 python3-pillow pipewire-gstreamer gstreamer1-plugins-base gstreamer1-plugins-good
-  firewalld policycoreutils-python-utils acl openssl lsof procps-ng util-linux
+  firewalld policycoreutils-python-utils acl libcap openssl lsof procps-ng util-linux
 )
 
 if ((WITH_DEV == 1)); then

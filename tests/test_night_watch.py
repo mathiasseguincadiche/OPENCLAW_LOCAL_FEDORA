@@ -35,6 +35,38 @@ def test_offline_report_reads_only_pins_and_disk(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
+
+def test_real_version_probe_uses_requested_runtime(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    other = tmp_path / "default"
+    runtime = tmp_path / "requested"
+    runtime.mkdir()
+    blocked = other / "state/openclaw/.env"
+    blocked.parent.mkdir(parents=True)
+    blocked.write_text("GH_TOKEN=fictitious\n")
+    monkeypatch.setenv("OPENCLAW_LOCAL_FEDORA_ROOT", str(other))
+    calls: list[dict[str, Any]] = []
+    monkeypatch.setattr(night_watch.shutil, "which", lambda cmd: f"/fake/{cmd}")
+
+    def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        calls.append(kwargs)
+        return subprocess.CompletedProcess(command, 0, stdout="", stderr="")
+
+    monkeypatch.setattr(night_watch.subprocess, "run", run)
+    night_watch.collect(ROOT, runtime, clock=_clock)
+    assert calls[0]["env"]["OPENCLAW_STATE_DIR"] == str(runtime / "state/openclaw")
+    assert calls[0]["cwd"] == "/"
+    assert calls[1]["env"] is None
+    calls.clear()
+    requested_env = runtime / "state/openclaw/.env"
+    requested_env.parent.mkdir(parents=True)
+    requested_env.symlink_to(runtime / "absent")
+    with pytest.raises(ValueError, match=".env non autorisé") as exc:
+        night_watch.collect(ROOT, runtime, clock=_clock)
+    assert str(requested_env) in str(exc.value)
+    assert not calls
+
 def test_newer_release_and_installed_drift_need_attention(tmp_path: Path) -> None:
     def run(command: list[str]) -> str:
         return "ollama version is 0.1.0" if command[0] == "ollama" else ""

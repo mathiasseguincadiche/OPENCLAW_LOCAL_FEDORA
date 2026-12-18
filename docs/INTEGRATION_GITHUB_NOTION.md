@@ -65,7 +65,26 @@ Cette séparation réduit l'exposition par héritage de processus ; elle ne
 constitue pas une isolation par compte utilisateur, ni une protection contre
 un programme compromis exécuté sous le même UID. La recherche Parallel
 **gratuite** reste disponible en mode Web normal, sans transmettre de clé
-payante héritée. Le mode privé demeure inchangé.
+payante héritée. Si une clé Parallel était exportée dans ton terminal, les
+agents utilisent désormais l'offre gratuite ; le quota et la disponibilité
+peuvent donc différer. Les variables de proxy `HTTP_PROXY`, `HTTPS_PROXY` et
+`ALL_PROXY` (y compris leurs variantes minuscules) ne sont pas transmises :
+sur un réseau imposant un proxy, la recherche Web normale peut échouer.
+Ne pas ajouter les identifiants du proxy à la liste blanche pour contourner
+ce refus. Les connexions de l'opérateur restent distinctes. Le mode privé
+demeure inchangé.
+
+Le contrôle des fichiers `/.env` et `state/openclaw/.env` est effectué au
+lancement. Le diagnostic désigne le fichier refusé, sans lire son contenu ;
+il faut le déplacer après vérification, jamais le supprimer aveuglément.
+Un programme du même UID qui écrit ensuite dans l'état reste hors périmètre.
+Les variables de session D-Bus et Wayland sont conservées pour les outils
+visuels : elles n'isolent pas les ressources de la session GNOME, notamment
+le trousseau lorsque celui-ci est accessible au même compte. `TMPDIR` n'est
+pas hérité ; les temporaires gérés de G01 gardent leur transport privé, et
+les autres temporaires suivent le défaut du processus. Le port Gateway est
+écrit explicitement depuis `config/platform.yaml` (18789), et non depuis une
+variable d'environnement. Aucun port non standard n'est qualifié.
 
 ## Importer GitHub — lecture seule, commit fixe
 

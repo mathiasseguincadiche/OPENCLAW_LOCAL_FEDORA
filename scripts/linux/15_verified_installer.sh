@@ -55,14 +55,23 @@ else
   # Only create the unit if none is present; never overwrite the operator's unit.
   if ! systemctl cat ollama.service >/dev/null 2>&1; then
     sudo install -d -m 0755 /etc/systemd/system
-    sudo tee /etc/systemd/system/ollama.service >/dev/null <<'UNIT'
+    # Do not let a freshly created unit start without the managed storage/GPU
+    # profile. Use the same hardening fragment as the daily profile; its path
+    # exceptions will be reset to the current validated runtime by the drop-in.
+    OLLAMA_RUNTIME="$(claw_runtime_root)"
+    OLLAMA_HARDENING="$(claw_ollama_service_hardening "$OLLAMA_RUNTIME")"
+    OLLAMA_MOUNT="$(claw_storage units --runtime-root "$OLLAMA_RUNTIME")"
+    sudo tee /etc/systemd/system/ollama.service >/dev/null <<UNIT
 [Unit]
 Description=Ollama local model server
 After=network-online.target
+$OLLAMA_MOUNT
+ConditionPathExists=/etc/systemd/system/ollama.service.d/openclaw-daily.conf
 [Service]
 ExecStart=/usr/local/bin/ollama serve
 User=ollama
 Group=ollama
+$OLLAMA_HARDENING
 Restart=on-failure
 RestartSec=3
 [Install]

@@ -56,7 +56,10 @@ def agent_environment(runtime: Path) -> dict[str, str]:
             path.lstat()  # includes a dangling link; permission errors fail closed
         except FileNotFoundError:
             continue
-        raise ValueError("transport OpenClaw : fichier .env non autorisé dans le runtime")
+        raise ValueError(
+            f"Environnement OpenClaw : fichier .env non autorisé : {path}. "
+            "Consulter docs/INTEGRATION_GITHUB_NOTION.md (séparation opérateur/agents)."
+        )
     env = {name: os.environ[name] for name in (*SESSION_ENV, *GATEWAY_ENV, *SERVICE_ENV)
            if name in os.environ}
     env.update(

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -332,6 +333,146 @@ def test_ollama_service_receives_gpu_groups_after_fedora_bootstrap() -> None:
     assert 'sudo systemctl restart ollama.service' in profile
     assert '"$LINUX/11_daily_profile.sh" configure-ollama --apply' in installer
 
+
+
+@pytest.mark.parametrize(("case", "expected", "mutations"), [
+    ("absent", 0, 0), ("legacy", 0, 1), ("foreign", 2, 0),
+    ("remove-failed", 2, 1), ("still-present", 2, 1), ("read-failed", 2, 0),
+    ("read-warning", 2, 0), ("rootid", 2, 0),
+])
+def test_ollama_file_capability_migration_refuses_unknown_grants(
+    tmp_path: Path, case: str, expected: int, mutations: int,
+) -> None:
+    # No capability, root operation or service is changed on the test runner.
+    log = tmp_path / "setcap-calls"
+    result = subprocess.run(
+        ["bash", "-c", r'''
+source "$1"
+CASE="$2"
+LOG="$3"
+getcap() {
+  [[ "$1" == -n ]] || return 8
+  shift
+  case "$CASE" in
+    absent) return 0 ;;
+    foreign) echo "$1 cap_net_admin,cap_perfmon=ep" ;;
+    read-failed) return 1 ;;
+    read-warning) echo "getcap: lecture impossible" >&2 ;;
+    rootid) echo "$1 cap_perfmon=ep [rootid=1234]" ;;
+    legacy) [[ -f "$LOG" ]] || echo "$1 cap_perfmon=ep" ;;
+    *) echo "$1 cap_perfmon=ep" ;;
+  esac
+  return 0
+}
+sudo() {
+  echo "$*" >> "$LOG"
+  [[ "$CASE" != remove-failed ]]
+}
+claw_ollama_revoke_legacy_capability /usr/local/bin/ollama
+''', "bash", str(ROOT / "scripts/linux/lib/runtime.sh"), case, str(log)],
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == expected, result.stderr
+    calls = log.read_text().splitlines() if log.exists() else []
+    assert calls == ["setcap -r /usr/local/bin/ollama"] * mutations
+
+
+def test_ollama_hardening_is_rendered_and_preserved_by_gpu_profiles() -> None:
+    from clawfedora.gpu_profiles import patch_config
+
+    runtime = "/data/IA/Openclaw"
+    result = subprocess.run(
+        ["bash", "-c", 'source "$1"; claw_ollama_service_hardening "$2"',
+         "bash", str(ROOT / "scripts/linux/lib/runtime.sh"), runtime],
+        capture_output=True, text=True, check=True,
+    )
+    fragment = result.stdout
+    for setting in (
+        "CapabilityBoundingSet=\nCapabilityBoundingSet=CAP_PERFMON",
+        "AmbientCapabilities=\nAmbientCapabilities=CAP_PERFMON",
+        "NoNewPrivileges=yes", "ProtectSystem=strict", "ProtectHome=yes", "PrivateTmp=yes",
+        f'ReadWritePaths=\nReadWritePaths="/usr/share/ollama" "{runtime}/models/ollama"',
+    ):
+        assert setting in fragment
+    assert "PrivateDevices=yes" not in fragment
+    script = _read("scripts/linux/11_daily_profile.sh")
+    config = script.split("<<EOF\n", 1)[1].split("\nEOF", 1)[0]
+    config = config.replace('$(claw_storage units --runtime-root "$RUNTIME_ROOT")',
+                            "ConditionPathIsMountPoint=/data")
+    config = config.replace('$(claw_ollama_service_hardening "$RUNTIME_ROOT")',
+                            fragment.rstrip())
+    config = config.replace("$RUNTIME_ROOT", runtime).replace("$GPU_INDEX", "0")
+    from clawfedora.core_config import daily_limits
+
+    config = config.replace("$CONTEXT_TOKENS", str(daily_limits(ROOT)["context_tokens"]))
+    config = config.replace("$KV_ENV", 'Environment="OLLAMA_KV_CACHE_TYPE=f16"')
+    config = config.replace("$FLASH_ENV", 'Environment="OLLAMA_FLASH_ATTENTION=0"')
+    for profile in ("reference", "flash", "q8"):
+        assert fragment.rstrip() in patch_config(config, profile)
+    assert script.index('claw_ollama_revoke_legacy_capability "$OLLAMA_BIN"') < script.index(
+        'sudo tee /etc/systemd/system/ollama.service.d/openclaw-daily.conf'
+    )
+    assert script.index('claw_ollama_verify_service_hardening "$RUNTIME_ROOT"') < script.index(
+        'sudo systemctl restart ollama.service'
+    )
+    assert "setcap cap_perfmon+ep" not in script
+    installer = _read("scripts/linux/15_verified_installer.sh")
+    assert 'OLLAMA_HARDENING="$(claw_ollama_service_hardening' in installer
+    assert "$OLLAMA_HARDENING" in installer
+    assert "ConditionPathExists=/etc/systemd/system/ollama.service.d/openclaw-daily.conf" in installer
+    assert "sudo systemctl enable" not in installer and "sudo systemctl start" not in installer
+
+
+
+def test_systemd_parser_accepts_rendered_ollama_hardening(tmp_path: Path) -> None:
+    analyzer = shutil.which("systemd-analyze")
+    if analyzer is None:
+        pytest.skip("systemd-analyze absent; vérification sur un hôte systemd")
+    fragment = subprocess.run(
+        ["bash", "-c", 'source "$1"; claw_ollama_service_hardening "$2"',
+         "bash", str(ROOT / "scripts/linux/lib/runtime.sh"), "/data/IA/Openclaw"],
+        capture_output=True, text=True, check=True,
+    ).stdout
+    # Verify a disposable service definition with the real systemd parser; do not
+    # start a service, install a drop-in or change host privileges.
+    unit = tmp_path / "ollama-test.service"
+    unit.write_text("[Unit]\nDescription=Test de syntaxe Ollama\nDefaultDependencies=no\n"
+                    "[Service]\nType=oneshot\nExecStart=/bin/true\n")
+    drop_in = tmp_path / "ollama-test.service.d"
+    drop_in.mkdir()
+    (drop_in / "hardening.conf").write_text("[Service]\n" + fragment)
+    checked = subprocess.run([analyzer, "verify", "--man=no", str(unit)],
+                             capture_output=True, text=True, timeout=30, check=False)
+    assert checked.returncode == 0, checked.stderr
+    assert "Unknown key" not in checked.stderr and "Failed to parse" not in checked.stderr
+
+@pytest.mark.parametrize("drift", ["", "AmbientCapabilities", "CapabilityBoundingSet",
+                                   "NoNewPrivileges", "ProtectHome", "PrivateDevices",
+                                   "ReadWritePaths", "User"])
+def test_ollama_effective_hardening_refuses_drift(drift: str) -> None:
+    result = subprocess.run(
+        ["bash", "-c", r'''
+source "$1"
+DRIFT="$2"
+systemctl() {
+  [[ "$4" != "$DRIFT" ]] || { echo "unexpected"; return 0; }
+  case "$4" in
+    CapabilityBoundingSet|AmbientCapabilities) echo "$4=cap_perfmon" ;;
+    User) echo "User=ollama" ;;
+    NoNewPrivileges|ProtectHome|PrivateTmp) echo "$4=yes" ;;
+    ProtectSystem) echo "ProtectSystem=strict" ;;
+    PrivateDevices) echo "PrivateDevices=no" ;;
+    ReadWritePaths) echo "/usr/share/ollama /data/IA/Openclaw/models/ollama" ;;
+    *) return 1 ;;
+  esac
+}
+claw_ollama_verify_service_hardening /data/IA/Openclaw
+''', "bash", str(ROOT / "scripts/linux/lib/runtime.sh"), drift],
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == (2 if drift else 0), result.stderr
+    if drift:
+        assert drift in result.stderr
 
 def test_fresh_install_precheck_is_prior_to_package_changes() -> None:
     menu = _read("menu.sh")
