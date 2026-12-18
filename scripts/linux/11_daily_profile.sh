@@ -33,6 +33,8 @@ claw_require_storage "$RUNTIME_ROOT"
 claw_lock_worker
 case "$ACTION" in
   configure-ollama)
+    claw_ollama_check_model_path "$RUNTIME_ROOT"
+    claw_ollama_require_unit || { echo "ERREUR: unité ollama.service absente ou non chargée" >&2; exit 2; }
     # Match the B580 in Vulkan enumeration instead of assuming device zero.
     GPU_INDEX="$(vulkaninfo --summary | "$PYTHON" -c '
 import re,sys
@@ -98,19 +100,31 @@ print(daily_limits(Path(sys.argv[1]))["context_tokens"])
        "$OLLAMA_EXEC" != *"} {"* ]] || {
       echo "ERREUR: ExecStart Ollama non géré; vérifier l’unité avant migration" >&2; exit 2;
     }
-    # Remove the old global cap before enabling an ambient service capability.
-    # Refuse unexpected file capabilities rather than clearing them indiscriminately.
-    claw_ollama_revoke_legacy_capability "$OLLAMA_BIN"
+    # Verify the capability before preparing storage/ACLs; no service mutation yet.
+    claw_ollama_read_capability "$OLLAMA_BIN" >/dev/null
     # Models belong to the service user; preserve SELinux protections.
     sudo install -d -m 0750 -o ollama -g ollama "$RUNTIME_ROOT/models/ollama"
     sudo restorecon -RF "$RUNTIME_ROOT/models/ollama"
     sudo install -d -m 0755 /etc/systemd/system/ollama.service.d
-    sudo tee /etc/systemd/system/ollama.service.d/openclaw-daily.conf >/dev/null <<EOF
+    # Grant directory traversal only, not access to user projects or secrets.
+    parent="$RUNTIME_ROOT"
+    mount="$(claw_mountpoint)"
+    while [[ "$parent" != "$mount" ]]; do
+      sudo setfacl -m u:ollama:--x "$parent"
+      parent="$(dirname -- "$parent")"
+    done
+    sudo setfacl -m u:ollama:--x "$mount" "$RUNTIME_ROOT/models"
+    # Render before mutating the unit, so a failed substitution cannot be hidden
+    # by a successful here-document consumer.
+    OLLAMA_UNITS="$(claw_storage units --runtime-root "$RUNTIME_ROOT")"
+    OLLAMA_HARDENING="$(claw_ollama_service_hardening "$RUNTIME_ROOT")"
+    claw_ollama_apply_profile "$OLLAMA_BIN" "$RUNTIME_ROOT" \
+      /etc/systemd/system/ollama.service.d/openclaw-daily.conf <<EOF
 [Unit]
-$(claw_storage units --runtime-root "$RUNTIME_ROOT")
+$OLLAMA_UNITS
 [Service]
 SupplementaryGroups=render video
-$(claw_ollama_service_hardening "$RUNTIME_ROOT")
+$OLLAMA_HARDENING
 Environment="OLLAMA_HOST=127.0.0.1:11434"
 Environment="OLLAMA_MODELS=$RUNTIME_ROOT/models/ollama"
 Environment="OLLAMA_VULKAN=1"
@@ -124,19 +138,6 @@ Environment="OLLAMA_NO_CLOUD=1"
 $KV_ENV
 $FLASH_ENV
 EOF
-    # Grant directory traversal only, not access to user projects or secrets.
-    # Include /data/IA and every parent up to the declared mount; grant traversal only.
-    parent="$RUNTIME_ROOT"
-    mount="$(claw_mountpoint)"
-    while [[ "$parent" != "$mount" ]]; do
-      sudo setfacl -m u:ollama:--x "$parent"
-      parent="$(dirname -- "$parent")"
-    done
-    sudo setfacl -m u:ollama:--x "$mount" "$RUNTIME_ROOT/models"
-    sudo systemctl daemon-reload
-    claw_ollama_verify_service_hardening "$RUNTIME_ROOT"
-    sudo systemctl restart ollama.service
-    systemctl is-active --quiet ollama.service
     ;;
   configure-gateway)
     REPO_ROOT="$(claw_repo_root)"

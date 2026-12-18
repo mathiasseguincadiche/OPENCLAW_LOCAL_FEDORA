@@ -78,9 +78,14 @@ ollama_version="$(claw_extract_ollama_version "$OLLAMA_VERSION_TEXT" || true)"
   echo "INSTALL_RESULT=FAIL Ollama pin mismatch: ${OLLAMA_VERSION_TEXT:-absent}" >&2
   exit 2
 }
-if systemctl list-unit-files ollama.service >/dev/null 2>&1; then
-  "$LINUX/11_daily_profile.sh" configure-ollama --apply
-  sudo systemctl enable --now ollama.service
+if ! claw_ollama_require_unit; then
+  echo "INSTALL_RESULT=FAIL unité ollama.service absente ou non chargée; consulter la fiche 10" >&2
+  exit 2
+fi
+if ! "$LINUX/11_daily_profile.sh" configure-ollama --apply ||
+   ! sudo systemctl enable --now ollama.service; then
+  echo "INSTALL_RESULT=FAIL configuration/activation Ollama; consulter la fiche 10" >&2
+  exit 2
 fi
 
 export PATH="$HOME/.openclaw/bin:$HOME/.local/bin:$PATH"

@@ -242,3 +242,24 @@ def test_precheck_refuses_live_usb_session(
     monkeypatch.setattr(storage, "load_settings", lambda: settings)
     values = {name: status for name, status, _note in ns["collect"]()}
     assert values["not-live"] == expected
+
+
+@pytest.mark.parametrize(("rc", "version", "expected"), [
+    (0, "podman version 6.0.0", "PASS"),
+    (127, "", "REVIEW"),
+    (0, "", "REVIEW"),
+])
+def test_precheck_reports_optional_podman_version(
+    settings: storage.StorageSettings, mounted: None, monkeypatch: pytest.MonkeyPatch,
+    rc: int, version: str, expected: str,
+) -> None:
+    ns = runpy.run_path(str(ROOT / "scripts/validation/preinstall_host.py"))
+    monkeypatch.setitem(
+        ns["collect"].__globals__, "cmd",
+        lambda *args: (rc, version) if args == ("podman", "--version") else (0, ""),
+    )
+    monkeypatch.setattr(storage, "load_settings", lambda: settings)
+    values = {name: (status, note) for name, status, note in ns["collect"]()}
+    assert values["podman"][0] == expected
+    if expected == "PASS":
+        assert values["podman"][1] == version

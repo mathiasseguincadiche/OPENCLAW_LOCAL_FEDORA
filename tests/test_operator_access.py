@@ -3,9 +3,14 @@ from __future__ import annotations
 
 import json
 import os
+import signal
+import socket
+import subprocess
+import sys
 import threading
+import time
 from collections.abc import Iterator
-from http.client import HTTPConnection
+from http.client import HTTPConnection, RemoteDisconnected
 from pathlib import Path
 from typing import Any
 
@@ -208,3 +213,132 @@ def test_serve_publishes_only_for_bound_lifetime(
     dashboard.serve(ROOT, tmp_path, 0)
     assert len(set(observed)) == 2
     assert not list(key_directory.iterdir())
+
+
+@pytest.mark.parametrize("scheme", ["basic", "BASIC", "bAsIc"])
+def test_basic_scheme_is_case_insensitive(server: dashboard.DashboardServer, scheme: str) -> None:
+    value = operator_access.authorization(server.access_key).replace("Basic", scheme, 1)
+    assert _request(server, "/api/session", auth_headers=(value,))[0] == 200
+    assert _request(server, "/api/session", auth_headers=(value + " ",))[0] == 401
+
+
+def test_sigterm_removes_live_key(tmp_path: Path, key_directory: Path) -> None:
+    code = (
+        "from pathlib import Path\n"
+        "from clawfedora import dashboard, operator_access\n"
+        f"operator_access.RUN_USER = Path({str(key_directory.parent)!r})\n"
+        f"dashboard.serve(Path({str(ROOT)!r}), Path({str(tmp_path)!r}), 0)\n"
+    )
+    proc = subprocess.Popen(
+        [sys.executable, "-c", code],
+        env={**os.environ, "PYTHONPATH": str(ROOT / "src")},
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+    )
+    try:
+        deadline = time.monotonic() + 10
+        while not list(key_directory.glob("clawfedora-operator-*.key")):
+            assert proc.poll() is None
+            assert time.monotonic() < deadline, "key never published"
+            time.sleep(0.02)
+        proc.send_signal(signal.SIGTERM)
+        _, err = proc.communicate(timeout=10)
+        assert proc.returncode == 0, err
+        assert not list(key_directory.iterdir())
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.communicate(timeout=5)
+
+
+def test_truncated_valid_json_never_dispatches(
+    server: dashboard.DashboardServer, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls: list[dict[str, Any]] = []
+
+    def action(_self: Any, data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        calls.append(data)
+        return 200, {}
+
+    monkeypatch.setattr(dashboard.DashboardHandler, "_github_action", action)
+    port = server.server_port
+    request = (
+        f"POST /api/github/create-plan HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+        f"Origin: http://127.0.0.1:{port}\r\n"
+        f"Authorization: {operator_access.authorization(server.access_key)}\r\n"
+        "Content-Type: application/json\r\nContent-Length: 20\r\n\r\n{}"
+    )
+    with socket.create_connection(("127.0.0.1", port), timeout=3) as client:
+        client.sendall(request.encode())
+        client.shutdown(socket.SHUT_WR)
+        assert client.recv(1024) == b""
+    assert not calls
+    assert _request(server, "/health")[0] == 200
+
+
+@pytest.mark.parametrize("failure", [BrokenPipeError, ConnectionResetError, TimeoutError])
+def test_response_disconnect_does_not_repeat_action_or_send_second_response(
+    server: dashboard.DashboardServer, monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str], failure: type[OSError],
+) -> None:
+    calls: list[dict[str, Any]] = []
+    statuses: list[int] = []
+
+    def action(_self: Any, data: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        calls.append(data)
+        return 200, {"ok": True}
+
+    def disconnect(handler: dashboard.DashboardHandler) -> None:
+        if handler.path == "/api/github/create-plan":
+            raise failure
+        original(handler)
+
+    def send_response(handler: dashboard.DashboardHandler, code: int, message: Any = None) -> None:
+        statuses.append(code)
+        original_send(handler, code, message)
+
+    original = dashboard.DashboardHandler.end_headers
+    original_send = dashboard.DashboardHandler.send_response
+    monkeypatch.setattr(dashboard.DashboardHandler, "_github_action", action)
+    monkeypatch.setattr(dashboard.DashboardHandler, "end_headers", disconnect)
+    monkeypatch.setattr(dashboard.DashboardHandler, "send_response", send_response)
+    with pytest.raises(RemoteDisconnected):
+        _request(server, "/api/github/create-plan", data={}, key=server.access_key)
+    assert calls == [{}] and statuses == [200]
+    assert _request(server, "/health")[0] == 200
+    assert "Traceback" not in capsys.readouterr().err
+
+
+def test_body_timeout_releases_request_slot_without_dispatch(
+    server: dashboard.DashboardServer, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original = dashboard.DashboardHandler.setup
+
+    def setup(handler: dashboard.DashboardHandler) -> None:
+        original(handler)
+        handler.connection.settimeout(0.1)
+
+    def forbidden(*_args: Any, **_kwargs: Any) -> Any:
+        pytest.fail("Unfinished body reached action")
+
+    monkeypatch.setattr(dashboard.DashboardHandler, "setup", setup)
+    monkeypatch.setattr(dashboard.DashboardHandler, "_github_action", forbidden)
+    port = server.server_port
+    request = (
+        f"POST /api/github/create-plan HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+        f"Origin: http://127.0.0.1:{port}\r\n"
+        f"Authorization: {operator_access.authorization(server.access_key)}\r\n"
+        "Content-Type: application/json\r\nContent-Length: 20\r\n\r\n{}"
+    )
+    with socket.create_connection(("127.0.0.1", port), timeout=3) as client:
+        client.sendall(request.encode())
+        assert client.recv(1024) == b""
+    # All eight slots must be reusable (including the timed-out one).
+    acquired = []
+    try:
+        for _ in range(8):
+            assert server.slots.acquire(timeout=3)
+            acquired.append(True)
+    finally:
+        for _ in acquired:
+            server.slots.release()
+    assert _request(server, "/health")[0] == 200

@@ -330,7 +330,7 @@ def test_ollama_service_receives_gpu_groups_after_fedora_bootstrap() -> None:
     installer = _read("scripts/linux/06_install.sh")
     assert "SupplementaryGroups=render video" in profile
     assert 'getent group "$gpu_group"' in profile
-    assert 'sudo systemctl restart ollama.service' in profile
+    assert 'claw_ollama_apply_profile "$OLLAMA_BIN" "$RUNTIME_ROOT"' in profile
     assert '"$LINUX/11_daily_profile.sh" configure-ollama --apply' in installer
 
 
@@ -397,9 +397,9 @@ def test_ollama_hardening_is_rendered_and_preserved_by_gpu_profiles() -> None:
     assert "PrivateDevices=yes" not in fragment
     script = _read("scripts/linux/11_daily_profile.sh")
     config = script.split("<<EOF\n", 1)[1].split("\nEOF", 1)[0]
-    config = config.replace('$(claw_storage units --runtime-root "$RUNTIME_ROOT")',
+    config = config.replace('$OLLAMA_UNITS',
                             "ConditionPathIsMountPoint=/data")
-    config = config.replace('$(claw_ollama_service_hardening "$RUNTIME_ROOT")',
+    config = config.replace('$OLLAMA_HARDENING',
                             fragment.rstrip())
     config = config.replace("$RUNTIME_ROOT", runtime).replace("$GPU_INDEX", "0")
     from clawfedora.core_config import daily_limits
@@ -409,10 +409,14 @@ def test_ollama_hardening_is_rendered_and_preserved_by_gpu_profiles() -> None:
     config = config.replace("$FLASH_ENV", 'Environment="OLLAMA_FLASH_ATTENTION=0"')
     for profile in ("reference", "flash", "q8"):
         assert fragment.rstrip() in patch_config(config, profile)
-    assert script.index('claw_ollama_revoke_legacy_capability "$OLLAMA_BIN"') < script.index(
-        'sudo tee /etc/systemd/system/ollama.service.d/openclaw-daily.conf'
+    transaction = _read("scripts/linux/lib/runtime.sh").split(
+        "claw_ollama_apply_profile() (", 1
+    )[1].split("# Shared, rendered", 1)[0]
+    assert transaction.index('claw_ollama_revoke_legacy_capability "$binary"') < transaction.index(
+        'sudo mv -T -- "$backup/new.conf" "$drop_in"'
     )
-    assert script.index('claw_ollama_verify_service_hardening "$RUNTIME_ROOT"') < script.index(
+    apply = transaction.split("armed=1", 1)[1]
+    assert apply.index('claw_ollama_verify_service_hardening "$runtime"') < apply.index(
         'sudo systemctl restart ollama.service'
     )
     assert "setcap cap_perfmon+ep" not in script

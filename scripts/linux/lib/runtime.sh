@@ -106,21 +106,154 @@ claw_agent_exec() {
 # Migrate only the exact file capability granted by the old managed profile.
 # Callers supply a canonical, system-installed Ollama binary (never a PATH alias
 # or a user-controlled file). Unexpected capabilities belong to the operator.
-claw_ollama_revoke_legacy_capability() {
+# Empty output means no file capability; the only supported legacy value is exact.
+claw_ollama_read_capability() {
   local binary="$1" caps
   caps="$(getcap -n "$binary" 2>&1)" || return 2
-  [[ -n "$caps" ]] || return 0
-  if [[ "$caps" != "$binary cap_perfmon=ep" ]]; then
+  if [[ -n "$caps" && "$caps" != "$binary cap_perfmon=ep" ]]; then
     echo "ERREUR: capacités de fichier Ollama non gérées sur $binary; vérifier avec getcap" >&2
     return 2
   fi
+  printf '%s' "$caps"
+}
+
+claw_ollama_revoke_legacy_capability() {
+  local binary="$1" caps
+  caps="$(claw_ollama_read_capability "$binary")" || return 2
+  [[ -n "$caps" ]] || return 0
   sudo setcap -r "$binary" || return 2
-  caps="$(getcap -n "$binary" 2>&1)" || return 2
+  caps="$(claw_ollama_read_capability "$binary")" || return 2
   [[ -z "$caps" ]] || {
     echo "ERREUR: anciennes capacités Ollama toujours présentes sur $binary" >&2
     return 2
   }
 }
+
+# Check the actual unit, not the exit status of a unit-file listing.
+claw_ollama_require_unit() {
+  local state
+  state="$(systemctl show ollama.service -p LoadState --value)" || return 2
+  [[ "$state" == loaded ]]
+}
+
+# The storage guard already rejects linked ancestors and sensitive directories.
+# Resolve again before service preparation; ProtectHome and PrivateTmp hide
+# these locations even if they contain an otherwise valid dedicated mount.
+claw_ollama_check_model_path() {
+  local models
+  models="$(realpath -m -- "$1/models/ollama")" || return 2
+  case "$models/" in
+    /home/*|/root/*|/run/user/*|/tmp/*|/var/tmp/*)
+      echo "ERREUR: modèles Ollama incompatibles avec ProtectHome/PrivateTmp: $models; utiliser /data ou un montage dédié accessible" >&2
+      return 2 ;;
+  esac
+}
+
+# Up to 15 probes (<= 2 s each, 1 s apart); bypass inherited curlrc/proxies
+# and do not follow redirects. An active unit alone is not API readiness.
+claw_ollama_wait_ready() {
+  local attempt status
+  for ((attempt=1; attempt<=15; attempt++)); do
+    if status="$(curl --disable --noproxy '*' --proto '=http' --silent \
+        --connect-timeout 1 --max-time 2 --output /dev/null --write-out '%{http_code}' \
+        http://127.0.0.1:11434/api/version)" &&
+       [[ "$status" == 200 ]] && systemctl is-active --quiet ollama.service; then
+      return 0
+    fi
+    if ((attempt < 15)); then sleep 1 || return 2; fi
+  done
+  echo "ERREUR: Ollama indisponible sur /api/version après redémarrage (délai expiré)" >&2
+  return 2
+}
+
+# Transaction limited to the managed drop-in, legacy capability and service
+# running state. The caller has already checked the binary and prepared models
+# and traversal ACLs; those non-destructive storage changes are retained.
+# The drop-in path is a fixed system path in production; tests use a fixture.
+claw_ollama_apply_profile() (
+  local binary="$1" runtime="$2" drop_in="$3" previous_caps previous_state backup
+  local rollback_failed=0 had_drop_in=0 committed=0 armed=0 current_caps stopped=0
+  previous_caps="$(claw_ollama_read_capability "$binary")" || exit 2
+  previous_state="$(systemctl show ollama.service -p ActiveState --value)" || exit 2
+  case "$previous_state" in
+    active|inactive) ;;
+    *) echo "ERREUR: état Ollama non stable ($previous_state); résoudre avant configuration" >&2
+       exit 2 ;;
+  esac
+  if [[ -L "$drop_in" || ( -e "$drop_in" && ! -f "$drop_in" ) ]]; then
+    echo "ERREUR: drop-in Ollama non régulier: $drop_in" >&2
+    exit 2
+  fi
+  if [[ -f "$drop_in" ]]; then had_drop_in=1; fi
+  # Root-owned private staging on the same filesystem for atomic replacement.
+  backup="$(sudo mktemp -d -- "$(dirname -- "$drop_in")/.claw-ollama.XXXXXXXX")" || exit 2
+  # Invoked indirectly by the EXIT trap below, including on failure and signals.
+  # The transaction tests exercise the trap rather than calling this function.
+  # shellcheck disable=SC2329
+  rollback() {
+    local rc=$?
+    trap - EXIT INT TERM
+    if ((armed && ! committed)); then
+      echo "ERREUR: configuration Ollama refusée; retour arrière" >&2
+      if sudo systemctl stop ollama.service &&
+         [[ "$(systemctl show ollama.service -p ActiveState --value)" == inactive ]]; then
+        stopped=1
+      else
+        rollback_failed=1
+      fi
+      if ((had_drop_in)); then
+        sudo cp -a -- "$backup/previous.conf" "$backup/restore.conf" &&
+          sudo mv -T -- "$backup/restore.conf" "$drop_in" || rollback_failed=1
+      else
+        sudo rm -f -- "$drop_in" || rollback_failed=1
+      fi
+      if current_caps="$(claw_ollama_read_capability "$binary")"; then
+        if [[ -n "$previous_caps" && -z "$current_caps" ]]; then
+          # Never reintroduce a legacy global capability with an unconfirmed stop.
+          if ((stopped)); then
+            sudo setcap cap_perfmon+ep "$binary" || rollback_failed=1
+          else
+            rollback_failed=1
+          fi
+        fi
+        current_caps="$(claw_ollama_read_capability "$binary")" || rollback_failed=1
+        [[ "$current_caps" == "$previous_caps" ]] || rollback_failed=1
+      else
+        rollback_failed=1
+      fi
+      sudo systemctl daemon-reload || rollback_failed=1
+      if [[ "$previous_state" == active ]] && ((rollback_failed == 0)); then
+        sudo systemctl restart ollama.service &&
+          claw_ollama_wait_ready || rollback_failed=1
+      fi
+      [[ "$(systemctl show ollama.service -p ActiveState --value)" == "$previous_state" ]] ||
+        rollback_failed=1
+      if ((rollback_failed)); then
+        echo "ERREUR: retour arrière Ollama incomplet; sauvegarde conservée: $backup" >&2
+        exit 2
+      fi
+      echo "OLLAMA_ROLLBACK=PASS (configuration et état actif/arrêté restaurés)" >&2
+      rc=2
+    fi
+    sudo rm -rf -- "$backup" || echo "AVERTISSEMENT: sauvegarde à nettoyer: $backup" >&2
+    exit "$rc"
+  }
+  trap rollback EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  if ((had_drop_in)); then sudo cp -a -- "$drop_in" "$backup/previous.conf" || exit 2; fi
+  sudo tee "$backup/new.conf" >/dev/null || exit 2
+  sudo chmod 0644 "$backup/new.conf" || exit 2
+  armed=1
+  claw_ollama_revoke_legacy_capability "$binary" || exit 2
+  sudo mv -T -- "$backup/new.conf" "$drop_in" || exit 2
+  sudo restorecon "$drop_in" || exit 2
+  sudo systemctl daemon-reload || exit 2
+  claw_ollama_verify_service_hardening "$runtime" || exit 2
+  sudo systemctl restart ollama.service || exit 2
+  claw_ollama_wait_ready || exit 2
+  committed=1
+)
 
 # Shared, rendered systemd fragment; model storage remains on the validated mount.
 claw_ollama_service_hardening() {

@@ -60,6 +60,25 @@ ne suffit pas seul à autoriser `--apply`. Le garde exige la politique
 approuvée et l'installation refait un audit frais. Ne pas recopier le
 candidat dans `config/npm-runtime`, ni réintroduire les exceptions.
 
+### Conduite à tenir en cas d'avis élevé ou critique
+
+1. Arrêter le déploiement et conserver le verdict d'audit, le nom/version du
+   paquet, l'identifiant de l'avis, sa gravité et les chemins de dépendance.
+2. Examiner avec l'opérateur l'exposition réelle et les versions corrigées ;
+   privilégier un candidat reconstruit, vérifié et soumis à contre-audit.
+3. Si une exception future est envisagée, consigner sa justification, son
+   périmètre exact, les mesures compensatoires, le responsable, la date
+   d'expiration et la décision humaine indépendante. Cette décision n'autorise
+   pas l'installation avec la politique actuelle : toute évolution de politique
+   exige une PR séparée et une requalification complète.
+4. Relancer l'audit frais après correction et avant toute autorisation de
+   déploiement. À l'expiration, réexaminer l'avis et retirer toute exception
+   approuvée selon la procédure qui lui serait applicable.
+
+Le candidat reste strictement sans exception npm : ne pas modifier
+`config/dependency_audit_exceptions.json`, désactiver l'audit ou ignorer le garde
+pour installer ce candidat.
+
 ## Préparation du candidat (sans activation)
 
 La commande suivante prend un instantané des trois entrées, vérifie
@@ -140,7 +159,8 @@ et retirées du registre actif. Les audits de production utilisent
 exclusivement le verrou candidat et n'acceptent aucune exception npm.
 
 La politique lie l'autorisation au brouillon privé
-[untagged-ca978e8de950f5a714c5](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases/tag/untagged-ca978e8de950f5a714c5),
+`untagged-ca978e8de950f5a714c5` (identifiant de preuve historique ; retrouver le
+brouillon désigné par la politique depuis les [Releases du dépôt](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases)),
 au run de reconstruction main 48607793451 et à l'empreinte ZIP :
 
 ```text

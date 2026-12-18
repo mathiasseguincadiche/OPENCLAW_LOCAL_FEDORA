@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import signal
 import socket
 import threading
 from contextlib import closing, suppress
@@ -127,8 +128,17 @@ class DashboardServer(LocalServer):
     access_key: str
 
 
+class ClientDisconnected(Exception):
+    """The socket, not an application action, failed while sending a response."""
+
+
 class DashboardHandler(BaseHTTPRequestHandler):
     server: DashboardServer
+
+    def handle(self) -> None:
+        # Also cover a reset while parsing the request line or headers.
+        with suppress(ClientDisconnected, BrokenPipeError, ConnectionResetError, TimeoutError):
+            super().handle()
 
     def _project(self, project_id: str) -> Path:
         # Select a path found on disk; request values never form filesystem paths.
@@ -174,35 +184,44 @@ class DashboardHandler(BaseHTTPRequestHandler):
             if content_type == "application/json"
             else value
         )
-        self.send_response(status)
-        self.send_header("Content-Type", content_type + "; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        if challenge:
-            self.send_header("WWW-Authenticate", operator_access.REALM)
-        if attachment:
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", content_type + "; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            if challenge:
+                self.send_header("WWW-Authenticate", operator_access.REALM)
+            if attachment:
+                self.send_header(
+                    "Content-Disposition",
+                    "attachment; filename*=UTF-8''" + quote(attachment, safe="")
+                )
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header(
-                "Content-Disposition", "attachment; filename*=UTF-8''" + quote(attachment, safe="")
+                "Content-Security-Policy",
+                "default-src 'self'; object-src 'none'; frame-ancestors 'none'; "
+                "base-uri 'none'; form-action 'self'",
             )
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header(
-            "Content-Security-Policy",
-            "default-src 'self'; object-src 'none'; frame-ancestors 'none'; "
-            "base-uri 'none'; form-action 'self'",
-        )
-        self.end_headers()
-        self.wfile.write(body)
+            self.end_headers()
+            self.wfile.write(body)
+        except (BrokenPipeError, ConnectionResetError, TimeoutError) as exc:
+            self.close_connection = True
+            raise ClientDisconnected from exc
 
     def _chat_stream(self, identifier: str, message: str) -> None:
         """Trusted same-origin SSE fanout for explicitly admitted native text turns."""
         # Perform all deterministic request checks before sending headers.
         atelier_chat_stream.allowed(self.server.runtime, identifier, message)
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Connection", "close")
-        self.end_headers()
+        try:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Connection", "close")
+            self.end_headers()
+        except (BrokenPipeError, ConnectionResetError, TimeoutError) as exc:
+            self.close_connection = True
+            raise ClientDisconnected from exc
 
         def event(value: dict[str, Any]) -> None:
             payload = json.dumps(value, ensure_ascii=False).encode("utf-8")
@@ -371,7 +390,10 @@ class DashboardHandler(BaseHTTPRequestHandler):
                                        "puis répétez volontairement votre action."})
             return
         try:
-            length = int(self.headers.get("Content-Length", "0"))
+            lengths = self.headers.get_all("Content-Length") or []
+            if len(lengths) != 1:
+                raise ValueError("Content-Length unique requis")
+            length = int(lengths[0])
             limit = (
                 11_000_000
                 if self.path == "/api/create"
@@ -382,10 +404,19 @@ class DashboardHandler(BaseHTTPRequestHandler):
             if (
                 self.headers.get("Content-Type") != "application/json"
                 or not 0 < length <= limit
-                or self.headers.get("Transfer-Encoding")
+                or self.headers.get_all("Transfer-Encoding")
             ):
                 raise ValueError("requête JSON bornée requise")
-            data = json.loads(self.rfile.read(length))
+            try:
+                raw = self.rfile.read(length)
+            except (BrokenPipeError, ConnectionResetError, TimeoutError):
+                self.close_connection = True
+                return
+            if len(raw) != length:
+                # A truncated body may still be valid JSON. Never dispatch it.
+                self.close_connection = True
+                return
+            data = json.loads(raw)
             if not isinstance(data, dict):
                 raise ValueError("objet JSON requis")
             if self.path == "/api/chat/new":
@@ -747,10 +778,19 @@ def make_server(repo_root: Path, runtime: Path, port: int = 18890) -> DashboardS
 
 
 def serve(repo_root: Path, runtime: Path, port: int = 18890) -> None:
-    with (
-        make_server(repo_root, runtime, port) as server,
-        operator_access.publish_key(server.server_port, server.access_key),
-        suppress(KeyboardInterrupt),
-    ):
-        print(f"Tableau de bord : http://127.0.0.1:{server.server_port}", flush=True)
-        server.serve_forever()
+    def terminate(_signum: int, _frame: Any) -> None:
+        # shutdown() from the serve_forever thread would deadlock. Unwind the
+        # context managers instead, just as Ctrl-C does.
+        raise KeyboardInterrupt
+
+    previous = signal.signal(signal.SIGTERM, terminate)
+    try:
+        with (
+            suppress(KeyboardInterrupt),
+            make_server(repo_root, runtime, port) as server,
+            operator_access.publish_key(server.server_port, server.access_key),
+        ):
+            print(f"Tableau de bord : http://127.0.0.1:{server.server_port}", flush=True)
+            server.serve_forever()
+    finally:
+        signal.signal(signal.SIGTERM, previous)

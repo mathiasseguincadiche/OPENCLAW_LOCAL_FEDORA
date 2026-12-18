@@ -6,6 +6,8 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ### G02 — Frontières d'environnement et du service local
 
+- G02.5 / G10 pré-installation : configuration Ollama avec vérification HTTP bornée et retour arrière du drop-in, de la capacité héritée et de l'état du service ; refus des unités ou chemins incompatibles. Clé opérateur nettoyée lors d'un arrêt SIGTERM, schéma Basic insensible à la casse, requêtes tronquées refusées sans réexécution des actions. Pré-check Podman informatif, instructions stables de livraison et procédure de traitement des avis npm sans dérogation active. Firefox et GPU restent à qualifier sur le poste.
+
 - Atelier natif : tous les POST exigent désormais une clé opérateur distincte, renouvelée au démarrage (fichier privé de session logind, HTTP Basic sur boucle locale). Pour écrire dans l'Atelier, exécuter `./menu.sh --action atelier-key` et cliquer sur « Activer les actions » ; les consultations GET restent possibles, les confirmations humaines restent obligatoires. Ne pas enregistrer cette clé dans le navigateur. Limite : aucune isolation entre processus du même UID.
 
 - Les jetons opérateur GitHub/Notion ne sont plus hérités par OpenClaw ou ses outils. Les clés Parallel héritées ne donnent plus accès à l'offre payante depuis les agents (offre gratuite nominale). Les variables de proxy héritées sont aussi filtrées : une recherche Web derrière un proxy obligatoire peut échouer. L'opérateur conserve son environnement.

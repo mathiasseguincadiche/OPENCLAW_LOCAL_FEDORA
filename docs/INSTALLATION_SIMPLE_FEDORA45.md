@@ -107,8 +107,13 @@ logiciels, sans désactiver les gardes du poste cible.
 
 **Préparer le runtime npm/tar qualifié avant `--apply`.** Vérifier que `deployment_approved`
 vaut `true` dans `config/npm-tar8-candidate/policy.json` et que les contrôles du commit courant sont verts. Télécharger
-`npm-tar8-candidate.zip` depuis le [brouillon privé de release](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases/tag/untagged-ca978e8de950f5a714c5)
-avec le compte propriétaire du dépôt. Depuis le dépôt cloné, après le contrôle
+`npm-tar8-candidate.zip` depuis les [Releases du dépôt](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases),
+avec le compte propriétaire. Ouvrir le brouillon privé du candidat désigné par
+`release.draft` dans `config/npm-tar8-candidate/policy.json` (ne pas choisir
+simplement la dernière release). La preuve actuellement approuvée identifie le
+brouillon `untagged-ca978e8de950f5a714c5` ; ce n'est pas un lien de navigation. Si le brouillon n'est pas accessible ou si son
+empreinte diffère, arrêter ; ne pas substituer une autre archive.
+Depuis le dépôt cloné, après le contrôle
 obligatoire du montage `/data`, exécuter les commandes suivantes en adaptant
 `ZIP` au chemin réellement téléchargé (un répertoire neuf est obligatoire) :
 
@@ -148,6 +153,13 @@ La configuration GPU du service Ollama accorde explicitement les groupes
 `render` et `video` à **son compte système dans l'unité systemd** ; les groupes
 de ta session utilisateur ne remplacent pas ceux du service. La réception
 `quick-check` doit encore confirmer l'utilisation de la B580 réelle.
+Le parcours exige l'unité système `ollama.service` gérée, les modèles sur
+un montage compatible avec `ProtectHome` et `PrivateTmp` (par défaut `/data`),
+et une réponse HTTP 200 de l'API locale après configuration. Une unité absente,
+incompatible ou indisponible bloque l'installation ; voir la
+[fiche de dépannage](fiches/10-depanner.md#vérifier-le-durcissement-du-service-ollama).
+Podman est contrôlé à titre informatif avant installation ; il n'est pas requis
+pour le parcours natif.
 
 **Déconnecter puis reconnecter la session GNOME** pour prendre en compte
 les groupes GPU `render` et `video`.
