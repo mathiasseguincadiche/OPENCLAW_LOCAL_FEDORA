@@ -59,7 +59,7 @@ OPENCLAW="$(claw_openclaw_bin || true)"
 [[ "$OPENCLAW" == "$HOME/.openclaw/bin/openclaw" ]] || { echo "ERREUR: candidat OpenClaw géré requis." >&2; exit 2; }
 command -v jq >/dev/null 2>&1 || { echo "ERREUR: jq requis." >&2; exit 127; }
 
-OPENCLAW_VERSION_TEXT="$("$OPENCLAW" --version 2>/dev/null | head -n1)"
+OPENCLAW_VERSION_TEXT="$(claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" --version 2>/dev/null | head -n1)"
 OPENCLAW_VERSION="$(claw_extract_openclaw_version "$OPENCLAW_VERSION_TEXT" || true)"
 [[ "$OPENCLAW_VERSION" == "$OPENCLAW_PIN" ]] || {
   echo "ERREUR: OpenClaw exactement $OPENCLAW_PIN requis; détecté: ${OPENCLAW_VERSION_TEXT:-inconnu}" >&2
@@ -69,18 +69,14 @@ OPENCLAW_VERSION="$(claw_extract_openclaw_version "$OPENCLAW_VERSION_TEXT" || tr
 "$PYTHON" -m clawfedora.ops_cli --root "$REPO_ROOT" --runtime-root "$RUNTIME_ROOT" models --verify
 "$PYTHON" -m clawfedora.ops_cli --root "$REPO_ROOT" --runtime-root "$RUNTIME_ROOT" backup
 mkdir -p "$STATE_ROOT" "$GENERATED_ROOT" "$SYSTEM_WORKSPACE"
-unset OPENCLAW_CONFIG_PATH
-export OPENCLAW_STATE_DIR="$STATE_ROOT"
-export OPENCLAW_LOCAL_FEDORA_ROOT="$RUNTIME_ROOT"
-export OLLAMA_API_KEY="ollama-local"
 
 if [[ ! -f "$STATE_ROOT/openclaw.json" ]]; then
-  "$OPENCLAW" setup --baseline --workspace "$SYSTEM_WORKSPACE"
+  claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" setup --baseline --workspace "$SYSTEM_WORKSPACE"
 fi
 
-if ! "$OPENCLAW" config validate --json >/dev/null; then
-  "$OPENCLAW" doctor --fix --non-interactive
-  "$OPENCLAW" config validate --json >/dev/null
+if ! claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" config validate --json >/dev/null; then
+  claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" doctor --fix --non-interactive
+  claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" config validate --json >/dev/null
 fi
 
 # Parallel must be loaded from the same vetted npm-ci tree as OpenClaw.
@@ -94,15 +90,15 @@ PARALLEL_LOCAL="$HOME/.openclaw/lib/node_modules/@openclaw/parallel-plugin"
 # Review exact capabilities before granting consent; no registry plugin installation.
 [[ -f "$PARALLEL_LOCAL/openclaw.plugin.json" && ! -L "$PARALLEL_LOCAL/openclaw.plugin.json" ]]
 jq -S . "$PARALLEL_LOCAL/openclaw.plugin.json" | cmp - <(jq -S . "$REPO_ROOT/config/npm-tar8-candidate/parallel-manifest.json")
-PLUGIN_JSON="$($OPENCLAW plugins list --json)"
+PLUGIN_JSON="$(claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" plugins list --json)"
 if ! jq -e '.plugins[]? | select(.id == "parallel")' >/dev/null <<<"$PLUGIN_JSON"; then
-  "$OPENCLAW" plugins install --link "$PARALLEL_LOCAL" --force --accept-capabilities
+  claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" plugins install --link "$PARALLEL_LOCAL" --force --accept-capabilities
 fi
-PLUGIN_JSON="$($OPENCLAW plugins list --json)"
+PLUGIN_JSON="$(claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" plugins list --json)"
 if [[ "$(jq -r '.plugins[]? | select(.id == "parallel") | .enabled' <<<"$PLUGIN_JSON" | head -n1)" != "true" ]]; then
-  "$OPENCLAW" plugins enable parallel --accept-capabilities
+  claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" plugins enable parallel --accept-capabilities
 fi
-"$OPENCLAW" plugins inspect parallel --runtime --json | jq -e . >/dev/null
+claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" plugins inspect parallel --runtime --json | jq -e . >/dev/null
 
 # Deploy only our reviewed, dependency-free plugin to a private managed path.
 "$PYTHON" - "$REPO_ROOT" "$RUNTIME_ROOT" <<'PYCODE'
@@ -121,7 +117,7 @@ for name in ("package.json", "openclaw.plugin.json", "index.mjs"):
     target.chmod(0o640)
 PYCODE
 
-"$OPENCLAW" config schema | tee "$SCHEMA_PATH" | jq -e . >/dev/null
+claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" config schema | tee "$SCHEMA_PATH" | jq -e . >/dev/null
 "$PYTHON" -m clawfedora.cli --root "$REPO_ROOT" agents deploy --runtime-root "$RUNTIME_ROOT"
 "$PYTHON" -m clawfedora.cli --root "$REPO_ROOT" openclaw render \
   --runtime-root "$RUNTIME_ROOT" --output "$PATCH_PATH"
@@ -139,16 +135,16 @@ payload = prepare_migration_patch(json.loads(path.read_text()))
 path.write_text(json.dumps(payload, indent=2) + "\n")
 PYCODE
 
-"$OPENCLAW" config patch --file "$PATCH_PATH" --dry-run
-"$OPENCLAW" config patch --file "$PATCH_PATH"
-node "$REPO_ROOT/scripts/linux/retire_managed_agents.mjs" "$OPENCLAW"
-"$OPENCLAW" config validate --json | jq -e . >/dev/null
-"$OPENCLAW" plugins inspect clawfedora-toolkit --runtime --json | jq -e '
+claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" config patch --file "$PATCH_PATH" --dry-run
+claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" config patch --file "$PATCH_PATH"
+claw_agent_exec "$RUNTIME_ROOT" node "$REPO_ROOT/scripts/linux/retire_managed_agents.mjs" "$OPENCLAW"
+claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" config validate --json | jq -e . >/dev/null
+claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" plugins inspect clawfedora-toolkit --runtime --json | jq -e '
   .plugin.enabled == true and .plugin.status == "loaded" and
   (.plugin.toolNames | sort) ==
   (["clawfedora_artifact", "clawfedora_browser_proposal", "clawfedora_check", "clawfedora_ci_report", "clawfedora_diagram", "clawfedora_drawio_catalog", "clawfedora_doc_links", "clawfedora_doc_review", "clawfedora_github_audit", "clawfedora_impact", "clawfedora_lab_request", "clawfedora_sandbox_iterate", "clawfedora_sandbox_validate", "clawfedora_lint", "clawfedora_notion_audit", "clawfedora_notion_inventory", "clawfedora_notion_studio_check", "clawfedora_outline", "clawfedora_search", "clawfedora_tool_status"] | sort)
 ' >/dev/null
-AGENTS_JSON="$($OPENCLAW agents list --json)"
+AGENTS_JSON="$(claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" agents list --json)"
 AGENT_COUNT="$(
   jq -r '
     if type == "array" then length

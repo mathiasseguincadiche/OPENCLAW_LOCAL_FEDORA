@@ -124,7 +124,7 @@ ConditionPathExists=!$RUNTIME_ROOT/state/gaming-mode
 $(claw_storage service --runtime-root "$RUNTIME_ROOT")
 ExecStartPre=/usr/bin/python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py" --installed
 ExecStart=
-ExecStart=/usr/bin/node "%h/.openclaw/current/node_modules/openclaw/openclaw.mjs" gateway
+ExecStart=/usr/bin/python3 -I -S "$REPO_ROOT/src/clawfedora/agent_environment.py" "$RUNTIME_ROOT" /usr/bin/node "%h/.openclaw/current/node_modules/openclaw/openclaw.mjs" gateway
 UnsetEnvironment=OPENCLAW_CONFIG_PATH
 Environment="OPENCLAW_STATE_DIR=$STATE_ROOT"
 Environment="OPENCLAW_LOCAL_FEDORA_ROOT=$RUNTIME_ROOT"

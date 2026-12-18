@@ -31,6 +31,9 @@ def test_ollama_patch_has_seven_agents_and_strict_tools(tmp_path: Path) -> None:
         "http": {"endpoints": {"chatCompletions": {"enabled": False}}},
     }
     assert patch["cron"] == {"enabled": False}
+    assert patch["update"] == {"checkOnStart": False}
+    assert patch["telemetry"] == {"enabled": False}
+    assert patch["env"] == {"shellEnv": {"enabled": False}}
     assert "heartbeat" not in patch["agents"]["defaults"]
     assert patch["plugins"]["slots"]["memory"] == "none"
     assert patch["plugins"]["entries"]["memory-core"]["enabled"] is False

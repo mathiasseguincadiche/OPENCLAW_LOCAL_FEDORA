@@ -95,6 +95,14 @@ claw_openclaw_bin() {
   command -v openclaw 2>/dev/null || return 1
 }
 
+# Run the pinned CLI/SDK with exactly the same environment boundary as the worker.
+# Runtime and command are explicit; the Python launcher is stdlib-only (G02-1).
+claw_agent_exec() {
+  local repo_root
+  repo_root="$(claw_repo_root)" || return $?
+  python3 -I -S "$repo_root/src/clawfedora/agent_environment.py" "$@"
+}
+
 # Retire only named managed units; leave their definitions and data available for recovery.
 claw_retire_units() {
   local unit load active
@@ -147,7 +155,7 @@ claw_uninstall_gateway() {
     return 0
   fi
   if [[ -n "$cli" ]]; then
-    env -u OPENCLAW_CONFIG_PATH OPENCLAW_STATE_DIR="$state_dir" "$cli" gateway stop || cli_rc=$?
+    claw_agent_exec "${state_dir%/state/openclaw}" "$cli" gateway stop || cli_rc=$?
   fi
   if ((unit_known == 1)); then
     systemctl --user stop "$unit" || {
@@ -170,7 +178,7 @@ claw_uninstall_gateway() {
   ((cli_rc == 0)) || echo "WARN: openclaw gateway stop a échoué ($cli_rc) mais l'arrêt est vérifié" >&2
   echo "GATEWAY_STOP=CONFIRMED"
   if [[ -n "$cli" ]]; then
-    env -u OPENCLAW_CONFIG_PATH OPENCLAW_STATE_DIR="$state_dir" "$cli" gateway uninstall || {
+    claw_agent_exec "${state_dir%/state/openclaw}" "$cli" gateway uninstall || {
       echo "ERREUR: définition du Gateway non retirée; service arrêté, données intactes" >&2
       return 2
     }

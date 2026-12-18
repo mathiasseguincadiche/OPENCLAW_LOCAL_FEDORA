@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from clawfedora.agent_environment import AGENT_CWD, agent_environment
 from clawfedora.core_config import root_contract
 from clawfedora.openclaw_config import build_openclaw_patch, prepare_migration_patch
 from clawfedora.version_lock import extract_openclaw_version
@@ -129,6 +130,8 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-schema-") as temporar
     if actual != required:
         raise SystemExit(f"Wrong local model fleet: {actual}")
     current = json.loads(json.dumps(config))
+    current["update"]["checkOnStart"] = True
+    current["telemetry"]["enabled"] = True
     current["agents"]["defaults"]["heartbeat"] = {"every": "0m"}
     chief = current["agents"]["entries"]["chef-operations"]
     # An older installation still lists retired roles: the migration must remove them.
@@ -185,6 +188,27 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-schema-") as temporar
     )
     if result.returncode != 0:
         raise SystemExit(f"Native SDK retirement failed: {result.stderr[-4000:]}")
+    # Do not let CI or the launcher's defensive env flags make a broken policy
+    # appear green. The real pinned CLI must show *no request* from config alone.
+    telemetry_env = agent_environment(state)
+    telemetry_env.update(OPENCLAW_STATE_DIR=str(state), OPENCLAW_CONFIG_PATH=str(path))
+    telemetry_env.pop("OPENCLAW_NO_AUTO_UPDATE")
+    telemetry_env.pop("DO_NOT_TRACK")
+    telemetry = subprocess.run(
+        [cli, "telemetry", "show", "--json"], cwd=AGENT_CWD, env=telemetry_env,
+        capture_output=True, text=True, timeout=120, check=True,
+    )
+    status = json.loads(telemetry.stdout)
+    if (status.get("reason") != "update-disabled" or status.get("request") is not None
+            or status.get("featureStatsEnabled") is not False
+            or status.get("installationCountEnabled") is not False):
+        raise SystemExit("Native migration did not disable update checks and telemetry")
+    migrated = json.loads(path.read_text(encoding="utf-8"))
+    if migrated.get("telemetry", {}).get("enabled") is not False:
+        raise SystemExit("Native migration did not persist telemetry.enabled=false")
+    if migrated.get("env", {}).get("shellEnv", {}).get("enabled") is not False:
+        raise SystemExit("Native migration did not disable shell environment recovery")
+    print("LOCAL_TELEMETRY=PASS configuration_only=true request=none")
     result = subprocess.run(
         [cli, "config", "get", "agents", "--json"],
         env=env,

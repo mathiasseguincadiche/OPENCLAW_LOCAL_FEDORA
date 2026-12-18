@@ -159,6 +159,11 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
 
     return {
         "gateway": gateway,
+        # Explicit values also overwrite older configurations during a merge patch.
+        "update": {"checkOnStart": False},
+        "telemetry": {"enabled": False},
+        # Do not let the CLI repopulate its environment by sourcing a login shell.
+        "env": {"shellEnv": {"enabled": False}},
         # In OpenClaw 2026.12, proactive checks are scheduled automation jobs.
         # Keep the scheduler off, including for jobs in migrated installations.
         "cron": {"enabled": False},

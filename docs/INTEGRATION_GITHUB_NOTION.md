@@ -41,6 +41,32 @@ des données non fiables.
    `web_search` ou `web_fetch` de contacter Internet. Le marqueur du mode
    Web privé doit être réellement appliqué à OpenClaw et le service redémarré.
 
+### Séparation entre l'opérateur et les agents
+
+Les jetons GitHub et Notion restent dans le processus Python de l'opérateur
+(imports et écritures approuvées). Ne pas les enregistrer dans `openclaw.json`,
+dans les profils d'authentification OpenClaw, ni dans un fichier `.env` du
+Gateway ou de ses workspaces. Les agents travaillent sur les snapshots, pas
+avec les identifiants de publication.
+
+Le worker, le service Gateway et les commandes OpenClaw gérées emploient une
+liste blanche de variables d'environnement : identité de session, chemins
+locaux et, si nécessaire, authentification **du Gateway local**. Les clés des
+services externes, les variables inconnues et les hooks d'interpréteur ne sont
+pas transmis. Le toolkit applique une seconde liste blanche, sans jeton
+Gateway. Les commandes partent d'un répertoire de travail neutre : OpenClaw
+ne recharge donc pas le `.env` du dépôt ; un `.env` dans son état géré est
+refusé sans être modifié. Avant de reprendre un état ancien, vérifier ce
+fichier avec l'opérateur et déplacer les identifiants vers le seul processus
+qui en a besoin. Les mises à jour automatiques, la télémétrie OpenClaw et la
+récupération des variables d'un shell de connexion sont désactivées.
+
+Cette séparation réduit l'exposition par héritage de processus ; elle ne
+constitue pas une isolation par compte utilisateur, ni une protection contre
+un programme compromis exécuté sous le même UID. La recherche Parallel
+**gratuite** reste disponible en mode Web normal, sans transmettre de clé
+payante héritée. Le mode privé demeure inchangé.
+
 ## Importer GitHub — lecture seule, commit fixe
 
 Récupérer un SHA complet de commit sur GitHub. **Ne pas utiliser `main`

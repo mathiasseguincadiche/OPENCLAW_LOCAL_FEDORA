@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora import ollama_api
+from clawfedora.agent_environment import AGENT_CWD
 from clawfedora.agents import load_agent_specs
 from clawfedora.contracts import validate_repository
 from clawfedora.core_config import daily_limits, openclaw_environment, openclaw_path, root_contract
@@ -83,8 +84,9 @@ def _command_json(command: list[str], runtime_root: Path | None = None) -> tuple
             text=True,
             timeout=15,
             env=openclaw_environment(runtime_root) if runtime_root is not None else None,
+            cwd=AGENT_CWD if runtime_root is not None else None,
         )
-    except (OSError, subprocess.TimeoutExpired) as exc:
+    except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
         return False, str(exc)
     detail = completed.stdout.strip() or completed.stderr.strip()
     return completed.returncode == 0, detail[:100_000]

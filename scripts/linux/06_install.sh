@@ -87,14 +87,13 @@ export PATH="$HOME/.openclaw/bin:$HOME/.local/bin:$PATH"
 # Exact version alone cannot distinguish the vulnerable and reconstructed closures.
 bash "$LINUX/15_verified_installer.sh" openclaw --apply
 
-OPENCLAW_VERSION_TEXT="$(openclaw --version 2>/dev/null | head -n1 || true)"
+OPENCLAW_VERSION_TEXT="$(claw_agent_exec "$RUNTIME_ROOT" openclaw --version 2>/dev/null | head -n1 || true)"
 OPENCLAW_VERSION="$(claw_extract_openclaw_version "$OPENCLAW_VERSION_TEXT" || true)"
 [[ "$OPENCLAW_VERSION" == "$OPENCLAW_PIN" ]] || {
   echo "INSTALL_RESULT=FAIL OpenClaw exact pin mismatch: ${OPENCLAW_VERSION_TEXT:-absent}" >&2
   exit 2
 }
 
-unset OPENCLAW_CONFIG_PATH
 PYTHON="$(claw_python)"
 # First installation must never import legacy user data without an explicit opt-in.
 # Use clawfedora-ops migrate-state --source PATH --apply separately if ever required.
@@ -107,12 +106,12 @@ fi
 "$PYTHON" -m clawfedora.ops_cli --root "$REPO_ROOT" --runtime-root "$RUNTIME_ROOT" models-lock --apply
 "$LINUX/03_configure_openclaw.sh" --apply
 
-OPENCLAW_STATE_DIR="$(claw_openclaw_state)"
-export OPENCLAW_STATE_DIR
-openclaw gateway install
+# Install the managed environment boundary BEFORE the native installer can start
+# the user unit. A service manager may have inherited the operator's credentials.
 "$LINUX/11_daily_profile.sh" configure-gateway --apply
+claw_agent_exec "$RUNTIME_ROOT" openclaw gateway install
 systemctl --user enable --now openclaw-gateway.service
-openclaw gateway status --json >/dev/null
+claw_agent_exec "$RUNTIME_ROOT" openclaw gateway status --json >/dev/null
 
 PYTHON="$(claw_python)"
 if "$PYTHON" -c 'import clawfedora' >/dev/null 2>&1; then

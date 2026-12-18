@@ -52,11 +52,7 @@ fi
 python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py" --installed
 OPENCLAW="$(claw_openclaw_bin)" || { echo "REPAIR_RESULT=FAIL openclaw absent" >&2; exit 2; }
 [[ "$OPENCLAW" == "$HOME/.openclaw/bin/openclaw" ]] || exit 2
-unset OPENCLAW_CONFIG_PATH
-OPENCLAW_STATE_DIR="$(claw_openclaw_state)"
-export OPENCLAW_STATE_DIR
-export OLLAMA_API_KEY="ollama-local"
-"$OPENCLAW" doctor --non-interactive
+claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" doctor --non-interactive
 "$LINUX/02_deploy_agents.sh"
 "$LINUX/03_configure_openclaw.sh" --apply
 "$LINUX/11_daily_profile.sh" configure-gateway --apply
