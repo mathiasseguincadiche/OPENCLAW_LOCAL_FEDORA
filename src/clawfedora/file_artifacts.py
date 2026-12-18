@@ -17,6 +17,11 @@ from defusedxml.ElementTree import fromstring
 
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.document_exports import EXPORT_KINDS, export, export_structured
+from clawfedora.document_limits import (
+    GENERATION_OUTPUT_BYTES,
+    GENERATION_SOURCE_BYTES,
+    RenderRefused,
+)
 from clawfedora.editorial_identity import IDENTITY_ROLES, from_json
 from clawfedora.project_common import assert_no_symlinks, now, read_json, sha256_file, write_json
 
@@ -62,7 +67,11 @@ def produce(
     kind, content, exports = data.get("format"), data.get("content"), data.get("exports", [])
     if role not in AGENT_IDS or not isinstance(kind, str) or kind not in formats(role):
         raise ValueError("format de fichier interdit pour ce rôle")
-    if not isinstance(content, str) or not 0 < len(content.encode()) <= 12000 or "\x00" in content:
+    if (
+        not isinstance(content, str)
+        or not 0 < len(content.encode()) <= GENERATION_SOURCE_BYTES
+        or "\x00" in content
+    ):
         raise ValueError("contenu UTF-8 non vide, sans NUL, limité à 12000 octets")
     if not isinstance(exports, list) or any(not isinstance(x, str) for x in exports):
         raise ValueError("liste d'exports invalide")
@@ -129,11 +138,13 @@ def produce(
                 if kind in STRUCTURED_FORMATS
                 else export(content, output)
             )
+    except RenderRefused:
+        raise  # an expected refusal already says what to change
     except Exception as exc:
         raise ValueError("export indisponible ou document hors limites; réduire le document") from exc
     if media_pack is not None:
         generated["media"] = media_pack.encode("utf-8")
-    if any(len(value) > 2_000_000 for value in generated.values()):
+    if any(len(value) > GENERATION_OUTPUT_BYTES for value in generated.values()):
         raise ValueError("fichier généré limité à 2 Mo")
     identifier = uuid4().hex
     records = {}

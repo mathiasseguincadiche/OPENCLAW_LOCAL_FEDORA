@@ -17,6 +17,7 @@ from xml.etree import ElementTree as ET
 
 from defusedxml.ElementTree import fromstring
 
+from clawfedora import document_limits
 from clawfedora.document_theme import (
     CALLOUT_TONES,
     STATE_COLORS,
@@ -26,11 +27,11 @@ from clawfedora.document_theme import (
 )
 
 MIME = "application/vnd.oasis.opendocument.text"
-MAX_INPUT = 8 * 1024 * 1024
-MAX_MEMBERS = 100
-MAX_XML = 1024 * 1024
-MAX_TOTAL = 4 * 1024 * 1024
-MAX_RATIO = 100
+MAX_INPUT = document_limits.INGESTION_ODT_BYTES
+MAX_MEMBERS = document_limits.INGESTION_ODT_MEMBERS
+MAX_XML = document_limits.INGESTION_ODT_XML_BYTES
+MAX_TOTAL = document_limits.INGESTION_ODT_TOTAL_BYTES
+MAX_RATIO = document_limits.INGESTION_ODT_RATIO
 NS = {
     "office": "urn:oasis:names:tc:opendocument:xmlns:office:1.0",
     "text": "urn:oasis:names:tc:opendocument:xmlns:text:1.0",
@@ -297,7 +298,12 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
             for item in value:
                 _literal(_node(_node(group, "text:list-item"), "text:p"), item)
         elif kind in {"title", "subtitle", "reference"}:
-            _literal(_node(body, "text:p", {"text:style-name": kind.title()}), value)
+            paragraph = _node(body, "text:p", {"text:style-name": kind.title()})
+            if kind == "title" and pending_anchor is not None:
+                # G03-A01: the deduplicated first heading keeps its anchor on the banner.
+                _node(paragraph, "text:bookmark", {"text:name": "doc_" + pending_anchor})
+                pending_anchor = None
+            _literal(paragraph, value)
         elif kind == "callout":
             tone, label, items = value
             lines = [label, *("• " + item for item in items)]
@@ -406,7 +412,9 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
     return out.getvalue()
 
 
-def extract_text(data: bytes, *, max_chars: int = 2_000_000) -> str:
+def extract_text(
+    data: bytes, *, max_chars: int = document_limits.INGESTION_ODT_TEXT_CHARS,
+) -> str:
     """Read only text paragraphs/headings in a checked package, without extraction to disk."""
     if len(data) > MAX_INPUT or max_chars < 1:
         raise ValueError("ODT : taille ou budget hors limites")

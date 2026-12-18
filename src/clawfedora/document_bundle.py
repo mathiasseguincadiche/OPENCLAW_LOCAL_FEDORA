@@ -16,6 +16,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from clawfedora import document_limits
 from clawfedora.document_exports import export
 from clawfedora.document_media import load_figures, source_archive
 from clawfedora.document_premium import PRINT_FORMATS, render_validated
@@ -28,9 +29,9 @@ from clawfedora.spreadsheet_documents import (
     render_validated_workbook,
 )
 
-MAX_PARTS = 16
-MAX_PART_BYTES = 12_000
-MAX_COMBINED_BYTES = 60_000
+MAX_PARTS = document_limits.SECTION_MAX_PARTS
+MAX_PART_BYTES = document_limits.SECTION_BYTES
+MAX_COMBINED_BYTES = document_limits.DOCUMENT_SOURCE_BYTES
 _NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}")
 
 

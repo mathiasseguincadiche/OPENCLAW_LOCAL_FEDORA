@@ -29,7 +29,8 @@ calcule les exports en mémoire, sans les publier.
 - Auteur des métadonnées : le signataire déclaré, sinon le projet ; jamais
   l'outil qui produit le fichier.
 - Encadrés V26 : libellé coloré sur fond clair avec filet à gauche ; pas
-  d'emoji, que les polices d'impression ne garantissent pas.
+  d'emoji, que les polices d'impression ne garantissent pas (le PDF refuse
+  un caractère que DejaVu ne dessine pas).
 - États colorés : une cellule qui contient exactement un état Avancement
   (Prévu, En cours, Réalisé, Abandonné) ou Contrôle (Non vérifié, Vérifié,
   Échec constaté) prend sa couleur, en gras. Le mot reste toujours écrit.
@@ -43,6 +44,65 @@ Le manifeste ne certifie ni la vérité des références ni la qualité visuelle
 Les références de l'exemple sont fictives. Les documents privés sont
 destinés au stockage local ; aucun transfert automatique. Les moteurs
 PDF et Office sont distincts et ne garantissent pas la même pagination.
+
+## Fiabilité du rendu (G03-1a)
+
+Un document accepté par la validation est rendu, ou refusé avant toute
+publication avec un motif précis. Les règles valent pour le chemin Markdown et
+pour le contrat V1.
+
+- **Limites** : une seule déclaration, `clawfedora/document_limits.py`, par
+  couche (génération, section, document, contrat, rendu, ingestion), avec
+  l'unité dans le nom (`_BYTES` en octets UTF-8, `_CHARS` en caractères
+  Unicode). Les valeurs sont celles d'avant G03-1a ; aucune n'est réglable
+  par l'utilisateur. Les couches ne se déduisent pas l'une de l'autre :
+  16 sections de 12 000 octets dépassent les 60 000 octets d'un document.
+- **Motifs de refus** (`RenderRefused`, un `ValueError`) : `taille`,
+  `pagination`, `lien`, `typographie`, `structure` ou `moteur`. Le message dit
+  quoi corriger ; « réduire le document » n'est conseillé que pour la taille.
+  Une erreur imprévue du moteur garde sa cause chaînée.
+- **Formats indépendants** : la limite de 80 pages ne concerne que le PDF ;
+  elle ne refuse jamais un DOCX ou un ODT demandé seul. Une livraison groupée
+  par l'outil agent échoue entière : aucun format n'est publié si l'un échoue.
+- **Polices PDF** : DejaVu 2.37 officielles, embarquées dans le paquet avec
+  licence, provenance (`fonts/SOURCE.txt`) et SHA-256 vérifié au chargement ;
+  jamais de police système ni de téléchargement. Le gras italique utilise sa
+  propre police. Un caractère absent de la police (idéogramme, la plupart des
+  emoji, sélecteur U+FE0F ou jointure U+200D dans un bloc de code) refuse le
+  PDF avec son code Unicode, sa ligne et sa colonne. Aucun caractère n'est
+  supprimé ni remplacé ; DOCX et ODT conservent la source telle quelle et
+  laissent la suite bureautique choisir la police.
+- **Code** : DejaVu Sans Mono, espaces conservés, tabulations alignées sur des
+  arrêts de huit colonnes. Une ligne trop longue est repliée ; la suite porte
+  un crochet ↪ dessiné en marge, qui n'ajoute aucun caractère au texte copié.
+  Un bloc de huit lignes ou moins reste sur une page ; un bloc plus long
+  se coupe entre les pages, sans ligne isolée.
+- **Tableaux** : une ligne plus haute qu'une page se coupe entre les pages au
+  lieu de faire échouer le PDF ; l'en-tête se répète, sauf s'il occupe plus
+  d'un tiers de page (il est alors imprimé une fois). Aucune cellule n'est
+  tronquée.
+- **Liens internes** : un lien vers le premier titre fusionné avec le titre du
+  document atteint le bandeau. Avant rendu, chaque lien doit viser un titre
+  imprimé ; après rendu, chaque lien est résolu dans le fichier produit
+  (destination PDF directe ou nommée, signet DOCX, signet ODT). Un lien PDF
+  replié sur plusieurs lignes reste une seule annotation, dont le texte
+  alternatif est le libellé. Chaque lien attendu doit être présent une fois
+  et atteindre son titre : un lien mort, manquant, en trop ou mal dirigé
+  refuse l'export.
+- **Texte extrait** : copier, rechercher ou extraire le texte du PDF rend les
+  caractères de la source, y compris au-delà de U+FFFF (par exemple 😀). La
+  table ToUnicode de ReportLab 5.1.3 écrit ces caractères sur cinq chiffres
+  hexadécimaux, ce qui est invalide ; l'atelier la remplace, uniquement quand
+  ce défaut est détecté, par la forme UTF-16BE avec paires de substitution.
+  Sans cette correction, ces caractères seraient refusés.
+
+Limites connues : un repli de ligne reste un saut de ligne au copier-coller
+depuis le PDF, et une tabulation y devient des espaces (la source Markdown
+garde la commande exacte). DOCX et ODT n'embarquent pas les polices.
+Signets de navigation et sommaire : G03-1b.
+
+Mesure structurelle d'un exemple : `python scripts/validation/report_render_quality.py
+tests/fixtures/g03/code-and-tables.md` (contrôle structurel, ni visuel ni humain).
 
 ## Médias et navigation C2
 

@@ -12,6 +12,7 @@ from typing import Any
 from clawfedora.document_composition import composition_review
 from clawfedora.document_headings import heading_review
 from clawfedora.document_language import language_review
+from clawfedora.document_limits import SECTION_BYTES
 from clawfedora.document_paragraphs import paragraph_review
 
 KINDS: dict[str, dict[str, tuple[str, ...]]] = {
@@ -172,7 +173,7 @@ def inspect_document(content: str, kind: str, support: str = "markdown") -> dict
         raise ValueError("support documentaire inconnu")
     if not isinstance(kind, str) or kind not in KINDS:
         raise ValueError("type de document inconnu")
-    if not isinstance(content, str) or not 0 < len(content.encode("utf-8")) <= 12_000:
+    if not isinstance(content, str) or not 0 < len(content.encode("utf-8")) <= SECTION_BYTES:
         raise ValueError("document texte limité à 12000 octets")
     headings = []
     fence: tuple[str, int, int] | None = None
