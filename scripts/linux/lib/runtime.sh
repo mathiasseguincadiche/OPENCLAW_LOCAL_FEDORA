@@ -187,6 +187,9 @@ claw_ollama_apply_profile() (
   if [[ -f "$drop_in" ]]; then had_drop_in=1; fi
   # Root-owned private staging on the same filesystem for atomic replacement.
   backup="$(sudo mktemp -d -- "$(dirname -- "$drop_in")/.claw-ollama.XXXXXXXX")" || exit 2
+  # Invoked indirectly by the EXIT trap below, including on failure and signals.
+  # The transaction tests exercise the trap rather than calling this function.
+  # shellcheck disable=SC2329
   rollback() {
     local rc=$?
     trap - EXIT INT TERM
