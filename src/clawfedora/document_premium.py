@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from clawfedora import document_exports, odt_documents
+from clawfedora import document_exports
 from clawfedora.document_media import Figure, load_figures
 from clawfedora.document_spec import normalize
 from clawfedora.document_theme import DocumentTheme, signature_line
@@ -25,7 +26,10 @@ def _parts(spec: dict[str, Any], figures: dict[str, Figure]) -> list[tuple[str, 
         if kind == "heading" and index == 0 and (
             block["text"].casefold() == spec["title"].casefold()
         ):
-            continue  # the title banner already says it: never print it twice
+            # The title banner already says it: never print it twice, but keep its
+            # anchor on the banner so a link to this heading still lands (G03-A01).
+            parts.insert(0, ("anchor", block["id"]))
+            continue
         if kind == "heading":
             if block.get("print_page_break_before"):
                 parts.append(("print-page-break", None))
@@ -75,11 +79,23 @@ def render_validated(
     if "signature" in spec:
         theme = replace(theme, author=spec["signature"]["author"])
     parts = _parts(spec, figures)
-    try:
-        if kind == "docx":
-            return document_exports._docx(parts, theme)
-        if kind == "pdf":
-            return document_exports._pdf(parts, theme)
-        return odt_documents.render(parts, theme)
-    except Exception as exc:
-        raise ValueError("export structuré hors limites ou moteur indisponible") from exc
+    return document_exports.render_print(parts, kind, theme, locate=_locate(spec))
+
+
+def _locate(spec: dict[str, Any]) -> Callable[[str], str | None]:
+    """Name the V1 block that holds a character, so the author knows what to edit."""
+
+    def locate(character: str) -> str | None:
+        if character in spec["title"]:
+            return "titre du document"
+        if character in spec["identity"]["tagline"]:
+            return "sous-titre (identity.tagline)"
+        for block in spec["blocks"]:
+            texts = [str(block.get(key, "")) for key in ("text", "caption", "alt")]
+            texts += [*block.get("items", []), *block.get("headers", [])]
+            texts += [cell for row in block.get("rows", []) for cell in row]
+            if any(character in text for text in texts):
+                return f"bloc « {block['id']} »"
+        return None
+
+    return locate

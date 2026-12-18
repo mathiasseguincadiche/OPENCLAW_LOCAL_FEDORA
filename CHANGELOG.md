@@ -4,6 +4,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G03-1a — Fiabilité et lisibilité du rendu PDF, DOCX et ODT
+
+- Lien vers le premier titre fusionné avec le titre du document : l'ancre est conservée sur le bandeau. Le PDF n'échoue plus et les liens DOCX et ODT ne sont plus morts. Chaque lien interne est vérifié avant et après rendu.
+- Limites documentaires déclarées une seule fois (`document_limits.py`), par couche et avec leur unité ; valeurs inchangées, aucune configuration utilisateur.
+- Refus typés et lisibles (taille, pagination, lien, typographie, structure, moteur) au lieu de « hors limites ou moteur indisponible » ; l'outil agent ne conseille plus de réduire un document dont la taille n'est pas en cause.
+- PDF : polices DejaVu 2.37 embarquées et vérifiées par SHA-256 (environ 3 Mo, gras italique compris), refus d'un caractère non imprimable avec son code Unicode et sa position, blocs de code en police à chasse fixe avec repli marqué en marge, tableaux à cellules longues coupés entre les pages au lieu d'échouer.
+- La limite de 80 pages, propre au PDF, est signalée comme telle ; le message indique que DOCX et ODT ne sont pas concernés.
+
 ### G02 — Frontières d'environnement et du service local
 
 - Finition G02.5 (contre-audit #549) : le retour arrière Ollama remet à zéro une unité restée « failed », ignore une seconde interruption pendant la restauration et conserve le code 130/143 d'une interruption.

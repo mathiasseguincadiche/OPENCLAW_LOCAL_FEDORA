@@ -5,11 +5,13 @@ import hashlib
 import re
 from typing import Any
 
+from clawfedora import document_limits
+
 KEY = re.compile(r"[a-z][a-z0-9_-]{0,39}")
 DIGEST = re.compile(r"[0-9a-f]{64}")
-MAX_SECTIONS = 16
-MAX_KEYS = 12
-MAX_SIGNALS = 20
+MAX_SECTIONS = document_limits.CONTINUITY_SECTIONS
+MAX_KEYS = document_limits.CONTINUITY_KEYS
+MAX_SIGNALS = document_limits.CONTINUITY_SIGNALS
 
 
 def _key(value: Any) -> str:

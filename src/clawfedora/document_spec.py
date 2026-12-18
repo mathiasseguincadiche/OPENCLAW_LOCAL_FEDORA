@@ -7,10 +7,11 @@ import json
 import re
 from typing import Any
 
+from clawfedora import document_limits as L
 from clawfedora.editorial_identity import render
 from clawfedora.structured_response import parse_response
 
-MAX_BYTES = 60_000
+MAX_BYTES = L.CONTRACT_SOURCE_BYTES
 SUPPORTS = frozenset({"github", "notion", "docx", "pdf", "odt", "pptx", "xlsx"})
 KEY = re.compile(r"[a-z][a-z0-9_-]{0,63}")
 SHA = re.compile(r"[0-9a-f]{64}")
@@ -101,26 +102,33 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
     }
     if kind == "heading":
         level = block["level"]
-        if type(level) is not int or not 1 <= level <= 4:
+        if type(level) is not int or not 1 <= level <= L.CONTRACT_HEADING_LEVELS:
             raise ValueError("contrat documentaire : niveau de titre invalide")
-        result.update(level=level, text=_text(block["text"], 150))
+        result.update(level=level, text=_text(block["text"], L.CONTRACT_HEADING_CHARS))
         if "print_page_break_before" in block:
             if level != 1 or block["print_page_break_before"] is not True:
                 raise ValueError("saut imprimé : true et titre de niveau 1 requis")
             result["print_page_break_before"] = True
     elif kind == "paragraph":
-        result["text"] = _text(block["text"], 4000, multiline=True)
+        result["text"] = _text(block["text"], L.CONTRACT_PARAGRAPH_CHARS, multiline=True)
     elif kind == "list":
         if type(block["ordered"]) is not bool:
             raise ValueError("contrat documentaire : type de liste invalide")
         result.update(ordered=block["ordered"], items=[
-            _text(item, 1000) for item in _list(block["items"], 1, 30)
+            _text(item, L.CONTRACT_LIST_ITEM_CHARS)
+            for item in _list(block["items"], 1, L.CONTRACT_LIST_ITEMS)
         ])
     elif kind == "table":
-        headers = [_text(item, 120) for item in _list(block["headers"], 1, 6)]
+        headers = [
+            _text(item, L.CONTRACT_TABLE_HEADER_CHARS)
+            for item in _list(block["headers"], 1, L.CONTRACT_TABLE_COLUMNS)
+        ]
         rows = [
-            [_text(item, 1000) for item in _list(row, len(headers), len(headers))]
-            for row in _list(block["rows"], 1, 100)
+            [
+                _text(item, L.CONTRACT_TABLE_CELL_CHARS)
+                for item in _list(row, len(headers), len(headers))
+            ]
+            for row in _list(block["rows"], 1, L.CONTRACT_TABLE_ROWS)
         ]
         result.update(headers=headers, rows=rows)
     elif kind == "image":
@@ -149,7 +157,7 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
     else:
         result.update(
             language=_key(block["language"]),
-            text=_text(block["text"], 8000, multiline=True),
+            text=_text(block["text"], L.CONTRACT_CODE_CHARS, multiline=True),
         )
     return result
 
@@ -205,7 +213,7 @@ def normalize(content: str) -> dict[str, Any]:
         known[ident] = scope
         paths.add(path)
         sources.append({"id": ident, "path": path, "sha256": digest, "visibility": scope})
-    blocks = [_block(item, known) for item in _list(raw["blocks"], 1, 200)]
+    blocks = [_block(item, known) for item in _list(raw["blocks"], 1, L.CONTRACT_BLOCKS)]
     if len({item["id"] for item in blocks}) != len(blocks):
         raise ValueError("contrat documentaire : bloc dupliqué")
     if visibility == "public" and any(item["visibility"] == "private" for item in blocks):

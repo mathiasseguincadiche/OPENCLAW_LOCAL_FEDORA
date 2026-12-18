@@ -9,12 +9,13 @@ from typing import Any
 
 from markdown_it import MarkdownIt
 
+from clawfedora import document_limits
 from clawfedora.document_review import BLOCKERS
 
-MAX_BYTES = 12_000
-MAX_LINES = 2_000
-MAX_HUNKS = 20
-MAX_SIGNALS = 24
+MAX_BYTES = document_limits.SECTION_BYTES
+MAX_LINES = document_limits.SECTION_REVISION_LINES
+MAX_HUNKS = document_limits.SECTION_REVISION_HUNKS
+MAX_SIGNALS = document_limits.SECTION_REVISION_SIGNALS
 
 
 def _lines(content: str) -> list[str]:

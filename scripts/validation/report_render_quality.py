@@ -18,7 +18,6 @@ from pathlib import Path
 from typing import Any
 
 from defusedxml import ElementTree
-
 from markdown_it import MarkdownIt
 from pypdf import PdfReader
 
@@ -84,7 +83,9 @@ def _odt(data: bytes) -> dict[str, Any]:
         "outline_headings": len(re.findall(r"<text:h ", xml)),
         "lists": xml.count("<text:list "),
         "nested_lists": nested,
-        "emphasis_spans": len(re.findall(r'<text:span text:style-name="(?:Strong|Emphasis|Inline)', xml)),
+        "emphasis_spans": len(
+            re.findall(r'<text:span text:style-name="(?:Strong|Emphasis|Inline)', xml)
+        ),
         "table_of_content": "<text:table-of-content" in xml,
         "repeated_table_header": "<table:table-header-rows>" in xml,
     }
@@ -102,7 +103,7 @@ def report(source: Path) -> dict[str, Any]:
         try:
             data = export(markdown, kind)
         except ValueError as exc:
-            result[kind] = {"refused": str(exc)}
+            result[kind] = {"refused": str(exc), "category": getattr(exc, "category", None)}
             continue
         result[kind] = {"bytes": len(data), "seconds": round(time.perf_counter() - started, 2),
                         **inspect(data)}
