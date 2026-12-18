@@ -110,7 +110,8 @@ vaut `true` dans `config/npm-tar8-candidate/policy.json` et que les contrôles d
 `npm-tar8-candidate.zip` depuis les [Releases du dépôt](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases),
 avec le compte propriétaire. Ouvrir le brouillon privé du candidat désigné par
 `release.draft` dans `config/npm-tar8-candidate/policy.json` (ne pas choisir
-simplement la dernière release). Si le brouillon n'est pas accessible ou si son
+simplement la dernière release). La preuve actuellement approuvée identifie le
+brouillon `untagged-ca978e8de950f5a714c5` ; ce n'est pas un lien de navigation. Si le brouillon n'est pas accessible ou si son
 empreinte diffère, arrêter ; ne pas substituer une autre archive.
 Depuis le dépôt cloné, après le contrôle
 obligatoire du montage `/data`, exécuter les commandes suivantes en adaptant
