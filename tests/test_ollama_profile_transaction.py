@@ -81,6 +81,10 @@ claw_ollama_wait_ready
     (True, True, "active", "restorecon"),
     (True, True, "active", "rollback"),
     (True, True, "active", "stop-failed"),
+    (True, True, "active", "unit-failed"),
+    (False, False, "inactive", "unit-failed"),
+    (True, True, "active", "unit-failed-sticky"),
+    (True, True, "active", "signals"),
 ])
 def test_transaction_restores_configuration_and_state(
     tmp_path: Path, prior: bool, cap: bool, state: str, failure: str,
@@ -108,7 +112,11 @@ sudo() {
         [[ "$FAIL" != rollback ]] || return 1
         echo legacy > "$DIR/cap"
       fi ;;
-    systemctl) shift; systemctl "$@" ;;
+    systemctl)
+      shift
+      # Second interruption while restoring: the rollback must ignore it.
+      if [[ "$FAIL" == signals && "$1" == stop ]]; then kill -TERM "$BASHPID"; fi
+      systemctl "$@" ;;
     restorecon) [[ "$FAIL" != restorecon ]] ;;
     *) command "$@" ;;
   esac
@@ -118,9 +126,18 @@ systemctl() {
   case "$1" in
     show) cat "$DIR/state" ;;
     daemon-reload) : ;;
-    stop) [[ "$FAIL" != stop-failed ]] || return 1; echo inactive > "$DIR/state" ;;
+    stop)
+      [[ "$FAIL" != stop-failed ]] || return 1
+      # Real systemd: stopping a failed unit leaves ActiveState=failed.
+      [[ "$(cat "$DIR/state")" == failed ]] || echo inactive > "$DIR/state" ;;
+    reset-failed)
+      [[ "$FAIL" != unit-failed-sticky ]] || return 1
+      if [[ "$(cat "$DIR/state")" == failed ]]; then echo inactive > "$DIR/state"; fi ;;
     restart)
       if is_new && [[ "$FAIL" == restart ]]; then return 1; fi
+      if is_new && [[ "$FAIL" == unit-failed* ]]; then echo failed > "$DIR/state"; return 1; fi
+      # First interruption while applying: exit 143 through the EXIT trap.
+      if is_new && [[ "$FAIL" == signals ]]; then kill -TERM "$BASHPID"; fi
       echo active > "$DIR/state" ;;
     is-active) [[ "$(cat "$DIR/state")" == active ]] ;;
     *) return 9 ;;
@@ -143,16 +160,18 @@ EOF
         assert drop.read_text() == "NEW\n"
         assert not (tmp_path / "cap").read_text()
         assert (tmp_path / "state").read_text().strip() == "active"
-    elif failure in {"rollback", "stop-failed"}:
-        assert result.returncode != 0
+    elif failure in {"rollback", "stop-failed", "unit-failed-sticky"}:
+        assert result.returncode == 2
         assert "retour arrière Ollama incomplet" in result.stderr
         assert list(tmp_path.glob(".claw-ollama.*"))
-        if failure == "stop-failed":
+        if failure in {"stop-failed", "unit-failed-sticky"}:
             assert "setcap cap_perfmon+ep" not in events
         return
     else:
-        assert result.returncode != 0, result.stderr
+        assert result.returncode == (143 if failure == "signals" else 2), result.stderr
         assert "OLLAMA_ROLLBACK=PASS" in result.stderr
+        if failure.startswith("unit-failed"):
+            assert "systemctl reset-failed ollama.service" in events
         if prior:
             assert drop.read_text() == "OLD\n"
             assert drop.stat().st_mode & 0o777 == 0o640

@@ -78,7 +78,11 @@ Une unité nouvellement créée attend le complément quotidien avant de démarr
 Le profil vérifie le durcissement chargé puis attend une réponse HTTP 200 de
 `/api/version` sur la boucle locale (essais bornés à environ 44 secondes).
 En cas d'échec, il tente de restaurer le drop-in antérieur (ou son absence),
-les capacités de fichier initiales et l'état actif/arrêté du service. La
+les capacités de fichier initiales et l'état actif/arrêté du service. Une
+unité laissée « failed » par le démarrage refusé est remise à zéro
+(`reset-failed`) avant restauration ; un nouveau Ctrl-C ou SIGTERM pendant le
+retour arrière est ignoré jusqu'à sa fin (attente bornée). Le code de sortie
+reste 130/143 après une interruption, 2 sinon. La
 préparation du stockage et les ACL de traversée sont conservées. Si le
 retour arrière est incomplet, le chemin de sauvegarde est indiqué : ne pas
 relancer à l'aveugle. Une interruption non récupérable (coupure électrique

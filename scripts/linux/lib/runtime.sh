@@ -191,12 +191,24 @@ claw_ollama_apply_profile() (
   # The transaction tests exercise the trap rather than calling this function.
   # shellcheck disable=SC2329
   rollback() {
-    local rc=$?
-    trap - EXIT INT TERM
+    local rc=$? stop_state=""
+    # Keep the interruption status (130/143); any other failure is reported as 2.
+    ((rc == 130 || rc == 143)) || rc=2
+    # A repeated Ctrl-C/SIGTERM must not abandon a half-restored service. Ignored
+    # signals are inherited by sudo/systemctl/curl; the wait stays bounded.
+    trap - EXIT
+    trap '' INT TERM
     if ((armed && ! committed)); then
       echo "ERREUR: configuration Ollama refusée; retour arrière" >&2
-      if sudo systemctl stop ollama.service &&
-         [[ "$(systemctl show ollama.service -p ActiveState --value)" == inactive ]]; then
+      if sudo systemctl stop ollama.service; then
+        stop_state="$(systemctl show ollama.service -p ActiveState --value)" || stop_state=""
+        # systemd keeps a failed start in "failed" after stop; clear only that
+        # marker, then require a confirmed inactive unit as before.
+        if [[ "$stop_state" == failed ]] && sudo systemctl reset-failed ollama.service; then
+          stop_state="$(systemctl show ollama.service -p ActiveState --value)" || stop_state=""
+        fi
+      fi
+      if [[ "$stop_state" == inactive ]]; then
         stopped=1
       else
         rollback_failed=1
@@ -230,12 +242,12 @@ claw_ollama_apply_profile() (
         rollback_failed=1
       if ((rollback_failed)); then
         echo "ERREUR: retour arrière Ollama incomplet; sauvegarde conservée: $backup" >&2
-        exit 2
+        exit "$rc"
       fi
       echo "OLLAMA_ROLLBACK=PASS (configuration et état actif/arrêté restaurés)" >&2
-      rc=2
     fi
     sudo rm -rf -- "$backup" || echo "AVERTISSEMENT: sauvegarde à nettoyer: $backup" >&2
+    if ((committed)); then exit 0; fi
     exit "$rc"
   }
   trap rollback EXIT
