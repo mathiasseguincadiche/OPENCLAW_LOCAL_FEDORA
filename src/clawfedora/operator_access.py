@@ -40,7 +40,13 @@ def authorized(values: Sequence[str], key: str) -> bool:
         supplied = values[0].encode("ascii")
     except UnicodeEncodeError:
         return False
-    return hmac.compare_digest(supplied, authorization(key).encode("ascii"))
+    scheme, separator, credentials = supplied.partition(b" ")
+    if scheme.lower() != b"basic" or not separator:
+        return False
+    # Only the auth scheme is case-insensitive; preserve exact canonical
+    # credential bytes and reject extra tokens, whitespace and malformed values.
+    expected = authorization(key).encode("ascii").split(b" ", 1)[1]
+    return hmac.compare_digest(credentials, expected)
 
 
 def _name(port: int) -> str:
@@ -98,7 +104,7 @@ def publish_key(port: int, key: str) -> Iterator[None]:
         raise ValueError("Clé opérateur invalide")
     name = _name(port)
     with _directory() as descriptor:
-        # A stale valid key can remain after SIGTERM; never follow/replace an
+        # A stale valid key can remain after an uncatchable stop; never follow/replace an
         # unexpected symlink, hard link, special file or non-private credential.
         with suppress(FileNotFoundError):
             _read(descriptor, name)
@@ -110,12 +116,10 @@ def publish_key(port: int, key: str) -> Iterator[None]:
                 os.fchmod(stream.fileno(), 0o600)
                 stream.write(key.encode("ascii"))
             os.replace(temporary, name, src_dir_fd=descriptor, dst_dir_fd=descriptor)
+            yield
         finally:
             with suppress(FileNotFoundError):
                 os.unlink(temporary, dir_fd=descriptor)
-        try:
-            yield
-        finally:
             # Never remove a credential replaced since startup.
             with suppress(OSError, ValueError):
                 if hmac.compare_digest(_read(descriptor, name), key):

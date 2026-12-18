@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import socket
 import threading
+from contextlib import suppress
 from http.server import ThreadingHTTPServer
 from typing import Any
 
@@ -24,7 +25,8 @@ class LocalServer(ThreadingHTTPServer):
         request.settimeout(10)
         if not self.slots.acquire(blocking=False):
             try:
-                request.sendall(b"HTTP/1.0 503 Busy\r\nContent-Length: 0\r\n\r\n")
+                with suppress(BrokenPipeError, ConnectionResetError, TimeoutError):
+                    request.sendall(b"HTTP/1.0 503 Busy\r\nContent-Length: 0\r\n\r\n")
             finally:
                 self.shutdown_request(request)
             return

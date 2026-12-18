@@ -137,7 +137,9 @@ Après le précontrôle installé :
 Cette commande réalise de courtes inférences locales sous le verrou du worker :
 elle n'est pas exécutée par le mode inspect. Examiner le résultat des trois modèles.
 Ouvrir l'Atelier à `http://127.0.0.1:18890` et conserver des preuves
-datées, sans clés ni données privées.
+datées, sans clés ni données privées. Avant les opérations réelles, exécuter
+le [parcours Firefox et clé opérateur C8](QUALIFICATION_FINALE_FEDORA.md#3-réception-navigateur-de-latelier)
+sur le poste Fedora, sans déclarer Firefox qualifié par la CI Chromium.
 
 ## 3. Sept rôles et déroulement de projet
 

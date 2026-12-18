@@ -66,7 +66,24 @@ attendus. La migration retire exactement l'ancien `cap_perfmon=ep` du binaire
 système exécuté par le service ; une autre capacité ou une unité personnalisée
 incompatible provoque un refus explicite, sans écrasement de l'unité de base.
 Le compte géré doit avoir son répertoire personnel dans `/usr/share/ollama`.
+Seule l'unité système `ollama.service` qui lance le binaire système attendu avec
+`serve` est prise en charge : une unité absente, masquée ou personnalisée
+incompatible fait échouer l'installation ou la mise à niveau. Si l'unité
+est en échec ou en transition, consulter son journal et la ramener à un état
+stable actif ou arrêté avant de réappliquer le profil. Les modèles sous
+`/home`, `/root`, `/run/user`, `/tmp` et `/var/tmp`, y compris un chemin résolu
+vers ces emplacements, sont refusés ; utiliser le montage dédié `/data`.
 Une unité nouvellement créée attend le complément quotidien avant de démarrer.
+
+Le profil vérifie le durcissement chargé puis attend une réponse HTTP 200 de
+`/api/version` sur la boucle locale (essais bornés à environ 44 secondes).
+En cas d'échec, il tente de restaurer le drop-in antérieur (ou son absence),
+les capacités de fichier initiales et l'état actif/arrêté du service. La
+préparation du stockage et les ACL de traversée sont conservées. Si le
+retour arrière est incomplet, le chemin de sauvegarde est indiqué : ne pas
+relancer à l'aveugle. Une interruption non récupérable (coupure électrique
+ou SIGKILL) n'est pas couverte.
+
 En cas de refus, inspecter `systemctl cat ollama.service` et le diagnostic ;
 ne pas réattribuer une capacité globale ni affaiblir SELinux.
 

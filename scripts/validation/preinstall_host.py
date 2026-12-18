@@ -94,9 +94,12 @@ def collect() -> list[tuple[str, str, str]]:
     rc, _ = cmd("systemctl", "--user", "show-environment")
     add("systemd-user", rc == 0, "Session utilisateur systemd nécessaire")
     for tool in ("jq", "lspci", "vulkaninfo", "node", "npm",
-                 "zstd", "python3.13", "podman"):
+                 "zstd", "python3.13"):
         add("to-install-" + tool, shutil.which(tool) is not None,
             "Absent avant bootstrap: sera installé par le projet", advisory=True)
+    rc, podman = cmd("podman", "--version")
+    add("podman", rc == 0 and bool(podman), podman if rc == 0 and podman
+        else "Podman absent ou illisible; facultatif pour le parcours natif", advisory=True)
     rc, net = cmd("nmcli", "-t", "-f", "CONNECTIVITY", "general")
     add("internet", rc == 0 and net.splitlines()[:1] == ["full"],
         "Vérifier réseau avant les téléchargements", advisory=True)

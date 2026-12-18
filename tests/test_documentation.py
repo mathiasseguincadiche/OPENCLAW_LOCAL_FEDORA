@@ -59,3 +59,9 @@ def test_documentation_states_what_is_not_measured_yet() -> None:
     assert "À mesurer" in status and "À faire" in status
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "docs/GUIDE.md" in readme and "n'a pas encore tourné sur le PC" in readme
+
+
+def test_release_draft_references_are_not_pinned_as_navigation_links() -> None:
+    # Historical identifiers and the policy's evidence remain unchanged.
+    for path in (ROOT / "docs").rglob("*.md"):
+        assert not re.search(r"https?://[^\s)>]+/releases/tag/untagged-", path.read_text()), path
