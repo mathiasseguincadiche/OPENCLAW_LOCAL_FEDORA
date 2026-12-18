@@ -27,11 +27,36 @@ ni leur autorité. Une réponse de modèle ne peut accorder une permission.
 | Frontière | Contrôle déterministe |
 | --- | --- |
 | Historique vers le modèle | Masquage des réponses du pont et des phrases d'approbation utilisateur historiques |
+| Requête HTTP locale | Host et Origin exacts, clé opérateur distinct pour tout POST, refus avant lecture du corps |
 | Approbation | Phrase entière du dernier message utilisateur, code à usage unique et empreinte de la cible |
 | Réponse structurée | Schéma attendu, refus des champs supplémentaires et clés dupliquées |
 | Collecte | Chemins attendus de la tâche, scope, contrôle des liens et empreintes |
 | Publication | Approbation opérateur, pas de publication autonome |
 | Réseau | Inférence locale uniquement ; outils Web et API distincts |
+
+## Actions HTTP locales (G02/C8)
+
+Une requête avec un `Origin` local et `human_approved: true` ne constitue pas
+une authentification. Tout POST exige désormais une clé aléatoire de 256 bits
+propre au processus Atelier. Le navigateur gère l'authentification HTTP Basic
+sur l'origine de boucle locale ; seul `GET /api/session` déclenche le défi.
+Un POST non authentifié est refusé avec 403, sans exécution ni rejeu automatique.
+Les contrôles de plans, empreintes et confirmations humaines restent distincts.
+
+La clé est publiée après la prise effective du port dans
+`/run/user/<uid>/clawfedora-operator-18890.key` (fichier 0600, répertoire 0700,
+propriétaire vérifié, aucun lien, remplacement atomique). Elle est renouvelée
+au prochain démarrage ; aucun repli sur /tmp. Elle ne figure ni dans les
+variables des agents, ni dans les ressources Web, ni dans les URL, ni dans
+les sauvegardes. Seuls l'opérateur et la recette locale explicite la lisent.
+Voir [l'activation](fiches/02-premier-essai.md#activer-les-actions-de-latelier).
+
+**Périmètre :** les GET de lecture, dont les projets, discussions et artefacts,
+restent accessibles localement pour les consultations et captures visuelles.
+Ce contrôle n'est donc pas une protection de confidentialité des lectures.
+Un processus malveillant exécuté avec le même UID peut lire les données et le
+fichier de clé ; il n'existe pas ici d'isolation entre applications du même
+compte. Ne pas exposer l'Atelier via un proxy ou le réseau.
 
 ## Recette adversariale
 

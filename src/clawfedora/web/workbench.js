@@ -120,6 +120,12 @@
   const controls = create("div", "workspace-top-actions");
   const local = create("span", "workspace-local", "Sur cet appareil");
   controls.append(local);
+  const unlock = create("a", "workspace-unlock", "Activer les actions");
+  unlock.href = "/api/session";
+  unlock.target = "_blank";
+  unlock.rel = "noopener noreferrer";
+  unlock.title = "Clé de session : ./menu.sh --action atelier-key";
+  controls.append(unlock);
   const themeButton = create("button", "theme-toggle");
   themeButton.type = "button";
   let preference = "light";

@@ -15,6 +15,7 @@ couverts ; elles ne constituent pas une certification de l'installation réelle.
 ## Protections prévues et couvertes par les tests automatisés
 
 - Tous les services écoutent sur `127.0.0.1` ; aucun port du pare-feu n'est ouvert.
+- Les POST de l'Atelier exigent une clé opérateur distincte et renouvelée à chaque démarrage ; les confirmations de publication ne sont pas remplacées par cette authentification. Voir [frontières de confiance](docs/TRUST_BOUNDARIES.md#actions-http-locales-g02c8).
 - SELinux reste en mode `Enforcing` ; aucun script ne le désactive.
 - **Inférence exclusivement locale.** La [politique active](config/core/model_routing.yaml) interdit les modèles distants, leur activation et tout fallback cloud. OpenRouter, DeepSeek et Sol ne font plus partie du routage actif. Le code cloud a été supprimé du dépôt ; `03_configure_openclaw.sh` désactive à chaque configuration un ancien service `clawfedora-cloud-gateway` éventuel et la validation échoue si un contrat `cloud_policy.yaml` réapparaît.
 - Les outils de recherche Web locaux peuvent contacter Internet ; voir le [mode privé](docs/WEB_ACCESS_PRIVATE_MODE.md). Les accès GitHub et Notion sont distincts de l'inférence et restent soumis à leur portée et aux approbations prévues.
@@ -24,7 +25,7 @@ couverts ; elles ne constituent pas une certification de l'installation réelle.
 
 ## Ce qu'il ne garantit pas
 
-L'atelier est prévu pour une seule personne sur son propre PC. Il n'est pas conçu pour être exposé sur un réseau ni partagé entre plusieurs utilisateurs. Les sauvegardes locales ne sont pas chiffrées ; leur stockage et leur accès doivent être protégés. Une [copie chiffrée facultative avec age](docs/ENCRYPTED_BACKUPS.md) peut être créée par l'opérateur, sans modifier l'archive d'origine. La qualification de la restauration sur le poste reste à faire.
+Les GET locaux ne sont pas authentifiés ; un processus du même UID peut lire la clé et les données. L'atelier est prévu pour une seule personne sur son propre PC. Il n'est pas conçu pour être exposé sur un réseau ni partagé entre plusieurs utilisateurs. Les sauvegardes locales ne sont pas chiffrées ; leur stockage et leur accès doivent être protégés. Une [copie chiffrée facultative avec age](docs/ENCRYPTED_BACKUPS.md) peut être créée par l'opérateur, sans modifier l'archive d'origine. La qualification de la restauration sur le poste reste à faire.
 
 L'inférence locale ne garantit pas l'absence de flux réseau : les requêtes Web, les accès aux API GitHub et Notion et les publications approuvées peuvent transmettre des données. Ne pas inclure de secrets dans les requêtes ou les livrables ; vérifier la portée de chaque publication.
 

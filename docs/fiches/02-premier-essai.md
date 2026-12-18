@@ -15,9 +15,31 @@ Les tests automatiques du dépôt vérifient que le logiciel est cohérent. Ils 
 Il vérifie le montage secondaire, les services, la B580, l’Atelier natif,
 le dossier projets et une courte génération pour chacun des trois modèles
 locaux. Si le résultat est `READY_FOR_FIRST_PROJECT`, ouvre
-`http://127.0.0.1:18890`, pose une question dans **Discussions** et crée
-un premier projet. Les diagnostics ci-dessous sont facultatifs.
+`http://127.0.0.1:18890`, active les actions comme indiqué ci-dessous, puis pose une question dans
+**Discussions** et crée un premier projet. Les diagnostics de performance sont facultatifs.
 
+## Activer les actions de l'Atelier
+
+Les pages restent consultables sans authentification. Pour envoyer un message,
+créer un projet, préparer ou valider une opération GitHub/Notion :
+
+1. Dans un terminal **de ton compte Fedora**, depuis le dépôt, exécute :
+
+   ```bash
+   ./menu.sh --action atelier-key
+   ```
+
+2. Sur l'Atelier, clique sur **Activer les actions**. Dans la demande du navigateur,
+   saisis le compte `atelier` et, comme mot de passe, la clé affichée par le terminal.
+3. Quand la page « Actions activées » apparaît, retrouve ton onglet et effectue
+   volontairement l'action. Les confirmations humaines restent obligatoires.
+
+La clé change à chaque démarrage du service Atelier. Si une action est refusée
+après un redémarrage, récupère la nouvelle clé et recommence l'activation.
+Ne conserve pas cette clé dans le gestionnaire de mots de passe, un projet,
+une URL, une conversation ou une capture ; efface aussi le presse-papiers après
+usage. Pas de `sudo`. Si le terminal ne trouve pas la clé, contrôle d'abord
+`./menu.sh --action atelier-status`.
 
 ## Facultatif : mesurer le contexte 32K sur la B580
 

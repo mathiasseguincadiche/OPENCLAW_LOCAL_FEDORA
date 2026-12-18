@@ -193,6 +193,8 @@ body.workbench a:hover { text-decoration-color: currentColor; }
 .workspace-breadcrumb strong { font-weight: 720; color: var(--ink); }
 .breadcrumb-divider { color: #98a5c1; }
 .workspace-top-actions { display: flex; align-items: center; gap: 15px; }
+.workspace-unlock { color: var(--ink); font-size: 13px; font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .workspace-local { display: flex; align-items: center; gap: 9px;
   font-size: 12px; font-weight: 650; color: var(--muted); }
 .workspace-local::before {
@@ -682,6 +684,8 @@ body.workbench [hidden] { display: none !important; }
 @media (max-width: 490px) {
   body.workbench main { padding: 0 13px 32px; }
   .workspace-breadcrumb { font-size: 11px; gap: 6px; }
+  .workspace-breadcrumb > span { display: none; }
+  .workspace-top-actions { gap: 8px; }
   button.theme-toggle { padding: 9px 10px; }
   .theme-toggle span { display: none; }
   body.workbench main > header.workspace-hero { padding: 22px; border-radius: 20px; }

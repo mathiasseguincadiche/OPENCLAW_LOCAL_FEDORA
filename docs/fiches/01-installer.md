@@ -119,6 +119,6 @@ projets, conversations et autres données du runtime restent en dehors de ce dé
 
 ## Ensuite
 
-Lance **`./menu.sh --action quick-check`**. Si le résultat est `READY_FOR_FIRST_PROJECT`, ouvre l'Atelier natif à `http://127.0.0.1:18890`, pose une question dans Discussions et crée ton premier projet.
+Lance **`./menu.sh --action quick-check`**. Si le résultat est `READY_FOR_FIRST_PROJECT`, ouvre l'Atelier natif à `http://127.0.0.1:18890`, [active les actions](02-premier-essai.md#activer-les-actions-de-latelier), pose une question dans Discussions et crée ton premier projet.
 
 Pour mesurer ensuite la capacité 32K de la B580, tu peux lancer **`./menu.sh --action acceptance-32k --apply`** : ce test local, potentiellement long, est **facultatif pour commencer à travailler**. Un `quick-check` réussi ne certifie pas 32 768 tokens. Le protocole 32K et les autres diagnostics sont détaillés dans [Premier essai](02-premier-essai.md).

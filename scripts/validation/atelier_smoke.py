@@ -15,6 +15,7 @@ from verify_web_config import verify_file
 
 from clawfedora.core_config import role_model
 from clawfedora.lifecycle import model_plan
+from clawfedora.operator_access import authorization, read_key
 from clawfedora.storage import load_settings, require_storage
 
 HOST = "127.0.0.1"
@@ -35,7 +36,8 @@ def request(path: str, expected: int, payload: dict[str, str] | None = None) -> 
         else:
             client.request(
                 "POST", path, json.dumps(payload),
-                {"Origin": ORIGIN, "Content-Type": "application/json"},
+                {"Origin": ORIGIN, "Content-Type": "application/json",
+                 "Authorization": authorization(read_key(PORT))},
             )
         with client.getresponse() as response:
             if response.status != expected:

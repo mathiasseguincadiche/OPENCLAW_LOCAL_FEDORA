@@ -12,6 +12,7 @@ from typing import Any
 import pytest
 
 from clawfedora import atelier_chat, atelier_chat_stream, dashboard
+from clawfedora.operator_access import authorization
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -126,11 +127,12 @@ def test_upstream_failure_never_commits_partial_answer(
 
 
 def _http(
-    port: int, path: str, data: dict[str, Any] | None = None, *,
+    server: dashboard.DashboardServer, path: str, data: dict[str, Any] | None = None, *,
     origin: bool = True,
 ) -> tuple[int, bytes]:
+    port = server.server_port
     conn = HTTPConnection("127.0.0.1", port, timeout=6)
-    headers = {"Host": f"127.0.0.1:{port}"}
+    headers = {"Host": f"127.0.0.1:{port}", "Authorization": authorization(server.access_key)}
     if data is not None:
         headers["Content-Type"] = "application/json"
         if origin:
@@ -162,13 +164,12 @@ def test_dashboard_sse_is_same_origin_scoped_and_persists(
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            port = server.server_port
-            cap, data = _http(port, "/api/chat/stream-capability")
+            cap, data = _http(server, "/api/chat/stream-capability")
             assert cap == 200 and json.loads(data)["enabled"] is True
             request = {"id": identifier, "message": "Décris Fedora"}
-            status, _ = _http(port, "/api/chat/send-stream", request, origin=False)
+            status, _ = _http(server, "/api/chat/send-stream", request, origin=False)
             assert status == 403 and called == []
-            status, data = _http(port, "/api/chat/send-stream", request)
+            status, data = _http(server, "/api/chat/send-stream", request)
             assert status == 200
             assert data.count(b"data: ") == 3
             frames = [json.loads(line.removeprefix(b"data: "))
@@ -180,7 +181,7 @@ def test_dashboard_sse_is_same_origin_scoped_and_persists(
             assert doc["messages"][-1]["content"] == "premiersecond"
             assert doc["pending"] is None
             assert b"operator" not in data
-            status, _ = _http(port, "/api/chat/send-stream", {
+            status, _ = _http(server, "/api/chat/send-stream", {
                 "id": identifier, "message": "!continuer",
             })
             assert status == 400 and called == ["bridge"]

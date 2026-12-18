@@ -38,6 +38,7 @@ Installer et utiliser:
   gpu-q8                 Candidat Flash Attention + q8_0
   atelier-install        Installer l'interface unique native
   atelier-start|atelier-stop|atelier-status  Piloter l'interface Atelier
+  atelier-key            Afficher la clé de session (terminal opérateur uniquement)
   web-status             Mode Web désiré (ne certifie pas le réseau)
   web-private            Couper la recherche Web des sept rôles, appliquer et vérifier
   web-connected          Réactiver volontairement la recherche Web des rôles
@@ -183,6 +184,7 @@ case "$ACTION" in
     ((APPLY == 0)) || args+=(--apply)
     bash "$LINUX/24_gpu_profiles.sh" "${args[@]}"
     ;;
+  atelier-key) run_cli dashboard --access-key ;;
   atelier-install|atelier-start|atelier-stop|atelier-status)
     args=("${ACTION#atelier-}")
     ((APPLY == 0)) || { claw_require_storage "$(claw_runtime_root)"; args+=(--apply); }

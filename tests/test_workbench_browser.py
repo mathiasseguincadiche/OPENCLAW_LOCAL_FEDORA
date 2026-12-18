@@ -21,6 +21,7 @@ from test_daily_worker import planned as planned
 
 from clawfedora import dashboard, project_engine, visual_capture
 from clawfedora.dashboard import DashboardServer, make_server
+from clawfedora.operator_access import USERNAME
 from clawfedora.project_common import now, write_json
 
 pw = pytest.importorskip("playwright.sync_api")
@@ -63,6 +64,23 @@ def _url(server: DashboardServer, route: str) -> str:
     return f"http://127.0.0.1:{server.server_port}{route}"
 
 
+def _operator_context(browser: Any, server: DashboardServer, **options: Any) -> Any:
+    # Browser-managed Basic credential, limited to this loopback origin. Navigate
+    # the explicit challenge before a user action; no Authorization in JS or URLs.
+    context = browser.new_context(
+        http_credentials={"username": USERNAME, "password": server.access_key,
+                          "origin": _url(server, "").rstrip("/")}, **options,
+    )
+    unlock = context.new_page()
+    try:
+        response = unlock.goto(_url(server, "/api/session"))
+        assert response is not None and response.status == 200
+        pw.expect(unlock.get_by_role("heading", name="Actions activées")).to_be_visible()
+    finally:
+        unlock.close()
+    return context
+
+
 def _screen(page: Any, name: str, tmp_path: Path) -> None:
     """Write only synthetic local browser views, never real account content."""
     directory = Path(os.environ.get("WORKBENCH_BROWSER_EVIDENCE", str(tmp_path)))
@@ -93,7 +111,8 @@ def test_real_chromium_renders_workspaces_without_document_overflow(
     browser: Any, local_server: DashboardServer, tmp_path: Path,
     route: str, label: str, width: int, height: int, scheme: str,
 ) -> None:
-    context = browser.new_context(
+    context = _operator_context(
+        browser, local_server,
         viewport={"width": width, "height": height}, color_scheme=scheme,
         reduced_motion="reduce",
     )
@@ -176,7 +195,7 @@ def test_tabs_click_keyboard_and_hash_are_functional(
     browser: Any, local_server: DashboardServer,
     route: str, initial: str, other: str, other_panel: str,
 ) -> None:
-    context = browser.new_context(viewport={"width": 1080, "height": 820})
+    context = _operator_context(browser, local_server, viewport={"width": 1080, "height": 820})
     page = context.new_page()
     writes: list[str] = []
     page.on(
@@ -209,7 +228,8 @@ def test_tabs_click_keyboard_and_hash_are_functional(
 def test_theme_toggle_survives_reload_without_remote_write(
     browser: Any, local_server: DashboardServer,
 ) -> None:
-    context = browser.new_context(
+    context = _operator_context(
+        browser, local_server,
         viewport={"width": 1280, "height": 900}, color_scheme="light",
     )
     page = context.new_page()
@@ -238,10 +258,55 @@ def test_theme_toggle_survives_reload_without_remote_write(
         context.close()
 
 
+
+def test_actual_browser_needs_operator_challenge_before_local_action(
+    browser: Any, local_server: DashboardServer,
+) -> None:
+    # First attempt from a separate anonymous browser context: never mutate.
+    anonymous = browser.new_context()
+    page = anonymous.new_page()
+    try:
+        page.goto(_url(local_server, "/github.html"), wait_until="networkidle")
+        page.locator("#repo-name").fill("TestAccesLocal")
+        with page.expect_response("**/api/github/create-plan") as refused:
+            page.locator("#repo-plan-form button[type=submit]").click()
+        assert refused.value.status == 403
+        pw.expect(page.locator("#github-status")).to_contain_text("Actions verrouillées")
+        pw.expect(page.locator("#repo-apply-form")).to_be_hidden()
+        pw.expect(page.get_by_role("link", name="Activer les actions")).to_be_visible()
+    finally:
+        anonymous.close()
+
+    unlocked = browser.new_context(http_credentials={
+        "username": USERNAME, "password": local_server.access_key,
+        "origin": _url(local_server, ""),
+    })
+    page = unlocked.new_page()
+    try:
+        page.goto(_url(local_server, "/github.html"), wait_until="networkidle")
+        pw.expect(page.locator("#repo-apply-form")).to_be_hidden()
+        # Exercise the actual link, not an injected Authorization header. The
+        # credential must be cached by Chromium for same-origin /api/ requests.
+        with unlocked.expect_page() as opened:
+            page.get_by_role("link", name="Activer les actions").click()
+        unlock = opened.value
+        pw.expect(unlock.get_by_role("heading", name="Actions activées")).to_be_visible()
+        unlock.close()
+        pw.expect(page.locator("#repo-apply-form")).to_be_hidden()
+        page.locator("#repo-name").fill("TestAccesLocal")
+        with page.expect_response("**/api/github/create-plan") as allowed:
+            page.locator("#repo-plan-form button[type=submit]").click()
+        assert allowed.value.status == 200
+        pw.expect(page.locator("#repo-apply-form")).to_be_visible()
+        assert local_server.access_key not in page.content()
+        assert page.evaluate("document.cookie") == ""
+    finally:
+        unlocked.close()
+
 def test_github_preview_keeps_sensitive_submit_separate(
     browser: Any, local_server: DashboardServer,
 ) -> None:
-    context = browser.new_context()
+    context = _operator_context(browser, local_server)
     page = context.new_page()
     requests: list[str] = []
     page.on(
@@ -267,7 +332,7 @@ def test_github_preview_keeps_sensitive_submit_separate(
 def test_notion_review_indicator_does_not_approve_anything(
     browser: Any, local_server: DashboardServer,
 ) -> None:
-    context = browser.new_context()
+    context = _operator_context(browser, local_server)
     page = context.new_page()
     requests: list[str] = []
     page.on(
@@ -336,7 +401,8 @@ def test_mobile_stepper_exposes_hidden_tabs_without_writes(
     browser: Any, local_server: DashboardServer, tmp_path: Path,
     route: str, count: int, first: str, second: str, last: str,
 ) -> None:
-    context = browser.new_context(
+    context = _operator_context(
+        browser, local_server,
         viewport={"width": 390, "height": 844}, reduced_motion="reduce",
     )
     page = context.new_page()
@@ -384,7 +450,7 @@ def test_mobile_stepper_exposes_hidden_tabs_without_writes(
 def test_mobile_icon_navigation_retains_accessible_names_and_skip_link(
     browser: Any, local_server: DashboardServer, route: str,
 ) -> None:
-    context = browser.new_context(viewport={"width": 390, "height": 844})
+    context = _operator_context(browser, local_server, viewport={"width": 390, "height": 844})
     page = context.new_page()
     try:
         page.goto(_url(local_server, route), wait_until="networkidle")
@@ -405,7 +471,7 @@ def test_mobile_icon_navigation_retains_accessible_names_and_skip_link(
 def test_discussion_role_guidance_does_not_send_or_create(
     browser: Any, local_server: DashboardServer,
 ) -> None:
-    context = browser.new_context(viewport={"width": 1100, "height": 820})
+    context = _operator_context(browser, local_server, viewport={"width": 1100, "height": 820})
     page = context.new_page()
     writes: list[str] = []
     page.on(
@@ -447,7 +513,7 @@ def test_operator_can_trim_a_plan_and_resolve_its_dependencies(
             "acceptance_criteria": ["Choix justifié"],
         },
     ]
-    context = browser.new_context()
+    context = _operator_context(browser, local_server)
     page = context.new_page()
     submissions: list[dict[str, Any]] = []
 
@@ -503,7 +569,7 @@ def test_audit_correction_preview_and_approval_keep_the_report_binding(
     browser: Any, local_server: DashboardServer, planned: tuple[Path, Path],
 ) -> None:
     _runtime, project = planned
-    context = browser.new_context()
+    context = _operator_context(browser, local_server)
     page = context.new_page()
     digest = "a" * 64
     submissions: list[dict[str, Any]] = []
@@ -561,7 +627,7 @@ def test_project_overview_shows_mission_and_requalifies_a_stale_audit(
         "generated_at": now(), "reviewer": "auditeur-qualite", "verdict": "PASS",
         "sealed_inventory": project_engine.audited_inventory(project), "proof_hashes": {},
     })
-    context = browser.new_context(viewport={"width": 390, "height": 844})
+    context = _operator_context(browser, local_server, viewport={"width": 390, "height": 844})
     page = context.new_page()
     writes: list[str] = []
     page.on("request", lambda req: writes.append(req.url) if req.method != "GET" else None)
@@ -599,7 +665,9 @@ def test_visual_permissions_only_probe_the_portal_on_request(
         return next(replies)
 
     monkeypatch.setattr(dashboard.desktop_portal, "probe", probe)
-    context = browser.new_context(viewport={"width": 390, "height": 844}, color_scheme="dark")
+    context = _operator_context(
+        browser, local_server, viewport={"width": 390, "height": 844}, color_scheme="dark",
+    )
     page = context.new_page()
     methods: list[str] = []
     page.on("request", lambda req: methods.append(req.method))
@@ -647,7 +715,7 @@ def test_visual_review_requires_preview_and_explicit_confirmation(
         return {"approval_sha256": "b" * 64, "execution_authorized": False}
 
     monkeypatch.setattr(dashboard.observation_vision, "dashboard_review", review)
-    context = browser.new_context()
+    context = _operator_context(browser, local_server)
     page = context.new_page()
     try:
         page.goto(_url(local_server, "/"), wait_until="domcontentloaded")
