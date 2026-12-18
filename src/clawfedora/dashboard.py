@@ -24,6 +24,7 @@ from clawfedora import (
     native_stream,
     notion_panel,
     observation_vision,
+    operator_access,
     performance_reports,
     project_resume,
     project_ui,
@@ -123,6 +124,7 @@ class DashboardServer(LocalServer):
     repo_root: Path
     runtime: Path
     errors: dict[str, str]
+    access_key: str
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -151,7 +153,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
         return f"http://127.0.0.1:{self.server.server_port}"
 
     def _valid_host(self) -> bool:
-        return self.headers.get("Host") == f"127.0.0.1:{self.server.server_port}"
+        return self.headers.get_all("Host") == [f"127.0.0.1:{self.server.server_port}"]
+
+    def _operator_authorized(self) -> bool:
+        return operator_access.authorized(
+            self.headers.get_all("Authorization") or [], self.server.access_key,
+        )
 
     def _send(
         self,
@@ -160,6 +167,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         content_type: str = "application/json",
         *,
         attachment: str = "",
+        challenge: bool = False,
     ) -> None:
         body = (
             json.dumps(value, ensure_ascii=False).encode()
@@ -170,6 +178,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type + "; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        if challenge:
+            self.send_header("WWW-Authenticate", operator_access.REALM)
         if attachment:
             self.send_header(
                 "Content-Disposition", "attachment; filename*=UTF-8''" + quote(attachment, safe="")
@@ -223,7 +233,21 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
         url = urlsplit(self.path)
         try:
-            if url.path in {
+            if url.path == "/health" and not url.query:
+                # Deliberately non-sensitive; readiness checks never need credentials.
+                self._send(200, {"status": "OK"})
+            elif url.path == "/api/session" and not url.query:
+                # A top-level explicit GET is the only Basic challenge. RFC 7617
+                # scopes it to /api/ for browser-managed credentials; no JS/cookie.
+                if not self._operator_authorized():
+                    self._send(
+                        401, {"error": "Compte atelier, clé via ./menu.sh --action atelier-key"},
+                        challenge=True,
+                    )
+                    return
+                self._send(200, (Path(__file__).parent / "web" / "operator_session.html")
+                           .read_bytes(), "text/html")
+            elif url.path in {
                 "/", "/dashboard.js", "/dashboard.css",
                 "/discussions.html", "/discussions.js", "/discussions.css",
                 "/workbench.js", "/workbench.css",
@@ -336,8 +360,15 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send(400, {"error": str(exc)})
 
     def do_POST(self) -> None:
-        if not self._valid_host() or self.headers.get("Origin") != self._origin():
+        if not self._valid_host() or self.headers.get_all("Origin") != [self._origin()]:
             self._send(403, {"error": "origine locale requise"})
+            return
+        # Fail before reading any body or dispatching any route. Host/Origin are
+        # forgeable by non-browser local clients; the operator key is independent.
+        if not self._operator_authorized():
+            self.close_connection = True
+            self._send(403, {"error": "Actions verrouillées : cliquez sur Activer les actions, "
+                                       "puis répétez volontairement votre action."})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -711,11 +742,15 @@ class DashboardHandler(BaseHTTPRequestHandler):
 def make_server(repo_root: Path, runtime: Path, port: int = 18890) -> DashboardServer:
     server = DashboardServer(("127.0.0.1", port), DashboardHandler)
     server.repo_root, server.runtime, server.errors = repo_root, runtime, {}
+    server.access_key = operator_access.new_key()
     return server
 
 
 def serve(repo_root: Path, runtime: Path, port: int = 18890) -> None:
-    with make_server(repo_root, runtime, port) as server:
+    with (
+        make_server(repo_root, runtime, port) as server,
+        operator_access.publish_key(server.server_port, server.access_key),
+        suppress(KeyboardInterrupt),
+    ):
         print(f"Tableau de bord : http://127.0.0.1:{server.server_port}", flush=True)
-        with suppress(KeyboardInterrupt):
-            server.serve_forever()
+        server.serve_forever()

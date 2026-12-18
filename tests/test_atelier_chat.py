@@ -11,6 +11,7 @@ import pytest
 
 from clawfedora import atelier_chat, dashboard
 from clawfedora.core_config import AGENT_IDS
+from clawfedora.operator_access import authorization
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,6 +31,7 @@ def _request(server: dashboard.DashboardServer, path: str,
     connection = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
     headers = {"Host": f"127.0.0.1:{server.server_port}"}
     if data is not None:
+        headers["Authorization"] = authorization(server.access_key)
         headers["Content-Type"] = "application/json"
         if origin:
             headers["Origin"] = f"http://127.0.0.1:{server.server_port}"

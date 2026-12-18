@@ -13,6 +13,7 @@ import pytest
 
 from clawfedora import atelier_chat, atelier_chat_stream, dashboard
 from clawfedora.chat_context import select_history
+from clawfedora.operator_access import authorization
 from clawfedora.project_worker import worker_lock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -137,7 +138,8 @@ def test_recovery_http_requires_origin_and_exact_confirmation(
         try:
             def post(payload: dict[str, Any], *, origin: bool = True) -> tuple[int, Any]:
                 conn = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
-                headers = {"Content-Type": "application/json"}
+                headers = {"Content-Type": "application/json",
+                           "Authorization": authorization(server.access_key)}
                 if origin:
                     headers["Origin"] = f"http://127.0.0.1:{server.server_port}"
                 try:

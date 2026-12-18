@@ -244,7 +244,10 @@ def build_parser() -> argparse.ArgumentParser:
     fedora_run.add_argument("--runtime-root")
     dashboard = subparsers.add_parser("dashboard", help="suivi local des projets et des ressources")
     dashboard.add_argument("--runtime-root")
-    dashboard.add_argument("--serve", action="store_true")
+    dashboard_mode = dashboard.add_mutually_exclusive_group()
+    dashboard_mode.add_argument("--serve", action="store_true")
+    dashboard_mode.add_argument("--access-key", action="store_true",
+                                help="afficher la clé de la session opérateur dans ce terminal")
     dashboard.add_argument("--port", type=int, default=18890)
     return parser
 
@@ -303,7 +306,11 @@ def main(argv: list[str] | None = None) -> int:
 
         runtime = resolve_runtime_root(args.runtime_root)
         try:
-            if args.serve:
+            if args.access_key:
+                from clawfedora.operator_access import read_key
+
+                print(read_key(args.port))
+            elif args.serve:
                 require_storage(runtime, load_settings(root))
                 serve(root, runtime, args.port)
             else:

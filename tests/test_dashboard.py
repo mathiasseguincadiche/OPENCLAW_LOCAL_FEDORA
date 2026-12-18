@@ -13,6 +13,7 @@ from test_daily_worker import planned as planned
 
 from clawfedora import dashboard
 from clawfedora.dashboard import DashboardServer, make_server, snapshot
+from clawfedora.operator_access import authorization
 from clawfedora.project_control import is_paused
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,6 +44,7 @@ def request(
     client = HTTPConnection("127.0.0.1", server.server_port, timeout=5)
     headers = {"Host": host or f"127.0.0.1:{server.server_port}"}
     if data is not None:
+        headers["Authorization"] = authorization(server.access_key)
         headers["Content-Type"] = "application/json"
         if origin:
             headers["Origin"] = f"http://127.0.0.1:{server.server_port}"

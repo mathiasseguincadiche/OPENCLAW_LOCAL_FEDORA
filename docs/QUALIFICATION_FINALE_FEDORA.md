@@ -72,7 +72,17 @@ sans les mesures sur la vraie B580.
 Ouvrir `http://127.0.0.1:18890` et constater, dans le navigateur Fedora : le chat
 des sept rôles, les commandes de projet, l'ajout de sources, les téléchargements
 des fichiers produits et les réponses. Un test de CI n'en prouve pas le bon
-fonctionnement dans un vrai navigateur.
+fonctionnement dans le navigateur du poste Fedora.
+
+Vérifier également C8 avant une opération réelle : ouvrir une session de navigateur
+neuve et tenter de préparer un dépôt fictif dans GitHub. Attendu : refus 403,
+aucun plan ni nouvelle ressource. Suivre ensuite
+[l'activation des actions](fiches/02-premier-essai.md#activer-les-actions-de-latelier),
+répéter volontairement la préparation (sans publier) et vérifier que l'étape de
+confirmation reste exigée. Redémarrer le service, constater le refus de l'ancienne
+session et réactiver avec la nouvelle clé. Vérifier les permissions 0700 de
+`/run/user/$(id -u)` et 0600 du fichier de clé sans lire son contenu dans le rapport.
+Ne joindre aucune capture de la demande d'authentification ni de la clé.
 
 ## 4. Streaming et contrôle d'accès
 

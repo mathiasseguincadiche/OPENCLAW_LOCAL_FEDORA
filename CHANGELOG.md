@@ -6,6 +6,8 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ### G02 — Frontières d'environnement et du service local
 
+- Atelier natif : tous les POST exigent désormais une clé opérateur distincte, renouvelée au démarrage (fichier privé de session logind, HTTP Basic sur boucle locale). Pour écrire dans l'Atelier, exécuter `./menu.sh --action atelier-key` et cliquer sur « Activer les actions » ; les consultations GET restent possibles, les confirmations humaines restent obligatoires. Ne pas enregistrer cette clé dans le navigateur. Limite : aucune isolation entre processus du même UID.
+
 - Les jetons opérateur GitHub/Notion ne sont plus hérités par OpenClaw ou ses outils. Les clés Parallel héritées ne donnent plus accès à l'offre payante depuis les agents (offre gratuite nominale). Les variables de proxy héritées sont aussi filtrées : une recherche Web derrière un proxy obligatoire peut échouer. L'opérateur conserve son environnement.
 - Ollama : migration de la capacité de fichier `cap_perfmon=ep` vers la seule unité systemd gérée ; refus des autres capacités de fichier et des unités incompatibles. Durcissement de l'unité, préservation des chemins de modèles et des périphériques Vulkan. Requalification matérielle Fedora/B580 requise.
 - Diagnostics `.env` et veille `--runtime-root` corrigés ; port Gateway et désactivation de l'auto-update explicites dans la configuration gérée.

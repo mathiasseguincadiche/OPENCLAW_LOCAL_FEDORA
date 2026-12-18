@@ -2,6 +2,8 @@
 
 [← Atelier Projets](fiches/04-atelier-projets.md) · [Cas métier OpsDesk](CAS_USAGE_INFRAOPS_OPSDESK.md) · [Sécurité](../SECURITY.md)
 
+Dans le navigateur, [activer les actions](fiches/02-premier-essai.md#activer-les-actions-de-latelier) avant de préparer ou valider une opération. Cette authentification locale ne remplace ni les jetons API ni la validation humaine des plans.
+
 ## Deux sources complémentaires, une seule session d'apprentissage
 
 | Source | Référence pour | Ce que l'atelier en lit |
