@@ -281,7 +281,11 @@ def test_professional_exports_preserve_heading_levels_and_quotes() -> None:
     assert "Heading 3" in styles
     assert "Quote" in styles
     assert "No Spacing" in styles
-    assert "Atelier IA local" in docx.sections[0].footer.paragraphs[0].text
+    # G03-1b (N5): the footer names this document, never a fixed workshop identity.
+    footer = docx.sections[0].footer.paragraphs[0]
+    assert footer.text == "Architecture de déploiement  ·  "
+    assert 'w:instr="PAGE"' in footer._p.xml
+    assert "Atelier IA local" not in footer.text
     pdf = PdfReader(io.BytesIO(export(source, "pdf")))
     extracted = "\n".join(page.extract_text() for page in pdf.pages)
     assert "Architecture de déploiement" in extracted

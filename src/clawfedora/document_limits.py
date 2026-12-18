@@ -45,17 +45,21 @@ CONTINUITY_SIGNALS: Final = 20
 # DOCUMENT — Markdown source given to document_exports, and assembled bundles.
 DOCUMENT_SOURCE_BYTES: Final = 60_000
 DOCUMENT_BLOCKS: Final = 500  # one block per heading, paragraph, list item, table, code
+# Nesting of lists, in Markdown and in the V1.1 contract (G03-1b): four levels.
+DOCUMENT_LIST_DEPTH: Final = 4
 DOCUMENT_TABLE_ROWS: Final = 100  # header row included
 DOCUMENT_TABLE_COLUMNS: Final = 6
 DOCUMENT_TABLE_CELL_CHARS: Final = 3_000
 
-# CONTRACT — structured V1 source (document_spec).
+# CONTRACT — structured V1 source (document_spec); V1.1 keeps the same field limits.
 CONTRACT_SOURCE_BYTES: Final = 60_000
 CONTRACT_BLOCKS: Final = 200
 CONTRACT_HEADING_CHARS: Final = 150
 CONTRACT_HEADING_LEVELS: Final = 4
 CONTRACT_PARAGRAPH_CHARS: Final = 4_000
-CONTRACT_LIST_ITEMS: Final = 30
+CONTRACT_LIST_ITEMS: Final = 30  # per list level
+# V1.1 nested lists: all levels of one list block together (four full levels of 30).
+CONTRACT_LIST_TOTAL_ITEMS: Final = 120
 CONTRACT_LIST_ITEM_CHARS: Final = 1_000
 CONTRACT_TABLE_HEADER_CHARS: Final = 120
 CONTRACT_TABLE_COLUMNS: Final = 6
@@ -65,6 +69,8 @@ CONTRACT_CODE_CHARS: Final = 8_000
 
 # RENDER — print engines. Only the PDF has a page ceiling (layout cost, review effort).
 RENDER_PDF_PAGES: Final = 80
+# Layout passes of a PDF with a table of contents: its page numbers must be stable.
+RENDER_PDF_PASSES: Final = 4
 
 # INGESTION — ODT packages read back for review (odt_documents.extract_text).
 INGESTION_ODT_BYTES: Final = 8 * 1024 * 1024

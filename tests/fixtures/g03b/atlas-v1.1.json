@@ -1,0 +1,116 @@
+{
+ "schema_version": "1.1.0",
+ "document_id": "atlas-guide",
+ "title": "Atlas — Guide de découverte",
+ "language": "fr",
+ "visibility": "public",
+ "identity": {
+  "project": "Atlas",
+  "tagline": "Construire et exploiter",
+  "variant": "hero",
+  "motif": "network",
+  "palette": "ocean",
+  "section": "Guide"
+ },
+ "sources": [
+  {
+   "id": "adr",
+   "path": "docs/adr.md",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "visibility": "public"
+  }
+ ],
+ "blocks": [
+  {
+   "id": "intro",
+   "kind": "heading",
+   "level": 1,
+   "text": "Découvrir Atlas",
+   "visibility": "public",
+   "sources": [
+    "adr"
+   ]
+  },
+  {
+   "id": "summary",
+   "kind": "paragraph",
+   "text": "Le service **Atlas** se démarre avec `systemctl start atlas` avant de consulter [le diagnostic](#diagnostic).",
+   "visibility": "public",
+   "sources": []
+  },
+  {
+   "id": "steps",
+   "kind": "list",
+   "ordered": true,
+   "items": [
+    "*Préparer* le poste",
+    {
+     "text": "Vérifier",
+     "list": {
+      "ordered": false,
+      "items": [
+       "les journaux avec `journalctl`",
+       {
+        "text": "le port",
+        "list": {
+         "ordered": true,
+         "items": [
+          "TCP",
+          "UDP"
+         ]
+        }
+       }
+      ]
+     }
+    }
+   ],
+   "visibility": "public",
+   "sources": [],
+   "start": 3
+  },
+  {
+   "id": "status",
+   "kind": "table",
+   "headers": [
+    "Étape",
+    "État"
+   ],
+   "rows": [
+    [
+     "Installation",
+     "À tester"
+    ],
+    [
+     "**Diagnostic**",
+     "voir [la section](#diagnostic)"
+    ]
+   ],
+   "visibility": "public",
+   "sources": []
+  },
+  {
+   "id": "code",
+   "kind": "code",
+   "language": "bash",
+   "text": "echo atlas\n",
+   "visibility": "public",
+   "sources": []
+  },
+  {
+   "id": "diagnostic",
+   "kind": "heading",
+   "level": 2,
+   "text": "Diagnostic",
+   "visibility": "public",
+   "sources": []
+  },
+  {
+   "id": "diag-text",
+   "kind": "paragraph",
+   "text": "Retour à [l'introduction](#intro).\nDeuxième ligne explicite.",
+   "visibility": "public",
+   "sources": []
+  }
+ ],
+ "toc": "always"
+}

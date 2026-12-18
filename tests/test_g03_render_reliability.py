@@ -318,7 +318,10 @@ def test_bold_italic_uses_the_true_face() -> None:
 def test_pdf_embeds_dejavu_only_and_draws_french_and_technical_text() -> None:
     markdown = (FIXTURES / "reference-runbook.md").read_text(encoding="utf-8")
     data = export(markdown, "pdf")
-    assert pdf_fonts(data) == {"DejaVuSans", "DejaVuSans-Bold", "DejaVuSansMono"}
+    # G03-1b: *italique* is printed with the true oblique face, nothing else is added.
+    assert pdf_fonts(data) == {
+        "DejaVuSans", "DejaVuSans-Bold", "DejaVuSans-Oblique", "DejaVuSansMono",
+    }
     text = pdf_text(data)
     for sample in ("Échec constaté", "≤ 1500", "≥ 9000", "21 °C ± 1", "client → pare-feu",
                    "✓", "✗", "├── system-connections/", "└── 90-dns.conf"):

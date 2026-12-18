@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from clawfedora import editorial_notion, notion_editorial, notion_premium_tools
-from clawfedora.document_spec import canonical_bytes, normalize
+from clawfedora.document_spec import canonical_bytes, normalize, require_v10_features
 from clawfedora.document_theme import signature_line
 from clawfedora.structured_response import parse_response
 
@@ -20,6 +20,7 @@ MAX_SOURCE = 12_000
 
 
 def _page(spec: dict[str, Any], icon: str) -> dict[str, Any]:
+    require_v10_features(spec, "Notion")
     french = spec["language"] == "fr"
     blocks: list[dict[str, Any]] = [{
         "type": "callout", "text": spec["identity"]["tagline"],
