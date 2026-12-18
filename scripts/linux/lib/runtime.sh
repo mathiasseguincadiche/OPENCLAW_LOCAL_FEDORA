@@ -103,6 +103,63 @@ claw_agent_exec() {
   python3 -I -S "$repo_root/src/clawfedora/agent_environment.py" "$@"
 }
 
+# Migrate only the exact file capability granted by the old managed profile.
+# Callers supply a canonical, system-installed Ollama binary (never a PATH alias
+# or a user-controlled file). Unexpected capabilities belong to the operator.
+claw_ollama_revoke_legacy_capability() {
+  local binary="$1" caps
+  caps="$(getcap -n "$binary" 2>&1)" || return 2
+  [[ -n "$caps" ]] || return 0
+  if [[ "$caps" != "$binary cap_perfmon=ep" ]]; then
+    echo "ERREUR: capacités de fichier Ollama non gérées sur $binary; vérifier avec getcap" >&2
+    return 2
+  fi
+  sudo setcap -r "$binary" || return 2
+  caps="$(getcap -n "$binary" 2>&1)" || return 2
+  [[ -z "$caps" ]] || {
+    echo "ERREUR: anciennes capacités Ollama toujours présentes sur $binary" >&2
+    return 2
+  }
+}
+
+# Shared, rendered systemd fragment; model storage remains on the validated mount.
+claw_ollama_service_hardening() {
+  local runtime="$1"
+  cat <<EOF
+# CAP_PERFMON is available to this service and its runners, not ordinary CLI users.
+CapabilityBoundingSet=
+CapabilityBoundingSet=CAP_PERFMON
+AmbientCapabilities=
+AmbientCapabilities=CAP_PERFMON
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=
+ReadWritePaths="/usr/share/ollama" "$runtime/models/ollama"
+# Do not hide /dev/dri: Vulkan requires the actual GPU render devices.
+EOF
+}
+
+# Check the loaded properties (including any subsequent drop-ins) before restart.
+# This is not a GPU or process-capability measurement on the target hardware.
+claw_ollama_verify_service_hardening() {
+  local runtime="$1" property actual
+  for property in 'CapabilityBoundingSet=cap_perfmon' 'AmbientCapabilities=cap_perfmon' \
+                  'User=ollama' 'NoNewPrivileges=yes' 'ProtectSystem=strict' \
+                  'ProtectHome=yes' 'PrivateTmp=yes' 'PrivateDevices=no'; do
+    actual="$(systemctl show ollama.service -p "${property%%=*}")" || return 2
+    [[ "$actual" == "$property" ]] || {
+      echo "ERREUR: durcissement Ollama non effectif: ${property%%=*}" >&2; return 2;
+    }
+  done
+  actual="$(systemctl show ollama.service -p ReadWritePaths --value)" || return 2
+  [[ "$actual" == "/usr/share/ollama $runtime/models/ollama" ||
+     "$actual" == "$runtime/models/ollama /usr/share/ollama" ]] || {
+    echo "ERREUR: périmètre d'écriture Ollama divergent (ReadWritePaths)" >&2; return 2;
+  }
+}
+
 # Retire only named managed units; leave their definitions and data available for recovery.
 claw_retire_units() {
   local unit load active

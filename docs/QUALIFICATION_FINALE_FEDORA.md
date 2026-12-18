@@ -110,6 +110,23 @@ manuellement la forme et la couleur retournées et l'absence de cloud.
 ./menu.sh --action health
 ```
 
+Avant les générations, contrôler le profil systemd durci (voir
+[diagnostic Ollama](fiches/10-depanner.md#vérifier-le-durcissement-du-service-ollama)).
+Sur la machine installée, relever `getcap -n` sur le binaire système (vide
+attendu), les propriétés effectives du service, puis ses capacités réelles :
+
+```bash
+pid=$(systemctl show ollama.service -p MainPID --value)
+# Exiger un PID vivant ; consulter en lecture seule les capacités du processus.
+if [ "$pid" -gt 0 ]; then sudo getpcaps "$pid"; fi
+```
+
+Vérifier que `cap_perfmon` appartient au service et non au binaire partagé,
+que l'état et les modèles sont accessibles, qu'un modèle peut être téléchargé
+et chargé sous SELinux enforcing et que Vulkan voit la B580 avec une mesure de
+VRAM. Refaire le contrôle après un passage en mode jeu puis quotidien.
+Le résultat des tests de fichier/d'unité en CI ne qualifie pas ces points.
+
 Confirmer que Qwen 3.5 9B, Ornith 1.5 9B et Gemma 4 12B figurent dans l'inventaire, que
 l'atelier n'expose que le fournisseur Ollama et que l'ancien service
 `clawfedora-cloud-gateway` est désactivé (la reconfiguration s'en charge). Mesurer séparément la VRAM, le contexte,

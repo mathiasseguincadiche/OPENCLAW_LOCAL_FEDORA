@@ -69,8 +69,11 @@ def test_managed_dotenv_cannot_repopulate_the_process(
         path.symlink_to(tmp_path / "absent")
     else:
         path.mkdir()
-    with pytest.raises(ValueError, match=".env non autorisé"):
+    with pytest.raises(ValueError, match=".env non autorisé") as exc:
         openclaw_environment(tmp_path)
+    assert str(path) in str(exc.value)
+    assert "docs/INTEGRATION_GITHUB_NOTION.md" in str(exc.value)
+    assert "fictitious" not in str(exc.value)
     assert path.is_symlink() or path.exists()  # never delete user content
 
 
@@ -156,5 +159,7 @@ def test_toolkit_executes_with_a_narrower_allowlist_even_if_gateway_is_dirty(tmp
 def test_migration_explicitly_disables_all_three_paths(tmp_path: Path) -> None:
     migration = prepare_migration_patch(build_openclaw_patch(ROOT, tmp_path))
     assert migration["update"]["checkOnStart"] is False
+    assert migration["update"]["auto"]["enabled"] is False
+    assert migration["gateway"]["port"] == 18789
     assert migration["telemetry"]["enabled"] is False
     assert migration["env"]["shellEnv"]["enabled"] is False

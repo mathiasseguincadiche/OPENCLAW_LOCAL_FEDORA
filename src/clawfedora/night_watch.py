@@ -16,6 +16,7 @@ import subprocess
 import urllib.request
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -44,13 +45,13 @@ def _fetch(url: str) -> dict[str, Any]:
     return payload if isinstance(payload, dict) else {}
 
 
-def _run(command: list[str]) -> str:
+def _run(command: list[str], *, runtime: Path) -> str:
     binary = shutil.which(command[0])
     if binary is None:
         return ""
     completed = subprocess.run(
         [binary, *command[1:]], capture_output=True, text=True, check=False, timeout=30,
-        env=openclaw_environment() if command[0] == "openclaw" else None,
+        env=openclaw_environment(runtime) if command[0] == "openclaw" else None,
         cwd=AGENT_CWD if command[0] == "openclaw" else None,
     )
     return completed.stdout + completed.stderr
@@ -143,11 +144,14 @@ def _milestones(runtime: Path) -> list[dict[str, Any]]:
 
 def collect(
     repo_root: Path, runtime: Path, *, online: bool = False,
-    fetch: Fetch = _fetch, run: Run = _run, clock: Callable[[], datetime] | None = None,
+    fetch: Fetch = _fetch, run: Run | None = None, clock: Callable[[], datetime] | None = None,
 ) -> dict[str, Any]:
     """Build the night report. Pure reads: nothing is upgraded, repaired or launched."""
     moment = (clock or (lambda: datetime.now(UTC)))()
-    versions = _versions(repo_root, online=online, fetch=fetch, run=run)
+    versions = _versions(
+        repo_root, online=online, fetch=fetch,
+        run=partial(_run, runtime=runtime) if run is None else run,
+    )
     disk = _disk(runtime)
     milestones = _milestones(runtime)
     attention = [

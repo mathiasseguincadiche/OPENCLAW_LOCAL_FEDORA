@@ -4,6 +4,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G02 — Frontières d'environnement et du service local
+
+- Les jetons opérateur GitHub/Notion ne sont plus hérités par OpenClaw ou ses outils. Les clés Parallel héritées ne donnent plus accès à l'offre payante depuis les agents (offre gratuite nominale). Les variables de proxy héritées sont aussi filtrées : une recherche Web derrière un proxy obligatoire peut échouer. L'opérateur conserve son environnement.
+- Ollama : migration de la capacité de fichier `cap_perfmon=ep` vers la seule unité systemd gérée ; refus des autres capacités de fichier et des unités incompatibles. Durcissement de l'unité, préservation des chemins de modèles et des périphériques Vulkan. Requalification matérielle Fedora/B580 requise.
+- Diagnostics `.env` et veille `--runtime-root` corrigés ; port Gateway et désactivation de l'auto-update explicites dans la configuration gérée.
+
 ### Documentation : alignée sur l'architecture livrée
 
 - Archivées sous `docs/archives/2026/` (liens mis à jour) : architecture hybride, stratégie cloud-first, passerelle cloud, recette FinOps, ancienne fiche 12 (cloud) et liste de contrôle WebUI/OpenRouter. Le guide compte onze fiches.

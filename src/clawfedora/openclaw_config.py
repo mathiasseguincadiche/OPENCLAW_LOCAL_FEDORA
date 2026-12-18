@@ -149,6 +149,7 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
     gateway: dict[str, Any] = {
         "mode": "local",
         "bind": "loopback",
+        "port": int(root_contract(repo_root, "platform.yaml")["openclaw"]["default_port"]),
         "controlUi": {"newSessionModelDefaults": "configured"},
     }
     # Set explicit False on rollback: OpenClaw config patch is a merge, so
@@ -160,7 +161,7 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
     return {
         "gateway": gateway,
         # Explicit values also overwrite older configurations during a merge patch.
-        "update": {"checkOnStart": False},
+        "update": {"checkOnStart": False, "auto": {"enabled": False}},
         "telemetry": {"enabled": False},
         # Do not let the CLI repopulate its environment by sourcing a login shell.
         "env": {"shellEnv": {"enabled": False}},
