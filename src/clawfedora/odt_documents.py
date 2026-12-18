@@ -232,11 +232,13 @@ def _styles(theme: DocumentTheme) -> bytes:
         # Page 1 carries the title banner alone; the running header starts on page 2.
         _literal(_node(_node(master, "style:header"), "text:p"), header)
         _node(_node(master, "style:header-first"), "text:p")
-    footer = _node(master, "style:footer")
-    paragraph = _node(footer, "text:p")
-    if theme.footer:
-        _literal(paragraph, theme.footer + "  ·  ")
-    _node(paragraph, "text:page-number", {"text:select-page": "current"}).text = "1"
+    # With a first-page header, ODF 1.3 also takes the first page's footer from
+    # ``style:footer-first``: without it, page 1 would print no footer at all.
+    for tag in ("style:footer", *(("style:footer-first",) if header else ())):
+        paragraph = _node(_node(master, tag), "text:p")
+        if theme.footer:
+            _literal(paragraph, theme.footer + "  ·  ")
+        _node(paragraph, "text:page-number", {"text:select-page": "current"}).text = "1"
     serialized: bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     return serialized
 

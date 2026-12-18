@@ -429,6 +429,23 @@ def _docx_numbering(doc: Any) -> None:
             numbering.append(element)
 
 
+def _docx_fonts(doc: Any) -> None:
+    """Every style in DejaVu: a theme font (Calibri, Cambria) would win over the name.
+
+    python-docx's template keeps ``w:asciiTheme`` on headings and defaults; Word and
+    LibreOffice then substitute Carlito or Caladea. The declared face is made the
+    only one, so the document reads the same in every office suite that has DejaVu.
+    """
+    from docx.oxml.ns import qn
+
+    for fonts in doc.styles.element.iter(qn("w:rFonts")):
+        for key in ("asciiTheme", "hAnsiTheme", "eastAsiaTheme", "cstheme"):
+            fonts.attrib.pop(qn(f"w:{key}"), None)
+        if fonts.get(qn("w:ascii")) is None:
+            for key in ("ascii", "hAnsi", "cs"):
+                fonts.set(qn(f"w:{key}"), "DejaVu Sans")
+
+
 def _docx_runs(paragraph: Any, value: Any, *, link: bool = True) -> None:
     """Append rich text to a paragraph: marks as run properties, links as hyperlinks."""
     from docx.oxml import OxmlElement
@@ -549,11 +566,14 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme) -> bytes:
         style.font.name = "DejaVu Sans"
         style.font.size = Pt(size)
         style.font.color.rgb = RGBColor.from_string(color[1:])
+        style.font.bold = style_name == "Title"  # as in the PDF and the ODT
+        style.font.italic = False
         style.paragraph_format.keep_with_next = True
     # The banner keeps a single accent rule, under the subtitle.
     title_properties = doc.styles["Title"].element.pPr
     for rule in title_properties.findall(qn("w:pBdr")) if title_properties is not None else []:
         title_properties.remove(rule)
+    _docx_fonts(doc)
     _docx_numbering(doc)
     numbering: Any = doc.part.numbering_part.element
     instances: dict[int, int] = {}
