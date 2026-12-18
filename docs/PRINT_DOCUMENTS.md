@@ -84,8 +84,17 @@ pour le contrat V1.
 - **Liens internes** : un lien vers le premier titre fusionné avec le titre du
   document atteint le bandeau. Avant rendu, chaque lien doit viser un titre
   imprimé ; après rendu, chaque lien est résolu dans le fichier produit
-  (destination PDF directe ou nommée, signet DOCX, signet ODT). Un lien mort
+  (destination PDF directe ou nommée, signet DOCX, signet ODT). Un lien PDF
+  replié sur plusieurs lignes reste une seule annotation, dont le texte
+  alternatif est le libellé. Chaque lien attendu doit être présent une fois
+  et atteindre son titre : un lien mort, manquant, en trop ou mal dirigé
   refuse l'export.
+- **Texte extrait** : copier, rechercher ou extraire le texte du PDF rend les
+  caractères de la source, y compris au-delà de U+FFFF (par exemple 😀). La
+  table ToUnicode de ReportLab 5.1.3 écrit ces caractères sur cinq chiffres
+  hexadécimaux, ce qui est invalide ; l'atelier la remplace, uniquement quand
+  ce défaut est détecté, par la forme UTF-16BE avec paires de substitution.
+  Sans cette correction, ces caractères seraient refusés.
 
 Limites connues : un repli de ligne reste un saut de ligne au copier-coller
 depuis le PDF, et une tabulation y devient des espaces (la source Markdown

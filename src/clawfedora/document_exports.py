@@ -542,7 +542,12 @@ def _pdf(
     )
     from reportlab.platypus.doctemplate import LayoutError  # type: ignore[import-untyped]
 
-    from clawfedora.document_pdf import code_block, keep_heading_class, require_glyphs
+    from clawfedora.document_pdf import (
+        code_block,
+        internal_link,
+        keep_heading_class,
+        require_glyphs,
+    )
 
     # Packaged, hash-checked DejaVu: identical output on every machine, no download.
     document_fonts.register()
@@ -650,8 +655,7 @@ def _pdf(
             story.append(KeepTogether([image, caption, alt]))
         elif kind == "internal-link":
             label, target = value
-            markup = f'<link href="#doc_{target}"><u>{escape(label)}</u></link>'
-            story.append(Paragraph(markup, styles["body"]))
+            story.append(internal_link(f"<u>{escape(label)}</u>", styles["body"], f"doc_{target}"))
         elif kind in {"title", "subtitle", "reference"}:
             prefix = ""
             if kind == "title" and pending_anchor is not None:

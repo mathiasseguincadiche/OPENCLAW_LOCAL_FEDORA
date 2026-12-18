@@ -12,8 +12,10 @@ distinct from navigation bookmarks (the PDF outline), which G03-1b adds:
 """
 from __future__ import annotations
 
+import hashlib
 import io
 import zipfile
+from collections.abc import Callable
 from typing import Any
 
 from defusedxml.ElementTree import fromstring
@@ -49,13 +51,21 @@ def _pdf_names(reader: Any) -> dict[str, Any]:
     return names
 
 
-def _pdf(data: bytes) -> dict[str, int]:
+Scan = tuple[dict[str, int], list[str]]
+
+
+def _pdf(data: bytes) -> Scan:
     from pypdf import PdfReader
 
     reader = PdfReader(io.BytesIO(data))
-    pages = {getattr(page.indirect_reference, "idnum", None) for page in reader.pages} - {None}
+    pages = {
+        getattr(page.indirect_reference, "idnum", None): number
+        for number, page in enumerate(reader.pages, 1)
+    }
+    pages.pop(None, None)
     names = _pdf_names(reader)
-    links = broken = 0
+    broken = 0
+    targets: list[str] = []
     for page in reader.pages:
         for reference in page.get("/Annots") or []:
             annotation = reference.get_object()
@@ -65,7 +75,6 @@ def _pdf(data: bytes) -> dict[str, int]:
             action = action.get_object() if action is not None else None
             if action is not None and action.get("/S") == "/URI":
                 continue
-            links += 1
             destination = annotation.get("/Dest")
             if destination is None and action is not None and action.get("/S") == "/GoTo":
                 destination = action.get("/D")
@@ -73,10 +82,20 @@ def _pdf(data: bytes) -> dict[str, int]:
             if destination is not None and not isinstance(destination, list):
                 destination = names.get(str(destination))
                 destination = destination.get_object() if destination is not None else None
-            target = destination[0] if isinstance(destination, list) and destination else None
-            if getattr(target, "idnum", None) not in pages:
+            page_ref = destination[0] if isinstance(destination, list) and destination else None
+            number = pages.get(getattr(page_ref, "idnum", None))
+            if number is None:
                 broken += 1
-    return {"links": links, "broken": broken, "destinations": len(names)}
+                targets.append("")
+                continue
+            assert isinstance(destination, list)
+            # Page and position identify the place a link lands on, whatever the form.
+            position = ",".join(
+                f"{float(value):.2f}" for value in destination[2:4]
+                if isinstance(value, (int, float))
+            )
+            targets.append(f"p{number}:{destination[1]}:{position}")
+    return {"links": len(targets), "broken": broken, "destinations": len(names)}, targets
 
 
 def _xml(data: bytes, member: str) -> Any:
@@ -84,7 +103,7 @@ def _xml(data: bytes, member: str) -> Any:
         return fromstring(archive.read(member))
 
 
-def _docx(data: bytes) -> dict[str, int]:
+def _docx(data: bytes) -> Scan:
     root = _xml(data, "word/document.xml")
     marks = [item.get(W + "name") for item in root.iter(W + "bookmarkStart")]
     anchors = [item.get(W + "anchor") for item in root.iter(W + "hyperlink")]
@@ -92,10 +111,10 @@ def _docx(data: bytes) -> dict[str, int]:
     return {
         "links": len(anchors), "broken": sum(anchor not in marks for anchor in anchors),
         "destinations": len(marks), "duplicates": len(marks) - len(set(marks)),
-    }
+    }, anchors
 
 
-def _odt(data: bytes) -> dict[str, int]:
+def _odt(data: bytes) -> Scan:
     root = _xml(data, "content.xml")
     marks = [
         item.get(TEXT + "name")
@@ -107,21 +126,52 @@ def _odt(data: bytes) -> dict[str, int]:
     return {
         "links": len(internal), "broken": sum(href not in marks for href in internal),
         "destinations": len(marks), "duplicates": len(marks) - len(set(marks)),
-    }
+    }, internal
+
+
+def _scan(data: bytes, kind: str) -> Scan:
+    scanners: dict[str, Callable[[bytes], Scan]] = {"pdf": _pdf, "docx": _docx, "odt": _odt}
+    return scanners[kind](data)
 
 
 def inspect(data: bytes, kind: str) -> dict[str, int]:
-    """Counts of internal links, unresolved links and destinations in a rendered file."""
-    return {"pdf": _pdf, "docx": _docx, "odt": _odt}[kind](data)
+    """Counts of internal links, unresolved links and destinations in a rendered file.
+
+    A logical link is one link annotation (PDF), one ``w:hyperlink`` (DOCX) or one
+    ``text:a`` (ODT); the renderers never split one link into several.
+    """
+    return _scan(data, kind)[0]
+
+
+def _pattern(values: list[str]) -> list[int]:
+    """Which earlier item each item repeats: [a, b, a] and [x, y, x] give [0, 1, 0]."""
+    first: dict[str, int] = {}
+    return [first.setdefault(value, len(first)) for value in values]
 
 
 def verify(data: bytes, kind: str, parts: list[tuple[str, Any]]) -> None:
-    expected = sum(part == "internal-link" for part, _ in parts)
-    report = inspect(data, kind)
-    if report["broken"] or report.get("duplicates") or report["links"] != expected:
+    """Each expected link is present once, resolves, and lands where its target is."""
+    expected = [value[1] for part, value in parts if part == "internal-link"]
+    report, found = _scan(data, kind)
+    if kind == "docx":
+        wanted = ["doc_" + hashlib.sha256(t.encode()).hexdigest()[:32] for t in expected]
+        landing = found == wanted
+    elif kind == "odt":
+        landing = found == ["doc_" + target for target in expected]
+    else:
+        # PDF destinations are positions, not names: links to the same target must land
+        # on the same place, links to different targets on different places.
+        landing = len(found) == len(expected) and _pattern(found) == _pattern(expected)
+    if report["broken"] or report.get("duplicates") or len(found) != len(expected):
         raise RenderRefused(
             LINK,
             f"export {kind.upper()} : {report['broken']} lien(s) interne(s) sans destination "
-            f"sur {report['links']} (attendu {expected}) ; aucun fichier n'est livré avec un "
-            "lien mort",
+            f"sur {len(found)} trouvé(s), {len(expected)} attendu(s) ; aucun fichier n'est "
+            "livré avec un lien mort, manquant ou en trop",
+        )
+    if not landing:
+        raise RenderRefused(
+            LINK,
+            f"export {kind.upper()} : un lien interne n'atteint pas le titre qu'il vise ; "
+            "aucun fichier n'est livré avec un lien mal dirigé",
         )

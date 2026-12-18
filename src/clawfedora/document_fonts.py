@@ -40,17 +40,79 @@ SANS, BOLD, ITALIC, BOLD_ITALIC, MONO = (
 LAYOUT = frozenset("\n\t")
 _LOCK = threading.Lock()
 _COVERAGE: dict[str, frozenset[int]] = {}
+# Whether text beyond U+FFFF survives extraction (ToUnicode with surrogate pairs).
+_ASTRAL_TEXT = False
+_REPLACED: list[object] = []  # ReportLab's own function, kept for comparison tests
+
+
+def to_unicode_cmap(fontname: str, subset: list[int]) -> str:
+    """ToUnicode CMap of a 256-glyph subset, with UTF-16BE destinations.
+
+    Same text as ReportLab's ``makeToUnicodeCMap`` for the BMP, byte for byte, but a
+    character beyond U+FFFF is written as its surrogate pair (PDF 32000-1, 9.10.3):
+    the pinned ReportLab 5.1.3 writes ``<1F600>``, an odd-length string that text
+    extraction, search and copy read as another character or as nothing.
+    """
+    lines = [
+        "/CIDInit /ProcSet findresource begin",
+        "12 dict begin",
+        "begincmap",
+        "/CIDSystemInfo",
+        f"<< /Registry ({fontname})",
+        f"/Ordering ({fontname})",
+        "/Supplement 0",
+        ">> def",
+        f"/CMapName /{fontname} def",
+        "/CMapType 2 def",
+        "1 begincodespacerange",
+        f"<00> <{len(subset) - 1:02X}>",
+        "endcodespacerange",
+        f"{len(subset)} beginbfchar",
+        *(
+            f"<{code:02X}> <{chr(value).encode('utf-16-be').hex().upper()}>"
+            for code, value in enumerate(subset)
+        ),
+        "endbfchar",
+        "endcmap",
+        "CMapName currentdict /CMap defineresource pop",
+        "end",
+        "end",
+    ]
+    return "\n".join(lines)
+
+
+def _repair_to_unicode() -> bool:
+    """Use the UTF-16BE CMap only where the installed ReportLab shows the defect.
+
+    Returns whether characters beyond U+FFFF can be extracted faithfully. A ReportLab
+    that already writes surrogate pairs is left untouched; one that writes neither
+    form makes ``require_glyphs`` refuse those characters instead of printing them.
+    """
+    from reportlab.pdfbase import ttfonts  # type: ignore[import-untyped]
+
+    expected = "<00> <D83DDE00>"
+    probe = ttfonts.makeToUnicodeCMap("Probe", [0x1F600])
+    if expected in probe:
+        return True
+    if "<00> <1F600>" in probe and "<00> <0041>" in ttfonts.makeToUnicodeCMap("P", [0x41]):
+        reference = ttfonts.makeToUnicodeCMap("Probe", [0x41, 0xE9, 0x2192])
+        if reference == to_unicode_cmap("Probe", [0x41, 0xE9, 0x2192]):
+            _REPLACED.append(ttfonts.makeToUnicodeCMap)
+            ttfonts.makeToUnicodeCMap = to_unicode_cmap
+    return expected in ttfonts.makeToUnicodeCMap("Probe", [0x1F600])
 
 
 def register() -> None:
     """Verify every font file once, then register the family with ReportLab."""
+    global _ASTRAL_TEXT
     from reportlab.lib.fonts import addMapping  # type: ignore[import-untyped]
-    from reportlab.pdfbase import pdfmetrics  # type: ignore[import-untyped]
+    from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont  # type: ignore[import-untyped]
 
     with _LOCK:
         if len(_COVERAGE) == len(FONTS):
             return
+        _ASTRAL_TEXT = _repair_to_unicode()
         licence = FONT_DIR / "LICENSE-DejaVu.txt"
         data = licence.read_bytes() if licence.is_file() and not licence.is_symlink() else b""
         if hashlib.sha256(data).hexdigest() != LICENSE_SHA256:
@@ -81,7 +143,10 @@ def missing(text: str, font: str) -> list[str]:
     register()
     coverage = _COVERAGE[font]
     return list(dict.fromkeys(
-        c for c in text if c not in LAYOUT and ord(c) not in coverage
+        c for c in text
+        if c not in LAYOUT and (
+            ord(c) not in coverage or (ord(c) > 0xFFFF and not _ASTRAL_TEXT)
+        )
     ))
 
 

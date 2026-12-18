@@ -271,3 +271,39 @@ def keep_heading_class() -> Any:
             return list(super().split(available_width, available_height))
 
     return KeepHeading
+
+
+def internal_link(label_markup: str, style: Any, destination: str) -> Any:
+    """One logical internal link = one PDF link annotation, whatever its line count.
+
+    ReportLab's ``<link>`` markup emits one annotation per wrapped line, so a link
+    could not be counted or checked as a whole. Here the label is drawn as an
+    ordinary paragraph and a single annotation covers all its lines; its
+    ``/Contents`` carries the label for assistive technologies.
+    """
+    from reportlab.platypus import Flowable, Paragraph
+
+    class InternalLink(Flowable):  # type: ignore[misc]
+        def __init__(self) -> None:
+            super().__init__()
+            self.paragraph = Paragraph(label_markup, style)
+
+        def wrap(self, available_width: float, available_height: float) -> tuple[float, float]:
+            self.width, self.height = self.paragraph.wrap(available_width, available_height)
+            return self.width, self.height
+
+        def draw(self) -> None:
+            self.paragraph.drawOn(self.canv, 0, 0)
+            widths = self.paragraph.getActualLineWidths0() or [self.width]
+            self.canv.linkRect(
+                self.paragraph.getPlainText(), destination,
+                (0, 0, min(max(widths), self.width), self.height), relative=1, thickness=0,
+            )
+
+        def getSpaceBefore(self) -> float:  # noqa: N802 - ReportLab API
+            return float(self.paragraph.getSpaceBefore())
+
+        def getSpaceAfter(self) -> float:  # noqa: N802 - ReportLab API
+            return float(self.paragraph.getSpaceAfter())
+
+    return InternalLink()

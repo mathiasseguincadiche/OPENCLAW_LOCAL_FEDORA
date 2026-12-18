@@ -11,6 +11,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Refus typés et lisibles (taille, pagination, lien, typographie, structure, moteur) au lieu de « hors limites ou moteur indisponible » ; l'outil agent ne conseille plus de réduire un document dont la taille n'est pas en cause.
 - PDF : polices DejaVu 2.37 embarquées et vérifiées par SHA-256 (environ 3 Mo, gras italique compris), refus d'un caractère non imprimable avec son code Unicode et sa position, blocs de code en police à chasse fixe avec repli marqué en marge, tableaux à cellules longues coupés entre les pages au lieu d'échouer.
 - La limite de 80 pages, propre au PDF, est signalée comme telle ; le message indique que DOCX et ODT ne sont pas concernés.
+- Contre-audit #551 : un lien PDF replié sur plusieurs lignes n'est plus refusé (une seule annotation par lien, vérification de présence et de destination) ; le texte extrait d'un PDF restitue les caractères au-delà de U+FFFF (table ToUnicode UTF-16BE).
 
 ### G02 — Frontières d'environnement et du service local
 

@@ -7,6 +7,8 @@ import hashlib
 import io
 import json
 import re
+import shutil
+import subprocess
 import tomllib
 import zipfile
 from pathlib import Path
@@ -37,7 +39,7 @@ from clawfedora.document_exports import export, render_print
 from clawfedora.document_limits import RenderRefused
 from clawfedora.document_pdf import code_block, segments
 from clawfedora.document_premium import export_spec
-from clawfedora.print_links import inspect
+from clawfedora.print_links import inspect, verify
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "tests/fixtures/g03"
@@ -457,3 +459,127 @@ def test_rendering_is_deterministic() -> None:
         assert export(markdown, kind) == export(markdown, kind)
     spec = _a01_source()
     assert export_spec(spec, "pdf") == export_spec(copy.copy(spec), "pdf")
+
+
+# --- Contre-audit M1 : one logical link, however many lines it takes ----------------
+
+LONG_LABEL = (
+    "Retour à la section consacrée aux procédures de restauration du serveur de "
+    "production après une interruption de service prolongée"
+)
+
+
+def _link_parts(*links: tuple[str, str]) -> list[tuple[str, Any]]:
+    return [
+        ("anchor", "a"), ("h1", "Chapitre A"), ("anchor", "b"),
+        ("h1", "Chapitre B"), *(("internal-link", link) for link in links),
+    ]
+
+
+@pytest.mark.parametrize("label", ["Court", LONG_LABEL, " ".join([LONG_LABEL] * 5)],
+                         ids=["une-ligne", "deux-lignes", "plusieurs-lignes"])
+@pytest.mark.parametrize("kind", PRINT)
+def test_a_wrapped_link_stays_one_link(label: str, kind: str) -> None:
+    data = render_print(_link_parts((label, "a")), kind)
+    assert inspect(data, kind) | {"destinations": 0} == {
+        "links": 1, "broken": 0, "destinations": 0,
+    } | ({"duplicates": 0} if kind != "pdf" else {})
+    if kind == "pdf":
+        annotation = PdfReader(io.BytesIO(data)).pages[0]["/Annots"][0].get_object()
+        assert annotation["/Contents"] == label  # one annotation carries the whole label
+
+
+def test_atlas_link_of_129_characters_renders_in_every_format() -> None:
+    spec = json.loads(ATLAS.read_text(encoding="utf-8"))
+    assert spec["blocks"][0]["text"] != spec["title"] and len(LONG_LABEL) == 129
+    spec["blocks"].append(block("link", "retour", text=LONG_LABEL, target="intro"))
+    for kind in PRINT:
+        report = inspect(export_spec(json.dumps(spec, ensure_ascii=False), kind), kind)
+        assert report["links"] == 1 and report["broken"] == 0
+
+
+@pytest.mark.parametrize("kind", PRINT)
+def test_several_links_to_one_and_to_distinct_destinations(kind: str) -> None:
+    links = (("Vers A", "a"), (LONG_LABEL, "a"), ("Vers B", "b"), (LONG_LABEL, "b"),
+             ("Encore A", "a"))
+    data = render_print(_link_parts(*links), kind)
+    assert inspect(data, kind)["links"] == 5
+    with pytest.raises(RenderRefused, match="n'atteint pas"):
+        # The same file checked against swapped targets: a misdirected link is caught.
+        verify(data, kind, _link_parts(("Vers A", "b"), *links[1:]))
+
+
+def _rewrite_annotations(data: bytes, change: Any) -> bytes:
+    writer = PdfWriter(clone_from=PdfReader(io.BytesIO(data)))
+    page = writer.pages[0]
+    page[NameObject("/Annots")] = ArrayObject(change(list(page["/Annots"]), writer))
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def test_pdf_orphan_or_missing_annotation_is_refused() -> None:
+    parts = _link_parts(("Vers A", "a"), (LONG_LABEL, "b"))
+    data = render_print(parts, "pdf")
+    verify(data, "pdf", parts)
+
+    def orphan(annotations: list[Any], writer: PdfWriter) -> list[Any]:
+        dead = DictionaryObject({
+            NameObject("/Type"): NameObject("/Annot"),
+            NameObject("/Subtype"): NameObject("/Link"),
+            NameObject("/Rect"): ArrayObject([NumberObject(0)] * 4),
+            NameObject("/Dest"): TextStringObject("nulle-part"),
+        })
+        return [*annotations, writer._add_object(dead)]
+
+    def duplicate(annotations: list[Any], _writer: PdfWriter) -> list[Any]:
+        return [*annotations, annotations[0]]
+
+    def drop(annotations: list[Any], _writer: PdfWriter) -> list[Any]:
+        return annotations[:1]
+
+    for change, reason in ((orphan, "sans destination"), (duplicate, "en trop"),
+                           (drop, "manquant")):
+        with pytest.raises(RenderRefused, match=reason):
+            verify(_rewrite_annotations(data, change), "pdf", parts)
+
+
+# --- Contre-audit M2 : extracted text equals the source -----------------------------
+
+
+def test_text_beyond_the_bmp_is_extracted_exactly(caplog: pytest.LogCaptureFixture) -> None:
+    line = ("Été ≤ ≥ ≠ ± ° → ✓ ✗ µs 25 € — Cafe\u0301 ✔\ufe0f a\u200db "
+            "Test 😀 fin 𐌀 ☃")
+    with caplog.at_level("WARNING"):
+        data = export("# Titre\n\n" + line + "\n", "pdf")
+        assert line in PdfReader(io.BytesIO(data)).pages[0].extract_text()
+    assert not [record for record in caplog.records if "hex" in record.getMessage()]
+
+
+@pytest.mark.skipif(shutil.which("pdftotext") is None, reason="poppler-utils absent")
+def test_poppler_extracts_the_same_text(tmp_path: Path) -> None:
+    pdf = tmp_path / "texte.pdf"
+    pdf.write_bytes(export("Test 😀 fin 𐌀\n", "pdf"))
+    extracted = subprocess.run(["pdftotext", str(pdf), "-"], capture_output=True,
+                               text=True, check=True).stdout
+    assert "Test 😀 fin 𐌀" in extracted
+
+
+def test_to_unicode_cmap_writes_surrogate_pairs_and_keeps_bmp_output() -> None:
+    from reportlab.pdfbase import ttfonts
+
+    document_fonts.register()
+    assert "<00> <D83DDE00>" in ttfonts.makeToUnicodeCMap("F", [0x1F600])
+    subset = [0x20, 0x41, 0xE9, 0x2192, 0x2713, 0xFE0F, 0xFFFD]
+    for original in document_fonts._REPLACED:  # ReportLab's own, where it was replaced
+        assert original("F", subset) == document_fonts.to_unicode_cmap("F", subset)  # type: ignore[operator]
+
+
+def test_astral_characters_are_refused_when_extraction_cannot_be_faithful(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    document_fonts.register()
+    monkeypatch.setattr(document_fonts, "_ASTRAL_TEXT", False)
+    with pytest.raises(RenderRefused, match="U\\+1F600"):
+        export("Test 😀 fin\n", "pdf")
+    assert export("Test é → ✓ fin\n", "pdf")
