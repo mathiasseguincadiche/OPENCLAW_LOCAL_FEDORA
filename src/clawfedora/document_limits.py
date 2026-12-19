@@ -19,6 +19,8 @@ protect different costs (one model call, one review, one rendering).
   a conversion factor between bytes and tokens, which depends on the text and the model.
 * SECTION: what a reviewer or a revision audit reads at once.
 * DOCUMENT: an assembled Markdown or structured source handed to the renderers.
+* ASSEMBLY: a sectioned edition (``document_assembly``), measured separately (G03-2):
+  sections stay SECTION-sized; only the assembled edition may exceed DOCUMENT.
 * CONTRACT: fields of the structured V1 contract (``document_spec``).
 * RENDER: what a print engine can lay out; a PDF-only limit never refuses DOCX or ODT.
 * INGESTION: hostile input read back from disk (ODT packages), a security boundary.
@@ -50,6 +52,19 @@ DOCUMENT_LIST_DEPTH: Final = 4
 DOCUMENT_TABLE_ROWS: Final = 100  # header row included
 DOCUMENT_TABLE_COLUMNS: Final = 6
 DOCUMENT_TABLE_CELL_CHARS: Final = 3_000
+
+# ASSEMBLY — sectioned edition only (``clawfedora-doc-bundle --plan``), G03-2. Measured
+# on 16 sections of French prose, code and tables (170 kB, 1 936 blocks, 126 pages):
+# PDF 5.2 s, DOCX 2.8 s, ODT 0.3 s, 106 MiB peak. Pathological inputs at these ceilings
+# (16 x 12 kB of code lines, 96 tables of 100 rows) are refused within 2.6 s, at most
+# 145 MiB. Agent tools, revision audits and ingestion keep their own limits.
+ASSEMBLY_SECTIONS: Final = SECTION_MAX_PARTS
+ASSEMBLY_SOURCE_BYTES: Final = SECTION_MAX_PARTS * SECTION_BYTES  # 192 000
+ASSEMBLY_BLOCKS: Final = 2_400
+ASSEMBLY_PDF_PAGES: Final = 200
+# Private resume state of one sectioned edition (read back from disk, hostile-safe).
+ASSEMBLY_STATE_BYTES: Final = 256_000
+ASSEMBLY_PLAN_BYTES: Final = 16_000
 
 # CONTRACT — structured V1 source (document_spec); V1.1 keeps the same field limits.
 CONTRACT_SOURCE_BYTES: Final = 60_000

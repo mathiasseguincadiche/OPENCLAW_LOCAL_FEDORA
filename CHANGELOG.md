@@ -4,6 +4,17 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G03-2 — Assemblage, reprise et publication documentaire
+
+- Contre-audit #553 (B1, M1, M2) — isolation et verrouillage de l’état, nettoyage limité aux fichiers reconnus, contrôle de la provenance et de l’inventaire obligatoire avant reconstruction.
+- Nouveau parcours `clawfedora-doc-bundle --plan plan.json` : sections ordonnées à identifiants stables (distincts des noms de fichier), une seule édition assemblée puis rendue une fois en PDF, DOCX et ODT. L'édition a un titre, un sommaire, une pagination continue, des signets hiérarchiques et des liens entre chapitres. Un titre présent dans plusieurs sections est qualifié (`#reseau.vérification`) ; un lien ambigu ou inconnu est refusé, jamais redirigé.
+- Section lue une seule fois, de façon bornée ; empreintes de l'original et de la source normalisée (CRLF, BOM). Une section qui déborde sur la suivante (bloc de code ouvert, liste prolongée) est refusée avec son nom et la correction.
+- Reprise : état privé `.clawfedora-state/` (0700) enregistré après chaque section ; sections réutilisées, recalculées ou refusées affichées ; état tronqué, étranger ou moteur modifié → recalcul complet. La prévisualisation n'écrit rien dans la livraison ; `--apply` exige `--approve <edition_id>` et refuse une édition modifiée depuis la relecture.
+- Publication en un seul renommage sans écrasement d'un répertoire `<nom>/` préparé en privé, vérifié puis publié. Ctrl-C (130), SIGTERM (143), erreur d'écriture ou collision tardive : rien n'est publié. Un arrêt brutal peut laisser une préparation privée, retirée par `--clean` si elle est complète et vérifiable.
+- `--verify` (manifestes 2.0.0 et 1.0.0) signale fichier manquant, modifié ou inattendu et version incompatible ; `--rebuild` compare une reconstruction en mémoire, sans jamais régénérer la livraison. `--formats docx,odt` permet une édition sans PDF.
+- Limites propres à `--plan`, mesurées : 192 000 octets, 2 400 blocs, 200 pages PDF. Limites des agents, révisions, ingestion et du mode plat inchangées (12 000 / 60 000 octets, 500 blocs, 80 pages).
+- Mode plat `--part` : sorties identiques à l'octet, empreinte du manifeste calculée sur les octets assemblés (constat F15), retrait des seuls fichiers publiés par la commande après une erreur, un Ctrl-C ou un SIGTERM (F16). Ses limites (publication fichier par fichier) et la migration sont documentées dans `docs/ASSEMBLAGE_DOCUMENTS.md`.
+
 ### G03-1b — Navigation professionnelle et fidélité éditoriale (PDF, DOCX, ODT)
 
 - Identifiants de titres stables et documentés (compatibles GitHub, doublons suffixés) ; liens Markdown `[x](#id)` actifs dans les trois formats ; cible inconnue ou ambiguë refusée avec les identifiants proches. Les liens externes restent du texte.

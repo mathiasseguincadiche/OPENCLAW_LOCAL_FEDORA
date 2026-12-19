@@ -1,7 +1,14 @@
 """Deterministic, offline export of reviewed Markdown sections.
 
-A human-only CLI: no agent tool, no network, no shell execution. Outputs
-remain bounded by the existing Markdown export contract (60,000 bytes).
+A human-only CLI: no agent tool, no network, no shell execution.
+
+* ``--plan``: the sectioned edition of G03-2 (``document_assembly``): stable section
+  identifiers, resume, approval bound to the edition, one-step publication of an
+  edition directory, its own measured limits (192 000 bytes).
+* ``--part``: the historical flat mode, kept byte for byte: sections joined by a rule,
+  files published one by one next to each other, 60 000 bytes.
+* ``--spec``, ``--deck``, ``--workbook``: structured sources, flat files.
+* ``--verify``: offline check of a delivery; ``--clean``: interrupted preparations.
 """
 
 from __future__ import annotations
@@ -11,6 +18,7 @@ import hashlib
 import json
 import os
 import re
+import signal
 import stat
 import tempfile
 from pathlib import Path
@@ -35,23 +43,34 @@ MAX_COMBINED_BYTES = document_limits.DOCUMENT_SOURCE_BYTES
 _NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}")
 
 
-def _regular_private_source(path: Path) -> str:
-    # Prevent traversing user-supplied symlinks. No referenced files are fetched.
-    if path.suffix.lower() != ".md" or not path.is_file():
+def _regular_private_source(path: Path) -> tuple[str, bytes]:
+    """Text and raw bytes of one section, from a single bounded read (F15, G03-2).
+
+    The hash in the manifest is computed on these very bytes: a file changed after
+    the read cannot be declared in place of what was assembled. Symbolic links and
+    non-regular files are refused; the text is decoded as before (universal line
+    endings, trailing whitespace removed), so flat bundles keep their bytes.
+    """
+    from clawfedora.document_assembly import _read_regular
+
+    if path.suffix.lower() != ".md":
         raise ValueError("section Markdown .md régulière requise")
-    for segment in (path, *path.parents):
-        if segment.is_symlink():
-            raise ValueError("lien symbolique dans le chemin d'une section")
-    mode = path.stat().st_mode
-    if not stat.S_ISREG(mode) or path.stat().st_size > MAX_PART_BYTES:
-        raise ValueError("section absente, non régulière ou dépassant 12 000 octets")
+    if any(segment.is_symlink() for segment in (path, *path.parents)):
+        raise ValueError("lien symbolique dans le chemin d'une section")
     try:
-        value = path.read_text(encoding="utf-8", errors="strict")
+        raw = _read_regular(path, MAX_PART_BYTES, "section")
+    except ValueError as exc:
+        raise ValueError(
+            "section absente, non régulière ou dépassant 12 000 octets"
+        ) from exc
+    try:
+        value = raw.decode("utf-8", errors="strict")
     except UnicodeError as exc:
         raise ValueError("Markdown non UTF-8") from exc
-    if not value.strip() or "\x00" in value or len(value.encode()) > MAX_PART_BYTES:
+    value = value.replace("\r\n", "\n").replace("\r", "\n")
+    if not value.strip() or "\x00" in value:
         raise ValueError("section Markdown vide, binaire ou trop grande")
-    return value.rstrip()
+    return value.rstrip(), raw
 
 
 def assemble(parts: list[Path]) -> tuple[str, list[dict[str, str]]]:
@@ -62,15 +81,16 @@ def assemble(parts: list[Path]) -> tuple[str, list[dict[str, str]]]:
     chunks: list[str] = []
     sources: list[dict[str, str]] = []
     for part in parts:
-        text = _regular_private_source(part)
+        text, raw = _regular_private_source(part)
         chunks.append(text)
-        sources.append({
-            "name": part.name,
-            "sha256": hashlib.sha256(part.read_bytes()).hexdigest(),
-        })
+        sources.append({"name": part.name, "sha256": hashlib.sha256(raw).hexdigest()})
     joined = "\n\n---\n\n".join(chunks) + "\n"
     if len(joined.encode()) > MAX_COMBINED_BYTES:
-        raise ValueError("document combiné au-delà de 60 000 octets")
+        raise ValueError(
+            "document combiné au-delà de 60 000 octets ; pour un dossier plus long, "
+            "utiliser le parcours sectionné --plan (192 000 octets, voir "
+            "docs/ASSEMBLAGE_DOCUMENTS.md)"
+        )
     return joined, sources
 
 
@@ -240,7 +260,7 @@ def _publish_bundle(
     if not apply:
         return {"dry_run": True, **manifest, "files": sorted(result)}
     staged: list[Path] = []
-    written: list[Path] = []
+    written: list[tuple[Path, int]] = []
     try:
         for _fname, data in result.items():
             with tempfile.NamedTemporaryFile(
@@ -255,12 +275,23 @@ def _publish_bundle(
                 os.fsync(handle.fileno())
         for (fname, _data), temp in zip(result.items(), staged, strict=True):
             target = destination / fname
-            # Hardlink creation is no-clobber (unlike os.replace).
+            # Hardlink creation is no-clobber (unlike os.replace). The target is
+            # recorded first, with the inode of our private copy: an interruption
+            # right after the link still withdraws it, and a file of the same name
+            # that is not ours (another inode) is never touched.
+            written.append((target, os.stat(temp).st_ino))
             os.link(temp, target, follow_symlinks=False)
-            written.append(target)
-    except OSError:
-        for created in written:
-            created.unlink(missing_ok=True)
+    except BaseException:
+        # Error, Ctrl-C or SIGTERM: withdraw what this call linked, and only that
+        # (same inode as its private copy), so no foreign file is ever removed. Files
+        # appear one by one: a reader may see a partial set while this runs, and a
+        # killed process can leave one; the sectioned mode (--plan) has neither.
+        for created, inode in written:
+            try:
+                if os.lstat(created).st_ino == inode:
+                    created.unlink()
+            except FileNotFoundError:
+                pass
         raise
     finally:
         for temp in staged:
@@ -271,17 +302,80 @@ def _publish_bundle(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Assembler des sections Markdown validées")
     inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--plan", type=Path, help="plan JSON d'une édition sectionnée")
     inputs.add_argument("--part", type=Path, action="append")
     inputs.add_argument("--spec", type=Path)
     inputs.add_argument("--deck", type=Path)
     inputs.add_argument("--workbook", type=Path)
-    parser.add_argument("--output-dir", type=Path, required=True)
-    parser.add_argument("--name", required=True)
+    inputs.add_argument("--verify", type=Path, help="vérifier une livraison (hors ligne)")
+    inputs.add_argument("--clean", action="store_true",
+                        help="retirer les préparations interrompues de --output-dir")
+    parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--name")
     parser.add_argument("--media-dir", type=Path)
     parser.add_argument("--pdf", action="store_true", help="convertir le PPTX localement")
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--approve", help="identifiant de l'édition relue (--plan)")
+    parser.add_argument("--state-dir", type=Path, help="état de reprise privé (--plan)")
+    parser.add_argument("--formats", default="pdf,docx,odt",
+                        help="formats imprimés de l'édition (--plan) ; md toujours")
+    parser.add_argument("--rebuild", action="store_true",
+                        help="avec --verify : reconstruire en mémoire et comparer")
     args = parser.parse_args(argv)
+    previous = signal.getsignal(signal.SIGTERM)
+
+    def terminated(_signum: int, _frame: object) -> None:
+        from clawfedora.document_assembly import Interrupted
+
+        raise Interrupted
+
+    signal.signal(signal.SIGTERM, terminated)
     try:
+        return _run(parser, args)
+    except KeyboardInterrupt:
+        parser.exit(130, "EXPORT_INTERRUPTED: Ctrl-C ; aucune édition incomplète publiée\n")
+    except BaseException as exc:
+        from clawfedora.document_assembly import Interrupted
+
+        if isinstance(exc, Interrupted):
+            parser.exit(143, "EXPORT_INTERRUPTED: SIGTERM ; aucune édition incomplète publiée\n")
+        raise
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+    return 0
+
+
+def _run(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+    from clawfedora import document_assembly
+
+    if args.verify is not None:
+        verdict = document_assembly.verify_delivery(args.verify, rebuild=args.rebuild)
+        print(json.dumps(verdict, ensure_ascii=False, indent=2))
+        return 0 if verdict["ok"] else 1
+    if args.output_dir is None or (args.name is None and not args.clean):
+        parser.error("--output-dir et --name requis")
+    try:
+        if args.clean:
+            report = document_assembly.clean(args.output_dir, args.name)
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0
+        if args.plan is not None:
+            if args.media_dir is not None or args.pdf:
+                raise ValueError("--media-dir et --pdf ne s'appliquent pas à --plan")
+            formats = tuple(f for f in args.formats.split(",") if f)
+            if not formats or len(set(formats)) != len(formats) or (
+                set(formats) - set(document_assembly.PRINT_KINDS)
+            ):
+                raise ValueError("--formats : liste de pdf, docx, odt sans répétition")
+            ordered = tuple(k for k in document_assembly.PRINT_KINDS if k in formats)
+            report = document_assembly.run_plan(
+                args.plan, args.output_dir, args.name, apply=args.apply,
+                approve=args.approve, formats=ordered, state_dir=args.state_dir,
+            )
+            print(json.dumps(report, ensure_ascii=False, indent=2))
+            return 0
+        if args.approve is not None or args.state_dir is not None:
+            raise ValueError("--approve et --state-dir s'appliquent à --plan")
         if args.pdf and args.deck is None:
             raise ValueError("--pdf nécessite --deck")
         if args.workbook is not None:
@@ -304,6 +398,9 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("--media-dir nécessite --spec ou --deck")
             report = build_bundle(args.part, args.output_dir, args.name, apply=args.apply)
     except (ValueError, OSError) as exc:
+        detail = getattr(exc, "report", None)
+        if detail:
+            print(json.dumps({"sections": detail}, ensure_ascii=False, indent=2))
         parser.exit(2, f"EXPORT_REFUSED: {exc}\n")
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0

@@ -36,3 +36,6 @@ projects/runtime/
 dist/
 build/
 *.egg-info/
+
+# État privé de reprise des éditions sectionnées (G03-2)
+.clawfedora-state/

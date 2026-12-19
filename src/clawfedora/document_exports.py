@@ -66,18 +66,42 @@ MAX_REPEATED_HEADER = 240
 XML_FORBIDDEN = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
 
 
-def blocks(markdown: str) -> list[tuple[str, Any]]:
+def blocks(
+    markdown: str, *, source_bytes: int = DOCUMENT_SOURCE_BYTES,
+    max_blocks: int = DOCUMENT_BLOCKS,
+) -> list[tuple[str, Any]]:
     """The common part model of a Markdown source (G03-1b: marks, lists, anchors).
 
     Inline marks become runs, list items keep their depth and number, code keeps its
     language, each heading receives a stable identifier and every ``#`` link is
-    resolved to one of them, or refused with the closest identifiers.
+    resolved to one of them, or refused with the closest identifiers. The defaults are
+    the DOCUMENT limits; only the sectioned assembly passes its own (ASSEMBLY layer).
     """
-    if not isinstance(markdown, str) or not 0 < len(markdown.encode()) <= DOCUMENT_SOURCE_BYTES:
-        raise RenderRefused(SIZE, f"source Markdown limitée à {DOCUMENT_SOURCE_BYTES} octets")
+    if not isinstance(markdown, str) or not 0 < len(markdown.encode()) <= source_bytes:
+        raise RenderRefused(SIZE, f"source Markdown limitée à {source_bytes} octets")
+    anchors = Anchors()
+    result = parse_blocks(markdown, anchors)
+    count_blocks(result, max_blocks)
+    return resolve_links(result, anchors)
+
+
+def count_blocks(parts: list[tuple[str, Any]], max_blocks: int = DOCUMENT_BLOCKS) -> None:
+    if sum(kind != "anchor" for kind, _ in parts) > max_blocks:
+        raise RenderRefused(
+            SIZE, f"{max_blocks} blocs maximum par export; découper le document",
+        )
+
+
+def resolve_links(parts: list[tuple[str, Any]], anchors: Any) -> list[tuple[str, Any]]:
+    """Each written ``#cible`` becomes the identifier of its heading (``anchors.resolve``)."""
+    return [_resolve(kind, value, anchors) for kind, value in parts]
+
+
+def parse_blocks(markdown: str, anchors: Any) -> list[tuple[str, Any]]:
+    """Parts of one Markdown source, links not yet resolved; ``anchors.allocate`` names
+    each heading. No size check: callers bound the source first."""
     tokens = MarkdownIt("commonmark", {"html": False}).enable("table").parse(markdown)
     result: list[tuple[str, Any]] = []
-    anchors = Anchors()
     row: list[Rich] = []
     table: list[list[Rich]] = []
     heading: str | None = None
@@ -163,14 +187,10 @@ def blocks(markdown: str) -> list[tuple[str, Any]]:
                 item(())
             language = token.info.split()[0] if kind == "fence" and token.info.strip() else ""
             result.append(("code", Code(token.content.rstrip("\n"), language, len(lists))))
-    if sum(kind != "anchor" for kind, _ in result) > DOCUMENT_BLOCKS:
-        raise RenderRefused(
-            SIZE, f"{DOCUMENT_BLOCKS} blocs maximum par export; découper le document",
-        )
-    return [_resolve(kind, value, anchors) for kind, value in result]
+    return result
 
 
-def _resolve(kind: str, value: Any, anchors: Anchors) -> tuple[str, Any]:
+def _resolve(kind: str, value: Any, anchors: Any) -> tuple[str, Any]:
     """Replace each written ``#cible`` by the identifier of the heading it designates."""
 
     def fix(text: Any) -> Any:
@@ -272,8 +292,12 @@ def prepare(
 def render_print(
     parts: list[tuple[str, Any]], kind: str, theme: DocumentTheme | None = None,
     *, locate: Callable[[str], str | None] | None = None, toc: str = "auto",
+    max_pages: int = RENDER_PDF_PAGES,
 ) -> bytes:
-    """One engine, one diagnosis: expected refusals keep their message, others are chained."""
+    """One engine, one diagnosis: expected refusals keep their message, others are chained.
+
+    ``max_pages`` is the PDF page ceiling; only the sectioned assembly raises it.
+    """
     parts, theme = prepare(parts, theme, toc)
     check_text(parts)
     check_links(parts)
@@ -285,7 +309,7 @@ def render_print(
         elif kind == "docx":
             result = _docx(parts, theme)
         else:
-            result = _pdf(parts, theme, locate=locate)
+            result = _pdf(parts, theme, locate=locate, max_pages=max_pages)
         if link_targets(parts):
             from clawfedora.print_links import verify
 
@@ -813,7 +837,7 @@ class _TooManyPages(Exception):
 
 def _pdf(
     parts: list[tuple[str, Any]], theme: DocumentTheme,
-    *, locate: Callable[[str], str | None] | None = None,
+    *, locate: Callable[[str], str | None] | None = None, max_pages: int = RENDER_PDF_PAGES,
 ) -> bytes:
     """PDF in as many layout passes as the table of contents needs (bounded)."""
     from clawfedora.document_model import dest_name, headings, outline_levels
@@ -835,7 +859,7 @@ def _pdf(
     pages: dict[str, int] = {}
     for _attempt in range(RENDER_PDF_PASSES):
         landed: dict[str, int] = {}
-        data = _pdf_pass(parts, theme, pages, landed, outline)
+        data = _pdf_pass(parts, theme, pages, landed, outline, max_pages)
         if not has_toc or landed == pages:
             return data
         pages = landed
@@ -849,6 +873,7 @@ def _pdf(
 def _pdf_pass(
     parts: list[tuple[str, Any]], theme: DocumentTheme, pages: dict[str, int],
     landed: dict[str, int], outline: dict[str, tuple[str, int]],
+    max_pages: int = RENDER_PDF_PAGES,
 ) -> bytes:
     from reportlab.lib import colors  # type: ignore[import-untyped]
     from reportlab.lib.enums import TA_LEFT  # type: ignore[import-untyped]
@@ -1094,7 +1119,7 @@ def _pdf_pass(
     header = running_header(theme)
 
     def footer(canvas: Any, document: Any) -> None:
-        if document.page > RENDER_PDF_PAGES:
+        if document.page > max_pages:
             # ReportLab re-creates exceptions raised in page callbacks: stop with a
             # private marker and report the refusal once the build has unwound.
             raise _TooManyPages
@@ -1113,7 +1138,7 @@ def _pdf_pass(
     except _TooManyPages as exc:
         raise RenderRefused(
             PAGINATION,
-            f"PDF : {RENDER_PDF_PAGES} pages maximum, limite propre à l'impression ; "
+            f"PDF : {max_pages} pages maximum, limite propre à l'impression ; "
             "découper le document en parties, ou produire le DOCX ou l'ODT, "
             "qui ne sont pas concernés",
         ) from exc
