@@ -43,6 +43,7 @@ SECTION_MAX_PARTS: Final = 16
 CONTINUITY_SECTIONS: Final = 16
 CONTINUITY_KEYS: Final = 12
 CONTINUITY_SIGNALS: Final = 20
+CONTINUITY_TASK_BYTES: Final = 12_000
 
 # DOCUMENT — Markdown source given to document_exports, and assembled bundles.
 DOCUMENT_SOURCE_BYTES: Final = 60_000
