@@ -155,9 +155,16 @@ livraisons et n'est jamais publié. Il contient :
 | `state.json` tronqué, d'une autre version ou d'un autre document | ignoré et signalé dans `state_notes`, recalcul complet |
 | moteur ou paramètres de rendu modifiés (versions, polices, profil) | validations recalculées |
 
-Deux éditions ne sont jamais mélangées : l'ancien cache est supprimé quand
-l'édition change (seulement s'il ne contient que nos fichiers). Pour repartir de
-zéro, supprimer le répertoire `.clawfedora-state/<document_id>/`.
+Choisir un dossier privé vide pour la première utilisation de `--state-dir`.
+Il ne doit contenir ni le plan ni ses sources et doit rester séparé de la
+destination. La prévisualisation écrit dans cet espace de travail. Un verrou
+de répertoire sérialise les utilisations concurrentes du même état.
+
+Le marqueur `.clawfedora-owner` identifie le document ou le rendu. Un dossier
+déjà rempli sans ce marqueur, y compris un ancien cache de développement,
+est refusé. Dans ce cas, choisir un nouveau dossier vide. Seul le cache
+précédemment enregistré est retiré, après contrôle du marqueur, des noms et
+des empreintes. En cas de doute, les fichiers restent sur place.
 
 **Validation humaine liée à l'édition.** `--apply` exige
 `--approve <edition_id>`. L'identifiant résume le moteur, le document, le titre,
@@ -193,7 +200,8 @@ clawfedora-doc-bundle --clean --output-dir livraisons --name dossier-infraops
 ```
 
 `--clean` ne retire que les répertoires de préparation de l'utilisateur dont le
-processus n'existe plus, et seulement s'ils ne contiennent que nos fichiers.
+processus n'existe plus et dont le manifeste 2.0.0 et le contenu complet
+ont pu être vérifiés. Une préparation incomplète doit être examinée à la main.
 Sinon ils sont listés dans `kept_foreign_content` et conservés. On peut aussi
 vérifier une préparation avec `--verify` avant de la supprimer.
 
@@ -212,6 +220,13 @@ modifié ou inattendu, ainsi qu'une version de manifeste incompatible. Avec
 `sources/` puis comparée octet par octet (« export non reproductible : … »). Si
 le moteur diffère de celui de l'édition, la reconstruction n'est pas tentée et
 c'est indiqué ; l'ancien livrable n'est jamais remplacé.
+
+Dès la vérification simple, les formats et les sections déterminent les
+fichiers exigés. Les sources jointes servent à recalculer la provenance,
+les plages de lignes, le Markdown et l'identité de l'édition. Les chemins
+d'origine restent déclaratifs. Ce contrôle de cohérence ne prouve pas
+l'authenticité d'une livraison dont le manifeste aurait été remplacé avec
+les fichiers. Les manifestes plats ne permettent pas cette reconstruction.
 
 Le manifeste 2.0.0 (`kind` : `sectioned-markdown-edition`) contient :
 

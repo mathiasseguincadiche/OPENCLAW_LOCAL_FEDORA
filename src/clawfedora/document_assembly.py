@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import ctypes
 import errno
+import fcntl
 import hashlib
 import json
 import os
@@ -45,6 +46,7 @@ import stat
 import sys
 import tempfile
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -123,7 +125,7 @@ def _strict_json(data: bytes, what: str) -> Any:
 
     try:
         return json.loads(data.decode("utf-8"), object_pairs_hook=pairs)
-    except (UnicodeError, json.JSONDecodeError) as exc:
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as exc:
         raise ValueError(f"{what} : JSON UTF-8 invalide") from exc
 
 
@@ -146,6 +148,10 @@ def read_plan(path: Path) -> Plan:
     if path.suffix.lower() != ".json":
         raise ValueError("plan : fichier .json requis")
     raw = _strict_json(_read_regular(path, L.ASSEMBLY_PLAN_BYTES, "plan"), "plan")
+    return _parse_plan(path, raw)
+
+
+def _parse_plan(path: Path, raw: Any) -> Plan:
     allowed = {"schema_version", "document_id", "title", "language", "toc", "sections"}
     if not isinstance(raw, dict) or not {"schema_version", "document_id", "sections"} <= set(
         raw
@@ -559,7 +565,12 @@ def _private_dir(path: Path, what: str) -> Path:
         if stat.S_IMODE(info.st_mode) & 0o077:
             raise ValueError(f"{what} : répertoire {path.name} accessible à d'autres comptes")
         return path
-    path.mkdir(mode=0o700, parents=False)
+    try:
+        path.mkdir(mode=0o700, parents=False)
+    except FileExistsError:
+        if not path.is_dir() or path.is_symlink():
+            raise ValueError(f"{what} : dossier privé attendu") from None
+        return _private_dir(path, what)
     return path
 
 
@@ -596,6 +607,56 @@ class State:
         _write_private(self.path, _canonical(self.data) + b"\n")
 
 
+@contextmanager
+def _locked(directory: Path) -> Iterator[None]:
+    fd = os.open(directory, os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(fd)
+
+
+def _owned(directory: Path, identity: str) -> None:
+    marker = directory / ".clawfedora-owner"
+    expected = (identity + "\n").encode()
+    if not any(directory.iterdir()):
+        _write_new(marker, expected)
+    elif _read_regular(marker, 256, "état privé non reconnu") != expected:
+        raise ValueError("répertoire de travail étranger, choisir un dossier vide")
+
+
+def _retire(state: State, record: dict[str, Any]) -> None:
+    """Only retire the previous recorded cache, never scan neighbouring directories."""
+    digest = record.get("digest")
+    files = record.get("files")
+    if not isinstance(digest, str) or not re.fullmatch("[0-9a-f]{64}", digest):
+        return
+    old = state.directory / ("render-" + digest[:16])
+    if not old.exists() or not isinstance(files, dict):
+        return
+    try:
+        _no_symlink(old, "cache")
+        marker = old / ".clawfedora-owner"
+        if _read_regular(marker, 256, "cache") != (digest + "\n").encode():
+            raise ValueError
+        if not set(files) <= {"md", *PRINT_KINDS}:
+            raise ValueError
+        paths = {old / f"edition.{k}": v for k, v in files.items()}
+        if set(old.iterdir()) != {marker, *paths}:
+            raise ValueError
+        for path, expected in paths.items():
+            raw = _read_regular(path, 64 * 1024 * 1024, "cache")
+            if hashlib.sha256(raw).hexdigest() != expected:
+                raise ValueError
+        for path in paths:
+            path.unlink()
+        marker.unlink()
+        old.rmdir()
+    except (ValueError, OSError):
+        state.notes.append(f"cache {old.name} conservé : contenu non reconnu")
+
+
 def open_state(directory: Path, document_id: str, fingerprint: dict[str, str]) -> State:
     """Load the state, or start a new one when it is absent, unreadable or foreign."""
     parent = _private_dir(directory.parent, "état de reprise")
@@ -616,6 +677,12 @@ def open_state(directory: Path, document_id: str, fingerprint: dict[str, str]) -
             raise ValueError("schéma inconnu")
     except ValueError as exc:
         notes.append(f"état de reprise illisible ou tronqué ({exc}) : ignoré, recalcul complet")
+        return State(directory, fresh, notes)
+    cached = data.get("edition")
+    if (not all(isinstance(v, dict) for v in data["sections"].values())
+            or cached is not None and (not isinstance(cached, dict)
+                                       or not isinstance(cached.get("files"), dict))):
+        notes.append("état incomplet : recalcul complet")
         return State(directory, fresh, notes)
     if data.get("schema_version") != STATE_VERSION or data.get("document_id") != document_id:
         notes.append("état de reprise d'une autre version ou d'un autre document : ignoré")
@@ -709,17 +776,10 @@ def rendered_files(edition: Edition, state: State) -> tuple[dict[str, bytes], di
     refuses the edition (nothing is published).
     """
     cache = _private_dir(state.directory / ("render-" + edition.edition_id), "rendu en cache")
+    _owned(cache, edition.digest)
     record = state.data.get("edition") or {}
     if record.get("digest") != edition.digest:
-        for old in state.directory.glob("render-*"):
-            if old.name != cache.name and old.is_dir() and not old.is_symlink():
-                for child in old.iterdir():
-                    if re.fullmatch(r"edition\.(md|pdf|docx|odt)", child.name):
-                        child.unlink()
-                try:
-                    old.rmdir()
-                except OSError:
-                    state.notes.append(f"cache {old.name} conservé : fichiers inconnus")
+        _retire(state, record)
         record = {"digest": edition.digest, "files": {}}
         state.data["edition"] = record
         state.save()
@@ -799,31 +859,32 @@ def _fsync_dir(path: Path) -> None:
         os.close(descriptor)
 
 
-def _stage_names(name: str) -> re.Pattern[str]:
-    return re.compile(rf"{re.escape(name)}\.(md|pdf|docx|odt|manifest\.json)")
-
-
-def _remove_stage(stage: Path, name: str) -> bool:
-    """Remove a preparation directory, only if it holds nothing but our own files."""
-    ours = _stage_names(name)
-    sources = stage / "sources"
-    entries = list(stage.iterdir())
-    if any(not (ours.fullmatch(e.name) or e.name == "sources") for e in entries):
+def _remove_stage(stage: Path, expected: dict[str, str]) -> bool:
+    """Delete only the snapshot we checked. Leave uncertain or partial writes alone."""
+    try:
+        children = list(stage.iterdir())
+        files: list[Path] = []
+        sources = stage / "sources"
+        for child in children:
+            if child == sources and not child.is_symlink() and child.is_dir():
+                files.extend(child.iterdir())
+            else:
+                files.append(child)
+        for path in files:
+            digest = expected.get(path.relative_to(stage).as_posix())
+            if not digest:
+                return False
+            raw = _read_regular(path, 64 * 1024 * 1024, "préparation")
+            if hashlib.sha256(raw).hexdigest() != digest:
+                return False
+        for path in files:
+            path.unlink()
+        if sources in children:
+            sources.rmdir()
+        stage.rmdir()
+        return True
+    except (OSError, ValueError):
         return False
-    if sources.exists():
-        if sources.is_symlink() or not sources.is_dir() or any(
-            not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,47}\.md", child.name) or child.is_symlink()
-            or not child.is_file() for child in sources.iterdir()
-        ):
-            return False
-        for child in sources.iterdir():
-            child.unlink()
-        sources.rmdir()
-    for entry in entries:
-        if entry.name != "sources":
-            entry.unlink()
-    stage.rmdir()
-    return True
 
 
 def stale_stages(directory: Path, name: str | None = None) -> list[Path]:
@@ -894,7 +955,9 @@ def publish(edition: Edition, files: dict[str, bytes], destination: Path,
         _fsync_dir(destination)
     finally:
         if not published and stage.exists():
-            _remove_stage(stage, name)
+            _remove_stage(stage, {
+                **record["files"], f"{name}.manifest.json": hashlib.sha256(manifest_bytes).hexdigest()
+            })
     return record
 
 
@@ -919,82 +982,146 @@ def _before_publish(_stage: Path) -> None:
     """The edition is complete and checked, not yet visible (an interruption point)."""
 
 
-def verify_delivery(path: Path, *, rebuild: bool = False) -> dict[str, Any]:
-    """Offline check of a delivery; never writes, never regenerates.
+def _inventory(record: dict[str, Any], root: Path) -> tuple[set[str], Plan | None]:
+    name = record["name"]
+    if not isinstance(name, str) or not _NAME.fullmatch(name):
+        raise ValueError("nom de livraison invalide")
+    if record["schema_version"] == "1.0.0":
+        kinds = {
+            "offline-reviewed-markdown-sections": {"md", *PRINT_KINDS},
+            "offline-structured-document-v1": {"json", *PRINT_KINDS},
+            "offline-presentation-v1": {"json", "pptx"},
+            "offline-workbook-v1": {"json", "xlsx"},
+        }[record["provenance"]]
+        if record.get("media_sha256"):
+            kinds.add("media.zip")
+        if "pdf_conversion" in record:
+            kinds.add("pdf")
+        return {f"{name}.{kind}" for kind in kinds}, None
 
-    ``path``: an edition directory (manifest 2.0.0) or a legacy ``*.manifest.json``
-    (1.0.0, flat files). Problems are listed one by one; ``ok`` is true only when
-    there is none.
-    """
-    problems: list[str] = []
-    notes: list[str] = []
-    if path.is_dir():
-        manifests = sorted(path.glob("*.manifest.json"))
-        if len(manifests) != 1:
-            return {"ok": False, "problems": ["manifeste absent ou multiple dans l'édition"]}
-        manifest_path, root = manifests[0], path
-    else:
-        manifest_path, root = path, path.parent
+    entries = record["sections"]
+    if not isinstance(entries, list) or not 1 <= len(entries) <= L.ASSEMBLY_SECTIONS:
+        raise ValueError("liste des sections invalide")
+    plan = _parse_plan(root / "plan.json", {
+        "schema_version": PLAN_VERSION, "document_id": record["document_id"],
+        "title": record["title"], "language": record["language"], "toc": record["toc"],
+        "sections": [{"id": e["id"], "path": e["path"]} for e in entries],
+    })
+    formats = record["formats"]
+    if not isinstance(formats, list) or len(formats) < 2 or (
+        formats != ["md", *(kind for kind in PRINT_KINDS if kind in formats)]
+    ):
+        raise ValueError("formats absents, inconnus, dupliqués ou désordonnés")
+    required = {f"{name}.{kind}" for kind in formats}
+    for entry in entries:
+        source = f"sources/{entry['id']}.md"
+        if entry["source"] != source:
+            raise ValueError("chemin de source incohérent")
+        required.add(source)
+    return required, plan
+
+
+def _check_provenance(root: Path, record: dict[str, Any], plan: Plan,
+                      sources: dict[str, bytes], rebuild: bool) -> list[str]:
+    fingerprint = record["engine"]
+    if (not isinstance(fingerprint, dict) or set(fingerprint) != set(engine())
+            or not all(isinstance(v, str) and v for v in fingerprint.values())):
+        raise ValueError("description du moteur invalide")
+    sections = []
+    for identifier, path in plan.sections:
+        raw = sources[f"sources/{identifier}.md"]
+        text, endings, bom = normalize(raw, identifier)
+        sections.append(Section(identifier, path, raw, hashlib.sha256(raw).hexdigest(),
+                                text, hashlib.sha256(text.encode()).hexdigest(), endings, bom))
+    formats = tuple(record["formats"][1:])
+    edition = build_edition(plan, sections, formats)
+    digest = edition_digest(plan, sections, formats, fingerprint)
+    edition = replace(edition, engine=fingerprint, digest=digest)
+    expected = manifest(edition, record["name"], sources)
+    expected["files"] = record["files"]
+    problems = []
+    for actual, computed in zip(record["sections"], expected["sections"], strict=True):
+        if _canonical(actual) != _canonical(computed):
+            problems.append(f"provenance incohérente : section {computed['id']}")
+    if set(expected) != set(record):
+        problems.append("champs du manifeste incomplets ou inconnus")
+    for key in expected.keys() - {"sections", "files"}:
+        if _canonical(record.get(key)) != _canonical(expected[key]):
+            problems.append(f"manifeste incohérent : {key}")
+    name = record["name"]
+    for kind in record["formats"]:
+        if kind == "md" or rebuild:
+            relative = f"{name}.{kind}"
+            if hashlib.sha256(render(edition, kind)).hexdigest() != record["files"][relative]:
+                problems.append(f"export non reproductible : {relative}")
+    return problems
+
+
+def verify_delivery(path: Path, *, rebuild: bool = False) -> dict[str, Any]:
+    """Invalid or incomplete deliveries are reported as data errors, never repaired."""
     try:
-        record = _strict_json(_read_regular(manifest_path, 1024 * 1024, "manifeste"),
-                              "manifeste")
-    except ValueError as exc:
-        return {"ok": False, "problems": [str(exc)]}
+        return _verify_delivery(path, rebuild)
+    except (ValueError, KeyError, TypeError, RecursionError, OSError) as exc:
+        return {"ok": False, "problems": [f"livraison ou manifeste invalide : {exc}"]}
+
+
+def _verify_delivery(path: Path, rebuild: bool) -> dict[str, Any]:
+    _no_symlink(path, "livraison")
+    if path.is_dir():
+        manifests = list(path.glob("*.manifest.json"))
+        if len(manifests) != 1:
+            raise ValueError("manifeste absent ou multiple dans l'édition")
+        path = manifests[0]
+    root = path.parent
+    record = _strict_json(_read_regular(path, 1024 * 1024, "manifeste"), "manifeste")
     version = record.get("schema_version") if isinstance(record, dict) else None
     if version == "1.0.0":
-        declared = record.get("exports", {})
-        notes.append("manifeste 1.0.0 (fichiers plats) : empreintes vérifiées, "
-                     "sans reconstruction possible (sources non jointes)")
+        declared = record["exports"]
     elif version == MANIFEST_VERSION and record.get("kind") == MANIFEST_KIND:
-        declared = record.get("files", {})
+        declared = record["files"]
     else:
-        return {"ok": False, "problems": [f"version de manifeste incompatible ({version!r})"]}
-    if not isinstance(declared, dict):
-        return {"ok": False, "problems": ["liste des fichiers du manifeste invalide"]}
+        raise ValueError(f"version de manifeste incompatible ({version!r})")
+    required, plan = _inventory(record, root)
+    if path.name != record["name"] + ".manifest.json":
+        raise ValueError("nom du manifeste incohérent")
+    if not isinstance(declared, dict) or required != set(declared):
+        raise ValueError("inventaire du manifeste incomplet ou inattendu")
+    problems: list[str] = []
+    notes: list[str] = []
+    sources: dict[str, bytes] = {}
     for relative, digest in sorted(declared.items()):
         file = root / relative
-        if PurePosixPath(relative).is_absolute() or ".." in PurePosixPath(relative).parts:
-            problems.append(f"chemin refusé dans le manifeste : {relative}")
-        elif not file.exists() and not file.is_symlink():
-            problems.append(f"fichier manquant : {relative}")
-        elif file.is_symlink() or not file.is_file():
-            problems.append(f"fichier non régulier : {relative}")
-        elif hashlib.sha256(file.read_bytes()).hexdigest() != digest:
-            problems.append(f"contenu modifié : {relative}")
-    if version == MANIFEST_VERSION:
-        expected = {*declared, manifest_path.name}
-        present = {p.relative_to(root).as_posix() for p in root.rglob("*") if not p.is_dir()}
-        problems += [f"fichier inattendu : {extra}" for extra in sorted(present - expected)]
-        if record.get("engine") != engine():
-            notes.append("moteur différent de celui de l'édition : reproductibilité non "
-                         "vérifiable ici ; l'édition n'est pas régénérée")
-        elif rebuild and not problems:
-            problems += _rebuild_problems(root, record)
-            notes.append("reconstruction en mémoire depuis les sources jointes : comparée")
-    return {"ok": not problems, "manifest": manifest_path.name, "schema_version": version,
+        source = relative.startswith("sources/")
+        try:
+            _no_symlink(file, "livraison")
+            if not file.exists():
+                problems.append(f"fichier manquant : {relative}")
+                continue
+            data = _read_regular(file, L.SECTION_BYTES if source else 64 * 1024 * 1024,
+                                 "livraison")
+            if hashlib.sha256(data).hexdigest() != digest:
+                problems.append(f"contenu modifié : {relative}")
+            elif source:
+                sources[relative] = data
+        except ValueError as exc:
+            problems.append(str(exc))
+    if plan is None:
+        notes.append("manifeste 1.0.0 : empreintes seules, sans reconstruction")
+    else:
+        present = {p.name for p in root.iterdir()}
+        if (root / "sources").is_dir() and not (root / "sources").is_symlink():
+            present.update("sources/" + p.name for p in (root / "sources").iterdir())
+        extras = present - required - {path.name, "sources"}
+        problems.extend(f"fichier inattendu : {extra}" for extra in sorted(extras))
+        if not problems:
+            same = record["engine"] == engine()
+            problems.extend(_check_provenance(root, record, plan, sources, rebuild and same))
+            if not same:
+                notes.append("moteur différent : reproductibilité non vérifiable ici")
+            elif rebuild:
+                notes.append("reconstruction en mémoire depuis les sources jointes : comparée")
+    return {"ok": not problems, "manifest": path.name, "schema_version": version,
             "problems": problems, "notes": notes}
-
-
-def _rebuild_problems(root: Path, record: dict[str, Any]) -> list[str]:
-    sections = []
-    for entry in record["sections"]:
-        raw = (root / entry["source"]).read_bytes()
-        text, endings, bom = normalize(raw, entry["id"])
-        sections.append(Section(entry["id"], entry["path"], raw,
-                                hashlib.sha256(raw).hexdigest(), text,
-                                hashlib.sha256(text.encode()).hexdigest(), endings, bom))
-    plan = Plan(root, record["document_id"], record["title"], record["language"],
-                record["toc"], tuple((s.id, s.path) for s in sections))
-    formats = tuple(kind for kind in record["formats"] if kind != "md")
-    edition = build_edition(plan, sections, formats)
-    problems = []
-    if edition.digest != record["edition_sha256"]:
-        problems.append("édition recalculée différente de l'édition déclarée")
-    for kind in record["formats"]:
-        relative = f"{record['name']}.{kind}"
-        if hashlib.sha256(render(edition, kind)).hexdigest() != record["files"][relative]:
-            problems.append(f"export non reproductible : {relative}")
-    return problems
 
 
 def run_plan(plan_path: Path, destination: Path, name: str, *, apply: bool,
@@ -1010,8 +1137,24 @@ def run_plan(plan_path: Path, destination: Path, name: str, *, apply: bool,
         raise ValueError(f"l'édition « {name} » existe déjà : rien n'est modifié")
     plan = read_plan(plan_path)
     fingerprint = engine()
-    state = open_state(state_dir or default_state_dir(plan_path, plan), plan.document_id,
-                       fingerprint)
+    directory = state_dir or default_state_dir(plan_path, plan)
+    _no_symlink(directory, "état")
+    work = directory.resolve()
+    out = destination.resolve()
+    inputs = [plan_path, *(plan.base / rel for _, rel in plan.sections)]
+    if (out.is_relative_to(work) or work.is_relative_to(out)
+            or any(path.resolve().is_relative_to(work) for path in inputs)):
+        raise ValueError("état de reprise : chevauchement avec les sources ou la destination")
+    _private_dir(directory.parent, "état")
+    _private_dir(directory, "état")
+    with _locked(directory):
+        _owned(directory, STATE_SCHEMA + ":" + plan.document_id)
+        state = open_state(directory, plan.document_id, fingerprint)
+        return _run_locked(plan, state, destination, name, apply, approve, formats)
+
+
+def _run_locked(plan: Plan, state: State, destination: Path, name: str, apply: bool,
+                approve: str | None, formats: tuple[str, ...]) -> dict[str, Any]:
     sections, report = validate_sections(plan, state, formats)
     edition = build_edition(plan, sections, formats)
     files, actions = rendered_files(edition, state)
@@ -1044,10 +1187,25 @@ def run_plan(plan_path: Path, destination: Path, name: str, *, apply: bool,
 
 def clean(destination: Path, name: str | None) -> dict[str, Any]:
     """Remove preparation directories of dead processes; leave anything foreign."""
+    _no_symlink(destination, "destination")
     removed: list[str] = []
     kept: list[str] = []
     for stage in stale_stages(destination, name):
         match = re.fullmatch(_STAGE_PATTERN, stage.name)
         assert match is not None
-        (removed if _remove_stage(stage, match["name"]) else kept).append(stage.name)
+        try:
+            with _locked(stage):
+                expected = stage / (match["name"] + ".manifest.json")
+                raw = _read_regular(expected, 1024 * 1024, "manifeste")
+                verdict = verify_delivery(stage)
+                if (verdict["ok"] and verdict["schema_version"] == MANIFEST_VERSION
+                        and _remove_stage(stage, {
+                            **_strict_json(raw, "manifeste")["files"],
+                            expected.name: hashlib.sha256(raw).hexdigest(),
+                        })):
+                    removed.append(stage.name)
+                else:
+                    kept.append(stage.name)
+        except (OSError, ValueError):
+            kept.append(stage.name)
     return {"removed": removed, "kept_foreign_content": kept}

@@ -738,7 +738,8 @@ def test_clean_ignores_running_preparations_and_foreign_names(tmp_path):
     assert len(list(out.iterdir())) == 3
 
 
-def test_two_concurrent_publications_of_one_name(tmp_path):
+@pytest.mark.parametrize("shared", [False, True])
+def test_two_concurrent_publications_of_one_name(tmp_path, shared):
     plan = _plan(tmp_path / "src", SIMPLE)
     out = tmp_path / "out"
     edition_id = _run(plan, out, formats=("docx",))["edition_id"]
@@ -746,7 +747,8 @@ def test_two_concurrent_publications_of_one_name(tmp_path):
         subprocess.Popen(
             [sys.executable, "-m", "clawfedora.document_bundle", "--plan", str(plan),
              "--output-dir", str(out), "--name", "edition", "--formats", "docx",
-             "--apply", "--approve", edition_id, "--state-dir", str(tmp_path / f"s{n}" / "e")],
+             "--apply", "--approve", edition_id, "--state-dir",
+             str(tmp_path / ("shared" if shared else f"s{n}") / "e")],
             env=ENV, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         for n in range(2)
     ]
@@ -941,3 +943,105 @@ def _text(element, kind):
             yield from _text(child, kind)
         if child.tail:
             yield child.tail
+
+
+# Counter-audit #553: preserve unrelated data and check the whole manifest.
+def test_preview_never_removes_source_or_foreign_state(tmp_path):
+    project = tmp_path / "project"
+    plan = _plan(project, {"render-archive/edition.md": "# Chapitre\n"})
+    project.chmod(0o700)
+    foreign = project / "state.json"
+    foreign.write_bytes(b'{"other":true}')
+    before = {p: p.read_bytes() for p in project.rglob("*") if p.is_file()}
+    with pytest.raises(ValueError, match="chevauchement"):
+        _run(plan, tmp_path / "out", state_dir=project)
+    assert all(p.read_bytes() == data for p, data in before.items())
+
+
+@pytest.mark.parametrize("filename", ["state.json", "render-archive/edition.md"])
+def test_unowned_state_directory_is_untouched(tmp_path, filename):
+    plan = _plan(tmp_path / "src", SIMPLE)
+    work = tmp_path / "work"
+    work.mkdir(mode=0o700)
+    foreign = work / filename
+    foreign.parent.mkdir(exist_ok=True)
+    foreign.write_bytes(b"other project")
+    with pytest.raises(ValueError):
+        _run(plan, tmp_path / "out", state_dir=work)
+    assert foreign.read_bytes() == b"other project"
+
+
+def test_recalculation_preserves_foreign_files(tmp_path):
+    plan = _plan(tmp_path / "src", SIMPLE)
+    out = tmp_path / "out"
+    cache = Path(_run(plan, out)["preview_dir"])
+    foreign = cache / "edition.txt"
+    foreign.write_bytes(b"mine")
+    neighbour = cache.parent / "render-archive"
+    neighbour.mkdir()
+    (neighbour / "edition.md").write_bytes(b"mine")
+    (plan.parent / "un.md").write_text("## Modifié")
+    _run(plan, out)
+    assert foreign.read_bytes() == (neighbour / "edition.md").read_bytes() == b"mine"
+    with pytest.raises(ValueError, match="chevauchement"):
+        _run(plan, out, state_dir=out / "state")
+
+
+def test_clean_preserves_lookalike_with_valid_filename(tmp_path):
+    stage = tmp_path / ".clawfedora-edition-edition-999999-abcdefgh"
+    stage.mkdir(mode=0o700)
+    foreign = stage / "edition.md"
+    foreign.write_bytes(b"mine")
+    assert A.clean(tmp_path, "edition")["removed"] == []
+    assert foreign.read_bytes() == b"mine"
+
+
+@pytest.fixture
+def delivery(tmp_path):
+    _publish(_plan(tmp_path / "src", SIMPLE), tmp_path / "out")
+    return tmp_path / "out" / "edition" / "edition.manifest.json"
+
+
+@pytest.mark.parametrize(("key", "value"), [
+    ("raw_sha256", "0" * 64), ("normalized_sha256", "0" * 64), ("raw_bytes", 0),
+    ("line_endings", "crlf"), ("byte_order_mark", True), ("assembled_lines", [1, 2]),
+    ("order", True), ("source", "../un.md"), ("id", "deux"),
+])
+def test_inconsistent_source_metadata_is_refused(delivery, key, value):
+    data = json.loads(delivery.read_bytes())
+    data["sections"][0][key] = value
+    delivery.write_text(json.dumps(data))
+    for rebuild in (False, True):
+        assert not A.verify_delivery(delivery.parent, rebuild=rebuild)["ok"]
+
+
+@pytest.mark.parametrize("relative", ["edition.pdf", "sources/un.md"])
+def test_missing_file_and_missing_declaration_are_refused(delivery, relative):
+    data = json.loads(delivery.read_bytes())
+    (delivery.parent / relative).unlink()
+    del data["files"][relative]
+    delivery.write_text(json.dumps(data))
+    for rebuild in (False, True):
+        assert not A.verify_delivery(delivery.parent, rebuild=rebuild)["ok"]
+
+
+@pytest.mark.parametrize(("key", "value"), [
+    ("files", {}), ("formats", ["md", "pdf", "pdf"]), ("formats", ["md", "unknown"]),
+    ("sections", []), ("sections", [None]), ("engine", []), ("edition_id", "wrong"),
+    ("edition_sha256", "0" * 64), ("human_approval", {}), ("title", 42),
+])
+def test_invalid_manifest_is_a_business_error(delivery, key, value):
+    data = json.loads(delivery.read_bytes())
+    data[key] = value
+    delivery.write_text(json.dumps(data))
+    assert not A.verify_delivery(delivery, rebuild=True)["ok"]
+    del data[key]
+    delivery.write_text(json.dumps(data))
+    assert not A.verify_delivery(delivery, rebuild=True)["ok"]
+
+
+def test_rebuild_refuses_linked_source_directory(delivery):
+    sources = delivery.parent / "sources"
+    moved = sources.rename(delivery.parent.parent / "other")
+    sources.symlink_to(moved, target_is_directory=True)
+    assert not A.verify_delivery(delivery, rebuild=True)["ok"]
