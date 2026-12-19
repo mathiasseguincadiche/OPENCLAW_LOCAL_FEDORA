@@ -75,3 +75,15 @@ def test_demo_refuses_output_inside_a_git_repository(tmp_path):
     with pytest.raises(ValueError, match="hors du dépôt"):
         DEMO["generate"](repo, output)
     assert not output.exists()
+
+
+def test_demo_refuses_symlinked_output_before_any_write(tmp_path):
+    actual = tmp_path / "actual"
+    actual.mkdir()
+    link = tmp_path / "link"
+    link.symlink_to(actual, target_is_directory=True)
+
+    with pytest.raises(ValueError, match="chemin de réception lié interdit"):
+        DEMO["generate"](ROOT, link / "out")
+
+    assert list(actual.iterdir()) == []

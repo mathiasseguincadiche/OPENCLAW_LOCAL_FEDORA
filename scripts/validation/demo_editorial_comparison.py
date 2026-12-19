@@ -130,6 +130,8 @@ def _pair(
 def generate(repo: Path, output: Path) -> dict[str, Any]:
     payload, available, source_raw = _source(repo)
     output = output.absolute()
+    if any(path.is_symlink() for path in (output, *output.parents)):
+        raise ValueError("chemin de réception lié interdit")
     if output.resolve().is_relative_to(repo.resolve()):
         raise ValueError("sortie R14 hors du dépôt Git requise")
     if any((path / ".git").exists() for path in (output, *output.parents)):
