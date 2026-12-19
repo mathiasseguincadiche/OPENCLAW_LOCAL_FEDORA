@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "document_id": "dossier-infraops",
+  "title": "Dossier InfraOps — plateforme Atlas",
+  "language": "fr",
+  "toc": "always",
+  "sections": [
+    {"id": "contexte", "path": "01-contexte/notes.md"},
+    {"id": "reseau", "path": "02-reseau/notes.md"},
+    {"id": "stockage", "path": "03-stockage/notes.md"},
+    {"id": "exploitation", "path": "04-exploitation.md"}
+  ]
+}

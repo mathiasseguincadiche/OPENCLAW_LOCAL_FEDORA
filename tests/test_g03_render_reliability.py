@@ -88,6 +88,10 @@ def test_limits_are_declared_once_and_modules_keep_their_aliases() -> None:
     assert odt_documents.MAX_INPUT == limits.INGESTION_ODT_BYTES == 8 * 1024 * 1024
     assert limits.GENERATION_SOURCE_BYTES == 12_000
     assert limits.RENDER_PDF_PAGES == 80
+    # G03-2: the sectioned edition has its own, measured ceilings; DOCUMENT is unchanged.
+    assert limits.ASSEMBLY_SOURCE_BYTES == 192_000 and limits.ASSEMBLY_BLOCKS == 2_400
+    assert limits.ASSEMBLY_PDF_PAGES == 200 and limits.ASSEMBLY_SECTIONS == 16
+    assert limits.DOCUMENT_BLOCKS == 500
     # No layer arithmetic is imposed: 16 sections of 12 000 bytes exceed 60 000 bytes.
     assert limits.SECTION_MAX_PARTS * limits.SECTION_BYTES > limits.DOCUMENT_SOURCE_BYTES
     names = [name for name in vars(limits) if name.isupper() and name not in {
@@ -95,8 +99,8 @@ def test_limits_are_declared_once_and_modules_keep_their_aliases() -> None:
     }]
     assert names and all(
         name.split("_")[0] in {
-            "GENERATION", "SECTION", "CONTINUITY", "DOCUMENT", "CONTRACT", "RENDER",
-            "INGESTION",
+            "GENERATION", "SECTION", "CONTINUITY", "DOCUMENT", "ASSEMBLY", "CONTRACT",
+            "RENDER", "INGESTION",
         } for name in names
     )
     assert all(isinstance(getattr(limits, name), int) and getattr(limits, name) > 0
