@@ -74,7 +74,61 @@ def _references(values: object, known: dict[str, str], visibility: str) -> list[
     return refs
 
 
-def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
+VERSIONS = frozenset({"1.0.0", "1.1.0"})
+
+
+def _rich(value: object, limit: int, *, multiline: bool = False, rich: bool) -> str:
+    """V1.1 text: Markdown inline marks, validated here, kept as written."""
+    text = _text(value, limit, multiline=multiline)
+    if rich:
+        from clawfedora.document_model import parse_text
+
+        parse_text(text)  # refuses an external link, an image or an unknown element
+    return text
+
+
+def _items(value: object, rich: bool, depth: int, count: list[int]) -> list[Any]:
+    items: list[Any] = []
+    for item in _list(value, 1, L.CONTRACT_LIST_ITEMS):
+        count[0] += 1
+        if count[0] > L.CONTRACT_LIST_TOTAL_ITEMS:
+            raise ValueError(
+                f"liste : {L.CONTRACT_LIST_TOTAL_ITEMS} éléments maximum, niveaux compris"
+            )
+        if isinstance(item, dict) and rich:
+            entry = _object(item, {"text", "list"})
+            items.append({
+                "text": _rich(entry["text"], L.CONTRACT_LIST_ITEM_CHARS, rich=True),
+                "list": _list_block(entry["list"], rich, depth + 1, count),
+            })
+        else:
+            items.append(_rich(item, L.CONTRACT_LIST_ITEM_CHARS, rich=rich))
+    return items
+
+
+def _list_block(value: object, rich: bool, depth: int, count: list[int]) -> dict[str, Any]:
+    """A nested V1.1 list: ``ordered``, ``items`` and an optional ``start``."""
+    if depth >= L.DOCUMENT_LIST_DEPTH:
+        raise ValueError(f"liste : {L.DOCUMENT_LIST_DEPTH} niveaux maximum")
+    if not isinstance(value, dict):
+        raise ValueError("liste imbriquée : objet ordered, items attendu")
+    raw = _object(value, {"ordered", "items"} | ({"start"} & set(value)))
+    if type(raw["ordered"]) is not bool:
+        raise ValueError("contrat documentaire : type de liste invalide")
+    result: dict[str, Any] = {"ordered": raw["ordered"]}
+    if "start" in raw:
+        result["start"] = _start(raw["start"], raw["ordered"])
+    result["items"] = _items(raw["items"], rich, depth, count)
+    return result
+
+
+def _start(value: object, ordered: bool) -> int:
+    if not ordered or type(value) is not int or not 0 <= value <= 9_999:
+        raise ValueError("liste : start entier de 0 à 9999, liste numérotée uniquement")
+    return value
+
+
+def _block(value: object, sources: dict[str, str], rich: bool = False) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("contrat documentaire : bloc invalide")
     kind = _choice(value.get("kind"), {
@@ -94,6 +148,8 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
         fields = fields | {"items"}
     if kind == "image" and "diagram" in value:
         fields = fields | {"diagram"}
+    if kind == "list" and rich and "start" in value:
+        fields = fields | {"start"}
     block = _object(value, fields)
     visibility = _choice(block["visibility"], {"public", "private"})
     result: dict[str, Any] = {
@@ -110,14 +166,16 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
                 raise ValueError("saut imprimé : true et titre de niveau 1 requis")
             result["print_page_break_before"] = True
     elif kind == "paragraph":
-        result["text"] = _text(block["text"], L.CONTRACT_PARAGRAPH_CHARS, multiline=True)
+        result["text"] = _rich(
+            block["text"], L.CONTRACT_PARAGRAPH_CHARS, multiline=True, rich=rich,
+        )
     elif kind == "list":
         if type(block["ordered"]) is not bool:
             raise ValueError("contrat documentaire : type de liste invalide")
-        result.update(ordered=block["ordered"], items=[
-            _text(item, L.CONTRACT_LIST_ITEM_CHARS)
-            for item in _list(block["items"], 1, L.CONTRACT_LIST_ITEMS)
-        ])
+        result["ordered"] = block["ordered"]
+        if "start" in block:
+            result["start"] = _start(block["start"], block["ordered"])
+        result["items"] = _items(block["items"], rich, 0, [0])
     elif kind == "table":
         headers = [
             _text(item, L.CONTRACT_TABLE_HEADER_CHARS)
@@ -125,7 +183,7 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
         ]
         rows = [
             [
-                _text(item, L.CONTRACT_TABLE_CELL_CHARS)
+                _rich(item, L.CONTRACT_TABLE_CELL_CHARS, rich=rich)
                 for item in _list(row, len(headers), len(headers))
             ]
             for row in _list(block["rows"], 1, L.CONTRACT_TABLE_ROWS)
@@ -153,7 +211,9 @@ def _block(value: object, sources: dict[str, str]) -> dict[str, Any]:
     elif kind == "callout":
         result.update(tone=_choice(block["tone"], CALLOUT_TONES), text=_text(block["text"], 300))
         if "items" in block:
-            result["items"] = [_text(item, 400) for item in _list(block["items"], 1, 5)]
+            result["items"] = [
+                _rich(item, 400, rich=rich) for item in _list(block["items"], 1, 5)
+            ]
     else:
         result.update(
             language=_key(block["language"]),
@@ -177,6 +237,63 @@ def _signature(value: object) -> dict[str, str]:
     return result
 
 
+def block_texts(block: dict[str, Any]) -> list[str]:
+    """Every V1.1 text of a block that may carry inline marks or links."""
+    if block["kind"] == "paragraph":
+        return [block["text"]]
+    if block["kind"] == "table":
+        return [cell for row in block["rows"] for cell in row]
+    if block["kind"] == "callout":
+        return list(block.get("items", []))
+    if block["kind"] == "list":
+        found: list[str] = []
+        stack = [block]
+        while stack:
+            for item in stack.pop()["items"]:
+                if isinstance(item, dict):
+                    found.append(item["text"])
+                    stack.append(item["list"])
+                else:
+                    found.append(item)
+        return found
+    return []
+
+
+def _targets(text: str) -> list[str]:
+    from clawfedora.document_model import parse_text
+
+    return [run.target for run in parse_text(text) if run.target is not None]
+
+
+def uses_v11(spec: dict[str, Any]) -> bool:
+    """Whether a document needs V1.1 rendering: marks, links, nesting, start or toc."""
+    if spec["schema_version"] != "1.1.0":
+        return False
+    from clawfedora.document_model import Run, parse_text
+
+    if "toc" in spec:
+        return True
+    for block in spec["blocks"]:
+        if block["kind"] == "list" and (
+            "start" in block or any(isinstance(item, dict) for item in block["items"])
+        ):
+            return True
+        if any(parse_text(text) not in {(Run(text),), ()} for text in block_texts(block)):
+            return True
+    return False
+
+
+def require_v10_features(spec: dict[str, Any], support: str) -> None:
+    """Supports without inline marks refuse a V1.1 document that relies on them."""
+    if uses_v11(spec):
+        raise ValueError(
+            f"{support} : mise en forme V1.1 (marques, liens dans le texte, listes "
+            "imbriquées, numérotation de départ ou sommaire) non prise en charge par ce "
+            "support ; produire un export imprimé (PDF, DOCX, ODT) ou GitHub, ou une "
+            "source V1.0 sans ces éléments"
+        )
+
+
 def canonical_bytes(spec: dict[str, Any]) -> bytes:
     return json.dumps(
         spec, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False,
@@ -192,8 +309,11 @@ def normalize(content: str) -> dict[str, Any]:
         "schema_version", "document_id", "title", "language", "visibility",
         "identity", "sources", "blocks",
     }
-    raw = _object(parsed, fields | ({"signature"} & set(parsed)))
-    if raw["schema_version"] != "1.0.0":
+    version = parsed.get("schema_version") if isinstance(parsed, dict) else None
+    rich = version == "1.1.0"
+    optional = {"signature"} | ({"toc"} if rich else set())
+    raw = _object(parsed, fields | (optional & set(parsed)))
+    if raw["schema_version"] not in VERSIONS:
         raise ValueError("contrat documentaire : version inconnue")
     visibility = _choice(raw["visibility"], {"public", "private"})
     identity, _svg = render(raw["identity"])
@@ -213,7 +333,9 @@ def normalize(content: str) -> dict[str, Any]:
         known[ident] = scope
         paths.add(path)
         sources.append({"id": ident, "path": path, "sha256": digest, "visibility": scope})
-    blocks = [_block(item, known) for item in _list(raw["blocks"], 1, L.CONTRACT_BLOCKS)]
+    blocks = [
+        _block(item, known, rich) for item in _list(raw["blocks"], 1, L.CONTRACT_BLOCKS)
+    ]
     if len({item["id"] for item in blocks}) != len(blocks):
         raise ValueError("contrat documentaire : bloc dupliqué")
     if visibility == "public" and any(item["visibility"] == "private" for item in blocks):
@@ -231,19 +353,27 @@ def normalize(content: str) -> dict[str, Any]:
     if len(images) > 8 or len(covers) > 1 or (covers and covers[0] != blocks[0]):
         raise ValueError("image : huit maximum, couverture en première position uniquement")
     for block in blocks:
-        if block["kind"] == "link":
-            target = headings.get(block["target"])
+        targets = [block["target"]] if block["kind"] == "link" else (
+            [target for text in block_texts(block) for target in _targets(text)] if rich else []
+        )
+        for target_id in targets:
+            target = headings.get(target_id)
             if target is None or (
                 block["visibility"] == "public" and target["visibility"] != "public"
             ):
-                raise ValueError("lien interne : cible absente ou privée")
+                raise ValueError(
+                    f"lien interne « #{target_id} » : cible absente ou privée ; "
+                    "viser l'identifiant d'un titre du document"
+                )
     result: dict[str, Any] = {
-        "schema_version": "1.0.0", "document_id": _key(raw["document_id"]),
+        "schema_version": raw["schema_version"], "document_id": _key(raw["document_id"]),
         "title": _text(raw["title"], 180), "language": _choice(raw["language"], {"fr", "en"}),
         "visibility": visibility, "identity": identity, "sources": sources, "blocks": blocks,
     }
     if "signature" in raw:
         result["signature"] = _signature(raw["signature"])
+    if "toc" in raw:
+        result["toc"] = _choice(raw["toc"], {"auto", "always", "never"})
     if len(canonical_bytes(result)) > MAX_BYTES:
         raise ValueError("contrat documentaire : source normalisée hors limites")
     return result

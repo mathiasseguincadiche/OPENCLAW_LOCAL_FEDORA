@@ -18,6 +18,16 @@ from xml.etree import ElementTree as ET
 from defusedxml.ElementTree import fromstring
 
 from clawfedora import document_limits
+from clawfedora.document_model import (
+    BULLETS,
+    Code,
+    Run,
+    dest_name,
+    is_heading,
+    link_spans,
+    plain,
+    runs,
+)
 from clawfedora.document_theme import (
     CALLOUT_TONES,
     STATE_COLORS,
@@ -42,6 +52,8 @@ NS = {
     "manifest": "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0",
     "draw": "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0",
     "xlink": "http://www.w3.org/1999/xlink",
+    "dc": "http://purl.org/dc/elements/1.1/",
+    "meta": "urn:oasis:names:tc:opendocument:xmlns:meta:1.0",
 }
 
 
@@ -59,7 +71,7 @@ def _literal(parent: ET.Element, value: str) -> None:
     # XML 1.0 rejects these controls even if Python's serializer accepts them.
     if re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]", value):
         raise ValueError("ODT : caractère XML interdit")
-    previous: ET.Element | None = None
+    previous: ET.Element | None = parent[-1] if len(parent) else None
     for token in re.split(r"( +|\t|\n)", value):
         if not token:
             continue
@@ -73,7 +85,7 @@ def _literal(parent: ET.Element, value: str) -> None:
             previous.tail = (previous.tail or "") + token
 
 
-def _styles(theme: DocumentTheme | None = None) -> bytes:
+def _styles(theme: DocumentTheme) -> bytes:
     root = _root("office:document-styles")
     fonts = _node(root, "office:font-face-decls")
     for name in ("DejaVu Sans", "DejaVu Sans Mono"):
@@ -94,6 +106,7 @@ def _styles(theme: DocumentTheme | None = None) -> bytes:
                 "style:family": "paragraph",
                 "style:parent-style-name": "Standard",
                 "style:next-style-name": "Standard",
+                "style:default-outline-level": str(level),
             },
         )
         _node(
@@ -107,7 +120,7 @@ def _styles(theme: DocumentTheme | None = None) -> bytes:
             {
                 "fo:font-weight": "bold",
                 "fo:font-size": f"{19 if level == 1 else 15 if level == 2 else 12}pt",
-                "fo:color": theme.secondary if theme else "#126b74",
+                "fo:color": theme.secondary,
             },
         )
     for name, font, size in (("Code", "DejaVu Sans Mono", "8pt"), ("Quote", "DejaVu Sans", "10.5pt")):
@@ -118,43 +131,95 @@ def _styles(theme: DocumentTheme | None = None) -> bytes:
         )
         _node(style, "style:paragraph-properties", {"fo:margin-left": "0.5cm"})
         _node(style, "style:text-properties", {"style:font-name": font, "fo:font-size": size})
-    bullet = _node(styles, "text:list-style", {"style:name": "Bullet"})
-    bullet_level = _node(
-        bullet, "text:list-level-style-bullet", {"text:level": "1", "text:bullet-char": "•"}
-    )
-    _node(
-        bullet_level,
-        "style:list-level-properties",
-        {"text:space-before": "0.2cm", "text:min-label-width": "0.4cm"},
-    )
-    if theme:
-        number = _node(styles, "text:list-style", {"style:name": "Numbered"})
-        level_node = _node(number, "text:list-level-style-number", {
-            "text:level": "1", "style:num-format": "1", "style:num-suffix": ".",
-            "text:start-value": "1",
+    language = _node(styles, "style:style", {
+        "style:name": "CodeLanguage", "style:family": "paragraph",
+        "style:parent-style-name": "Standard",
+    })
+    _node(language, "style:paragraph-properties", {
+        "fo:margin-left": "0.5cm", "fo:margin-bottom": "0.05cm", "fo:keep-with-next": "always",
+    })
+    _node(language, "style:text-properties", {"fo:font-size": "7.5pt", "fo:color": "#5f7480"})
+    link = _node(styles, "style:style", {
+        "style:name": "Internal_20_Link", "style:display-name": "Internal Link",
+        "style:family": "text",
+    })
+    _node(link, "style:text-properties", {
+        "fo:color": "#1d4ed8", "style:text-underline-style": "solid",
+        "style:text-underline-width": "auto", "style:text-underline-color": "font-color",
+    })
+    inherited = _node(styles, "style:style", {
+        "style:name": "Inherited_20_Link", "style:display-name": "Inherited Link",
+        "style:family": "text",
+    })
+    _node(inherited, "style:text-properties", {
+        "style:text-underline-style": "solid", "style:text-underline-width": "auto",
+        "style:text-underline-color": "font-color",
+    })
+    for name, display, size, weight in (
+        ("Contents_20_Heading", "Contents Heading", "14pt", "bold"),
+        ("Contents_20_1", "Contents 1", "10pt", "bold"),
+        ("Contents_20_2", "Contents 2", "9.5pt", "normal"),
+        ("Contents_20_3", "Contents 3", "9.5pt", "normal"),
+    ):
+        contents = _node(styles, "style:style", {
+            "style:name": name, "style:display-name": display, "style:family": "paragraph",
+            "style:parent-style-name": "Standard", "style:class": "index",
         })
-        _node(level_node, "style:list-level-properties", {
-            "text:space-before": "0.2cm", "text:min-label-width": "0.5cm",
+        suffix = name[-1]
+        properties = _node(contents, "style:paragraph-properties", {
+            "fo:margin-left": f"{0.5 * (int(suffix) - 1):.1f}cm" if suffix.isdigit() else "0cm",
+            "fo:margin-bottom": "0.1cm",
         })
-        for name, size, color in (
-            ("Title", "26pt", theme.primary), ("Subtitle", "12pt", theme.secondary),
-            ("Reference", "8pt", theme.secondary),
-        ):
-            style = _node(styles, "style:style", {
-                "style:name": name, "style:family": "paragraph",
-                "style:parent-style-name": "Standard",
+        if suffix.isdigit():
+            stops = _node(properties, "style:tab-stops")
+            _node(stops, "style:tab-stop", {
+                "style:position": "17cm", "style:type": "right", "style:leader-style": "dotted",
+                "style:leader-text": ".",
             })
-            if name == "Subtitle":
-                _node(style, "style:paragraph-properties", {
-                    "fo:keep-with-next": "always", "fo:border-bottom": f"1pt solid {theme.accent}",
-                    "fo:padding-bottom": "0.15cm", "fo:margin-bottom": "0.6cm",
-                })
-            elif name != "Reference":
-                _node(style, "style:paragraph-properties", {"fo:keep-with-next": "always"})
-            _node(style, "style:text-properties", {
-                "fo:font-size": size, "fo:color": color,
-                "fo:font-weight": "bold" if name == "Title" else "normal",
+        _node(contents, "style:text-properties", {
+            "fo:font-size": size, "fo:font-weight": weight,
+            **({"fo:color": theme.secondary} if not suffix.isdigit() else {}),
+        })
+    for name, ordered in (("Bullet", False), ("Numbered", True)):
+        list_style = _node(styles, "text:list-style", {"style:name": name})
+        for level in range(1, document_limits.DOCUMENT_LIST_DEPTH + 1):
+            attrs = {"text:level": str(level)}
+            if ordered:
+                attrs |= {"style:num-format": "1", "style:num-suffix": "."}
+                tag = "text:list-level-style-number"
+            else:
+                attrs["text:bullet-char"] = BULLETS[(level - 1) % len(BULLETS)]
+                tag = "text:list-level-style-bullet"
+            level_node = _node(list_style, tag, attrs)
+            _node(level_node, "style:list-level-properties", {
+                # Room for a label up to "999.", as in the DOCX (0.95 cm per level).
+                "text:space-before": f"{0.95 * (level - 1) + 0.2:.2f}cm",
+                "text:min-label-width": "0.95cm",
             })
+    outline = _node(styles, "text:outline-style", {"style:name": "Outline"})
+    for level in range(1, 11):
+        _node(outline, "text:outline-level-style", {
+            "text:level": str(level), "style:num-format": "",
+        })
+    for name, size, color in (
+        ("Title", "26pt", theme.primary), ("Subtitle", "12pt", theme.secondary),
+        ("Reference", "8pt", theme.secondary),
+    ):
+        style = _node(styles, "style:style", {
+            "style:name": name, "style:family": "paragraph",
+            "style:parent-style-name": "Standard",
+        })
+        if name == "Subtitle":
+            _node(style, "style:paragraph-properties", {
+                "fo:keep-with-next": "always", "fo:border-bottom": f"1pt solid {theme.accent}",
+                "fo:padding-bottom": "0.15cm", "fo:margin-bottom": "0.6cm",
+            })
+        elif name != "Reference":
+            _node(style, "style:paragraph-properties", {"fo:keep-with-next": "always"})
+        _node(style, "style:text-properties", {
+            "fo:font-size": size, "fo:color": color,
+            "fo:font-weight": "bold" if name == "Title" else "normal",
+        })
     auto = _node(root, "office:automatic-styles")
     page = _node(auto, "style:page-layout", {"style:name": "A4"})
     _node(
@@ -171,24 +236,85 @@ def _styles(theme: DocumentTheme | None = None) -> bytes:
     master = _node(
         masters, "style:master-page", {"style:name": "Standard", "style:page-layout-name": "A4"}
     )
-    if theme:
+    header = running_header(theme)
+    if header:
         # Page 1 carries the title banner alone; the running header starts on page 2.
-        _literal(_node(_node(master, "style:header"), "text:p"), running_header(theme))
+        _literal(_node(_node(master, "style:header"), "text:p"), header)
         _node(_node(master, "style:header-first"), "text:p")
-    footer = _node(master, "style:footer")
-    paragraph = _node(footer, "text:p")
-    footer_text = theme.footer + "  ·  " if theme else "Atelier IA local · Infrastructure & OPS"
-    _literal(paragraph, footer_text)
-    if theme:
+    # With a first-page header, ODF 1.3 also takes the first page's footer from
+    # ``style:footer-first``: without it, page 1 would print no footer at all.
+    for tag in ("style:footer", *(("style:footer-first",) if header else ())):
+        paragraph = _node(_node(master, tag), "text:p")
+        if theme.footer:
+            _literal(paragraph, theme.footer + "  ·  ")
         _node(paragraph, "text:page-number", {"text:select-page": "current"}).text = "1"
     serialized: bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
     return serialized
 
 
+def _meta(theme: DocumentTheme) -> bytes:
+    """Declared identity only: no date, no user name, no machine information."""
+    root = _root("office:document-meta")
+    meta = _node(root, "office:meta")
+    _node(meta, "meta:generator").text = "ClawFedora"
+    if theme.title:
+        _node(meta, "dc:title").text = theme.title
+    if theme.language:
+        _node(meta, "dc:language").text = theme.language
+    if theme.author:
+        _node(meta, "meta:initial-creator").text = theme.author
+        _node(meta, "dc:creator").text = theme.author
+    serialized: bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    return serialized
+
+
+def _rich(parent: ET.Element, value: Any, styles: dict[tuple[bool, bool, bool], str],
+          auto: ET.Element, *, inherit: bool = False) -> None:
+    """Marks as automatic text styles; an internal link as ``text:a`` to a bookmark.
+
+    Every internal link is a ``text:a``, in headings and header cells too; with
+    ``inherit`` it keeps the surrounding colour and is only underlined.
+    """
+    link_style = "Inherited_20_Link" if inherit else "Internal_20_Link"
+    for target, group in link_spans(runs(value)):
+        container = parent
+        if target is not None:
+            container = _node(parent, "text:a", {
+                "xlink:type": "simple", "xlink:href": "#" + dest_name(target),
+                "text:style-name": link_style, "text:visited-style-name": link_style,
+            })
+        for run in group:
+            key = (run.bold, run.italic, run.code)
+            if not any(key):
+                _literal(container, run.text)
+                continue
+            if key not in styles:
+                name = "T" + "".join(flag for flag, on in zip("bic", key, strict=True) if on)
+                style = _node(auto, "style:style", {"style:name": name, "style:family": "text"})
+                properties: dict[str, str] = {}
+                if run.bold:
+                    properties["fo:font-weight"] = "bold"
+                if run.italic:
+                    properties["fo:font-style"] = "italic"
+                if run.code:
+                    properties |= {
+                        "style:font-name": "DejaVu Sans Mono", "fo:font-size": "9pt",
+                        "fo:background-color": "#eef3f6",
+                    }
+                _node(style, "style:text-properties", properties)
+                styles[key] = name
+            _literal(_node(container, "text:span", {"text:style-name": styles[key]}), run.text)
+
+
 def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> bytes:
-    """Render the existing Markdown block model; ODT is an export, never model text."""
+    """Render the common part model; ODT is an export, never model text."""
+    from clawfedora.document_model import headings
+    from clawfedora.document_pdf import TOC_TITLES
+
+    theme = theme or DocumentTheme.neutral("")
     root = _root("office:document-content")
     auto = _node(root, "office:automatic-styles")
+    text_styles: dict[tuple[bool, bool, bool], str] = {}
     if any(kind == "print-page-break" for kind, _ in parts):
         heading_break = _node(auto, "style:style", {
             "style:name": "H1PageBreak", "style:family": "paragraph",
@@ -198,6 +324,18 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
             "fo:break-before": "page", "fo:keep-with-next": "always",
             "fo:margin-top": "0.4cm",
         })
+    rule_style = _node(auto, "style:style", {
+        "style:name": "Rule", "style:family": "paragraph", "style:parent-style-name": "Standard",
+    })
+    _node(rule_style, "style:paragraph-properties", {
+        "fo:border-bottom": f"0.6pt solid {theme.accent}", "fo:padding-bottom": "0.05cm",
+    })
+    for depth in range(1, document_limits.DOCUMENT_LIST_DEPTH + 1):
+        nested = _node(auto, "style:style", {
+            "style:name": f"CodeDepth{depth}", "style:family": "paragraph",
+            "style:parent-style-name": "Code",
+        })
+        _node(nested, "style:paragraph-properties", {"fo:margin-left": f"{0.5 + 0.6 * depth:.1f}cm"})
     table_style = _node(auto, "style:style", {"style:name": "DocTable", "style:family": "table"})
     _node(table_style, "style:table-properties", {"style:width": "17cm", "table:align": "left"})
     for name, header in (("Cell", False), ("HeaderCell", True)):
@@ -208,16 +346,11 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
             {
                 "fo:border": "0.5pt solid #8497a0",
                 "fo:padding": "0.15cm",
-                "fo:background-color": (
-                    (theme.secondary if theme else "#e4eef2") if header else "#ffffff"
-                ),
+                "fo:background-color": theme.secondary if header else "#ffffff",
             },
         )
         if header:
-            text_attrs = {"fo:font-weight": "bold"}
-            if theme:
-                text_attrs["fo:color"] = "#ffffff"
-            _node(cell, "style:text-properties", text_attrs)
+            _node(cell, "style:text-properties", {"fo:font-weight": "bold", "fo:color": "#ffffff"})
     for tone, (ink, fill) in CALLOUT_TONES.items():
         box = _node(auto, "style:style", {
             "style:name": f"Callout_{tone}", "style:family": "paragraph",
@@ -246,28 +379,99 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
     })
     _node(signature, "style:paragraph-properties", {
         "fo:margin-top": "0.6cm", "fo:padding-top": "0.15cm",
-        "fo:border-top": f"0.5pt solid {theme.accent if theme else '#8497a0'}",
+        "fo:border-top": f"0.5pt solid {theme.accent}",
     })
     _node(signature, "style:text-properties", {
-        "fo:font-style": "italic", "fo:color": theme.secondary if theme else "#1E293B",
+        "fo:font-style": "italic", "fo:color": theme.secondary,
     })
     body = _node(_node(root, "office:body"), "office:text")
-    listing: ET.Element | None = None
+    # Open lists, outermost first: (list id, text:list, last text:list-item).
+    open_lists: list[list[Any]] = []
     tables = 0
     pictures: dict[str, bytes] = {}
     pending_anchor: str | None = None
     page_break_before = False
+    levels = {anchor: level for level, _text, anchor in headings(parts)}
+
+    def rich(parent: ET.Element, value: Any, *, inherit: bool = False) -> None:
+        _rich(parent, value, text_styles, auto, inherit=inherit)
+
     for kind, value in parts:
-        if kind == "list":
-            if listing is None:
-                listing = _node(body, "text:list", {"text:style-name": "Bullet"})
-            _literal(_node(_node(listing, "text:list-item"), "text:p"), value)
+        if kind == "item":
+            del open_lists[value.depth + 1:]
+            if len(open_lists) == value.depth + 1 and open_lists[-1][0] != value.list_id:
+                open_lists.pop()
+            if len(open_lists) < value.depth + 1:
+                holder = open_lists[-1][2] if open_lists else body
+                if holder is None:
+                    holder = _node(open_lists[-1][1], "text:list-item")
+                    open_lists[-1][2] = holder
+                listing = _node(holder, "text:list", {
+                    "text:style-name": "Numbered" if value.ordered else "Bullet",
+                })
+                open_lists.append([value.list_id, listing, None])
+            if value.label or open_lists[-1][2] is None:
+                attrs = (
+                    {"text:start-value": str(value.number)} if value.number is not None else {}
+                )
+                open_lists[-1][2] = _node(open_lists[-1][1], "text:list-item", attrs)
+            rich(_node(open_lists[-1][2], "text:p"), value.text)
             continue
-        listing = None
+        if isinstance(value, Code) and value.depth and len(open_lists) >= value.depth:
+            holder = open_lists[value.depth - 1][2]
+            del open_lists[value.depth:]
+            if value.language:
+                _literal(_node(holder, "text:p", {"text:style-name": "CodeLanguage"}),
+                         value.language)
+            _literal(_node(holder, "text:p", {"text:style-name": "Code"}), value.text)
+            continue
+        open_lists = []
         if kind == "print-page-break":
             page_break_before = True
         elif kind == "anchor":
             pending_anchor = value
+        elif kind == "toc":
+            top = min(levels[entry.anchor] for entry in value)
+            title = TOC_TITLES["en" if theme.language == "en" else "fr"]
+            toc_node = _node(body, "text:table-of-content", {
+                "text:name": "Sommaire1", "text:protected": "true",
+            })
+            source = _node(toc_node, "text:table-of-content-source", {
+                "text:outline-level": str(top + 2), "text:use-outline-level": "true",
+            })
+            _node(source, "text:index-title-template", {
+                "text:style-name": "Contents_20_Heading",
+            }).text = title
+            for level in range(1, top + 3):
+                template = _node(source, "text:table-of-content-entry-template", {
+                    "text:outline-level": str(level),
+                    "text:style-name": f"Contents_20_{min(max(level - top + 1, 1), 3)}",
+                })
+                _node(template, "text:index-entry-link-start", {
+                    "text:style-name": "Internal_20_Link",
+                })
+                _node(template, "text:index-entry-text")
+                _node(template, "text:index-entry-tab-stop", {
+                    "style:type": "right", "style:leader-char": ".",
+                })
+                _node(template, "text:index-entry-page-number")
+                _node(template, "text:index-entry-link-end")
+            index_body = _node(toc_node, "text:index-body")
+            head = _node(index_body, "text:index-title", {"text:name": "Sommaire1_Head"})
+            _literal(_node(head, "text:p", {"text:style-name": "Contents_20_Heading"}), title)
+            # Cached entries: clickable at once; no page number is invented, the
+            # office suite computes them when the index is updated.
+            for entry in value:
+                line = _node(index_body, "text:p", {
+                    "text:style-name": f"Contents_20_{entry.level + 1}",
+                })
+                _literal(_node(line, "text:a", {
+                    "xlink:type": "simple", "xlink:href": "#" + dest_name(entry.anchor),
+                    "text:style-name": "Internal_20_Link",
+                    "text:visited-style-name": "Internal_20_Link",
+                }), entry.text)
+        elif kind == "rule":
+            _node(body, "text:p", {"text:style-name": "Rule"})
         elif kind == "figure":
             path = f"Pictures/figure-{len(pictures) + 1}.png"
             pictures[path] = value.png
@@ -286,33 +490,26 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
             _literal(_node(body, "text:p", {"text:style-name": "Reference"}), value.caption)
         elif kind == "internal-link":
             label, target = value
-            link = _node(_node(body, "text:p"), "text:a", {
-                "xlink:href": "#doc_" + target, "xlink:type": "simple",
-            })
-            _literal(link, label)
+            rich(_node(body, "text:p"), (Run(label, target=target),))
         elif kind in {"numbered-group", "bullet-group"}:
-            group = _node(body, "text:list", {
-                "text:style-name": "Numbered" if kind == "numbered-group" else "Bullet",
-                "text:continue-numbering": "false",
-            })
-            for item in value:
-                _literal(_node(_node(group, "text:list-item"), "text:p"), item)
+            for position, item in enumerate(value, 1):
+                prefix = f"{position}. " if kind == "numbered-group" else "• "
+                _literal(_node(body, "text:p"), prefix + item)
         elif kind in {"title", "subtitle", "reference"}:
             paragraph = _node(body, "text:p", {"text:style-name": kind.title()})
             if kind == "title" and pending_anchor is not None:
                 # G03-A01: the deduplicated first heading keeps its anchor on the banner.
-                _node(paragraph, "text:bookmark", {"text:name": "doc_" + pending_anchor})
+                _node(paragraph, "text:bookmark", {"text:name": dest_name(pending_anchor)})
                 pending_anchor = None
             _literal(paragraph, value)
         elif kind == "callout":
             tone, label, items = value
-            lines = [label, *("• " + item for item in items)]
-            for position, line in enumerate(lines):
-                paragraph = _node(body, "text:p", {"text:style-name": f"Callout_{tone}"})
-                if position == 0:
-                    _literal(_node(paragraph, "text:span", {"text:style-name": f"Ink_{tone}"}), line)
-                else:
-                    _literal(paragraph, line)
+            head_line = _node(body, "text:p", {"text:style-name": f"Callout_{tone}"})
+            _literal(_node(head_line, "text:span", {"text:style-name": f"Ink_{tone}"}), label)
+            for item in items:
+                line = _node(body, "text:p", {"text:style-name": f"Callout_{tone}"})
+                _literal(line, "• ")
+                rich(line, item)
             _node(body, "text:p")
         elif kind == "signature":
             _literal(_node(body, "text:p", {"text:style-name": "Signature"}), value)
@@ -352,42 +549,42 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
                             "table:style-name": "HeaderCell" if index == 0 else "Cell",
                         },
                     )
-                    cell_ink = state_color(cell_text) if index else None
+                    cell_ink = state_color(plain(cell_text)) if index else None
                     target = _node(cell, "text:p")
                     if cell_ink:
                         target = _node(
                             target, "text:span", {"text:style-name": state_names[cell_ink]},
                         )
-                    _literal(target, cell_text)
+                        rich(target, cell_text, inherit=True)
+                    else:
+                        rich(target, cell_text, inherit=index == 0)
+        elif kind == "code":
+            code = value if isinstance(value, Code) else Code(value)
+            if code.language:
+                _literal(_node(body, "text:p", {"text:style-name": "CodeLanguage"}), code.language)
+            _literal(_node(body, "text:p", {"text:style-name": "Code"}), code.text)
         else:
-            heading = kind.startswith("h") and kind[1:].isdigit()
+            heading = is_heading(kind)
             attrs = (
                 {"text:outline-level": kind[1:], "text:style-name": kind.upper()}
                 if heading
-                else {
-                    "text:style-name": "Code"
-                    if kind == "code"
-                    else "Quote"
-                    if kind == "quote"
-                    else "Standard"
-                }
+                else {"text:style-name": "Quote" if kind == "quote" else "Standard"}
             )
             if heading and page_break_before:
                 attrs["text:style-name"] = "H1PageBreak"
                 page_break_before = False
             paragraph = _node(body, "text:h" if heading else "text:p", attrs)
             if heading and pending_anchor is not None:
-                bookmark = _node(paragraph, "text:bookmark", {"text:name": "doc_" + pending_anchor})
-                _literal(paragraph, value)
-                paragraph.remove(bookmark)
-                paragraph.insert(0, bookmark)
+                _node(paragraph, "text:bookmark", {"text:name": dest_name(pending_anchor)})
                 pending_anchor = None
-            else:
-                _literal(paragraph, value)
+            rich(paragraph, value, inherit=heading)
     manifest = ET.Element(
         "manifest:manifest", {"xmlns:manifest": NS["manifest"], "manifest:version": "1.3"}
     )
-    for path, mime in (("/", MIME), ("content.xml", "text/xml"), ("styles.xml", "text/xml")):
+    for path, mime in (
+        ("/", MIME), ("content.xml", "text/xml"), ("styles.xml", "text/xml"),
+        ("meta.xml", "text/xml"),
+    ):
         _node(
             manifest, "manifest:file-entry", {"manifest:full-path": path, "manifest:media-type": mime}
         )
@@ -399,6 +596,7 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
         "mimetype": MIME.encode(),
         "content.xml": ET.tostring(root, encoding="utf-8", xml_declaration=True),
         "styles.xml": _styles(theme),
+        "meta.xml": _meta(theme),
         "META-INF/manifest.xml": ET.tostring(manifest, encoding="utf-8", xml_declaration=True),
         **pictures,
     }

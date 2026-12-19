@@ -30,6 +30,18 @@ class DocumentTheme:
             footer=f"{identity['project']} · {label}", author=identity["project"],
         )
 
+    @classmethod
+    def neutral(cls, title: str) -> DocumentTheme:
+        """Identity of a Markdown document: its own title and nothing invented (N5).
+
+        No project, author, language, date or classification is assumed; the footer
+        carries the title (if any) and the page number, the header stays empty.
+        """
+        return cls(
+            title=title, project="", language="", primary="#1E293B",
+            secondary="#126B74", accent="#5B9AA0", footer=title,
+        )
+
 
 # V26 fixed-meaning callouts for print: label colour on a light fill, left rule.
 # Print fonts carry no colour emoji, so the meaning rides on the label and colour.
@@ -64,7 +76,13 @@ def state_color(cell: str) -> str | None:
 
 
 def running_header(theme: DocumentTheme) -> str:
-    """Header from page 2: the title alone when it already names the project."""
+    """Header from page 2: the title alone when it already names the project.
+
+    A document without a declared project (Markdown) has no running header: its
+    title is already in the footer.
+    """
+    if not theme.project:
+        return ""
     if theme.project.casefold() in theme.title.casefold():
         return theme.title
     return f"{theme.project} · {theme.title}"

@@ -13,7 +13,16 @@ from typing import Any
 
 from defusedxml.ElementTree import fromstring
 
-from clawfedora.document_spec import _choice, _key, _list, _object, _text, canonical_bytes, normalize
+from clawfedora.document_spec import (
+    _choice,
+    _key,
+    _list,
+    _object,
+    _text,
+    canonical_bytes,
+    normalize,
+    require_v10_features,
+)
 from clawfedora.document_theme import DocumentTheme
 from clawfedora.structured_response import parse_response
 
@@ -40,6 +49,7 @@ def normalize_workbook(content: str) -> dict[str, Any]:
     if raw["schema_version"] != "1.0.0":
         raise ValueError("classeur : version inconnue")
     spec = normalize(json.dumps(raw["document"], ensure_ascii=False))
+    require_v10_features(spec, "XLSX")
     known = {block["id"]: block for block in spec["blocks"]}
     consumed: set[str] = set()
     names: set[str] = set()

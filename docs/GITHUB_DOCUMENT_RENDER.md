@@ -14,7 +14,11 @@ autorisé de la mission. Le collecteur régénère le Markdown et vérifie
 les empreintes avant la collecte locale.
 
 Les titres, listes, tableaux, blocs de code et liens internes sont
-structurés ; le texte libre est échappé. Les références déclarées sont
+structurés ; le texte libre est échappé. En V1.1, une cellule de tableau
+garde toutes ses colonnes : un `|` dans du code en ligne est écrit `\|`
+(GFM le rétablit avant de lire le code) et un code qui contient `\|` est
+écrit en `<code>` avec ses caractères encodés. Le Markdown produit est
+relu par un analyseur de tableaux dans les tests. Les références déclarées sont
 affichées comme telles, sans prétendre avoir vérifié leur contenu.
 Un document privé, une source classée privée, un chemin protégé ou
 un motif de secret connu est refusé. Ce contrôle ne remplace pas une
