@@ -213,3 +213,11 @@ def test_demo_does_not_publish_partial_work_on_late_error(tmp_path, monkeypatch)
 
     assert calls == 2
     assert not output.exists()
+
+
+def test_demo_supports_long_output_names(tmp_path):
+    output = tmp_path / ("x" * 240)
+    report = DEMO["generate"](ROOT, output)
+
+    assert report["pair_count"] == 8
+    assert (output / "report.json").is_file()

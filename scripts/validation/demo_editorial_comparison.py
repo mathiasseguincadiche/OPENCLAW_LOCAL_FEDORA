@@ -321,7 +321,7 @@ def _publish(work: Path, output: Path) -> None:
         _assert_chain(output.parent, descriptors)
         _assert_absent(output)
         while True:
-            transaction_name = f".{output.name}.r14-{secrets.token_hex(8)}"
+            transaction_name = f".r14-{secrets.token_hex(16)}"
             try:
                 os.mkdir(transaction_name, 0o700, dir_fd=parent)
                 break
