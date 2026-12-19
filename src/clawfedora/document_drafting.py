@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from copy import deepcopy
 from pathlib import Path
 from typing import Any
@@ -20,6 +21,17 @@ def _line(value: Any, maximum: int) -> str:
             or not 1 <= len(value) <= maximum or value != " ".join(value.split())):
         raise ValueError(f"rédaction : texte sur une ligne de 1 à {maximum} caractères")
     return value
+
+
+def task_json(task: dict[str, Any]) -> str:
+    payload = json.dumps(task, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+    chapter = task.get("chapter")
+    if (
+        isinstance(chapter, dict) and "continuity" in chapter
+        and len(payload.encode("utf-8")) > limits.CONTINUITY_TASK_BYTES
+    ):
+        raise ValueError("continuité : tâche JSON trop volumineuse")
+    return payload
 
 
 def _continuity_declarations(value: Any) -> dict[str, Any]:
@@ -188,7 +200,25 @@ def compile_brief(brief: Any) -> dict[str, Any]:
                 "order": [row["id"] for row in declared["sections"]],
                 "reviewed_section": identifier,
             }
+            task_json(task)
     return {"workstreams": [title], "tasks": tasks, "document_draft": brief}
+
+
+def validate_chapter_binding(project: Path, task: dict[str, Any]) -> None:
+    try:
+        record = read_json(project / "context/project_plan.json")
+    except (OSError, ValueError) as exc:
+        raise ValueError("chapitre : tâche divergente du plan approuvé") from exc
+    if "document_draft" not in record:
+        raise ValueError("chapitre : tâche divergente du plan approuvé")
+    tasks = compile_brief(record["document_draft"])["tasks"]
+    expected = next((row for row in tasks if row["id"] == task.get("id")), None)
+    if (
+        record.get("tasks") != tasks or expected is None
+        or any(task.get(key) != value for key, value in expected.items())
+        or set(task) - set(expected) - {"approved_revision"}
+    ):
+        raise ValueError("chapitre : tâche divergente du plan approuvé")
 
 
 def instructions(task: dict[str, Any]) -> str:

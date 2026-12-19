@@ -85,6 +85,7 @@ def test_limits_are_declared_once_and_modules_keep_their_aliases() -> None:
     assert document_revision_audit.MAX_BYTES == limits.SECTION_BYTES
     assert document_revision_audit.MAX_LINES == limits.SECTION_REVISION_LINES == 2_000
     assert document_continuity.MAX_SECTIONS == limits.CONTINUITY_SECTIONS == 16
+    assert limits.CONTINUITY_TASK_BYTES == 12_000
     assert odt_documents.MAX_INPUT == limits.INGESTION_ODT_BYTES == 8 * 1024 * 1024
     assert limits.GENERATION_SOURCE_BYTES == 12_000
     assert limits.RENDER_PDF_PAGES == 80

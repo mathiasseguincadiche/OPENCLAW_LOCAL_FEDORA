@@ -1239,3 +1239,22 @@ def test_progressive_continuity_uses_immutable_collection_receipts(planned, tmp_
     monkeypatch.setattr(drafting, "validate_exchange_completeness", lambda *_: [])
     with pytest.raises(ValueError, match="section relue différente des octets déclarés"):
         drafting.edition(ROOT, project, out, apply=False, approve=None, formats=("pdf",))
+
+
+@pytest.mark.parametrize("planned", [CONTINUITY_DRAFT], indirect=True)
+def test_worker_rejects_continuity_packet_diverging_from_approved_brief(planned):
+    runtime, project = planned
+    packet_path = project / "context/tasks/chapitre-contexte.json"
+    packet = read_json(packet_path)
+    packet["task"]["chapter"]["continuity"]["facts"]["port"] = "9090"
+    packet["task"]["chapter"]["continuity"]["current"]["facts"]["port"] = "9090"
+    write_json(packet_path, packet)
+
+    def never_called(*_args, **_kwargs):
+        pytest.fail("le modèle ne doit pas recevoir une déclaration divergente")
+
+    with pytest.raises(ValueError, match="plan approuvé") as error:
+        run_project_tasks(ROOT, runtime, project, runner=never_called)
+    assert "9090" not in str(error.value)
+    assignments = read_json(project / "context/task_assignments.json")["tasks"]
+    assert assignments[0]["status"] == "PENDING"

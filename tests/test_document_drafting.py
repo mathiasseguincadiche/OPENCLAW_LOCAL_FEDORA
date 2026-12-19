@@ -1,6 +1,7 @@
 """Contract boundaries for G03-3. The worker integration lives in test_daily_worker."""
 import hashlib
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -60,10 +61,18 @@ def test_operator_outline_cannot_supply_extra_permissions(change):
     "## Contexte\n\n```bash\nls", "## Contexte\n\n" + "é" * 6000,
 ])
 def test_collector_rejects_bad_chapter_before_any_write(tmp_path, text):
-    task = compile_brief(brief())["tasks"][0]
+    data = brief()
+    tasks = compile_brief(data)["tasks"]
+    task = tasks[0]
+    project = tmp_path / "project"
+    context = project / "context"
+    context.mkdir(parents=True)
+    (context / "project_plan.json").write_text(
+        json.dumps({"document_draft": data, "tasks": tasks}), encoding="utf-8",
+    )
     with pytest.raises(ValueError):
-        _collection_targets(ROOT, tmp_path, task, {"files": {task["expected_outputs"][0]: text}})
-    assert not list(tmp_path.iterdir())
+        _collection_targets(ROOT, project, task, {"files": {task["expected_outputs"][0]: text}})
+    assert not (project / "deliverables").exists()
 
 
 def test_section_boundary_is_bytes_and_forward_links_wait_for_assembly():
@@ -218,14 +227,14 @@ def test_continuity_section_declarations_are_optional():
     assert all(row["facts"] == row["terms"] == {} for row in declarations)
 
 
-def test_continuity_task_json_stays_bounded_at_r09_maximum():
+def _maximum_continuity_brief(value: str) -> dict:
     data = {
         "document_id": "guide-max",
         "title": "T" * 120,
         "audience": "A" * 160,
         "continuity": {
-            "facts": {f"f{i:02d}": "F" * 160 for i in range(12)},
-            "terms": {f"t{i:02d}": "T" * 160 for i in range(12)},
+            "facts": {f"f{i:02d}": value * 160 for i in range(12)},
+            "terms": {f"t{i:02d}": value * 160 for i in range(12)},
         },
         "sections": [],
     }
@@ -235,16 +244,46 @@ def test_continuity_task_json_stays_bounded_at_r09_maximum():
             "heading": "H" * 120,
             "objective": "O" * 500,
             "depends_on": [f"section-{item:02d}" for item in range(index)],
-            "facts": {f"f{item:02d}": "F" * 160 for item in range(12)},
-            "terms": {f"t{item:02d}": "T" * 160 for item in range(12)},
+            "facts": {f"f{item:02d}": value * 160 for item in range(12)},
+            "terms": {f"t{item:02d}": value * 160 for item in range(12)},
         })
-    tasks = compile_brief(data)["tasks"]
+    return data
+
+
+def test_continuity_task_json_stays_bounded_at_r09_maximum():
+    tasks = compile_brief(_maximum_continuity_brief("F"))["tasks"]
     for task in tasks:
         declared = task["chapter"]["continuity"]
         assert set(declared) == {"facts", "terms", "current", "order", "reviewed_section"}
         assert declared["current"]["id"] == task["chapter"]["id"]
         payload = json.dumps(task, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-        assert len(payload.encode()) <= 12000
+        assert len(payload.encode("utf-8")) <= 12000
+        assert drafting.task_json(task) == payload
+
+
+@pytest.mark.parametrize("value", ["é", "界", "😀"])
+def test_continuity_task_json_rejects_unicode_over_budget(value):
+    with pytest.raises(ValueError, match="tâche JSON trop volumineuse") as error:
+        compile_brief(_maximum_continuity_brief(value))
+    assert value * 160 not in str(error.value)
+
+
+def test_collection_rejects_chapter_diverging_from_approved_brief(tmp_path):
+    data = continuity_brief()
+    tasks = compile_brief(data)["tasks"]
+    project = tmp_path / "project"
+    context = project / "context"
+    context.mkdir(parents=True)
+    (context / "project_plan.json").write_text(
+        json.dumps({"document_draft": data, "tasks": tasks}), encoding="utf-8",
+    )
+    task = deepcopy(tasks[0])
+    task["chapter"]["continuity"]["facts"]["port"] = "9090"
+    task["chapter"]["continuity"]["current"]["facts"]["port"] = "9090"
+    raw = f"## {task['title']}\n\nContenu fictif.\n"
+    with pytest.raises(ValueError, match="plan approuvé") as error:
+        _collection_targets(ROOT, project, task, {"files": {task["expected_outputs"][0]: raw}})
+    assert "9090" not in str(error.value)
 
 
 def test_collection_revalidates_continuity_declarations():
