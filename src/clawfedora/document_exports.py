@@ -113,7 +113,9 @@ def blocks(markdown: str) -> list[tuple[str, Any]]:
                 item(())  # an item that opens directly on a nested list
             list_ids += 1
             ordered = kind == "ordered_list_open"
-            start = int(token.attrGet("start") or 1) if ordered else 1
+            # Absent means 1; an explicit 0 is a valid start ("0." in the source).
+            written = token.attrGet("start") if ordered else None
+            start = int(written) if written is not None else 1
             lists.append([list_ids, ordered, start, False])
         elif kind in {"bullet_list_close", "ordered_list_close"}:
             lists.pop()
@@ -392,7 +394,8 @@ def _border(
     properties.insert_element_before(borders, *_AFTER_PBDR)
 
 
-_DOCX_LIST_INDENT = 360  # twips per list level
+# Twips per list level and label width: room for a label up to "999." (0.95 cm).
+_DOCX_LIST_INDENT = 540
 _DOCX_LIST_ABSTRACT = {False: 9001, True: 9002}
 
 
@@ -446,8 +449,17 @@ def _docx_fonts(doc: Any) -> None:
                 fonts.set(qn(f"w:{key}"), "DejaVu Sans")
 
 
-def _docx_runs(paragraph: Any, value: Any, *, link: bool = True) -> None:
-    """Append rich text to a paragraph: marks as run properties, links as hyperlinks."""
+def _docx_runs(
+    paragraph: Any, value: Any, *, inherit: bool = False, bold: bool = False,
+    color: str | None = None, size: int | None = None,
+) -> None:
+    """Append rich text to a paragraph: marks as run properties, links as hyperlinks.
+
+    Every internal link is a ``w:hyperlink``, wherever it is (heading, header cell,
+    coloured state cell). ``inherit``: the link keeps the surrounding colour and is
+    only underlined (headings, white header text); ``bold``, ``color`` (hex) and
+    ``size`` (half-points) apply to every run, as a cell style would.
+    """
     from docx.oxml import OxmlElement
     from docx.oxml.ns import qn
 
@@ -461,18 +473,20 @@ def _docx_runs(paragraph: Any, value: Any, *, link: bool = True) -> None:
             for key in ("ascii", "hAnsi", "cs"):
                 fonts.set(qn(f"w:{key}"), "DejaVu Sans Mono")
             properties.append(fonts)
-        if run.bold:
+        if run.bold or bold:
             properties.append(OxmlElement("w:b"))
         if run.italic:
             properties.append(OxmlElement("w:i"))
-        if in_link:
-            color = OxmlElement("w:color")
-            color.set(qn("w:val"), "1D4ED8")
-            properties.append(color)
-        if run.code:
-            size = OxmlElement("w:sz")
-            size.set(qn("w:val"), "18")
-            properties.append(size)
+        ink = color or ("1D4ED8" if in_link and not inherit else None)
+        if ink:
+            shade_of_text = OxmlElement("w:color")
+            shade_of_text.set(qn("w:val"), ink)
+            properties.append(shade_of_text)
+        points = 18 if run.code else size
+        if points:
+            size_element = OxmlElement("w:sz")
+            size_element.set(qn("w:val"), str(points))
+            properties.append(size_element)
         if in_link:
             underline = OxmlElement("w:u")
             underline.set(qn("w:val"), "single")
@@ -496,13 +510,13 @@ def _docx_runs(paragraph: Any, value: Any, *, link: bool = True) -> None:
 
     for target, group in link_spans(runs(value)):
         parent = paragraph._p
-        if target is not None and link:
+        if target is not None:
             parent = OxmlElement("w:hyperlink")
             parent.set(qn("w:anchor"), docx_name(target))
             parent.set(qn("w:history"), "1")
             paragraph._p.append(parent)
         for run in group:
-            parent.append(run_element(run, target is not None and link))
+            parent.append(run_element(run, target is not None))
 
 
 def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme) -> bytes:
@@ -709,7 +723,7 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme) -> bytes:
                     instance = numbering.add_num(_DOCX_LIST_ABSTRACT[value.ordered])
                     if value.ordered:
                         override = instance.add_lvlOverride(value.depth)
-                        override.add_startOverride(value.number or 1)
+                        override.add_startOverride(1 if value.number is None else value.number)
                     instances[value.list_id] = instance.numId
                 num_pr = paragraph._p.get_or_add_pPr().get_or_add_numPr()
                 num_pr.get_or_add_ilvl().val = value.depth
@@ -721,7 +735,7 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme) -> bytes:
             _docx_runs(paragraph, value.text)
         elif is_heading(kind):
             heading_paragraph = doc.add_paragraph(style=f"Heading {int(kind[1:])}")
-            _docx_runs(heading_paragraph, value, link=False)
+            _docx_runs(heading_paragraph, value, inherit=True)
             if page_break_before:
                 heading_paragraph.paragraph_format.page_break_before = True
                 page_break_before = False
@@ -744,12 +758,10 @@ def _docx(parts: list[tuple[str, Any]], theme: DocumentTheme) -> bytes:
                     target = cells[i].paragraphs[0]
                     state = state_color(plain(cell)) if index else None
                     if index == 0 or state:
-                        run = target.add_run(plain(cell))
-                        run.font.size = Pt(9.5)
-                        run.bold = True
-                        run.font.color.rgb = (
-                            RGBColor(255, 255, 255) if index == 0
-                            else RGBColor.from_string(state[1:])  # type: ignore[index]
+                        # Header and state cells keep their marks and links (G03-1b).
+                        _docx_runs(
+                            target, cell, inherit=True, bold=True, size=19,
+                            color="FFFFFF" if index == 0 else state[1:],  # type: ignore[index]
                         )
                     else:
                         _docx_runs(target, cell)
@@ -1004,8 +1016,9 @@ def _pdf_pass(
             def cell_markup(text: Any, header: bool) -> str:
                 state = None if header else state_color(plain(text))
                 if state:
-                    return f'<font color="{state}"><b>{escape(plain(text))}</b></font>'
-                return markup(text, next_link)
+                    inner = markup(text, next_link, inherit=True)
+                    return f'<font color="{state}"><b>{inner}</b></font>'
+                return markup(text, next_link, inherit=header)
 
             cells = [
                 [
@@ -1062,7 +1075,9 @@ def _pdf_pass(
             if pending_anchor is not None:
                 prefix = f'<a name="{dest_name(pending_anchor)}"/>'
                 pending_anchor = None
-            story.append(Paragraph(prefix + markup(value, next_link), style))
+            story.append(Paragraph(
+                prefix + markup(value, next_link, inherit=is_heading(kind)), style,
+            ))
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer,

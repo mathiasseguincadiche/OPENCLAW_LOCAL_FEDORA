@@ -174,12 +174,29 @@ document Markdown est son titre, pas une entrée. Le contrat V1.1 accepte
 
 - Gras, italique, gras italique (police dédiée), code en ligne (chasse fixe),
   liens internes, y compris dans les listes, cellules de tableau, citations
-  et encadrés. Aucun marqueur Markdown brut n'est imprimé, aucun texte n'est
+  et encadrés. Un lien interne reste un lien dans un titre (qui garde son
+  style, son ancre et son signet), dans une cellule d'en-tête répétée sur
+  chaque page et dans une cellule d'état colorée ; il y prend la couleur du
+  texte qui l'entoure, souligné, au lieu du bleu des liens courants.
+- Code en ligne : chaque espace est conservée (espaces multiples,
+  indentation, motifs). En PDF, le contenu de la page porte de vraies
+  espaces U+0020, jamais d'espace insécable ; l'écart imprimé correspond au
+  nombre d'espaces. Les extracteurs fondés sur la position des glyphes
+  (Poppler : `pdftotext`, copier-coller d'Evince ou d'Okular) recalculent
+  les espaces et en montrent une seule (mode brut) ou une approximation
+  (`-layout`), comme pour un PDF produit par LibreOffice ; pypdf et les
+  lecteurs qui lisent le texte de la page rendent le nombre exact. Repliée,
+  une suite d'espaces perd au plus l'espace remplacée par le retour à la
+  ligne. Aucun marqueur Markdown brut n'est imprimé, aucun texte n'est
   supprimé ; le texte est échappé pour XML et ReportLab.
 - Un retour à la ligne simple de la source devient une espace (règle
   Markdown) ; deux espaces ou `\` en fin de ligne forcent le saut.
-- Listes : numéro de départ, continuation d'un élément, sous-listes mixtes,
-  4 niveaux au plus (`DOCUMENT_LIST_DEPTH`) ; au-delà, refus `structure`.
+- Listes : numéro de départ (0 compris), continuation d'un élément,
+  sous-listes mixtes, 4 niveaux au plus (`DOCUMENT_LIST_DEPTH`) ; au-delà,
+  refus `structure`. Règle CommonMark : seule une liste qui commence à 1 peut
+  interrompre un paragraphe ; une sous-liste « 0. » suit donc une ligne vide.
+  Le retrait des numéros (0,95 cm par niveau en DOCX et ODT) laisse la place
+  d'un numéro jusqu'à « 999. ».
   DOCX : numérotation native (`numPr`, `startOverride`) ; ODT : `text:list`
   imbriquées avec `text:start-value`.
 - Code : langage affiché au-dessus du bloc, indentation et lignes vides

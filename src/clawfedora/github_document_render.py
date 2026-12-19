@@ -32,13 +32,26 @@ def _escape(value: str) -> str:
     )
 
 
-def _code_span(value: str) -> str:
+def _code_span(value: str, *, cell: bool = False) -> str:
+    """A code span that parses back to ``value`` exactly (spaces and backticks kept).
+
+    CommonMark strips one space on each side when both are present, so such a value
+    is padded. In a GitHub table cell, an unescaped ``|`` ends the cell even inside
+    code (M1, G03-1b): it is written ``\\|``, which GFM turns back into ``|`` before
+    reading the code span. A backslash just before a pipe has no portable escaped
+    form; that code is written as ``<code>`` with every character of markup encoded.
+    """
+    if cell and "\\|" in value:
+        return "<code>" + _MARKUP.sub(lambda match: f"&#{ord(match[0])};", value) + "</code>"
     fence = "`" * (1 + max(map(len, re.findall(r"`+", value)), default=0))
-    pad = " " if value.startswith("`") or value.endswith("`") else ""
+    edges = value[:1] == value[-1:] == " " and value.strip(" ") != ""
+    pad = " " if value.startswith("`") or value.endswith("`") or edges else ""
+    if cell:
+        value = value.replace("|", "\\|")
     return f"{fence}{pad}{value}{pad}{fence}"
 
 
-def _inline(text: str, rich: bool) -> str:
+def _inline(text: str, rich: bool, *, cell: bool = False) -> str:
     """V1.0 text is literal; V1.1 marks and ``#id`` links are written back safely."""
     if not rich:
         return _literal(text)
@@ -46,7 +59,7 @@ def _inline(text: str, rich: bool) -> str:
     for target, group in link_spans(parse_text(text)):
         inner = ""
         for run in group:
-            piece = _code_span(run.text) if run.code else _escape(run.text)
+            piece = _code_span(run.text, cell=cell) if run.code else _escape(run.text)
             if run.italic and not run.code:
                 piece = f"*{piece}*"
             if run.bold and not run.code:
@@ -101,7 +114,7 @@ def render_markdown(content: str) -> str:
             lines.append("| " + " | ".join(map(_literal, block["headers"])) + " |")
             lines.append("| " + " | ".join("---" for _ in block["headers"]) + " |")
             lines.extend(
-                "| " + " | ".join(_inline(cell, rich) for cell in row) + " |"
+                "| " + " | ".join(_inline(cell, rich, cell=True) for cell in row) + " |"
                 for row in block["rows"]
             )
         elif kind == "code":

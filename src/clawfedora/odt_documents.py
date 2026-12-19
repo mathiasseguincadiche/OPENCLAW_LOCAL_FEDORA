@@ -147,6 +147,14 @@ def _styles(theme: DocumentTheme) -> bytes:
         "fo:color": "#1d4ed8", "style:text-underline-style": "solid",
         "style:text-underline-width": "auto", "style:text-underline-color": "font-color",
     })
+    inherited = _node(styles, "style:style", {
+        "style:name": "Inherited_20_Link", "style:display-name": "Inherited Link",
+        "style:family": "text",
+    })
+    _node(inherited, "style:text-properties", {
+        "style:text-underline-style": "solid", "style:text-underline-width": "auto",
+        "style:text-underline-color": "font-color",
+    })
     for name, display, size, weight in (
         ("Contents_20_Heading", "Contents Heading", "14pt", "bold"),
         ("Contents_20_1", "Contents 1", "10pt", "bold"),
@@ -184,8 +192,9 @@ def _styles(theme: DocumentTheme) -> bytes:
                 tag = "text:list-level-style-bullet"
             level_node = _node(list_style, tag, attrs)
             _node(level_node, "style:list-level-properties", {
-                "text:space-before": f"{0.6 * (level - 1) + 0.2:.1f}cm",
-                "text:min-label-width": "0.6cm",
+                # Room for a label up to "999.", as in the DOCX (0.95 cm per level).
+                "text:space-before": f"{0.95 * (level - 1) + 0.2:.2f}cm",
+                "text:min-label-width": "0.95cm",
             })
     outline = _node(styles, "text:outline-style", {"style:name": "Outline"})
     for level in range(1, 11):
@@ -260,15 +269,19 @@ def _meta(theme: DocumentTheme) -> bytes:
 
 
 def _rich(parent: ET.Element, value: Any, styles: dict[tuple[bool, bool, bool], str],
-          auto: ET.Element, *, link: bool = True) -> None:
-    """Marks as automatic text styles; an internal link as ``text:a`` to a bookmark."""
+          auto: ET.Element, *, inherit: bool = False) -> None:
+    """Marks as automatic text styles; an internal link as ``text:a`` to a bookmark.
+
+    Every internal link is a ``text:a``, in headings and header cells too; with
+    ``inherit`` it keeps the surrounding colour and is only underlined.
+    """
+    link_style = "Inherited_20_Link" if inherit else "Internal_20_Link"
     for target, group in link_spans(runs(value)):
         container = parent
-        if target is not None and link:
+        if target is not None:
             container = _node(parent, "text:a", {
                 "xlink:type": "simple", "xlink:href": "#" + dest_name(target),
-                "text:style-name": "Internal_20_Link",
-                "text:visited-style-name": "Internal_20_Link",
+                "text:style-name": link_style, "text:visited-style-name": link_style,
             })
         for run in group:
             key = (run.bold, run.italic, run.code)
@@ -380,8 +393,8 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
     page_break_before = False
     levels = {anchor: level for level, _text, anchor in headings(parts)}
 
-    def rich(parent: ET.Element, value: Any, *, link: bool = True) -> None:
-        _rich(parent, value, text_styles, auto, link=link)
+    def rich(parent: ET.Element, value: Any, *, inherit: bool = False) -> None:
+        _rich(parent, value, text_styles, auto, inherit=inherit)
 
     for kind, value in parts:
         if kind == "item":
@@ -542,9 +555,9 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
                         target = _node(
                             target, "text:span", {"text:style-name": state_names[cell_ink]},
                         )
-                        _literal(target, plain(cell_text))
+                        rich(target, cell_text, inherit=True)
                     else:
-                        rich(target, cell_text, link=index > 0)
+                        rich(target, cell_text, inherit=index == 0)
         elif kind == "code":
             code = value if isinstance(value, Code) else Code(value)
             if code.language:
@@ -564,7 +577,7 @@ def render(parts: list[tuple[str, Any]], theme: DocumentTheme | None = None) -> 
             if heading and pending_anchor is not None:
                 _node(paragraph, "text:bookmark", {"text:name": dest_name(pending_anchor)})
                 pending_anchor = None
-            rich(paragraph, value, link=not heading)
+            rich(paragraph, value, inherit=heading)
     manifest = ET.Element(
         "manifest:manifest", {"xmlns:manifest": NS["manifest"], "manifest:version": "1.3"}
     )

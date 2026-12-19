@@ -660,3 +660,262 @@ def test_libreoffice_keeps_links_and_bookmarks(kind: str, tmp_path: Path) -> Non
     assert len(reader.outline) > 0
     annotations = [a.get_object() for p in reader.pages for a in p.get("/Annots") or []]
     assert len(annotations) >= TOC_AUTO_ENTRIES
+
+
+# --- Contre-audit #552 M1: GitHub tables keep every cell, pipes included ---------------
+
+
+def _gfm_runs(children: list[Any]) -> list[tuple[str, bool, bool, bool, str | None]]:
+    """Runs of one cell as a GitHub-compatible parser reads them back."""
+    bold = italic = html_code = False
+    target: str | None = None
+    found: list[tuple[str, bool, bool, bool, str | None]] = []
+    for token in children:
+        kind = token.type
+        if kind in {"strong_open", "strong_close"}:
+            bold = kind == "strong_open"
+        elif kind in {"em_open", "em_close"}:
+            italic = kind == "em_open"
+        elif kind == "link_open":
+            target = str(token.attrGet("href"))
+        elif kind == "link_close":
+            target = None
+        elif kind == "html_inline":
+            html_code = token.content == "<code>"
+        elif kind in {"text", "code_inline"} and token.content:
+            code = kind == "code_inline" or html_code
+            run = (token.content, bold and not code, italic and not code, code, target)
+            if found and found[-1][1:] == run[1:]:
+                found[-1] = (found[-1][0] + run[0], *run[1:])
+            else:
+                found.append(run)
+    return found
+
+
+def _gfm_body_rows(markdown: str) -> list[list[list[tuple[str, bool, bool, bool, str | None]]]]:
+    from markdown_it import MarkdownIt
+
+    rows: list[list[Any]] = []
+    in_body = False
+    for token in MarkdownIt("commonmark").enable("table").parse(markdown):
+        if token.type in {"tbody_open", "tbody_close"}:
+            in_body = token.type == "tbody_open"
+        elif in_body and token.type == "tr_open":
+            rows.append([])
+        elif in_body and token.type == "inline":
+            rows[-1].append(_gfm_runs(token.children or []))
+    return rows
+
+
+def _expected_runs(cell: str) -> list[tuple[str, bool, bool, bool, str | None]]:
+    return [
+        (run.text, run.bold, run.italic, run.code,
+         None if run.target is None else "#doc-" + run.target)
+        for run in parse_text(cell)
+    ]
+
+
+@pytest.mark.parametrize("row", [
+    ["`systemctl status | head`", "IMPORTANT"],
+    ["`ps aux | grep ollama | wc -l`", "après les pipes"],
+    ["`C:\\temp\\x` et `a\\|b`", "colonne suivante"],
+    ["``a ` | b`` puis `` `|` ``", "fin"],
+    ["**gras** *italique* et `code`", "[lien `x|y`](#diagnostic) puis texte"],
+    ["`|` en tête", "à la fin `|`"],
+    ["`  a  |  b  `", "`\\\\|`"],
+], ids=["un-pipe", "plusieurs-pipes", "antislashs", "backticks-imbriques",
+        "texte-enrichi-lien-code", "pipe-aux-bords", "espaces-et-antislash"])
+def test_github_table_cells_parse_back_to_their_content(row: list[str]) -> None:
+    spec = _v11()
+    spec["blocks"][3]["rows"][0] = row
+    markdown = render_markdown(json.dumps(spec, ensure_ascii=False))
+    body = _gfm_body_rows(markdown)
+    rows = spec["blocks"][3]["rows"]
+    assert len(body) == len(rows)
+    for written, parsed in zip(rows, body, strict=True):
+        assert len(parsed) == 2  # no column lost, none added
+        assert parsed == [_expected_runs(cell) for cell in written]
+
+
+# --- Contre-audit #552 M2: every space of inline code survives ------------------------
+
+
+def _odt_text(data: bytes) -> str:
+    xml = member(data, "content.xml")
+    xml = re.sub(r'<text:s text:c="(\d+)" />', lambda m: " " * int(m[1]), xml)
+    return re.sub(r"<[^>]+>", "", re.sub(r"<text:s />", " ", xml))
+
+
+@pytest.mark.parametrize(("source", "expected"), [
+    ('Exécutez `printf "A    B"` ici.', 'printf "A    B"'),
+    ("Exemple `    retrait de quatre` en tête.", "Exemple     retrait de quatre"),
+    ("Motif `grep -E '^a  +b$'` exact.", "grep -E '^a  +b$'"),
+    ("Commande `ls  -l   /srv` puis fin.", "ls  -l   /srv"),
+    ("- lancer `podman  ps   -a` maintenant", "podman  ps   -a"),
+    ("| A | B |\n|---|---|\n| `x   y` | z |", "x   y"),
+    ("**`gras  code`** et *`ital   code`*", "gras  code"),
+    ("**`gras  code`** et *`ital   code`*", "ital   code"),
+], ids=["espaces-multiples", "indentation", "regex", "commande", "liste", "cellule",
+        "gras", "italique"])
+@pytest.mark.parametrize("kind", [*PRINT, "github"])
+def test_inline_code_keeps_its_spaces(source: str, expected: str, kind: str) -> None:
+    markdown = "# T\n\n" + source + "\n"
+    if kind == "github":
+        spec = _v11()
+        spec["blocks"][1]["text"] = source.replace("\n", " ") if "|" not in source else (
+            "Cellule `x   y` z")
+        rendered = render_markdown(json.dumps(spec, ensure_ascii=False))
+        from markdown_it import MarkdownIt
+
+        codes = [child.content for token in MarkdownIt().parse(rendered)
+                 if token.type == "inline" for child in token.children or []
+                 if child.type == "code_inline"]
+        assert expected.split("Exemple ")[-1].lstrip() in [c.lstrip() for c in codes]
+        return
+    data = export(markdown, kind)
+    if kind == "pdf":
+        text = PdfReader(io.BytesIO(data)).pages[0].extract_text()
+        assert "\xa0" not in text  # real spaces, never a silent no-break space
+    elif kind == "docx":
+        text = "".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", member(data, "word/document.xml")))
+    else:
+        text = _odt_text(data)
+    assert expected in text
+
+
+def test_pdf_inline_code_spaces_are_real_spaces_in_the_page_content() -> None:
+    data = export('# T\n\nExécutez `printf "A    B"` ici.\n', "pdf")
+    content = PdfReader(io.BytesIO(data)).pages[0].get_contents()
+    assert content is not None
+    # ReportLab may split a line into several strings; joined, they hold the spaces.
+    drawn = b"".join(re.findall(rb"\(((?:[^()\\]|\\.)*)\) Tj", content.get_data()))
+    assert b'printf "A    B"' in drawn
+    if shutil.which("pdftotext"):
+        # Poppler rebuilds spacing from glyph positions (it does the same for a PDF
+        # that LibreOffice prints from the ODT): before G03-1b the gap was one space
+        # wide and -layout showed one; it now spans four monospace cells.
+        out = subprocess.run(["pdftotext", "-layout", "-", "-"], input=data,
+                             capture_output=True, check=True).stdout.decode()
+        assert re.search(r'printf "A {3,}B"', out) and "\xa0" not in out
+
+
+def test_long_inline_code_wraps_without_losing_a_space() -> None:
+    code = "mot  " * 40 + "fin"
+    data = export(f"# T\n\nAvant `{code}` après.\n", "pdf")
+    lines = PdfReader(io.BytesIO(data)).pages[0].extract_text().splitlines()
+    assert sum("mot" in line for line in lines) >= 2  # the code wraps
+    # The line break takes the place of the one breakable space of a run.
+    assert code in " ".join(lines) and "\xa0" not in " ".join(lines)
+
+
+def test_text_beyond_the_bmp_still_extracts_next_to_spaced_code() -> None:
+    source = "# T\n\nVoir 😀 puis `a    b` et 𐌀.\n"
+    text = PdfReader(io.BytesIO(export(source, "pdf"))).pages[0].extract_text()
+    assert "😀" in text and "𐌀" in text and "a    b" in text
+
+
+# --- Contre-audit #552 M3: links in headings, header and state cells ------------------
+
+HEADING_LINK = "# Introduction\n\nTexte.\n\n## [Retour](#introduction) au début\n\nFin.\n"
+HEADER_LINK = (
+    "# Intro\n\n| [Guide **gras**](#intro) | Nom |\n|---|---|\n| abc | test |\n"
+    "| [Vérifié](#intro) | x |\n"
+)
+
+
+@pytest.mark.parametrize("kind", PRINT)
+def test_a_heading_is_a_destination_and_carries_a_link(kind: str) -> None:
+    data = export(HEADING_LINK, kind)  # rendering verifies the link and its landing
+    assert inspect(data, kind)["links"] == 1
+    if kind == "pdf":
+        reader = PdfReader(io.BytesIO(data))
+        assert [entry.title for entry in reader.outline[1]] == ["Retour au début"]
+        assert "/doc_introduction" in reader.trailer["/Root"]["/Dests"]
+    elif kind == "docx":
+        xml = member(data, "word/document.xml")
+        heading = re.search(r'<w:p><w:pPr><w:pStyle w:val="Heading2"/>.*?</w:p>', xml)
+        assert heading is not None
+        assert "<w:bookmarkStart" in heading[0] and "<w:hyperlink" in heading[0]
+        assert 'w:val="1D4ED8"' not in heading[0]  # the heading keeps its colour
+    else:
+        xml = member(data, "content.xml")
+        heading = re.search(r'<text:h text:outline-level="2".*?</text:h>', xml)
+        assert heading is not None
+        assert "<text:bookmark " in heading[0]
+        assert 'text:style-name="Inherited_20_Link"' in heading[0]
+
+
+@pytest.mark.parametrize("kind", PRINT)
+def test_header_and_state_cells_keep_their_links_and_style(kind: str) -> None:
+    data = export(HEADER_LINK, kind)
+    assert inspect(data, kind)["links"] == 2
+    if kind == "docx":
+        xml = member(data, "word/document.xml")
+        header = re.search(r"<w:tr>(?:(?!</w:tr>).)*<w:tblHeader/>.*?</w:tr>", xml)
+        assert header is not None and "<w:hyperlink" in header[0]
+        assert 'w:val="FFFFFF"' in header[0] and "<w:b/>" in header[0]
+        state = re.search(r"<w:hyperlink [^>]*>(?:(?!</w:hyperlink>).)*Vérifié", xml)
+        assert state is not None and "<w:b/>" in state[0]
+    elif kind == "odt":
+        xml = member(data, "content.xml")
+        header = xml[xml.index("<table:table-header-rows>"):xml.index("</table:table-header-rows>")]
+        assert 'xlink:href="#doc_intro"' in header and "Inherited_20_Link" in header
+        assert re.search(r'<text:span text:style-name="State\d"><text:a [^>]*>Vérifié', xml)
+    else:
+        text = PdfReader(io.BytesIO(data)).pages[0].extract_text()
+        assert "Guide gras" in text and "Vérifié" in text
+
+
+@pytest.mark.parametrize("kind", PRINT)
+def test_a_repeated_header_link_works_on_every_page(kind: str) -> None:
+    rows = "".join(f"| ligne {i} assez longue pour remplir la page | x |\n" for i in range(90))
+    source = "# Intro\n\n| [Guide](#intro) | État |\n|---|---|\n" + rows
+    data = export(source, kind)
+    assert inspect(data, kind)["links"] == 1
+    if kind == "pdf":
+        reader = PdfReader(io.BytesIO(data))
+        assert len(reader.pages) >= 3
+        assert all(
+            any(str(a.get_object()["/NM"]).startswith("clawfedora-link-1.")
+                for a in page.get("/Annots") or [])
+            for page in reader.pages
+        )
+
+
+# --- Contre-audit #552 M4: an ordered list may start at zero --------------------------
+
+
+@pytest.mark.parametrize("start", [0, 1, 3, 10])
+def test_ordered_list_start_is_kept_in_every_engine(start: int) -> None:
+    source = f"# T\n\n{start}. premier\n{start + 1}. second\n"
+    items = [v for k, v in blocks(source) if k == "item"]
+    assert [(i.label, i.number) for i in items] == [
+        (f"{start}.", start), (f"{start + 1}.", start + 1),
+    ]
+    pdf = PdfReader(io.BytesIO(export(source, "pdf"))).pages[0].extract_text()
+    assert re.search(rf"(?m)^{start}\.\s*premier$", pdf)
+    assert re.search(rf"(?m)^{start + 1}\.\s*second$", pdf)
+    numbering = member(export(source, "docx"), "word/numbering.xml")
+    assert f'<w:startOverride w:val="{start}"/>' in numbering
+    assert f'text:start-value="{start}"' in member(export(source, "odt"), "content.xml")
+
+
+def test_a_nested_list_starting_at_zero() -> None:
+    source = "# T\n\n1. parent\n\n   0. zéro\n   1. un\n2. suite\n"
+    items = [v for k, v in blocks(source) if k == "item"]
+    assert [(i.depth, i.label) for i in items] == [(0, "1."), (1, "0."), (1, "1."), (0, "2.")]
+    odt = member(export(source, "odt"), "content.xml")
+    assert 'text:start-value="0"' in odt
+
+
+def test_v11_contract_and_github_start_at_zero() -> None:
+    spec = _v11()
+    spec["blocks"][2]["start"] = 0
+    markdown = render_markdown(json.dumps(spec, ensure_ascii=False))
+    assert re.search(r"(?m)^0\. \*Préparer\* le poste$", markdown)
+    from markdown_it import MarkdownIt
+
+    opened = next(t for t in MarkdownIt().parse(markdown) if t.type == "ordered_list_open")
+    assert opened.attrGet("start") == 0
+    text = PdfReader(io.BytesIO(export_spec(json.dumps(spec, ensure_ascii=False), "pdf")))
+    assert re.search(r"(?m)^0\.\s*Préparer le poste", text.pages[0].extract_text())

@@ -8,6 +8,7 @@ Spaces are drawn as they are; a tab moves to the next multiple of ``TAB`` column
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Callable, Iterator, Sequence
 from typing import Any
 
@@ -338,12 +339,30 @@ LIST_INDENT = 18.0  # points per list level, label column included
 LINK_NM = "clawfedora-link-"  # /NM of every internal link annotation: "<prefix><link>.<part>"
 
 
-def markup(value: Any, links: Callable[[], int] | None = None) -> str:
+def code_spaces(text: str) -> str:
+    """Keep every space of inline code in a ReportLab paragraph (M2, G03-1b).
+
+    ReportLab joins words with one space, so a run of spaces would print as one.
+    Inside code, a space that is not the first of an interior run (and every space
+    at the edges of the run) becomes U+00A0 in the *markup* only: ReportLab keeps it
+    and writes an ordinary U+0020 in the page content, so the PDF shows, extracts
+    and copies the exact spaces. The first space of an interior run stays breakable.
+    """
+    def edge(found: re.Match[str]) -> str:
+        return "\u00a0" * len(found[0])
+
+    text = re.sub(r"^ +| +$", edge, text)
+    return re.sub(r"  +", lambda found: " " + "\u00a0" * (len(found[0]) - 1), text)
+
+
+def markup(value: Any, links: Callable[[], int] | None = None, *, inherit: bool = False) -> str:
     """ReportLab paragraph markup of plain or rich text.
 
     Marks become <b>, <i> and a monospace <font>; an internal link becomes one
     ``<a href>`` whose name carries the logical link number, so every annotation
     ReportLab emits for it (one per line or per font change) is traced to that link.
+    ``inherit``: the link keeps the surrounding colour (headings, header and state
+    cells) and is only underlined.
     """
     from html import escape
 
@@ -353,7 +372,8 @@ def markup(value: Any, links: Callable[[], int] | None = None) -> str:
     for target, group in link_spans(runs(value)):
         inner = []
         for run in group:
-            text = escape(run.text).replace("\n", "<br/>")
+            text = escape(code_spaces(run.text) if run.code else run.text)
+            text = text.replace("\n", "<br/>")
             if run.code:
                 text = (
                     f'<font face="{document_fonts.MONO}" backColor="{CODE_BACK}">{text}</font>'
@@ -365,10 +385,8 @@ def markup(value: Any, links: Callable[[], int] | None = None) -> str:
             inner.append(text)
         joined = "".join(inner)
         if target is not None and links is not None:
-            joined = (
-                f'<a href="#{dest_name(target)}~{links()}" color="{LINK_COLOR}">'
-                f"<u>{joined}</u></a>"
-            )
+            color = "" if inherit else f' color="{LINK_COLOR}"'
+            joined = f'<a href="#{dest_name(target)}~{links()}"{color}><u>{joined}</u></a>'
         pieces.append(joined)
     return "".join(pieces)
 
