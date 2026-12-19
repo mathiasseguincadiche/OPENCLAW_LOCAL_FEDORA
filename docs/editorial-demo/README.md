@@ -14,3 +14,7 @@ Le Markdown GitHub est consultable sur la branche de la PR. L'aperçu HTML illus
 ## Simulation comparative après D08
 
 Voir [les sources révisées et la méthode](after-d08/README.md). Le job workbench-browser génère les exports et aperçus locaux dans l'artefact atlas-editorial-comparison-synthetic. Ce n'est pas une production des modèles ni une recette native.
+
+## Démonstrations R14 synthétiques — G03-5
+
+La [source des huit paires fictives](r14-synthetic.json) et [la recette d'exécution](../validation/R14_SYNTHETIC_DEMOS.md) exercent le comparateur R14 sans modèle, sans revue humaine et sans score. Ces rapports ne constituent pas une qualification comparative réelle.

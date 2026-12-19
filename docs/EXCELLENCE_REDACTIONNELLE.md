@@ -109,6 +109,8 @@ La première commande prépare les signaux R12 et les questions, sans score. Pou
 
 Conserver le rapport dans la campagne Atlas existante. Les six briefs et le protocole sont disponibles ; aucune production des modèles ni mesure de compréhension réelle n'a été exécutée par cette implémentation. La réception native R13, le dossier assemblé et les lecteurs volontaires restent à éprouver.
 
+La [démonstration synthétique G03-5](validation/R14_SYNTHETIC_DEMOS.md) exerce ce comparateur sur huit paires fictives, sans modèle ni revue humaine. Elle produit des rapports `NOT_QUALIFIED` et `DECLARED_REVIEW_INCOMPLETE` : elle ne change pas le statut `NOT_RUN` de la qualification comparative réelle.
+
 ## Programme et conditions de sortie
 
 | Lot | Résultat observable |

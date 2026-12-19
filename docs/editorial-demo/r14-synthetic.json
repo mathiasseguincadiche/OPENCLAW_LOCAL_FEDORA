@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "assessment": "SYNTHETIC_FICTITIOUS_PAIRS_NOT_QUALIFIED",
+  "conditions": {
+    "model": "aucun-modèle-appelé",
+    "generation": "textes-fixtures-écrits-pour-la-démonstration",
+    "sources": "briefs-publics-R14-uniquement",
+    "collaboration": "aucune-revue-humaine"
+  },
+  "cases": {
+    "readme": {
+      "sections": [
+        {
+          "section": 1,
+          "baseline": "# Sillage\n\nSillage lit des CSV et écrit du JSON.\n",
+          "candidate": "# Sillage\n\nSillage est un prototype fictif de collecteur local. Il lit des CSV déposés manuellement et écrit un résumé JSON, sans réseau.\n\n## Limites et preuves\n\nLe prototype n'a pas été exécuté. Le contributeur conçoit le contrat ; les commandes, versions et résultats restent à vérifier.\n"
+        }
+      ]
+    },
+    "cours": {
+      "sections": [
+        {
+          "section": 1,
+          "baseline": "# File de messages\n\nLe traitement est exactement une fois.\n",
+          "candidate": "# File de messages\n\nUn consommateur peut traiter un message puis s'interrompre avant l'accusé de réception. Le message peut être livré de nouveau : la file ne garantit pas un traitement métier exactly-once.\n\n## Idempotence et transfert\n\nL'idempotence évite les effets dupliqués. À toi de transposer ce mécanisme à un cas volontaire, sans configuration imposée.\n"
+        }
+      ]
+    },
+    "procedure": {
+      "sections": [
+        {
+          "section": 1,
+          "baseline": "# Rotation\n\nInstaller le nouveau certificat.\n",
+          "candidate": "# Rotation de certificats\n\nDans ce laboratoire fictif, conserver l'ancien certificat disponible. Contrôler la chaîne et le nom attendu avant toute installation.\n\n## Arrêt et reprise\n\nEn cas d'échec, arrêter et revenir à l'ancien état selon la procédure validée. Aucune commande réelle ni exécution n'est fournie.\n"
+        }
+      ]
+    },
+    "architecture": {
+      "sections": [
+        {
+          "section": 1,
+          "baseline": "# Cache\n\nLe cache est toujours à jour.\n",
+          "candidate": "# Cache local de métadonnées\n\nLa source demeure autoritaire. Le cache accélère les lectures répétées mais peut être obsolète ; comparer avec la lecture directe.\n\n## Risques et essais\n\nDocumenter l'invalidation et les tests à préparer. Aucun délai ni gain mesuré n'est affirmé.\n"
+        }
+      ]
+    },
+    "audit": {
+      "sections": [
+        {
+          "section": 1,
+          "baseline": "# Audit\n\nTout est conforme.\n",
+          "candidate": "# Audit fictif\n\nA : le manifeste est présent, observation fournie. B : son empreinte n'a pas été comparée, intégrité non vérifiée. C : l'ouverture native n'a pas été effectuée.\n\n## Suite\n\nDistinguer observations, conséquences et prochaines vérifications. Aucun verdict global favorable n'est posé.\n"
+        }
+      ]
+    },
+    "dossier-long": {
+      "sections": [
+        {
+          "section": 1,
+          "baseline": "# Périmètre\n\nL'index est la source autoritaire.\n",
+          "candidate": "# Périmètre\n\nLes fichiers d'origine restent intacts et autoritaires. L'index est un dérivé reconstructible, sans reconstruction réelle déclarée.\n"
+        },
+        {
+          "section": 2,
+          "baseline": "# Reconstruction\n\nLa reconstruction a réussi.\n",
+          "candidate": "# Reconstruction\n\nLa procédure fictive part des fichiers intacts pour reconstruire l'index dérivé. Aucune reconstruction réelle n'a eu lieu ; conserver cette limite dans la suite.\n"
+        },
+        {
+          "section": 3,
+          "baseline": "# Réception\n\nDossier validé.\n",
+          "candidate": "# Réception et limites\n\nRelire les trois sections et leurs dépendances. La source reste intacte, l'index dérivé et la reconstruction non exécutée ; aucune réception native n'est acquise.\n"
+        }
+      ]
+    }
+  }
+}
