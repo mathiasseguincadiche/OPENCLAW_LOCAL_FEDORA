@@ -69,7 +69,10 @@ Suivre le [parcours de validation du projet](PROJETS_LONGUE_DUREE.md)
 avec les deux audits, le paquet et la décision humaine de clôture.
 Le paquet conserve les sources. La publication de l’édition exige `COMPLETE`,
 des audits et un paquet encore valides, puis une approbation explicite de
-l’identifiant contrôlé. Pour le plan d’exemple, exécuter ensuite ces commandes.
+l’identifiant contrôlé. Ces contrôles sont répétés après le rendu : une modification
+du statut, des contributions, du plan, des audits ou du paquet pendant celui-ci
+refuse la publication sans créer de livraison. Pour le plan d’exemple, exécuter
+ensuite ces commandes.
 
 ```bash
 read -r -p "Identifiant de l’édition relue : " edition_id

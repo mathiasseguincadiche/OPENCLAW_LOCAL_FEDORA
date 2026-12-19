@@ -97,6 +97,16 @@ def check_chapter(task: dict[str, Any], raw: bytes) -> None:
     ), pdf=False)
 
 
+def _validate_contributions(
+    repo: Path, project: Path, tasks: list[dict[str, Any]],
+) -> None:
+    assignments = read_json(project / "context/task_assignments.json")["tasks"]
+    if ([a["task_id"] for a in assignments] != [t["id"] for t in tasks]
+            or not engine.all_tasks_pass(repo, project)
+            or validate_exchange_completeness(repo, project)):
+        raise ValueError("chapitres non collectés ou différents des contributions enregistrées")
+
+
 def edition(repo: Path, project: Path, output: Path, *, apply: bool,
             approve: str | None, formats: tuple[str, ...]) -> dict[str, Any]:
     """Render collected chapters in memory. Publication requires a completed project."""
@@ -117,11 +127,7 @@ def edition(repo: Path, project: Path, output: Path, *, apply: bool,
     tasks = compile_brief(brief)["tasks"]
     if record.get("tasks") != tasks:
         raise ValueError("plan de rédaction divergent")
-    assignments = read_json(project / "context/task_assignments.json")["tasks"]
-    if ([a["task_id"] for a in assignments] != [t["id"] for t in tasks]
-            or not engine.all_tasks_pass(repo, project)
-            or validate_exchange_completeness(repo, project)):
-        raise ValueError("chapitres non collectés ou différents des contributions enregistrées")
+    _validate_contributions(repo, project, tasks)
     if apply and (engine.stale_audits(repo, project) or engine.validate_package(repo, project)):
         raise ValueError("audit ou paquet périmé")
     if not output.is_dir() or output.resolve().is_relative_to(project.resolve()):
@@ -144,14 +150,17 @@ def edition(repo: Path, project: Path, output: Path, *, apply: bool,
         "sha256": {k: hashlib.sha256(v).hexdigest() for k, v in files.items()},
     }
     if apply:
+        _validate_contributions(repo, project, tasks)
         # Bind the actual bytes read to the inventory approved by both reviewers.
         for kind in ("validation", "review"):
             sealed = engine._require(repo, project, kind)["sealed_inventory"]
             if any(sealed.get(s.path) != s.raw_sha256 for s in sections):
                 raise ValueError("chapitres modifiés depuis la validation")
-        if (engine.stale_audits(repo, project)
+        if (engine.current_status(project) != "COMPLETE"
+                or engine.stale_audits(repo, project)
+                or engine.validate_package(repo, project)
                 or read_json(project / "context/project_plan.json") != record):
-            raise ValueError("plan ou audit modifié pendant le rendu")
+            raise ValueError("projet, plan, audit ou paquet modifié pendant le rendu")
         assembly.publish(result, files, output, name)
         report["published"] = name
     return report

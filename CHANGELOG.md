@@ -8,6 +8,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 - Le plan `document_draft` crée une tâche par chapitre, avec un ordre imposé, une source Markdown contrôlée et la reprise entre deux tâches.
 - La commande `clawfedora project edition` assemble les contributions en mémoire. La publication exige la clôture humaine du projet, les deux audits à jour et l’identifiant de l’édition relue.
+- Après le rendu, la publication revérifie le statut `COMPLETE`, les contributions, les audits, le plan et le paquet. Une modification concurrente est refusée sans créer de livraison.
 
 ### G03-2 — Assemblage, reprise et publication documentaire
 
