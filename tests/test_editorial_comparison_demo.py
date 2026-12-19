@@ -87,3 +87,21 @@ def test_demo_refuses_symlinked_output_before_any_write(tmp_path):
         DEMO["generate"](ROOT, link / "out")
 
     assert list(actual.iterdir()) == []
+
+
+def test_demo_validates_every_section_before_creating_output(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "config/editorial").mkdir(parents=True)
+    (repo / "docs/editorial-demo").mkdir(parents=True)
+    shutil.copy(ROOT / "config/editorial/comparative-briefs.json", repo / "config/editorial")
+    source = repo / "docs/editorial-demo/r14-synthetic.json"
+    shutil.copy(ROOT / "docs/editorial-demo/r14-synthetic.json", source)
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    payload["cases"]["dossier-long"]["sections"][2]["candidate"] = ""
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    output = tmp_path / "private-output"
+
+    with pytest.raises(ValueError, match="texte de démonstration R14 invalide"):
+        DEMO["generate"](repo, output)
+
+    assert not output.exists()

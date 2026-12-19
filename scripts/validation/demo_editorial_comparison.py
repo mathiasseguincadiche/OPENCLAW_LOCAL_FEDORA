@@ -136,13 +136,17 @@ def generate(repo: Path, output: Path) -> dict[str, Any]:
         raise ValueError("sortie R14 hors du dépôt Git requise")
     if any((path / ".git").exists() for path in (output, *output.parents)):
         raise ValueError("sortie R14 hors d'un dépôt Git requise")
+    sections = [
+        (case, section, definition["brief"])
+        for case, definition in available.items()
+        for section in _sections(case, payload["cases"][case])
+    ]
     output.mkdir(parents=True, exist_ok=False, mode=0o700)
     output.chmod(0o700)
     conditions = _json(payload["conditions"])
     pairs = []
-    for case, definition in available.items():
-        for section in _sections(case, payload["cases"][case]):
-            pairs.append(_pair(repo, output, case, section, conditions, definition["brief"]))
+    for case, section, brief in sections:
+        pairs.append(_pair(repo, output, case, section, conditions, brief))
     report = {
         "assessment": "SYNTHETIC_R14_DEMONSTRATIONS_NOT_QUALIFIED",
         "source_sha256": _digest(source_raw),
