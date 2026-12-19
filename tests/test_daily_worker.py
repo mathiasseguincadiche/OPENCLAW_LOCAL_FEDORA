@@ -1109,6 +1109,7 @@ def test_multiformat_audit_gate(
 
 
 DRAFT = read_json(ROOT / "tests/fixtures/g03-3/infraops.json")
+CONTINUITY_DRAFT = read_json(ROOT / "tests/fixtures/g03-3/infraops-continuity.json")
 
 
 @pytest.mark.parametrize("planned", [DRAFT], indirect=True)
@@ -1161,6 +1162,7 @@ def test_progressive_drafting_resume_review_and_publish(planned, tmp_path, monke
     preview = json.loads(capsys.readouterr().out)
     assert preview == render()
     assert preview["sections"] == calls and not list(out.iterdir())
+    assert "continuity" not in preview
     with pytest.raises(ValueError, match="COMPLETE"):
         render(preview["edition_id"])
 
@@ -1195,3 +1197,45 @@ def test_progressive_drafting_resume_review_and_publish(planned, tmp_path, monke
     source.write_text("## Reprise\n\nModification après audit.")
     with pytest.raises(ValueError, match="contributions|périmé"):
         render()
+
+
+@pytest.mark.parametrize("planned", [CONTINUITY_DRAFT], indirect=True)
+def test_progressive_continuity_uses_immutable_collection_receipts(planned, tmp_path, monkeypatch):
+    from clawfedora import document_drafting as drafting
+
+    runtime, project = planned
+    out = tmp_path / "out"
+    out.mkdir()
+    tasks = read_json(project / "context/project_plan.json")["tasks"]
+    calls = []
+
+    def writer(role, prompt, session, *, schema):
+        assert role == "redacteur-pedagogique"
+        task = tasks[len(calls)]
+        declared = task["chapter"]["continuity"]
+        assert declared["reviewed_section"] == task["chapter"]["id"]
+        assert "chapter.continuity" in prompt
+        calls.append(task["chapter"]["id"])
+        text = f"## {task['title']}\n\nContenu fictif et transition.\n"
+        return {"files": {task["expected_outputs"][0]: text}, "summary": "Chapitre proposé"}
+
+    results = run_project_tasks(ROOT, runtime, project, runner=writer)
+    assert [result["status"] for result in results] == ["PASS", "PASS", "PASS"]
+    assert calls == ["contexte", "diagnostic", "reprise"]
+    preview = drafting.edition(ROOT, project, out, apply=False, approve=None, formats=("pdf",))
+    continuity = preview["continuity"]
+    assert continuity["assessment"] == "DECLARATIONS_ONLY_NO_DOCUMENT_VERDICT"
+    assert continuity["manual_review"] == "REQUIRED"
+    assert continuity["signal_count"] == 0
+    assert "8080" not in json.dumps(continuity)
+    assert "reverse proxy" not in json.dumps(continuity)
+    assert continuity["sections"] == [
+        {"id": identifier, "content_state": "HASH_MATCHED", "signal_count": 0}
+        for identifier in calls
+    ]
+
+    changed = project / tasks[1]["expected_outputs"][0]
+    changed.write_text(f"## {tasks[1]['title']}\n\nContenu modifié mais valide.\n")
+    monkeypatch.setattr(drafting, "validate_exchange_completeness", lambda *_: [])
+    with pytest.raises(ValueError, match="section relue différente des octets déclarés"):
+        drafting.edition(ROOT, project, out, apply=False, approve=None, formats=("pdf",))

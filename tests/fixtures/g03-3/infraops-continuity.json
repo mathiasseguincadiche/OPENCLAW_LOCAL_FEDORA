@@ -1,0 +1,58 @@
+{
+  "document_draft": {
+    "document_id": "guide-infraops-continuity",
+    "title": "Exploiter le service Atlas",
+    "audience": "techniciens débutants",
+    "continuity": {
+      "facts": {
+        "port": "8080",
+        "mode": "lecture seule"
+      },
+      "terms": {
+        "proxy": "reverse proxy"
+      }
+    },
+    "sections": [
+      {
+        "id": "contexte",
+        "heading": "Contexte",
+        "objective": "Expliquer le rôle du service Atlas et les prérequis, puis annoncer le diagnostic.",
+        "depends_on": [],
+        "facts": {
+          "port": "8080"
+        },
+        "terms": {
+          "proxy": "reverse proxy"
+        }
+      },
+      {
+        "id": "diagnostic",
+        "heading": "Diagnostic",
+        "objective": "Décrire les contrôles en lecture seule et distinguer incident et maintenance.",
+        "depends_on": [
+          "contexte"
+        ],
+        "facts": {
+          "port": "8080",
+          "mode": "lecture seule"
+        },
+        "terms": {
+          "proxy": "reverse proxy"
+        }
+      },
+      {
+        "id": "reprise",
+        "heading": "Reprise",
+        "objective": "Expliquer les limites de la reprise, les critères de retour et les vérifications.",
+        "depends_on": [
+          "contexte",
+          "diagnostic"
+        ],
+        "facts": {
+          "mode": "lecture seule"
+        },
+        "terms": {}
+      }
+    ]
+  }
+}

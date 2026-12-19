@@ -20,6 +20,11 @@ def brief():
     return json.loads(path.read_text(encoding="utf-8"))["document_draft"]
 
 
+def continuity_brief():
+    path = ROOT / "tests/fixtures/g03-3/infraops-continuity.json"
+    return json.loads(path.read_text(encoding="utf-8"))["document_draft"]
+
+
 def test_sixteen_chapters_are_bounded_and_sequential():
     data = brief()
     data["sections"] = [
@@ -147,3 +152,74 @@ def test_publication_revalidates_state_after_render(tmp_path, monkeypatch, mutat
             ROOT, project, output, apply=True, approve=preview["edition_id"], formats=("pdf",),
         )
     assert not published
+
+
+def test_legacy_brief_does_not_gain_continuity_fields():
+    task = compile_brief(brief())["tasks"][0]
+    assert "continuity" not in task["chapter"]
+    assert "chapter.continuity" not in drafting.instructions(task)
+
+
+def test_continuity_brief_preserves_sequential_worker_dependencies():
+    tasks = compile_brief(continuity_brief())["tasks"]
+    _validate_plan(tasks, require_role_reason=True)
+    assert [task["depends_on"] for task in tasks] == [
+        [], [tasks[0]["id"]], [tasks[1]["id"]],
+    ]
+    for task in tasks:
+        declared = task["chapter"]["continuity"]
+        assert declared["reviewed_section"] == task["chapter"]["id"]
+        assert all("sha256" not in row for row in declared["sections"])
+        assert "chapter.continuity" in drafting.instructions(task)
+    assert tasks[2]["chapter"]["continuity"]["sections"][2]["depends_on"] == [
+        "contexte", "diagnostic",
+    ]
+
+
+@pytest.mark.parametrize(("mutation", "message"), [
+    ("missing_registry", "chapitre"),
+    ("bad_root", "registres facts et terms"),
+    ("unknown_fact", "fact_not_in_registry"),
+    ("different_term", "term_differs_from_registry"),
+    ("future_dependency", "prerequisite_not_preceding"),
+    ("duplicate_dependency", "dépendance dupliquée"),
+])
+def test_continuity_rejects_inconsistent_declarations(mutation, message):
+    data = continuity_brief()
+    if mutation == "missing_registry":
+        del data["continuity"]
+    elif mutation == "bad_root":
+        data["continuity"]["extra"] = {}
+    elif mutation == "unknown_fact":
+        data["sections"][0]["facts"]["inconnu"] = "valeur"
+    elif mutation == "different_term":
+        data["sections"][0]["terms"]["proxy"] = "mandataire"
+    elif mutation == "future_dependency":
+        data["sections"][0]["depends_on"] = ["diagnostic"]
+    else:
+        data["sections"][1]["depends_on"] = ["contexte", "contexte"]
+    with pytest.raises(ValueError, match=message):
+        compile_brief(data)
+
+
+def test_continuity_section_declarations_are_optional():
+    data = continuity_brief()
+    for section in data["sections"]:
+        del section["depends_on"]
+        del section["facts"]
+        del section["terms"]
+    tasks = compile_brief(data)["tasks"]
+    declarations = tasks[0]["chapter"]["continuity"]["sections"]
+    assert [row["depends_on"] for row in declarations] == [
+        [], ["contexte"], ["diagnostic"],
+    ]
+    assert all(row["facts"] == row["terms"] == {} for row in declarations)
+
+
+def test_collection_revalidates_continuity_declarations():
+    task = compile_brief(continuity_brief())["tasks"][0]
+    task["chapter"]["continuity"]["sections"][0]["facts"]["port"] = "9090"
+    raw = f"## {task['title']}\n\nContenu fictif.\n".encode()
+    with pytest.raises(ValueError, match="fact_differs_from_registry") as error:
+        check_chapter(task, raw)
+    assert "9090" not in str(error.value)

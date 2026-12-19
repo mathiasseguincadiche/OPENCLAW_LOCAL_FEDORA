@@ -84,6 +84,38 @@ Le répertoire final doit être absent. Le Markdown accompagne toujours les
 exports. Pour omettre le PDF, ajouter `--formats docx,odt` lors des deux appels
 à `project edition`. Si l’identifiant change, reprendre la relecture.
 
+## Assurer la continuité éditoriale (G03-4)
+
+Le brief G03-3 accepte facultativement un registre `continuity` à côté de
+`document_id`, `title`, `audience` et `sections`. Ce registre contient `facts`
+et `terms`. Chaque section peut alors déclarer `depends_on`, `facts` et `terms`.
+L’exemple [infraops-continuity.json](../tests/fixtures/g03-3/infraops-continuity.json)
+montre un dossier fictif complet ; il remplace seulement le fichier passé à
+`clawfedora project plan`, les autres commandes restent identiques. Ne placer
+ni secret ni preuve privée dans ces registres : ils sont conservés dans le plan
+et transmis à la tâche approuvée, même si le rapport final ne les reproduit pas.
+
+Les registres R09 sont limités à 12 clés chacun et 160 caractères par valeur.
+Une dépendance éditoriale doit désigner une section précédente, sans doublon.
+Par défaut, elle désigne la section précédente et les déclarations de faits
+et termes sont vides. Ces dépendances éditoriales ne modifient pas les
+dépendances techniques : le worker exécute toujours les chapitres séquentiellement.
+Le plan est refusé si une clé est absente du registre, si une valeur diffère
+ou si une dépendance est future ou dupliquée. Sans registre `continuity`, ces
+champs supplémentaires sont refusés et les anciens briefs restent inchangés.
+
+La collecte revérifie les déclarations avant toute écriture. À l’assemblage,
+le rapport `continuity` compare chaque source aux empreintes SHA-256 des reçus
+`self-history` du worker, puis indique `HASH_MATCHED` pour chaque chapitre relu.
+Une source modifiée depuis sa collecte est refusée. Le rapport ne reproduit pas
+les valeurs des registres.
+
+Son champ `assessment` reste `DECLARATIONS_ONLY_NO_DOCUMENT_VERDICT` et
+`manual_review` vaut `REQUIRED` : les déclarations ne prouvent ni l’exactitude
+des faits, ni la qualité des transitions, ni la cohérence sémantique du dossier.
+La relecture des sources et du document assemblé reste obligatoire. Aucun texte
+n’est corrigé automatiquement et aucun rôle ou droit de publication n’est ajouté.
+
 ## Parcours sectionné : démarrage rapide
 
 Un dossier fictif complet est fourni dans `tests/fixtures/g03-2-infraops/`. Copier
