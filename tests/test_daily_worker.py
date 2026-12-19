@@ -1112,10 +1112,11 @@ DRAFT = read_json(ROOT / "tests/fixtures/g03-3/infraops.json")
 
 
 @pytest.mark.parametrize("planned", [DRAFT], indirect=True)
-def test_progressive_drafting_resume_review_and_publish(planned, tmp_path):
+def test_progressive_drafting_resume_review_and_publish(planned, tmp_path, monkeypatch, capsys):
+    from clawfedora.cli import main
     from clawfedora.document_assembly import verify_delivery
     from clawfedora.document_drafting import edition
-    from clawfedora.project_engine import package_project, store_verdict
+    from clawfedora.project_engine import package_project
 
     runtime, project = planned
     out = tmp_path / "out"
@@ -1153,13 +1154,33 @@ def test_progressive_drafting_resume_review_and_publish(planned, tmp_path):
     rest = run_project_tasks(ROOT, runtime, project, runner=writer, resume=True)
     assert [r["status"] for r in rest] == ["PASS", "PASS"], rest
     assert calls == ["contexte", "diagnostic", "reprise"]
-    preview = render()
+    monkeypatch.setattr("clawfedora.project_cli.require_storage", lambda *_: None)
+    capsys.readouterr()
+    assert main(["--root", str(ROOT), "project", "edition", "--project-id", project.name,
+                 "--runtime-root", str(runtime), "--output-dir", str(out)]) == 0
+    preview = json.loads(capsys.readouterr().out)
+    assert preview == render()
     assert preview["sections"] == calls and not list(out.iterdir())
     with pytest.raises(ValueError, match="COMPLETE"):
         render(preview["edition_id"])
-    store_verdict(ROOT, project, "validation", "PASS", [], reviewer="auditeur-qualite")
+
+    def auditor(role, prompt, session, *, schema):
+        assert role == "auditeur-qualite"
+        snapshot = runtime / "workspaces" / role / "projects/reviews" / session
+        criteria = {}
+        for key in calls:
+            task = "chapitre-" + key
+            path = f"deliverables/{task}/section.md"
+            assert (snapshot / path).read_text().startswith("## ")
+            criteria[task] = [
+                {"passed": True, "reference": path, "evidence": evidence}
+                for evidence in ("Objectif traité", "Transition vérifiée")
+            ]
+        return {"verdict": "PASS", "findings": [], "criteria": criteria}
+
+    review_project(ROOT, runtime, project, "validation", runner=auditor)
     transition_project(ROOT, project, "REVIEW", actor="auditeur-qualite", reason="validation")
-    store_verdict(ROOT, project, "review", "PASS", [], reviewer="auditeur-qualite")
+    review_project(ROOT, runtime, project, "review", runner=auditor)
     package_project(ROOT, project, actor="ingenieur-devops")
     transition_project(ROOT, project, "COMPLETE", actor="human-owner", reason="approved",
                        human_approved=True)
