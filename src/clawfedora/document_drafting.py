@@ -75,6 +75,61 @@ def _continuity_declarations(value: Any) -> dict[str, Any]:
     }
 
 
+def _continuity_task_declarations(value: Any) -> dict[str, Any]:
+    if not isinstance(value, dict) or set(value) != {
+        "facts", "terms", "current", "order", "reviewed_section",
+    }:
+        raise ValueError("continuité : déclaration de tâche invalide")
+    order = value["order"]
+    if not isinstance(order, list) or not 1 <= len(order) <= continuity.MAX_SECTIONS:
+        raise ValueError("continuité : ordre des sections invalide")
+    identifiers = [continuity._key(identifier) for identifier in order]
+    if len(set(identifiers)) != len(identifiers):
+        raise ValueError("continuité : section dupliquée")
+    current = value["current"]
+    if not isinstance(current, dict) or set(current) != {
+        "id", "depends_on", "facts", "terms",
+    }:
+        raise ValueError("continuité : déclaration courante invalide")
+    identifier = continuity._key(current["id"])
+    if identifier != continuity._key(value["reviewed_section"]) or identifier not in identifiers:
+        raise ValueError("continuité : section relue absente")
+    rows = [
+        current if item == identifier else {
+            "id": item, "depends_on": [], "facts": {}, "terms": {},
+        }
+        for item in identifiers
+    ]
+    return _continuity_declarations({
+        "facts": value["facts"],
+        "terms": value["terms"],
+        "sections": rows,
+        "reviewed_section": identifier,
+    })
+
+
+def _brief_continuity(brief: dict[str, Any]) -> dict[str, Any]:
+    registry = brief["continuity"]
+    if not isinstance(registry, dict) or set(registry) != {"facts", "terms"}:
+        raise ValueError("continuité : registres facts et terms requis")
+    rows: list[dict[str, Any]] = []
+    previous: str | None = None
+    for item in brief["sections"]:
+        rows.append({
+            "id": item["id"],
+            "depends_on": item.get("depends_on", [previous] if previous else []),
+            "facts": item.get("facts", {}),
+            "terms": item.get("terms", {}),
+        })
+        previous = item["id"]
+    return _continuity_declarations({
+        "facts": registry["facts"],
+        "terms": registry["terms"],
+        "sections": rows,
+        "reviewed_section": rows[0]["id"],
+    })
+
+
 def compile_brief(brief: Any) -> dict[str, Any]:
     """The operator chooses the outline. No model supplies paths, roles or dependencies."""
     required = {"document_id", "title", "audience", "sections"}
@@ -89,7 +144,6 @@ def compile_brief(brief: Any) -> dict[str, Any]:
     if not isinstance(sections, list) or not 1 <= len(sections) <= limits.ASSEMBLY_SECTIONS:
         raise ValueError(f"rédaction : 1 à {limits.ASSEMBLY_SECTIONS} sections")
     tasks: list[dict[str, Any]] = []
-    declaration_rows: list[dict[str, Any]] = []
     seen: set[str] = set()
     for number, item in enumerate(sections, 1):
         required_item = {"id", "heading", "objective"}
@@ -120,28 +174,20 @@ def compile_brief(brief: Any) -> dict[str, Any]:
             "chapter": {"document": title, "audience": audience, "id": key,
                         "position": number, "total": len(sections)},
         })
-        if enabled:
-            previous = tasks[-2]["chapter"]["id"] if len(tasks) > 1 else None
-            declaration_rows.append({
-                "id": key,
-                "depends_on": item.get("depends_on", [previous] if previous else []),
-                "facts": item.get("facts", {}),
-                "terms": item.get("terms", {}),
-            })
     if enabled:
-        registry = brief["continuity"]
-        if not isinstance(registry, dict) or set(registry) != {"facts", "terms"}:
-            raise ValueError("continuité : registres facts et terms requis")
-        declared = _continuity_declarations({
-            "facts": registry["facts"],
-            "terms": registry["terms"],
-            "sections": declaration_rows,
-            "reviewed_section": tasks[0]["chapter"]["id"],
-        })
+        declared = _brief_continuity(brief)
         for task in tasks:
-            current = deepcopy(declared)
-            current["reviewed_section"] = task["chapter"]["id"]
-            task["chapter"]["continuity"] = current
+            identifier = task["chapter"]["id"]
+            current = next(
+                row for row in declared["sections"] if row["id"] == identifier
+            )
+            task["chapter"]["continuity"] = {
+                "facts": deepcopy(declared["facts"]),
+                "terms": deepcopy(declared["terms"]),
+                "current": deepcopy(current),
+                "order": [row["id"] for row in declared["sections"]],
+                "reviewed_section": identifier,
+            }
     return {"workstreams": [title], "tasks": tasks, "document_draft": brief}
 
 
@@ -188,7 +234,7 @@ def check_chapter(task: dict[str, Any], raw: bytes) -> None:
         text, hashlib.sha256(text.encode()).hexdigest(), endings, bom,
     ), pdf=False)
     if "continuity" in task["chapter"]:
-        _continuity_declarations(task["chapter"]["continuity"])
+        _continuity_task_declarations(task["chapter"]["continuity"])
 
 
 def _validate_contributions(
@@ -202,10 +248,12 @@ def _validate_contributions(
 
 
 def _continuity_report(
-    project: Path, tasks: list[dict[str, Any]], sections: list[assembly.Section],
+    project: Path, brief: dict[str, Any], tasks: list[dict[str, Any]],
+    sections: list[assembly.Section],
 ) -> dict[str, Any] | None:
-    if not any("continuity" in task["chapter"] for task in tasks):
+    if "continuity" not in brief:
         return None
+    declared = _brief_continuity(brief)
     assignments = read_json(project / "context/task_assignments.json")["tasks"]
     by_id = {row["task_id"]: row for row in assignments}
     digests: dict[str, str] = {}
@@ -242,8 +290,8 @@ def _continuity_report(
         digests[task["chapter"]["id"]] = digest
     reviews: list[dict[str, Any]] = []
     for task, section in zip(tasks, sections, strict=True):
-        declared = _continuity_declarations(task["chapter"]["continuity"])
         manifest = deepcopy(declared)
+        manifest["reviewed_section"] = task["chapter"]["id"]
         for row in manifest["sections"]:
             if row["id"] not in digests:
                 raise ValueError("continuité : section sans reçu de collecte")
@@ -297,7 +345,7 @@ def edition(repo: Path, project: Path, output: Path, *, apply: bool,
     sections = [assembly.read_section(plan, key, path) for key, path in plan.sections]
     for task, section in zip(tasks, sections, strict=True):
         check_chapter(task, section.raw)
-    continuity_report = _continuity_report(project, tasks, sections)
+    continuity_report = _continuity_report(project, brief, tasks, sections)
     result = assembly.build_edition(plan, sections, formats)
     if apply and result.edition_id != approve:
         raise ValueError("édition modifiée, nouvelle prévisualisation requise")

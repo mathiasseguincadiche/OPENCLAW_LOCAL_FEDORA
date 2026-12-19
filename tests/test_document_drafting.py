@@ -169,9 +169,11 @@ def test_continuity_brief_preserves_sequential_worker_dependencies():
     for task in tasks:
         declared = task["chapter"]["continuity"]
         assert declared["reviewed_section"] == task["chapter"]["id"]
-        assert all("sha256" not in row for row in declared["sections"])
+        assert declared["current"]["id"] == task["chapter"]["id"]
+        assert "sha256" not in declared["current"]
+        assert len(declared["order"]) == len(tasks)
         assert "chapter.continuity" in drafting.instructions(task)
-    assert tasks[2]["chapter"]["continuity"]["sections"][2]["depends_on"] == [
+    assert tasks[2]["chapter"]["continuity"]["current"]["depends_on"] == [
         "contexte", "diagnostic",
     ]
 
@@ -209,16 +211,45 @@ def test_continuity_section_declarations_are_optional():
         del section["facts"]
         del section["terms"]
     tasks = compile_brief(data)["tasks"]
-    declarations = tasks[0]["chapter"]["continuity"]["sections"]
+    declarations = [task["chapter"]["continuity"]["current"] for task in tasks]
     assert [row["depends_on"] for row in declarations] == [
         [], ["contexte"], ["diagnostic"],
     ]
     assert all(row["facts"] == row["terms"] == {} for row in declarations)
 
 
+def test_continuity_task_json_stays_bounded_at_r09_maximum():
+    data = {
+        "document_id": "guide-max",
+        "title": "T" * 120,
+        "audience": "A" * 160,
+        "continuity": {
+            "facts": {f"f{i:02d}": "F" * 160 for i in range(12)},
+            "terms": {f"t{i:02d}": "T" * 160 for i in range(12)},
+        },
+        "sections": [],
+    }
+    for index in range(16):
+        data["sections"].append({
+            "id": f"section-{index:02d}",
+            "heading": "H" * 120,
+            "objective": "O" * 500,
+            "depends_on": [f"section-{item:02d}" for item in range(index)],
+            "facts": {f"f{item:02d}": "F" * 160 for item in range(12)},
+            "terms": {f"t{item:02d}": "T" * 160 for item in range(12)},
+        })
+    tasks = compile_brief(data)["tasks"]
+    for task in tasks:
+        declared = task["chapter"]["continuity"]
+        assert set(declared) == {"facts", "terms", "current", "order", "reviewed_section"}
+        assert declared["current"]["id"] == task["chapter"]["id"]
+        payload = json.dumps(task, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        assert len(payload.encode()) <= 12000
+
+
 def test_collection_revalidates_continuity_declarations():
     task = compile_brief(continuity_brief())["tasks"][0]
-    task["chapter"]["continuity"]["sections"][0]["facts"]["port"] = "9090"
+    task["chapter"]["continuity"]["current"]["facts"]["port"] = "9090"
     raw = f"## {task['title']}\n\nContenu fictif.\n".encode()
     with pytest.raises(ValueError, match="fact_differs_from_registry") as error:
         check_chapter(task, raw)

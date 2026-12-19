@@ -94,6 +94,8 @@ montre un dossier fictif complet ; il remplace seulement le fichier passé à
 `clawfedora project plan`, les autres commandes restent identiques. Ne placer
 ni secret ni preuve privée dans ces registres : ils sont conservés dans le plan
 et transmis à la tâche approuvée, même si le rapport final ne les reproduit pas.
+Chaque tâche reçoit les registres globaux, sa propre déclaration et l’ordre des
+sections, sans dupliquer les déclarations des autres chapitres dans son prompt.
 
 Les registres R09 sont limités à 12 clés chacun et 160 caractères par valeur.
 Une dépendance éditoriale doit désigner une section précédente, sans doublon.
