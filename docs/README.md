@@ -68,7 +68,7 @@ pas encore les API directement.
 
 ## Standard éditorial transversal
 
-Les [simulations révisées Atlas](editorial-demo/after-d08/README.md) et la [revue de préparation après #505](audits/2026-12-12/README.md) relient la charte aux livrables générés. La [revue de finition F04](audits/2026-12-14/README.md) distingue les corrections documentaires et la qualification encore nécessaire. Les recettes [D08](validation/DRAWIO_D08_OFFLINE.md) et [R14](EXCELLENCE_REDACTIONNELLE.md) restent à réaliser sur cible.
+Les [simulations révisées Atlas](editorial-demo/after-d08/README.md) et la [revue de préparation après #505](audits/2026-12-12/README.md) relient la charte aux livrables générés. La [revue de finition F04](audits/2026-12-14/README.md) distingue les corrections documentaires et la qualification encore nécessaire. Les [démos synthétiques R14](validation/R14_SYNTHETIC_DEMOS.md) exercent le comparateur sans modèle ; les recettes [D08](validation/DRAWIO_D08_OFFLINE.md) et [R14 réelle](EXCELLENCE_REDACTIONNELLE.md) restent à réaliser sur cible.
 
 [Programme de consolidation documentaire multiformat](DOCUMENTARY_CONSOLIDATION.md) : périmètre, priorités et critères de réception des prochains lots. Les capacités cibles restent distinctes des fonctions déjà intégrées et de leur réception native.
 

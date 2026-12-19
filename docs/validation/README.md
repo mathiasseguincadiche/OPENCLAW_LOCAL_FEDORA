@@ -61,7 +61,7 @@ Ces protocoles complètent le parcours court. Leur présence dans l'index ne sig
 | Réception physique | [Qualification finale Fedora](../QUALIFICATION_FINALE_FEDORA.md) · [Recette globale](../RECETTE_GLOBALE.md) |
 | Installation et intégrité | [Livraison npm/tar](NPM_TAR8_DELIVERY.md) · [Intégrité de l'installation](../INSTALLATION_INTEGRITE.md) |
 | Orchestration et reprise | [Orchestration](ORCHESTRATION_ACCEPTANCE.md) · [Continuité](CONTINUITY_ACCEPTANCE.md) |
-| Documents et qualité éditoriale | [Recette éditoriale](EDITORIAL_ACCEPTANCE.md) · [Atlas multiformat](ATLAS_DOCUMENTARY_I.md) · [Documents G1](ATLAS_DOCUMENT_G1.md) · [Office G2](ATLAS_OFFICE_G2.md) |
+| Documents et qualité éditoriale | [Recette éditoriale](EDITORIAL_ACCEPTANCE.md) · [Atlas multiformat](ATLAS_DOCUMENTARY_I.md) · [Démos comparatives R14 synthétiques](R14_SYNTHETIC_DEMOS.md) · [Documents G1](ATLAS_DOCUMENT_G1.md) · [Office G2](ATLAS_OFFICE_G2.md) |
 | Graphisme et langue | [Recette graphique G08](GRAPHIC_ACCEPTANCE_G08.md) · [Catalogue Draw.io hors ligne](DRAWIO_D08_OFFLINE.md) · [Relecture linguistique R02/F03](RELECTURE_LINGUISTIQUE_R02.md) |
 | GitHub | [Recette documentaire GitHub](GITHUB_DOCUMENTARY_ACCEPTANCE.md) |
 | Notion | [Recette Atlas](NOTION_ATLAS_ACCEPTANCE.md) · [Recette Notion/GitHub](NOTION_GITHUB_ACCEPTANCE.md) |

@@ -17,6 +17,11 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Le rapport ne divulgue pas les valeurs des registres et conserve `DECLARATIONS_ONLY_NO_DOCUMENT_VERDICT` avec revue humaine requise : aucune correction automatique, certification sémantique ou nouveau droit de publication.
 - Correctif de contre-audit : les fiches de chapitre sont comparées au brief canonique avant inférence et dans le collecteur. Le JSON sérialisé des tâches R09 est refusé au-delà de 12 000 octets UTF-8, y compris avec des caractères Unicode.
 
+### G03-5 — Démonstrations comparatives synthétiques
+
+- La source fictive `docs/editorial-demo/r14-synthetic.json` et le script `scripts/validation/demo_editorial_comparison.py` exercent le comparateur R14 sur les six briefs et les trois sections du dossier long, soit huit paires baseline/candidate.
+- Les rapports sont générés dans un dossier privé hors Git avec des permissions restrictives. Ils conservent `NOT_QUALIFIED`, `DECLARED_REVIEW_INCOMPLETE`, un score nul et les revues humaine/native `NOT_RUN` : aucune production de modèle, qualification réelle ou publication n'est revendiquée.
+
 ### G03-2 — Assemblage, reprise et publication documentaire
 
 - Contre-audit #553 (B1, M1, M2) — isolation et verrouillage de l’état, nettoyage limité aux fichiers reconnus, contrôle de la provenance et de l’inventaire obligatoire avant reconstruction.
