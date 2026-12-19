@@ -372,10 +372,19 @@ def store_plan(repo_root: Path, project: Path, payload: dict[str, Any]) -> Path:
     if open_blocking_clarifications(repo_root, project):
         raise ValueError("clarifications bloquantes non résolues")
     _assert_input_integrity(project)
+    draft = "document_draft" in payload
+    if draft:
+        from clawfedora.document_drafting import compile_brief
+
+        if set(payload) != {"document_draft"}:
+            raise ValueError("plan de rédaction exclusif, sans tâches supplémentaires")
+        payload = compile_brief(payload["document_draft"])
     tasks = payload.get("tasks", [])
     workstreams = payload.get("workstreams", [])
     if not isinstance(tasks, list) or any(not isinstance(item, dict) for item in tasks):
         raise ValueError("plan: tasks doit être une liste d'objets")
+    if not draft and any("chapter" in task for task in tasks):
+        raise ValueError("champ chapter réservé aux plans de rédaction")
     if not isinstance(workstreams, list):
         raise ValueError("plan: workstreams doit être une liste")
     _validate_plan(tasks)
@@ -385,6 +394,7 @@ def store_plan(repo_root: Path, project: Path, payload: dict[str, Any]) -> Path:
         {
             "schema_version": "1.0.0",
             "generated_at": now(),
+            **({"document_draft": payload["document_draft"]} if draft else {}),
             "workstreams": workstreams,
             "tasks": tasks,
         },

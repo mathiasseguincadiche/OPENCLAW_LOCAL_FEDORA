@@ -89,8 +89,10 @@ def planned(tmp_path: Path, request: pytest.FixtureRequest) -> tuple[Path, Path]
                 "acceptance_criteria": ["Deux options et justification"],
             }
         )
-    store_plan(ROOT, project, {"workstreams": ["documentation"],
-                               "tasks": getattr(request, "param", tasks)})
+    selected = getattr(request, "param", tasks)
+    store_plan(ROOT, project, selected if isinstance(selected, dict) else {
+        "workstreams": ["documentation"], "tasks": selected,
+    })
     transition_project(ROOT, project, "PLANNED", actor="chef-operations", reason="plan")
     create_assignments(ROOT, project)
     transition_project(ROOT, project, "ASSIGNED", actor="chef-operations", reason="assign")
@@ -1104,3 +1106,71 @@ def test_multiformat_audit_gate(
             document_coherence.AUDIT_PATH
         ]
         transition_project(ROOT, project, "REVIEW", actor="auditeur-qualite", reason="review")
+
+
+DRAFT = read_json(ROOT / "tests/fixtures/g03-3/infraops.json")
+
+
+@pytest.mark.parametrize("planned", [DRAFT], indirect=True)
+def test_progressive_drafting_resume_review_and_publish(planned, tmp_path):
+    from clawfedora.document_assembly import verify_delivery
+    from clawfedora.document_drafting import edition
+    from clawfedora.project_engine import package_project, store_verdict
+
+    runtime, project = planned
+    out = tmp_path / "out"
+    out.mkdir()
+    calls = []
+
+    def writer(role, prompt, session, *, schema):
+        assert role == "redacteur-pedagogique"
+        assert "Rédaction progressive" in prompt
+        task = json.loads(prompt.split("\n", 1)[1])
+        chapter = task["chapter"]
+        assert chapter["position"] == len(calls) + 1
+        assert chapter["total"] == 3
+        assert len(schema["properties"]["files"]["required"]) == 1
+        calls.append(chapter["id"])
+        text = f"## {task['title']}\n\n" + ("Procédure locale. " * 300)
+        if len(calls) == 1:
+            text += "[Voir la suite](#diagnostic)"
+            request_pause(runtime, project)
+        else:
+            assert text[:100] not in prompt
+        artifact = invoke(runtime, role, runtime / "workspaces" / role,
+                          "clawfedora_artifact", {"format": "markdown", "content": text})
+        return {"files": {task["expected_outputs"][0]: artifact["references"]["md"]},
+                "summary": "Chapitre proposé"}
+
+    def render(approval=None):
+        return edition(ROOT, project, out, apply=approval is not None, approve=approval,
+                       formats=("pdf", "docx", "odt"))
+
+    first = run_project_tasks(ROOT, runtime, project, runner=writer)
+    assert [r["status"] for r in first] == ["PASS"], first
+    with pytest.raises(ValueError, match="incomplets"):
+        render()
+    rest = run_project_tasks(ROOT, runtime, project, runner=writer, resume=True)
+    assert [r["status"] for r in rest] == ["PASS", "PASS"], rest
+    assert calls == ["contexte", "diagnostic", "reprise"]
+    preview = render()
+    assert preview["sections"] == calls and not list(out.iterdir())
+    with pytest.raises(ValueError, match="COMPLETE"):
+        render(preview["edition_id"])
+    store_verdict(ROOT, project, "validation", "PASS", [], reviewer="auditeur-qualite")
+    transition_project(ROOT, project, "REVIEW", actor="auditeur-qualite", reason="validation")
+    store_verdict(ROOT, project, "review", "PASS", [], reviewer="auditeur-qualite")
+    package_project(ROOT, project, actor="ingenieur-devops")
+    transition_project(ROOT, project, "COMPLETE", actor="human-owner", reason="approved",
+                       human_approved=True)
+    with pytest.raises(ValueError, match="modifiée"):
+        render("incorrect")
+    assert render(preview["edition_id"])["sha256"] == preview["sha256"]
+    root = out / "guide-infraops"
+    assert (root / "guide-infraops.md").stat().st_size > 12000
+    assert verify_delivery(root, rebuild=True)["ok"]
+    source = project / "deliverables/chapitre-reprise/section.md"
+    source.chmod(0o600)
+    source.write_text("## Reprise\n\nModification après audit.")
+    with pytest.raises(ValueError, match="contributions|périmé"):
+        render()

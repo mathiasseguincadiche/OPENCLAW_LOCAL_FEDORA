@@ -165,6 +165,14 @@ def add_project_parser(
     resolve.add_argument("--answer", required=True)
     resolve.add_argument("--actor", default="human")
 
+    edition = commands.add_parser("edition", help="assembler les chapitres collectés")
+    edition.add_argument("--runtime-root")
+    edition.add_argument("--project-id", required=True)
+    edition.add_argument("--output-dir", type=Path, required=True)
+    edition.add_argument("--formats", default="pdf,docx,odt")
+    edition.add_argument("--approve")
+    edition.add_argument("--apply", action="store_true")
+
     plan = commands.add_parser("plan")
     plan.add_argument("--runtime-root")
     plan.add_argument("--project-id", required=True)
@@ -534,6 +542,15 @@ def run_project_command(repo_root: Path, args: argparse.Namespace) -> int:
                 actor=args.actor,
             )
             print(json.dumps(item, ensure_ascii=False))
+        elif command == "edition":
+            from clawfedora.document_drafting import edition
+
+            with worker_lock(_runtime(args)):
+                edition_report = edition(
+                    repo_root, _project(args), args.output_dir, apply=args.apply,
+                    approve=args.approve, formats=tuple(args.formats.split(",")),
+                )
+            print(json.dumps(edition_report, ensure_ascii=False, indent=2))
         elif command == "plan":
             path = store_plan(
                 repo_root,
