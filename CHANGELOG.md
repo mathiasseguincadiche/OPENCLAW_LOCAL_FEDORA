@@ -22,6 +22,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - La source fictive `docs/editorial-demo/r14-synthetic.json` et le script `scripts/validation/demo_editorial_comparison.py` exercent le comparateur R14 sur les six briefs et les trois sections du dossier long, soit huit paires baseline/candidate.
 - Les rapports sont générés dans un dossier privé hors Git avec des permissions restrictives. Ils conservent `NOT_QUALIFIED`, `DECLARED_REVIEW_INCOMPLETE`, un score nul et les revues humaine/native `NOT_RUN` : aucune production de modèle, qualification réelle ou publication n'est revendiquée.
 - Correctifs de contre-audit CF-559-01 et CF-559-02 : les chemins de sortie liés sont refusés avant toute écriture et toutes les sections sont validées avant la création du dossier, ce qui évite les artefacts partiels sur source invalide.
+- Correctifs CF-560-01 et CF-560-02 : la génération utilise un staging privé, une copie par descripteurs et un renommage sans écrasement ; les conditions et les briefs sont validés avant publication, avec des régressions de course et d'erreur tardive.
 
 ### G03-2 — Assemblage, reprise et publication documentaire
 

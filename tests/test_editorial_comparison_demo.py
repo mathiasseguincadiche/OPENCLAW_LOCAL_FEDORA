@@ -14,6 +14,15 @@ SCRIPT = ROOT / "scripts/validation/demo_editorial_comparison.py"
 DEMO = runpy.run_path(str(SCRIPT))
 
 
+def _copy_demo_repo(base: Path) -> Path:
+    repo = base / "repo"
+    (repo / "config/editorial").mkdir(parents=True)
+    (repo / "docs/editorial-demo").mkdir(parents=True)
+    shutil.copy(ROOT / "config/editorial/comparative-briefs.json", repo / "config/editorial")
+    shutil.copy(ROOT / "docs/editorial-demo/r14-synthetic.json", repo / "docs/editorial-demo")
+    return repo
+
+
 def test_demo_covers_every_brief_and_section_without_qualification(tmp_path, capsys):
     output = tmp_path / "private"
     assert DEMO["main"](["--output", str(output)]) == 0
@@ -104,4 +113,103 @@ def test_demo_validates_every_section_before_creating_output(tmp_path):
     with pytest.raises(ValueError, match="texte de démonstration R14 invalide"):
         DEMO["generate"](repo, output)
 
+    assert not output.exists()
+
+
+def test_demo_refuses_parent_substitution_before_publication(tmp_path, monkeypatch):
+    parent = tmp_path / "parent"
+    parent.mkdir()
+    actual = tmp_path / "actual"
+    actual.mkdir()
+    output = parent / "out"
+    original_mkdir = Path.mkdir
+    swapped = False
+
+    def replace_parent(self, *args, **kwargs):
+        nonlocal swapped
+        if not swapped:
+            parent.rename(tmp_path / "parent-original")
+            parent.symlink_to(actual, target_is_directory=True)
+            swapped = True
+        return original_mkdir(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "mkdir", replace_parent)
+    with pytest.raises(ValueError, match="chemin de réception"):
+        DEMO["generate"](ROOT, output)
+
+    assert swapped
+    assert list(actual.iterdir()) == []
+
+
+def test_demo_refuses_parent_substitution_during_publication(tmp_path, monkeypatch):
+    parent = tmp_path / "parent"
+    parent.mkdir()
+    actual = tmp_path / "actual"
+    actual.mkdir()
+    output = parent / "out"
+    original_copy = DEMO["generate"].__globals__["_copy_tree"]
+    swapped = False
+
+    def replace_during_copy(source, destination):
+        nonlocal swapped
+        if not swapped:
+            parent.rename(tmp_path / "parent-original")
+            parent.symlink_to(actual, target_is_directory=True)
+            swapped = True
+        return original_copy(source, destination)
+
+    monkeypatch.setitem(DEMO["generate"].__globals__, "_copy_tree", replace_during_copy)
+    with pytest.raises(ValueError, match="chemin de réception"):
+        DEMO["generate"](ROOT, output)
+
+    assert swapped
+    assert list(actual.iterdir()) == []
+    assert list((tmp_path / "parent-original").iterdir()) == []
+
+
+def test_demo_rejects_invalid_conditions_before_creating_output(tmp_path):
+    repo = _copy_demo_repo(tmp_path)
+    source = repo / "docs/editorial-demo/r14-synthetic.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    payload["conditions"]["model"] = ""
+    source.write_text(json.dumps(payload), encoding="utf-8")
+    output = tmp_path / "private-output"
+
+    with pytest.raises(ValueError, match="conditions comparables à documenter"):
+        DEMO["generate"](repo, output)
+
+    assert not output.exists()
+
+
+def test_demo_rejects_invalid_brief_before_creating_output(tmp_path):
+    repo = _copy_demo_repo(tmp_path)
+    brief_file = repo / "config/editorial/comparative-briefs.json"
+    payload = json.loads(brief_file.read_text(encoding="utf-8"))
+    payload["cases"]["dossier-long"]["brief"] = None
+    brief_file.write_text(json.dumps(payload), encoding="utf-8")
+    output = tmp_path / "private-output"
+
+    with pytest.raises(ValueError, match="briefs comparatifs invalides"):
+        DEMO["generate"](repo, output)
+
+    assert not output.exists()
+
+
+def test_demo_does_not_publish_partial_work_on_late_error(tmp_path, monkeypatch):
+    original_prepare = DEMO["generate"].__globals__["prepare"]
+    calls = 0
+
+    def fail_second_pair(repo, folder):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise ValueError("erreur tardive de démonstration")
+        return original_prepare(repo, folder)
+
+    monkeypatch.setitem(DEMO["generate"].__globals__, "prepare", fail_second_pair)
+    output = tmp_path / "private-output"
+    with pytest.raises(ValueError, match="erreur tardive de démonstration"):
+        DEMO["generate"](ROOT, output)
+
+    assert calls == 2
     assert not output.exists()

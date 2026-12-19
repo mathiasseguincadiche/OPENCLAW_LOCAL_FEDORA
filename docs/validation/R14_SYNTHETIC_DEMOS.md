@@ -21,10 +21,12 @@ Depuis le dépôt, après `make install`, choisir un chemin absent et hors de to
 ~~~
 
 Le script refuse une sortie dans le dépôt, une sortie déjà existante, un chemin lié ou une
-source qui ne couvre pas exactement les briefs et sections attendus. La validation des chemins
-et de toutes les sections précède toute création : ces refus ne laissent pas d'artefact partiel.
-Le dossier de sortie et ses sous-dossiers sont en `0700`, les fichiers en `0600`. Choisir un
-nouveau chemin pour une nouvelle exécution.
+source qui ne couvre pas exactement les briefs et sections attendus. La validation des chemins,
+des conditions, des briefs et de toutes les sections précède toute création. La génération est
+préparée dans un répertoire privé, copiée par descripteurs dans un staging privé du dossier
+destination, puis publiée par renommage sans écrasement : une erreur ne publie pas de livraison
+partielle. Le dossier de sortie et ses sous-dossiers sont en `0700`, les fichiers en `0600`.
+Choisir un nouveau chemin pour une nouvelle exécution.
 
 ## Rapports produits
 
