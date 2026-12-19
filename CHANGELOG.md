@@ -15,6 +15,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Le brief de rédaction progressive accepte facultativement les registres R09 `continuity.facts` et `continuity.terms`, ainsi que les déclarations `depends_on`, `facts` et `terms` de chaque section. Les anciens briefs et les dépendances séquentielles du worker sont inchangés. Chaque tâche reçoit seulement les registres globaux, sa déclaration et l’ordre des sections, sans recopier les autres chapitres dans son prompt.
 - Les déclarations incohérentes sont refusées au plan puis revérifiées à la collecte. À l’assemblage, la revue R09 compare les chapitres aux empreintes SHA-256 des reçus `self-history` et signale toute modification.
 - Le rapport ne divulgue pas les valeurs des registres et conserve `DECLARATIONS_ONLY_NO_DOCUMENT_VERDICT` avec revue humaine requise : aucune correction automatique, certification sémantique ou nouveau droit de publication.
+- Correctif de contre-audit : les fiches de chapitre sont comparées au brief canonique avant inférence et dans le collecteur. Le JSON sérialisé des tâches R09 est refusé au-delà de 12 000 octets UTF-8, y compris avec des caractères Unicode.
 
 ### G03-2 — Assemblage, reprise et publication documentaire
 

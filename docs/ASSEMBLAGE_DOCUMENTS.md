@@ -96,6 +96,10 @@ ni secret ni preuve privée dans ces registres : ils sont conservés dans le pla
 et transmis à la tâche approuvée, même si le rapport final ne les reproduit pas.
 Chaque tâche reçoit les registres globaux, sa propre déclaration et l’ordre des
 sections, sans dupliquer les déclarations des autres chapitres dans son prompt.
+La fiche `context/tasks/<id>.json` est comparée au plan approuvé avant l’inférence
+puis une seconde fois dans le collecteur ; toute divergence est refusée. Le JSON
+UTF-8 sérialisé d’une tâche R09 est limité à 12 000 octets, caractères non ASCII
+compris : un dépassement refuse le plan ou la tâche sans tronquer les déclarations.
 
 Les registres R09 sont limités à 12 clés chacun et 160 caractères par valeur.
 Une dépendance éditoriale doit désigner une section précédente, sans doublon.
