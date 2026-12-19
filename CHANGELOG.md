@@ -4,6 +4,16 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G03-1b — Navigation professionnelle et fidélité éditoriale (PDF, DOCX, ODT)
+
+- Identifiants de titres stables et documentés (compatibles GitHub, doublons suffixés) ; liens Markdown `[x](#id)` actifs dans les trois formats ; cible inconnue ou ambiguë refusée avec les identifiants proches. Les liens externes restent du texte.
+- Vérification lien par lien dans le fichier produit : une permutation, une mauvaise destination, une destination absente, un lien supprimé, deux liens fusionnés ou un mauvais titre sur la bonne page refusent l'export (constat du contre-audit sur l'appariement PDF).
+- PDF : signets H1–H6, sommaire cliquable avec numéros de page réels (passes bornées, refus si instable). DOCX/ODT : champ et index de table des matières natifs, entrées liées sans numéro inventé (mise à jour par F9 ou « Mettre à jour l'index »).
+- Gras, italique, gras italique, code en ligne, listes natives imbriquées et numérotées, langage des blocs de code, dans les listes, tableaux et citations.
+- Exports Markdown neutres : titre issu du premier H1, pied « titre · page », plus d'identité « Atelier IA local » imposée. Métadonnées titre et langue en PDF, DOCX et ODT ; polices DOCX DejaVu (plus de polices de thème) ; pied de page ODT présent dès la page 1.
+- Contrat V1.1 facultatif (marques, listes imbriquées, `start`, `toc`) ; V1.0 inchangé ; Notion, PPTX et XLSX refusent explicitement les ajouts V1.1.
+- Changements visibles : un retour à la ligne simple de la source devient une espace, le langage d'un bloc de code est affiché ; les exports antérieurs ne sont pas reproduits à l'octet près. Limites inchangées (500 blocs), mesures dans `docs/PRINT_DOCUMENTS.md`.
+
 ### G03-1a — Fiabilité et lisibilité du rendu PDF, DOCX et ODT
 
 - Lien vers le premier titre fusionné avec le titre du document : l'ancre est conservée sur le bandeau. Le PDF n'échoue plus et les liens DOCX et ODT ne sont plus morts. Chaque lien interne est vérifié avant et après rendu.

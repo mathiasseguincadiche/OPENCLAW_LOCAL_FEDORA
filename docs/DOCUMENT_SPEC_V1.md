@@ -11,7 +11,7 @@ Un document JSON UTF-8 de 60 000 octets au maximum comprend exactement :
 
 | Champ | Règle |
 | --- | --- |
-| schema_version | 1.0.0 |
+| schema_version | 1.0.0, ou 1.1.0 (extension compatible ci-dessous) |
 | document_id | Identifiant stable |
 | title, language | Titre, fr ou en |
 | visibility | public ou private |
@@ -19,6 +19,7 @@ Un document JSON UTF-8 de 60 000 octets au maximum comprend exactement :
 | sources | Registre de 0 à 40 références locales avec SHA-256 déclaré |
 | blocks | 1 à 200 blocs identifiés, dans l'ordre de lecture |
 | signature | Facultatif : `author`, `role` et `date` (AAAA-MM-JJ) déclarés |
+| toc | Facultatif, 1.1.0 seulement : `auto`, `always` ou `never` |
 
 Chaque bloc possède un identifiant unique, un type, une visibilité et
 une liste de références au registre. Les types initiaux sont titre
@@ -38,6 +39,29 @@ graphique existant normalise l'identité ; la composition reste propre à
 chaque support. Exemple synthétique :
 [Atlas](editorial-demo/atlas-document-spec.json), avec une référence et
 une empreinte fictives destinées aux tests de structure uniquement.
+
+## Extension V1.1
+
+Un document `1.0.0` est normalisé et rendu comme avant : ses textes restent
+littéraux (`**` s'imprime tel quel). Un document `1.1.0` ajoute, sans
+nouveau champ obligatoire :
+
+- marques Markdown en ligne dans les paragraphes, éléments de liste,
+  cellules et puces d'encadré : `**gras**`, `*italique*`, `` `code` ``,
+  `[texte](#id)` vers l'`id` d'un titre du document. Lien externe, image ou
+  élément inconnu : refus ; cible absente, ou privée depuis un bloc public :
+  refus avec l'identifiant en cause ;
+- élément de liste imbriqué `{"text": …, "list": {"ordered", "items",
+  "start"?}}`, quatre niveaux au plus, 30 éléments par niveau et 120 par
+  bloc, niveaux compris ;
+- `start` (0 à 9 999) sur une liste numérotée uniquement ;
+- `toc` au niveau du document.
+
+Les limites de champs sont celles de la V1.0. La forme canonique conserve le
+texte tel qu'écrit. Consommateurs : PDF, DOCX, ODT et GitHub rendent la V1.1 ;
+Notion, PPTX et XLSX refusent explicitement un document qui utilise ses
+ajouts (aucune perte silencieuse) et acceptent un document `1.1.0` qui n'en
+utilise aucun. Exemple : `tests/fixtures/g03b/atlas-v1.1.json`.
 
 ## Frontières et intégration
 
