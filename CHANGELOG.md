@@ -10,6 +10,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - La commande `clawfedora project edition` assemble les contributions en mémoire. La publication exige la clôture humaine du projet, les deux audits à jour et l’identifiant de l’édition relue.
 - Après le rendu, la publication revérifie le statut `COMPLETE`, les contributions, les audits, le plan et le paquet. Une modification concurrente est refusée sans créer de livraison.
 
+### G03-4 — Continuité éditoriale des chapitres
+
+- Le brief de rédaction progressive accepte facultativement les registres R09 `continuity.facts` et `continuity.terms`, ainsi que les déclarations `depends_on`, `facts` et `terms` de chaque section. Les anciens briefs et les dépendances séquentielles du worker sont inchangés. Chaque tâche reçoit seulement les registres globaux, sa déclaration et l’ordre des sections, sans recopier les autres chapitres dans son prompt.
+- Les déclarations incohérentes sont refusées au plan puis revérifiées à la collecte. À l’assemblage, la revue R09 compare les chapitres aux empreintes SHA-256 des reçus `self-history` et signale toute modification.
+- Le rapport ne divulgue pas les valeurs des registres et conserve `DECLARATIONS_ONLY_NO_DOCUMENT_VERDICT` avec revue humaine requise : aucune correction automatique, certification sémantique ou nouveau droit de publication.
+
 ### G03-2 — Assemblage, reprise et publication documentaire
 
 - Contre-audit #553 (B1, M1, M2) — isolation et verrouillage de l’état, nettoyage limité aux fichiers reconnus, contrôle de la provenance et de l’inventaire obligatoire avant reconstruction.
