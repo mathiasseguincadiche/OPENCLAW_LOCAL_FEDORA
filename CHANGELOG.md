@@ -4,6 +4,11 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G03-3 — Rédaction progressive par les agents
+
+- Le plan `document_draft` crée une tâche par chapitre, avec un ordre imposé, une source Markdown contrôlée et la reprise entre deux tâches.
+- La commande `clawfedora project edition` assemble les contributions en mémoire. La publication exige la clôture humaine du projet, les deux audits à jour et l’identifiant de l’édition relue.
+
 ### G03-2 — Assemblage, reprise et publication documentaire
 
 - Contre-audit #553 (B1, M1, M2) — isolation et verrouillage de l’état, nettoyage limité aux fichiers reconnus, contrôle de la provenance et de l’inventaire obligatoire avant reconstruction.

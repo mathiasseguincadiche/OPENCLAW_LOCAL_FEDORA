@@ -18,6 +18,69 @@ Les sources structurées (`--spec`, `--deck`, `--workbook`) gardent la publicati
 plate et leurs contrats V1/V1.1 : elles ne sont pas sectionnées et ne sont jamais
 converties en Markdown.
 
+## Rédiger chapitre par chapitre avec les agents (G03-3)
+
+Pour un projet en mode direct déjà analysé (`ANALYZED`), résoudre les questions
+bloquantes puis préparer un plan sur le modèle de
+[ce guide en trois chapitres](../tests/fixtures/g03-3/infraops.json).
+Le seul champ racine, `document_draft`, contient `document_id`, `title`,
+`audience` et une liste ordonnée de 1 à 16 sections. Donner à chacune un
+identifiant stable et unique (`id`), un titre (`heading`) et un objectif
+(`objective`). Joindre les sources au projet dès sa création. Le plan seul
+ne fournit aucune preuve sur le service à décrire.
+
+Depuis le dépôt, remplacer la valeur de `projet` par l’identifiant du projet.
+Lire le plan enregistré dans `context/project_plan.json` avant de le valider.
+
+```bash
+projet=mon-projet
+clawfedora project plan --project-id "$projet" --file tests/fixtures/g03-3/infraops.json
+clawfedora project transition --project-id "$projet" --to PLANNED --actor chef-operations --reason "Plan relu"
+clawfedora project assign --project-id "$projet"
+clawfedora project transition --project-id "$projet" --to ASSIGNED --actor chef-operations --reason "Affectations vérifiées"
+clawfedora project run --project-id "$projet" --apply
+```
+
+Le moteur affecte une tâche par chapitre à `redacteur-pedagogique`. Chaque
+tâche après la première dépend de la précédente. Pour suspendre le travail
+à la prochaine frontière de tâche, lancer `clawfedora project pause --project-id "$projet"`
+dans un autre terminal avec le même identifiant. Reprendre avec
+`clawfedora project resume --project-id "$projet" --apply`.
+
+Le rédacteur fournit une seule source Markdown, directement ou via
+`clawfedora_artifact`. Elle commence par `## ` suivi du titre exact et contient
+du texte ou un autre bloc de contenu. Les sous-titres commencent à `###`.
+La collecte contrôle ces règles avant d’écrire
+`deliverables/chapitre-<id>/section.md`. Les 12 000 octets UTF-8 par chapitre
+sont un plafond. Le budget du modèle peut imposer un découpage plus fin.
+En mode guidé, l’apprenant doit toujours compléter la trame.
+
+Dès `VALIDATING`, préparer un dossier externe au projet et contrôler l’édition.
+
+```bash
+mkdir -p ./livraisons
+clawfedora project edition --project-id "$projet" --output-dir ./livraisons
+```
+
+Cette commande rend les fichiers en mémoire et affiche les sections, les
+empreintes et l’identifiant `edition_id`. Elle n’écrit aucun fichier de livraison.
+Relire les sources, contrôler notamment les transitions et les renvois.
+Suivre le [parcours de validation du projet](PROJETS_LONGUE_DUREE.md)
+avec les deux audits, le paquet et la décision humaine de clôture.
+Le paquet conserve les sources. La publication de l’édition exige `COMPLETE`,
+des audits et un paquet encore valides, puis une approbation explicite de
+l’identifiant contrôlé. Pour le plan d’exemple, exécuter ensuite ces commandes.
+
+```bash
+read -r -p "Identifiant de l’édition relue : " edition_id
+clawfedora project edition --project-id "$projet" --output-dir ./livraisons --apply --approve "$edition_id"
+clawfedora-doc-bundle --verify ./livraisons/guide-infraops --rebuild
+```
+
+Le répertoire final doit être absent. Le Markdown accompagne toujours les
+exports. Pour omettre le PDF, ajouter `--formats docx,odt` lors des deux appels
+à `project edition`. Si l’identifiant change, reprendre la relecture.
+
 ## Parcours sectionné : démarrage rapide
 
 Un dossier fictif complet est fourni dans `tests/fixtures/g03-2-infraops/`. Copier
