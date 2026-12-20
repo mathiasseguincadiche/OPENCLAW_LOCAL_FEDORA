@@ -521,6 +521,7 @@ def run_project_command(repo_root: Path, args: argparse.Namespace) -> int:
                         note["text"],
                         kind="research",
                         sources=note["sources"],
+                        research_plan=note.get("research_plan"),
                     )
                 print(json.dumps(build_index(repo_root, _project(args)), ensure_ascii=False))
         elif command == "analysis":

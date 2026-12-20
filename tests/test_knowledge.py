@@ -6,6 +6,7 @@ import sqlite3
 import subprocess
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -19,6 +20,34 @@ DATED_SOURCE = {
     "url": "https://example.org",
     "accessed_at": "2024-01-01T00:00:00+00:00",
 }
+
+
+def _plan(*identifiers: str, max_receipts: int = 4) -> dict[str, Any]:
+    return {
+        "question": "QUESTION_PRIVEE_DU_PLAN",
+        "subquestions": [
+            {"id": identifier, "question": f"Question {identifier}"}
+            for identifier in identifiers
+        ],
+        "max_receipts": max_receipts,
+    }
+
+
+def _receipt(
+    passage: str,
+    identifier: str | None = None,
+    *,
+    url: str = "https://example.org/source",
+) -> dict[str, str]:
+    source = {
+        **DATED_SOURCE,
+        "url": url,
+        "passage": passage,
+        "passage_sha256": hashlib.sha256(passage.encode("utf-8")).hexdigest(),
+    }
+    if identifier is not None:
+        source["subquestion_id"] = identifier
+    return source
 
 
 @pytest.fixture
@@ -63,8 +92,11 @@ def test_decisions_and_dated_research_keep_provenance(project: Path) -> None:
     build_index(ROOT, project)
     assert read_json(decision)["origin"] == "human"
     assert read_json(research)["origin"] == "untrusted"
-    assert search(ROOT, project, "périmée")[0]["stale"] is True
-    assert search(ROOT, project, "périmée")[0]["sources"][0]["url"].startswith("https://")
+    assert "research_coverage" not in read_json(research)
+    hit = search(ROOT, project, "périmée")[0]
+    assert hit["stale"] is True
+    assert hit["sources"][0]["url"].startswith("https://")
+    assert "research_coverage" not in hit
     decision.unlink()
     build_index(ROOT, project)
     assert not search(ROOT, project, "inférence")
@@ -289,6 +321,256 @@ def test_decision_rejects_falsy_non_list_sources(
     with pytest.raises(ValueError):
         store_note(ROOT, project, "Décision", "Texte", sources=sources)
     assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_research_plan_coverage_links_and_index_sanitization(project: Path) -> None:
+    plan = _plan("q1", "q2", max_receipts=2)
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche planifiée",
+        "texteindexable plan",
+        kind="research",
+        sources=[
+            _receipt("PASSAGE_PRIVE_PARTAGE", "q1"),
+            _receipt("PASSAGE_PRIVE_PARTAGE", "q2"),
+        ],
+        research_plan=plan,
+    )
+
+    stored = read_json(note)
+    assert stored["research_plan"]["question"] == "QUESTION_PRIVEE_DU_PLAN"
+    assert len(stored["sources"]) == 2
+    coverage = stored["research_coverage"]
+    assert coverage["status"] == "RECEIPTS_COVERED"
+    assert coverage["covered_subquestion_ids"] == ["q1", "q2"]
+    assert coverage["receipts_used"] == 2
+    assert coverage["web_fetch_verification"] == "NOT_RUN"
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"] == coverage
+    assert [source["subquestion_id"] for source in hit["sources"]] == ["q1", "q2"]
+    with closing(sqlite3.connect(project / "context/knowledge/search.sqlite")) as db:
+        rows = db.execute("SELECT text, metadata FROM chunks").fetchall()
+    assert rows
+    assert all(
+        "QUESTION_PRIVEE_DU_PLAN" not in text + metadata
+        and "PASSAGE_PRIVE_PARTAGE" not in text + metadata
+        for text, metadata in rows
+    )
+
+
+@pytest.mark.parametrize(
+    ("budget", "expected"),
+    [(2, "BUDGET_EXHAUSTED"), (3, "INCOMPLETE")],
+)
+def test_research_plan_reports_missing_and_unverified_coverage(
+    project: Path,
+    budget: int,
+    expected: str,
+) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche incomplète",
+        "Texte",
+        kind="research",
+        sources=[
+            {
+                **DATED_SOURCE,
+                "url": "https://example.org/legacy",
+                "subquestion_id": "q1",
+            },
+            _receipt("Preuve q2", "q2"),
+        ],
+        research_plan=_plan("q1", "q2", "q3", max_receipts=budget),
+    )
+
+    coverage = read_json(note)["research_coverage"]
+    assert coverage["status"] == expected
+    assert coverage["covered_subquestion_ids"] == ["q2"]
+    assert coverage["unverified_subquestion_ids"] == ["q1"]
+    assert coverage["missing_subquestion_ids"] == ["q3"]
+    assert coverage["receipts_used"] == 2
+
+
+def test_research_plan_refuses_budget_overflow(project: Path) -> None:
+    with pytest.raises(ValueError, match="budget"):
+        store_note(
+            ROOT,
+            project,
+            "Recherche",
+            "Texte",
+            kind="research",
+            sources=[_receipt("Preuve q1", "q1"), _receipt("Preuve q2", "q2")],
+            research_plan=_plan("q1", "q2", max_receipts=1),
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+@pytest.mark.parametrize(
+    ("plan", "source"),
+    [
+        (None, _receipt("Preuve", "q1")),
+        (_plan("q1"), _receipt("Preuve")),
+        (_plan("q1"), _receipt("Preuve", "inconnue")),
+    ],
+)
+def test_research_plan_refuses_invalid_source_links(
+    project: Path,
+    plan: dict[str, Any] | None,
+    source: dict[str, str],
+) -> None:
+    with pytest.raises(ValueError):
+        store_note(
+            ROOT,
+            project,
+            "Recherche",
+            "Texte",
+            kind="research",
+            sources=[source],
+            research_plan=plan,
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+@pytest.mark.parametrize(
+    "plan",
+    [
+        {},
+        _plan(),
+        _plan("q1", "q1"),
+        _plan("q1", "q2", "q3", "q4", "q5"),
+        _plan("identifiant invalide"),
+        {**_plan("q1"), "max_receipts": True},
+        {**_plan("q1"), "max_receipts": 0},
+        {**_plan("q1"), "max_receipts": 5},
+        {**_plan("q1"), "unknown": True},
+        {**_plan("q1"), "question": "\ud800"},
+    ],
+)
+def test_invalid_research_plans_are_refused(
+    project: Path,
+    plan: dict[str, Any],
+) -> None:
+    with pytest.raises(ValueError):
+        store_note(
+            ROOT,
+            project,
+            "Recherche",
+            "Texte",
+            kind="research",
+            sources=[_receipt("Preuve", "q1")],
+            research_plan=plan,
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_decision_refuses_research_plan(project: Path) -> None:
+    with pytest.raises(ValueError, match="réservé"):
+        store_note(
+            ROOT,
+            project,
+            "Décision",
+            "Texte",
+            research_plan=_plan("q1"),
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_research_coverage_is_recomputed_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche à revérifier",
+        "texteindexable coverage",
+        kind="research",
+        sources=[_receipt("Preuve initiale", "q1")],
+        research_plan=_plan("q1", "q2", max_receipts=2),
+    )
+    payload = read_json(note)
+    assert payload["research_coverage"]["status"] == "INCOMPLETE"
+    payload["research_coverage"]["status"] = "RECEIPTS_COVERED"
+    payload["research_coverage"]["missing_subquestion_ids"] = []
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"]["status"] == "INCOMPLETE"
+    assert hit["research_coverage"]["missing_subquestion_ids"] == ["q2"]
+
+    payload["sources"][0]["passage"] = "\ud800"
+    payload["research_coverage"]["status"] = "RECEIPTS_COVERED"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"]["status"] == "INVALID"
+    assert hit["research_coverage"]["web_fetch_verification"] == "NOT_RUN"
+
+
+def test_research_coverage_refuses_overflow_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche avec budget altéré",
+        "texteindexable budget",
+        kind="research",
+        sources=[_receipt("Preuve initiale", "q1")],
+        research_plan=_plan("q1", max_receipts=1),
+    )
+    payload = read_json(note)
+    payload["sources"].append(_receipt("Reçu ajouté", "q1", url="https://example.org/other"))
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"] == {
+        "status": "INVALID",
+        "web_fetch_verification": "NOT_RUN",
+    }
+
+
+def test_orphan_subquestion_link_is_invalid_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche sans plan",
+        "texteindexable orphelin",
+        kind="research",
+        sources=[_receipt("Preuve initiale")],
+    )
+    payload = read_json(note)
+    payload["sources"][0]["subquestion_id"] = "q1"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["sources"][0]["citation_status"] == "INVALID"
+    assert "subquestion_id" not in hit["sources"][0]
+    assert "research_coverage" not in hit
+
+
+def test_invalid_subquestion_id_is_not_copied_to_search_metadata(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche avec lien altéré",
+        "texteindexable lien",
+        kind="research",
+        sources=[_receipt("Preuve initiale", "q1")],
+        research_plan=_plan("q1", max_receipts=1),
+    )
+    payload = read_json(note)
+    payload["sources"][0]["subquestion_id"] = "\ud800"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["sources"][0]["citation_status"] == "INVALID"
+    assert "subquestion_id" not in hit["sources"][0]
+    assert hit["research_coverage"]["status"] == "INVALID"
+    assert json.dumps(hit, ensure_ascii=False)
 
 
 def test_corrupted_sources_cannot_be_indexed(project: Path) -> None:
