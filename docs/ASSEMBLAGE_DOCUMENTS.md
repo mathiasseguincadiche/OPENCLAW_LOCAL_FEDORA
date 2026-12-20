@@ -105,7 +105,10 @@ Chaque tâche reçoit les registres globaux, sa propre déclaration et l’ordre
 sections, sans dupliquer les déclarations des autres chapitres dans son prompt.
 La fiche `context/tasks/<id>.json` est comparée au plan approuvé avant l’inférence
 puis une seconde fois dans le collecteur, même si le champ `chapter` a été retiré ;
-toute divergence est refusée. Le JSON UTF-8 sérialisé d’une tâche R09 est limité à
+son identifiant doit aussi correspondre à la tâche sélectionnée dans l’assignation
+approuvée, ce qui refuse la substitution d’une fiche entre deux chapitres. Toute
+divergence est refusée sans appel du runner ni modification du livrable précédent.
+Le JSON UTF-8 sérialisé d’une tâche R09 est limité à
 12 000 octets, caractères non ASCII compris : un dépassement refuse le plan ou la
 tâche sans tronquer les déclarations.
 

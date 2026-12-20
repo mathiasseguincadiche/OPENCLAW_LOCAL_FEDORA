@@ -409,9 +409,12 @@ def validate_exchange_completeness(repo_root: Path, project: Path) -> list[str]:
 
 def prepare_task_inputs(
     repo_root: Path, project: Path, task: dict[str, Any], *, session: str,
+    selected_task_id: str | None = None,
 ) -> dict[str, Any]:
     """Resolve just the latest approved contribution of each upstream producer."""
     consumer = validate_task_id(str(task.get("id", "")))
+    if selected_task_id is not None and consumer != selected_task_id:
+        raise ValueError("transmission: fiche divergente de la tâche sélectionnée")
     tasks = _plan_tasks(repo_root, project)
     approved = tasks.get(consumer)
     if (

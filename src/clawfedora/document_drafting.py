@@ -204,7 +204,11 @@ def compile_brief(brief: Any) -> dict[str, Any]:
     return {"workstreams": [title], "tasks": tasks, "document_draft": brief}
 
 
-def validate_chapter_binding(project: Path, task: dict[str, Any]) -> None:
+def validate_chapter_binding(
+    project: Path, task: dict[str, Any], *, selected_task_id: str | None = None,
+) -> None:
+    if selected_task_id is not None and task.get("id") != selected_task_id:
+        raise ValueError("tâche : fiche divergente de la tâche sélectionnée")
     try:
         record = read_json(project / "context/project_plan.json")
     except (OSError, ValueError) as exc:

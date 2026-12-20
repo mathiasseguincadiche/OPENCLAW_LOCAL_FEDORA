@@ -324,3 +324,26 @@ def test_collection_rejects_chapter_field_removed_from_approved_task(tmp_path):
     with pytest.raises(ValueError, match="plan approuvé"):
         _collection_targets(ROOT, project, task, {"files": {task["expected_outputs"][0]: raw}})
     assert not (project / "deliverables").exists()
+
+
+def test_collection_rejects_fiche_substituted_for_selected_task(tmp_path):
+    data = continuity_brief()
+    tasks = compile_brief(data)["tasks"]
+    project = tmp_path / "project"
+    context = project / "context"
+    context.mkdir(parents=True)
+    (context / "project_plan.json").write_text(
+        json.dumps({"document_draft": data, "tasks": tasks}), encoding="utf-8",
+    )
+    task = deepcopy(tasks[0])
+    raw = f"## {task['title']}\n\nContenu fictif.\n"
+
+    with pytest.raises(ValueError, match="sélectionnée"):
+        _collection_targets(
+            ROOT,
+            project,
+            task,
+            {"files": {task["expected_outputs"][0]: raw}},
+            selected_task_id=tasks[1]["id"],
+        )
+    assert not (project / "deliverables").exists()

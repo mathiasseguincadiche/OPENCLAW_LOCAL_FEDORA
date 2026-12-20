@@ -164,7 +164,9 @@ def submit(
         }
         if sum(len(v.encode()) for v in files.values()) > 60000:
             raise ValueError("soumission décompressée limitée à 60000 octets")
-        _collection_targets(repo, project, task, {"files": files})
+        _collection_targets(
+            repo, project, task, {"files": files}, selected_task_id=task_id,
+        )
         # Keep drafts out of published artifacts and dependency bundles until feedback.
         previous = checkpoint.get("submissions", [])
         if len(previous) >= 20:

@@ -414,7 +414,8 @@ def project_runner(
 
 
 def _collection_targets(
-    repo_root: Path, project: Path, task: dict[str, Any], response: dict[str, Any]
+    repo_root: Path, project: Path, task: dict[str, Any], response: dict[str, Any], *,
+    selected_task_id: str | None = None,
 ) -> list[tuple[Path, bytes]]:
     role = str(task["role"])
     task_id = validate_task_id(str(task["id"]))
@@ -426,8 +427,11 @@ def _collection_targets(
         raise ValueError("sorties agent différentes des chemins attendus")
     from clawfedora.document_drafting import check_chapter, validate_chapter_binding
 
-    if "chapter" in task or (project / "context/project_plan.json").is_file():
-        validate_chapter_binding(project, task)
+    if (
+        selected_task_id is not None or "chapter" in task
+        or (project / "context/project_plan.json").is_file()
+    ):
+        validate_chapter_binding(project, task, selected_task_id=selected_task_id)
     validated: list[tuple[Path, bytes]] = []
     # Submitted keys select approved outputs; they never construct filesystem paths.
     for relative in expected:
@@ -477,11 +481,14 @@ def _stale_staging(target: Path) -> list[Path]:
 
 
 def _collect(
-    repo_root: Path, project: Path, task: dict[str, Any], response: dict[str, Any]
+    repo_root: Path, project: Path, task: dict[str, Any], response: dict[str, Any], *,
+    selected_task_id: str | None = None,
 ) -> list[str]:
     from clawfedora.document_exports import EXPORT_PREFIX
 
-    validated = _collection_targets(repo_root, project, task, response)
+    validated = _collection_targets(
+        repo_root, project, task, response, selected_task_id=selected_task_id,
+    )
     outputs = [target.relative_to(project).as_posix() for target, _ in validated]
     contents = {name: content for name, (_, content) in zip(outputs, validated, strict=True)}
     derivatives = {}
@@ -759,7 +766,7 @@ def _editorial_revision(
     repo_root: Path, runtime: Path, project: Path, task: dict[str, Any],
     snapshot: Path, workspace: Path, prompt: str, response: dict[str, Any],
     invoke: AgentRunner, guard: dict[str, str], central_guard: dict[str, str],
-    receipts_before: set[Path], session: str,
+    receipts_before: set[Path], session: str, selected_task_id: str,
 ) -> tuple[dict[str, Any], set[Path], dict[str, Any]]:
     """Use a fresh auditor context per version, under the existing worker lock."""
     from clawfedora import editorial_cycle as ec
@@ -770,7 +777,7 @@ def _editorial_revision(
     graphic = eg.profile(task)
     profile = graphic or ("notion" if en.requested(task) else "markdown")
     output = (eg.source_path(task, graphic) if graphic else task["expected_outputs"][0])
-    task_id = task["id"]
+    task_id = selected_task_id
     auditor = runtime / "workspaces/auditeur-qualite"
     if not (auditor / ".openclaw-fedora-managed").is_file():
         raise ValueError("revue éditoriale : auditeur non déployé")
@@ -858,7 +865,9 @@ def _editorial_revision(
             eg.verify_refs(task, graphic, response)
         _resolve_tool_files(workspace, receipts_before, task, response,
                             scope=snapshot.relative_to(workspace).as_posix())
-        _collection_targets(repo_root, project, task, response)
+        _collection_targets(
+            repo_root, project, task, response, selected_task_id=selected_task_id,
+        )
         if graphic:
             eg.verify_pair(task, graphic, response["files"])
         return str(response["files"][output])
@@ -1053,8 +1062,10 @@ def run_project_tasks(
             with _task_handoff(runtime, project, task_id, role):
                 from clawfedora.document_drafting import validate_chapter_binding
 
-                validate_chapter_binding(project, task)
-                handoff = prepare_task_inputs(repo_root, project, task, session=session)
+                validate_chapter_binding(project, task, selected_task_id=task_id)
+                handoff = prepare_task_inputs(
+                    repo_root, project, task, session=session, selected_task_id=task_id,
+                )
             if assignment.get("revision_reason"):
                 task = {**task, "approved_revision": assignment["revision_reason"]}
             with _document_index(runtime, project):
@@ -1279,13 +1290,15 @@ def run_project_tasks(
                 if graphic_profile:
                     eg.verify_refs(task, graphic_profile, response)
                 _resolve_tool_files(workspace, receipts_before, task, response, scope=scope)
-                validated = _collection_targets(repo_root, project, task, response)
+                validated = _collection_targets(
+                    repo_root, project, task, response, selected_task_id=task_id,
+                )
                 editorial_receipts: list[str] = []
                 if ec.requested(task) and task_mode(project, task) == "direct":
                     ec.validate_task(task)
                     response, receipts_before, report = _editorial_revision(
                         repo_root, runtime, project, task, snapshot, workspace, prompt,
-                        response, invoke, guard, central_guard, receipts_before, session,
+                        response, invoke, guard, central_guard, receipts_before, session, task_id,
                     )
                     evidence = project / "evidence" / task_id / f"editorial-cycle-{session}.json"
                     write_json(evidence, report)
@@ -1295,7 +1308,9 @@ def run_project_tasks(
                     if report["state"] != "MODEL_REVIEW_PASSED":
                         raise ValueError(f"revue éditoriale : {report['state']}")
                     editorial_receipts.append(evidence.relative_to(project).as_posix())
-                    validated = _collection_targets(repo_root, project, task, response)
+                    validated = _collection_targets(
+                        repo_root, project, task, response, selected_task_id=task_id,
+                    )
                 if correction_hint and task_mode(project, task) == "direct":
                     archived = read_json(snapshot / "context/audit-correction.json")
                     baseline = {item["path"]: item["sha256"] for item in archived["previous_outputs"]}
@@ -1316,7 +1331,9 @@ def run_project_tasks(
                 )
                 central_guard = _guard(project)  # Trusted receipts are control-plane writes.
                 if task_mode(project, task) == "guided":
-                    _collection_targets(repo_root, project, task, response)
+                    _collection_targets(
+                        repo_root, project, task, response, selected_task_id=task_id,
+                    )
                     stage(project, task, response)
                     assignments_path = project / "context/task_assignments.json"
                     assignments = read_json(assignments_path)
@@ -1333,7 +1350,9 @@ def run_project_tasks(
                         }
                     )
                     break
-                outputs = _collect(repo_root, project, task, response) + receipts + editorial_receipts
+                outputs = _collect(
+                    repo_root, project, task, response, selected_task_id=task_id,
+                ) + receipts + editorial_receipts
                 status, summary = "PASS", str(response.get("summary", "artefacts collectés"))
             except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as exc:
                 # A violated guard cannot be repaired by accepting another model answer.
