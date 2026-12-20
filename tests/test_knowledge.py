@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import sqlite3
 import subprocess
@@ -14,6 +15,10 @@ from clawfedora.project_common import read_json, sha256_file
 from clawfedora.project_intake import create_project
 
 ROOT = Path(__file__).resolve().parents[1]
+DATED_SOURCE = {
+    "url": "https://example.org",
+    "accessed_at": "2024-01-01T00:00:00+00:00",
+}
 
 
 @pytest.fixture
@@ -78,6 +83,212 @@ def test_research_requires_real_dated_url_metadata(
 ) -> None:
     with pytest.raises(ValueError):
         store_note(ROOT, project, "Recherche", "texte", kind="research", sources=sources)
+
+
+def test_research_citation_hash_dedupes_and_limits_search_metadata(project: Path) -> None:
+    passage = "La documentation officielle distingue validate de apply."
+    other_passage = "Une seconde section documente le plan d'exécution."
+    source = {
+        "url": "https://example.org/terraform#validate",
+        "accessed_at": "2024-01-01T00:00:00+00:00",
+        "version": "1.0",
+        "section": "validate",
+        "passage": passage,
+        "passage_sha256": hashlib.sha256(passage.encode("utf-8")).hexdigest(),
+    }
+    other = {
+        "url": "https://example.org/terraform#validate",
+        "accessed_at": "2024-01-01T00:00:00+00:00",
+        "passage": other_passage,
+        "passage_sha256": hashlib.sha256(other_passage.encode("utf-8")).hexdigest(),
+    }
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche citation",
+        "Documentation officielle et citation vérifiable.",
+        kind="research",
+        sources=[
+            source,
+            dict(source, accessed_at="2020-01-01T00:00:00+00:00"),
+            other,
+        ],
+    )
+
+    stored = read_json(note)
+    assert stored["web_fetch_verification"] == "NOT_RUN"
+    assert stored["expires_at"] == "2020-01-02T00:00:00+00:00"
+    assert len(stored["sources"]) == 2
+    assert stored["sources"][0]["passage"] == passage
+    assert stored["sources"][0]["citation_status"] == "HASH_MATCHED_NOT_FETCH_VERIFIED"
+
+    build_index(ROOT, project)
+    hits = search(ROOT, project, "citation")
+    assert hits
+    metadata = hits[0]["sources"]
+    assert len(metadata) == 2
+    assert all("passage" not in item for item in metadata)
+    assert metadata[0]["passage_sha256"] == source["passage_sha256"]
+    assert metadata[0]["citation_status"] == "HASH_MATCHED_NOT_FETCH_VERIFIED"
+
+
+def test_legacy_research_note_is_marked_not_verified(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche ancienne",
+        "Une ancienne citation sans reçu.",
+        kind="research",
+        sources=[{"url": "https://example.org/old", "accessed_at": "2020-01-01T00:00:00+00:00"}],
+    )
+    payload = read_json(note)
+    del payload["sources"][0]["citation_status"]
+    del payload["web_fetch_verification"]
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "ancienne")[0]
+    assert hit["sources"][0]["citation_status"] == "NOT_VERIFIED"
+
+
+@pytest.mark.parametrize("null_receipt", [False, True])
+def test_tampered_citation_is_invalid_at_read(
+    project: Path, null_receipt: bool
+) -> None:
+    passage = "Le passage original est exact."
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche altérée",
+        "Une citation à revérifier.",
+        kind="research",
+        sources=[{
+            "url": "https://example.org/source",
+            "accessed_at": "2024-01-01T00:00:00+00:00",
+            "passage": passage,
+            "passage_sha256": hashlib.sha256(passage.encode("utf-8")).hexdigest(),
+        }],
+    )
+    payload = read_json(note)
+    if null_receipt:
+        payload["sources"][0]["passage"] = None
+        payload["sources"][0]["passage_sha256"] = None
+    else:
+        payload["sources"][0]["passage"] = "Le passage a été modifié."
+    payload["sources"][0]["citation_status"] = "HASH_MATCHED_NOT_FETCH_VERIFIED"
+    payload["sources"][0]["fetch_verified"] = True
+    payload["web_fetch_verification"] = "FETCH_VERIFIED"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "revérifier")[0]
+    assert hit["sources"][0]["citation_status"] == "INVALID"
+    assert "fetch_verified" not in hit["sources"][0]
+    with closing(sqlite3.connect(project / "context/knowledge/search.sqlite")) as db:
+        raw = db.execute(
+            "SELECT metadata FROM chunks WHERE path LIKE '%notes%' LIMIT 1"
+        ).fetchone()[0]
+    assert json.loads(raw)["web_fetch_verification"] == "NOT_RUN"
+
+
+def test_non_utf8_citation_is_invalid_without_blocking_index(project: Path) -> None:
+    passage = "Le passage initial est encodable."
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche Unicode invalide",
+        "Une citation avec un surrogate.",
+        kind="research",
+        sources=[{
+            "url": "https://example.org/source",
+            "accessed_at": "2024-01-01T00:00:00+00:00",
+            "passage": passage,
+            "passage_sha256": hashlib.sha256(passage.encode("utf-8")).hexdigest(),
+        }],
+    )
+    payload = read_json(note)
+    payload["sources"][0]["passage"] = "\ud800"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "surrogate")[0]
+    assert hit["sources"][0]["citation_status"] == "INVALID"
+    assert search(ROOT, project, "Vulkan")
+
+
+def test_non_utf8_citation_receipt_is_refused(project: Path) -> None:
+    with pytest.raises(ValueError, match="UTF-8"):
+        store_note(
+            ROOT,
+            project,
+            "Recherche Unicode invalide",
+            "Texte",
+            kind="research",
+            sources=[{
+                **DATED_SOURCE,
+                "passage": "\ud800",
+                "passage_sha256": "0" * 64,
+            }],
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_malformed_source_container_is_invalid_and_sanitized(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche malformée",
+        "Une citation au conteneur invalide.",
+        kind="research",
+        sources=[{
+            "url": "https://example.org/source",
+            "accessed_at": "2024-01-01T00:00:00+00:00",
+        }],
+    )
+    payload = read_json(note)
+    payload["sources"] = {"passage": "passage-secret-injecte"}
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "conteneur")[0]
+    assert hit["sources"] == [{"citation_status": "INVALID"}]
+    assert "passage-secret-injecte" not in json.dumps(hit)
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        {**DATED_SOURCE, "passage": "texte"},
+        {**DATED_SOURCE, "passage_sha256": "0" * 64},
+        {**DATED_SOURCE, "passage": None, "passage_sha256": None},
+        {**DATED_SOURCE, "passage": "texte", "passage_sha256": "0" * 64},
+        {
+            **DATED_SOURCE,
+            "passage": "",
+            "passage_sha256": hashlib.sha256(b"").hexdigest(),
+        },
+        {**DATED_SOURCE, "passage": "texte", "passage_sha256": "ABC"},
+        {
+            **DATED_SOURCE,
+            "passage": "x" * 4001,
+            "passage_sha256": hashlib.sha256(b"x" * 4001).hexdigest(),
+        },
+        {**DATED_SOURCE, "citation_status": "HASH_MATCHED_NOT_FETCH_VERIFIED"},
+    ],
+)
+def test_invalid_citation_receipts_are_refused(project: Path, source: dict[str, object]) -> None:
+    with pytest.raises(ValueError):
+        store_note(ROOT, project, "Recherche", "texte", kind="research", sources=[source])
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+@pytest.mark.parametrize("sources", [{}, "", False, 0])
+def test_decision_rejects_falsy_non_list_sources(
+    project: Path, sources: object
+) -> None:
+    with pytest.raises(ValueError):
+        store_note(ROOT, project, "Décision", "Texte", sources=sources)
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
 
 
 def test_corrupted_sources_cannot_be_indexed(project: Path) -> None:

@@ -51,6 +51,10 @@ def _validate_project_contracts(
         failures.append("knowledge: passages limités à 4 et 4000 caractères requis")
     if not 0 <= int(limits.get("overlap_chars", -1)) < int(limits.get("chunk_chars", 0)):
         failures.append("knowledge: taille/recouvrement de passage invalides")
+    notes = _mapping(knowledge.get("notes"))
+    max_passage_chars = notes.get("max_passage_chars")
+    if type(max_passage_chars) is not int or not 0 < max_passage_chars <= 4000:
+        failures.append("knowledge: passages de citation limités à 4000 caractères requis")
     for key in (
         "max_documents",
         "max_file_bytes",

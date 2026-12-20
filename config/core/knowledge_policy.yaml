@@ -17,4 +17,5 @@ limits:
 notes:
   max_chars: 12000
   max_sources: 4
+  max_passage_chars: 4000
   research_ttl_hours: 24

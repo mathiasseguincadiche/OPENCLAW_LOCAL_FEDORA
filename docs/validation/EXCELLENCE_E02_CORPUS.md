@@ -58,5 +58,12 @@ pas une moyenne masquant une citation inventée. L'objectif est une
 amélioration constatée de la couverture et de la qualité par rapport
 au socle, pour un coût et un temps acceptables.
 
-Les métriques ne sont pas encore mesurées. Aucun moteur Deep Research
-ni banc d'injection nouveau n'est livré par ce lot.
+L'incrément G04-1 ajoute seulement des reçus locaux `passage` +
+`passage_sha256` aux notes de `project research`. Les tests synthétiques
+vérifient la cohérence du hash, le refus des reçus invalides, la déduplication
+et l'exclusion du passage des métadonnées de recherche. Le statut
+`HASH_MATCHED_NOT_FETCH_VERIFIED` ne signifie jamais que l'URL a été consultée.
+
+Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
+`NOT_RUN`. Aucun moteur Deep Research, aucune recherche Web successive et aucun
+banc d'injection nouveau ne sont livrés par cet incrément.
