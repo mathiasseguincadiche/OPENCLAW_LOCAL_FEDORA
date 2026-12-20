@@ -309,6 +309,90 @@ automatiquement ou résolue, et aucune source n'est consultée**. La revue humai
 les recherches successives, les modes rapide/approfondi/expertise et la
 qualification E02/Fedora/B580 restent hors de G04-4.
 
+## Journal déclaratif et budget d'appels — incrément G04-5
+
+Un plan peut facultativement porter `max_calls`, entier de un à huit. Le journal
+`research_calls` est alors obligatoire, même s'il est vide. Sans `max_calls`, ce
+journal doit être absent : une liste ou la valeur `null` est refusée à l'écriture
+et produit `research_call_budget=INVALID` si elle est injectée à la lecture.
+Avec `max_calls`, un journal absent ou `null` est également invalide.
+
+Chaque entrée déclare exactement quatre champs :
+
+| Champ | Valeurs |
+| --- | --- |
+| `call_id` | Identifiant unique dans la note, de 64 caractères maximum |
+| `kind` | `query` pour une requête déclarée ou `fetch` pour une consultation déclarée |
+| `subquestion_id` | Identifiant présent dans le plan |
+| `outcome` | `DECLARED_SUCCEEDED` ou `DECLARED_FAILED` |
+
+~~~json
+{
+  "title": "Journal Terraform déclaratif",
+  "text": "Deux appels fictifs à confronter aux reçus.",
+  "research_plan": {
+    "question": "Que vérifie Terraform validate ?",
+    "subquestions": [
+      {"id": "validate", "question": "Quelle est la portée de validate ?"}
+    ],
+    "max_receipts": 1,
+    "max_calls": 2
+  },
+  "sources": [
+    {
+      "url": "https://example.org/terraform#validate",
+      "accessed_at": "2024-01-01T00:00:00+00:00",
+      "subquestion_id": "validate",
+      "passage": "La documentation officielle distingue validate de apply.",
+      "passage_sha256": "784ee515edad17b55049274b27fface0c2e3b445228b7b10bf24b4a48562c362"
+    }
+  ],
+  "research_calls": [
+    {
+      "call_id": "query-validate-1",
+      "kind": "query",
+      "subquestion_id": "validate",
+      "outcome": "DECLARED_SUCCEEDED"
+    },
+    {
+      "call_id": "fetch-validate-2",
+      "kind": "fetch",
+      "subquestion_id": "validate",
+      "outcome": "DECLARED_FAILED"
+    }
+  ]
+}
+~~~
+
+Les champs inconnus sont refusés : le journal ne contient ni texte de requête,
+ni URL, ni instruction exécutable. Les échecs déclarés comptent dans le budget.
+Un retry nécessite un `call_id` distinct et compte comme un appel supplémentaire ;
+les doublons d'identifiant sont refusés.
+
+`research_call_budget` est recalculé à la lecture sans croire le rapport stocké.
+Il expose `calls_used`, `max_calls`, `queries_used`, `fetches_used`, les comptes
+par `outcome` et le booléen `budget_exhausted`. Son statut est structurel :
+
+| `research_call_budget.status` | Signification |
+| --- | --- |
+| `CALLS_REMAINING` | La couverture de reçus n'est pas complète et le nombre d'appels est inférieur à `max_calls` |
+| `BUDGET_EXHAUSTED` | La couverture n'est pas complète et le budget d'appels est atteint |
+| `RECEIPTS_COVERED` | La couverture de reçus existante est `RECEIPTS_COVERED`, indépendamment des résultats d'appels déclarés |
+| `INVALID` | Plan, journal, lien, identifiant, doublon, dépassement ou couverture invalide |
+
+`RECEIPTS_COVERED` ne signifie donc pas que les appels ont réussi. Si la couverture
+et le budget sont tous deux atteints, le statut reste `RECEIPTS_COVERED` et
+`budget_exhausted` vaut `true`. Les budgets `max_receipts` et `max_calls` sont
+indépendants : dépasser le second invalide seulement le rapport d'appels, tandis
+qu'une couverture invalide invalide aussi ce rapport.
+
+Le journal brut et les `call_id` restent dans la note privée et sont exclus de
+l'index ; seuls les comptes du rapport sont exposés. **Ces entrées sont des
+déclarations non authentifiées** : elles ne prouvent ni requête, ni consultation,
+ni succès, ni échec réel. Aucun appel réseau, retry, arrêt automatique, temps ou
+coût n'est exécuté ou mesuré. `web_fetch_verification` reste `NOT_RUN`, et la
+qualification E02/Fedora/B580/humaine reste hors de G04-5.
+
 ## Recherche croisée avec le dernier snapshot GitHub approuvé
 
 Pour les projets longs, un import GitHub initial peut devenir obsolète après

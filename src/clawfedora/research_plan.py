@@ -41,7 +41,7 @@ def validate_plan(
         raise ValueError("recherche: plan invalide")
     keys = set(value)
     required_keys = {"question", "subquestions", "max_receipts"}
-    optional_keys = {"required_independent_sources", "contradiction_review"}
+    optional_keys = {"required_independent_sources", "contradiction_review", "max_calls"}
     if not required_keys <= keys or keys - required_keys - optional_keys:
         raise ValueError("recherche: plan invalide")
     question = _text(
@@ -89,6 +89,11 @@ def validate_plan(
         if "required_independent_sources" not in normalized:
             raise ValueError("recherche: revue de contradictions sans seuil d'indépendance")
         normalized["contradiction_review"] = True
+    if "max_calls" in value:
+        calls = value["max_calls"]
+        if type(calls) is not int or not 1 <= calls <= int(policy["max_research_calls"]):
+            raise ValueError("recherche: budget d'appels invalide")
+        normalized["max_calls"] = calls
     return normalized
 
 

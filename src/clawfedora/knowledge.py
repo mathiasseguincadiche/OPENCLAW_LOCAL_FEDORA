@@ -18,6 +18,11 @@ from urllib.parse import urlsplit
 from clawfedora.core_config import core_contract
 from clawfedora.project_common import assert_no_symlinks, now, read_json, sha256_file, write_json
 from clawfedora.project_intake import _format_kind, validate_input_integrity
+from clawfedora.research_calls import (
+    UNSET_RESEARCH_CALLS,
+    build_call_budget,
+    validate_research_calls,
+)
 from clawfedora.research_contradictions import build_contradictions, validate_contradiction
 from clawfedora.research_independence import build_independence, validate_assessment
 from clawfedora.research_plan import (
@@ -174,6 +179,7 @@ def store_note(
     kind: str = "decision",
     sources: list[dict[str, Any]] | None = None,
     research_plan: dict[str, Any] | None = None,
+    research_calls: Any = UNSET_RESEARCH_CALLS,
 ) -> Path:
     policy = _policy(repo_root)
     source_items = [] if sources is None else sources
@@ -192,6 +198,8 @@ def store_note(
         raise ValueError("note: texte vide ou trop long")
     if research_plan is not None and kind != "research":
         raise ValueError("recherche: plan réservé aux notes de recherche")
+    if research_calls is not UNSET_RESEARCH_CALLS and kind != "research":
+        raise ValueError("recherche: journal réservé aux notes de recherche")
     plan = (
         validate_plan(
             research_plan,
@@ -200,6 +208,12 @@ def store_note(
         )
         if research_plan is not None
         else None
+    )
+    normalized_calls = validate_research_calls(
+        plan,
+        research_calls,
+        int(policy["research"]["max_subquestion_id_chars"]),
+        int(policy["research"]["max_research_calls"]),
     )
     if not isinstance(source_items, list) or len(source_items) > int(
         policy["notes"]["max_sources"]
@@ -239,7 +253,10 @@ def store_note(
     }
     if plan is not None:
         payload["research_plan"] = plan
-        payload["research_coverage"] = build_coverage(plan, normalized, _citation_status)
+        coverage = build_coverage(plan, normalized, _citation_status)
+        payload["research_coverage"] = coverage
+        if normalized_calls is not None:
+            payload["research_calls"] = normalized_calls
         independence = build_independence(
             plan,
             normalized,
@@ -256,6 +273,12 @@ def store_note(
         )
         if contradictions is not None:
             payload["research_contradictions"] = contradictions
+        if normalized_calls is not None:
+            payload["research_call_budget"] = build_call_budget(
+                plan,
+                normalized_calls,
+                coverage,
+            )
     write_json(path, payload)
     return path
 
@@ -361,12 +384,45 @@ def _contradictions_at_read(
         return _invalid_contradictions()
 
 
+def _invalid_call_budget() -> dict[str, str]:
+    return {"status": "INVALID", "web_fetch_verification": "NOT_RUN"}
+
+
+def _call_budget_at_read(
+    raw_plan: Any,
+    raw_calls: Any,
+    raw_sources: list[Any],
+    policy: dict[str, Any],
+) -> dict[str, Any]:
+    try:
+        plan = validate_plan(
+            raw_plan,
+            policy["research"],
+            int(policy["notes"]["max_sources"]),
+        )
+        calls = validate_research_calls(
+            plan,
+            raw_calls,
+            int(policy["research"]["max_subquestion_id_chars"]),
+            int(policy["research"]["max_research_calls"]),
+        )
+        if calls is None:
+            raise ValueError("recherche: budget d'appels absent")
+        coverage = build_coverage(plan, raw_sources, _citation_status)
+        return build_call_budget(plan, calls, coverage)
+    except (TypeError, ValueError):
+        return _invalid_call_budget()
+
+
 def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
     metadata = dict(note)
     metadata["web_fetch_verification"] = "NOT_RUN"
     metadata.pop("research_coverage", None)
     metadata.pop("research_independence", None)
     metadata.pop("research_contradictions", None)
+    metadata.pop("research_call_budget", None)
+    has_call_field = "research_calls" in metadata
+    raw_calls = metadata.pop("research_calls", None)
     has_plan = "research_plan" in metadata
     raw_plan = metadata.pop("research_plan", None)
     has_independence = (
@@ -379,6 +435,11 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
         and isinstance(raw_plan, dict)
         and "contradiction_review" in raw_plan
     )
+    has_call_budget = (
+        has_plan
+        and isinstance(raw_plan, dict)
+        and "max_calls" in raw_plan
+    )
     raw_sources = metadata.get("sources", [])
     if not isinstance(raw_sources, list):
         metadata["sources"] = [{"citation_status": "INVALID"}]
@@ -388,6 +449,8 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
             metadata["research_independence"] = _invalid_independence()
         if has_contradictions:
             metadata["research_contradictions"] = _invalid_contradictions()
+        if has_call_budget or has_call_field:
+            metadata["research_call_budget"] = _invalid_call_budget()
         return metadata
     sources: list[dict[str, Any]] = []
     for source in raw_sources:
@@ -457,6 +520,13 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
     if has_contradictions:
         metadata["research_contradictions"] = _contradictions_at_read(
             raw_plan,
+            raw_sources,
+            policy,
+        )
+    if has_call_budget or has_call_field:
+        metadata["research_call_budget"] = _call_budget_at_read(
+            raw_plan,
+            raw_calls,
             raw_sources,
             policy,
         )
@@ -759,5 +829,7 @@ def search(
             hit["research_independence"] = metadata["research_independence"]
         if "research_contradictions" in metadata:
             hit["research_contradictions"] = metadata["research_contradictions"]
+        if "research_call_budget" in metadata:
+            hit["research_call_budget"] = metadata["research_call_budget"]
         hits.append(hit)
     return hits

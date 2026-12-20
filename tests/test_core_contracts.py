@@ -59,6 +59,9 @@ def test_knowledge_citation_passage_limit_is_a_bounded_integer(
         ("max_subquestions", 0),
         ("max_question_chars", True),
         ("max_subquestion_id_chars", 65),
+        ("max_research_calls", 0),
+        ("max_research_calls", 9),
+        ("max_research_calls", True),
     ],
 )
 def test_knowledge_research_plan_limits_are_bounded_integers(
