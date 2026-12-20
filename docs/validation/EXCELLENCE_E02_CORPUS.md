@@ -72,7 +72,16 @@ du plan complet des métadonnées indexées. Le plan n'est pas généré par un 
 ces contrôles structurels ne mesurent ni la pertinence des requêtes, ni la qualité
 des réponses, ni l'exactitude des affirmations.
 
+L'incrément G04-3 ajoute le seuil facultatif `required_independent_sources`, les
+champs déclarés `source_kind`/`independence_id` et un rapport
+`research_independence` recalculé à la lecture. Les tests synthétiques couvrent les
+groupes distincts, les miroirs, les fragments d'URL, les sources non primaires ou
+non vérifiées, les déclarations divergentes, les dépassements de budget et les
+statuts stockés falsifiés. Ils ne mesurent ni indépendance éditoriale réelle, ni
+pertinence, ni qualité d'une
+comparaison.
+
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
-aucune recherche Web successive et aucun banc d'injection nouveau ne sont livrés
-par ces incréments.
+aucune recherche Web successive, aucune indépendance de sources authentifiée et
+aucun banc d'injection nouveau ne sont livrés par ces incréments.

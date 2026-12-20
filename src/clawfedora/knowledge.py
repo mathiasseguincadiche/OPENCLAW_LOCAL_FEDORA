@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from clawfedora.core_config import core_contract
 from clawfedora.project_common import assert_no_symlinks, now, read_json, sha256_file, write_json
 from clawfedora.project_intake import _format_kind, validate_input_integrity
+from clawfedora.research_independence import build_independence, validate_assessment
 from clawfedora.research_plan import (
     build_coverage,
     validate_identifier,
@@ -69,6 +70,7 @@ def _validated_source(
     source: Any,
     max_passage_chars: int,
     research_plan: dict[str, Any] | None = None,
+    max_identifier_chars: int = 64,
 ) -> dict[str, Any]:
     allowed = {
         "url",
@@ -78,6 +80,8 @@ def _validated_source(
         "passage",
         "passage_sha256",
         "subquestion_id",
+        "source_kind",
+        "independence_id",
     }
     if not isinstance(source, dict) or not {"url", "accessed_at"} <= source.keys():
         raise ValueError("source: url et accessed_at requis")
@@ -129,18 +133,23 @@ def _validated_source(
     link = validate_source_link(source, research_plan)
     if link is not None:
         normalized["subquestion_id"] = link
+    assessment = validate_assessment(source, research_plan, max_identifier_chars)
+    if assessment is not None:
+        normalized.update(assessment)
     normalized["citation_status"] = _citation_status(normalized)
     return normalized
 
 
 def _deduplicate_sources(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
     unique: list[dict[str, Any]] = []
-    seen: set[tuple[str, str, str]] = set()
+    seen: set[tuple[str, str, str, str, str]] = set()
     for source in sources:
         identity = (
             source["url"],
             source.get("passage", ""),
             source.get("subquestion_id", ""),
+            source.get("source_kind", ""),
+            source.get("independence_id", ""),
         )
         if identity not in seen:
             seen.add(identity)
@@ -195,6 +204,7 @@ def store_note(
             source,
             int(policy["notes"]["max_passage_chars"]),
             plan,
+            int(policy["research"]["max_subquestion_id_chars"]),
         )
         for source in source_items
     ]
@@ -222,6 +232,14 @@ def store_note(
     if plan is not None:
         payload["research_plan"] = plan
         payload["research_coverage"] = build_coverage(plan, normalized, _citation_status)
+        independence = build_independence(
+            plan,
+            normalized,
+            _citation_status,
+            int(policy["research"]["max_subquestion_id_chars"]),
+        )
+        if independence is not None:
+            payload["research_independence"] = independence
     write_json(path, payload)
     return path
 
@@ -266,17 +284,53 @@ def _coverage_at_read(
         return _invalid_coverage()
 
 
+def _invalid_independence() -> dict[str, str]:
+    return {"status": "INVALID", "web_fetch_verification": "NOT_RUN"}
+
+
+def _independence_at_read(
+    raw_plan: Any,
+    raw_sources: list[Any],
+    policy: dict[str, Any],
+) -> dict[str, Any]:
+    try:
+        plan = validate_plan(
+            raw_plan,
+            policy["research"],
+            int(policy["notes"]["max_sources"]),
+        )
+        independence = build_independence(
+            plan,
+            raw_sources,
+            _citation_status,
+            int(policy["research"]["max_subquestion_id_chars"]),
+        )
+        if independence is None:
+            raise ValueError("recherche: seuil d'indépendance absent")
+        return independence
+    except (TypeError, ValueError):
+        return _invalid_independence()
+
+
 def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
     metadata = dict(note)
     metadata["web_fetch_verification"] = "NOT_RUN"
     metadata.pop("research_coverage", None)
+    metadata.pop("research_independence", None)
     has_plan = "research_plan" in metadata
     raw_plan = metadata.pop("research_plan", None)
+    has_independence = (
+        has_plan
+        and isinstance(raw_plan, dict)
+        and "required_independent_sources" in raw_plan
+    )
     raw_sources = metadata.get("sources", [])
     if not isinstance(raw_sources, list):
         metadata["sources"] = [{"citation_status": "INVALID"}]
         if has_plan:
             metadata["research_coverage"] = _invalid_coverage()
+        if has_independence:
+            metadata["research_independence"] = _invalid_independence()
         return metadata
     sources: list[dict[str, Any]] = []
     for source in raw_sources:
@@ -309,10 +363,28 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
                 marked["citation_status"] = _citation_status(source)
         else:
             marked["citation_status"] = _citation_status(source)
+        if has_independence or "source_kind" in source or "independence_id" in source:
+            try:
+                assessment = validate_assessment(
+                    source,
+                    raw_plan if has_independence else None,
+                    int(policy["research"]["max_subquestion_id_chars"]),
+                )
+            except ValueError:
+                marked["citation_status"] = "INVALID"
+            else:
+                if assessment is not None:
+                    marked.update(assessment)
         sources.append(marked)
     metadata["sources"] = sources
     if has_plan:
         metadata["research_coverage"] = _coverage_at_read(raw_plan, raw_sources, policy)
+    if has_independence:
+        metadata["research_independence"] = _independence_at_read(
+            raw_plan,
+            raw_sources,
+            policy,
+        )
     return metadata
 
 
@@ -608,5 +680,7 @@ def search(
         }
         if "research_coverage" in metadata:
             hit["research_coverage"] = metadata["research_coverage"]
+        if "research_independence" in metadata:
+            hit["research_independence"] = metadata["research_independence"]
         hits.append(hit)
     return hits

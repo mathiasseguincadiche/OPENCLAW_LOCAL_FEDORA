@@ -42,11 +42,14 @@ def test_project_research_accepts_offline_plan(
                 "question": "Question principale",
                 "subquestions": [{"id": "q1", "question": "Première question"}],
                 "max_receipts": 1,
+                "required_independent_sources": 1,
             },
             "sources": [{
                 "url": "https://example.org/source",
                 "accessed_at": "2024-01-01T00:00:00+00:00",
                 "subquestion_id": "q1",
+                "source_kind": "primary",
+                "independence_id": "documentation",
                 "passage": passage,
                 "passage_sha256": hashlib.sha256(passage.encode("utf-8")).hexdigest(),
             }],
@@ -72,3 +75,5 @@ def test_project_research_accepts_offline_plan(
     stored = read_json(notes[0])
     assert stored["research_coverage"]["status"] == "RECEIPTS_COVERED"
     assert stored["research_coverage"]["web_fetch_verification"] == "NOT_RUN"
+    assert stored["research_independence"]["status"] == "DECLARED_SATISFIED"
+    assert stored["research_independence"]["web_fetch_verification"] == "NOT_RUN"

@@ -19,6 +19,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - La déduplication préserve les liens distincts d'une même citation vers plusieurs sous-questions. Les dépassements de budget sont refusés à l'écriture et invalident la couverture à la lecture.
 - Le plan complet et les passages restent hors de l'index. Le budget compte les reçus conservés, pas des appels ou coûts réseau ; aucune recherche successive, lecture Web, contradiction résolue ou qualification E02 n'est revendiquée.
 
+### G04-3 — Indépendance déclarée des sources hors ligne
+
+- Les plans acceptent facultativement `required_independent_sources` ; chaque source doit alors déclarer `source_kind` et `independence_id`, sans que ces champs soient acceptés sans seuil.
+- `research_independence` distingue `DECLARED_SATISFIED`, `DECLARED_INSUFFICIENT` et `INVALID`, séparément de la couverture de reçus, et recalcule les groupes primaires à hash cohérent à la lecture.
+- Un même groupe sur plusieurs URL ne compte qu'une fois. Une URL comparée sans fragment ne peut pas changer de groupe ou de type dans le plan ; les déclarations divergentes sont refusées et invalidées à la lecture.
+- Les types et groupes restent des déclarations non authentifiées : aucune indépendance éditoriale, pertinence ou contradiction n'est déduite des passages, et aucun fetch Web ou qualification E02 n'est revendiqué.
+- Correctif CF-563-01 : `build_independence` refuse également les dépassements de `max_receipts` ; après altération, la couverture et l'indépendance deviennent toutes deux `INVALID` au lieu d'afficher des statuts contradictoires.
+
 ### G03-3 — Rédaction progressive par les agents
 
 - Le plan `document_draft` crée une tâche par chapitre, avec un ordre imposé, une source Markdown contrôlée et la reprise entre deux tâches.

@@ -73,8 +73,8 @@ Le statut est recalculé à la lecture, sans faire confiance à une valeur stock
 Le JSON privé de la note conserve le passage complet et porte
 `web_fetch_verification: NOT_RUN`. Les métadonnées renvoyées par la recherche
 se limitent à l'URL, la date, la version, la section, l'empreinte, le statut et,
-avec un plan, le lien de sous-question : elles excluent le passage et les champs
-inconnus. Cette précaution évite d'injecter du texte externe non vérifié dans le
+avec les plans concernés, le lien de sous-question, le type et le groupe
+d'indépendance : elles excluent le passage et les champs inconnus ou invalides. Cette précaution évite d'injecter du texte externe non vérifié dans le
 contexte de recherche.
 
 Les anciennes sources `url`/`accessed_at`/`version`/`section` restent acceptées
@@ -145,9 +145,83 @@ une contradiction résolue. Le plan complet et les passages restent dans la note
 privée ; l'index ne conserve que les identifiants et la couverture recalculée.
 
 Restent hors de G04-2 : planification automatique par modèle, reformulation et
-recherches successives, lecture HTML/PDF, sources primaires et contradictions,
-modes rapide/approfondi/expertise, budgets temps/coût/appels, contrôle réseau des
-redirections et qualification E02 native. Tous restent `NOT_RUN`.
+recherches successives, lecture HTML/PDF, classement éditorial des sources et
+résolution de contradictions, modes rapide/approfondi/expertise, budgets
+temps/coût/appels, contrôle réseau des redirections et qualification E02 native.
+
+## Indépendance déclarée des sources — incrément G04-3
+
+Un plan peut facultativement déclarer `required_independent_sources`, de un à
+`max_receipts`. Chaque source doit alors fournir `source_kind` (`primary`,
+`secondary` ou `unclassified`) et un `independence_id` de 64 caractères maximum,
+selon le même format d'identifiant que les sous-questions. Ces champs sont refusés
+sans ce seuil. Ils décrivent des **déclarations fournies
+dans le JSON**, pas une indépendance éditoriale vérifiée.
+
+~~~json
+{
+  "title": "Comparaison Terraform",
+  "text": "Deux déclarations primaires à confronter.",
+  "research_plan": {
+    "question": "Que vérifie Terraform validate ?",
+    "subquestions": [
+      {"id": "validate", "question": "Quelle est la portée de validate ?"}
+    ],
+    "max_receipts": 2,
+    "required_independent_sources": 2
+  },
+  "sources": [
+    {
+      "url": "https://docs.example.org/validate",
+      "accessed_at": "2024-01-01T00:00:00+00:00",
+      "subquestion_id": "validate",
+      "source_kind": "primary",
+      "independence_id": "documentation-terraform",
+      "passage": "La documentation officielle distingue validate de apply.",
+      "passage_sha256": "784ee515edad17b55049274b27fface0c2e3b445228b7b10bf24b4a48562c362"
+    },
+    {
+      "url": "https://vendor.example.org/validate",
+      "accessed_at": "2024-01-01T00:00:00+00:00",
+      "subquestion_id": "validate",
+      "source_kind": "primary",
+      "independence_id": "documentation-vendor",
+      "passage": "La documentation officielle distingue validate de apply.",
+      "passage_sha256": "784ee515edad17b55049274b27fface0c2e3b445228b7b10bf24b4a48562c362"
+    }
+  ]
+}
+~~~
+
+`research_independence` est calculé séparément de `research_coverage` et recalculé
+à la lecture. Seuls les reçus `primary` avec `HASH_MATCHED_NOT_FETCH_VERIFIED`
+comptent dans les groupes. Les sources `secondary`, `unclassified` ou non vérifiées
+ne satisfont pas le seuil.
+
+| `research_independence.status` | Signification |
+| --- | --- |
+| `DECLARED_SATISFIED` | Chaque sous-question atteint le seuil de groupes primaires déclarés distincts |
+| `DECLARED_INSUFFICIENT` | Au moins une sous-question n'atteint pas le seuil |
+| `INVALID` | Déclaration, lien, reçu, cohérence d'URL ou dépassement de budget invalide |
+
+Chaque sous-question expose `declared_primary_independent_ids` et `satisfied`.
+Un même `independence_id` présent sur plusieurs URL ne compte qu'une fois. Une même
+URL, **comparée sans son fragment**, doit conserver le même couple
+`independence_id` + `source_kind` dans tout le plan ; une divergence est refusée à
+l'écriture et invalide le résultat à la lecture. Ainsi, `#section-a` et `#section-b`
+ne créent pas deux groupes. Un dépassement de `max_receipts` invalide également
+`research_independence` à la lecture, comme `research_coverage`.
+
+`RECEIPTS_COVERED` peut donc cohabiter avec `DECLARED_INSUFFICIENT` : les reçus
+couvrent structurellement la question, mais le seuil déclaré d'indépendance n'est
+pas atteint. Aucun de ces statuts ne vérifie la propriété des domaines, la pertinence,
+l'indépendance réelle des rédactions ou la véracité des passages. La détection et la
+résolution de contradictions restent hors de G04-3.
+
+Restent également hors de G04-3 : planification automatique, recherches successives,
+lecture HTML/PDF, classement éditorial des sources, modes rapide/approfondi/expertise,
+budgets temps/coût/appels, contrôle réseau des redirections et qualification E02
+native. Tous restent `NOT_RUN`.
 
 ## Recherche croisée avec le dernier snapshot GitHub approuvé
 
