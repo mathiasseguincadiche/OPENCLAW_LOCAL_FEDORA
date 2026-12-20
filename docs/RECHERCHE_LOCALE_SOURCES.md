@@ -72,15 +72,82 @@ Le statut est recalculé à la lecture, sans faire confiance à une valeur stock
 
 Le JSON privé de la note conserve le passage complet et porte
 `web_fetch_verification: NOT_RUN`. Les métadonnées renvoyées par la recherche
-se limitent à l'URL, la date, la version, la section, l'empreinte et le statut :
-elles excluent le passage et les champs inconnus. Cette précaution évite
-d'injecter du texte externe non vérifié dans le contexte de recherche.
+se limitent à l'URL, la date, la version, la section, l'empreinte, le statut et,
+avec un plan, le lien de sous-question : elles excluent le passage et les champs
+inconnus. Cette précaution évite d'injecter du texte externe non vérifié dans le
+contexte de recherche.
 
 Les anciennes sources `url`/`accessed_at`/`version`/`section` restent acceptées
-sans migration et sont marquées `NOT_VERIFIED`. Cet incrément ne livre ni
-planification de sous-questions, ni recherches successives, ni consultation
-HTML/PDF, ni classement de sources primaires, ni modes rapide/approfondi/expert.
-La qualification E02 réelle reste `NOT_RUN`.
+sans migration et sont marquées `NOT_VERIFIED`. Sans `research_plan`, aucune
+couverture n'est ajoutée. La qualification E02 réelle reste `NOT_RUN`.
+
+## Plan et couverture de reçus — incrément G04-2
+
+`project research` accepte facultativement un `research_plan` déclaré dans le
+JSON, avec une question, une à quatre sous-questions et un budget `max_receipts`
+de un à quatre. Ce plan n'est **pas généré par un modèle** et ne lance aucune
+recherche. Chaque source doit alors porter un `subquestion_id` déclaré dans le
+plan ; un lien inconnu, absent ou orphelin est refusé à l'écriture et marqué
+`INVALID` à la lecture.
+
+~~~json
+{
+  "title": "Documentation Terraform",
+  "text": "Note de recherche à confronter à la source originale.",
+  "research_plan": {
+    "question": "Que vérifie Terraform validate ?",
+    "subquestions": [
+      {"id": "validate", "question": "Quelle est la portée de validate ?"}
+    ],
+    "max_receipts": 1
+  },
+  "sources": [
+    {
+      "url": "https://example.org/terraform#validate",
+      "accessed_at": "2024-01-01T00:00:00+00:00",
+      "subquestion_id": "validate",
+      "passage": "La documentation officielle distingue validate de apply.",
+      "passage_sha256": "784ee515edad17b55049274b27fface0c2e3b445228b7b10bf24b4a48562c362"
+    }
+  ]
+}
+~~~
+
+~~~bash
+clawfedora project research --project-id opsdesk --file research-note.json
+~~~
+
+Les questions sont limitées à 500 caractères et les identifiants à 64 caractères
+(`A-Z`, `a-z`, chiffres, `.`, `_` et `-`, avec un premier caractère alphanumérique).
+La déduplication conserve l'URL, le passage **et** `subquestion_id` : une même
+citation liée à deux sous-questions reste donc deux reçus distincts. Sans plan,
+l'ancienne déduplication URL + passage est inchangée.
+
+La note privée conserve le plan et calcule `research_coverage`. Ce statut est
+recalculé à la lecture, sans croire une valeur stockée :
+
+| `research_coverage.status` | Signification |
+| --- | --- |
+| `RECEIPTS_COVERED` | Chaque sous-question a au moins un reçu `HASH_MATCHED_NOT_FETCH_VERIFIED` |
+| `INCOMPLETE` | Des reçus manquent ou restent non vérifiés, sous le budget conservé |
+| `BUDGET_EXHAUSTED` | Des sous-questions restent non couvertes et le budget de reçus est atteint |
+| `INVALID` | Plan, lien, reçu ou dépassement de budget détecté à la lecture |
+
+Le rapport distingue `covered_subquestion_ids`, `missing_subquestion_ids` et
+`unverified_subquestion_ids`, avec `receipts_used` et `max_receipts`. Un dépassement
+est refusé à l'écriture et invalide la couverture à la lecture. **Le budget compte
+les reçus conservés après déduplication, pas des appels, retries, durées ou coûts
+réseau**, qui n'existent pas dans cet incrément.
+
+`RECEIPTS_COVERED` prouve seulement le raccord structurel entre identifiants et
+reçus cohérents. Il ne prouve ni une réponse exacte, ni une source consultée, ni
+une contradiction résolue. Le plan complet et les passages restent dans la note
+privée ; l'index ne conserve que les identifiants et la couverture recalculée.
+
+Restent hors de G04-2 : planification automatique par modèle, reformulation et
+recherches successives, lecture HTML/PDF, sources primaires et contradictions,
+modes rapide/approfondi/expertise, budgets temps/coût/appels, contrôle réseau des
+redirections et qualification E02 native. Tous restent `NOT_RUN`.
 
 ## Recherche croisée avec le dernier snapshot GitHub approuvé
 

@@ -19,3 +19,7 @@ notes:
   max_sources: 4
   max_passage_chars: 4000
   research_ttl_hours: 24
+research:
+  max_subquestions: 4
+  max_question_chars: 500
+  max_subquestion_id_chars: 64

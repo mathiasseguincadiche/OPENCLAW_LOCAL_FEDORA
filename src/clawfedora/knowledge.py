@@ -18,6 +18,12 @@ from urllib.parse import urlsplit
 from clawfedora.core_config import core_contract
 from clawfedora.project_common import assert_no_symlinks, now, read_json, sha256_file, write_json
 from clawfedora.project_intake import _format_kind, validate_input_integrity
+from clawfedora.research_plan import (
+    build_coverage,
+    validate_identifier,
+    validate_plan,
+    validate_source_link,
+)
 
 
 def _policy(repo_root: Path) -> dict[str, Any]:
@@ -59,8 +65,20 @@ def _citation_status(source: dict[str, Any]) -> str:
     return "HASH_MATCHED_NOT_FETCH_VERIFIED"
 
 
-def _validated_source(source: Any, max_passage_chars: int) -> dict[str, Any]:
-    allowed = {"url", "accessed_at", "version", "section", "passage", "passage_sha256"}
+def _validated_source(
+    source: Any,
+    max_passage_chars: int,
+    research_plan: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    allowed = {
+        "url",
+        "accessed_at",
+        "version",
+        "section",
+        "passage",
+        "passage_sha256",
+        "subquestion_id",
+    }
     if not isinstance(source, dict) or not {"url", "accessed_at"} <= source.keys():
         raise ValueError("source: url et accessed_at requis")
     if source.keys() - allowed:
@@ -108,15 +126,22 @@ def _validated_source(source: Any, max_passage_chars: int) -> dict[str, Any]:
             raise ValueError("source: empreinte du passage divergente")
     normalized = dict(source)
     normalized["url"] = raw_url
+    link = validate_source_link(source, research_plan)
+    if link is not None:
+        normalized["subquestion_id"] = link
     normalized["citation_status"] = _citation_status(normalized)
     return normalized
 
 
 def _deduplicate_sources(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
     unique: list[dict[str, Any]] = []
-    seen: set[tuple[str, str]] = set()
+    seen: set[tuple[str, str, str]] = set()
     for source in sources:
-        identity = (source["url"], source.get("passage", ""))
+        identity = (
+            source["url"],
+            source.get("passage", ""),
+            source.get("subquestion_id", ""),
+        )
         if identity not in seen:
             seen.add(identity)
             unique.append(source)
@@ -131,6 +156,7 @@ def store_note(
     *,
     kind: str = "decision",
     sources: list[dict[str, Any]] | None = None,
+    research_plan: dict[str, Any] | None = None,
 ) -> Path:
     policy = _policy(repo_root)
     source_items = [] if sources is None else sources
@@ -147,6 +173,17 @@ def store_note(
         or len(text) > int(policy["notes"]["max_chars"])
     ):
         raise ValueError("note: texte vide ou trop long")
+    if research_plan is not None and kind != "research":
+        raise ValueError("recherche: plan réservé aux notes de recherche")
+    plan = (
+        validate_plan(
+            research_plan,
+            policy["research"],
+            int(policy["notes"]["max_sources"]),
+        )
+        if research_plan is not None
+        else None
+    )
     if not isinstance(source_items, list) or len(source_items) > int(
         policy["notes"]["max_sources"]
     ):
@@ -154,10 +191,16 @@ def store_note(
     if kind == "research" and not source_items:
         raise ValueError("recherche: sources datées requises")
     validated = [
-        _validated_source(source, int(policy["notes"]["max_passage_chars"]))
+        _validated_source(
+            source,
+            int(policy["notes"]["max_passage_chars"]),
+            plan,
+        )
         for source in source_items
     ]
     normalized = _deduplicate_sources(validated)
+    if plan is not None and len(normalized) > plan["max_receipts"]:
+        raise ValueError("recherche: budget de reçus dépassé")
     _database(project)
     expiry = None
     if kind == "research":
@@ -166,19 +209,20 @@ def store_note(
             oldest + timedelta(hours=int(policy["notes"]["research_ttl_hours"]))
         ).isoformat()
     path = project / "context/knowledge/notes" / f"{uuid.uuid4()}.json"
-    write_json(
-        path,
-        {
-            "title": title.strip(),
-            "text": text.strip(),
-            "kind": kind,
-            "origin": "human" if kind == "decision" else "untrusted",
-            "observed_at": now(),
-            "expires_at": expiry,
-            "sources": normalized,
-            "web_fetch_verification": "NOT_RUN",
-        },
-    )
+    payload: dict[str, Any] = {
+        "title": title.strip(),
+        "text": text.strip(),
+        "kind": kind,
+        "origin": "human" if kind == "decision" else "untrusted",
+        "observed_at": now(),
+        "expires_at": expiry,
+        "sources": normalized,
+        "web_fetch_verification": "NOT_RUN",
+    }
+    if plan is not None:
+        payload["research_plan"] = plan
+        payload["research_coverage"] = build_coverage(plan, normalized, _citation_status)
+    write_json(path, payload)
     return path
 
 
@@ -202,12 +246,37 @@ def _extract(source: Path, kind: str, limits: dict[str, Any]) -> str:
     raise ValueError("format sans représentation textuelle")
 
 
-def _note_metadata(note: dict[str, Any]) -> dict[str, Any]:
+def _invalid_coverage() -> dict[str, str]:
+    return {"status": "INVALID", "web_fetch_verification": "NOT_RUN"}
+
+
+def _coverage_at_read(
+    raw_plan: Any,
+    raw_sources: list[Any],
+    policy: dict[str, Any],
+) -> dict[str, Any]:
+    try:
+        plan = validate_plan(
+            raw_plan,
+            policy["research"],
+            int(policy["notes"]["max_sources"]),
+        )
+        return build_coverage(plan, raw_sources, _citation_status)
+    except (TypeError, ValueError):
+        return _invalid_coverage()
+
+
+def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
     metadata = dict(note)
     metadata["web_fetch_verification"] = "NOT_RUN"
+    metadata.pop("research_coverage", None)
+    has_plan = "research_plan" in metadata
+    raw_plan = metadata.pop("research_plan", None)
     raw_sources = metadata.get("sources", [])
     if not isinstance(raw_sources, list):
         metadata["sources"] = [{"citation_status": "INVALID"}]
+        if has_plan:
+            metadata["research_coverage"] = _invalid_coverage()
         return metadata
     sources: list[dict[str, Any]] = []
     for source in raw_sources:
@@ -216,17 +285,40 @@ def _note_metadata(note: dict[str, Any]) -> dict[str, Any]:
             continue
         marked = {
             key: source[key]
-            for key in ("url", "accessed_at", "version", "section", "passage_sha256")
+            for key in (
+                "url",
+                "accessed_at",
+                "version",
+                "section",
+                "passage_sha256",
+            )
             if key in source
         }
-        marked["citation_status"] = _citation_status(source)
+        if has_plan or "subquestion_id" in source:
+            try:
+                link = validate_identifier(
+                    source.get("subquestion_id"),
+                    int(policy["research"]["max_subquestion_id_chars"]),
+                )
+                if not has_plan:
+                    raise ValueError("recherche: subquestion_id sans plan")
+            except ValueError:
+                marked["citation_status"] = "INVALID"
+            else:
+                marked["subquestion_id"] = link
+                marked["citation_status"] = _citation_status(source)
+        else:
+            marked["citation_status"] = _citation_status(source)
         sources.append(marked)
     metadata["sources"] = sources
+    if has_plan:
+        metadata["research_coverage"] = _coverage_at_read(raw_plan, raw_sources, policy)
     return metadata
 
 
 def _documents(project: Path, repo_root: Path) -> list[tuple[Path, str, dict[str, Any]]]:
     documents: list[tuple[Path, str, dict[str, Any]]] = []
+    policy = _policy(repo_root)
     formats = core_contract(repo_root, "document_ingestion_policy.yaml")
     index = project / "context/ingestion/index.json"
     for entry in read_json(index).get("documents", []) if index.is_file() else []:
@@ -252,7 +344,7 @@ def _documents(project: Path, repo_root: Path) -> list[tuple[Path, str, dict[str
             kind, _ = _format_kind(source, formats)
             documents.append((source, kind, {"path": source.relative_to(project).as_posix()}))
     for source in sorted((project / "context/knowledge/notes").glob("*.json")):
-        note = _note_metadata(read_json(source))
+        note = _note_metadata(read_json(source), policy)
         documents.append((source, "note", {**note, "path": source.relative_to(project).as_posix()}))
     return documents
 
@@ -499,21 +591,22 @@ def search(
         if not excerpt:
             break
         remaining -= len(excerpt)
-        hits.append(
-            {
-                "path": relative,
-                "page": page,
-                "line": line,
-                "text": excerpt,
-                "source_sha256": metadata["source_sha256"],
-                "representation_path": metadata["representation_path"],
-                "representation_sha256": metadata["representation_sha256"],
-                "start_char": metadata["start_char"],
-                "excerpt_sha256": hashlib.sha256(excerpt.encode()).hexdigest(),
-                "kind": metadata.get("kind", "source"),
-                "title": metadata.get("title", ""),
-                "stale": stale,
-                "sources": metadata.get("sources", []),
-            }
-        )
+        hit = {
+            "path": relative,
+            "page": page,
+            "line": line,
+            "text": excerpt,
+            "source_sha256": metadata["source_sha256"],
+            "representation_path": metadata["representation_path"],
+            "representation_sha256": metadata["representation_sha256"],
+            "start_char": metadata["start_char"],
+            "excerpt_sha256": hashlib.sha256(excerpt.encode()).hexdigest(),
+            "kind": metadata.get("kind", "source"),
+            "title": metadata.get("title", ""),
+            "stale": stale,
+            "sources": metadata.get("sources", []),
+        }
+        if "research_coverage" in metadata:
+            hit["research_coverage"] = metadata["research_coverage"]
+        hits.append(hit)
     return hits

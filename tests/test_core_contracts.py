@@ -53,6 +53,44 @@ def test_knowledge_citation_passage_limit_is_a_bounded_integer(
     assert any("passages de citation" in failure for failure in failures)
 
 
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("max_subquestions", 0),
+        ("max_question_chars", True),
+        ("max_subquestion_id_chars", 65),
+    ],
+)
+def test_knowledge_research_plan_limits_are_bounded_integers(
+    tmp_path: Path,
+    key: str,
+    value: object,
+) -> None:
+    root = _sandbox(tmp_path)
+    _mutate_yaml(
+        root,
+        "config/core/knowledge_policy.yaml",
+        lambda payload: payload["research"].__setitem__(key, value),
+    )
+    failures, _ = validate_core_contracts(root)
+    assert any("limite de plan" in failure for failure in failures)
+
+
+@pytest.mark.parametrize("value", [0, 5, True, "4"])
+def test_knowledge_max_sources_is_a_bounded_integer(
+    tmp_path: Path,
+    value: object,
+) -> None:
+    root = _sandbox(tmp_path)
+    _mutate_yaml(
+        root,
+        "config/core/knowledge_policy.yaml",
+        lambda payload: payload["notes"].__setitem__("max_sources", value),
+    )
+    failures, _ = validate_core_contracts(root)
+    assert any("nombre maximal de sources" in failure for failure in failures)
+
+
 def test_default_agent_cannot_change_silently(tmp_path: Path) -> None:
     root = _sandbox(tmp_path)
     _mutate_yaml(

@@ -52,9 +52,21 @@ def _validate_project_contracts(
     if not 0 <= int(limits.get("overlap_chars", -1)) < int(limits.get("chunk_chars", 0)):
         failures.append("knowledge: taille/recouvrement de passage invalides")
     notes = _mapping(knowledge.get("notes"))
+    max_sources = notes.get("max_sources")
+    if type(max_sources) is not int or not 1 <= max_sources <= 4:
+        failures.append("knowledge: nombre maximal de sources invalide")
     max_passage_chars = notes.get("max_passage_chars")
     if type(max_passage_chars) is not int or not 0 < max_passage_chars <= 4000:
         failures.append("knowledge: passages de citation limités à 4000 caractères requis")
+    research = _mapping(knowledge.get("research"))
+    for key, maximum in (
+        ("max_subquestions", 4),
+        ("max_question_chars", 500),
+        ("max_subquestion_id_chars", 64),
+    ):
+        value = research.get(key)
+        if type(value) is not int or not 0 < value <= maximum:
+            failures.append(f"knowledge: limite de plan invalide: {key}")
     for key in (
         "max_documents",
         "max_file_bytes",

@@ -64,6 +64,15 @@ vérifient la cohérence du hash, le refus des reçus invalides, la déduplicati
 et l'exclusion du passage des métadonnées de recherche. Le statut
 `HASH_MATCHED_NOT_FETCH_VERIFIED` ne signifie jamais que l'URL a été consultée.
 
+L'incrément G04-2 ajoute un `research_plan` déclaré dans le JSON, des liens
+`subquestion_id`, un budget de reçus conservés et une couverture recalculée à la
+lecture. Les tests synthétiques vérifient les statuts `RECEIPTS_COVERED`,
+`INCOMPLETE`, `BUDGET_EXHAUSTED` et `INVALID`, les refus de liens et la suppression
+du plan complet des métadonnées indexées. Le plan n'est pas généré par un modèle :
+ces contrôles structurels ne mesurent ni la pertinence des requêtes, ni la qualité
+des réponses, ni l'exactitude des affirmations.
+
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
-`NOT_RUN`. Aucun moteur Deep Research, aucune recherche Web successive et aucun
-banc d'injection nouveau ne sont livrés par cet incrément.
+`NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
+aucune recherche Web successive et aucun banc d'injection nouveau ne sont livrés
+par ces incréments.

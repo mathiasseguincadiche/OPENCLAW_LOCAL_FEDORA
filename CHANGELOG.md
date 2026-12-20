@@ -12,6 +12,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Aucun fetch Web n'est exécuté : `web_fetch_verification` reste `NOT_RUN`. La recherche approfondie E02, ses modes, ses consultations réelles et sa qualification Fedora/B580 restent ouverts.
 - Correctifs de contre-audit CF-561-01 et CF-561-02 : un passage non encodable en UTF-8 est refusé à l'écriture et marqué `INVALID` à la lecture sans interrompre l'index ; les valeurs non-liste falsy sont refusées au lieu d'être converties en absence de sources.
 
+### G04-2 — Plan de recherche et couverture de reçus hors ligne
+
+- `project research` accepte facultativement un `research_plan` déclaré : question, une à quatre sous-questions et budget de un à quatre reçus conservés. Chaque source liée porte un `subquestion_id` validé ; les plans automatiques par modèle ne sont pas livrés.
+- La couverture distingue `RECEIPTS_COVERED`, `INCOMPLETE`, `BUDGET_EXHAUSTED` et `INVALID`, avec identifiants couverts, manquants et non vérifiés. Elle est recalculée à la lecture et ne croit jamais le statut stocké.
+- La déduplication préserve les liens distincts d'une même citation vers plusieurs sous-questions. Les dépassements de budget sont refusés à l'écriture et invalident la couverture à la lecture.
+- Le plan complet et les passages restent hors de l'index. Le budget compte les reçus conservés, pas des appels ou coûts réseau ; aucune recherche successive, lecture Web, contradiction résolue ou qualification E02 n'est revendiquée.
+
 ### G03-3 — Rédaction progressive par les agents
 
 - Le plan `document_draft` crée une tâche par chapitre, avec un ordre imposé, une source Markdown contrôlée et la reprise entre deux tâches.
