@@ -106,6 +106,37 @@ userinfo vides ou labels DNS malformés. Seules des origines HTTPS `.test` valid
 sont admises et aucun socket n'est ouvert. Ces contrôles ne mesurent ni qualité
 de recherche réelle, ni exactitude, ni coût, ni temps.
 
+L'incrément G04-7 ajoute `clawfedora project research-replay` pour rejouer un
+scénario seul ou une entrée unique du corpus. Le dry-run est testé sans écriture
+ni fichier de verrou. Avec `--apply`, les tests distinguent la note enregistrée de
+sa présence effective dans l'index, recalculent les digests et tous les chunks
+attendus et refusent tout succès si l'indexation échoue, ignore, falsifie ou
+substitue la note. Les erreurs SQLite sont assainies, l'annonce reste sous le
+verrou worker et les dates originales des reçus sont conservées.
+
+Les correctifs CA-567-01 à CA-567-05 ont chacun été reproduits sous Linux avant
+correction, puis rejoués à l'identique. La substitution passe de `exit=0` et
+`STORED_AND_INDEXED` à `exit=2` et `NOTE_IDENTITY_CHANGED`. Les chunks altérés ou
+dupliqués passent de résultats citables à zéro citation ; les chunks absents,
+dupliqués ou altérés passent de `changed=0`, vérification fausse à `changed=1`,
+vérification vraie après reconstruction, tandis qu'une note valide conserve
+`changed=0`. Une métadonnée malformée ne lève plus `JSONDecodeError` et seule la
+seconde note valide est retournée. Enfin, les lectures et reconstructions qui
+bloquaient après 3 secondes sur un FIFO retournent respectivement `False` et
+`ValueError: index: note non régulière`. Quatorze régressions automatiques
+conservent ces preuves, sans mesurer recherche Web réelle, qualité, exactitude ou
+coût.
+
+Le contre-audit résiduel CA-567-01a et CA-567-01b a ensuite reproduit deux
+contournements sur `3bc3c7c72e3a6acdfd712d4e704c6c20936466b4` : substitution après
+`write_json` mais avant la capture, puis indexation d'une note substituée suivie
+d'une restauration avant le dernier contrôle. Après correction, la première attaque
+retourne `exit=2`, `NOTE_IDENTITY_CHANGED` sans appeler `build_index` ; la seconde
+retourne `exit=2`, `INDEX_UNCONFIRMED`, avec `note_indexed=False` après restauration.
+L'identité est maintenant dérivée des octets préparés avant écriture et liée à la
+vérification intégrale du fichier et de l'index. Deux régressions automatiques
+conservent ces cas, sans modifier les quatre autres corrections validées.
+
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
 aucune recherche Web successive réelle, aucune indépendance de sources authentifiée

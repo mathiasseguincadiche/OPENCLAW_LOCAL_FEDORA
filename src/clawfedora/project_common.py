@@ -75,16 +75,22 @@ def read_json(path: Path) -> dict[str, Any]:
     return payload
 
 
+def serialize_json(payload: dict[str, Any]) -> bytes:
+    return (json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode(
+        "utf-8"
+    )
+
+
 def write_json(path: Path, payload: dict[str, Any]) -> None:
     # Serialize first: invalid data must not disturb the previous valid state.
-    encoded = json.dumps(payload, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
+    encoded = serialize_json(payload)
     path.parent.mkdir(parents=True, exist_ok=True)
     # Exclusive, private staging in the same directory: independent writers
     # cannot truncate each other's temporary file or follow a stale .tmp link.
     fd, name = tempfile.mkstemp(prefix=".state-", suffix=".tmp", dir=path.parent)
     temporary = Path(name)
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        with os.fdopen(fd, "wb") as handle:
             handle.write(encoded)
         temporary.replace(path)
     finally:

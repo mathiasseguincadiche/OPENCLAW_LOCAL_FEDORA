@@ -6,32 +6,10 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora.core_config import core_contract
-from clawfedora.research_synthetic import run_synthetic_scenario
+from clawfedora.research_synthetic import run_synthetic_scenario, summarize_synthetic_result
 
 ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SCENARIOS = ROOT / "docs/exemples/e02-synthetic-scenarios.json"
-
-
-def _summary(result: dict[str, Any]) -> dict[str, Any]:
-    coverage = result["research_coverage"]
-    call_budget = result["research_call_budget"]
-    return {
-        "scenario_id": result["scenario_id"],
-        "synthetic": result["synthetic"],
-        "network_execution": result["network_execution"],
-        "content_handling": result["content_handling"],
-        "stop_reason": result["stop_reason"],
-        "steps_executed": result["steps_executed"],
-        "steps_skipped": result["steps_skipped"],
-        "error_codes": [error["code"] for error in result["errors"]],
-        "coverage_status": coverage["status"],
-        "receipts_used": coverage["receipts_used"],
-        "independence_status": result.get("research_independence", {}).get("status", "ABSENT"),
-        "contradictions_status": result.get("research_contradictions", {}).get("status", "ABSENT"),
-        "call_status": call_budget["status"],
-        "calls_used": call_budget["calls_used"],
-        "budget_exhausted": call_budget["budget_exhausted"],
-    }
 
 
 def run_file(path: Path, policy: dict[str, Any]) -> list[dict[str, Any]]:
@@ -53,7 +31,7 @@ def run_file(path: Path, policy: dict[str, Any]) -> list[dict[str, Any]]:
         if not isinstance(expected, dict):
             raise ValueError("résultat attendu synthétique invalide")
         result = run_synthetic_scenario(entry["scenario"], policy)
-        summary = _summary(result)
+        summary = summarize_synthetic_result(result)
         if (
             summary["synthetic"] is not True
             or summary["network_execution"] != "NOT_RUN"

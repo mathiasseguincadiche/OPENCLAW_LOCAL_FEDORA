@@ -2,13 +2,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
+import subprocess
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from clawfedora import project_resume
-from clawfedora.core_config import resolve_runtime_root
-from clawfedora.knowledge import build_index, search, store_note
+from clawfedora.core_config import core_contract, resolve_runtime_root
+from clawfedora.knowledge import build_index, note_identity, note_indexed, search, store_note
 from clawfedora.learning import submit
 from clawfedora.project_common import project_path, read_json
 from clawfedora.project_control import request_pause
@@ -33,6 +35,7 @@ from clawfedora.project_roadmap import initialize as roadmap_initialize
 from clawfedora.project_roadmap import load as roadmap_load
 from clawfedora.project_worker import review_project, run_project_tasks, worker_lock
 from clawfedora.research_calls import UNSET_RESEARCH_CALLS
+from clawfedora.research_synthetic import run_synthetic_scenario, summarize_synthetic_result
 from clawfedora.storage import load_settings, require_storage
 
 
@@ -41,6 +44,179 @@ def _load_object(path: str) -> dict[str, Any]:
     if not isinstance(payload, dict):
         raise ValueError(f"JSON objet requis: {path}")
     return payload
+
+
+_REPLAY_ERRORS = (
+    OSError,
+    KeyError,
+    TypeError,
+    ValueError,
+    RuntimeError,
+    sqlite3.Error,
+    subprocess.SubprocessError,
+)
+
+
+class _NoteIdentityChanged(ValueError):
+    pass
+
+
+def _load_replay_scenario(path: str, scenario_id: str | None) -> dict[str, Any]:
+    payload = _load_object(path)
+    if set(payload) == {"scenario_id", "research_plan", "steps"}:
+        if scenario_id is not None and payload.get("scenario_id") != scenario_id:
+            raise ValueError("recherche: identifiant de scénario divergent")
+        return payload
+    if (
+        set(payload) != {"classification", "network_execution", "scenarios"}
+        or payload.get("classification") != "synthetic_public"
+        or payload.get("network_execution") != "NOT_RUN"
+    ):
+        raise ValueError("recherche: scénario ou corpus synthétique invalide")
+    if scenario_id is None:
+        raise ValueError("recherche: --scenario-id requis pour un corpus")
+    scenarios = payload["scenarios"]
+    if not isinstance(scenarios, list) or not 1 <= len(scenarios) <= 32:
+        raise ValueError("recherche: nombre de scénarios invalide")
+    matches: list[dict[str, Any]] = []
+    for entry in scenarios:
+        if not isinstance(entry, dict) or set(entry) != {"scenario", "expected"}:
+            raise ValueError("recherche: entrée de corpus invalide")
+        candidate = entry["scenario"]
+        if isinstance(candidate, dict) and candidate.get("scenario_id") == scenario_id:
+            matches.append(candidate)
+    if len(matches) != 1:
+        raise ValueError("recherche: sélection de scénario non unique")
+    return matches[0]
+
+
+def _replay_summary(
+    result: dict[str, Any],
+    persistence: str,
+    note_stored: bool,
+    indexed: bool,
+    error: str | None = None,
+) -> dict[str, Any]:
+    summary = summarize_synthetic_result(result)
+    summary.update({
+        "assessment": "SYNTHETIC_E02_REPLAY_NOT_QUALIFIED",
+        "persistence": persistence,
+        "note_stored": note_stored,
+        "note_indexed": indexed,
+    })
+    if error is not None:
+        summary["error"] = error
+    return summary
+
+
+def _replay_refusal() -> dict[str, Any]:
+    return {
+        "assessment": "SYNTHETIC_E02_REPLAY_NOT_QUALIFIED",
+        "synthetic": True,
+        "network_execution": "NOT_RUN",
+        "content_handling": "UNTRUSTED_DATA_ONLY",
+        "persistence": "REFUSED",
+        "note_stored": False,
+        "note_indexed": False,
+        "error": "REPLAY_REFUSED",
+    }
+
+
+def _run_research_replay(repo_root: Path, args: argparse.Namespace) -> int:
+    try:
+        scenario = _load_replay_scenario(str(args.file), args.scenario_id)
+        policy = core_contract(repo_root, "knowledge_policy.yaml")
+        result = run_synthetic_scenario(scenario, policy)
+    except _REPLAY_ERRORS:
+        print(json.dumps(_replay_refusal(), ensure_ascii=False))
+        return 2
+    if not bool(args.apply):
+        payload = _replay_summary(result, "DRY_RUN", False, False)
+        print(json.dumps(payload, ensure_ascii=False))
+        return 0
+    if not result["sources"]:
+        payload = _replay_summary(result, "NO_RECEIPTS", False, False, "NO_RECEIPTS")
+        print(json.dumps(payload, ensure_ascii=False))
+        return 2
+
+    note_stored = False
+    stage = "NOTE"
+    outcome: int | None = None
+    identity: str | None = None
+
+    def capture_identity(digest: str) -> None:
+        nonlocal identity
+        identity = digest
+
+    try:
+        require_storage(_runtime(args), load_settings(repo_root))
+        project = _project(args)
+        with worker_lock(_runtime(args), allow_gaming=True):
+            note = store_note(
+                repo_root,
+                project,
+                f"Rejeu synthétique {result['scenario_id']}",
+                "Rejeu synthetic local sans consultation Web ; E02 NOT_QUALIFIED.",
+                kind="research",
+                sources=result["sources"],
+                research_plan=result["research_plan"],
+                research_calls=result["research_calls"],
+                on_stored=capture_identity,
+            )
+            note_stored = True
+            stage = "INDEX"
+            if identity is None or note_identity(repo_root, project, note) != identity:
+                raise _NoteIdentityChanged
+            build_index(repo_root, project)
+            indexed = note_indexed(
+                repo_root,
+                project,
+                note,
+                expected_identity=identity,
+            )
+            if not indexed and note_identity(repo_root, project, note) != identity:
+                raise _NoteIdentityChanged
+            if not indexed:
+                payload = _replay_summary(
+                    result,
+                    "INDEX_UNCONFIRMED",
+                    True,
+                    False,
+                    "NOTE_NOT_INDEXED",
+                )
+                print(json.dumps(payload, ensure_ascii=False))
+                outcome = 2
+            else:
+                payload = _replay_summary(result, "STORED_AND_INDEXED", True, True)
+                print(json.dumps(payload, ensure_ascii=False))
+                outcome = 0
+    except _NoteIdentityChanged:
+        payload = _replay_summary(
+            result,
+            "NOTE_IDENTITY_CHANGED",
+            note_stored,
+            False,
+            "NOTE_IDENTITY_CHANGED",
+        )
+        print(json.dumps(payload, ensure_ascii=False))
+        return 2
+    except _REPLAY_ERRORS:
+        if outcome is not None:
+            return outcome
+        if stage == "INDEX":
+            payload = _replay_summary(result, "INDEX_FAILED", note_stored, False, "INDEX_FAILED")
+        else:
+            payload = _replay_summary(
+                result,
+                "NOTE_FAILED",
+                False,
+                False,
+                "NOTE_PERSISTENCE_FAILED",
+            )
+        print(json.dumps(payload, ensure_ascii=False))
+        return 2
+    assert outcome is not None
+    return outcome
 
 
 def add_project_parser(
@@ -136,7 +312,7 @@ def add_project_parser(
     roadmap_control.add_argument("--note", required=True, help="date, cible, méthode, sortie")
     roadmap_control.add_argument("--apply", action="store_true")
 
-    for name in ("pause", "resume", "index", "search", "remember", "research"):
+    for name in ("pause", "resume", "index", "search", "remember", "research", "research-replay"):
         command = commands.add_parser(name)
         command.add_argument("--runtime-root")
         command.add_argument("--project-id", required=True)
@@ -145,8 +321,11 @@ def add_project_parser(
         elif name == "remember":
             command.add_argument("--title", required=True)
             command.add_argument("--text", required=True)
-        elif name == "research":
+        elif name in {"research", "research-replay"}:
             command.add_argument("--file", required=True)
+            if name == "research-replay":
+                command.add_argument("--scenario-id")
+                command.add_argument("--apply", action="store_true")
         elif name == "resume":
             command.add_argument("--apply", action="store_true")
 
@@ -405,6 +584,8 @@ def _selftest(repo_root: Path) -> dict[str, Any]:
 def run_project_command(repo_root: Path, args: argparse.Namespace) -> int:
     try:
         command = str(args.project_command)
+        if command == "research-replay":
+            return _run_research_replay(repo_root, args)
         if command != "selftest":
             require_storage(_runtime(args), load_settings(repo_root))
         if command == "create":

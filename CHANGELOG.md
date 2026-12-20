@@ -50,6 +50,16 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `scripts/validation/demo_synthetic_research.py` et `docs/exemples/e02-synthetic-scenarios.json` fournissent huit scénarios ; la sortie ne contient que des résumés assainis et le verdict `SYNTHETIC_E02_REPLAY_NOT_QUALIFIED`. Les 50 tests dédiés couvrent les scénarios E02, les destinations interdites, les falsifications et l'intégration à `store_note`.
 - Correctifs CF-566-01 et CF-566-02 : la revue de contradictions ne s'arrête plus après deux groupes et peut donc lire une contradiction tardive ; les userinfo ou ports vides, labels DNS malformés et noms d'hôte trop longs sont refusés.
 
+### G04-7 — Rejeu CLI persistant et indexation vérifiée
+
+- `clawfedora project research-replay` rejoue un scénario seul ou une entrée unique du corpus avec `--scenario-id`, sans croire les résultats `expected`. Sans `--apply`, le dry-run retourne avant le contrôle de stockage et le verrou worker : aucune écriture n'est effectuée.
+- Avec `--apply`, la commande distingue `note_stored` et `note_indexed`. Le succès `STORED_AND_INDEXED` exige l'identité dérivée du payload sérialisé avant écriture puis liée à la vérification intégrale du fichier et de l'index, dans une vérification SQLite en lecture seule et sous le verrou worker jusqu'à l'annonce.
+- Les erreurs de rejeu, de persistance et d'indexation, y compris `sqlite3.Error`, sont assainies. Les dates `accessed_at` originales et leurs fuseaux sont conservés dans la note et les métadonnées, sans transformer le rejeu en consultation Web ou qualification E02.
+- Vingt-trois tests CLI dédiés couvrent l'absence d'écriture et de verrou en dry-run, la persistance, les digests et chunks falsifiés, une note ignorée, modifiée ou substituée avant ou après l'écriture, les erreurs SQLite, l'annonce sous verrou et sa libération, les sélections de corpus, les valeurs `expected` falsifiées et la conservation des dates.
+- Correctifs CF-567-01 à CF-567-03 : les erreurs SQLite ne s'échappent plus, la recherche refuse les chunks de notes qui divergent de leur attente recalculée et un second worker ne peut plus modifier l'index entre la vérification et l'annonce du succès.
+- Correctifs CA-567-01 à CA-567-05 : toute substitution de la note est refusée, la recherche et `note_indexed` comparent tous les chunks sur un snapshot SQLite cohérent, la reconstruction répare les chunks absents, supplémentaires, dupliqués ou altérés sans perdre le chemin rapide valide, les métadonnées malformées sont ignorées et les fichiers non réguliers sont refusés sans blocage. Quatorze régressions avant/après couvrent ces défauts.
+- Correctifs résiduels CA-567-01a et CA-567-01b : l'identité attendue est dérivée des octets JSON préparés avant `write_json`, jamais d'une relecture après écriture, et `note_indexed` exige cette identité pour le fichier, le document et tous les chunks sur le même instantané. Deux reproductions couvrent la substitution immédiatement après écriture et la restauration après indexation de la note substituée.
+
 ### G03-3 — Rédaction progressive par les agents
 
 - Le plan `document_draft` crée une tâche par chapitre, avec un ordre imposé, une source Markdown contrôlée et la reprise entre deux tâches.

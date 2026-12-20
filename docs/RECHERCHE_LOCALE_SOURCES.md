@@ -487,6 +487,96 @@ Aucun planificateur automatique, modèle, retry réel, temps, coût, détection
 sémantique ou résolution de contradiction n'est ajouté. `network_execution`
 vaut `NOT_RUN` et la qualification E02/Fedora/B580/humaine reste `NOT_RUN`.
 
+## Rejeu CLI persistant — incrément G04-7
+
+La commande `clawfedora project research-replay` rejoue un scénario seul ou une
+entrée du corpus G04-6. Pour le corpus, `--scenario-id` est obligatoire et la
+sélection doit être unique. Les valeurs `expected` sont ignorées : seul le résultat
+calculé par le replayer est affiché.
+
+~~~bash
+# Rejeu seul, sans écriture
+clawfedora project research-replay --project-id opsdesk --file scenario.json
+
+# Sélection dans le corpus, toujours sans écriture
+clawfedora project research-replay --project-id opsdesk \
+  --file docs/exemples/e02-synthetic-scenarios.json \
+  --scenario-id E02-COMPOSITION
+
+# Écriture explicite de la note puis vérification de son indexation
+clawfedora project research-replay --project-id opsdesk \
+  --file docs/exemples/e02-synthetic-scenarios.json \
+  --scenario-id E02-COMPOSITION --apply
+~~~
+
+Sans `--apply`, la branche retourne avant `require_storage` et `worker_lock` :
+aucun runtime, projet, index, fichier de verrouillage ou autre fichier n'est créé
+ou modifié. Un `--apply` sans reçu retourne également avant ces opérations. Avec
+des reçus, `--apply` écrit une note privée via `store_note`, reconstruit l'index
+sous le verrou worker, puis vérifie la note précise en lecture seule.
+
+La note reçoit un titre et un texte fixes qui la identifient comme synthétique.
+Elle conserve les `accessed_at` originaux des reçus, y compris leur fuseau, dans
+la note et les métadonnées de recherche. L'expiration calculée à partir de ces
+dates peut la rendre `stale` : indexée ne signifie ni fraîche ni qualifiée. Seuls
+les champs supportés par `store_note` sont persistés ; les métadonnées propres au
+replay restent dans le résumé de commande.
+
+L'identité attendue est dérivée dans `store_note` **avant** `write_json`, à partir
+du payload préparé et des octets produits par `serialize_json`, la sérialisation
+partagée avec l'écriture. Elle n'est jamais capturée par une relecture du fichier
+après écriture. Elle est revérifiée avant `build_index` : une substitution immédiate
+après `write_json`, même avant tout callback, produit `NOTE_IDENTITY_CHANGED` avec
+le code 2, jamais `STORED_AND_INDEXED`.
+
+`note_stored` et `note_indexed` sont distincts. Le second ne vaut `true` que si le
+chemin exact de la nouvelle note possède le digest, le nombre de caractères et
+tous les chunks recalculés depuis son contenu et la politique courante : texte,
+page, ligne et métadonnées sont comparés. `note_indexed` et la recherche appliquent
+cette même comparaison intégrale sur un snapshot SQLite cohérent, avec des candidats
+et des lectures de chunks bornés. Pour le rejeu, `note_indexed` reçoit aussi
+`expected_identity` : le fichier courant, le document et tous les chunks doivent
+correspondre à cette identité préparée, puis une seconde lecture confirme le même
+instantané de note. Indexer une note substituée puis restaurer l'originale ne peut
+donc plus produire un succès ; l'index divergent retourne `INDEX_UNCONFIRMED`.
+Tout chunk absent, supplémentaire, dupliqué ou altéré invalide la note ; une
+métadonnée JSON malformée est ignorée sans interrompre les autres résultats.
+Une simple absence d'exception dans `build_index` ne suffit pas.
+Dans les sorties, `false` signifie « non confirmé » et non nécessairement « absent »,
+notamment après une erreur d'E/S.
+
+Le chemin rapide de `build_index` ne réutilise une note que si son document et tous
+ses chunks sont exactement valides. Sinon, la reconstruction supprime et réinsère
+ses chunks, même lorsque le digest du fichier est inchangé. Les notes sont lues dans
+un instantané borné ouvert sans suivi de lien et avec `O_NONBLOCK` lorsque disponible,
+puis `fstat` exige un fichier régulier : un FIFO ou un autre fichier non régulier est
+refusé sans attente bloquante pendant la lecture comme pendant la reconstruction.
+
+La vérification et l'annonce du résultat sont effectuées sous le `worker_lock` :
+un second worker ne peut pas modifier l'index entre le contrôle et l'annonce.
+Le code de sortie est fixé avec le verdict ; une erreur de libération ultérieure
+ne produit pas de second verdict contradictoire.
+
+| `persistence` | Code | `note_stored` | `note_indexed` | Signification |
+| --- | ---: | --- | --- | --- |
+| `DRY_RUN` | 0 | false | false | Rejeu sans écriture |
+| `STORED_AND_INDEXED` | 0 | true | true | Note enregistrée et index courant vérifié |
+| `NO_RECEIPTS` | 2 | false | false | Aucun reçu à persister |
+| `REFUSED` | 2 | false | false | Scénario refusé, erreur `REPLAY_REFUSED` |
+| `NOTE_FAILED` | 2 | false | false | Persistance non confirmée, erreur `NOTE_PERSISTENCE_FAILED` |
+| `NOTE_IDENTITY_CHANGED` | 2 | true | false | Identité de la note divergente, erreur `NOTE_IDENTITY_CHANGED` |
+| `INDEX_FAILED` | 2 | true | false | Note enregistrée, indexation en erreur `INDEX_FAILED` |
+| `INDEX_UNCONFIRMED` | 2 | true | false | Note enregistrée mais index non prouvé, erreur `NOTE_NOT_INDEXED` |
+
+Seul `STORED_AND_INDEXED` avec les deux indicateurs à `true` annonce un succès
+d'écriture complet. Les erreurs de rejeu, de persistance et d'indexation sont
+remplacées par des codes génériques, y compris pour `sqlite3.Error` : le contenu
+du scénario et les messages d'exception ne sont pas recopiés. La sortie reste
+assainie, sans plan, passages, sources brutes, journal brut ou `call_id`.
+
+Ces commandes restent des replays synthétiques locaux. Elles n'ajoutent aucun
+fetch Web, modèle, service, coût ou qualification E02/Fedora/B580/humaine.
+
 ## Recherche croisée avec le dernier snapshot GitHub approuvé
 
 Pour les projets longs, un import GitHub initial peut devenir obsolète après
