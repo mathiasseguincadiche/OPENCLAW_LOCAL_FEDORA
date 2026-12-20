@@ -13,6 +13,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
   - les risques P0–P3 ;
   - le plan G05-T1..T7 avec les identifiants U01–U12 et T-01..T-27 conservés.
 - `STATUS.md` rapproche les fusions #567 et #569 sans effacer l'historique et distingue la décision de sa réalisation. Les index, le programme E00–E13 et la page de l'Atelier pointent vers l'ADR.
+- Corrections du contre-audit CA-570 :
+  - admission des tours déjà admis par le worker et des tours natifs (double acquisition de `worker.lock`, fins incertaines, expiration des hooks, chemins d'inférence directe vers Ollama) ;
+  - cartographie des RPC natives et de leurs scopes (`sessions.create`, `sessions.send`, `agent`, `sessions.patch`, `projects.add`, `projectGitUrl`, Talk, `/tools/invoke`, clones GitHub publics, portée de `operator.write`) ;
+  - séparation entre outils de modèle et commandes humaines ;
+  - articulation C11/C12 = E00 ;
+  - interdiction de suppression limitée à G05-T0 ;
+  - annexes U01–U12, T-01..T-27 et sources amont exactes.
 - Aucun changement de runtime, modèle, permission, dépendance, workflow ou composant. La réception Fedora reste `NOT_RUN`.
 
 ### G04-1 — Reçus de citation Web hors ligne
