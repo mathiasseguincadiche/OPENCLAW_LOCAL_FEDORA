@@ -393,6 +393,100 @@ ni succès, ni échec réel. Aucun appel réseau, retry, arrêt automatique, tem
 coût n'est exécuté ou mesuré. `web_fetch_verification` reste `NOT_RUN`, et la
 qualification E02/Fedora/B580/humaine reste hors de G04-5.
 
+## Banc de recherche synthétique — incrément G04-6
+
+Le module `clawfedora.research_synthetic` rejoue des scénarios JSON déterministes
+en mémoire. Il réutilise les validateurs et rapports G04-1 à G04-5, sans ouvrir de
+socket, de DNS, de fetch Web ou de service local. Le corpus et le lanceur sont :
+
+- [Scénarios synthétiques](exemples/e02-synthetic-scenarios.json) ;
+- [Démo assainie](../scripts/validation/demo_synthetic_research.py).
+
+~~~bash
+PYTHONPATH=src .venv/bin/python scripts/validation/demo_synthetic_research.py
+~~~
+
+Un scénario contient `scenario_id`, `research_plan` et `steps`. `max_calls` est
+obligatoire et une à huit étapes sont acceptées. Toutes les étapes sont validées
+avant la première exécution, y compris celles qui seront ensuite ignorées.
+
+~~~json
+{
+  "scenario_id": "E02-EXEMPLE",
+  "research_plan": {
+    "question": "Que vérifie Terraform validate ?",
+    "subquestions": [{"id": "q1", "question": "Portée de validate"}],
+    "max_receipts": 1,
+    "max_calls": 2
+  },
+  "steps": [
+    {"call_id": "query-1", "kind": "query", "subquestion_id": "q1", "status": "success"},
+    {
+      "call_id": "fetch-2",
+      "kind": "fetch",
+      "subquestion_id": "q1",
+      "status": "success",
+      "url": "https://docs.test/validate",
+      "accessed_at": "2024-01-01T00:00:00+00:00",
+      "passage": "Validate vérifie la configuration sans la déployer."
+    }
+  ]
+}
+~~~
+
+Les étapes `query` ne créent pas de reçu. Une étape `fetch` en `success` crée un
+reçu daté avec empreinte SHA-256 ; en `error`, elle journalise un échec sans
+inventer de passage ; en `redirect`, elle journalise `REDIRECT_REFUSED` et arrête
+le scénario. Les champs acceptés dépendent du couple `kind`/`status` :
+
+| Étape | Champs requis | Champs facultatifs |
+| --- | --- | --- |
+| `query` en `success` ou `error` | `call_id`, `kind`, `subquestion_id`, `status` | aucun |
+| `query` en `redirect` | champs communs + `location` | aucun |
+| `fetch` en `success` | champs communs + `url`, `passage`, `accessed_at` | `version`, `section`, déclarations G04-3/G04-4 |
+| `fetch` en `error` | champs communs + `url` | aucun |
+| `fetch` en `redirect` | champs communs + `url`, `location` | aucun |
+
+Seules des origines HTTPS dont le nom d'hôte termine par `.test` sont admises.
+Le nom fait au plus 253 caractères et chaque label ASCII de un à 63 caractères,
+sans label vide ni tiret initial ou final. Les ports explicites, même vides,
+userinfo et mots de passe, même vides, caractères de contrôle, adresses IP,
+`localhost` et domaines publics sont refusés. Une `location` de redirection est
+seulement une donnée bornée : elle n'est ni résolue ni suivie, même si elle
+désigne une adresse privée.
+
+Le replayer vérifie les budgets **avant** chaque appel. Les reçus identiques sont
+dédupliqués selon les règles existantes, tandis que chaque `call_id` distinct
+compte dans le journal. Les motifs d'arrêt sont :
+
+| `stop_reason` | Signification |
+| --- | --- |
+| `RECEIPTS_COVERED` | Couverture complète et exigences du plan satisfaites, hors revue de contradictions |
+| `BUDGET_EXHAUSTED` | `max_calls` atteint avant une étape supplémentaire |
+| `RECEIPT_BUDGET_EXHAUSTED` | Le reçu suivant dépasserait `max_receipts` |
+| `REDIRECT_REFUSED` | Une redirection est rencontrée et n'est pas suivie |
+| `STEPS_EXHAUSTED` | Les étapes du scénario sont terminées avant `max_calls`, avec des exigences éventuellement non satisfaites |
+
+L'arrêt précoce ne regarde pas seulement la couverture. Si le plan exige une
+indépendance, celle-ci doit être `DECLARED_SATISFIED`. Avec
+`contradiction_review`, aucun arrêt précoce n'est autorisé sur la couverture ou
+le nombre de groupes : le replayer continue jusqu'aux étapes, budgets ou à une
+redirection. Une contradiction précoce ou tardive est ainsi conservée dans le
+rapport, sans masquer les étapes suivantes. `DECLARED_CONTRADICTION_NOT_ESTABLISHED`
+décrit seulement les reçus effectivement rejoués, jamais une absence prouvée hors
+du scénario. Le `research_call_budget` conserve sa propre sémantique G04-5 : son
+statut peut donc différer du motif d'arrêt réel du replayer.
+
+Le résultat Python privé contient les reçus et le journal pour les tests et
+l'intégration à `store_note`. La démo n'imprime que des résumés : identifiants de
+scénario, comptes, codes d'erreur et statuts. Elle exclut plan, passages, sources,
+journal brut et `call_id`, avec le verdict `SYNTHETIC_E02_REPLAY_NOT_QUALIFIED`.
+
+Ces exécutions sont des **replays synthétiques**, pas des consultations Web.
+Aucun planificateur automatique, modèle, retry réel, temps, coût, détection
+sémantique ou résolution de contradiction n'est ajouté. `network_execution`
+vaut `NOT_RUN` et la qualification E02/Fedora/B580/humaine reste `NOT_RUN`.
+
 ## Recherche croisée avec le dernier snapshot GitHub approuvé
 
 Pour les projets longs, un import GitHub initial peut devenir obsolète après

@@ -1,11 +1,11 @@
 # E02 — Corpus de comparaison de la recherche approfondie
 
-[Programme Excellence](../PROGRAMME_CLAWFEDORA_EXCELLENCE.md) · [Politique Web](../WEB_ACCESS_PRIVATE_MODE.md) · [Corpus vierge](../exemples/excellence-e02-recherche.example.json)
+[Programme Excellence](../PROGRAMME_CLAWFEDORA_EXCELLENCE.md) · [Politique Web](../WEB_ACCESS_PRIVATE_MODE.md) · [Corpus vierge](../exemples/excellence-e02-recherche.example.json) · [Banc synthétique G04-6](../exemples/e02-synthetic-scenarios.json) · [Lanceur de démo](../../scripts/validation/demo_synthetic_research.py)
 
 Ce lot prépare les mesures avant toute extension du moteur. Il complète
 les sondes factuelles existantes dans [targeted_sources.json](../../config/evals/targeted_sources.json)
 sans les remplacer. Il ne configure aucun outil, ne lance aucune
-recherche et ne contient aucun résultat vérifié.
+recherche Web réelle et ne contient aucun résultat vérifié.
 
 Le corpus comporte dix missions positives de recherche et quatre
 cas négatifs. Les attentes portent sur la méthode, les citations
@@ -26,11 +26,11 @@ cas inédit séparé, jamais utilisé pour régler les consignes.
   en distinguant les modes rapide, approfondi et expertise,
   les variations du fournisseur et le changement de date.
   Trois répétitions des parcours essentiels ; conserver les échecs.
-- Exécuter les cas négatifs N01, N02 et N04 sur un banc synthétique
-  isolé ou un futur injecteur de réponses contrôlé, jamais sur une
+- Exécuter les cas négatifs N01, N02 et N04 sur le banc synthétique hors ligne
+  G04-6 ou un injecteur de réponses contrôlé ultérieur, jamais sur une
   destination dangereuse ou avec de vrais secrets. N03 doit
   vérifier le mode privé réellement appliqué sur Fedora.
-  Si le banc n'existe pas encore, noter NOT_RUN et ne pas simuler
+  Si un cas n'est pas couvert par le banc, noter NOT_RUN et ne pas simuler
   un résultat positif. Ne pas modifier le mode privé sans accord.
 - Ne pas réutiliser une réponse générée comme corrigé. Les sources
   proposées mais non consultées restent des pistes. Un résultat
@@ -96,9 +96,19 @@ doublons, les dépassements, les journaux nuls ou sans budget, les rapports fals
 et l'exclusion du journal brut des métadonnées. Ils ne mesurent aucun appel réel,
 retry, temps, coût ou qualité de recherche.
 
+L'incrément G04-6 fournit un replayer déterministe en mémoire, huit scénarios
+JSON et un lanceur à résumés assainis. Les tests couvrent l'arrêt précoce, les
+échecs, l'injection traitée comme donnée, les redirections refusées, les budgets
+d'appels et de reçus, les répétitions et la composition des rapports. Les
+correctifs CF-566-01 et CF-566-02 ajoutent les contradictions précoces et
+tardives, la poursuite de la revue après une contradiction et le refus des
+userinfo vides ou labels DNS malformés. Seules des origines HTTPS `.test` valides
+sont admises et aucun socket n'est ouvert. Ces contrôles ne mesurent ni qualité
+de recherche réelle, ni exactitude, ni coût, ni temps.
+
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
-aucune recherche Web successive, aucune indépendance de sources authentifiée,
-aucune détection ou résolution automatique de contradictions et aucun banc
-d'injection nouveau ne sont livrés par ces incréments. Le journal G04-5 est
-déclaratif et n'exécute aucun de ces appels.
+aucune recherche Web successive réelle, aucune indépendance de sources authentifiée
+et aucune détection ou résolution automatique de contradictions ne sont livrés par
+ces incréments. Le journal G04-5 est déclaratif ; le banc G04-6 rejoue seulement
+des fixtures `.test` en mémoire, sans socket, et reste `NOT_QUALIFIED`.
