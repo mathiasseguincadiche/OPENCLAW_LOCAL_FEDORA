@@ -649,6 +649,28 @@ def test_ctrl_c_before_rename_publishes_nothing(tmp_path, monkeypatch):
     assert replay["published"] == "edition/"
 
 
+def test_staged_modification_after_manifest_is_refused(tmp_path, monkeypatch):
+    plan = _plan(tmp_path / "src", SIMPLE)
+    out = tmp_path / "out"
+    preview = _run(plan, out, formats=("docx",))
+
+    def modify(_stage):
+        (_stage / "edition.md").write_bytes(b"## Modification tardive\n")
+
+    monkeypatch.setattr(A, "_before_publish", modify)
+    with pytest.raises(OSError, match="edition.md relu différent"):
+        _run(plan, out, apply=True, approve=preview["edition_id"], formats=("docx",))
+    assert not (out / "edition").exists()
+
+    monkeypatch.setattr(A, "_before_publish", lambda _stage: None)
+    report = _run(plan, out, apply=True, approve=preview["edition_id"], formats=("docx",))
+    edition = out / "edition"
+    record = json.loads((edition / "edition.manifest.json").read_text(encoding="utf-8"))
+    assert report["manifest"]["files"] == record["files"]
+    for relative, digest in record["files"].items():
+        assert hashlib.sha256((edition / relative).read_bytes()).hexdigest() == digest
+
+
 def test_filesystem_without_noreplace_is_refused_clearly(tmp_path, monkeypatch):
     plan = _plan(tmp_path / "src", SIMPLE)
     out = tmp_path / "out"

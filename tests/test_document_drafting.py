@@ -11,6 +11,7 @@ from clawfedora import document_drafting as drafting
 from clawfedora import project_engine as engine
 from clawfedora.document_drafting import check_chapter, compile_brief
 from clawfedora.project_engine import _validate_plan
+from clawfedora.project_intake import _inventory
 from clawfedora.project_worker import _collection_targets
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -87,6 +88,8 @@ def test_section_boundary_is_bytes_and_forward_links_wait_for_assembly():
     ("assignments", "chapitres non collectés"),
     ("package", "modifié pendant le rendu"),
     ("status", "modifié pendant le rendu"),
+    ("intake", "intégrité des entrées invalide"),
+    ("sources", "intégrité des entrées invalide"),
 ])
 def test_publication_revalidates_state_after_render(tmp_path, monkeypatch, mutation, message):
     data = brief()
@@ -111,12 +114,18 @@ def test_publication_revalidates_state_after_render(tmp_path, monkeypatch, mutat
         json.dumps({"tasks": [{"task_id": tasks[0]["id"], "status": "PASS"}]}),
         encoding="utf-8",
     )
+    for label in ("intake", "sources"):
+        root = project / label
+        root.mkdir()
+        (root / f"{label}.md").write_text(f"Contenu initial {label}.\n", encoding="utf-8")
+        inventory = project / "evidence" / label / "inventory.json"
+        inventory.parent.mkdir(parents=True)
+        inventory.write_text(json.dumps(_inventory(root)), encoding="utf-8")
 
     monkeypatch.setattr(
         engine, "current_status",
         lambda path: json.loads((path / "project.json").read_text(encoding="utf-8"))["status"],
     )
-    monkeypatch.setattr(engine, "_assert_input_integrity", lambda _: None)
     monkeypatch.setattr(
         engine, "all_tasks_pass",
         lambda *_: all(
@@ -147,8 +156,12 @@ def test_publication_revalidates_state_after_render(tmp_path, monkeypatch, mutat
                 )
             elif mutation == "package":
                 (project / "package-invalid").write_text("1", encoding="utf-8")
-            else:
+            elif mutation == "status":
                 project_json.write_text(json.dumps({"status": "REVISION"}), encoding="utf-8")
+            else:
+                changed = project / mutation / f"{mutation}.md"
+                changed.chmod(0o600)
+                changed.write_text("Contenu modifié pendant le rendu.\n", encoding="utf-8")
         return kind.encode()
 
     monkeypatch.setattr(assembly, "render", render)
@@ -293,3 +306,21 @@ def test_collection_revalidates_continuity_declarations():
     with pytest.raises(ValueError, match="fact_differs_from_registry") as error:
         check_chapter(task, raw)
     assert "9090" not in str(error.value)
+
+
+def test_collection_rejects_chapter_field_removed_from_approved_task(tmp_path):
+    data = continuity_brief()
+    tasks = compile_brief(data)["tasks"]
+    project = tmp_path / "project"
+    context = project / "context"
+    context.mkdir(parents=True)
+    (context / "project_plan.json").write_text(
+        json.dumps({"document_draft": data, "tasks": tasks}), encoding="utf-8",
+    )
+    task = deepcopy(tasks[0])
+    del task["chapter"]
+    raw = f"## {task['title']}\n\nContenu fictif.\n"
+
+    with pytest.raises(ValueError, match="plan approuvé"):
+        _collection_targets(ROOT, project, task, {"files": {task["expected_outputs"][0]: raw}})
+    assert not (project / "deliverables").exists()

@@ -91,6 +91,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Correctifs de contre-audit CF-559-01 et CF-559-02 : les chemins de sortie liés sont refusés avant toute écriture et toutes les sections sont validées avant la création du dossier, ce qui évite les artefacts partiels sur source invalide.
 - Correctifs CF-560-01 et CF-560-02 : la génération utilise un staging privé, une copie par descripteurs et un renommage sans écrasement ; les conditions et les briefs sont validés avant publication, avec des régressions de course et d'erreur tardive.
 
+### Consolidation G03 — lot 2
+
+- **A01** : la liaison d'une tâche documentaire est déterminée par le plan canonique et son identifiant approuvé, et non par la seule présence du champ `chapter`. Elle est vérifiée avant inférence, collecte et écriture ; suppression du champ ou objectif divergent sont refusés, tandis que les tâches ordinaires sans chapitre et la limite de 12 000 octets UTF-8 sont préservées.
+- **A05** : après le rendu et avant `assembly.publish`, l’intégrité des inventaires `intake` et `sources` est revérifiée en plus du statut, des contributions, des audits, du plan et du paquet. Une modification pendant le rendu refuse la publication sans rapport favorable.
+- **A07** : le défaut est confirmé sous Linux : un fichier stagé modifié après construction du manifeste pouvait être publié avec des octets différents de ses hashes. Une seconde comparaison intégrale après `_before_publish` et avant le renommage refuse désormais cette altération ; le rejeu valide confirme que chaque fichier publié correspond au manifeste. Ce contrôle ne qualifie pas la comparaison éditoriale R14, qui reste `NOT_RUN`.
+- Les reproducteurs initiaux comptent cinq échecs et quatre témoins passés ; les témoins ordinaires et UTF-8 passent également. Les 377 tests G03/R14 pertinents passent avec trois ignorés locaux ; la suite Python 3.12 complète compte 3 869 réussites et 21 ignorés, avec 84 % de couverture.
+
 ### G03-2 — Assemblage, reprise et publication documentaire
 
 - Contre-audit #553 (B1, M1, M2) — isolation et verrouillage de l’état, nettoyage limité aux fichiers reconnus, contrôle de la provenance et de l’inventaire obligatoire avant reconstruction.

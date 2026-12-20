@@ -1258,3 +1258,28 @@ def test_worker_rejects_continuity_packet_diverging_from_approved_brief(planned)
     assert "9090" not in str(error.value)
     assignments = read_json(project / "context/task_assignments.json")["tasks"]
     assert assignments[0]["status"] == "PENDING"
+
+
+@pytest.mark.parametrize("planned", [CONTINUITY_DRAFT], indirect=True)
+@pytest.mark.parametrize("mutation", ["chapter", "objective", "oversized_objective"])
+def test_worker_rejects_documentary_packet_diverging_before_inference(planned, mutation):
+    runtime, project = planned
+    packet_path = project / "context/tasks/chapitre-contexte.json"
+    packet = read_json(packet_path)
+    if mutation in {"chapter", "oversized_objective"}:
+        del packet["task"]["chapter"]
+    if mutation == "objective":
+        packet["task"]["objective"] = "Objectif divergent"
+    elif mutation == "oversized_objective":
+        packet["task"]["objective"] = "é" * 12000
+    write_json(packet_path, packet)
+
+    def never_called(*_args, **_kwargs):
+        pytest.fail("le modèle ne doit pas recevoir une tâche documentaire divergente")
+
+    with pytest.raises(ValueError, match="plan approuvé") as error:
+        run_project_tasks(ROOT, runtime, project, runner=never_called)
+    assert "Objectif divergent" not in str(error.value)
+    assert "é" * 12000 not in str(error.value)
+    assignments = read_json(project / "context/task_assignments.json")["tasks"]
+    assert assignments[0]["status"] == "PENDING"

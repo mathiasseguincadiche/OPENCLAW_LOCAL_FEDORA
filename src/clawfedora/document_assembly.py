@@ -937,6 +937,7 @@ def publish(edition: Edition, files: dict[str, bytes], destination: Path,
         _fsync_dir(stage)
         _check_staged(stage, record, name, manifest_bytes)
         _before_publish(stage)
+        _check_staged(stage, record, name, manifest_bytes)
         try:
             _rename_noreplace(stage, target)
         except OSError as exc:

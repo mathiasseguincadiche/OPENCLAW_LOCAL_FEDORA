@@ -424,9 +424,9 @@ def _collection_targets(
     expected = task["expected_outputs"]
     if not isinstance(files, dict) or set(files) != set(expected):
         raise ValueError("sorties agent différentes des chemins attendus")
-    if "chapter" in task:
-        from clawfedora.document_drafting import check_chapter, validate_chapter_binding
+    from clawfedora.document_drafting import check_chapter, validate_chapter_binding
 
+    if "chapter" in task or (project / "context/project_plan.json").is_file():
         validate_chapter_binding(project, task)
     validated: list[tuple[Path, bytes]] = []
     # Submitted keys select approved outputs; they never construct filesystem paths.
@@ -1051,10 +1051,9 @@ def run_project_tasks(
             session = str(uuid.uuid4())
             role = str(assignment["role"])
             with _task_handoff(runtime, project, task_id, role):
-                if "chapter" in task:
-                    from clawfedora.document_drafting import validate_chapter_binding
+                from clawfedora.document_drafting import validate_chapter_binding
 
-                    validate_chapter_binding(project, task)
+                validate_chapter_binding(project, task)
                 handoff = prepare_task_inputs(repo_root, project, task, session=session)
             if assignment.get("revision_reason"):
                 task = {**task, "approved_revision": assignment["revision_reason"]}
