@@ -7,6 +7,7 @@ import sqlite3
 import subprocess
 import sys
 from contextlib import closing
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,7 @@ from clawfedora import knowledge
 from clawfedora.knowledge import build_index, note_indexed, search, store_note
 from clawfedora.project_common import read_json, sha256_file
 from clawfedora.project_intake import create_project
+from clawfedora.research_plan import canonical_source_url
 
 ROOT = Path(__file__).resolve().parents[1]
 DATED_SOURCE = {
@@ -2030,3 +2032,185 @@ except (OSError, ValueError) as exc:
         assert payload == {"value": False}
     else:
         assert "non régulière" in payload.get("error", "")
+
+
+@pytest.mark.parametrize("anomaly", ["url", "accessed_at", "passage", "version"])
+def test_persistent_receipt_contract_is_reapplied_at_read(project: Path, anomaly: str) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche persistante",
+        "texteindexable persistant",
+        kind="research",
+        sources=[_assessed_receipt("Preuve initiale", "q1", "docs")],
+        research_plan=_plan("q1", max_receipts=1, required_independent_sources=1),
+    )
+    payload = read_json(note)
+    source = payload["sources"][0]
+    if anomaly == "url":
+        source["url"] = "file:///etc/passwd"
+    elif anomaly == "accessed_at":
+        source["accessed_at"] = "date-invalide"
+    elif anomaly == "passage":
+        source["passage"] = "x" * 4001
+        source["passage_sha256"] = hashlib.sha256(b"x" * 4001).hexdigest()
+    else:
+        source["version"] = {"nested": "CONTENU_INDESIRABLE"}
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    relative = note.relative_to(project).as_posix()
+    hit = next(item for item in search(ROOT, project, "texteindexable") if item["path"] == relative)
+
+    assert hit["sources"] == [{"citation_status": "INVALID"}]
+    assert hit["research_coverage"]["status"] == "INVALID"
+    assert hit["research_independence"]["status"] == "INVALID"
+    assert "CONTENU_INDESIRABLE" not in json.dumps(hit)
+
+
+def test_canonical_url_conflict_is_rejected(project: Path) -> None:
+    with pytest.raises(ValueError, match="divergentes"):
+        store_note(
+            ROOT,
+            project,
+            "Recherche canonique",
+            "Texte",
+            kind="research",
+            sources=[
+                _claimed_receipt(
+                    "Support",
+                    "docs",
+                    "supports",
+                    url="https://docs.test/a#one",
+                ),
+                _claimed_receipt(
+                    "Contradiction",
+                    "vendor",
+                    "contradicts",
+                    url="https://DOCS.TEST/a#two",
+                ),
+            ],
+            research_plan=_plan(
+                "q1",
+                max_receipts=2,
+                required_independent_sources=2,
+                contradiction_review=True,
+            ),
+        )
+
+
+def test_canonical_url_equivalents_keep_original_urls(project: Path) -> None:
+    urls = ["https://docs.test/a#one", "https://DOCS.TEST:443/a#two"]
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche canonique légitime",
+        "Texte",
+        kind="research",
+        sources=[
+            _claimed_receipt("Support initial", "docs", "supports", url=urls[0]),
+            _claimed_receipt("Support miroir", "docs", "supports", url=urls[1]),
+        ],
+        research_plan=_plan(
+            "q1",
+            max_receipts=2,
+            required_independent_sources=2,
+            contradiction_review=True,
+        ),
+    )
+
+    payload = read_json(note)
+    assert [source["url"] for source in payload["sources"]] == urls
+    assert payload["research_independence"]["status"] == "DECLARED_INSUFFICIENT"
+    assert payload["research_contradictions"]["status"] == "DECLARED_CONTRADICTION_NOT_ESTABLISHED"
+
+
+def test_canonical_url_conflict_invalidates_persistent_reports(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche canonique altérée",
+        "texteindexable canonique",
+        kind="research",
+        sources=[
+            _claimed_receipt(
+                "Support",
+                "docs",
+                "supports",
+                url="https://docs.test/a",
+            ),
+            _claimed_receipt(
+                "Contradiction",
+                "vendor",
+                "contradicts",
+                url="https://vendor.test/other",
+            ),
+        ],
+        research_plan=_plan(
+            "q1",
+            max_receipts=2,
+            required_independent_sources=2,
+            contradiction_review=True,
+        ),
+    )
+    payload = read_json(note)
+    payload["sources"][1]["url"] = "https://DOCS.TEST:443/a#two"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    relative = note.relative_to(project).as_posix()
+    hit = next(item for item in search(ROOT, project, "texteindexable") if item["path"] == relative)
+
+    assert hit["research_independence"]["status"] == "INVALID"
+    assert hit["research_contradictions"]["status"] == "INVALID"
+    assert payload["sources"][1]["url"] == "https://DOCS.TEST:443/a#two"
+
+
+def test_invalid_expiry_is_skipped_and_valid_notes_remain_searchable(project: Path) -> None:
+    invalid = store_note(ROOT, project, "Invalid expiry", "sharedexpires invalid")
+    valid = store_note(ROOT, project, "Valid expiry", "sharedexpires valid")
+    payload = read_json(invalid)
+    payload["expires_at"] = "not-a-date"
+    invalid.write_text(json.dumps(payload), encoding="utf-8")
+    payload = read_json(valid)
+    payload["expires_at"] = (datetime.now(UTC) + timedelta(hours=1)).isoformat()
+    valid.write_text(json.dumps(payload), encoding="utf-8")
+
+    report = build_index(ROOT, project)
+    hits = search(ROOT, project, "sharedexpires")
+
+    invalid_relative = invalid.relative_to(project).as_posix()
+    valid_relative = valid.relative_to(project).as_posix()
+    assert {
+        "path": invalid_relative,
+        "reason": "expires_at invalide",
+    } in report["skipped"]
+    assert [hit["path"] for hit in hits] == [valid_relative]
+    assert hits[0]["stale"] is False
+
+
+def test_invalid_expiry_in_old_index_does_not_interrupt_valid_notes(project: Path) -> None:
+    invalid = store_note(ROOT, project, "Invalid expiry", "sharedexpires invalid")
+    valid = store_note(ROOT, project, "Valid expiry", "sharedexpires valid")
+    build_index(ROOT, project)
+    payload = read_json(invalid)
+    payload["expires_at"] = "not-a-date"
+    invalid.write_text(json.dumps(payload), encoding="utf-8")
+
+    hits = search(ROOT, project, "sharedexpires")
+
+    assert [hit["path"] for hit in hits] == [valid.relative_to(project).as_posix()]
+
+
+def test_canonical_source_url_preserves_significant_components() -> None:
+    assert canonical_source_url("HTTPS://DOCS.TEST:443/a?X=One#fragment") == (
+        "https://docs.test/a?X=One"
+    )
+    assert canonical_source_url("http://DOCS.TEST:80/a") == "http://docs.test/a"
+    assert canonical_source_url("https://docs.test:8443/a") == "https://docs.test:8443/a"
+    assert canonical_source_url("https://docs.test/a") != canonical_source_url(
+        "https://docs.test/A"
+    )
+    assert canonical_source_url("https://docs.test/a?x=1") != canonical_source_url(
+        "https://docs.test/a?x=2"
+    )

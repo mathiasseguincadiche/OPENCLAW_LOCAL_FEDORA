@@ -577,6 +577,42 @@ assainie, sans plan, passages, sources brutes, journal brut ou `call_id`.
 Ces commandes restent des replays synthétiques locaux. Elles n'ajoutent aucun
 fetch Web, modèle, service, coût ou qualification E02/Fedora/B580/humaine.
 
+## Consolidation des reçus persistants — lot 1
+
+**A02 — contrat à la relecture.** Chaque reçu persistant est validé avec
+`_validated_source`, après retrait de l'ancien `citation_status` stocké. URL, date
+avec fuseau, longueur du passage, champs facultatifs et déclarations sont donc
+soumis au même contrat qu'à l'enregistrement. Les rapports de couverture,
+d'indépendance, de contradictions et d'appels sont calculés sur ces reçus validés,
+pas sur le JSON brut. Un reçu invalide est réduit à `{"citation_status": "INVALID"}` :
+aucun objet imbriqué ou contenu indésirable n'est recopié dans les résultats. Les
+anciennes notes légitimes, les reçus sans passage `NOT_VERIFIED` et les distinctions
+entre rapports sont conservés. `HASH_MATCHED_NOT_FETCH_VERIFIED` signale seulement
+une correspondance de hash, jamais une consultation Web réelle.
+
+**A03 — comparaison canonique des URL.** `canonical_source_url` est utilisé par
+`research_independence` et `research_contradictions`. La casse du schéma et de l'hôte
+est neutralisée, les fragments supprimés et les ports 80/HTTP et 443/HTTPS traités
+comme absents. Les chemins, leurs casse et slash finaux, les paramètres et les ports
+non par défaut restent distincts. Cette canonicalisation sert uniquement aux
+comparaisons : les URL originales restent affichées sans réécriture. Les groupes et
+positions divergentes sur une même URL canonique sont refusés ou invalident les
+rapports persistants. Cela ne prouve toujours pas une indépendance éditoriale réelle.
+
+**A04 — fraîcheur conservative.** Lorsque des reçus sont identiques selon les champs
+de déduplication, leur `accessed_at` le plus ancien est conservé, quel que soit leur
+ordre. La même règle s'applique à l'enregistrement direct et au rejeu synthétique :
+un doublon ancien rend la note périmée même s'il arrive après un reçu récent, tandis
+que des reçus réellement récents restent non périmés. Le nombre de reçus dédupliqués,
+les appels déclarés et les budgets ne changent pas.
+
+**A06 — expiration invalide.** Une valeur `expires_at` absente ou une date ISO avec
+fuseau valide conserve le comportement existant. Une valeur invalide ou sans fuseau
+est signalée dans `index-status.json` par `skipped.reason="expires_at invalide"` ;
+la note concernée n'est pas indexée. La recherche ignore également cette note dans
+un ancien index au lieu de lever `ValueError` ou `TypeError`, et continue de retourner
+les autres notes valides.
+
 ## Recherche croisée avec le dernier snapshot GitHub approuvé
 
 Pour les projets longs, un import GitHub initial peut devenir obsolète après

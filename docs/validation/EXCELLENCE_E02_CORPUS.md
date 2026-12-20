@@ -137,6 +137,30 @@ L'identité est maintenant dérivée des octets préparés avant écriture et li
 vérification intégrale du fichier et de l'index. Deux régressions automatiques
 conservent ces cas, sans modifier les quatre autres corrections validées.
 
+La consolidation G04 lot 1 a fait l'objet de reproductions indépendantes sur
+`1488608a4eca308bc129a7356992e91ff08e51ff`, puis des mêmes reproducteurs après
+correction. Pour A02, une URL `file`, une date invalide, un passage de 4 001
+caractères et une `version` objet produisaient chacun
+`HASH_MATCHED_NOT_FETCH_VERIFIED`, `RECEIPTS_COVERED` et
+`DECLARED_SATISFIED` ; ils retournent désormais `INVALID` dans les trois rapports,
+et l'objet imbriqué n'apparaît plus dans les résultats. Pour A03, les deux URL à
+casse et fragments différents produisaient `DECLARED_SATISFIED` et
+`DECLARED_CONTRADICTION_PRESENT` ; elles sont maintenant refusées avec
+`recherche: URL associée à des déclarations divergentes`, sans réécrire les URL
+légitimes affichées. Pour A04, le rejeu récent-d'abord était non périmé alors que
+le direct et l'ordre inverse étaient périmés ; les deux ordres et les deux chemins
+sont désormais conservateurs, avec deux appels et un reçu dédupliqué conservés.
+Les cas réellement récents restent non périmés. Pour A06, `expires_at="not-a-date"`
+levait `ValueError` ; la reconstruction signale maintenant
+`skipped.reason="expires_at invalide"` et seule la note valide est retournée.
+Dix-huit régressions adverses et témoins conservent ces preuves, avec 352 tests
+dans l'ensemble pertinent et 221 tests knowledge/synthèse/replay. La suite Python
+3.12 complète compte 3 855 réussites et 21 ignorés ; sous Python 3.13, les 18
+nouveaux cas et 196 tests knowledge/synthèse passent, avec deux FIFO exclus pour
+perte des paquets du venv dans leur sous-processus et une collecte CLI bloquée par
+Pillow 3.12. ShellCheck reste à confirmer en CI. Ces contrôles restent hors ligne
+et ne mesurent ni recherche Web réelle, ni qualité, ni exactitude, ni coût.
+
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
 aucune recherche Web successive réelle, aucune indépendance de sources authentifiée

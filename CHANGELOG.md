@@ -60,6 +60,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Correctifs CA-567-01 à CA-567-05 : toute substitution de la note est refusée, la recherche et `note_indexed` comparent tous les chunks sur un snapshot SQLite cohérent, la reconstruction répare les chunks absents, supplémentaires, dupliqués ou altérés sans perdre le chemin rapide valide, les métadonnées malformées sont ignorées et les fichiers non réguliers sont refusés sans blocage. Quatorze régressions avant/après couvrent ces défauts.
 - Correctifs résiduels CA-567-01a et CA-567-01b : l'identité attendue est dérivée des octets JSON préparés avant `write_json`, jamais d'une relecture après écriture, et `note_indexed` exige cette identité pour le fichier, le document et tous les chunks sur le même instantané. Deux reproductions couvrent la substitution immédiatement après écriture et la restauration après indexation de la note substituée.
 
+### Consolidation G04 — lot 1
+
+- **A02** : la relecture des notes réapplique `_validated_source` à chaque reçu persistant, avec les mêmes URL, dates, limites de passage, champs facultatifs et déclarations qu'à l'enregistrement. Les rapports sont recalculés sur les reçus validés ; une anomalie produit une marque `INVALID` minimale sans recopier de contenu imbriqué. Une correspondance de hash reste `HASH_MATCHED_NOT_FETCH_VERIFIED`, jamais une preuve Web.
+- **A03** : `canonical_source_url` est partagé par l'indépendance et les contradictions. Schéma et hôte sont comparés sans casse, les fragments sont retirés et les ports HTTP(S) par défaut neutralisés, tandis que chemins, paramètres et ports non par défaut restent distincts. Les URL originales affichées ne sont pas réécrites et l'indépendance reste déclarative.
+- **A04** : la déduplication conserve le `accessed_at` le plus ancien des reçus identiques, indépendamment de leur ordre et du chemin direct ou synthétique. Les compteurs d'appels et budgets sont inchangés ; les reçus réellement récents restent non périmés.
+- **A06** : une note avec `expires_at` invalide est exclue avec `skipped.reason="expires_at invalide"` et ne peut plus interrompre les autres recherches, y compris depuis un ancien index. Les notes valides restent exploitables.
+- Dix-huit régressions adverses et témoins couvrent ce lot ; les 352 tests de l'ensemble pertinent et les 221 tests knowledge/synthèse/replay passent.
+
 ### G03-3 — Rédaction progressive par les agents
 
 - Le plan `document_draft` crée une tâche par chapitre, avec un ordre imposé, une source Markdown contrôlée et la reprise entre deux tâches.

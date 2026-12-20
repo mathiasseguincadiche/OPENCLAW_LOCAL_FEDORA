@@ -1,6 +1,8 @@
+import hashlib
 import importlib.util
 import json
 import socket
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -8,6 +10,7 @@ import pytest
 
 from clawfedora.core_config import core_contract
 from clawfedora.knowledge import build_index, search, store_note
+from clawfedora.project_common import read_json
 from clawfedora.project_intake import create_project
 from clawfedora.research_synthetic import run_synthetic_scenario
 
@@ -370,3 +373,103 @@ def test_existing_declaration_conflicts_are_reused() -> None:
     scenario["steps"][1]["url"] = scenario["steps"][0]["url"]
     with pytest.raises(ValueError, match="déclarations divergentes"):
         run_synthetic_scenario(scenario, POLICY)
+
+
+@pytest.mark.parametrize("path", ["direct", "synthetic"])
+@pytest.mark.parametrize("order", ["recent-first", "old-first"])
+@pytest.mark.parametrize("aged", [False, True])
+def test_duplicate_freshness_is_conservative_in_both_orders_and_paths(
+    tmp_path: Path,
+    path: str,
+    order: str,
+    aged: bool,
+) -> None:
+    now = datetime.now(UTC)
+    recent = (now - timedelta(hours=1)).isoformat()
+    older = (now - timedelta(hours=48 if aged else 2)).isoformat()
+    dates = [recent, older] if order == "recent-first" else [older, recent]
+    passage = "Passage identique"
+    sources = [
+        {
+            "url": "https://docs.test/a",
+            "accessed_at": stamp,
+            "subquestion_id": "q1",
+            "passage": passage,
+            "passage_sha256": hashlib.sha256(passage.encode()).hexdigest(),
+            "source_kind": "primary",
+            "independence_id": "docs",
+        }
+        for stamp in dates
+    ]
+    plan = {
+        "question": "Audit",
+        "subquestions": [{"id": "q1", "question": "Q1"}],
+        "max_receipts": 2,
+        "required_independent_sources": 2,
+    }
+    intake = tmp_path / "intake.md"
+    intake.write_text("Contenu local", encoding="utf-8")
+    project = create_project(
+        ROOT,
+        tmp_path / "runtime",
+        "freshness",
+        "Freshness",
+        intake_items=[intake],
+    )
+    if path == "direct":
+        note = store_note(
+            ROOT,
+            project,
+            "Direct",
+            "FreshnessDuplicate",
+            kind="research",
+            sources=sources,
+            research_plan=plan,
+        )
+    else:
+        scenario_plan = {**plan, "max_calls": 2}
+        steps = [
+            {
+                "call_id": f"fetch-{index}",
+                "kind": "fetch",
+                "subquestion_id": "q1",
+                "status": "success",
+                "url": source["url"],
+                "accessed_at": source["accessed_at"],
+                "passage": passage,
+                "source_kind": "primary",
+                "independence_id": "docs",
+            }
+            for index, source in enumerate(sources)
+        ]
+        result = run_synthetic_scenario(
+            {
+                "scenario_id": "FRESHNESS-DUPLICATE",
+                "research_plan": scenario_plan,
+                "steps": steps,
+            },
+            POLICY,
+        )
+        assert result["research_call_budget"]["calls_used"] == 2
+        assert len(result["sources"]) == 1
+        note = store_note(
+            ROOT,
+            project,
+            "Synthetic",
+            "FreshnessDuplicate",
+            kind="research",
+            sources=result["sources"],
+            research_plan=result["research_plan"],
+            research_calls=result["research_calls"],
+        )
+
+    build_index(ROOT, project)
+    relative = note.relative_to(project).as_posix()
+    hit = next(
+        item
+        for item in search(ROOT, project, "FreshnessDuplicate")
+        if item["path"] == relative
+    )
+
+    assert hit["stale"] is aged
+    assert read_json(note)["sources"][0]["accessed_at"] == min(dates)
