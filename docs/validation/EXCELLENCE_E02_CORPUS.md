@@ -76,8 +76,9 @@ L'incrément G04-3 ajoute le seuil facultatif `required_independent_sources`, le
 champs déclarés `source_kind`/`independence_id` et un rapport
 `research_independence` recalculé à la lecture. Les tests synthétiques couvrent les
 groupes distincts, les miroirs, les fragments d'URL, les sources non primaires ou
-non vérifiées, les déclarations divergentes et les statuts stockés falsifiés. Ils ne
-mesurent ni indépendance éditoriale réelle, ni pertinence, ni qualité d'une
+non vérifiées, les déclarations divergentes, les dépassements de budget et les
+statuts stockés falsifiés. Ils ne mesurent ni indépendance éditoriale réelle, ni
+pertinence, ni qualité d'une
 comparaison.
 
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste

@@ -791,6 +791,31 @@ def test_independence_is_recomputed_at_read(project: Path) -> None:
     assert hit["research_independence"]["status"] == "INVALID"
 
 
+def test_independence_refuses_budget_overflow_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche indépendance hors budget",
+        "texteindexable independence budget",
+        kind="research",
+        sources=[_assessed_receipt("Preuve initiale", "q1", "docs")],
+        research_plan=_plan("q1", max_receipts=1, required_independent_sources=1),
+    )
+    payload = read_json(note)
+    payload["sources"].append(
+        _assessed_receipt("Reçu ajouté", "q1", "vendor", url="https://example.org/other")
+    )
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"]["status"] == "INVALID"
+    assert hit["research_independence"] == {
+        "status": "INVALID",
+        "web_fetch_verification": "NOT_RUN",
+    }
+
+
 def test_invalid_receipt_invalidates_independence(project: Path) -> None:
     note = store_note(
         ROOT,

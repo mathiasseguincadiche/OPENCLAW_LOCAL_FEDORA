@@ -42,6 +42,8 @@ def build_independence(
 ) -> dict[str, Any] | None:
     if "required_independent_sources" not in plan:
         return None
+    if len(sources) > plan["max_receipts"]:
+        raise ValueError("recherche: budget de reçus dépassé")
     required = plan["required_independent_sources"]
     groups: dict[str, set[str]] = {
         item["id"]: set() for item in plan["subquestions"]

@@ -25,6 +25,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `research_independence` distingue `DECLARED_SATISFIED`, `DECLARED_INSUFFICIENT` et `INVALID`, séparément de la couverture de reçus, et recalcule les groupes primaires à hash cohérent à la lecture.
 - Un même groupe sur plusieurs URL ne compte qu'une fois. Une URL comparée sans fragment ne peut pas changer de groupe ou de type dans le plan ; les déclarations divergentes sont refusées et invalidées à la lecture.
 - Les types et groupes restent des déclarations non authentifiées : aucune indépendance éditoriale, pertinence ou contradiction n'est déduite des passages, et aucun fetch Web ou qualification E02 n'est revendiqué.
+- Correctif CF-563-01 : `build_independence` refuse également les dépassements de `max_receipts` ; après altération, la couverture et l'indépendance deviennent toutes deux `INVALID` au lieu d'afficher des statuts contradictoires.
 
 ### G03-3 — Rédaction progressive par les agents
 

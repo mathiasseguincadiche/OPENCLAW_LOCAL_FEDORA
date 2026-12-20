@@ -202,14 +202,15 @@ ne satisfont pas le seuil.
 | --- | --- |
 | `DECLARED_SATISFIED` | Chaque sous-question atteint le seuil de groupes primaires déclarés distincts |
 | `DECLARED_INSUFFICIENT` | Au moins une sous-question n'atteint pas le seuil |
-| `INVALID` | Déclaration, lien, reçu ou cohérence d'URL invalide |
+| `INVALID` | Déclaration, lien, reçu, cohérence d'URL ou dépassement de budget invalide |
 
 Chaque sous-question expose `declared_primary_independent_ids` et `satisfied`.
 Un même `independence_id` présent sur plusieurs URL ne compte qu'une fois. Une même
 URL, **comparée sans son fragment**, doit conserver le même couple
 `independence_id` + `source_kind` dans tout le plan ; une divergence est refusée à
 l'écriture et invalide le résultat à la lecture. Ainsi, `#section-a` et `#section-b`
-ne créent pas deux groupes.
+ne créent pas deux groupes. Un dépassement de `max_receipts` invalide également
+`research_independence` à la lecture, comme `research_coverage`.
 
 `RECEIPTS_COVERED` peut donc cohabiter avec `DECLARED_INSUFFICIENT` : les reçus
 couvrent structurellement la question, mais le seuil déclaré d'indépendance n'est
