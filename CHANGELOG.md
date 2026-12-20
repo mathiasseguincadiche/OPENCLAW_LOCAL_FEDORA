@@ -33,6 +33,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `research_contradictions` recense les claims `DECLARED_CONTESTED`, `DECLARED_ONE_SIDED` ou `DECLARED_UNVERIFIED` et produit un statut global `DECLARED_CONTRADICTION_PRESENT`, `DECLARED_CONTRADICTION_NOT_ESTABLISHED` ou `INVALID`, recalculé à la lecture sans croire le rapport stocké.
 - Seuls les reçus primaires à hash cohérent comptent, une fois par groupe déclaré et par position. Les positions divergentes d'une même URL sans fragment ou d'un même groupe sont refusées ; un dépassement de budget invalide la couverture, l'indépendance et les contradictions.
 - Les passages et identifiants invalides sont exclus des métadonnées de recherche. `semantic_detection`, `resolution` et `web_fetch_verification` restent `NOT_RUN` : aucune comparaison sémantique, détection automatique, résolution ou consultation Web n'est revendiquée.
+- Correctif CF-564-01 : un `claim_id` ne peut plus être associé à plusieurs `subquestion_id` dans une note ; cette réutilisation est refusée à l'écriture et invalide `research_contradictions` à la lecture au lieu de disperser les positions dans des claims unilatéraux.
 
 ### G03-3 — Rédaction progressive par les agents
 

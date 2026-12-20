@@ -81,11 +81,12 @@ def _claimed_receipt(
     stance: str,
     *,
     claim_id: str = "validate-deployment",
+    identifier: str = "q1",
     kind: str = "primary",
     url: str = "https://example.org/source",
 ) -> dict[str, str]:
     return {
-        **_assessed_receipt(passage, "q1", group, kind=kind, url=url),
+        **_assessed_receipt(passage, identifier, group, kind=kind, url=url),
         "claim_id": claim_id,
         "claim_stance": stance,
     }
@@ -1077,6 +1078,94 @@ def test_contradiction_rejects_group_and_url_conflicts(
             ),
         )
     assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_contradiction_rejects_claim_shared_across_subquestions(project: Path) -> None:
+    with pytest.raises(ValueError, match="sous-questions divergentes"):
+        store_note(
+            ROOT,
+            project,
+            "Recherche claim partagé",
+            "Texte",
+            kind="research",
+            sources=[
+                _claimed_receipt(
+                    "Position A",
+                    "docs",
+                    "supports",
+                    claim_id="claim-partage",
+                    identifier="q1",
+                    url="https://example.org/a",
+                ),
+                _claimed_receipt(
+                    "Position B",
+                    "vendor",
+                    "contradicts",
+                    claim_id="claim-partage",
+                    identifier="q2",
+                    url="https://example.org/b",
+                ),
+            ],
+            research_plan=_plan(
+                "q1",
+                "q2",
+                max_receipts=2,
+                required_independent_sources=1,
+                contradiction_review=True,
+            ),
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_contradiction_invalidates_claim_shared_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche claim partagé à la lecture",
+        "texteindexable claimpartage",
+        kind="research",
+        sources=[
+            _claimed_receipt(
+                "Position A",
+                "docs",
+                "supports",
+                claim_id="claim-a",
+                identifier="q1",
+                url="https://example.org/a",
+            ),
+            _claimed_receipt(
+                "Position B",
+                "vendor",
+                "supports",
+                claim_id="claim-b",
+                identifier="q2",
+                url="https://example.org/b",
+            ),
+        ],
+        research_plan=_plan(
+            "q1",
+            "q2",
+            max_receipts=2,
+            required_independent_sources=1,
+            contradiction_review=True,
+        ),
+    )
+    payload = read_json(note)
+    payload["sources"][1]["claim_id"] = "claim-a"
+    payload["sources"][1]["claim_stance"] = "contradicts"
+    payload["research_contradictions"]["status"] = "DECLARED_CONTRADICTION_PRESENT"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"]["status"] == "RECEIPTS_COVERED"
+    assert hit["research_independence"]["status"] == "DECLARED_SATISFIED"
+    assert hit["research_contradictions"] == {
+        "status": "INVALID",
+        "semantic_detection": "NOT_RUN",
+        "resolution": "NOT_RUN",
+        "web_fetch_verification": "NOT_RUN",
+    }
 
 
 @pytest.mark.parametrize(

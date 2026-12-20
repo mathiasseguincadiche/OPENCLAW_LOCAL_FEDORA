@@ -59,6 +59,7 @@ def build_contradictions(
     }
     url_declarations: dict[tuple[str, str], str] = {}
     group_declarations: dict[tuple[str, str], str] = {}
+    claim_subquestions: dict[str, str] = {}
     invalid = False
     for source in sources:
         if not isinstance(source, dict):
@@ -74,6 +75,8 @@ def build_contradictions(
         if not isinstance(url, str) or not url.strip():
             raise ValueError("recherche: URL de contradiction invalide")
         claim_id = contradiction["claim_id"]
+        if claim_subquestions.setdefault(claim_id, identifier) != identifier:
+            raise ValueError("recherche: claim associé à des sous-questions divergentes")
         stance = contradiction["claim_stance"]
         independence_id = assessment["independence_id"]
         normalized_url = urldefrag(url.strip()).url

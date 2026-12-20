@@ -84,8 +84,9 @@ comparaison.
 L'incrément G04-4 ajoute la revue facultative `contradiction_review`, adossée aux
 groupes déclarés de G04-3, et les positions `claim_id`/`claim_stance`. Les tests
 synthétiques couvrent les claims contestés, unilatéraux et non vérifiés, les
-miroirs, les positions divergentes, les statuts stockés falsifiés et les
-dépassements de budget. Ils ne mesurent ni détection sémantique, ni exactitude
+miroirs, les positions divergentes, le partage d'un claim entre sous-questions,
+les statuts stockés falsifiés et les dépassements de budget. Ils ne mesurent ni
+détection sémantique, ni exactitude
 d'un désaccord, ni résolution de contradiction.
 
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste

@@ -230,8 +230,9 @@ aussi `required_independent_sources` : la revue réutilise les déclarations
 `source_kind` et `independence_id` de G04-3. Chaque source doit alors déclarer un
 `claim_id` et une position `claim_stance`, soit `supports`, soit `contradicts`.
 Ces champs sont refusés sans revue de contradictions. L'identifiant de claim est
-opaque et sa portée est limitée à la note ; aucun énoncé canonique n'est déduit
-ni indexé.
+opaque. Dans une note, il ne peut être associé qu'à une seule sous-question :
+toute réutilisation entre plusieurs `subquestion_id` est refusée à l'écriture et
+invalide le rapport à la lecture. Aucun énoncé canonique n'est déduit ni indexé.
 
 ~~~json
 {
