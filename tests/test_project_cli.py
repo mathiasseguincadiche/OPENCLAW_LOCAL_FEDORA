@@ -77,3 +77,79 @@ def test_project_research_accepts_offline_plan(
     assert stored["research_coverage"]["web_fetch_verification"] == "NOT_RUN"
     assert stored["research_independence"]["status"] == "DECLARED_SATISFIED"
     assert stored["research_independence"]["web_fetch_verification"] == "NOT_RUN"
+
+
+def test_project_research_accepts_offline_contradiction_review(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr("clawfedora.project_cli.require_storage", lambda *_args: None)
+    intake = tmp_path / "source.md"
+    intake.write_text("# Source\nContenu synthétique.\n", encoding="utf-8")
+    runtime = tmp_path / "runtime"
+    project = create_project(
+        ROOT,
+        runtime,
+        "research-contradictions",
+        "Recherche",
+        intake_items=[intake],
+    )
+    sources = []
+    for group, stance, url in (
+        ("docs", "supports", "https://docs.example/source"),
+        ("vendor", "contradicts", "https://vendor.example/source"),
+    ):
+        passage = f"Passage déclaré {stance}."
+        sources.append({
+            "url": url,
+            "accessed_at": "2024-01-01T00:00:00+00:00",
+            "subquestion_id": "q1",
+            "source_kind": "primary",
+            "independence_id": group,
+            "claim_id": "validate-deployment",
+            "claim_stance": stance,
+            "passage": passage,
+            "passage_sha256": hashlib.sha256(passage.encode("utf-8")).hexdigest(),
+        })
+    request = tmp_path / "research-contradictions.json"
+    request.write_text(
+        json.dumps({
+            "title": "Recherche contradictoire",
+            "text": "Texte de la recherche.",
+            "research_plan": {
+                "question": "Question principale",
+                "subquestions": [{"id": "q1", "question": "Première question"}],
+                "max_receipts": 2,
+                "required_independent_sources": 2,
+                "contradiction_review": True,
+            },
+            "sources": sources,
+        }),
+        encoding="utf-8",
+    )
+
+    assert main([
+        "--root",
+        str(ROOT),
+        "project",
+        "research",
+        "--runtime-root",
+        str(runtime),
+        "--project-id",
+        "research-contradictions",
+        "--file",
+        str(request),
+    ]) == 0
+    capsys.readouterr()
+    notes = list((project / "context/knowledge/notes").glob("*.json"))
+    assert len(notes) == 1
+    stored = read_json(notes[0])
+    assert stored["research_coverage"]["status"] == "RECEIPTS_COVERED"
+    assert stored["research_independence"]["status"] == "DECLARED_SATISFIED"
+    report = stored["research_contradictions"]
+    assert report["status"] == "DECLARED_CONTRADICTION_PRESENT"
+    assert report["subquestions"][0]["claims"][0]["status"] == "DECLARED_CONTESTED"
+    assert report["semantic_detection"] == "NOT_RUN"
+    assert report["resolution"] == "NOT_RUN"
+    assert report["web_fetch_verification"] == "NOT_RUN"

@@ -81,7 +81,16 @@ statuts stockés falsifiés. Ils ne mesurent ni indépendance éditoriale réell
 pertinence, ni qualité d'une
 comparaison.
 
+L'incrément G04-4 ajoute la revue facultative `contradiction_review`, adossée aux
+groupes déclarés de G04-3, et les positions `claim_id`/`claim_stance`. Les tests
+synthétiques couvrent les claims contestés, unilatéraux et non vérifiés, les
+miroirs, les positions divergentes, le partage d'un claim entre sous-questions,
+les statuts stockés falsifiés et les dépassements de budget. Ils ne mesurent ni
+détection sémantique, ni exactitude
+d'un désaccord, ni résolution de contradiction.
+
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
-aucune recherche Web successive, aucune indépendance de sources authentifiée et
-aucun banc d'injection nouveau ne sont livrés par ces incréments.
+aucune recherche Web successive, aucune indépendance de sources authentifiée,
+aucune détection ou résolution automatique de contradictions et aucun banc
+d'injection nouveau ne sont livrés par ces incréments.

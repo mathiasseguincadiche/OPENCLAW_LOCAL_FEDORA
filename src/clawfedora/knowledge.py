@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from clawfedora.core_config import core_contract
 from clawfedora.project_common import assert_no_symlinks, now, read_json, sha256_file, write_json
 from clawfedora.project_intake import _format_kind, validate_input_integrity
+from clawfedora.research_contradictions import build_contradictions, validate_contradiction
 from clawfedora.research_independence import build_independence, validate_assessment
 from clawfedora.research_plan import (
     build_coverage,
@@ -82,6 +83,8 @@ def _validated_source(
         "subquestion_id",
         "source_kind",
         "independence_id",
+        "claim_id",
+        "claim_stance",
     }
     if not isinstance(source, dict) or not {"url", "accessed_at"} <= source.keys():
         raise ValueError("source: url et accessed_at requis")
@@ -136,13 +139,16 @@ def _validated_source(
     assessment = validate_assessment(source, research_plan, max_identifier_chars)
     if assessment is not None:
         normalized.update(assessment)
+    contradiction = validate_contradiction(source, research_plan, max_identifier_chars)
+    if contradiction is not None:
+        normalized.update(contradiction)
     normalized["citation_status"] = _citation_status(normalized)
     return normalized
 
 
 def _deduplicate_sources(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
     unique: list[dict[str, Any]] = []
-    seen: set[tuple[str, str, str, str, str]] = set()
+    seen: set[tuple[str, ...]] = set()
     for source in sources:
         identity = (
             source["url"],
@@ -150,6 +156,8 @@ def _deduplicate_sources(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
             source.get("subquestion_id", ""),
             source.get("source_kind", ""),
             source.get("independence_id", ""),
+            source.get("claim_id", ""),
+            source.get("claim_stance", ""),
         )
         if identity not in seen:
             seen.add(identity)
@@ -240,6 +248,14 @@ def store_note(
         )
         if independence is not None:
             payload["research_independence"] = independence
+        contradictions = build_contradictions(
+            plan,
+            normalized,
+            _citation_status,
+            int(policy["research"]["max_subquestion_id_chars"]),
+        )
+        if contradictions is not None:
+            payload["research_contradictions"] = contradictions
     write_json(path, payload)
     return path
 
@@ -312,17 +328,56 @@ def _independence_at_read(
         return _invalid_independence()
 
 
+def _invalid_contradictions() -> dict[str, str]:
+    return {
+        "status": "INVALID",
+        "semantic_detection": "NOT_RUN",
+        "resolution": "NOT_RUN",
+        "web_fetch_verification": "NOT_RUN",
+    }
+
+
+def _contradictions_at_read(
+    raw_plan: Any,
+    raw_sources: list[Any],
+    policy: dict[str, Any],
+) -> dict[str, Any]:
+    try:
+        plan = validate_plan(
+            raw_plan,
+            policy["research"],
+            int(policy["notes"]["max_sources"]),
+        )
+        contradictions = build_contradictions(
+            plan,
+            raw_sources,
+            _citation_status,
+            int(policy["research"]["max_subquestion_id_chars"]),
+        )
+        if contradictions is None:
+            raise ValueError("recherche: revue de contradictions absente")
+        return contradictions
+    except (TypeError, ValueError):
+        return _invalid_contradictions()
+
+
 def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
     metadata = dict(note)
     metadata["web_fetch_verification"] = "NOT_RUN"
     metadata.pop("research_coverage", None)
     metadata.pop("research_independence", None)
+    metadata.pop("research_contradictions", None)
     has_plan = "research_plan" in metadata
     raw_plan = metadata.pop("research_plan", None)
     has_independence = (
         has_plan
         and isinstance(raw_plan, dict)
         and "required_independent_sources" in raw_plan
+    )
+    has_contradictions = (
+        has_plan
+        and isinstance(raw_plan, dict)
+        and "contradiction_review" in raw_plan
     )
     raw_sources = metadata.get("sources", [])
     if not isinstance(raw_sources, list):
@@ -331,6 +386,8 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
             metadata["research_coverage"] = _invalid_coverage()
         if has_independence:
             metadata["research_independence"] = _invalid_independence()
+        if has_contradictions:
+            metadata["research_contradictions"] = _invalid_contradictions()
         return metadata
     sources: list[dict[str, Any]] = []
     for source in raw_sources:
@@ -375,12 +432,30 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
             else:
                 if assessment is not None:
                     marked.update(assessment)
+        if has_contradictions or "claim_id" in source or "claim_stance" in source:
+            try:
+                contradiction = validate_contradiction(
+                    source,
+                    raw_plan if has_contradictions else None,
+                    int(policy["research"]["max_subquestion_id_chars"]),
+                )
+            except ValueError:
+                marked["citation_status"] = "INVALID"
+            else:
+                if contradiction is not None:
+                    marked.update(contradiction)
         sources.append(marked)
     metadata["sources"] = sources
     if has_plan:
         metadata["research_coverage"] = _coverage_at_read(raw_plan, raw_sources, policy)
     if has_independence:
         metadata["research_independence"] = _independence_at_read(
+            raw_plan,
+            raw_sources,
+            policy,
+        )
+    if has_contradictions:
+        metadata["research_contradictions"] = _contradictions_at_read(
             raw_plan,
             raw_sources,
             policy,
@@ -682,5 +757,7 @@ def search(
             hit["research_coverage"] = metadata["research_coverage"]
         if "research_independence" in metadata:
             hit["research_independence"] = metadata["research_independence"]
+        if "research_contradictions" in metadata:
+            hit["research_contradictions"] = metadata["research_contradictions"]
         hits.append(hit)
     return hits
