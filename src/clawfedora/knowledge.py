@@ -30,6 +30,13 @@ def _database(project: Path) -> Path:
     return path
 
 
+def _passage_digest(passage: str) -> str | None:
+    try:
+        return hashlib.sha256(passage.encode("utf-8")).hexdigest()
+    except UnicodeEncodeError:
+        return None
+
+
 def _citation_status(source: dict[str, Any]) -> str:
     has_passage = "passage" in source
     has_digest = "passage_sha256" in source
@@ -47,7 +54,7 @@ def _citation_status(source: dict[str, Any]) -> str:
         return "INVALID"
     if not re.fullmatch(r"[0-9a-f]{64}", digest):
         return "INVALID"
-    if hashlib.sha256(passage.encode("utf-8")).hexdigest() != digest:
+    if _passage_digest(passage) != digest:
         return "INVALID"
     return "HASH_MATCHED_NOT_FETCH_VERIFIED"
 
@@ -94,7 +101,10 @@ def _validated_source(source: Any, max_passage_chars: int) -> dict[str, Any]:
             raise ValueError("source: passage vide ou trop long")
         if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
             raise ValueError("source: empreinte du passage invalide")
-        if hashlib.sha256(passage.encode("utf-8")).hexdigest() != digest:
+        computed = _passage_digest(passage)
+        if computed is None:
+            raise ValueError("source: passage UTF-8 invalide")
+        if computed != digest:
             raise ValueError("source: empreinte du passage divergente")
     normalized = dict(source)
     normalized["url"] = raw_url
@@ -123,7 +133,7 @@ def store_note(
     sources: list[dict[str, Any]] | None = None,
 ) -> Path:
     policy = _policy(repo_root)
-    source_items = sources or []
+    source_items = [] if sources is None else sources
     if (
         kind not in {"decision", "research"}
         or not isinstance(title, str)

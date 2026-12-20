@@ -10,6 +10,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Les statuts `NOT_VERIFIED`, `HASH_MATCHED_NOT_FETCH_VERIFIED` et `INVALID` distinguent les sources legacy, la seule cohérence du hash et les reçus altérés ; le statut est recalculé à la lecture.
 - La déduplication conserve les passages distincts d'une même URL. Le texte intégral reste dans la note privée, tandis que les métadonnées de recherche l'excluent et ignorent les champs inconnus.
 - Aucun fetch Web n'est exécuté : `web_fetch_verification` reste `NOT_RUN`. La recherche approfondie E02, ses modes, ses consultations réelles et sa qualification Fedora/B580 restent ouverts.
+- Correctifs de contre-audit CF-561-01 et CF-561-02 : un passage non encodable en UTF-8 est refusé à l'écriture et marqué `INVALID` à la lecture sans interrompre l'index ; les valeurs non-liste falsy sont refusées au lieu d'être converties en absence de sources.
 
 ### G03-3 — Rédaction progressive par les agents
 

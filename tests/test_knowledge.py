@@ -191,6 +191,48 @@ def test_tampered_citation_is_invalid_at_read(
     assert json.loads(raw)["web_fetch_verification"] == "NOT_RUN"
 
 
+def test_non_utf8_citation_is_invalid_without_blocking_index(project: Path) -> None:
+    passage = "Le passage initial est encodable."
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche Unicode invalide",
+        "Une citation avec un surrogate.",
+        kind="research",
+        sources=[{
+            "url": "https://example.org/source",
+            "accessed_at": "2024-01-01T00:00:00+00:00",
+            "passage": passage,
+            "passage_sha256": hashlib.sha256(passage.encode("utf-8")).hexdigest(),
+        }],
+    )
+    payload = read_json(note)
+    payload["sources"][0]["passage"] = "\ud800"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "surrogate")[0]
+    assert hit["sources"][0]["citation_status"] == "INVALID"
+    assert search(ROOT, project, "Vulkan")
+
+
+def test_non_utf8_citation_receipt_is_refused(project: Path) -> None:
+    with pytest.raises(ValueError, match="UTF-8"):
+        store_note(
+            ROOT,
+            project,
+            "Recherche Unicode invalide",
+            "Texte",
+            kind="research",
+            sources=[{
+                **DATED_SOURCE,
+                "passage": "\ud800",
+                "passage_sha256": "0" * 64,
+            }],
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
 def test_malformed_source_container_is_invalid_and_sanitized(project: Path) -> None:
     note = store_note(
         ROOT,
@@ -237,6 +279,15 @@ def test_malformed_source_container_is_invalid_and_sanitized(project: Path) -> N
 def test_invalid_citation_receipts_are_refused(project: Path, source: dict[str, object]) -> None:
     with pytest.raises(ValueError):
         store_note(ROOT, project, "Recherche", "texte", kind="research", sources=[source])
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+@pytest.mark.parametrize("sources", [{}, "", False, 0])
+def test_decision_rejects_falsy_non_list_sources(
+    project: Path, sources: object
+) -> None:
+    with pytest.raises(ValueError):
+        store_note(ROOT, project, "Décision", "Texte", sources=sources)
     assert not list((project / "context/knowledge/notes").glob("*.json"))
 
 
