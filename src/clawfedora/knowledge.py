@@ -30,6 +30,89 @@ def _database(project: Path) -> Path:
     return path
 
 
+def _citation_status(source: dict[str, Any]) -> str:
+    has_passage = "passage" in source
+    has_digest = "passage_sha256" in source
+    if not has_passage and not has_digest:
+        return "NOT_VERIFIED"
+    passage = source.get("passage")
+    digest = source.get("passage_sha256")
+    if (
+        not has_passage
+        or not has_digest
+        or not isinstance(passage, str)
+        or not passage.strip()
+        or not isinstance(digest, str)
+    ):
+        return "INVALID"
+    if not re.fullmatch(r"[0-9a-f]{64}", digest):
+        return "INVALID"
+    if hashlib.sha256(passage.encode("utf-8")).hexdigest() != digest:
+        return "INVALID"
+    return "HASH_MATCHED_NOT_FETCH_VERIFIED"
+
+
+def _validated_source(source: Any, max_passage_chars: int) -> dict[str, Any]:
+    allowed = {"url", "accessed_at", "version", "section", "passage", "passage_sha256"}
+    if not isinstance(source, dict) or not {"url", "accessed_at"} <= source.keys():
+        raise ValueError("source: url et accessed_at requis")
+    if source.keys() - allowed:
+        raise ValueError("source: champ de citation inconnu")
+    if any(not isinstance(source.get(key), str) or not source[key].strip()
+           for key in ("url", "accessed_at")):
+        raise ValueError("source: url et accessed_at requis")
+    if any(not isinstance(source[k], str) or not 0 < len(source[k].strip()) <= 250
+           for k in ("section", "version") if k in source):
+        raise ValueError("source: section ou version invalide")
+    raw_url = source["url"].strip()
+    try:
+        url = urlsplit(raw_url)
+        hostname = url.hostname
+    except ValueError as exc:
+        raise ValueError("source: URL invalide") from exc
+    if (url.scheme not in {"https", "http"} or not hostname or url.username or url.password
+            or any(ord(char) < 32 or ord(char) == 127 for char in raw_url)):
+        raise ValueError("source: URL invalide")
+    try:
+        stamp = datetime.fromisoformat(source["accessed_at"])
+    except (TypeError, ValueError) as exc:
+        raise ValueError("source: date passée avec fuseau requise") from exc
+    if stamp.tzinfo is None or stamp.utcoffset() is None or stamp > datetime.now(UTC):
+        raise ValueError("source: date passée avec fuseau requise")
+    has_passage = "passage" in source
+    has_digest = "passage_sha256" in source
+    if has_passage != has_digest:
+        raise ValueError("source: passage et empreinte requis ensemble")
+    passage = source.get("passage")
+    digest = source.get("passage_sha256")
+    if has_passage:
+        if (
+            not isinstance(passage, str)
+            or not passage.strip()
+            or len(passage) > max_passage_chars
+        ):
+            raise ValueError("source: passage vide ou trop long")
+        if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+            raise ValueError("source: empreinte du passage invalide")
+        if hashlib.sha256(passage.encode("utf-8")).hexdigest() != digest:
+            raise ValueError("source: empreinte du passage divergente")
+    normalized = dict(source)
+    normalized["url"] = raw_url
+    normalized["citation_status"] = _citation_status(normalized)
+    return normalized
+
+
+def _deduplicate_sources(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    unique: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for source in sources:
+        identity = (source["url"], source.get("passage", ""))
+        if identity not in seen:
+            seen.add(identity)
+            unique.append(source)
+    return unique
+
+
 def store_note(
     repo_root: Path,
     project: Path,
@@ -37,35 +120,41 @@ def store_note(
     text: str,
     *,
     kind: str = "decision",
-    sources: list[dict[str, str]] | None = None,
+    sources: list[dict[str, Any]] | None = None,
 ) -> Path:
     policy = _policy(repo_root)
-    sources = sources or []
-    if kind not in {"decision", "research"} or not title.strip() or len(title) > 200:
+    source_items = sources or []
+    if (
+        kind not in {"decision", "research"}
+        or not isinstance(title, str)
+        or not title.strip()
+        or len(title) > 200
+    ):
         raise ValueError("note: titre ou type invalide")
-    if not text.strip() or len(text) > int(policy["notes"]["max_chars"]):
+    if (
+        not isinstance(text, str)
+        or not text.strip()
+        or len(text) > int(policy["notes"]["max_chars"])
+    ):
         raise ValueError("note: texte vide ou trop long")
-    if len(sources) > int(policy["notes"]["max_sources"]):
+    if not isinstance(source_items, list) or len(source_items) > int(
+        policy["notes"]["max_sources"]
+    ):
         raise ValueError("note: trop de sources")
-    if kind == "research" and not sources:
+    if kind == "research" and not source_items:
         raise ValueError("recherche: sources datées requises")
-    for source in sources:
-        if (not {"url", "accessed_at"} <= source.keys()
-                or source.keys() - {"url", "accessed_at", "version", "section"}
-                or any(not isinstance(source[k], str) or not 0 < len(source[k].strip()) <= 250
-                       for k in ("section", "version") if k in source)):
-            raise ValueError("source: url et accessed_at requis")
-        url = urlsplit(source["url"])
-        if url.scheme not in {"https", "http"} or not url.hostname or url.username:
-            raise ValueError("source: URL invalide")
-        stamp = datetime.fromisoformat(source["accessed_at"])
-        if stamp.tzinfo is None or stamp > datetime.now(UTC):
-            raise ValueError("source: date passée avec fuseau requise")
+    validated = [
+        _validated_source(source, int(policy["notes"]["max_passage_chars"]))
+        for source in source_items
+    ]
+    normalized = _deduplicate_sources(validated)
     _database(project)
     expiry = None
     if kind == "research":
-        oldest = min(datetime.fromisoformat(s["accessed_at"]) for s in sources)
-        expiry = (oldest + timedelta(hours=int(policy["notes"]["research_ttl_hours"]))).isoformat()
+        oldest = min(datetime.fromisoformat(s["accessed_at"]) for s in validated)
+        expiry = (
+            oldest + timedelta(hours=int(policy["notes"]["research_ttl_hours"]))
+        ).isoformat()
     path = project / "context/knowledge/notes" / f"{uuid.uuid4()}.json"
     write_json(
         path,
@@ -76,7 +165,8 @@ def store_note(
             "origin": "human" if kind == "decision" else "untrusted",
             "observed_at": now(),
             "expires_at": expiry,
-            "sources": sources,
+            "sources": normalized,
+            "web_fetch_verification": "NOT_RUN",
         },
     )
     return path
@@ -100,6 +190,29 @@ def _extract(source: Path, kind: str, limits: dict[str, Any]) -> str:
             raise ValueError("PDF: texte indisponible; lecture visuelle/OCR nécessaire")
         return result.stdout[: int(limits["max_text_chars"])]
     raise ValueError("format sans représentation textuelle")
+
+
+def _note_metadata(note: dict[str, Any]) -> dict[str, Any]:
+    metadata = dict(note)
+    metadata["web_fetch_verification"] = "NOT_RUN"
+    raw_sources = metadata.get("sources", [])
+    if not isinstance(raw_sources, list):
+        metadata["sources"] = [{"citation_status": "INVALID"}]
+        return metadata
+    sources: list[dict[str, Any]] = []
+    for source in raw_sources:
+        if not isinstance(source, dict):
+            sources.append({"citation_status": "INVALID"})
+            continue
+        marked = {
+            key: source[key]
+            for key in ("url", "accessed_at", "version", "section", "passage_sha256")
+            if key in source
+        }
+        marked["citation_status"] = _citation_status(source)
+        sources.append(marked)
+    metadata["sources"] = sources
+    return metadata
 
 
 def _documents(project: Path, repo_root: Path) -> list[tuple[Path, str, dict[str, Any]]]:
@@ -129,7 +242,7 @@ def _documents(project: Path, repo_root: Path) -> list[tuple[Path, str, dict[str
             kind, _ = _format_kind(source, formats)
             documents.append((source, kind, {"path": source.relative_to(project).as_posix()}))
     for source in sorted((project / "context/knowledge/notes").glob("*.json")):
-        note = read_json(source)
+        note = _note_metadata(read_json(source))
         documents.append((source, "note", {**note, "path": source.relative_to(project).as_posix()}))
     return documents
 

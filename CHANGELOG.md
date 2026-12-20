@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G04-1 — Reçus de citation Web hors ligne
+
+- `project research` accepte facultativement un couple `passage`/`passage_sha256`, borné à 4 000 caractères par passage et quatre sources, avec refus des reçus incomplets ou divergents.
+- Les statuts `NOT_VERIFIED`, `HASH_MATCHED_NOT_FETCH_VERIFIED` et `INVALID` distinguent les sources legacy, la seule cohérence du hash et les reçus altérés ; le statut est recalculé à la lecture.
+- La déduplication conserve les passages distincts d'une même URL. Le texte intégral reste dans la note privée, tandis que les métadonnées de recherche l'excluent et ignorent les champs inconnus.
+- Aucun fetch Web n'est exécuté : `web_fetch_verification` reste `NOT_RUN`. La recherche approfondie E02, ses modes, ses consultations réelles et sa qualification Fedora/B580 restent ouverts.
+
 ### G03-3 — Rédaction progressive par les agents
 
 - Le plan `document_draft` crée une tâche par chapitre, avec un ordre imposé, une source Markdown contrôlée et la reprise entre deux tâches.

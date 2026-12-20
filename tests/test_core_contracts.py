@@ -39,6 +39,20 @@ def test_core_contracts_pass() -> None:
     assert warnings == ()
 
 
+@pytest.mark.parametrize("value", [0, 4001, True, "4000", None])
+def test_knowledge_citation_passage_limit_is_a_bounded_integer(
+    tmp_path: Path, value: object
+) -> None:
+    root = _sandbox(tmp_path)
+    _mutate_yaml(
+        root,
+        "config/core/knowledge_policy.yaml",
+        lambda payload: payload["notes"].__setitem__("max_passage_chars", value),
+    )
+    failures, _ = validate_core_contracts(root)
+    assert any("passages de citation" in failure for failure in failures)
+
+
 def test_default_agent_cannot_change_silently(tmp_path: Path) -> None:
     root = _sandbox(tmp_path)
     _mutate_yaml(

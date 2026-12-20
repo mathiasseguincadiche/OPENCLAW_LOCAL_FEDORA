@@ -29,6 +29,59 @@ Par exemple, si les fichiers `module.tf` et `playbook.yml` contiennent
 des éléments pertinents, le résultat cherche à faire apparaître **les deux**
 dans le contexte, plutôt que quatre passages du module Terraform.
 
+## Reçus de citation Web — incrément G04-1
+
+La commande `clawfedora project research` accepte désormais un passage et son
+empreinte SHA-256 dans chaque source. Ce reçu est uniquement un contrôle local
+de cohérence : **il ne déclenche aucune requête Web et ne prouve ni que l'URL a
+été consultée, ni que le passage y figure, ni qu'il est exact ou actuel**.
+
+~~~json
+{
+  "title": "Documentation Terraform",
+  "text": "Note de recherche à confronter à la source originale.",
+  "sources": [
+    {
+      "url": "https://example.org/terraform#validate",
+      "accessed_at": "2024-01-01T00:00:00+00:00",
+      "version": "1.0",
+      "section": "validate",
+      "passage": "La documentation officielle distingue validate de apply.",
+      "passage_sha256": "784ee515edad17b55049274b27fface0c2e3b445228b7b10bf24b4a48562c362"
+    }
+  ]
+}
+~~~
+
+~~~bash
+clawfedora project research --project-id opsdesk --file research-note.json
+~~~
+
+`passage` et `passage_sha256` doivent être fournis ensemble. Le passage est
+limité à 4 000 caractères et une note reste limitée à quatre sources. Les
+doublons sont retirés sur le couple URL normalisée par suppression des espaces
+extêmes + passage ; deux passages distincts d'une même URL sont conservés.
+
+Le statut est recalculé à la lecture, sans faire confiance à une valeur stockée :
+
+| `citation_status` | Signification |
+| --- | --- |
+| `NOT_VERIFIED` | Ancienne source sans reçu, ou source legacy sans passage ; aucun contrôle de fetch |
+| `HASH_MATCHED_NOT_FETCH_VERIFIED` | SHA-256 identique au passage stocké, mais URL non consultée et contenu non authentifié |
+| `INVALID` | Reçu altéré ou incohérent détecté à la lecture ; un reçu invalide est refusé à l'enregistrement |
+
+Le JSON privé de la note conserve le passage complet et porte
+`web_fetch_verification: NOT_RUN`. Les métadonnées renvoyées par la recherche
+se limitent à l'URL, la date, la version, la section, l'empreinte et le statut :
+elles excluent le passage et les champs inconnus. Cette précaution évite
+d'injecter du texte externe non vérifié dans le contexte de recherche.
+
+Les anciennes sources `url`/`accessed_at`/`version`/`section` restent acceptées
+sans migration et sont marquées `NOT_VERIFIED`. Cet incrément ne livre ni
+planification de sous-questions, ni recherches successives, ni consultation
+HTML/PDF, ni classement de sources primaires, ni modes rapide/approfondi/expert.
+La qualification E02 réelle reste `NOT_RUN`.
+
 ## Recherche croisée avec le dernier snapshot GitHub approuvé
 
 Pour les projets longs, un import GitHub initial peut devenir obsolète après
