@@ -27,6 +27,7 @@ def _plan(
     max_receipts: int = 4,
     required_independent_sources: int | None = None,
     contradiction_review: bool | None = None,
+    max_calls: int | None = None,
 ) -> dict[str, Any]:
     plan = {
         "question": "QUESTION_PRIVEE_DU_PLAN",
@@ -40,6 +41,8 @@ def _plan(
         plan["required_independent_sources"] = required_independent_sources
     if contradiction_review is not None:
         plan["contradiction_review"] = contradiction_review
+    if max_calls is not None:
+        plan["max_calls"] = max_calls
     return plan
 
 
@@ -89,6 +92,21 @@ def _claimed_receipt(
         **_assessed_receipt(passage, identifier, group, kind=kind, url=url),
         "claim_id": claim_id,
         "claim_stance": stance,
+    }
+
+
+def _research_call(
+    call_id: str,
+    *,
+    kind: str = "query",
+    identifier: str = "q1",
+    outcome: str = "DECLARED_SUCCEEDED",
+) -> dict[str, str]:
+    return {
+        "call_id": call_id,
+        "kind": kind,
+        "subquestion_id": identifier,
+        "outcome": outcome,
     }
 
 
@@ -1421,6 +1439,330 @@ def test_invalid_receipt_invalidates_contradictions(project: Path) -> None:
     assert hit["research_coverage"]["status"] == "INVALID"
     assert hit["research_independence"]["status"] == "INVALID"
     assert hit["research_contradictions"]["status"] == "INVALID"
+
+
+def test_call_budget_counts_declared_calls_and_is_sanitized(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche avec journal",
+        "texteindexable calls",
+        kind="research",
+        sources=[_receipt("PASSAGE_PRIVE_CALL", "q1")],
+        research_plan=_plan("q1", max_receipts=1, max_calls=2),
+        research_calls=[
+            _research_call("query-private-1"),
+            _research_call(
+                "fetch-private-1",
+                kind="fetch",
+                outcome="DECLARED_FAILED",
+            ),
+        ],
+    )
+
+    stored = read_json(note)
+    assert stored["research_coverage"]["status"] == "RECEIPTS_COVERED"
+    report = stored["research_call_budget"]
+    assert report == {
+        "status": "RECEIPTS_COVERED",
+        "calls_used": 2,
+        "max_calls": 2,
+        "budget_exhausted": True,
+        "queries_used": 1,
+        "fetches_used": 1,
+        "outcomes": {
+            "DECLARED_SUCCEEDED": 1,
+            "DECLARED_FAILED": 1,
+        },
+        "web_fetch_verification": "NOT_RUN",
+    }
+    assert [call["call_id"] for call in stored["research_calls"]] == [
+        "query-private-1",
+        "fetch-private-1",
+    ]
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_call_budget"] == report
+    assert "research_calls" not in hit
+    with closing(sqlite3.connect(project / "context/knowledge/search.sqlite")) as db:
+        rows = db.execute("SELECT text, metadata FROM chunks").fetchall()
+    assert all(
+        "PASSAGE_PRIVE_CALL" not in text + metadata
+        and "query-private-1" not in text + metadata
+        and "fetch-private-1" not in text + metadata
+        and "QUESTION_PRIVEE_DU_PLAN" not in text + metadata
+        for text, metadata in rows
+    )
+
+
+@pytest.mark.parametrize(
+    ("calls", "expected_status", "expected_exhausted"),
+    [
+        ([_research_call("query-1")], "CALLS_REMAINING", False),
+        (
+            [
+                _research_call("query-1"),
+                _research_call(
+                    "fetch-2",
+                    kind="fetch",
+                    identifier="q2",
+                    outcome="DECLARED_FAILED",
+                ),
+            ],
+            "BUDGET_EXHAUSTED",
+            True,
+        ),
+    ],
+)
+def test_call_budget_distinguishes_remaining_and_exhausted(
+    project: Path,
+    calls: list[dict[str, str]],
+    expected_status: str,
+    expected_exhausted: bool,
+) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche budget d'appels",
+        "Texte",
+        kind="research",
+        sources=[_receipt("Preuve q1", "q1")],
+        research_plan=_plan("q1", "q2", max_receipts=2, max_calls=2),
+        research_calls=calls,
+    )
+
+    stored = read_json(note)
+    assert stored["research_coverage"]["status"] == "INCOMPLETE"
+    report = stored["research_call_budget"]
+    assert report["status"] == expected_status
+    assert report["calls_used"] == len(calls)
+    assert report["budget_exhausted"] is expected_exhausted
+
+
+def test_call_budget_refuses_overflow_at_write(project: Path) -> None:
+    with pytest.raises(ValueError, match="budget d'appels dépassé"):
+        store_note(
+            ROOT,
+            project,
+            "Recherche trop d'appels",
+            "Texte",
+            kind="research",
+            sources=[_receipt("Preuve", "q1")],
+            research_plan=_plan("q1", max_receipts=1, max_calls=1),
+            research_calls=[
+                _research_call("query-1"),
+                _research_call("query-2"),
+            ],
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_call_budget_overflow_invalidates_only_call_report_at_read(
+    project: Path,
+) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche budget altéré",
+        "texteindexable budget calls",
+        kind="research",
+        sources=[_receipt("Preuve", "q1")],
+        research_plan=_plan("q1", max_receipts=1, max_calls=1),
+        research_calls=[_research_call("query-1")],
+    )
+    payload = read_json(note)
+    payload["research_calls"].append(_research_call("query-2"))
+    payload["research_call_budget"]["status"] = "CALLS_REMAINING"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"]["status"] == "RECEIPTS_COVERED"
+    assert hit["research_call_budget"] == {
+        "status": "INVALID",
+        "web_fetch_verification": "NOT_RUN",
+    }
+    assert "research_calls" not in hit
+
+
+def test_call_budget_recomputes_falsified_report_and_stale_index(
+    project: Path,
+) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche rapport d'appels falsifié",
+        "texteindexable falsified calls",
+        kind="research",
+        sources=[_receipt("Preuve q1", "q1")],
+        research_plan=_plan("q1", "q2", max_receipts=2, max_calls=2),
+        research_calls=[_research_call("query-1")],
+    )
+    build_index(ROOT, project)
+    initial = search(ROOT, project, "texteindexable")[0]
+    assert initial["research_call_budget"]["status"] == "CALLS_REMAINING"
+
+    payload = read_json(note)
+    payload["research_calls"][0]["outcome"] = "DECLARED_FAILED"
+    payload["research_call_budget"] = {
+        "status": "RECEIPTS_COVERED",
+        "calls_used": 99,
+        "private": "NE_Doit_PAS_Indexer",
+    }
+    note.write_text(json.dumps(payload), encoding="utf-8")
+    assert search(ROOT, project, "texteindexable") == []
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    report = hit["research_call_budget"]
+    assert report["status"] == "CALLS_REMAINING"
+    assert report["calls_used"] == 1
+    assert report["outcomes"] == {
+        "DECLARED_SUCCEEDED": 0,
+        "DECLARED_FAILED": 1,
+    }
+    assert "private" not in report
+    assert "research_calls" not in hit
+
+
+@pytest.mark.parametrize(
+    ("plan", "calls"),
+    [
+        (_plan("q1", max_receipts=1, max_calls=1), None),
+        (_plan("q1", max_receipts=1), None),
+        (_plan("q1", max_receipts=1, max_calls=1), {}),
+        (_plan("q1", max_receipts=1), [_research_call("query-1")]),
+        (
+            _plan("q1", max_receipts=1, max_calls=2),
+            [_research_call("duplicate"), _research_call("duplicate")],
+        ),
+        (
+            _plan("q1", max_receipts=1, max_calls=1),
+            [_research_call("query-1", kind="web")],
+        ),
+        (
+            _plan("q1", max_receipts=1, max_calls=1),
+            [_research_call("query-1", outcome="SUCCEEDED")],
+        ),
+        (
+            _plan("q1", max_receipts=1, max_calls=1),
+            [_research_call("query-1", identifier="unknown")],
+        ),
+        (
+            _plan("q1", max_receipts=1, max_calls=1),
+            [{**_research_call("query-1"), "query": "secret"}],
+        ),
+        (
+            _plan("q1", max_receipts=1, max_calls=1),
+            [_research_call("bad id")],
+        ),
+    ],
+)
+def test_research_calls_are_validated(
+    project: Path,
+    plan: dict[str, Any],
+    calls: Any,
+) -> None:
+    with pytest.raises(ValueError):
+        store_note(
+            ROOT,
+            project,
+            "Recherche appels invalides",
+            "Texte",
+            kind="research",
+            sources=[_receipt("Preuve", "q1")],
+            research_plan=plan,
+            research_calls=calls,
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+@pytest.mark.parametrize("value", [0, 9, True, "2"])
+def test_call_budget_rejects_invalid_max_calls(project: Path, value: Any) -> None:
+    plan = _plan("q1", max_receipts=1)
+    plan["max_calls"] = value
+    with pytest.raises(ValueError, match="budget d'appels invalide"):
+        store_note(
+            ROOT,
+            project,
+            "Recherche budget invalide",
+            "Texte",
+            kind="research",
+            sources=[_receipt("Preuve", "q1")],
+            research_plan=plan,
+            research_calls=[],
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_call_field_without_budget_is_invalid_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche sans budget d'appels",
+        "texteindexable no call budget",
+        kind="research",
+        sources=[_receipt("Preuve", "q1")],
+        research_plan=_plan("q1", max_receipts=1),
+    )
+    payload = read_json(note)
+    payload["research_calls"] = [_research_call("query-1")]
+    payload["research_call_budget"] = {"status": "RECEIPTS_COVERED"}
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"]["status"] == "RECEIPTS_COVERED"
+    assert hit["research_call_budget"] == {
+        "status": "INVALID",
+        "web_fetch_verification": "NOT_RUN",
+    }
+    assert "research_calls" not in hit
+
+
+def test_invalid_call_id_is_not_leaked_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche identifiant d'appel altéré",
+        "texteindexable invalid call id",
+        kind="research",
+        sources=[_receipt("Preuve", "q1")],
+        research_plan=_plan("q1", max_receipts=1, max_calls=1),
+        research_calls=[_research_call("query-1")],
+    )
+    payload = read_json(note)
+    payload["research_calls"][0]["call_id"] = "\ud800"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_call_budget"]["status"] == "INVALID"
+    assert "research_calls" not in hit
+    assert json.dumps(hit, ensure_ascii=False)
+
+
+def test_non_list_sources_invalidates_call_budget(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche sources non-liste avec appels",
+        "texteindexable non list calls",
+        kind="research",
+        sources=[_receipt("Preuve", "q1")],
+        research_plan=_plan("q1", max_receipts=1, max_calls=1),
+        research_calls=[_research_call("query-1")],
+    )
+    payload = read_json(note)
+    payload["sources"] = {"falsified": True}
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"]["status"] == "INVALID"
+    assert hit["research_call_budget"]["status"] == "INVALID"
+    assert "research_calls" not in hit
 
 
 def test_corrupted_sources_cannot_be_indexed(project: Path) -> None:

@@ -63,6 +63,7 @@ def _validate_project_contracts(
         ("max_subquestions", 4),
         ("max_question_chars", 500),
         ("max_subquestion_id_chars", 64),
+        ("max_research_calls", 8),
     ):
         value = research.get(key)
         if type(value) is not int or not 0 < value <= maximum:

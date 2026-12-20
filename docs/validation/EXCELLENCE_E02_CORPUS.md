@@ -89,8 +89,16 @@ les statuts stockés falsifiés et les dépassements de budget. Ils ne mesurent 
 détection sémantique, ni exactitude
 d'un désaccord, ni résolution de contradiction.
 
+L'incrément G04-5 ajoute le budget facultatif `max_calls` et le journal déclaratif
+`research_calls`. Les tests synthétiques couvrent les statuts `CALLS_REMAINING`,
+`BUDGET_EXHAUSTED` et `RECEIPTS_COVERED`, les échecs comptés dans le budget, les
+doublons, les dépassements, les journaux nuls ou sans budget, les rapports falsifiés
+et l'exclusion du journal brut des métadonnées. Ils ne mesurent aucun appel réel,
+retry, temps, coût ou qualité de recherche.
+
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
 aucune recherche Web successive, aucune indépendance de sources authentifiée,
 aucune détection ou résolution automatique de contradictions et aucun banc
-d'injection nouveau ne sont livrés par ces incréments.
+d'injection nouveau ne sont livrés par ces incréments. Le journal G04-5 est
+déclaratif et n'exécute aucun de ces appels.

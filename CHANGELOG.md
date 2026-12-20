@@ -35,6 +35,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Les passages et identifiants invalides sont exclus des métadonnées de recherche. `semantic_detection`, `resolution` et `web_fetch_verification` restent `NOT_RUN` : aucune comparaison sémantique, détection automatique, résolution ou consultation Web n'est revendiquée.
 - Correctif CF-564-01 : un `claim_id` ne peut plus être associé à plusieurs `subquestion_id` dans une note ; cette réutilisation est refusée à l'écriture et invalide `research_contradictions` à la lecture au lieu de disperser les positions dans des claims unilatéraux.
 
+### G04-5 — Journal déclaratif et budget d'appels hors ligne
+
+- Les plans acceptent facultativement `max_calls`, de un à huit. Le journal `research_calls` est alors requis, même vide ; chaque entrée déclare un `call_id` unique, `kind` (`query` ou `fetch`), `subquestion_id` et `outcome` (`DECLARED_SUCCEEDED` ou `DECLARED_FAILED`). Les champs inconnus, les doublons et la valeur `null` sont refusés.
+- `research_call_budget` recompte les appels, requêtes, consultations et résultats à la lecture. Son statut distingue `CALLS_REMAINING`, `BUDGET_EXHAUSTED`, `RECEIPTS_COVERED` et `INVALID`, avec `budget_exhausted` pour rendre visible un budget atteint en même temps que la couverture.
+- Les budgets de reçus et d'appels restent distincts. Un dépassement de `max_calls` invalide seulement le rapport d'appels ; une couverture invalide invalide aussi le motif d'arrêt dérivé. Les rapports stockés falsifiés sont ignorés.
+- Le journal brut et les `call_id` restent hors de l'index. Ces entrées sont des déclarations non authentifiées : aucun appel réseau, retry, temps, coût ou recherche successive automatique n'est exécuté ou mesuré, et `web_fetch_verification` reste `NOT_RUN`.
+
 ### G03-3 — Rédaction progressive par les agents
 
 - Le plan `document_draft` crée une tâche par chapitre, avec un ordre imposé, une source Markdown contrôlée et la reprise entre deux tâches.

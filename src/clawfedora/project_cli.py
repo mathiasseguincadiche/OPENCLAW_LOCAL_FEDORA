@@ -32,6 +32,7 @@ from clawfedora.project_roadmap import control as roadmap_control_record
 from clawfedora.project_roadmap import initialize as roadmap_initialize
 from clawfedora.project_roadmap import load as roadmap_load
 from clawfedora.project_worker import review_project, run_project_tasks, worker_lock
+from clawfedora.research_calls import UNSET_RESEARCH_CALLS
 from clawfedora.storage import load_settings, require_storage
 
 
@@ -522,6 +523,10 @@ def run_project_command(repo_root: Path, args: argparse.Namespace) -> int:
                         kind="research",
                         sources=note["sources"],
                         research_plan=note.get("research_plan"),
+                        research_calls=note.get(
+                            "research_calls",
+                            UNSET_RESEARCH_CALLS,
+                        ),
                     )
                 print(json.dumps(build_index(repo_root, _project(args)), ensure_ascii=False))
         elif command == "analysis":

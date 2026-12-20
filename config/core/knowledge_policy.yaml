@@ -23,3 +23,4 @@ research:
   max_subquestions: 4
   max_question_chars: 500
   max_subquestion_id_chars: 64
+  max_research_calls: 8
