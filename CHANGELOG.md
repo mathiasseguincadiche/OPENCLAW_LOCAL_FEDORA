@@ -46,8 +46,9 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 - `research_synthetic` rejoue des scénarios JSON validés en mémoire, avec des origines HTTPS limitées au domaine réservé `.test`, sans port explicite ni userinfo. Aucun socket, DNS, fetch Web ou service local n'est ouvert.
 - Le replayer borne les appels et les reçus avant chaque étape, déduplique les reçus, journalise les échecs et refuse toute redirection sans suivre `location`. Les contenus sont traités uniquement comme données non fiables.
-- L'arrêt précoce exige la couverture et, selon le plan, l'indépendance satisfaite ; une revue de contradictions attend aussi deux groupes primaires distincts. Les motifs distinguent couverture, budget d'appels, budget de reçus, étapes épuisées et redirection refusée.
-- `scripts/validation/demo_synthetic_research.py` et `docs/exemples/e02-synthetic-scenarios.json` fournissent huit scénarios ; la sortie ne contient que des résumés assainis et le verdict `SYNTHETIC_E02_REPLAY_NOT_QUALIFIED`. Les 37 tests dédiés couvrent les scénarios E02, les destinations interdites, les falsifications et l'intégration à `store_note`.
+- L'arrêt précoce exige la couverture et, selon le plan, l'indépendance satisfaite, hors revue de contradictions. Celle-ci rejoue les étapes jusqu'aux budgets ou à une redirection afin de conserver les contradictions précoces et tardives. Les motifs distinguent couverture, budget d'appels, budget de reçus, étapes épuisées et redirection refusée.
+- `scripts/validation/demo_synthetic_research.py` et `docs/exemples/e02-synthetic-scenarios.json` fournissent huit scénarios ; la sortie ne contient que des résumés assainis et le verdict `SYNTHETIC_E02_REPLAY_NOT_QUALIFIED`. Les 50 tests dédiés couvrent les scénarios E02, les destinations interdites, les falsifications et l'intégration à `store_note`.
+- Correctifs CF-566-01 et CF-566-02 : la revue de contradictions ne s'arrête plus après deux groupes et peut donc lire une contradiction tardive ; les userinfo ou ports vides, labels DNS malformés et noms d'hôte trop longs sont refusés.
 
 ### G03-3 — Rédaction progressive par les agents
 

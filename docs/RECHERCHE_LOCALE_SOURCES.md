@@ -448,9 +448,11 @@ le scénario. Les champs acceptés dépendent du couple `kind`/`status` :
 | `fetch` en `redirect` | champs communs + `url`, `location` | aucun |
 
 Seules des origines HTTPS dont le nom d'hôte termine par `.test` sont admises.
-Les ports explicites, userinfo, mots de passe, caractères de contrôle, adresses
-IP, `localhost` et domaines publics sont refusés. Une `location` de redirection
-est seulement une donnée bornée : elle n'est ni résolue ni suivie, même si elle
+Le nom fait au plus 253 caractères et chaque label ASCII de un à 63 caractères,
+sans label vide ni tiret initial ou final. Les ports explicites, même vides,
+userinfo et mots de passe, même vides, caractères de contrôle, adresses IP,
+`localhost` et domaines publics sont refusés. Une `location` de redirection est
+seulement une donnée bornée : elle n'est ni résolue ni suivie, même si elle
 désigne une adresse privée.
 
 Le replayer vérifie les budgets **avant** chaque appel. Les reçus identiques sont
@@ -459,7 +461,7 @@ compte dans le journal. Les motifs d'arrêt sont :
 
 | `stop_reason` | Signification |
 | --- | --- |
-| `RECEIPTS_COVERED` | Couverture complète et exigences du plan satisfaites |
+| `RECEIPTS_COVERED` | Couverture complète et exigences du plan satisfaites, hors revue de contradictions |
 | `BUDGET_EXHAUSTED` | `max_calls` atteint avant une étape supplémentaire |
 | `RECEIPT_BUDGET_EXHAUSTED` | Le reçu suivant dépasserait `max_receipts` |
 | `REDIRECT_REFUSED` | Une redirection est rencontrée et n'est pas suivie |
@@ -467,11 +469,13 @@ compte dans le journal. Les motifs d'arrêt sont :
 
 L'arrêt précoce ne regarde pas seulement la couverture. Si le plan exige une
 indépendance, celle-ci doit être `DECLARED_SATISFIED`. Avec
-`contradiction_review`, au moins deux groupes primaires distincts sont requis par
-sous-question, même si `required_independent_sources` vaut un. Cela évite de
-s'arrêter avant de pouvoir recenser une contradiction. Le `research_call_budget`
-conserve sa propre sémantique G04-5 : son statut peut donc différer du motif
-d'arrêt réel du replayer.
+`contradiction_review`, aucun arrêt précoce n'est autorisé sur la couverture ou
+le nombre de groupes : le replayer continue jusqu'aux étapes, budgets ou à une
+redirection. Une contradiction précoce ou tardive est ainsi conservée dans le
+rapport, sans masquer les étapes suivantes. `DECLARED_CONTRADICTION_NOT_ESTABLISHED`
+décrit seulement les reçus effectivement rejoués, jamais une absence prouvée hors
+du scénario. Le `research_call_budget` conserve sa propre sémantique G04-5 : son
+statut peut donc différer du motif d'arrêt réel du replayer.
 
 Le résultat Python privé contient les reçus et le journal pour les tests et
 l'intégration à `store_note`. La démo n'imprime que des résumés : identifiants de

@@ -359,7 +359,7 @@
         ]
       },
       "expected": {
-        "stop_reason": "RECEIPTS_COVERED",
+        "stop_reason": "RECEIPT_BUDGET_EXHAUSTED",
         "steps_executed": 2,
         "steps_skipped": 1,
         "coverage_status": "RECEIPTS_COVERED",

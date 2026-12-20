@@ -99,9 +99,12 @@ retry, temps, coût ou qualité de recherche.
 L'incrément G04-6 fournit un replayer déterministe en mémoire, huit scénarios
 JSON et un lanceur à résumés assainis. Les tests couvrent l'arrêt précoce, les
 échecs, l'injection traitée comme donnée, les redirections refusées, les budgets
-d'appels et de reçus, les répétitions et la composition des rapports. Seules des
-origines HTTPS `.test` sont admises et aucun socket n'est ouvert. Ces contrôles
-ne mesurent ni qualité de recherche réelle, ni exactitude, ni coût, ni temps.
+d'appels et de reçus, les répétitions et la composition des rapports. Les
+correctifs CF-566-01 et CF-566-02 ajoutent les contradictions précoces et
+tardives, la poursuite de la revue après une contradiction et le refus des
+userinfo vides ou labels DNS malformés. Seules des origines HTTPS `.test` valides
+sont admises et aucun socket n'est ouvert. Ces contrôles ne mesurent ni qualité
+de recherche réelle, ni exactitude, ni coût, ni temps.
 
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,

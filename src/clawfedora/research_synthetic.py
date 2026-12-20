@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -18,6 +19,7 @@ from clawfedora.research_plan import (
 _KINDS = {"query", "fetch"}
 _STATUSES = {"success", "error", "redirect"}
 _COMMON = {"call_id", "kind", "subquestion_id", "status"}
+_DNS_LABEL = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?")
 
 
 def _synthetic_url(value: Any) -> str:
@@ -34,9 +36,10 @@ def _synthetic_url(value: Any) -> str:
         parsed.scheme != "https"
         or not hostname
         or not hostname.endswith(".test")
-        or parsed.username
-        or parsed.password
+        or parsed.netloc.casefold() != hostname.casefold()
         or port is not None
+        or len(hostname) > 253
+        or any(not _DNS_LABEL.fullmatch(label) for label in hostname.split("."))
         or any(ord(char) < 32 or ord(char) == 127 for char in raw)
     ):
         raise ValueError("recherche: destination synthétique invalide")
@@ -196,13 +199,7 @@ def _stop_satisfied(
         raise ValueError("recherche: indépendance synthétique invalide")
     if independence["status"] != "DECLARED_SATISFIED":
         return False
-    if plan.get("contradiction_review") is True:
-        minimum = max(2, plan["required_independent_sources"])
-        return all(
-            len(row["declared_primary_independent_ids"]) >= minimum
-            for row in independence["subquestions"]
-        )
-    return True
+    return plan.get("contradiction_review") is not True
 
 
 def run_synthetic_scenario(

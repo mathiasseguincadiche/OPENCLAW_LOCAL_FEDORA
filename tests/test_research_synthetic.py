@@ -205,12 +205,43 @@ def test_stop_waits_for_independence_threshold() -> None:
     assert "research_contradictions" not in result
 
 
-def test_contradiction_stop_requires_two_groups_even_with_threshold_one() -> None:
+def test_contradiction_review_does_not_stop_at_independence_threshold() -> None:
     result = run_synthetic_scenario(_composition_scenario(required=1, review=True), POLICY)
+    assert result["stop_reason"] == "RECEIPT_BUDGET_EXHAUSTED"
     assert result["steps_executed"] == 2
     assert result["steps_skipped"] == 1
     assert result["research_independence"]["status"] == "DECLARED_SATISFIED"
     assert result["research_contradictions"]["status"] == "DECLARED_CONTRADICTION_PRESENT"
+
+
+def test_contradiction_review_replays_late_contradiction() -> None:
+    scenario = _composition_scenario(required=1, review=True)
+    scenario["research_plan"]["max_receipts"] = 3
+    scenario["steps"][1]["claim_stance"] = "supports"
+    scenario["steps"][2]["claim_stance"] = "contradicts"
+    result = run_synthetic_scenario(scenario, POLICY)
+    assert result["stop_reason"] == "BUDGET_EXHAUSTED"
+    assert result["steps_executed"] == 3
+    assert result["steps_skipped"] == 0
+    assert result["research_independence"]["status"] == "DECLARED_SATISFIED"
+    assert result["research_contradictions"]["status"] == "DECLARED_CONTRADICTION_PRESENT"
+    claim = result["research_contradictions"]["subquestions"][0]["claims"][0]
+    assert claim["status"] == "DECLARED_CONTESTED"
+    assert claim["supporting_independent_ids"] == ["docs", "vendor"]
+    assert claim["contradicting_independent_ids"] == ["mirror"]
+
+
+def test_contradiction_review_continues_after_early_contradiction() -> None:
+    scenario = _composition_scenario(required=1, review=True)
+    scenario["research_plan"]["max_receipts"] = 3
+    result = run_synthetic_scenario(scenario, POLICY)
+    assert result["stop_reason"] == "BUDGET_EXHAUSTED"
+    assert result["steps_executed"] == 3
+    assert result["steps_skipped"] == 0
+    assert result["research_contradictions"]["status"] == "DECLARED_CONTRADICTION_PRESENT"
+    claim = result["research_contradictions"]["subquestions"][0]["claims"][0]
+    assert claim["supporting_independent_ids"] == ["docs", "mirror"]
+    assert claim["contradicting_independent_ids"] == ["vendor"]
 
 
 def test_steps_exhaustion_is_distinct_from_call_budget() -> None:
@@ -235,8 +266,18 @@ def test_steps_exhaustion_is_distinct_from_call_budget() -> None:
         "https://localhost/a",
         "https://docs.test.evil.com/a",
         "https://user@docs.test/a",
+        "https://@docs.test/a",
+        "https://:@docs.test/a",
         "https://docs.test:443/a",
+        "https://docs.test:/a",
         "https://docs.test:bad/a",
+        "https://.test/a",
+        "https://foo..test/a",
+        "https://-.test/a",
+        "https://foo-.test/a",
+        "https://%64ocs.test/a",
+        "https://" + "a" * 64 + ".test/a",
+        "https://" + ".".join(["a" * 63] * 4) + ".test/a",
         "https://docs.test/a\nb",
     ],
 )
@@ -245,6 +286,14 @@ def test_non_synthetic_destinations_are_refused(url: str) -> None:
     scenario["steps"][0]["url"] = url
     with pytest.raises(ValueError, match="destination synthétique invalide"):
         run_synthetic_scenario(scenario, POLICY)
+
+
+def test_synthetic_destination_accepts_uppercase_dns_labels() -> None:
+    scenario = _single_scenario()
+    scenario["steps"][0]["url"] = "https://DOCS.TEST/a"
+    result = run_synthetic_scenario(scenario, POLICY)
+    assert result["steps_executed"] == 1
+    assert result["sources"][0]["url"] == "https://DOCS.TEST/a"
 
 
 @pytest.mark.parametrize(
