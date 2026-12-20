@@ -4,6 +4,18 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T1 — Prototype isolé des surfaces natives d'OpenClaw
+
+- Nouvelle sonde `scripts/validation/probe_native_surfaces.py`. Elle démarre OpenClaw 2026.12.7 dans un profil jetable sur loopback, avec un faux Ollama, des données synthétiques et un plugin d'observation limité à ce profil. Elle écrit un rapport JSON.
+- Rapport [`docs/validation/G05_T1_NATIVE_SURFACES.md`](docs/validation/G05_T1_NATIVE_SURFACES.md) et preuve brute `docs/validation/evidence-g05-t1/probe-report.json`. Principaux constats :
+  - R01 reproduit sur `chat.send`, `openclaw agent` et `/v1/chat/completions` ;
+  - `before_agent_run` en échec fermé sur refus, erreur et expiration ;
+  - prémisse de R15 démontrée ; R16 et R03 confirmés ;
+  - projets non Git refusés ;
+  - anomalies AN-09 (liste des projets) et AN-10 (avertissement de sécurité Node).
+- Verdicts `CANDIDATE_SUPPORTED`, `BLOCKED` ou `NOT_RUN` par capacité.
+- Aucun changement de runtime, modèle, permission, dépendance ou workflow. Inférence simulée ; réception Fedora `NOT_RUN`.
+
 ### G05-T0 — Étude de transition vers OpenClaw natif (documentaire)
 
 - Nouveau document [`docs/ARCHITECTURE_TRANSITION_OPENCLAW.md`](docs/ARCHITECTURE_TRANSITION_OPENCLAW.md). Il contient :
