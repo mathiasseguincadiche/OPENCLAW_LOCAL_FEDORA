@@ -706,6 +706,40 @@ def _verified_pair(
     return True
 
 
+def note_indexed(project: Path, note: Path) -> bool:
+    try:
+        relative = note.relative_to(project).as_posix()
+        path = _database(project)
+        if not path.is_file():
+            return False
+        with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
+            document = db.execute(
+                "SELECT 1 FROM documents WHERE path=?",
+                (relative,),
+            ).fetchone()
+            rows = db.execute(
+                "SELECT metadata FROM chunks WHERE path=?",
+                (relative,),
+            ).fetchall()
+        if document is None or not rows:
+            return False
+        for (raw,) in rows:
+            metadata = json.loads(raw)
+            if not isinstance(metadata, dict):
+                return False
+            key = (
+                relative,
+                str(metadata.get("source_sha256", "")),
+                str(metadata.get("representation_path", "")),
+                str(metadata.get("representation_sha256", "")),
+            )
+            if key[2] != relative or not _verified_pair(project, *key):
+                return False
+        return True
+    except (OSError, TypeError, ValueError, sqlite3.Error):
+        return False
+
+
 def _overlap(first: tuple[Any, ...], second: tuple[Any, ...]) -> bool:
     if first[1:3] != second[1:3]:
         return False

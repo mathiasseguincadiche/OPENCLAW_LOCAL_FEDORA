@@ -106,6 +106,15 @@ userinfo vides ou labels DNS malformés. Seules des origines HTTPS `.test` valid
 sont admises et aucun socket n'est ouvert. Ces contrôles ne mesurent ni qualité
 de recherche réelle, ni exactitude, ni coût, ni temps.
 
+L'incrément G04-7 ajoute `clawfedora project research-replay` pour rejouer un
+scénario seul ou une entrée unique du corpus. Le dry-run est testé sans écriture
+ni fichier de verrou. Avec `--apply`, les tests distinguent la note enregistrée de
+sa présence effective dans l'index, vérifient les empreintes de la version
+courante et refusent tout succès si l'indexation échoue ou ignore la note. Les
+erreurs sont assainies et les dates originales des reçus sont conservées. Ces
+contrôles d'intégration ne mesurent toujours ni recherche Web réelle, ni qualité,
+ni exactitude, ni coût.
+
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
 aucune recherche Web successive réelle, aucune indépendance de sources authentifiée

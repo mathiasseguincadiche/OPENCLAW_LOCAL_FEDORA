@@ -50,6 +50,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `scripts/validation/demo_synthetic_research.py` et `docs/exemples/e02-synthetic-scenarios.json` fournissent huit scénarios ; la sortie ne contient que des résumés assainis et le verdict `SYNTHETIC_E02_REPLAY_NOT_QUALIFIED`. Les 50 tests dédiés couvrent les scénarios E02, les destinations interdites, les falsifications et l'intégration à `store_note`.
 - Correctifs CF-566-01 et CF-566-02 : la revue de contradictions ne s'arrête plus après deux groupes et peut donc lire une contradiction tardive ; les userinfo ou ports vides, labels DNS malformés et noms d'hôte trop longs sont refusés.
 
+### G04-7 — Rejeu CLI persistant et indexation vérifiée
+
+- `clawfedora project research-replay` rejoue un scénario seul ou une entrée unique du corpus avec `--scenario-id`, sans croire les résultats `expected`. Sans `--apply`, le dry-run retourne avant le contrôle de stockage et le verrou worker : aucune écriture n'est effectuée.
+- Avec `--apply`, la commande distingue `note_stored` et `note_indexed`. Le succès `STORED_AND_INDEXED` exige la note exacte, un chunk FTS et des empreintes courantes dans une vérification SQLite en lecture seule ; une indexation en échec ou qui ignore la note produit un code 2.
+- Les erreurs de rejeu, de persistance et d'indexation sont assainies. Les dates `accessed_at` originales et leurs fuseaux sont conservés dans la note et les métadonnées, sans transformer le rejeu en consultation Web ou qualification E02.
+- Treize tests CLI dédiés couvrent l'absence d'écriture et de verrou en dry-run, la persistance, l'index exact, une note ignorée ou modifiée, les erreurs assainies, les sélections de corpus, les valeurs `expected` falsifiées et la conservation des dates.
+
 ### G03-3 — Rédaction progressive par les agents
 
 - Le plan `document_draft` crée une tâche par chapitre, avec un ordre imposé, une source Markdown contrôlée et la reprise entre deux tâches.

@@ -303,3 +303,25 @@ def run_synthetic_scenario(
     if contradictions is not None:
         result["research_contradictions"] = contradictions
     return result
+
+
+def summarize_synthetic_result(result: dict[str, Any]) -> dict[str, Any]:
+    coverage = result["research_coverage"]
+    call_budget = result["research_call_budget"]
+    return {
+        "scenario_id": result["scenario_id"],
+        "synthetic": result["synthetic"],
+        "network_execution": result["network_execution"],
+        "content_handling": result["content_handling"],
+        "stop_reason": result["stop_reason"],
+        "steps_executed": result["steps_executed"],
+        "steps_skipped": result["steps_skipped"],
+        "error_codes": [error["code"] for error in result["errors"]],
+        "coverage_status": coverage["status"],
+        "receipts_used": coverage["receipts_used"],
+        "independence_status": result.get("research_independence", {}).get("status", "ABSENT"),
+        "contradictions_status": result.get("research_contradictions", {}).get("status", "ABSENT"),
+        "call_status": call_budget["status"],
+        "calls_used": call_budget["calls_used"],
+        "budget_exhausted": call_budget["budget_exhausted"],
+    }
