@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sqlite3
 import subprocess
 import tempfile
 from pathlib import Path
@@ -45,7 +46,15 @@ def _load_object(path: str) -> dict[str, Any]:
     return payload
 
 
-_REPLAY_ERRORS = (OSError, KeyError, TypeError, ValueError, RuntimeError, subprocess.SubprocessError)
+_REPLAY_ERRORS = (
+    OSError,
+    KeyError,
+    TypeError,
+    ValueError,
+    RuntimeError,
+    sqlite3.Error,
+    subprocess.SubprocessError,
+)
 
 
 def _load_replay_scenario(path: str, scenario_id: str | None) -> dict[str, Any]:
@@ -128,7 +137,7 @@ def _run_research_replay(repo_root: Path, args: argparse.Namespace) -> int:
 
     note_stored = False
     stage = "NOTE"
-    indexed = False
+    outcome: int | None = None
     try:
         require_storage(_runtime(args), load_settings(repo_root))
         project = _project(args)
@@ -146,8 +155,24 @@ def _run_research_replay(repo_root: Path, args: argparse.Namespace) -> int:
             note_stored = True
             stage = "INDEX"
             build_index(repo_root, project)
-            indexed = note_indexed(project, note)
+            indexed = note_indexed(repo_root, project, note)
+            if not indexed:
+                payload = _replay_summary(
+                    result,
+                    "INDEX_UNCONFIRMED",
+                    True,
+                    False,
+                    "NOTE_NOT_INDEXED",
+                )
+                print(json.dumps(payload, ensure_ascii=False))
+                outcome = 2
+            else:
+                payload = _replay_summary(result, "STORED_AND_INDEXED", True, True)
+                print(json.dumps(payload, ensure_ascii=False))
+                outcome = 0
     except _REPLAY_ERRORS:
+        if outcome is not None:
+            return outcome
         if stage == "INDEX":
             payload = _replay_summary(result, "INDEX_FAILED", note_stored, False, "INDEX_FAILED")
         else:
@@ -160,19 +185,8 @@ def _run_research_replay(repo_root: Path, args: argparse.Namespace) -> int:
             )
         print(json.dumps(payload, ensure_ascii=False))
         return 2
-    if not indexed:
-        payload = _replay_summary(
-            result,
-            "INDEX_UNCONFIRMED",
-            True,
-            False,
-            "NOTE_NOT_INDEXED",
-        )
-        print(json.dumps(payload, ensure_ascii=False))
-        return 2
-    payload = _replay_summary(result, "STORED_AND_INDEXED", True, True)
-    print(json.dumps(payload, ensure_ascii=False))
-    return 0
+    assert outcome is not None
+    return outcome
 
 
 def add_project_parser(

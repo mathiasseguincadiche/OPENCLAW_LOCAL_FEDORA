@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+import builtins
+import contextlib
 import json
 import socket
+import sqlite3
 from pathlib import Path
 from typing import Any
 
 import pytest
 
+import clawfedora.project_cli as project_cli
 from clawfedora.cli import main
 from clawfedora.knowledge import note_indexed, search
 from clawfedora.project_common import read_json
@@ -166,7 +170,7 @@ def test_apply_persists_and_verifies_exact_note_in_index(
     assert len(stored["sources"]) == 2
     assert len(stored["research_calls"]) == 2
     assert stored["research_contradictions"]["status"] == "DECLARED_CONTRADICTION_PRESENT"
-    assert note_indexed(project, notes[0]) is True
+    assert note_indexed(ROOT, project, notes[0]) is True
 
     hits = search(ROOT, project, "synthetic")
     relative = notes[0].relative_to(project).as_posix()
@@ -405,7 +409,7 @@ def test_index_that_ignores_note_is_not_a_complete_success(
     assert payload["note_indexed"] is False
     notes = list((project / "context/knowledge/notes").glob("*.json"))
     assert len(notes) == 1
-    assert note_indexed(project, notes[0]) is False
+    assert note_indexed(ROOT, project, notes[0]) is False
 
 
 def test_index_verification_rejects_modified_note(
@@ -418,12 +422,167 @@ def test_index_verification_rejects_modified_note(
     assert main(_arguments(runtime, "research-replay", path, "--apply")) == 0
     _output(capsys)
     note = next((project / "context/knowledge/notes").glob("*.json"))
-    assert note_indexed(project, note) is True
+    assert note_indexed(ROOT, project, note) is True
 
     payload = read_json(note)
     payload["text"] = "Modification après indexation"
     note.write_text(json.dumps(payload), encoding="utf-8")
 
-    assert note_indexed(project, note) is False
+    assert note_indexed(ROOT, project, note) is False
     relative = note.relative_to(project).as_posix()
     assert all(item["path"] != relative for item in search(ROOT, project, "synthetic"))
+
+
+def test_sqlite_note_error_is_sanitized(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = _project(tmp_path, monkeypatch)
+    path = _write_scenario(tmp_path)
+
+    def fail(*_args: Any, **_kwargs: Any) -> None:
+        raise sqlite3.OperationalError("secret-sqlite-note")
+
+    monkeypatch.setattr("clawfedora.project_cli.store_note", fail)
+    assert main(_arguments(runtime, "research-replay", path, "--apply")) == 2
+    payload, raw = _output(capsys)
+
+    assert payload["persistence"] == "NOTE_FAILED"
+    assert payload["error"] == "NOTE_PERSISTENCE_FAILED"
+    assert payload["note_stored"] is False
+    assert payload["note_indexed"] is False
+    assert "secret-sqlite-note" not in raw
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_sqlite_index_error_is_sanitized(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = _project(tmp_path, monkeypatch)
+    path = _write_scenario(tmp_path)
+
+    def fail(*_args: Any, **_kwargs: Any) -> None:
+        raise sqlite3.OperationalError("secret-sqlite-index")
+
+    monkeypatch.setattr("clawfedora.project_cli.build_index", fail)
+    assert main(_arguments(runtime, "research-replay", path, "--apply")) == 2
+    payload, raw = _output(capsys)
+
+    assert payload["persistence"] == "INDEX_FAILED"
+    assert payload["error"] == "INDEX_FAILED"
+    assert payload["note_stored"] is True
+    assert payload["note_indexed"] is False
+    assert "secret-sqlite-index" not in raw
+    assert len(list((project / "context/knowledge/notes").glob("*.json"))) == 1
+
+
+@pytest.mark.parametrize("tamper", ["digest", "text"])
+def test_index_tampering_is_refused_and_not_citable(
+    tamper: str,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = _project(tmp_path, monkeypatch)
+    path = _write_scenario(tmp_path)
+    real_build_index = project_cli.build_index
+
+    def tampering_build_index(repo_root: Path, project_path: Path) -> dict[str, Any]:
+        report = real_build_index(repo_root, project_path)
+        note = next((project_path / "context/knowledge/notes").glob("*.json"))
+        relative = note.relative_to(project_path).as_posix()
+        database = project_path / "context/knowledge/search.sqlite"
+        with sqlite3.connect(database) as db:
+            if tamper == "digest":
+                db.execute("UPDATE documents SET digest=? WHERE path=?", ("old", relative))
+            else:
+                row = db.execute(
+                    "SELECT rowid FROM chunks WHERE path=? LIMIT 1",
+                    (relative,),
+                ).fetchone()
+                db.execute(
+                    "UPDATE chunks SET text=? WHERE rowid=?",
+                    ("FALSIFIED_INDEX_CONTENT synthetic", row[0]),
+                )
+        return report
+
+    monkeypatch.setattr("clawfedora.project_cli.build_index", tampering_build_index)
+    assert main(_arguments(runtime, "research-replay", path, "--apply")) == 2
+    payload, raw = _output(capsys)
+
+    assert payload["persistence"] == "INDEX_UNCONFIRMED"
+    assert payload["error"] == "NOTE_NOT_INDEXED"
+    assert payload["note_stored"] is True
+    assert payload["note_indexed"] is False
+    assert "FALSIFIED_INDEX_CONTENT" not in raw
+    note = next((project / "context/knowledge/notes").glob("*.json"))
+    relative = note.relative_to(project).as_posix()
+    assert note_indexed(ROOT, project, note) is False
+    assert all(item["path"] != relative for item in search(ROOT, project, "synthetic"))
+    assert all(item["path"] != relative for item in search(ROOT, project, "falsified"))
+
+
+def test_success_is_announced_while_worker_lock_is_held(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = _project(tmp_path, monkeypatch)
+    path = _write_scenario(tmp_path)
+    states = {"locked": False, "announced_locked": False}
+    real_lock = project_cli.worker_lock
+    real_print = builtins.print
+
+    @contextlib.contextmanager
+    def tracking_lock(*args: Any, **kwargs: Any) -> Any:
+        with real_lock(*args, **kwargs):
+            states["locked"] = True
+            try:
+                yield
+            finally:
+                states["locked"] = False
+
+    def tracking_print(*args: Any, **kwargs: Any) -> None:
+        if args and "STORED_AND_INDEXED" in str(args[0]):
+            states["announced_locked"] = states["locked"]
+        real_print(*args, **kwargs)
+
+    monkeypatch.setattr("clawfedora.project_cli.worker_lock", tracking_lock)
+    monkeypatch.setattr(builtins, "print", tracking_print)
+    assert main(_arguments(runtime, "research-replay", path, "--apply")) == 0
+    payload, _ = _output(capsys)
+
+    assert payload["persistence"] == "STORED_AND_INDEXED"
+    assert states["announced_locked"] is True
+    assert states["locked"] is False
+    assert len(list((project / "context/knowledge/notes").glob("*.json"))) == 1
+
+
+def test_lock_release_error_does_not_contradict_announcement(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = _project(tmp_path, monkeypatch)
+    path = _write_scenario(tmp_path)
+    real_lock = project_cli.worker_lock
+
+    @contextlib.contextmanager
+    def failing_lock(*args: Any, **kwargs: Any) -> Any:
+        with real_lock(*args, **kwargs):
+            yield
+        raise OSError("secret-lock-release")
+
+    monkeypatch.setattr("clawfedora.project_cli.worker_lock", failing_lock)
+    assert main(_arguments(runtime, "research-replay", path, "--apply")) == 0
+    payload, raw = _output(capsys)
+
+    assert payload["persistence"] == "STORED_AND_INDEXED"
+    assert payload["note_stored"] is True
+    assert payload["note_indexed"] is True
+    assert "secret-lock-release" not in raw
+    assert "INDEX_FAILED" not in raw
+    assert len(list((project / "context/knowledge/notes").glob("*.json"))) == 1

@@ -523,11 +523,17 @@ les champs supportés par `store_note` sont persistés ; les métadonnées propr
 replay restent dans le résumé de commande.
 
 `note_stored` et `note_indexed` sont distincts. Le second ne vaut `true` que si le
-chemin exact de la nouvelle note possède un document, au moins un chunk FTS et
-des empreintes source/représentation correspondant au fichier courant. Une simple
-absence d'exception dans `build_index` ne suffit pas. Dans les sorties, `false`
-signifie « non confirmé » et non nécessairement « absent », notamment après une
-erreur d'E/S.
+chemin exact de la nouvelle note possède le digest, le nombre de caractères et
+tous les chunks recalculés depuis son contenu et la politique courante : texte,
+page, ligne et métadonnées sont comparés. La recherche applique la même attente
+aux notes avant de les citer. Une simple absence d'exception dans `build_index`
+ne suffit pas. Dans les sorties, `false` signifie « non confirmé » et non
+nécessairement « absent », notamment après une erreur d'E/S.
+
+La vérification et l'annonce du résultat sont effectuées sous le `worker_lock` :
+un second worker ne peut pas modifier l'index entre le contrôle et l'annonce.
+Le code de sortie est fixé avec le verdict ; une erreur de libération ultérieure
+ne produit pas de second verdict contradictoire.
 
 | `persistence` | Code | `note_stored` | `note_indexed` | Signification |
 | --- | ---: | --- | --- | --- |
@@ -541,9 +547,9 @@ erreur d'E/S.
 
 Seul `STORED_AND_INDEXED` avec les deux indicateurs à `true` annonce un succès
 d'écriture complet. Les erreurs de rejeu, de persistance et d'indexation sont
-remplacées par des codes génériques : le contenu du scénario et les messages
-d'exception ne sont pas recopiés. La sortie reste assainie, sans plan, passages,
-sources brutes, journal brut ou `call_id`.
+remplacées par des codes génériques, y compris pour `sqlite3.Error` : le contenu
+du scénario et les messages d'exception ne sont pas recopiés. La sortie reste
+assainie, sans plan, passages, sources brutes, journal brut ou `call_id`.
 
 Ces commandes restent des replays synthétiques locaux. Elles n'ajoutent aucun
 fetch Web, modèle, service, coût ou qualification E02/Fedora/B580/humaine.

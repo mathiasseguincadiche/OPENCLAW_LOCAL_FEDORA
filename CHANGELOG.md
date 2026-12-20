@@ -53,9 +53,10 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 ### G04-7 — Rejeu CLI persistant et indexation vérifiée
 
 - `clawfedora project research-replay` rejoue un scénario seul ou une entrée unique du corpus avec `--scenario-id`, sans croire les résultats `expected`. Sans `--apply`, le dry-run retourne avant le contrôle de stockage et le verrou worker : aucune écriture n'est effectuée.
-- Avec `--apply`, la commande distingue `note_stored` et `note_indexed`. Le succès `STORED_AND_INDEXED` exige la note exacte, un chunk FTS et des empreintes courantes dans une vérification SQLite en lecture seule ; une indexation en échec ou qui ignore la note produit un code 2.
-- Les erreurs de rejeu, de persistance et d'indexation sont assainies. Les dates `accessed_at` originales et leurs fuseaux sont conservés dans la note et les métadonnées, sans transformer le rejeu en consultation Web ou qualification E02.
-- Treize tests CLI dédiés couvrent l'absence d'écriture et de verrou en dry-run, la persistance, l'index exact, une note ignorée ou modifiée, les erreurs assainies, les sélections de corpus, les valeurs `expected` falsifiées et la conservation des dates.
+- Avec `--apply`, la commande distingue `note_stored` et `note_indexed`. Le succès `STORED_AND_INDEXED` exige le digest, le nombre de caractères et tous les chunks recalculés depuis la note courante, dans une vérification SQLite en lecture seule et sous le verrou worker jusqu'à l'annonce.
+- Les erreurs de rejeu, de persistance et d'indexation, y compris `sqlite3.Error`, sont assainies. Les dates `accessed_at` originales et leurs fuseaux sont conservés dans la note et les métadonnées, sans transformer le rejeu en consultation Web ou qualification E02.
+- Dix-neuf tests CLI dédiés couvrent l'absence d'écriture et de verrou en dry-run, la persistance, les digests et chunks falsifiés, une note ignorée ou modifiée, les erreurs SQLite, l'annonce sous verrou et sa libération, les sélections de corpus, les valeurs `expected` falsifiées et la conservation des dates.
+- Correctifs CF-567-01 à CF-567-03 : les erreurs SQLite ne s'échappent plus, la recherche refuse les chunks de notes qui divergent de leur attente recalculée et un second worker ne peut plus modifier l'index entre la vérification et l'annonce du succès.
 
 ### G03-3 — Rédaction progressive par les agents
 

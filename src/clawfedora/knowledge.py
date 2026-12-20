@@ -566,6 +566,104 @@ def _documents(project: Path, repo_root: Path) -> list[tuple[Path, str, dict[str
     return documents
 
 
+def _document_provenance(
+    project: Path,
+    source: Path,
+    relative: str,
+    metadata: dict[str, Any],
+) -> tuple[str, dict[str, Any]]:
+    representation_sha = sha256_file(source)
+    original = project / relative
+    source_sha = representation_sha if original == source else sha256_file(original)
+    return representation_sha, {
+        **metadata,
+        "source_sha256": source_sha,
+        "representation_path": source.relative_to(project).as_posix(),
+        "representation_sha256": representation_sha,
+    }
+
+
+def _document_digest(
+    limits: dict[str, Any],
+    provenance: dict[str, Any],
+    representation_sha: str,
+) -> str:
+    return hashlib.sha256(
+        (
+            representation_sha
+            + json.dumps(limits, sort_keys=True)
+            + json.dumps(provenance, sort_keys=True)
+            + "fts-v3"
+        ).encode()
+    ).hexdigest()
+
+
+def _document_rows(
+    text: str,
+    relative: str,
+    provenance: dict[str, Any],
+    limits: dict[str, Any],
+) -> list[tuple[str, str, int, int, str]]:
+    citation = {key: value for key, value in provenance.items() if key != "text"}
+    rows: list[tuple[str, str, int, int, str]] = []
+    chunk_size, overlap = int(limits["chunk_chars"]), int(limits["overlap_chars"])
+    for page, content in enumerate(text.split("\f"), 1):
+        line, previous_start = 1, 0
+        for start in range(0, len(content), chunk_size - overlap):
+            line += content.count("\n", previous_start, start)
+            previous_start = start
+            rows.append(
+                (
+                    content[start : start + chunk_size],
+                    relative,
+                    page,
+                    line,
+                    json.dumps({**citation, "start_char": start}),
+                )
+            )
+    return rows
+
+
+_NoteExpectation = tuple[str, int, list[tuple[str, str, int, int, str]]]
+
+
+def _note_expectation(
+    repo_root: Path,
+    project: Path,
+    relative: str,
+) -> _NoteExpectation:
+    path = Path(relative)
+    if (
+        path.is_absolute()
+        or ".." in path.parts
+        or path.parts[:-1] != ("context", "knowledge", "notes")
+        or path.suffix != ".json"
+    ):
+        raise ValueError("index: chemin de note invalide")
+    note = project / path
+    if any(part.is_symlink() for part in (note, *note.parents)):
+        raise ValueError("index: note liée")
+    policy = _policy(repo_root)
+    limits = dict(policy["limits"])
+    if note.stat().st_size > int(limits["max_file_bytes"]):
+        raise ValueError("index: note trop volumineuse")
+    metadata = {**_note_metadata(read_json(note), policy), "path": relative}
+    representation_sha, provenance = _document_provenance(
+        project,
+        note,
+        relative,
+        metadata,
+    )
+    digest = _document_digest(limits, provenance, representation_sha)
+    text = str(metadata["title"]) + "\n" + str(metadata["text"])
+    if not text.strip() or len(text) > int(limits["max_total_chars"]):
+        raise ValueError("index: texte de note invalide")
+    rows = _document_rows(text, relative, provenance, limits)
+    if len(rows) > int(limits["max_chunks"]):
+        raise ValueError("index: trop de chunks de note")
+    return digest, len(text), rows
+
+
 def build_index(repo_root: Path, project: Path) -> dict[str, Any]:
     if validate_input_integrity(project):
         raise ValueError("index: intégrité des entrées invalide")
@@ -594,23 +692,13 @@ def build_index(repo_root: Path, project: Path) -> dict[str, Any]:
             ):
                 skipped.append({"path": relative, "reason": "limite documentaire"})
                 continue
-            representation_sha = sha256_file(source)
-            original = project / relative
-            source_sha = representation_sha if original == source else sha256_file(original)
-            provenance = {
-                **metadata,
-                "source_sha256": source_sha,
-                "representation_path": source.relative_to(project).as_posix(),
-                "representation_sha256": representation_sha,
-            }
-            digest = hashlib.sha256(
-                (
-                    representation_sha
-                    + json.dumps(limits, sort_keys=True)
-                    + json.dumps(provenance, sort_keys=True)
-                    + "fts-v3"
-                ).encode()
-            ).hexdigest()
+            representation_sha, provenance = _document_provenance(
+                project,
+                source,
+                relative,
+                metadata,
+            )
+            digest = _document_digest(limits, provenance, representation_sha)
             previous = db.execute(
                 "SELECT digest,chars FROM documents WHERE path=?", (relative,)
             ).fetchone()
@@ -639,23 +727,7 @@ def build_index(repo_root: Path, project: Path) -> dict[str, Any]:
                 skipped.append({"path": relative, "reason": "texte vide ou limite totale atteinte"})
                 continue
             total += len(text)
-            citation = {key: value for key, value in provenance.items() if key != "text"}
-            rows: list[tuple[str, str, int, int, str]] = []
-            chunk_size, overlap = int(limits["chunk_chars"]), int(limits["overlap_chars"])
-            for page, content in enumerate(text.split("\f"), 1):
-                line, previous_start = 1, 0
-                for start in range(0, len(content), chunk_size - overlap):
-                    line += content.count("\n", previous_start, start)
-                    previous_start = start
-                    rows.append(
-                        (
-                            content[start : start + chunk_size],
-                            relative,
-                            page,
-                            line,
-                            json.dumps({**citation, "start_char": start}),
-                        )
-                    )
+            rows = _document_rows(text, relative, provenance, limits)
             if chunks + len(rows) > int(limits["max_chunks"]):
                 skipped.append({"path": relative, "reason": "limite de passages atteinte"})
                 continue
@@ -706,37 +778,24 @@ def _verified_pair(
     return True
 
 
-def note_indexed(project: Path, note: Path) -> bool:
+def note_indexed(repo_root: Path, project: Path, note: Path) -> bool:
     try:
         relative = note.relative_to(project).as_posix()
+        digest, chars, expected_rows = _note_expectation(repo_root, project, relative)
         path = _database(project)
         if not path.is_file():
             return False
         with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
             document = db.execute(
-                "SELECT 1 FROM documents WHERE path=?",
+                "SELECT digest,chars FROM documents WHERE path=?",
                 (relative,),
             ).fetchone()
             rows = db.execute(
-                "SELECT metadata FROM chunks WHERE path=?",
+                "SELECT text,path,page,line,metadata FROM chunks WHERE path=? ORDER BY rowid",
                 (relative,),
             ).fetchall()
-        if document is None or not rows:
-            return False
-        for (raw,) in rows:
-            metadata = json.loads(raw)
-            if not isinstance(metadata, dict):
-                return False
-            key = (
-                relative,
-                str(metadata.get("source_sha256", "")),
-                str(metadata.get("representation_path", "")),
-                str(metadata.get("representation_sha256", "")),
-            )
-            if key[2] != relative or not _verified_pair(project, *key):
-                return False
-        return True
-    except (OSError, TypeError, ValueError, sqlite3.Error):
+        return document == (digest, chars) and rows == expected_rows
+    except (OSError, KeyError, TypeError, ValueError, sqlite3.Error):
         return False
 
 
@@ -788,16 +847,47 @@ def search(
             + exclusion + " ORDER BY bm25(chunks), path, page, line LIMIT ?",
             args,
         ).fetchall()
+        note_documents = {
+            relative: db.execute(
+                "SELECT digest,chars FROM documents WHERE path=?",
+                (relative,),
+            ).fetchone()
+            for relative in {
+                str(row[1]) for row in rows
+                if str(row[1]).startswith("context/knowledge/notes/")
+            }
+        }
     # Old indexes and modified/deleted sources must not produce unverified citations.
     # Check each file at most once per retrieval, before choosing the ranked passages.
     checked: dict[tuple[str, str, str, str], bool] = {}
+    note_expectations: dict[str, _NoteExpectation | None] = {}
     verified = []
     for row in rows:
-        if str(row[1]).startswith(excluded_prefixes):
+        relative = str(row[1])
+        if relative.startswith(excluded_prefixes):
             continue  # A newer approved GitHub SHA supersedes this initial intake source.
         meta = json.loads(row[4])
+        if relative.startswith("context/knowledge/notes/"):
+            if relative not in note_expectations:
+                try:
+                    note_expectations[relative] = _note_expectation(
+                        repo_root,
+                        project,
+                        relative,
+                    )
+                except (OSError, KeyError, TypeError, ValueError, sqlite3.Error):
+                    note_expectations[relative] = None
+            expectation = note_expectations[relative]
+            if (
+                expectation is not None
+                and note_documents.get(relative) == expectation[:2]
+                and tuple(row) in expectation[2]
+                and type(meta.get("start_char")) is int
+            ):
+                verified.append(row)
+            continue
         key = (
-            str(row[1]), str(meta.get("source_sha256", "")),
+            relative, str(meta.get("source_sha256", "")),
             str(meta.get("representation_path", "")), str(meta.get("representation_sha256", "")),
         )
         if key not in checked:
