@@ -41,7 +41,8 @@ def validate_plan(
         raise ValueError("recherche: plan invalide")
     keys = set(value)
     required_keys = {"question", "subquestions", "max_receipts"}
-    if not required_keys <= keys or keys - required_keys - {"required_independent_sources"}:
+    optional_keys = {"required_independent_sources", "contradiction_review"}
+    if not required_keys <= keys or keys - required_keys - optional_keys:
         raise ValueError("recherche: plan invalide")
     question = _text(
         value["question"],
@@ -82,6 +83,12 @@ def validate_plan(
         if type(independence) is not int or not 1 <= independence <= budget:
             raise ValueError("recherche: seuil d'indépendance invalide")
         normalized["required_independent_sources"] = independence
+    if "contradiction_review" in value:
+        if value["contradiction_review"] is not True:
+            raise ValueError("recherche: revue de contradictions invalide")
+        if "required_independent_sources" not in normalized:
+            raise ValueError("recherche: revue de contradictions sans seuil d'indépendance")
+        normalized["contradiction_review"] = True
     return normalized
 
 

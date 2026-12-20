@@ -27,6 +27,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Les types et groupes restent des déclarations non authentifiées : aucune indépendance éditoriale, pertinence ou contradiction n'est déduite des passages, et aucun fetch Web ou qualification E02 n'est revendiqué.
 - Correctif CF-563-01 : `build_independence` refuse également les dépassements de `max_receipts` ; après altération, la couverture et l'indépendance deviennent toutes deux `INVALID` au lieu d'afficher des statuts contradictoires.
 
+### G04-4 — Contradictions déclarées entre reçus hors ligne
+
+- Les plans acceptent facultativement `contradiction_review: true`, avec un seuil `required_independent_sources` obligatoire ; chaque source déclare alors `claim_id` et `claim_stance` (`supports` ou `contradicts`), champs refusés sans cette revue.
+- `research_contradictions` recense les claims `DECLARED_CONTESTED`, `DECLARED_ONE_SIDED` ou `DECLARED_UNVERIFIED` et produit un statut global `DECLARED_CONTRADICTION_PRESENT`, `DECLARED_CONTRADICTION_NOT_ESTABLISHED` ou `INVALID`, recalculé à la lecture sans croire le rapport stocké.
+- Seuls les reçus primaires à hash cohérent comptent, une fois par groupe déclaré et par position. Les positions divergentes d'une même URL sans fragment ou d'un même groupe sont refusées ; un dépassement de budget invalide la couverture, l'indépendance et les contradictions.
+- Les passages et identifiants invalides sont exclus des métadonnées de recherche. `semantic_detection`, `resolution` et `web_fetch_verification` restent `NOT_RUN` : aucune comparaison sémantique, détection automatique, résolution ou consultation Web n'est revendiquée.
+
 ### G03-3 — Rédaction progressive par les agents
 
 - Le plan `document_draft` crée une tâche par chapitre, avec un ordre imposé, une source Markdown contrôlée et la reprise entre deux tâches.

@@ -26,6 +26,7 @@ def _plan(
     *identifiers: str,
     max_receipts: int = 4,
     required_independent_sources: int | None = None,
+    contradiction_review: bool | None = None,
 ) -> dict[str, Any]:
     plan = {
         "question": "QUESTION_PRIVEE_DU_PLAN",
@@ -37,6 +38,8 @@ def _plan(
     }
     if required_independent_sources is not None:
         plan["required_independent_sources"] = required_independent_sources
+    if contradiction_review is not None:
+        plan["contradiction_review"] = contradiction_review
     return plan
 
 
@@ -69,6 +72,22 @@ def _assessed_receipt(
         **_receipt(passage, identifier, url=url),
         "source_kind": kind,
         "independence_id": group,
+    }
+
+
+def _claimed_receipt(
+    passage: str,
+    group: str,
+    stance: str,
+    *,
+    claim_id: str = "validate-deployment",
+    kind: str = "primary",
+    url: str = "https://example.org/source",
+) -> dict[str, str]:
+    return {
+        **_assessed_receipt(passage, "q1", group, kind=kind, url=url),
+        "claim_id": claim_id,
+        "claim_stance": stance,
     }
 
 
@@ -880,6 +899,439 @@ def test_independence_fields_without_threshold_are_invalid_at_read(project: Path
     assert "source_kind" not in hit["sources"][0]
     assert "independence_id" not in hit["sources"][0]
     assert "research_independence" not in hit
+
+
+def test_declared_contradiction_is_recomputed_and_sanitized(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche contradictoire",
+        "texteindexable contradiction",
+        kind="research",
+        sources=[
+            _claimed_receipt("PASSAGE_PRIVE_SUPPORT", "docs", "supports"),
+            _claimed_receipt(
+                "PASSAGE_PRIVE_CONTRAST",
+                "vendor",
+                "contradicts",
+                url="https://vendor.example/source",
+            ),
+        ],
+        research_plan=_plan(
+            "q1",
+            max_receipts=2,
+            required_independent_sources=2,
+            contradiction_review=True,
+        ),
+    )
+
+    stored = read_json(note)
+    assert stored["research_coverage"]["status"] == "RECEIPTS_COVERED"
+    assert stored["research_independence"]["status"] == "DECLARED_SATISFIED"
+    contradictions = stored["research_contradictions"]
+    assert contradictions == {
+        "status": "DECLARED_CONTRADICTION_PRESENT",
+        "subquestions": [{
+            "subquestion_id": "q1",
+            "claims": [{
+                "claim_id": "validate-deployment",
+                "status": "DECLARED_CONTESTED",
+                "supporting_independent_ids": ["docs"],
+                "contradicting_independent_ids": ["vendor"],
+            }],
+        }],
+        "semantic_detection": "NOT_RUN",
+        "resolution": "NOT_RUN",
+        "web_fetch_verification": "NOT_RUN",
+    }
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_contradictions"] == contradictions
+    assert [source["claim_stance"] for source in hit["sources"]] == [
+        "supports",
+        "contradicts",
+    ]
+    with closing(sqlite3.connect(project / "context/knowledge/search.sqlite")) as db:
+        rows = db.execute("SELECT text, metadata FROM chunks").fetchall()
+    assert all(
+        "PASSAGE_PRIVE_" not in text + metadata
+        for text, metadata in rows
+    )
+
+
+@pytest.mark.parametrize(
+    ("group", "stance", "kind", "verified", "supporting", "contradicting"),
+    [
+        ("vendor", "supports", "primary", True, ["docs", "vendor"], []),
+        ("docs", "supports", "primary", True, ["docs"], []),
+        ("vendor", "contradicts", "secondary", True, ["docs"], []),
+        ("vendor", "contradicts", "primary", False, ["docs"], []),
+    ],
+)
+def test_contradiction_counts_only_distinct_verified_primary_groups(
+    project: Path,
+    group: str,
+    stance: str,
+    kind: str,
+    verified: bool,
+    supporting: list[str],
+    contradicting: list[str],
+) -> None:
+    second = _claimed_receipt(
+        "Seconde preuve",
+        group,
+        stance,
+        kind=kind,
+        url="https://example.org/other",
+    )
+    if not verified:
+        del second["passage"]
+        del second["passage_sha256"]
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche unilatérale",
+        "Texte",
+        kind="research",
+        sources=[_claimed_receipt("Preuve initiale", "docs", "supports"), second],
+        research_plan=_plan(
+            "q1",
+            max_receipts=2,
+            required_independent_sources=2,
+            contradiction_review=True,
+        ),
+    )
+
+    report = read_json(note)["research_contradictions"]
+    assert report["status"] == "DECLARED_CONTRADICTION_NOT_ESTABLISHED"
+    claim = report["subquestions"][0]["claims"][0]
+    assert claim["status"] == "DECLARED_ONE_SIDED"
+    assert claim["supporting_independent_ids"] == supporting
+    assert claim["contradicting_independent_ids"] == contradicting
+
+
+def test_unverified_claim_is_reported_without_counting(project: Path) -> None:
+    source = _claimed_receipt("Preuve non vérifiée", "docs", "supports")
+    del source["passage"]
+    del source["passage_sha256"]
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche claim non vérifié",
+        "Texte",
+        kind="research",
+        sources=[source],
+        research_plan=_plan(
+            "q1",
+            max_receipts=1,
+            required_independent_sources=1,
+            contradiction_review=True,
+        ),
+    )
+
+    report = read_json(note)["research_contradictions"]
+    assert report["status"] == "DECLARED_CONTRADICTION_NOT_ESTABLISHED"
+    assert report["subquestions"][0]["claims"] == [{
+        "claim_id": "validate-deployment",
+        "status": "DECLARED_UNVERIFIED",
+        "supporting_independent_ids": [],
+        "contradicting_independent_ids": [],
+    }]
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        _claimed_receipt(
+            "Autre groupe",
+            "docs",
+            "contradicts",
+            url="https://example.org/other",
+        ),
+        _claimed_receipt(
+            "Autre fragment",
+            "docs",
+            "contradicts",
+            url="https://example.org/source#autre",
+        ),
+    ],
+)
+def test_contradiction_rejects_group_and_url_conflicts(
+    project: Path,
+    second: dict[str, str],
+) -> None:
+    with pytest.raises(ValueError, match="divergentes"):
+        store_note(
+            ROOT,
+            project,
+            "Recherche",
+            "Texte",
+            kind="research",
+            sources=[_claimed_receipt("Preuve initiale", "docs", "supports"), second],
+            research_plan=_plan(
+                "q1",
+                max_receipts=2,
+                required_independent_sources=2,
+                contradiction_review=True,
+            ),
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+@pytest.mark.parametrize(
+    ("plan", "source"),
+    [
+        (
+            _plan("q1", max_receipts=1, required_independent_sources=1),
+            _claimed_receipt("Preuve", "docs", "supports"),
+        ),
+        (
+            _plan("q1", max_receipts=1, contradiction_review=True),
+            _claimed_receipt("Preuve", "docs", "supports"),
+        ),
+        (
+            _plan(
+                "q1",
+                max_receipts=1,
+                required_independent_sources=1,
+                contradiction_review=False,
+            ),
+            _claimed_receipt("Preuve", "docs", "supports"),
+        ),
+        (
+            _plan(
+                "q1",
+                max_receipts=1,
+                required_independent_sources=1,
+                contradiction_review=True,
+            ),
+            _assessed_receipt("Preuve", "q1", "docs"),
+        ),
+        (
+            _plan(
+                "q1",
+                max_receipts=1,
+                required_independent_sources=1,
+                contradiction_review=True,
+            ),
+            _claimed_receipt("Preuve", "docs", "neutral"),
+        ),
+        (
+            _plan(
+                "q1",
+                max_receipts=1,
+                required_independent_sources=1,
+                contradiction_review=True,
+            ),
+            _claimed_receipt("Preuve", "docs", "supports", claim_id="bad id"),
+        ),
+    ],
+)
+def test_contradiction_declarations_are_validated(
+    project: Path,
+    plan: dict[str, Any],
+    source: dict[str, str],
+) -> None:
+    with pytest.raises(ValueError):
+        store_note(
+            ROOT,
+            project,
+            "Recherche",
+            "Texte",
+            kind="research",
+            sources=[source],
+            research_plan=plan,
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_contradictions_are_recomputed_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche contradictions altérées",
+        "texteindexable contradictions",
+        kind="research",
+        sources=[
+            _claimed_receipt("Preuve initiale", "docs", "supports"),
+            _claimed_receipt(
+                "Seconde preuve",
+                "vendor",
+                "supports",
+                url="https://example.org/other",
+            ),
+        ],
+        research_plan=_plan(
+            "q1",
+            max_receipts=2,
+            required_independent_sources=2,
+            contradiction_review=True,
+        ),
+    )
+    payload = read_json(note)
+    payload["research_contradictions"]["status"] = "DECLARED_CONTRADICTION_PRESENT"
+    payload["research_contradictions"]["subquestions"][0]["claims"][0] = {
+        "claim_id": "validate-deployment",
+        "status": "DECLARED_CONTESTED",
+        "supporting_independent_ids": ["fake"],
+        "contradicting_independent_ids": ["fake"],
+    }
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    report = hit["research_contradictions"]
+    assert report["status"] == "DECLARED_CONTRADICTION_NOT_ESTABLISHED"
+    claim = report["subquestions"][0]["claims"][0]
+    assert claim["status"] == "DECLARED_ONE_SIDED"
+    assert claim["supporting_independent_ids"] == ["docs", "vendor"]
+    assert claim["contradicting_independent_ids"] == []
+
+    payload["sources"][1]["claim_stance"] = "contradicts"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    report = hit["research_contradictions"]
+    assert report["status"] == "DECLARED_CONTRADICTION_PRESENT"
+    claim = report["subquestions"][0]["claims"][0]
+    assert claim["status"] == "DECLARED_CONTESTED"
+    assert claim["supporting_independent_ids"] == ["docs"]
+    assert claim["contradicting_independent_ids"] == ["vendor"]
+
+
+def test_contradiction_budget_overflow_invalidates_all_reports_at_read(
+    project: Path,
+) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche contradictions hors budget",
+        "texteindexable contradiction budget",
+        kind="research",
+        sources=[
+            _claimed_receipt("Preuve initiale", "docs", "supports"),
+            _claimed_receipt(
+                "Seconde preuve",
+                "vendor",
+                "contradicts",
+                url="https://example.org/other",
+            ),
+        ],
+        research_plan=_plan(
+            "q1",
+            max_receipts=2,
+            required_independent_sources=2,
+            contradiction_review=True,
+        ),
+    )
+    payload = read_json(note)
+    payload["sources"].append(
+        _claimed_receipt(
+            "Reçu ajouté",
+            "mirror",
+            "supports",
+            url="https://example.org/third",
+        )
+    )
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"]["status"] == "INVALID"
+    assert hit["research_independence"]["status"] == "INVALID"
+    assert hit["research_contradictions"] == {
+        "status": "INVALID",
+        "semantic_detection": "NOT_RUN",
+        "resolution": "NOT_RUN",
+        "web_fetch_verification": "NOT_RUN",
+    }
+
+
+def test_invalid_claim_id_is_not_copied_to_search_metadata(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche claim altéré",
+        "texteindexable claim",
+        kind="research",
+        sources=[_claimed_receipt("Preuve initiale", "docs", "supports")],
+        research_plan=_plan(
+            "q1",
+            max_receipts=1,
+            required_independent_sources=1,
+            contradiction_review=True,
+        ),
+    )
+    payload = read_json(note)
+    payload["sources"][0]["claim_id"] = "\ud800"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["sources"][0]["citation_status"] == "INVALID"
+    assert "claim_id" not in hit["sources"][0]
+    assert "claim_stance" not in hit["sources"][0]
+    assert hit["research_contradictions"]["status"] == "INVALID"
+    assert json.dumps(hit, ensure_ascii=False)
+
+
+def test_contradiction_fields_without_review_are_invalid_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche sans revue",
+        "texteindexable revue",
+        kind="research",
+        sources=[_assessed_receipt("Preuve initiale", "q1", "docs")],
+        research_plan=_plan("q1", max_receipts=1, required_independent_sources=1),
+    )
+    payload = read_json(note)
+    payload["sources"][0]["claim_id"] = "validate-deployment"
+    payload["sources"][0]["claim_stance"] = "supports"
+    payload["research_contradictions"] = {"status": "DECLARED_CONTRADICTION_PRESENT"}
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["sources"][0]["citation_status"] == "INVALID"
+    assert "claim_id" not in hit["sources"][0]
+    assert "claim_stance" not in hit["sources"][0]
+    assert "research_contradictions" not in hit
+
+
+def test_invalid_receipt_invalidates_contradictions(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche reçu contradictoire invalide",
+        "texteindexable reçu contradiction",
+        kind="research",
+        sources=[
+            _claimed_receipt("Preuve initiale", "docs", "supports"),
+            _claimed_receipt(
+                "Seconde preuve",
+                "vendor",
+                "contradicts",
+                url="https://example.org/other",
+            ),
+        ],
+        research_plan=_plan(
+            "q1",
+            max_receipts=2,
+            required_independent_sources=2,
+            contradiction_review=True,
+        ),
+    )
+    payload = read_json(note)
+    payload["sources"][0]["passage"] = "\ud800"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"]["status"] == "INVALID"
+    assert hit["research_independence"]["status"] == "INVALID"
+    assert hit["research_contradictions"]["status"] == "INVALID"
 
 
 def test_corrupted_sources_cannot_be_indexed(project: Path) -> None:

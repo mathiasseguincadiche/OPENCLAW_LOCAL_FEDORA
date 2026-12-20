@@ -223,6 +223,91 @@ lecture HTML/PDF, classement éditorial des sources, modes rapide/approfondi/exp
 budgets temps/coût/appels, contrôle réseau des redirections et qualification E02
 native. Tous restent `NOT_RUN`.
 
+## Contradictions déclarées entre reçus — incrément G04-4
+
+Un plan peut facultativement porter `contradiction_review: true`. Cette option exige
+aussi `required_independent_sources` : la revue réutilise les déclarations
+`source_kind` et `independence_id` de G04-3. Chaque source doit alors déclarer un
+`claim_id` et une position `claim_stance`, soit `supports`, soit `contradicts`.
+Ces champs sont refusés sans revue de contradictions. L'identifiant de claim est
+opaque et sa portée est limitée à la note ; aucun énoncé canonique n'est déduit
+ni indexé.
+
+~~~json
+{
+  "title": "Contradiction Terraform déclarée",
+  "text": "Deux positions à confronter humainement.",
+  "research_plan": {
+    "question": "Terraform validate déploie-t-il l'infrastructure ?",
+    "subquestions": [
+      {"id": "validate", "question": "Quelle est la portée de validate ?"}
+    ],
+    "max_receipts": 2,
+    "required_independent_sources": 2,
+    "contradiction_review": true
+  },
+  "sources": [
+    {
+      "url": "https://docs.example.org/validate",
+      "accessed_at": "2024-01-01T00:00:00+00:00",
+      "subquestion_id": "validate",
+      "source_kind": "primary",
+      "independence_id": "documentation-terraform",
+      "claim_id": "validate-deploie",
+      "claim_stance": "contradicts",
+      "passage": "Terraform validate vérifie la configuration sans la déployer.",
+      "passage_sha256": "15ecdde7739b86a6962cfa1ff52cbcefa1145fd3a115ce1ad941e8b0ddc505bc"
+    },
+    {
+      "url": "https://vendor.example.org/validate",
+      "accessed_at": "2024-01-01T00:00:00+00:00",
+      "subquestion_id": "validate",
+      "source_kind": "primary",
+      "independence_id": "documentation-vendor",
+      "claim_id": "validate-deploie",
+      "claim_stance": "supports",
+      "passage": "Terraform validate déploie l'infrastructure.",
+      "passage_sha256": "bed18412dd0eca85e767e4a51da59e72d0a9fcf6f10204628251c7c538e05d2b"
+    }
+  ]
+}
+~~~
+
+`research_contradictions` est calculé séparément de la couverture et de
+l'indépendance, puis recalculé à la lecture sans croire le rapport stocké. Seuls
+les reçus `primary` avec `HASH_MATCHED_NOT_FETCH_VERIFIED` comptent, une fois par
+`independence_id` et par position. Les sources secondaires, non classifiées ou non
+vérifiées restent visibles dans leurs déclarations mais ne satisfont aucune position.
+
+| `research_contradictions.status` | Signification |
+| --- | --- |
+| `DECLARED_CONTRADICTION_PRESENT` | Au moins un claim possède des positions `supports` et `contradicts` portées par des groupes primaires déclarés distincts |
+| `DECLARED_CONTRADICTION_NOT_ESTABLISHED` | Aucun claim contesté n'est établi par les déclarations valides ; cela ne prouve pas l'absence d'une contradiction réelle |
+| `INVALID` | Plan, déclaration, lien, reçu, cohérence d'URL/groupe ou dépassement de budget invalide |
+
+Chaque claim expose son identifiant, ses groupes `supporting_independent_ids` et
+`contradicting_independent_ids`, avec l'un des statuts suivants :
+
+| `claims[].status` | Signification |
+| --- | --- |
+| `DECLARED_CONTESTED` | Les deux positions sont portées par au moins un groupe primaire vérifié chacune |
+| `DECLARED_ONE_SIDED` | Une seule position est comptée |
+| `DECLARED_UNVERIFIED` | Aucune position n'est comptée, faute de reçu primaire à hash cohérent |
+
+Une même URL, comparée sans fragment, ne peut pas porter deux positions pour un
+même claim. Un même `independence_id` ne peut pas non plus soutenir et contester
+le même claim dans la note : ces divergences sont refusées à l'écriture et
+invalident le rapport à la lecture. Un dépassement de `max_receipts` invalide les
+rapports de couverture, d'indépendance et de contradictions.
+
+Les passages restent exclus des métadonnées de recherche. Les identifiants de
+claim invalides sont exclus et marquent le reçu `INVALID`. Les champs
+`semantic_detection`, `resolution` et `web_fetch_verification` restent `NOT_RUN` :
+**aucun texte n'est comparé sémantiquement, aucune contradiction n'est détectée
+automatiquement ou résolue, et aucune source n'est consultée**. La revue humaine,
+les recherches successives, les modes rapide/approfondi/expertise et la
+qualification E02/Fedora/B580 restent hors de G04-4.
+
 ## Recherche croisée avec le dernier snapshot GitHub approuvé
 
 Pour les projets longs, un import GitHub initial peut devenir obsolète après
