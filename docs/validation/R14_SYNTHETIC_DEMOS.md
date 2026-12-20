@@ -25,8 +25,11 @@ source qui ne couvre pas exactement les briefs et sections attendus. La validati
 des conditions, des briefs et de toutes les sections précède toute création. La génération est
 préparée dans un répertoire privé, copiée par descripteurs dans un staging privé du dossier
 destination, puis publiée par renommage sans écrasement : une erreur ne publie pas de livraison
-partielle. Le dossier de sortie et ses sous-dossiers sont en `0700`, les fichiers en `0600`.
-Choisir un nouveau chemin pour une nouvelle exécution.
+partielle. L'inventaire exact, les hashes et les octets de `report.json` sont comparés au rapport
+calculé en mémoire avant le renommage puis sur la destination ; toute divergence refuse la
+publication et le nettoyage retire les fichiers reconnus. Le dossier de sortie et ses
+sous-dossiers sont en `0700`, les fichiers en `0600`. Choisir un nouveau chemin pour une nouvelle
+exécution.
 
 ## Rapports produits
 

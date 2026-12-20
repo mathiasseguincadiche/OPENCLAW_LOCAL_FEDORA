@@ -19,6 +19,7 @@ from clawfedora import notion_worker_audit as notion
 from clawfedora import notion_write as nw
 from clawfedora.agent_tools import invoke
 from clawfedora.agents import deploy_workspaces
+from clawfedora.artifact_exchange import prepare_task_inputs
 from clawfedora.openclaw_config import build_openclaw_patch
 from clawfedora.project_common import read_json, sha256_file, write_json
 from clawfedora.project_control import progress, request_pause
@@ -1258,3 +1259,78 @@ def test_worker_rejects_continuity_packet_diverging_from_approved_brief(planned)
     assert "9090" not in str(error.value)
     assignments = read_json(project / "context/task_assignments.json")["tasks"]
     assert assignments[0]["status"] == "PENDING"
+
+
+@pytest.mark.parametrize("planned", [CONTINUITY_DRAFT], indirect=True)
+@pytest.mark.parametrize("mutation", ["chapter", "objective", "oversized_objective"])
+def test_worker_rejects_documentary_packet_diverging_before_inference(planned, mutation):
+    runtime, project = planned
+    packet_path = project / "context/tasks/chapitre-contexte.json"
+    packet = read_json(packet_path)
+    if mutation in {"chapter", "oversized_objective"}:
+        del packet["task"]["chapter"]
+    if mutation == "objective":
+        packet["task"]["objective"] = "Objectif divergent"
+    elif mutation == "oversized_objective":
+        packet["task"]["objective"] = "é" * 12000
+    write_json(packet_path, packet)
+
+    def never_called(*_args, **_kwargs):
+        pytest.fail("le modèle ne doit pas recevoir une tâche documentaire divergente")
+
+    with pytest.raises(ValueError, match="plan approuvé") as error:
+        run_project_tasks(ROOT, runtime, project, runner=never_called)
+    assert "Objectif divergent" not in str(error.value)
+    assert "é" * 12000 not in str(error.value)
+    assignments = read_json(project / "context/task_assignments.json")["tasks"]
+    assert assignments[0]["status"] == "PENDING"
+
+
+@pytest.mark.parametrize("planned", [CONTINUITY_DRAFT], indirect=True)
+def test_worker_rejects_fiche_substituted_for_selected_task(planned):
+    runtime, project = planned
+
+    def first_writer(_role, prompt, _session, *, schema):
+        del schema
+        task = json.loads(prompt.split("\n", 1)[1])
+        request_pause(runtime, project)
+        return {
+            "files": {
+                task["expected_outputs"][0]: f"## {task['title']}\n\nContenu initial.\n",
+            },
+            "summary": "Premier chapitre collecté",
+        }
+
+    first = run_project_tasks(ROOT, runtime, project, runner=first_writer)
+    assert [row["status"] for row in first] == ["PASS"]
+    first_packet = project / "context/tasks/chapitre-contexte.json"
+    second_packet = project / "context/tasks/chapitre-diagnostic.json"
+    write_json(second_packet, read_json(first_packet))
+    first_root = project / "deliverables/chapitre-contexte"
+    before = {
+        path.relative_to(first_root).as_posix(): sha256_file(path)
+        for path in first_root.rglob("*") if path.is_file()
+    }
+
+    def never_called(*_args, **_kwargs):
+        pytest.fail("une fiche substituée ne doit jamais atteindre le modèle")
+
+    with pytest.raises(ValueError, match="sélectionnée"):
+        run_project_tasks(ROOT, runtime, project, runner=never_called, resume=True)
+    with pytest.raises(ValueError, match="sélectionnée"):
+        prepare_task_inputs(
+            ROOT,
+            project,
+            read_json(second_packet)["task"],
+            session="substituted",
+            selected_task_id="chapitre-diagnostic",
+        )
+
+    after = {
+        path.relative_to(first_root).as_posix(): sha256_file(path)
+        for path in first_root.rglob("*") if path.is_file()
+    }
+    assert after == before
+    assert not (project / "deliverables/chapitre-diagnostic").exists()
+    assignments = read_json(project / "context/task_assignments.json")["tasks"]
+    assert [row["status"] for row in assignments[:2]] == ["PASS", "PENDING"]

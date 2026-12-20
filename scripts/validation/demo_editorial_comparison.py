@@ -243,6 +243,51 @@ def _copy_tree(source: Path, destination: int) -> None:
                 raise ValueError("préparation R14 non régulière")
 
 
+def _read_at(parent: int, name: str) -> bytes:
+    descriptor = os.open(name, _READ_FILE, dir_fd=parent)
+    try:
+        if not stat.S_ISREG(os.fstat(descriptor).st_mode):
+            raise ValueError("préparation R14 non régulière")
+        chunks = []
+        while True:
+            chunk = os.read(descriptor, 1024 * 1024)
+            if not chunk:
+                return b"".join(chunks)
+            chunks.append(chunk)
+    finally:
+        os.close(descriptor)
+
+
+def _tree_hashes(parent: int, prefix: str = "") -> dict[str, str]:
+    rows: dict[str, str] = {}
+    for name in os.listdir(parent):
+        info = os.stat(name, dir_fd=parent, follow_symlinks=False)
+        relative = f"{prefix}{name}"
+        if stat.S_ISDIR(info.st_mode):
+            child = _open_directory(name, parent)
+            try:
+                rows.update(_tree_hashes(child, f"{relative}/"))
+            finally:
+                os.close(child)
+        elif stat.S_ISREG(info.st_mode):
+            rows[relative] = _digest(_read_at(parent, name))
+        else:
+            raise ValueError("préparation R14 non régulière")
+    return rows
+
+
+def _verify_publication(parent: int, report: dict[str, Any], report_raw: bytes) -> None:
+    expected = report.get("files")
+    if not isinstance(expected, dict) or "report.json" in expected:
+        raise ValueError("inventaire R14 invalide")
+    actual = _tree_hashes(parent)
+    report_hash = actual.pop("report.json", None)
+    if report_hash is None or actual != expected:
+        raise ValueError("inventaire R14 divergent")
+    if _read_at(parent, "report.json") != report_raw or report_hash != _digest(report_raw):
+        raise ValueError("report.json R14 divergent")
+
+
 def _clear_directory(descriptor: int) -> None:
     for name in os.listdir(descriptor):
         info = os.stat(name, dir_fd=descriptor, follow_symlinks=False)
@@ -296,7 +341,9 @@ def _assert_at(parent: int, name: str, expected: tuple[int, int]) -> None:
         raise ValueError("chemin de réception modifié")
 
 
-def _publish(work: Path, output: Path) -> None:
+def _publish(
+    work: Path, output: Path, report: dict[str, Any], report_raw: bytes,
+) -> None:
     descriptors: list[int] = []
     created: list[tuple[int, str]] = []
     parent = -1
@@ -339,8 +386,14 @@ def _publish(work: Path, output: Path) -> None:
         _assert_at(parent, transaction_name, transaction_identity)
         _assert_at(transaction_fd, "payload", stage_identity)
         _assert_absent(output)
+        _verify_publication(stage_fd, report, report_raw)
         _rename_noreplace("payload", output.name, transaction_fd, parent)
         renamed = True
+        published_fd = _open_directory(output.name, parent)
+        try:
+            _verify_publication(published_fd, report, report_raw)
+        finally:
+            os.close(published_fd)
         _assert_chain(output.parent, descriptors)
         _assert_published(output, stage_identity)
         keep = True
@@ -410,8 +463,9 @@ def generate(repo: Path, output: Path) -> dict[str, Any]:
     with tempfile.TemporaryDirectory(prefix="clawfedora-r14-") as temporary:
         work = Path(temporary)
         report = _work_report(repo, work, source_raw, sections, conditions)
+        report_raw = _json(report)
         _validate_output(repo, output)
-        _publish(work, output)
+        _publish(work, output, report, report_raw)
     return report
 
 

@@ -35,7 +35,9 @@ def review_submission(
     task_id = validate_task_id(checkpoint["task_id"])
     task = read_json(project / "context/tasks" / f"{task_id}.json")["task"]
     files = checkpoint["files"]
-    targets = _collection_targets(repo, project, task, {"files": files})
+    targets = _collection_targets(
+        repo, project, task, {"files": files}, selected_task_id=task_id,
+    )
     if validate_input_integrity(project):
         raise ValueError("intégrité des sources invalide")
     if int(checkpoint.get("feedback_attempts", 0)) >= 2:
@@ -152,7 +154,9 @@ def review_submission(
     checkpoint["feedback"] = feedback
     assignments_path = project / "context/task_assignments.json"
     if passed:
-        outputs = _collect(repo, project, task, {"files": files})
+        outputs = _collect(
+            repo, project, task, {"files": files}, selected_task_id=task_id,
+        )
         write_json(project / "evidence" / task_id / "learning-feedback.json", feedback)
         outputs.append(f"evidence/{task_id}/learning-feedback.json")
         record_task_result(

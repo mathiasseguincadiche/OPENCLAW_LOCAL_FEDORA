@@ -204,12 +204,18 @@ def compile_brief(brief: Any) -> dict[str, Any]:
     return {"workstreams": [title], "tasks": tasks, "document_draft": brief}
 
 
-def validate_chapter_binding(project: Path, task: dict[str, Any]) -> None:
+def validate_chapter_binding(
+    project: Path, task: dict[str, Any], *, selected_task_id: str | None = None,
+) -> None:
+    if selected_task_id is not None and task.get("id") != selected_task_id:
+        raise ValueError("tâche : fiche divergente de la tâche sélectionnée")
     try:
         record = read_json(project / "context/project_plan.json")
     except (OSError, ValueError) as exc:
         raise ValueError("chapitre : tâche divergente du plan approuvé") from exc
     if "document_draft" not in record:
+        if "chapter" not in task:
+            return
         raise ValueError("chapitre : tâche divergente du plan approuvé")
     tasks = compile_brief(record["document_draft"])["tasks"]
     expected = next((row for row in tasks if row["id"] == task.get("id")), None)
@@ -389,6 +395,7 @@ def edition(repo: Path, project: Path, output: Path, *, apply: bool,
         report["continuity"] = continuity_report
     if apply:
         _validate_contributions(repo, project, tasks)
+        engine._assert_input_integrity(project)
         # Bind the actual bytes read to the inventory approved by both reviewers.
         for kind in ("validation", "review"):
             sealed = engine._require(repo, project, kind)["sealed_inventory"]

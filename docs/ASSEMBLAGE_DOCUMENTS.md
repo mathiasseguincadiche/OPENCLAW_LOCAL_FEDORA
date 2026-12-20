@@ -55,6 +55,12 @@ La collecte contrôle ces règles avant d’écrire
 sont un plafond. Le budget du modèle peut imposer un découpage plus fin.
 En mode guidé, l’apprenant doit toujours compléter la trame.
 
+La liaison documentaire est déterminée par le plan canonique et l’identifiant de
+la tâche approuvée, pas par la seule présence du champ `chapter`. Elle est
+vérifiée avant l’inférence, la collecte et toute écriture du livrable : supprimer
+ce champ ou modifier l’objectif ne permet pas de contourner les obligations.
+Les tâches ordinaires sans chapitre conservent leur parcours existant.
+
 Dès `VALIDATING`, préparer un dossier externe au projet et contrôler l’édition.
 
 ```bash
@@ -69,10 +75,11 @@ Suivre le [parcours de validation du projet](PROJETS_LONGUE_DUREE.md)
 avec les deux audits, le paquet et la décision humaine de clôture.
 Le paquet conserve les sources. La publication de l’édition exige `COMPLETE`,
 des audits et un paquet encore valides, puis une approbation explicite de
-l’identifiant contrôlé. Ces contrôles sont répétés après le rendu : une modification
-du statut, des contributions, du plan, des audits ou du paquet pendant celui-ci
-refuse la publication sans créer de livraison. Pour le plan d’exemple, exécuter
-ensuite ces commandes.
+l’identifiant contrôlé. Ces contrôles sont répétés après le rendu, avec une
+seconde vérification des inventaires `intake` et `sources` : une modification
+du statut, des contributions, des entrées, des sources, du plan, des audits ou
+du paquet pendant celui-ci refuse la publication sans créer de livraison ni
+rapport favorable. Pour le plan d’exemple, exécuter ensuite ces commandes.
 
 ```bash
 read -r -p "Identifiant de l’édition relue : " edition_id
@@ -97,9 +104,13 @@ et transmis à la tâche approuvée, même si le rapport final ne les reproduit 
 Chaque tâche reçoit les registres globaux, sa propre déclaration et l’ordre des
 sections, sans dupliquer les déclarations des autres chapitres dans son prompt.
 La fiche `context/tasks/<id>.json` est comparée au plan approuvé avant l’inférence
-puis une seconde fois dans le collecteur ; toute divergence est refusée. Le JSON
-UTF-8 sérialisé d’une tâche R09 est limité à 12 000 octets, caractères non ASCII
-compris : un dépassement refuse le plan ou la tâche sans tronquer les déclarations.
+puis une seconde fois dans le collecteur, même si le champ `chapter` a été retiré ;
+son identifiant doit aussi correspondre à la tâche sélectionnée dans l’assignation
+approuvée, ce qui refuse la substitution d’une fiche entre deux chapitres. Toute
+divergence est refusée sans appel du runner ni modification du livrable précédent.
+Le JSON UTF-8 sérialisé d’une tâche R09 est limité à
+12 000 octets, caractères non ASCII compris : un dépassement refuse le plan ou la
+tâche sans tronquer les déclarations.
 
 Les registres R09 sont limités à 12 clés chacun et 160 caractères par valeur.
 Une dépendance éditoriale doit désigner une section précédente, sans doublon.
@@ -281,15 +292,19 @@ publication, la publication est refusée : il faut relire la nouvelle édition.
 L'édition est préparée en entier dans un répertoire privé
 `.clawfedora-edition-<nom>-<pid>-<aléa>` du répertoire de livraison (même système
 de fichiers). Chaque fichier y est écrit en création exclusive, synchronisé puis
-relu et comparé au manifeste. Un seul renommage sans écrasement
-(`renameat2(RENAME_NOREPLACE)`) la publie sous `<livraison>/<nom>/`. Les fichiers
-voisins, y compris d'anciens livrables plats de même nom, ne sont jamais touchés.
+relu et comparé au manifeste. Cette comparaison intégrale est répétée après le
+dernier point d’interruption et immédiatement avant le renommage : toute modification
+du staging après construction du manifeste refuse la publication. Un seul renommage
+sans écrasement (`renameat2(RENAME_NOREPLACE)`) publie ensuite l’édition sous
+`<livraison>/<nom>/`. Les fichiers voisins, y compris d'anciens livrables plats de
+même nom, ne sont jamais touchés.
 
 | Événement | Résultat |
 |---|---|
 | refus de rendu (taille, glyphe, lien) | rien n'est publié ; les formats déjà rendus restent en cache |
 | `<nom>` existe ou apparaît pendant la préparation | refus, rien n'est remplacé (code 2) |
 | écriture ou synchronisation impossible | refus ; préparation retirée |
+| fichier stagé modifié après construction du manifeste | second contrôle en échec, rien publié ; préparation altérée conservée pour examen |
 | Ctrl-C | code 130, préparation retirée, rien publié |
 | SIGTERM | code 143, préparation retirée, rien publié |
 | arrêt brutal (SIGKILL, coupure) | une préparation privée peut rester ; elle n'est jamais présentée comme livrée |

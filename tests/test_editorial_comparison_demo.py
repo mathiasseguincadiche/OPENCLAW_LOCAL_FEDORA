@@ -1,7 +1,9 @@
 """Synthetic R14 demos use the real comparator without claiming qualification."""
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import runpy
 import shutil
 import stat
@@ -42,6 +44,13 @@ def test_demo_covers_every_brief_and_section_without_qualification(tmp_path, cap
     assert report["editorial_score"] is None
     assert report["publication_approved"] is False
     assert len(report["files"]) == 56
+    published = {
+        path.relative_to(output).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in output.rglob("*")
+        if path.is_file() and path.name != "report.json"
+    }
+    assert published == report["files"]
+    assert (output / "report.json").read_bytes() == DEMO["_json"](report)
 
     for row in report["pairs"]:
         folder = output / f"{row['case']}-{row['section']:02d}"
@@ -221,3 +230,58 @@ def test_demo_supports_long_output_names(tmp_path):
 
     assert report["pair_count"] == 8
     assert (output / "report.json").is_file()
+
+
+def _write_at(parent, relative, raw):
+    parts = relative.split("/")
+    descriptors = [parent]
+    for part in parts[:-1]:
+        descriptors.append(DEMO["_open_directory"](part, descriptors[-1]))
+    descriptor = os.open(
+        parts[-1], os.O_WRONLY | os.O_NOFOLLOW | os.O_TRUNC, dir_fd=descriptors[-1],
+    )
+    try:
+        os.write(descriptor, raw)
+    finally:
+        os.close(descriptor)
+        for opened in reversed(descriptors[1:]):
+            os.close(opened)
+
+
+def test_demo_refuses_work_modification_after_report(tmp_path, monkeypatch):
+    original_copy = DEMO["generate"].__globals__["_copy_tree"]
+    swapped = False
+
+    def modify_before_copy(source, destination):
+        nonlocal swapped
+        if not swapped:
+            (source / "readme-01/candidate.md").write_bytes(b"Candidat modifie apres rapport.")
+            swapped = True
+        return original_copy(source, destination)
+
+    monkeypatch.setitem(DEMO["generate"].__globals__, "_copy_tree", modify_before_copy)
+    output = tmp_path / "private-output"
+    with pytest.raises(ValueError, match="R14"):
+        DEMO["generate"](ROOT, output)
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("relative", ["readme-01/candidate.md", "report.json"])
+def test_demo_refuses_staged_modification_before_rename(tmp_path, monkeypatch, relative):
+    original_rename = DEMO["generate"].__globals__["_rename_noreplace"]
+
+    def modify_before_rename(source, target, source_fd, target_fd):
+        stage = DEMO["_open_directory"](source, source_fd)
+        try:
+            _write_at(stage, relative, b"Contenu staged divergent.")
+        finally:
+            os.close(stage)
+        return original_rename(source, target, source_fd, target_fd)
+
+    monkeypatch.setitem(
+        DEMO["generate"].__globals__, "_rename_noreplace", modify_before_rename,
+    )
+    output = tmp_path / "private-output"
+    with pytest.raises(ValueError, match="R14"):
+        DEMO["generate"](ROOT, output)
+    assert not output.exists()
