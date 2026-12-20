@@ -22,8 +22,12 @@ DATED_SOURCE = {
 }
 
 
-def _plan(*identifiers: str, max_receipts: int = 4) -> dict[str, Any]:
-    return {
+def _plan(
+    *identifiers: str,
+    max_receipts: int = 4,
+    required_independent_sources: int | None = None,
+) -> dict[str, Any]:
+    plan = {
         "question": "QUESTION_PRIVEE_DU_PLAN",
         "subquestions": [
             {"id": identifier, "question": f"Question {identifier}"}
@@ -31,6 +35,9 @@ def _plan(*identifiers: str, max_receipts: int = 4) -> dict[str, Any]:
         ],
         "max_receipts": max_receipts,
     }
+    if required_independent_sources is not None:
+        plan["required_independent_sources"] = required_independent_sources
+    return plan
 
 
 def _receipt(
@@ -48,6 +55,21 @@ def _receipt(
     if identifier is not None:
         source["subquestion_id"] = identifier
     return source
+
+
+def _assessed_receipt(
+    passage: str,
+    identifier: str,
+    group: str,
+    *,
+    kind: str = "primary",
+    url: str = "https://example.org/source",
+) -> dict[str, str]:
+    return {
+        **_receipt(passage, identifier, url=url),
+        "source_kind": kind,
+        "independence_id": group,
+    }
 
 
 @pytest.fixture
@@ -571,6 +593,268 @@ def test_invalid_subquestion_id_is_not_copied_to_search_metadata(project: Path) 
     assert "subquestion_id" not in hit["sources"][0]
     assert hit["research_coverage"]["status"] == "INVALID"
     assert json.dumps(hit, ensure_ascii=False)
+
+
+def test_declared_primary_independence_satisfied_and_sanitized(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche indépendante",
+        "texteindexable independence",
+        kind="research",
+        sources=[
+            _assessed_receipt("PASSAGE_PRIVE_ZETA", "q1", "zeta", url="https://z.example"),
+            _assessed_receipt("PASSAGE_PRIVE_ALPHA", "q1", "alpha", url="https://a.example"),
+        ],
+        research_plan=_plan("q1", max_receipts=2, required_independent_sources=2),
+    )
+
+    stored = read_json(note)
+    assert stored["research_coverage"]["status"] == "RECEIPTS_COVERED"
+    independence = stored["research_independence"]
+    assert independence["status"] == "DECLARED_SATISFIED"
+    assert independence["required_independent_sources"] == 2
+    assert independence["subquestions"] == [{
+        "subquestion_id": "q1",
+        "declared_primary_independent_ids": ["alpha", "zeta"],
+        "satisfied": True,
+    }]
+    assert independence["web_fetch_verification"] == "NOT_RUN"
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_independence"] == independence
+    assert [source["independence_id"] for source in hit["sources"]] == ["zeta", "alpha"]
+    with closing(sqlite3.connect(project / "context/knowledge/search.sqlite")) as db:
+        rows = db.execute("SELECT text, metadata FROM chunks").fetchall()
+    assert all(
+        "QUESTION_PRIVEE_DU_PLAN" not in text + metadata
+        and "PASSAGE_PRIVE_" not in text + metadata
+        for text, metadata in rows
+    )
+
+
+@pytest.mark.parametrize(
+    ("kind", "groups", "expected_ids"),
+    [
+        ("primary", ["docs", "docs"], ["docs"]),
+        ("secondary", ["docs", "vendor"], []),
+    ],
+)
+def test_declared_independence_counts_distinct_primary_groups(
+    project: Path,
+    kind: str,
+    groups: list[str],
+    expected_ids: list[str],
+) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche groupes",
+        "Texte",
+        kind="research",
+        sources=[
+            _assessed_receipt(
+                f"Preuve {index}",
+                "q1",
+                group,
+                kind=kind,
+                url=f"https://example.org/{index}",
+            )
+            for index, group in enumerate(groups)
+        ],
+        research_plan=_plan("q1", max_receipts=2, required_independent_sources=2),
+    )
+
+    independence = read_json(note)["research_independence"]
+    assert independence["status"] == "DECLARED_INSUFFICIENT"
+    assert independence["subquestions"][0]["declared_primary_independent_ids"] == expected_ids
+    assert independence["subquestions"][0]["satisfied"] is False
+
+
+def test_unverified_primary_does_not_count_for_independence(project: Path) -> None:
+    unverified = _assessed_receipt("Preuve non vérifiée", "q1", "legacy")
+    del unverified["passage"]
+    del unverified["passage_sha256"]
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche non vérifiée",
+        "Texte",
+        kind="research",
+        sources=[
+            unverified,
+            _assessed_receipt("Preuve vérifiée", "q1", "docs", url="https://example.org/docs"),
+        ],
+        research_plan=_plan("q1", max_receipts=2, required_independent_sources=2),
+    )
+
+    stored = read_json(note)
+    assert stored["research_coverage"]["status"] == "RECEIPTS_COVERED"
+    independence = stored["research_independence"]
+    assert independence["status"] == "DECLARED_INSUFFICIENT"
+    assert independence["subquestions"][0]["declared_primary_independent_ids"] == ["docs"]
+
+
+@pytest.mark.parametrize(
+    "second",
+    [
+        _assessed_receipt("Autre groupe", "q1", "vendor"),
+        _assessed_receipt("Autre type", "q1", "docs", kind="secondary"),
+        _assessed_receipt(
+            "Autre fragment",
+            "q1",
+            "vendor",
+            url="https://example.org/source#autre",
+        ),
+    ],
+)
+def test_independence_rejects_conflicting_url_declarations(
+    project: Path,
+    second: dict[str, str],
+) -> None:
+    first = _assessed_receipt("Preuve initiale", "q1", "docs")
+    with pytest.raises(ValueError, match="divergentes"):
+        store_note(
+            ROOT,
+            project,
+            "Recherche",
+            "Texte",
+            kind="research",
+            sources=[first, second],
+            research_plan=_plan("q1", max_receipts=2, required_independent_sources=2),
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+@pytest.mark.parametrize(
+    ("plan", "source"),
+    [
+        (_plan("q1"), _assessed_receipt("Preuve", "q1", "docs")),
+        (_plan("q1", required_independent_sources=2), _receipt("Preuve", "q1")),
+        (
+            _plan("q1", required_independent_sources=2),
+            _assessed_receipt("Preuve", "q1", "docs", kind="invalid"),
+        ),
+        (_plan("q1", max_receipts=2, required_independent_sources=3), _receipt("Preuve", "q1")),
+        (_plan("q1", required_independent_sources=True), _receipt("Preuve", "q1")),
+    ],
+)
+def test_independence_declarations_are_validated(
+    project: Path,
+    plan: dict[str, Any],
+    source: dict[str, str],
+) -> None:
+    with pytest.raises(ValueError):
+        store_note(
+            ROOT,
+            project,
+            "Recherche",
+            "Texte",
+            kind="research",
+            sources=[source],
+            research_plan=plan,
+        )
+    assert not list((project / "context/knowledge/notes").glob("*.json"))
+
+
+def test_independence_is_recomputed_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche indépendance altérée",
+        "texteindexable independence",
+        kind="research",
+        sources=[_assessed_receipt("Preuve initiale", "q1", "docs")],
+        research_plan=_plan("q1", max_receipts=2, required_independent_sources=2),
+    )
+    payload = read_json(note)
+    assert payload["research_independence"]["status"] == "DECLARED_INSUFFICIENT"
+    payload["research_independence"]["status"] = "DECLARED_SATISFIED"
+    payload["research_independence"]["subquestions"][0]["satisfied"] = True
+    payload["research_independence"]["subquestions"][0]["declared_primary_independent_ids"] = ["fake"]
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_independence"]["status"] == "DECLARED_INSUFFICIENT"
+    assert hit["research_independence"]["subquestions"][0][
+        "declared_primary_independent_ids"
+    ] == ["docs"]
+
+    payload["sources"].append(
+        _assessed_receipt("Conflit", "q1", "vendor")
+    )
+    note.write_text(json.dumps(payload), encoding="utf-8")
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_independence"]["status"] == "INVALID"
+
+
+def test_invalid_receipt_invalidates_independence(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche reçu invalide",
+        "texteindexable reçu",
+        kind="research",
+        sources=[_assessed_receipt("Preuve initiale", "q1", "docs")],
+        research_plan=_plan("q1", max_receipts=1, required_independent_sources=1),
+    )
+    payload = read_json(note)
+    payload["sources"][0]["passage"] = "\ud800"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["research_coverage"]["status"] == "INVALID"
+    assert hit["research_independence"]["status"] == "INVALID"
+
+
+def test_invalid_independence_id_is_not_copied_to_search_metadata(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche groupe altéré",
+        "texteindexable groupe",
+        kind="research",
+        sources=[_assessed_receipt("Preuve initiale", "q1", "docs")],
+        research_plan=_plan("q1", max_receipts=1, required_independent_sources=1),
+    )
+    payload = read_json(note)
+    payload["sources"][0]["independence_id"] = "\ud800"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["sources"][0]["citation_status"] == "INVALID"
+    assert "independence_id" not in hit["sources"][0]
+    assert hit["research_independence"]["status"] == "INVALID"
+    assert json.dumps(hit, ensure_ascii=False)
+
+
+def test_independence_fields_without_threshold_are_invalid_at_read(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche sans seuil",
+        "texteindexable seuil",
+        kind="research",
+        sources=[_receipt("Preuve initiale", "q1")],
+        research_plan=_plan("q1", max_receipts=1),
+    )
+    payload = read_json(note)
+    payload["sources"][0]["source_kind"] = "primary"
+    payload["sources"][0]["independence_id"] = "docs"
+    payload["research_independence"] = {"status": "DECLARED_SATISFIED"}
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+    assert hit["sources"][0]["citation_status"] == "INVALID"
+    assert "source_kind" not in hit["sources"][0]
+    assert "independence_id" not in hit["sources"][0]
+    assert "research_independence" not in hit
 
 
 def test_corrupted_sources_cannot_be_indexed(project: Path) -> None:

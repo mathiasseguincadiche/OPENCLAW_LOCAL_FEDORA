@@ -37,11 +37,11 @@ def validate_plan(
     policy: dict[str, Any],
     max_receipts: int,
 ) -> dict[str, Any]:
-    if not isinstance(value, dict) or set(value) != {
-        "question",
-        "subquestions",
-        "max_receipts",
-    }:
+    if not isinstance(value, dict):
+        raise ValueError("recherche: plan invalide")
+    keys = set(value)
+    required_keys = {"question", "subquestions", "max_receipts"}
+    if not required_keys <= keys or keys - required_keys - {"required_independent_sources"}:
         raise ValueError("recherche: plan invalide")
     question = _text(
         value["question"],
@@ -72,11 +72,17 @@ def validate_plan(
     budget = value["max_receipts"]
     if type(budget) is not int or not 1 <= budget <= max_receipts:
         raise ValueError("recherche: budget de reçus invalide")
-    return {
+    normalized = {
         "question": question,
         "subquestions": subquestions,
         "max_receipts": budget,
     }
+    if "required_independent_sources" in value:
+        independence = value["required_independent_sources"]
+        if type(independence) is not int or not 1 <= independence <= budget:
+            raise ValueError("recherche: seuil d'indépendance invalide")
+        normalized["required_independent_sources"] = independence
+    return normalized
 
 
 def validate_source_link(
