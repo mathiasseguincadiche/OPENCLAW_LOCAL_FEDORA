@@ -32,6 +32,8 @@ techniques. Ne pas dupliquer l'état des projets, les moteurs ou les
 preuves. Aucun changement de permissions, de dépendances, de modèles
 ou de runtime n'est autorisé par la seule présence de ce programme.
 
+**Décision d'interface du 20 décembre 2026.** [L'ADR-G05-001](ARCHITECTURE_TRANSITION_OPENCLAW.md) remplace, en cible, « l'Atelier natif unique » par OpenClaw natif (Control UI et TUI/CLI). Le worker, les sept rôles, Ollama et les trois modèles sont conservés. Cette décision ne réceptionne aucun chantier E00–E13. Avant E00, aucune capacité native n'est mise en exploitation. Les lots G05-T1 à T7 préparent E04, E05, E02 et E12 sans les réceptionner.
+
 ## 2. Ordre et suivi des chantiers
 
 Les dépendances ci-dessous sont des gates de **réception**, non une
