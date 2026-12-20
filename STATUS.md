@@ -1,6 +1,6 @@
 # État du projet — Atelier IA local Fedora
 
-**Le code est implémenté et contrôlé en CI ; la réception sur le PC cible reste à faire.** L'Atelier natif réunit sept rôles OpenClaw et trois modèles locaux exécutés par Ollama : Qwen 3.5 9B pour le mentor et la vision, Ornith 1.5 9B pour l'ingénieur DevOps, Gemma 4 12B pour les cinq autres rôles. OpenRouter a été retiré du routage actif. Open WebUI a été retiré : l'Atelier natif est la seule interface.
+**Le code est implémenté et contrôlé en CI ; la réception sur le PC cible reste à faire.** L'Atelier natif réunit sept rôles OpenClaw et trois modèles locaux exécutés par Ollama : Qwen 3.5 9B pour le mentor et la vision, Ornith 1.5 9B pour l'ingénieur DevOps, Gemma 4 12B pour les cinq autres rôles. OpenRouter a été retiré du routage actif. Open WebUI a été retiré : l'Atelier natif est aujourd'hui la seule interface. La [transition décidée vers OpenClaw natif](docs/ARCHITECTURE_TRANSITION_OPENCLAW.md) (Control UI et TUI/CLI) est une décision d'architecture, pas encore une réalisation.
 
 | Étape | État | Où vérifier |
 | --- | --- | --- |
@@ -76,6 +76,17 @@ La CI de tête de #554 était verte (19 réussites, un contrôle ignoré), mais 
 Sur la tête `5c9efe2f872c64d467594e51960e97fc2aa214a5` de la PR #555, la [tentative 2 de la CI](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/50447188789) a ensuite réussi : [fedora-45-contract](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/50447188789/job/155666819029) en 5 min 53 s, avec 3 596 tests réussis et 29 ignorés, puis 19 contrôles réussis et un ignoré sur l'ensemble de la PR. L'incident DNF était donc temporaire et aucune modification du workflow n'a été nécessaire. Ce résultat daté valide ce SHA, pas `main`, une révision ultérieure ni le PC cible.
 
 Le tri des 25 alertes Dependabot élevées transmises le 19 décembre porte sur trois avis `undici` et 22 avis `tar` affectant l'ancien verrou quarantiné `config/npm-runtime`, pas le candidat actif (`tar 8.1.1`, `undici 6.29.1` imbriqué et `8.14.1` racine). Les 16 alertes Dependabot modérées ne sont pas encore toutes identifiées ; elles ne doivent pas être confondues avec les six constats modérés du registre npm ci-dessus. Aucun verrou n'est modifié sans justification.
+
+## Rapprochement #567–#569 et décision G05 — 20 décembre 2026
+
+Les paragraphes ci-dessus conservent l'historique des PR au moment de leur rédaction. Rapprochement vérifié par l'API GitHub :
+- La PR **#567 (G04-7)**, décrite plus haut comme brouillon, a été fusionnée le 20 décembre 2026 à `2026-12-20T09:09:40Z` avec le commit `1488608a4eca308bc129a7356992e91ff08e51ff`.
+- La PR **#568** est fusionnée comme indiqué plus haut.
+- La PR **#569 (consolidation G03 lot 2, y compris CA-569)** a été fusionnée le 20 décembre 2026 à `2026-12-20T19:18:27Z` avec le commit `617f999d0c76eb2f0ba032337d64c386026d71b7`.
+
+Sur ce SHA, les runs CI 50668625984, CodeQL 50668625796, Dependency Audit 50668625695 et npm Tar8 Rebuild 50668626116 sont verts. Seule la préparation de release brouillon (`main only`) est ignorée. G04-8 reste suspendu jusqu'à une décision explicite de reprise.
+
+**Décision G05 (ADR-G05-001).** Mathias a validé OpenClaw natif (Control UI et TUI/CLI) comme environnement utilisateur exclusif en cible. Cette décision conserve les sept agents, les trois modèles locaux, Ollama comme seul backend et le worker propriétaire des projets métier. **Réalisation : non commencée.** Seule l'étude G05-T0 est autorisée, voir [l'étude et l'ADR](docs/ARCHITECTURE_TRANSITION_OPENCLAW.md). Elle ne modifie ni le runtime, ni les modèles, ni les permissions, ni les dépendances. L'interface quotidienne reste l'Atelier `127.0.0.1:18890` jusqu'à une bascule acceptée. Le risque P0 identifié (inférence native sans le verrou ni les contrôles d'admission ClawFedora) est structurel et non reproduit : il doit être levé en G05-T1/T2 avant toute bascule. Les arbitrages D09 (reprise de G04-8) et D10 (découpage G06–G10) restent ouverts. La réception Fedora reste `NOT_RUN`.
 
 ## Bilan de préparation F06f — 14 décembre 2026
 
@@ -209,6 +220,7 @@ La [revue de préparation après #505](docs/audits/2026-12-12/README.md) disting
 | [Intégrité et limites de reproductibilité](docs/INSTALLATION_INTEGRITE.md) | Vérifications réseau et dépendances système à poursuivre |
 | [Correcteur linguistique facultatif](docs/validation/RELECTURE_LINGUISTIQUE_R02.md) | Aucun correcteur externe activé ; Grammalecte candidat synthétique, LanguageTool suspendu ; qualification séparée avant activation |
 | [Catalogue Draw.io](docs/DRAWIO_CATALOGUE_LOCAL.md) | Réception native, couverture et droits des ressources à vérifier ; pas de certification à partir des simulations |
+| [Transition OpenClaw natif (G05)](docs/ARCHITECTURE_TRANSITION_OPENCLAW.md) | ADR validée ; G05-T1 à T7 non commencés, chacun soumis à GO ; risque P0 d'admission à lever avant bascule |
 | File persistante multi-projets | CLI bornée déjà présente ; réception, concurrence et intégration à l'interface à approfondir dans E04 ; ancien suivi #124 fermé |
 
 Les anciennes étapes d’octobre (OpenClaw 2026.10.3, Ollama 0.40.4, WebUI 0.12.1, migration depuis Fedora 44) appartiennent à [l’historique de 2026](docs/archives/2026/README.md), **pas aux versions de la nouvelle installation**.

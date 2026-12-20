@@ -4,6 +4,17 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T0 — Étude de transition vers OpenClaw natif (documentaire)
+
+- Nouveau document [`docs/ARCHITECTURE_TRANSITION_OPENCLAW.md`](docs/ARCHITECTURE_TRANSITION_OPENCLAW.md). Il contient :
+  - l'ADR-G05-001 : OpenClaw natif exclusif en cible, avec le worker, les sept agents, Ollama et les trois modèles conservés ;
+  - la cartographie code → contrôle → test → capacité amont ;
+  - les anomalies relevées dans les documents de mandat ;
+  - les risques P0–P3 ;
+  - le plan G05-T1..T7 avec les identifiants U01–U12 et T-01..T-27 conservés.
+- `STATUS.md` rapproche les fusions #567 et #569 sans effacer l'historique et distingue la décision de sa réalisation. Les index, le programme E00–E13 et la page de l'Atelier pointent vers l'ADR.
+- Aucun changement de runtime, modèle, permission, dépendance, workflow ou composant. La réception Fedora reste `NOT_RUN`.
+
 ### G04-1 — Reçus de citation Web hors ligne
 
 - `project research` accepte facultativement un couple `passage`/`passage_sha256`, borné à 4 000 caractères par passage et quatre sources, avec refus des reçus incomplets ou divergents.

@@ -1,5 +1,7 @@
 # Atelier unifié : conversations natives, OpenClaw et Ollama
 
+> **Interface actuelle, transitoire en cible.** Ce document décrit l'interface réellement livrée. [L'ADR-G05-001](ARCHITECTURE_TRANSITION_OPENCLAW.md) a décidé de faire d'OpenClaw natif l'environnement utilisateur exclusif. Tant que la bascule n'est pas livrée et acceptée, l'Atelier reste la référence, et aucune de ses garanties n'est retirée.
+
 ## Architecture cible
 
 Une **seule interface graphique** : \`http://127.0.0.1:18890\`.
