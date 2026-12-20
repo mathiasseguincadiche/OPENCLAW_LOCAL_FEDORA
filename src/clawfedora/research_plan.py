@@ -57,7 +57,7 @@ def canonical_source_url(value: str) -> str:
         host = f"[{host}]"
     default_port = (scheme == "http" and port == 80) or (scheme == "https" and port == 443)
     netloc = host if port is None or default_port else f"{host}:{port}"
-    return urlunsplit((scheme, netloc, parsed.path, parsed.query, ""))
+    return urlunsplit((scheme, netloc, parsed.path or "/", parsed.query, ""))
 
 
 def validate_plan(

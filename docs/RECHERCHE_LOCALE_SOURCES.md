@@ -613,6 +613,26 @@ la note concernée n'est pas indexée. La recherche ignore également cette note
 un ancien index au lieu de lever `ValueError` ou `TypeError`, et continue de retourner
 les autres notes valides.
 
+**CA-568-01 — plan persistant invalide.** `validate_plan` contrôle la structure du
+plan avant tout appel à `_validated_source`, qui reçoit ensuite uniquement le plan
+normalisé. Un plan invalide ne provoque donc pas de `KeyError` dans les validateurs
+de reçus : les sources exposées sont réduites à `{"citation_status": "INVALID"}`,
+les rapports présents deviennent `INVALID` et les autres notes valides restent
+indexées et consultables.
+
+**CA-568-02 — chemin racine canonique.** Un chemin HTTP(S) vide est comparé comme
+`/`. Ainsi, `https://docs.test` et `https://docs.test/` ne peuvent pas porter des
+déclarations divergentes, à l'enregistrement comme à la relecture. Les distinctions
+entre `/a` et `/a/`, la casse des chemins, les paramètres et les ports non standards
+restent significatives ; les URL originales affichées ne sont pas réécrites.
+
+**CA-568-03 — collection de sources persistante.** La relecture réapplique
+`notes.max_sources` et refuse une note de recherche dont la collection est vide.
+Une collection hors contrat est réduite à une marque `INVALID` minimale au lieu
+d'exposer des reçus apparemment valides. Une décision sans source conserve une
+liste vide et une ancienne note de recherche légitime sans reçu conserve
+`NOT_VERIFIED`.
+
 ## Recherche croisée avec le dernier snapshot GitHub approuvé
 
 Pour les projets longs, un import GitHub initial peut devenir obsolète après

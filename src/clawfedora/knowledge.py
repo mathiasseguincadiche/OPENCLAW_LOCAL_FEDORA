@@ -486,6 +486,19 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
     raw_calls = metadata.pop("research_calls", None)
     has_plan = "research_plan" in metadata
     raw_plan = metadata.pop("research_plan", None)
+    plan: dict[str, Any] | None = None
+    invalid_plan = has_plan
+    if has_plan:
+        try:
+            plan = validate_plan(
+                raw_plan,
+                policy["research"],
+                int(policy["notes"]["max_sources"]),
+            )
+        except (TypeError, ValueError):
+            plan = None
+        else:
+            invalid_plan = False
     has_independence = (
         has_plan
         and isinstance(raw_plan, dict)
@@ -502,7 +515,12 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
         and "max_calls" in raw_plan
     )
     raw_sources = metadata.get("sources", [])
-    if not isinstance(raw_sources, list):
+    if (
+        invalid_plan
+        or not isinstance(raw_sources, list)
+        or len(raw_sources) > int(policy["notes"]["max_sources"])
+        or (metadata.get("kind") == "research" and not raw_sources)
+    ):
         metadata["sources"] = [{"citation_status": "INVALID"}]
         if has_plan:
             metadata["research_coverage"] = _invalid_coverage()
@@ -525,7 +543,7 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
             validated = _validated_source(
                 candidate,
                 int(policy["notes"]["max_passage_chars"]),
-                raw_plan if has_plan else None,
+                plan,
                 int(policy["research"]["max_subquestion_id_chars"]),
             )
         except (TypeError, ValueError):

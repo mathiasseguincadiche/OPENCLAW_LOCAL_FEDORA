@@ -2208,9 +2208,193 @@ def test_canonical_source_url_preserves_significant_components() -> None:
     )
     assert canonical_source_url("http://DOCS.TEST:80/a") == "http://docs.test/a"
     assert canonical_source_url("https://docs.test:8443/a") == "https://docs.test:8443/a"
+    assert canonical_source_url("https://docs.test") == "https://docs.test/"
+    assert canonical_source_url("https://docs.test/#fragment") == "https://docs.test/"
     assert canonical_source_url("https://docs.test/a") != canonical_source_url(
         "https://docs.test/A"
+    )
+    assert canonical_source_url("https://docs.test/a") != canonical_source_url(
+        "https://docs.test/a/"
     )
     assert canonical_source_url("https://docs.test/a?x=1") != canonical_source_url(
         "https://docs.test/a?x=2"
     )
+
+
+@pytest.mark.parametrize("anomaly", ["subquestions", "id"])
+def test_invalid_persistent_plan_does_not_block_other_notes(
+    project: Path, anomaly: str
+) -> None:
+    invalid = store_note(
+        ROOT,
+        project,
+        "Plan persistant invalide",
+        "sharedplan invalid",
+        kind="research",
+        sources=[
+            _claimed_receipt(
+                "Support",
+                "docs",
+                "supports",
+                url="https://docs.test/a",
+            ),
+            _claimed_receipt(
+                "Contradiction",
+                "vendor",
+                "contradicts",
+                url="https://vendor.test/a",
+            ),
+        ],
+        research_plan=_plan(
+            "q1",
+            max_receipts=2,
+            required_independent_sources=2,
+            contradiction_review=True,
+        ),
+    )
+    valid = store_note(ROOT, project, "Note valide", "sharedplan valid")
+    payload = read_json(invalid)
+    if anomaly == "subquestions":
+        del payload["research_plan"]["subquestions"]
+    else:
+        del payload["research_plan"]["subquestions"][0]["id"]
+    invalid.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hits = {hit["path"]: hit for hit in search(ROOT, project, "sharedplan")}
+
+    invalid_relative = invalid.relative_to(project).as_posix()
+    valid_relative = valid.relative_to(project).as_posix()
+    assert set(hits) == {invalid_relative, valid_relative}
+    assert hits[invalid_relative]["sources"] == [{"citation_status": "INVALID"}]
+    assert hits[invalid_relative]["research_coverage"]["status"] == "INVALID"
+    assert hits[invalid_relative]["research_independence"]["status"] == "INVALID"
+    assert hits[invalid_relative]["research_contradictions"]["status"] == "INVALID"
+    assert hits[valid_relative]["sources"] == []
+
+
+def test_canonical_root_url_conflict_is_rejected_at_write(project: Path) -> None:
+    with pytest.raises(ValueError, match="divergentes"):
+        store_note(
+            ROOT,
+            project,
+            "Recherche racine canonique",
+            "Texte",
+            kind="research",
+            sources=[
+                _claimed_receipt(
+                    "Support",
+                    "docs",
+                    "supports",
+                    url="https://docs.test",
+                ),
+                _claimed_receipt(
+                    "Contradiction",
+                    "vendor",
+                    "contradicts",
+                    url="https://docs.test/",
+                ),
+            ],
+            research_plan=_plan(
+                "q1",
+                max_receipts=2,
+                required_independent_sources=2,
+                contradiction_review=True,
+            ),
+        )
+
+
+def test_canonical_root_url_conflict_invalidates_persistent_reports(project: Path) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Recherche racine altérée",
+        "texteindexable racine",
+        kind="research",
+        sources=[
+            _claimed_receipt(
+                "Support",
+                "docs",
+                "supports",
+                url="https://docs.test/a",
+            ),
+            _claimed_receipt(
+                "Contradiction",
+                "vendor",
+                "contradicts",
+                url="https://vendor.test/other",
+            ),
+        ],
+        research_plan=_plan(
+            "q1",
+            max_receipts=2,
+            required_independent_sources=2,
+            contradiction_review=True,
+        ),
+    )
+    payload = read_json(note)
+    payload["sources"][0]["url"] = "https://docs.test"
+    payload["sources"][1]["url"] = "https://docs.test/"
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, "texteindexable")[0]
+
+    assert [source["url"] for source in hit["sources"]] == [
+        "https://docs.test",
+        "https://docs.test/",
+    ]
+    assert hit["research_independence"]["status"] == "INVALID"
+    assert hit["research_contradictions"]["status"] == "INVALID"
+
+
+@pytest.mark.parametrize("count", [0, 5])
+def test_persistent_source_collection_limits_are_reapplied(
+    project: Path, count: int
+) -> None:
+    note = store_note(
+        ROOT,
+        project,
+        "Collection persistante altérée",
+        f"sharedcollection{count}",
+        kind="research",
+        sources=[_receipt("Passage initial")],
+    )
+    payload = read_json(note)
+    payload["sources"] = [
+        _receipt(f"Passage {index}", url=f"https://example.org/{index}")
+        for index in range(count)
+    ]
+    note.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hit = search(ROOT, project, f"sharedcollection{count}")[0]
+
+    assert hit["sources"] == [{"citation_status": "INVALID"}]
+
+
+def test_persistent_source_collection_preserves_legitimate_notes(project: Path) -> None:
+    decision = store_note(
+        ROOT,
+        project,
+        "Décision sans source",
+        "sharedcollectioncontrol decision",
+    )
+    legacy = store_note(
+        ROOT,
+        project,
+        "Ancienne recherche légitime",
+        "sharedcollectioncontrol legacy",
+        kind="research",
+        sources=[DATED_SOURCE],
+    )
+    payload = read_json(legacy)
+    del payload["sources"][0]["citation_status"]
+    legacy.write_text(json.dumps(payload), encoding="utf-8")
+
+    build_index(ROOT, project)
+    hits = {hit["path"]: hit for hit in search(ROOT, project, "sharedcollectioncontrol")}
+
+    assert hits[decision.relative_to(project).as_posix()]["sources"] == []
+    legacy_hit = hits[legacy.relative_to(project).as_posix()]
+    assert legacy_hit["sources"][0]["citation_status"] == "NOT_VERIFIED"

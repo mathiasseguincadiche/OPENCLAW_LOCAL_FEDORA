@@ -158,8 +158,29 @@ dans l'ensemble pertinent et 221 tests knowledge/synthèse/replay. La suite Pyth
 3.12 complète compte 3 855 réussites et 21 ignorés ; sous Python 3.13, les 18
 nouveaux cas et 196 tests knowledge/synthèse passent, avec deux FIFO exclus pour
 perte des paquets du venv dans leur sous-processus et une collecte CLI bloquée par
-Pillow 3.12. ShellCheck reste à confirmer en CI. Ces contrôles restent hors ligne
-et ne mesurent ni recherche Web réelle, ni qualité, ni exactitude, ni coût.
+Pillow 3.12. ShellCheck est absent localement et ses résultats CI sont consignés
+dans `STATUS.md`. Ces contrôles restent hors ligne et ne mesurent ni recherche Web
+réelle, ni qualité, ni exactitude, ni coût.
+
+Le contre-audit CA-568 sur `84519df5cd1bf71b807d1f4294a522291798e81b` a validé
+A04 et A06, puis reproduit trois anomalies résiduelles. Sur cette tête, la
+suppression de `subquestions` ou de l'`id` d'une sous-question levait `KeyError`
+et interrompait aussi une seconde note valide ; les URL `https://docs.test` et
+`https://docs.test/` produisaient `DECLARED_SATISFIED` et
+`DECLARED_CONTRADICTION_PRESENT` ; cinq sources sans plan obtenaient toutes
+`HASH_MATCHED_NOT_FETCH_VERIFIED` malgré `max_sources=4`, et une recherche vide
+était acceptée. Les nouveaux tests avant correction comptent sept échecs et un
+témoin passé. Après correction, les huit contrôles ciblés passent : les plans
+sont validés avant usage, les rapports invalides et la seconde note restent
+consultables, le chemin vide est canonisé en `/` à l'écriture et à la relecture,
+et les collections de zéro ou cinq sources sont `INVALID`. Les témoins de
+décision sans source et d'ancienne recherche `NOT_VERIFIED` passent, ainsi que
+274 tests knowledge/synthèse/contrats/CLI. Sous Python 3.13, les huit contrôles
+ciblés et 203 tests knowledge/synthèse passent, avec deux FIFO exclus localement ;
+les huit reproducteurs passent aussi avec socket et DNS bloqués. La suite Python
+3.12 complète compte 3 862 réussites et 21 ignorés, avec 84 % de couverture ; les
+huit scénarios de la démo conservent `network_execution=NOT_RUN` et
+`SYNTHETIC_E02_REPLAY_NOT_QUALIFIED`. Ces preuves restent synthétiques et hors ligne.
 
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
