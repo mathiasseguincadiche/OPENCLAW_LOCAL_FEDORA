@@ -37,7 +37,6 @@ from clawfedora.research_contradictions import build_contradictions, validate_co
 from clawfedora.research_independence import build_independence, validate_assessment
 from clawfedora.research_plan import (
     build_coverage,
-    validate_identifier,
     validate_plan,
     validate_source_link,
 )
@@ -115,9 +114,11 @@ def _validated_source(
     try:
         url = urlsplit(raw_url)
         hostname = url.hostname
+        port = url.port
     except ValueError as exc:
         raise ValueError("source: URL invalide") from exc
     if (url.scheme not in {"https", "http"} or not hostname or url.username or url.password
+            or port == 0 or any(char.isspace() for char in hostname)
             or any(ord(char) < 32 or ord(char) == 127 for char in raw_url)):
         raise ValueError("source: URL invalide")
     try:
@@ -163,7 +164,7 @@ def _validated_source(
 
 def _deduplicate_sources(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
     unique: list[dict[str, Any]] = []
-    seen: set[tuple[str, ...]] = set()
+    seen: dict[tuple[str, ...], int] = {}
     for source in sources:
         identity = (
             source["url"],
@@ -175,8 +176,15 @@ def _deduplicate_sources(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
             source.get("claim_stance", ""),
         )
         if identity not in seen:
-            seen.add(identity)
+            seen[identity] = len(unique)
             unique.append(source)
+            continue
+        index = seen[identity]
+        current = unique[index]
+        if datetime.fromisoformat(source["accessed_at"]) < datetime.fromisoformat(
+            current["accessed_at"]
+        ):
+            unique[index] = {**current, "accessed_at": source["accessed_at"]}
     return unique
 
 
@@ -458,6 +466,17 @@ def _read_note_snapshot(path: Path, max_bytes: int) -> tuple[dict[str, Any], str
 
 def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
     metadata = dict(note)
+    expires_at = metadata.get("expires_at")
+    if expires_at is not None:
+        try:
+            if not isinstance(expires_at, str):
+                raise ValueError("index: expires_at invalide")
+            stamp = datetime.fromisoformat(expires_at)
+            if stamp.tzinfo is None or stamp.utcoffset() is None:
+                raise ValueError("index: expires_at invalide")
+        except (TypeError, ValueError):
+            metadata.pop("expires_at", None)
+            metadata["expires_at_status"] = "INVALID"
     metadata["web_fetch_verification"] = "NOT_RUN"
     metadata.pop("research_coverage", None)
     metadata.pop("research_independence", None)
@@ -467,6 +486,19 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
     raw_calls = metadata.pop("research_calls", None)
     has_plan = "research_plan" in metadata
     raw_plan = metadata.pop("research_plan", None)
+    plan: dict[str, Any] | None = None
+    invalid_plan = has_plan
+    if has_plan:
+        try:
+            plan = validate_plan(
+                raw_plan,
+                policy["research"],
+                int(policy["notes"]["max_sources"]),
+            )
+        except (TypeError, ValueError):
+            plan = None
+        else:
+            invalid_plan = False
     has_independence = (
         has_plan
         and isinstance(raw_plan, dict)
@@ -483,7 +515,12 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
         and "max_calls" in raw_plan
     )
     raw_sources = metadata.get("sources", [])
-    if not isinstance(raw_sources, list):
+    if (
+        invalid_plan
+        or not isinstance(raw_sources, list)
+        or len(raw_sources) > int(policy["notes"]["max_sources"])
+        or (metadata.get("kind") == "research" and not raw_sources)
+    ):
         metadata["sources"] = [{"citation_status": "INVALID"}]
         if has_plan:
             metadata["research_coverage"] = _invalid_coverage()
@@ -495,81 +532,62 @@ def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, An
             metadata["research_call_budget"] = _invalid_call_budget()
         return metadata
     sources: list[dict[str, Any]] = []
+    validated_sources: list[dict[str, Any]] = []
     for source in raw_sources:
         if not isinstance(source, dict):
             sources.append({"citation_status": "INVALID"})
+            validated_sources.append({"citation_status": "INVALID"})
             continue
-        marked = {
-            key: source[key]
+        candidate = {key: value for key, value in source.items() if key != "citation_status"}
+        try:
+            validated = _validated_source(
+                candidate,
+                int(policy["notes"]["max_passage_chars"]),
+                plan,
+                int(policy["research"]["max_subquestion_id_chars"]),
+            )
+        except (TypeError, ValueError):
+            sources.append({"citation_status": "INVALID"})
+            validated_sources.append({"citation_status": "INVALID"})
+            continue
+        sources.append({
+            key: validated[key]
             for key in (
                 "url",
                 "accessed_at",
                 "version",
                 "section",
                 "passage_sha256",
+                "subquestion_id",
+                "source_kind",
+                "independence_id",
+                "claim_id",
+                "claim_stance",
+                "citation_status",
             )
-            if key in source
-        }
-        if has_plan or "subquestion_id" in source:
-            try:
-                link = validate_identifier(
-                    source.get("subquestion_id"),
-                    int(policy["research"]["max_subquestion_id_chars"]),
-                )
-                if not has_plan:
-                    raise ValueError("recherche: subquestion_id sans plan")
-            except ValueError:
-                marked["citation_status"] = "INVALID"
-            else:
-                marked["subquestion_id"] = link
-                marked["citation_status"] = _citation_status(source)
-        else:
-            marked["citation_status"] = _citation_status(source)
-        if has_independence or "source_kind" in source or "independence_id" in source:
-            try:
-                assessment = validate_assessment(
-                    source,
-                    raw_plan if has_independence else None,
-                    int(policy["research"]["max_subquestion_id_chars"]),
-                )
-            except ValueError:
-                marked["citation_status"] = "INVALID"
-            else:
-                if assessment is not None:
-                    marked.update(assessment)
-        if has_contradictions or "claim_id" in source or "claim_stance" in source:
-            try:
-                contradiction = validate_contradiction(
-                    source,
-                    raw_plan if has_contradictions else None,
-                    int(policy["research"]["max_subquestion_id_chars"]),
-                )
-            except ValueError:
-                marked["citation_status"] = "INVALID"
-            else:
-                if contradiction is not None:
-                    marked.update(contradiction)
-        sources.append(marked)
+            if key in validated
+        })
+        validated_sources.append(validated)
     metadata["sources"] = sources
     if has_plan:
-        metadata["research_coverage"] = _coverage_at_read(raw_plan, raw_sources, policy)
+        metadata["research_coverage"] = _coverage_at_read(raw_plan, validated_sources, policy)
     if has_independence:
         metadata["research_independence"] = _independence_at_read(
             raw_plan,
-            raw_sources,
+            validated_sources,
             policy,
         )
     if has_contradictions:
         metadata["research_contradictions"] = _contradictions_at_read(
             raw_plan,
-            raw_sources,
+            validated_sources,
             policy,
         )
     if has_call_budget or has_call_field:
         metadata["research_call_budget"] = _call_budget_at_read(
             raw_plan,
             raw_calls,
-            raw_sources,
+            validated_sources,
             policy,
         )
     return metadata
@@ -820,6 +838,9 @@ def build_index(repo_root: Path, project: Path) -> dict[str, Any]:
                 skipped.append({"path": relative, "reason": "limite documentaire"})
                 continue
             if kind == "note":
+                if metadata.get("expires_at_status") == "INVALID":
+                    skipped.append({"path": relative, "reason": "expires_at invalide"})
+                    continue
                 try:
                     digest, size, rows = _note_expectation(repo_root, project, relative)
                 except (OSError, KeyError, TypeError, ValueError, sqlite3.Error) as exc:
@@ -1091,8 +1112,13 @@ def search(
             continue
         if not isinstance(metadata, dict):
             continue
+        if metadata.get("expires_at_status") == "INVALID":
+            continue
         expiry = metadata.get("expires_at")
-        stale = bool(expiry and datetime.fromisoformat(expiry) < datetime.now(UTC))
+        try:
+            stale = bool(expiry and datetime.fromisoformat(expiry) < datetime.now(UTC))
+        except (TypeError, ValueError):
+            continue
         excerpt = str(text)[:remaining]
         if not excerpt:
             break

@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 _IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*")
 _HASH_MATCHED = "HASH_MATCHED_NOT_FETCH_VERIFIED"
@@ -30,6 +31,33 @@ def validate_identifier(value: Any, max_chars: int) -> str:
     ):
         raise ValueError("recherche: identifiant de sous-question invalide")
     return normalized
+
+
+def canonical_source_url(value: str) -> str:
+    raw = value.strip()
+    try:
+        parsed = urlsplit(raw)
+        hostname = parsed.hostname
+        port = parsed.port
+    except ValueError as exc:
+        raise ValueError("recherche: URL canonique invalide") from exc
+    scheme = parsed.scheme.lower()
+    if (
+        scheme not in {"http", "https"}
+        or not hostname
+        or parsed.username
+        or parsed.password
+        or port == 0
+        or any(char.isspace() for char in hostname)
+        or any(ord(char) < 32 or ord(char) == 127 for char in raw)
+    ):
+        raise ValueError("recherche: URL canonique invalide")
+    host = hostname.lower()
+    if ":" in host:
+        host = f"[{host}]"
+    default_port = (scheme == "http" and port == 80) or (scheme == "https" and port == 443)
+    netloc = host if port is None or default_port else f"{host}:{port}"
+    return urlunsplit((scheme, netloc, parsed.path or "/", parsed.query, ""))
 
 
 def validate_plan(

@@ -2,10 +2,13 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
-from urllib.parse import urldefrag
 
 from clawfedora.research_independence import validate_assessment
-from clawfedora.research_plan import validate_identifier, validate_source_link
+from clawfedora.research_plan import (
+    canonical_source_url,
+    validate_identifier,
+    validate_source_link,
+)
 
 _HASH_MATCHED = "HASH_MATCHED_NOT_FETCH_VERIFIED"
 _STANCES = {"supports", "contradicts"}
@@ -79,7 +82,7 @@ def build_contradictions(
             raise ValueError("recherche: claim associé à des sous-questions divergentes")
         stance = contradiction["claim_stance"]
         independence_id = assessment["independence_id"]
-        normalized_url = urldefrag(url.strip()).url
+        normalized_url = canonical_source_url(url)
         url_key = (normalized_url, claim_id)
         if url_declarations.setdefault(url_key, stance) != stance:
             raise ValueError("recherche: URL associée à des positions divergentes")

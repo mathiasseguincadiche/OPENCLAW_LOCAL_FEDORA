@@ -2,9 +2,12 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from typing import Any
-from urllib.parse import urldefrag
 
-from clawfedora.research_plan import validate_identifier, validate_source_link
+from clawfedora.research_plan import (
+    canonical_source_url,
+    validate_identifier,
+    validate_source_link,
+)
 
 _HASH_MATCHED = "HASH_MATCHED_NOT_FETCH_VERIFIED"
 _SOURCE_KINDS = {"primary", "secondary", "unclassified"}
@@ -63,7 +66,7 @@ def build_independence(
         if not isinstance(url, str) or not url.strip():
             raise ValueError("recherche: URL d'indépendance invalide")
         declaration = (assessment["independence_id"], assessment["source_kind"])
-        normalized_url = urldefrag(url.strip()).url
+        normalized_url = canonical_source_url(url)
         if normalized_url in declarations and declarations[normalized_url] != declaration:
             raise ValueError("recherche: URL associée à des déclarations divergentes")
         declarations[normalized_url] = declaration
