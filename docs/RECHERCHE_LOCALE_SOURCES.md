@@ -522,19 +522,26 @@ dates peut la rendre `stale` : indexée ne signifie ni fraîche ni qualifiée. S
 les champs supportés par `store_note` sont persistés ; les métadonnées propres au
 replay restent dans le résumé de commande.
 
-L'empreinte d'identité est capturée dans `store_note` immédiatement après
-l'écriture, puis revérifiée avant `build_index` et avant l'annonce du succès.
-Une substitution du titre, du texte ou d'un autre champ entre ces étapes produit
-`NOTE_IDENTITY_CHANGED` avec le code 2, jamais `STORED_AND_INDEXED`.
+L'identité attendue est dérivée dans `store_note` **avant** `write_json`, à partir
+du payload préparé et des octets produits par `serialize_json`, la sérialisation
+partagée avec l'écriture. Elle n'est jamais capturée par une relecture du fichier
+après écriture. Elle est revérifiée avant `build_index` : une substitution immédiate
+après `write_json`, même avant tout callback, produit `NOTE_IDENTITY_CHANGED` avec
+le code 2, jamais `STORED_AND_INDEXED`.
 
 `note_stored` et `note_indexed` sont distincts. Le second ne vaut `true` que si le
 chemin exact de la nouvelle note possède le digest, le nombre de caractères et
 tous les chunks recalculés depuis son contenu et la politique courante : texte,
 page, ligne et métadonnées sont comparés. `note_indexed` et la recherche appliquent
 cette même comparaison intégrale sur un snapshot SQLite cohérent, avec des candidats
-et des lectures de chunks bornés. Tout chunk absent, supplémentaire, dupliqué ou
-altéré invalide la note ; une métadonnée JSON malformée est ignorée sans interrompre
-les autres résultats. Une simple absence d'exception dans `build_index` ne suffit pas.
+et des lectures de chunks bornés. Pour le rejeu, `note_indexed` reçoit aussi
+`expected_identity` : le fichier courant, le document et tous les chunks doivent
+correspondre à cette identité préparée, puis une seconde lecture confirme le même
+instantané de note. Indexer une note substituée puis restaurer l'originale ne peut
+donc plus produire un succès ; l'index divergent retourne `INDEX_UNCONFIRMED`.
+Tout chunk absent, supplémentaire, dupliqué ou altéré invalide la note ; une
+métadonnée JSON malformée est ignorée sans interrompre les autres résultats.
+Une simple absence d'exception dans `build_index` ne suffit pas.
 Dans les sorties, `false` signifie « non confirmé » et non nécessairement « absent »,
 notamment après une erreur d'E/S.
 

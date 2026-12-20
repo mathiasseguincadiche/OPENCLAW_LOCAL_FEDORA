@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 
+import clawfedora.knowledge as knowledge
 import clawfedora.project_cli as project_cli
 from clawfedora.cli import main
 from clawfedora.knowledge import note_indexed, search
@@ -631,3 +632,86 @@ def test_replay_refuses_note_substituted_after_creation(
     assert "STORED_AND_INDEXED" not in raw
     note = next((project / "context/knowledge/notes").glob("*.json"))
     assert read_json(note)["title"] == "SUBSTITUTED"
+
+
+def test_replay_refuses_substitution_before_identity_capture(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = _project(tmp_path, monkeypatch)
+    path = _write_scenario(tmp_path)
+    real_write_json = knowledge.write_json
+    real_build_index = project_cli.build_index
+    build_called = False
+
+    def substituting_write_json(note: Path, payload: dict[str, Any]) -> None:
+        real_write_json(note, payload)
+        if note.parent == project / "context/knowledge/notes":
+            stored = read_json(note)
+            stored["title"] = "SUBSTITUTED"
+            stored["text"] = "Texte substitué synthetic"
+            note.write_text(json.dumps(stored), encoding="utf-8")
+
+    def tracking_build_index(repo_root: Path, project_path: Path) -> dict[str, Any]:
+        nonlocal build_called
+        build_called = True
+        return real_build_index(repo_root, project_path)
+
+    monkeypatch.setattr("clawfedora.knowledge.write_json", substituting_write_json)
+    monkeypatch.setattr("clawfedora.project_cli.build_index", tracking_build_index)
+
+    assert main(_arguments(runtime, "research-replay", path, "--apply")) == 2
+    payload, raw = _output(capsys)
+
+    assert payload["persistence"] == "NOTE_IDENTITY_CHANGED"
+    assert payload["error"] == "NOTE_IDENTITY_CHANGED"
+    assert payload["note_stored"] is True
+    assert payload["note_indexed"] is False
+    assert build_called is False
+    assert "STORED_AND_INDEXED" not in raw
+    note = next((project / "context/knowledge/notes").glob("*.json"))
+    assert read_json(note)["title"] == "SUBSTITUTED"
+
+
+def test_replay_refuses_index_from_substituted_snapshot_after_restore(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = _project(tmp_path, monkeypatch)
+    path = _write_scenario(tmp_path)
+    real_build_index = project_cli.build_index
+    real_note_indexed = project_cli.note_indexed
+    original: bytes | None = None
+
+    def substituting_build_index(repo_root: Path, project_path: Path) -> dict[str, Any]:
+        nonlocal original
+        note = next((project_path / "context/knowledge/notes").glob("*.json"))
+        original = note.read_bytes()
+        stored = read_json(note)
+        stored["title"] = "SUBSTITUTED"
+        stored["text"] = "Texte substitué synthetic"
+        note.write_text(json.dumps(stored), encoding="utf-8")
+        return real_build_index(repo_root, project_path)
+
+    def restoring_note_indexed(*args: Any, **kwargs: Any) -> bool:
+        result = real_note_indexed(*args, **kwargs)
+        assert original is not None
+        args[2].write_bytes(original)
+        return result
+
+    monkeypatch.setattr("clawfedora.project_cli.build_index", substituting_build_index)
+    monkeypatch.setattr("clawfedora.project_cli.note_indexed", restoring_note_indexed)
+
+    assert main(_arguments(runtime, "research-replay", path, "--apply")) == 2
+    payload, raw = _output(capsys)
+
+    assert payload["persistence"] == "INDEX_UNCONFIRMED"
+    assert payload["error"] == "NOTE_NOT_INDEXED"
+    assert payload["note_stored"] is True
+    assert payload["note_indexed"] is False
+    assert "STORED_AND_INDEXED" not in raw
+    note = next((project / "context/knowledge/notes").glob("*.json"))
+    assert read_json(note)["title"] == "Rejeu synthétique E02-CLI"
+    assert knowledge.note_indexed(ROOT, project, note) is False

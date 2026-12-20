@@ -19,7 +19,14 @@ from typing import Any, cast
 from urllib.parse import urlsplit
 
 from clawfedora.core_config import core_contract
-from clawfedora.project_common import assert_no_symlinks, now, read_json, sha256_file, write_json
+from clawfedora.project_common import (
+    assert_no_symlinks,
+    now,
+    read_json,
+    serialize_json,
+    sha256_file,
+    write_json,
+)
 from clawfedora.project_intake import _format_kind, validate_input_integrity
 from clawfedora.research_calls import (
     UNSET_RESEARCH_CALLS,
@@ -283,9 +290,18 @@ def store_note(
                 normalized_calls,
                 coverage,
             )
-    write_json(path, payload)
     if on_stored is not None:
-        on_stored(note_identity(repo_root, project, path))
+        identity = _prepared_note_identity(
+            repo_root,
+            project,
+            path,
+            payload,
+            serialize_json(payload),
+        )
+        write_json(path, payload)
+        on_stored(identity)
+        return path
+    write_json(path, payload)
     return path
 
 
@@ -654,11 +670,7 @@ def _document_rows(
 _NoteExpectation = tuple[str, int, list[tuple[str, str, int, int, str]]]
 
 
-def _note_expectation(
-    repo_root: Path,
-    project: Path,
-    relative: str,
-) -> _NoteExpectation:
+def _validate_note_relative(relative: str) -> None:
     path = Path(relative)
     if (
         path.is_absolute()
@@ -667,15 +679,17 @@ def _note_expectation(
         or path.suffix != ".json"
     ):
         raise ValueError("index: chemin de note invalide")
-    note = project / path
-    if any(part.is_symlink() for part in (note, *note.parents)):
-        raise ValueError("index: note liée")
-    policy = _policy(repo_root)
+
+
+def _note_expectation_from_snapshot(
+    repo_root: Path,
+    relative: str,
+    raw_note: dict[str, Any],
+    representation_sha: str,
+    policy: dict[str, Any] | None = None,
+) -> _NoteExpectation:
+    policy = _policy(repo_root) if policy is None else policy
     limits = dict(policy["limits"])
-    raw_note, representation_sha = _read_note_snapshot(
-        note,
-        int(limits["max_file_bytes"]),
-    )
     metadata = {**_note_metadata(raw_note, policy), "path": relative}
     provenance = {
         **metadata,
@@ -691,6 +705,47 @@ def _note_expectation(
     if len(rows) > int(limits["max_chunks"]):
         raise ValueError("index: trop de chunks de note")
     return digest, len(text), rows
+
+
+def _note_expectation(
+    repo_root: Path,
+    project: Path,
+    relative: str,
+) -> _NoteExpectation:
+    _validate_note_relative(relative)
+    note = project / Path(relative)
+    if any(part.is_symlink() for part in (note, *note.parents)):
+        raise ValueError("index: note liée")
+    policy = _policy(repo_root)
+    raw_note, representation_sha = _read_note_snapshot(
+        note,
+        int(policy["limits"]["max_file_bytes"]),
+    )
+    return _note_expectation_from_snapshot(
+        repo_root,
+        relative,
+        raw_note,
+        representation_sha,
+        policy,
+    )
+
+
+def _prepared_note_identity(
+    repo_root: Path,
+    project: Path,
+    note: Path,
+    payload: dict[str, Any],
+    serialized: bytes,
+) -> str:
+    relative = note.relative_to(project).as_posix()
+    _validate_note_relative(relative)
+    expectation = _note_expectation_from_snapshot(
+        repo_root,
+        relative,
+        payload,
+        hashlib.sha256(serialized).hexdigest(),
+    )
+    return expectation[0]
 
 
 def note_identity(repo_root: Path, project: Path, note: Path) -> str:
@@ -871,15 +926,30 @@ def _verified_pair(
     return True
 
 
-def note_indexed(repo_root: Path, project: Path, note: Path) -> bool:
+def note_indexed(
+    repo_root: Path,
+    project: Path,
+    note: Path,
+    *,
+    expected_identity: str | None = None,
+) -> bool:
     try:
         relative = note.relative_to(project).as_posix()
         path = _database(project)
         if not path.is_file():
             return False
+        expectation = _note_expectation(repo_root, project, relative)
+        if expected_identity is not None and expectation[0] != expected_identity:
+            return False
         with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
             db.execute("BEGIN")
-            return _note_state_verified(repo_root, project, relative, db)
+            if not _note_state_verified(repo_root, project, relative, db, expectation):
+                return False
+            return expected_identity is None or _note_expectation(
+                repo_root,
+                project,
+                relative,
+            ) == expectation
     except (OSError, KeyError, TypeError, ValueError, sqlite3.Error):
         return False
 

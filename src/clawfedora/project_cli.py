@@ -168,8 +168,13 @@ def _run_research_replay(repo_root: Path, args: argparse.Namespace) -> int:
             if identity is None or note_identity(repo_root, project, note) != identity:
                 raise _NoteIdentityChanged
             build_index(repo_root, project)
-            indexed = note_indexed(repo_root, project, note)
-            if note_identity(repo_root, project, note) != identity:
+            indexed = note_indexed(
+                repo_root,
+                project,
+                note,
+                expected_identity=identity,
+            )
+            if not indexed and note_identity(repo_root, project, note) != identity:
                 raise _NoteIdentityChanged
             if not indexed:
                 payload = _replay_summary(

@@ -127,6 +127,16 @@ bloquaient après 3 secondes sur un FIFO retournent respectivement `False` et
 conservent ces preuves, sans mesurer recherche Web réelle, qualité, exactitude ou
 coût.
 
+Le contre-audit résiduel CA-567-01a et CA-567-01b a ensuite reproduit deux
+contournements sur `3bc3c7c72e3a6acdfd712d4e704c6c20936466b4` : substitution après
+`write_json` mais avant la capture, puis indexation d'une note substituée suivie
+d'une restauration avant le dernier contrôle. Après correction, la première attaque
+retourne `exit=2`, `NOTE_IDENTITY_CHANGED` sans appeler `build_index` ; la seconde
+retourne `exit=2`, `INDEX_UNCONFIRMED`, avec `note_indexed=False` après restauration.
+L'identité est maintenant dérivée des octets préparés avant écriture et liée à la
+vérification intégrale du fichier et de l'index. Deux régressions automatiques
+conservent ces cas, sans modifier les quatre autres corrections validées.
+
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
 aucune recherche Web successive réelle, aucune indépendance de sources authentifiée
