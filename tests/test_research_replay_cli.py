@@ -586,3 +586,48 @@ def test_lock_release_error_does_not_contradict_announcement(
     assert "secret-lock-release" not in raw
     assert "INDEX_FAILED" not in raw
     assert len(list((project / "context/knowledge/notes").glob("*.json"))) == 1
+
+
+@pytest.mark.parametrize("phase", ["store", "index"])
+def test_replay_refuses_note_substituted_after_creation(
+    phase: str,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = _project(tmp_path, monkeypatch)
+    path = _write_scenario(tmp_path)
+    real_store = project_cli.store_note
+    real_build_index = project_cli.build_index
+
+    def substitute(note: Path) -> None:
+        payload = read_json(note)
+        payload["title"] = "SUBSTITUTED"
+        payload["text"] = "Texte substitué synthetic"
+        note.write_text(json.dumps(payload), encoding="utf-8")
+
+    def substituting_store(*args: Any, **kwargs: Any) -> Path:
+        note = real_store(*args, **kwargs)
+        if phase == "store":
+            substitute(note)
+        return note
+
+    def substituting_build_index(repo_root: Path, project_path: Path) -> dict[str, Any]:
+        if phase == "index":
+            note = next((project_path / "context/knowledge/notes").glob("*.json"))
+            substitute(note)
+        return real_build_index(repo_root, project_path)
+
+    monkeypatch.setattr("clawfedora.project_cli.store_note", substituting_store)
+    monkeypatch.setattr("clawfedora.project_cli.build_index", substituting_build_index)
+
+    assert main(_arguments(runtime, "research-replay", path, "--apply")) == 2
+    payload, raw = _output(capsys)
+
+    assert payload["persistence"] == "NOTE_IDENTITY_CHANGED"
+    assert payload["error"] == "NOTE_IDENTITY_CHANGED"
+    assert payload["note_stored"] is True
+    assert payload["note_indexed"] is False
+    assert "STORED_AND_INDEXED" not in raw
+    note = next((project / "context/knowledge/notes").glob("*.json"))
+    assert read_json(note)["title"] == "SUBSTITUTED"

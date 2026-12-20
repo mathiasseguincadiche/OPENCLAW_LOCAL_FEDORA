@@ -4,15 +4,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import shutil
 import sqlite3
+import stat
 import subprocess
 import uuid
+from collections.abc import Callable
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from urllib.parse import urlsplit
 
 from clawfedora.core_config import core_contract
@@ -180,6 +183,7 @@ def store_note(
     sources: list[dict[str, Any]] | None = None,
     research_plan: dict[str, Any] | None = None,
     research_calls: Any = UNSET_RESEARCH_CALLS,
+    on_stored: Callable[[str], None] | None = None,
 ) -> Path:
     policy = _policy(repo_root)
     source_items = [] if sources is None else sources
@@ -280,6 +284,8 @@ def store_note(
                 coverage,
             )
     write_json(path, payload)
+    if on_stored is not None:
+        on_stored(note_identity(repo_root, project, path))
     return path
 
 
@@ -412,6 +418,26 @@ def _call_budget_at_read(
         return build_call_budget(plan, calls, coverage)
     except (TypeError, ValueError):
         return _invalid_call_budget()
+
+
+def _read_note_snapshot(path: Path, max_bytes: int) -> tuple[dict[str, Any], str]:
+    if not path.is_file():
+        raise ValueError("index: note non régulière")
+    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    descriptor = os.open(path, flags)
+    with os.fdopen(descriptor, "rb") as handle:
+        information = os.fstat(handle.fileno())
+        if not stat.S_ISREG(information.st_mode):
+            raise ValueError("index: note non régulière")
+        if information.st_size > max_bytes:
+            raise ValueError("index: note trop volumineuse")
+        raw = handle.read(max_bytes + 1)
+    if len(raw) > max_bytes:
+        raise ValueError("index: note trop volumineuse")
+    payload = json.loads(raw)
+    if not isinstance(payload, dict):
+        raise ValueError("index: note JSON invalide")
+    return payload, hashlib.sha256(raw).hexdigest()
 
 
 def _note_metadata(note: dict[str, Any], policy: dict[str, Any]) -> dict[str, Any]:
@@ -561,7 +587,8 @@ def _documents(project: Path, repo_root: Path) -> list[tuple[Path, str, dict[str
             kind, _ = _format_kind(source, formats)
             documents.append((source, kind, {"path": source.relative_to(project).as_posix()}))
     for source in sorted((project / "context/knowledge/notes").glob("*.json")):
-        note = _note_metadata(read_json(source), policy)
+        raw_note, _ = _read_note_snapshot(source, int(policy["limits"]["max_file_bytes"]))
+        note = _note_metadata(raw_note, policy)
         documents.append((source, "note", {**note, "path": source.relative_to(project).as_posix()}))
     return documents
 
@@ -645,15 +672,17 @@ def _note_expectation(
         raise ValueError("index: note liée")
     policy = _policy(repo_root)
     limits = dict(policy["limits"])
-    if note.stat().st_size > int(limits["max_file_bytes"]):
-        raise ValueError("index: note trop volumineuse")
-    metadata = {**_note_metadata(read_json(note), policy), "path": relative}
-    representation_sha, provenance = _document_provenance(
-        project,
+    raw_note, representation_sha = _read_note_snapshot(
         note,
-        relative,
-        metadata,
+        int(limits["max_file_bytes"]),
     )
+    metadata = {**_note_metadata(raw_note, policy), "path": relative}
+    provenance = {
+        **metadata,
+        "source_sha256": representation_sha,
+        "representation_path": relative,
+        "representation_sha256": representation_sha,
+    }
     digest = _document_digest(limits, provenance, representation_sha)
     text = str(metadata["title"]) + "\n" + str(metadata["text"])
     if not text.strip() or len(text) > int(limits["max_total_chars"]):
@@ -662,6 +691,49 @@ def _note_expectation(
     if len(rows) > int(limits["max_chunks"]):
         raise ValueError("index: trop de chunks de note")
     return digest, len(text), rows
+
+
+def note_identity(repo_root: Path, project: Path, note: Path) -> str:
+    relative = note.relative_to(project).as_posix()
+    return _note_expectation(repo_root, project, relative)[0]
+
+
+def _chunk_rows(
+    db: sqlite3.Connection,
+    relative: str,
+    limit: int,
+) -> list[tuple[str, str, int, int, str]]:
+    return cast(
+        list[tuple[str, str, int, int, str]],
+        db.execute(
+            "SELECT text,path,page,line,metadata FROM chunks WHERE path=? "
+            "ORDER BY rowid LIMIT ?",
+            (relative, limit),
+        ).fetchall(),
+    )
+
+
+def _note_state_verified(
+    repo_root: Path,
+    project: Path,
+    relative: str,
+    db: sqlite3.Connection,
+    expectation: _NoteExpectation | None = None,
+) -> bool:
+    digest, chars, expected_rows = expectation or _note_expectation(
+        repo_root,
+        project,
+        relative,
+    )
+    document = db.execute(
+        "SELECT digest,chars FROM documents WHERE path=?",
+        (relative,),
+    ).fetchone()
+    return document == (digest, chars) and _chunk_rows(
+        db,
+        relative,
+        len(expected_rows) + 1,
+    ) == expected_rows
 
 
 def build_index(repo_root: Path, project: Path) -> dict[str, Any]:
@@ -692,51 +764,72 @@ def build_index(repo_root: Path, project: Path) -> dict[str, Any]:
             ):
                 skipped.append({"path": relative, "reason": "limite documentaire"})
                 continue
-            representation_sha, provenance = _document_provenance(
-                project,
-                source,
-                relative,
-                metadata,
-            )
-            digest = _document_digest(limits, provenance, representation_sha)
-            previous = db.execute(
-                "SELECT digest,chars FROM documents WHERE path=?", (relative,)
-            ).fetchone()
-            if previous and previous[0] == digest and previous[1] > 0:
-                count = db.execute(
-                    "SELECT count(*) FROM chunks WHERE path=?", (relative,)
-                ).fetchone()[0]
-                size = previous[1]
-                if chunks + count <= int(limits["max_chunks"]) and total + size <= int(
-                    limits["max_total_chars"]
+            if kind == "note":
+                try:
+                    digest, size, rows = _note_expectation(repo_root, project, relative)
+                except (OSError, KeyError, TypeError, ValueError, sqlite3.Error) as exc:
+                    skipped.append({"path": relative, "reason": str(exc)})
+                    continue
+                previous = db.execute(
+                    "SELECT digest,chars FROM documents WHERE path=?", (relative,)
+                ).fetchone()
+                if (
+                    previous == (digest, size)
+                    and _chunk_rows(db, relative, len(rows) + 1) == rows
+                    and chunks + len(rows) <= int(limits["max_chunks"])
+                    and total + size <= int(limits["max_total_chars"])
                 ):
-                    chunks += count
+                    chunks += len(rows)
                     total += size
                     seen.add(relative)
                     continue
-            try:
-                text = (
-                    (str(metadata["title"]) + "\n" + str(metadata["text"]))
-                    if kind == "note"
-                    else _extract(source, kind, limits)
+            else:
+                representation_sha, provenance = _document_provenance(
+                    project,
+                    source,
+                    relative,
+                    metadata,
                 )
-            except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
-                skipped.append({"path": relative, "reason": str(exc)})
-                continue
-            if not text.strip() or total + len(text) > int(limits["max_total_chars"]):
+                digest = _document_digest(limits, provenance, representation_sha)
+                previous = db.execute(
+                    "SELECT digest,chars FROM documents WHERE path=?", (relative,)
+                ).fetchone()
+                if previous and previous[0] == digest and previous[1] > 0:
+                    count = db.execute(
+                        "SELECT count(*) FROM chunks WHERE path=?", (relative,)
+                    ).fetchone()[0]
+                    size = previous[1]
+                    if chunks + count <= int(limits["max_chunks"]) and total + size <= int(
+                        limits["max_total_chars"]
+                    ):
+                        chunks += count
+                        total += size
+                        seen.add(relative)
+                        continue
+                try:
+                    text = _extract(source, kind, limits)
+                except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                    skipped.append({"path": relative, "reason": str(exc)})
+                    continue
+                size = len(text) if text.strip() else 0
+                rows = _document_rows(text, relative, provenance, limits)
+            if not size or total + size > int(limits["max_total_chars"]):
                 skipped.append({"path": relative, "reason": "texte vide ou limite totale atteinte"})
                 continue
-            total += len(text)
-            rows = _document_rows(text, relative, provenance, limits)
+            total += size
             if chunks + len(rows) > int(limits["max_chunks"]):
                 skipped.append({"path": relative, "reason": "limite de passages atteinte"})
                 continue
             chunks += len(rows)
             seen.add(relative)
             db.execute("DELETE FROM chunks WHERE path=?", (relative,))
-            db.executemany("INSERT INTO chunks(text,path,page,line,metadata) VALUES(?,?,?,?,?)", rows)
+            db.executemany(
+                "INSERT INTO chunks(text,path,page,line,metadata) VALUES(?,?,?,?,?)",
+                rows,
+            )
             db.execute(
-                "INSERT OR REPLACE INTO documents VALUES(?,?,?)", (relative, digest, len(text))
+                "INSERT OR REPLACE INTO documents VALUES(?,?,?)",
+                (relative, digest, size),
             )
             changed += 1
         for (relative,) in db.execute("SELECT path FROM documents").fetchall():
@@ -781,20 +874,12 @@ def _verified_pair(
 def note_indexed(repo_root: Path, project: Path, note: Path) -> bool:
     try:
         relative = note.relative_to(project).as_posix()
-        digest, chars, expected_rows = _note_expectation(repo_root, project, relative)
         path = _database(project)
         if not path.is_file():
             return False
         with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
-            document = db.execute(
-                "SELECT digest,chars FROM documents WHERE path=?",
-                (relative,),
-            ).fetchone()
-            rows = db.execute(
-                "SELECT text,path,page,line,metadata FROM chunks WHERE path=? ORDER BY rowid",
-                (relative,),
-            ).fetchall()
-        return document == (digest, chars) and rows == expected_rows
+            db.execute("BEGIN")
+            return _note_state_verified(repo_root, project, relative, db)
     except (OSError, KeyError, TypeError, ValueError, sqlite3.Error):
         return False
 
@@ -841,47 +926,52 @@ def search(
     for prefix in excluded_prefixes:
         args.extend((len(prefix), prefix))
     args.append(candidates)
+    note_expectations: dict[str, _NoteExpectation | None] = {}
+    note_verified: dict[str, bool] = {}
     with closing(sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=2)) as db:
+        db.execute("BEGIN")
         rows = db.execute(
             "SELECT text,path,page,line,metadata FROM chunks WHERE chunks MATCH ? "
             + exclusion + " ORDER BY bm25(chunks), path, page, line LIMIT ?",
             args,
         ).fetchall()
-        note_documents = {
-            relative: db.execute(
-                "SELECT digest,chars FROM documents WHERE path=?",
-                (relative,),
-            ).fetchone()
-            for relative in {
-                str(row[1]) for row in rows
-                if str(row[1]).startswith("context/knowledge/notes/")
-            }
-        }
+        for relative in sorted({
+            str(row[1]) for row in rows
+            if str(row[1]).startswith("context/knowledge/notes/")
+        }):
+            try:
+                expectation = _note_expectation(repo_root, project, relative)
+                note_expectations[relative] = expectation
+                note_verified[relative] = _note_state_verified(
+                    repo_root,
+                    project,
+                    relative,
+                    db,
+                    expectation,
+                )
+            except (OSError, KeyError, TypeError, ValueError, sqlite3.Error):
+                note_expectations[relative] = None
+                note_verified[relative] = False
     # Old indexes and modified/deleted sources must not produce unverified citations.
     # Check each file at most once per retrieval, before choosing the ranked passages.
     checked: dict[tuple[str, str, str, str], bool] = {}
-    note_expectations: dict[str, _NoteExpectation | None] = {}
     verified = []
     for row in rows:
         relative = str(row[1])
         if relative.startswith(excluded_prefixes):
             continue  # A newer approved GitHub SHA supersedes this initial intake source.
-        meta = json.loads(row[4])
+        try:
+            meta = json.loads(row[4])
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(meta, dict):
+            continue
         if relative.startswith("context/knowledge/notes/"):
-            if relative not in note_expectations:
-                try:
-                    note_expectations[relative] = _note_expectation(
-                        repo_root,
-                        project,
-                        relative,
-                    )
-                except (OSError, KeyError, TypeError, ValueError, sqlite3.Error):
-                    note_expectations[relative] = None
-            expectation = note_expectations[relative]
+            current_expectation = note_expectations.get(relative)
             if (
-                expectation is not None
-                and note_documents.get(relative) == expectation[:2]
-                and tuple(row) in expectation[2]
+                note_verified.get(relative, False)
+                and current_expectation is not None
+                and tuple(row) in current_expectation[2]
                 and type(meta.get("start_char")) is int
             ):
                 verified.append(row)
@@ -925,7 +1015,12 @@ def search(
     hits: list[dict[str, Any]] = []
     remaining = int(limits["max_result_chars"])
     for text, relative, page, line, raw in preferred:
-        metadata = json.loads(raw)
+        try:
+            metadata = json.loads(raw)
+        except (TypeError, ValueError):
+            continue
+        if not isinstance(metadata, dict):
+            continue
         expiry = metadata.get("expires_at")
         stale = bool(expiry and datetime.fromisoformat(expiry) < datetime.now(UTC))
         excerpt = str(text)[:remaining]

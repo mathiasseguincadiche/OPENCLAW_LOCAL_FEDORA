@@ -10,7 +10,7 @@ from typing import Any
 
 from clawfedora import project_resume
 from clawfedora.core_config import core_contract, resolve_runtime_root
-from clawfedora.knowledge import build_index, note_indexed, search, store_note
+from clawfedora.knowledge import build_index, note_identity, note_indexed, search, store_note
 from clawfedora.learning import submit
 from clawfedora.project_common import project_path, read_json
 from clawfedora.project_control import request_pause
@@ -55,6 +55,10 @@ _REPLAY_ERRORS = (
     sqlite3.Error,
     subprocess.SubprocessError,
 )
+
+
+class _NoteIdentityChanged(ValueError):
+    pass
 
 
 def _load_replay_scenario(path: str, scenario_id: str | None) -> dict[str, Any]:
@@ -138,6 +142,12 @@ def _run_research_replay(repo_root: Path, args: argparse.Namespace) -> int:
     note_stored = False
     stage = "NOTE"
     outcome: int | None = None
+    identity: str | None = None
+
+    def capture_identity(digest: str) -> None:
+        nonlocal identity
+        identity = digest
+
     try:
         require_storage(_runtime(args), load_settings(repo_root))
         project = _project(args)
@@ -151,11 +161,16 @@ def _run_research_replay(repo_root: Path, args: argparse.Namespace) -> int:
                 sources=result["sources"],
                 research_plan=result["research_plan"],
                 research_calls=result["research_calls"],
+                on_stored=capture_identity,
             )
             note_stored = True
             stage = "INDEX"
+            if identity is None or note_identity(repo_root, project, note) != identity:
+                raise _NoteIdentityChanged
             build_index(repo_root, project)
             indexed = note_indexed(repo_root, project, note)
+            if note_identity(repo_root, project, note) != identity:
+                raise _NoteIdentityChanged
             if not indexed:
                 payload = _replay_summary(
                     result,
@@ -170,6 +185,16 @@ def _run_research_replay(repo_root: Path, args: argparse.Namespace) -> int:
                 payload = _replay_summary(result, "STORED_AND_INDEXED", True, True)
                 print(json.dumps(payload, ensure_ascii=False))
                 outcome = 0
+    except _NoteIdentityChanged:
+        payload = _replay_summary(
+            result,
+            "NOTE_IDENTITY_CHANGED",
+            note_stored,
+            False,
+            "NOTE_IDENTITY_CHANGED",
+        )
+        print(json.dumps(payload, ensure_ascii=False))
+        return 2
     except _REPLAY_ERRORS:
         if outcome is not None:
             return outcome

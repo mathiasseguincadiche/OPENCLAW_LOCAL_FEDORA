@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
 import subprocess
+import sys
 from contextlib import closing
 from pathlib import Path
 from typing import Any
@@ -11,7 +13,7 @@ from typing import Any
 import pytest
 
 from clawfedora import knowledge
-from clawfedora.knowledge import build_index, search, store_note
+from clawfedora.knowledge import build_index, note_indexed, search, store_note
 from clawfedora.project_common import read_json, sha256_file
 from clawfedora.project_intake import create_project
 
@@ -1901,3 +1903,130 @@ def test_modified_note_without_reindex_is_not_citable(project: Path) -> None:
     assert search(ROOT, project, "Kubernetes")
     note.write_text('{"text":"contenu remplacé"}')
     assert not search(ROOT, project, "Kubernetes")
+
+
+def _long_note(project: Path, title: str = "Note longue") -> Path:
+    text = "\n\n".join(("alpha " * 180, "beta " * 180, "gamma " * 180, "delta " * 180))
+    return store_note(ROOT, project, title, text)
+
+
+def _diverge_note_chunks(project: Path, note: Path, mutation: str) -> None:
+    relative = note.relative_to(project).as_posix()
+    with closing(sqlite3.connect(project / "context/knowledge/search.sqlite")) as db, db:
+        if mutation == "missing":
+            db.execute(
+                "DELETE FROM chunks WHERE rowid=(SELECT max(rowid) FROM chunks WHERE path=?)",
+                (relative,),
+            )
+        elif mutation == "altered":
+            db.execute(
+                "UPDATE chunks SET text='CORRUPTED' "
+                "WHERE rowid=(SELECT max(rowid) FROM chunks WHERE path=?)",
+                (relative,),
+            )
+        elif mutation == "duplicate":
+            db.execute(
+                "INSERT INTO chunks(text,path,page,line,metadata) "
+                "SELECT text,path,page,line,metadata FROM chunks WHERE path=? "
+                "ORDER BY rowid LIMIT 1",
+                (relative,),
+            )
+        elif mutation == "extra":
+            db.execute(
+                "INSERT INTO chunks(text,path,page,line,metadata) "
+                "SELECT 'EXTRA',path,page,line,metadata FROM chunks WHERE path=? LIMIT 1",
+                (relative,),
+            )
+        elif mutation != "valid":
+            raise AssertionError(mutation)
+
+
+@pytest.mark.parametrize("mutation", ["missing", "duplicate", "extra", "altered"])
+def test_search_rejects_every_note_chunk_divergence(project: Path, mutation: str) -> None:
+    note = _long_note(project)
+    build_index(ROOT, project)
+    relative = note.relative_to(project).as_posix()
+    with closing(sqlite3.connect(project / "context/knowledge/search.sqlite")) as db:
+        assert db.execute("SELECT count(*) FROM chunks WHERE path=?", (relative,)).fetchone()[0] >= 4
+    _diverge_note_chunks(project, note, mutation)
+
+    assert note_indexed(ROOT, project, note) is False
+    assert all(hit["path"] != relative for hit in search(ROOT, project, "alpha"))
+
+
+@pytest.mark.parametrize("mutation", ["valid", "missing", "duplicate", "extra", "altered"])
+def test_build_index_repairs_note_chunks_and_preserves_valid_fast_path(
+    project: Path,
+    mutation: str,
+) -> None:
+    note = _long_note(project)
+    build_index(ROOT, project)
+    _diverge_note_chunks(project, note, mutation)
+    assert note_indexed(ROOT, project, note) is (mutation == "valid")
+
+    report = build_index(ROOT, project)
+
+    assert report["changed"] == (0 if mutation == "valid" else 1)
+    assert note_indexed(ROOT, project, note) is True
+    relative = note.relative_to(project).as_posix()
+    assert any(hit["path"] == relative for hit in search(ROOT, project, "alpha"))
+
+
+def test_malformed_note_metadata_does_not_interrupt_valid_search(project: Path) -> None:
+    corrupted = store_note(ROOT, project, "Corrompue", "shared " + "alpha " * 180)
+    valid = store_note(ROOT, project, "Valide", "shared " + "beta " * 180)
+    build_index(ROOT, project)
+    corrupted_relative = corrupted.relative_to(project).as_posix()
+    valid_relative = valid.relative_to(project).as_posix()
+    with closing(sqlite3.connect(project / "context/knowledge/search.sqlite")) as db, db:
+        db.execute(
+            "UPDATE chunks SET metadata='{malformed' WHERE path=?",
+            (corrupted_relative,),
+        )
+
+    hits = search(ROOT, project, "shared")
+
+    assert [hit["path"] for hit in hits] == [valid_relative]
+    assert note_indexed(ROOT, project, corrupted) is False
+    assert note_indexed(ROOT, project, valid) is True
+
+
+@pytest.mark.skipif(os.name != "posix", reason="FIFO Unix requis")
+@pytest.mark.parametrize("mode", ["read", "rebuild"])
+def test_non_regular_note_is_refused_without_blocking(project: Path, mode: str) -> None:
+    note = store_note(ROOT, project, "Décision", "Texte original")
+    note.unlink()
+    os.mkfifo(note, 0o600)
+    program = """
+import json
+import sys
+from pathlib import Path
+from clawfedora.knowledge import build_index, note_indexed
+root = Path(sys.argv[1])
+project = Path(sys.argv[2])
+note = Path(sys.argv[3])
+mode = sys.argv[4]
+try:
+    value = note_indexed(root, project, note) if mode == 'read' else build_index(root, project)
+    print(json.dumps({'value': value}))
+except (OSError, ValueError) as exc:
+    print(json.dumps({'error': str(exc)}))
+"""
+    completed = subprocess.run(
+        [sys.executable, "-c", program, str(ROOT), str(project), str(note), mode],
+        cwd=ROOT,
+        env={
+            **os.environ,
+            "PYTHONPATH": str(ROOT / "src"),
+            "PYTHONDONTWRITEBYTECODE": "1",
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=5,
+    )
+    payload = json.loads(completed.stdout)
+    if mode == "read":
+        assert payload == {"value": False}
+    else:
+        assert "non régulière" in payload.get("error", "")

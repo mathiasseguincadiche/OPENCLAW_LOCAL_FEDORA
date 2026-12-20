@@ -522,13 +522,28 @@ dates peut la rendre `stale` : indexée ne signifie ni fraîche ni qualifiée. S
 les champs supportés par `store_note` sont persistés ; les métadonnées propres au
 replay restent dans le résumé de commande.
 
+L'empreinte d'identité est capturée dans `store_note` immédiatement après
+l'écriture, puis revérifiée avant `build_index` et avant l'annonce du succès.
+Une substitution du titre, du texte ou d'un autre champ entre ces étapes produit
+`NOTE_IDENTITY_CHANGED` avec le code 2, jamais `STORED_AND_INDEXED`.
+
 `note_stored` et `note_indexed` sont distincts. Le second ne vaut `true` que si le
 chemin exact de la nouvelle note possède le digest, le nombre de caractères et
 tous les chunks recalculés depuis son contenu et la politique courante : texte,
-page, ligne et métadonnées sont comparés. La recherche applique la même attente
-aux notes avant de les citer. Une simple absence d'exception dans `build_index`
-ne suffit pas. Dans les sorties, `false` signifie « non confirmé » et non
-nécessairement « absent », notamment après une erreur d'E/S.
+page, ligne et métadonnées sont comparés. `note_indexed` et la recherche appliquent
+cette même comparaison intégrale sur un snapshot SQLite cohérent, avec des candidats
+et des lectures de chunks bornés. Tout chunk absent, supplémentaire, dupliqué ou
+altéré invalide la note ; une métadonnée JSON malformée est ignorée sans interrompre
+les autres résultats. Une simple absence d'exception dans `build_index` ne suffit pas.
+Dans les sorties, `false` signifie « non confirmé » et non nécessairement « absent »,
+notamment après une erreur d'E/S.
+
+Le chemin rapide de `build_index` ne réutilise une note que si son document et tous
+ses chunks sont exactement valides. Sinon, la reconstruction supprime et réinsère
+ses chunks, même lorsque le digest du fichier est inchangé. Les notes sont lues dans
+un instantané borné ouvert sans suivi de lien et avec `O_NONBLOCK` lorsque disponible,
+puis `fstat` exige un fichier régulier : un FIFO ou un autre fichier non régulier est
+refusé sans attente bloquante pendant la lecture comme pendant la reconstruction.
 
 La vérification et l'annonce du résultat sont effectuées sous le `worker_lock` :
 un second worker ne peut pas modifier l'index entre le contrôle et l'annonce.
@@ -542,6 +557,7 @@ ne produit pas de second verdict contradictoire.
 | `NO_RECEIPTS` | 2 | false | false | Aucun reçu à persister |
 | `REFUSED` | 2 | false | false | Scénario refusé, erreur `REPLAY_REFUSED` |
 | `NOTE_FAILED` | 2 | false | false | Persistance non confirmée, erreur `NOTE_PERSISTENCE_FAILED` |
+| `NOTE_IDENTITY_CHANGED` | 2 | true | false | Identité de la note divergente, erreur `NOTE_IDENTITY_CHANGED` |
 | `INDEX_FAILED` | 2 | true | false | Note enregistrée, indexation en erreur `INDEX_FAILED` |
 | `INDEX_UNCONFIRMED` | 2 | true | false | Note enregistrée mais index non prouvé, erreur `NOTE_NOT_INDEXED` |
 

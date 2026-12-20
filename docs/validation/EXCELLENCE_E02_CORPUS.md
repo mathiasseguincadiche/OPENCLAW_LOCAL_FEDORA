@@ -110,10 +110,22 @@ L'incrément G04-7 ajoute `clawfedora project research-replay` pour rejouer un
 scénario seul ou une entrée unique du corpus. Le dry-run est testé sans écriture
 ni fichier de verrou. Avec `--apply`, les tests distinguent la note enregistrée de
 sa présence effective dans l'index, recalculent les digests et tous les chunks
-attendus et refusent tout succès si l'indexation échoue, ignore ou falsifie la
-note. Les erreurs SQLite sont assainies, l'annonce reste sous le verrou worker et
-les dates originales des reçus sont conservées. Ces contrôles d'intégration ne
-mesurent toujours ni recherche Web réelle, ni qualité, ni exactitude, ni coût.
+attendus et refusent tout succès si l'indexation échoue, ignore, falsifie ou
+substitue la note. Les erreurs SQLite sont assainies, l'annonce reste sous le
+verrou worker et les dates originales des reçus sont conservées.
+
+Les correctifs CA-567-01 à CA-567-05 ont chacun été reproduits sous Linux avant
+correction, puis rejoués à l'identique. La substitution passe de `exit=0` et
+`STORED_AND_INDEXED` à `exit=2` et `NOTE_IDENTITY_CHANGED`. Les chunks altérés ou
+dupliqués passent de résultats citables à zéro citation ; les chunks absents,
+dupliqués ou altérés passent de `changed=0`, vérification fausse à `changed=1`,
+vérification vraie après reconstruction, tandis qu'une note valide conserve
+`changed=0`. Une métadonnée malformée ne lève plus `JSONDecodeError` et seule la
+seconde note valide est retournée. Enfin, les lectures et reconstructions qui
+bloquaient après 3 secondes sur un FIFO retournent respectivement `False` et
+`ValueError: index: note non régulière`. Quatorze régressions automatiques
+conservent ces preuves, sans mesurer recherche Web réelle, qualité, exactitude ou
+coût.
 
 Les métriques ne sont pas encore mesurées et la qualification E02 réelle reste
 `NOT_RUN`. Aucun moteur Deep Research, aucune planification automatique par modèle,
