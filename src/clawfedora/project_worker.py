@@ -38,7 +38,7 @@ from clawfedora.core_config import (
 from clawfedora.knowledge import build_index, search
 from clawfedora.learning import awaiting, instructions, pending_feedback, stage, task_mode
 from clawfedora.mentor import copy_profile
-from clawfedora.native_admission import issue_ticket, verify_roster
+from clawfedora.native_admission import assert_settled, issue_ticket, verify_roster
 from clawfedora.openclaw_reply import TRUNCATED, IncompleteGeneration
 from clawfedora.orchestration_contract import orchestration_contract
 from clawfedora.project_common import (
@@ -77,8 +77,14 @@ ROUTES = ("local",)
 
 
 @contextmanager
-def worker_lock(runtime: Path, *, allow_gaming: bool = False) -> Iterator[None]:
-    """One worker across projects. Fail promptly instead of accumulating jobs."""
+def worker_lock(
+    runtime: Path, *, allow_gaming: bool = False, allow_uncertain: bool = False,
+) -> Iterator[None]:
+    """One worker across projects. Fail promptly instead of accumulating jobs.
+
+    An admitted OpenClaw run whose end was never attested keeps it refused until
+    recovery (G05-T2a, CA-572-01); only that recovery passes ``allow_uncertain``.
+    """
     state = runtime / "state"
     if runtime.is_symlink() or state.is_symlink():
         raise ValueError("verrou dans un runtime lié")
@@ -98,6 +104,8 @@ def worker_lock(runtime: Path, *, allow_gaming: bool = False) -> Iterator[None]:
             os.fchmod(handle.fileno(), 0o600)
             if not allow_gaming and (state / "gaming-mode").exists():
                 raise ValueError("mode jeux actif: reprendre le profil quotidien avant exécution")
+            if not allow_uncertain:
+                assert_settled(runtime)
             yield
         finally:
             fcntl.flock(handle, fcntl.LOCK_UN)
@@ -137,6 +145,7 @@ def maintenance_lock(
         fcntl.flock(inherited_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError as exc:
         raise ValueError("un worker est déjà actif sur ce runtime") from exc
+    assert_settled(runtime)
     yield  # the parent script owns the lock and releases it
 
 

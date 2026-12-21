@@ -312,3 +312,57 @@ def test_sse_turn_carries_an_http_ticket_and_needs_the_worker_lock(
         assert len(list((runtime / "state/admission").glob("*.json"))) == 1
         del stream
         assert not list((runtime / "state/admission").glob("*.json"))
+
+
+@pytest.mark.parametrize("ending", ["attested", "missing", "client-gone"])
+def test_sse_turn_settles_only_on_the_attested_end_of_its_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ending: str,
+) -> None:
+    """CA-572-01: an SSE disconnect or a missing agent_end keeps the run exclusive."""
+    import hashlib
+
+    from clawfedora import native_admission
+    from clawfedora.core_config import role_model, root_contract
+
+    monkeypatch.setattr(native_admission, "SETTLE_S", 0.5)
+    runtime = _runtime(tmp_path)
+    session = "123e4567-e89b-12d3-a456-426614174000"
+    catalog = root_contract(ROOT, "model_catalog.yaml")["models"]
+    request = {
+        "agentId": "chef-operations",
+        "sessionKey": f"agent:chef-operations:openai-user:clawfedora-{session}",
+        "sessionId": "drawn-by-the-gateway", "runId": "run-sse",
+        "modelProviderId": "ollama",
+        "modelId": str(catalog[role_model(ROOT, "chef-operations")]["runtime_id"]),
+        "promptSha256": hashlib.sha256(b"Question").hexdigest(),
+    }
+
+    def remote(role: str, prompt: str, _session: str,
+               *, operator_token: str) -> Generator[str, None, None]:
+        assert native_admission.decide(runtime, ROOT, request) == "internal"
+        yield "début"
+        yield " suite"
+        if ending == "attested":
+            assert native_admission.end_run(runtime, request)
+
+    monkeypatch.setattr(native_stream, "gateway_local_deltas", remote)
+    source = native_stream.native_source(
+        runtime, ROOT, preflight=lambda *_args: {"route": "local"},
+    )
+    with worker_lock(runtime):
+        stream = source("chef-operations", "Question", session)
+        if ending == "attested":
+            assert list(stream) == ["début", " suite"]
+        elif ending == "missing":
+            # The stream never reports a normal end without the attested one.
+            with pytest.raises(native_admission.UncertainEnd):
+                list(stream)
+        else:
+            assert next(stream) == "début"
+            stream.close()  # the Atelier client disconnected mid-answer
+    if ending == "attested":
+        assert native_admission.inflight(runtime) == []
+        return
+    assert len(native_admission.inflight(runtime)) == 1
+    with pytest.raises(ValueError, match="incertaine"), worker_lock(runtime):
+        pass

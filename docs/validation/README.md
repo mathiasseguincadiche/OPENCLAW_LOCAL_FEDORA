@@ -65,7 +65,7 @@ Ces protocoles complètent le parcours court. Leur présence dans l'index ne sig
 | Graphisme et langue | [Recette graphique G08](GRAPHIC_ACCEPTANCE_G08.md) · [Catalogue Draw.io hors ligne](DRAWIO_D08_OFFLINE.md) · [Relecture linguistique R02/F03](RELECTURE_LINGUISTIQUE_R02.md) |
 | GitHub | [Recette documentaire GitHub](GITHUB_DOCUMENTARY_ACCEPTANCE.md) |
 | Notion | [Recette Atlas](NOTION_ATLAS_ACCEPTANCE.md) · [Recette Notion/GitHub](NOTION_GITHUB_ACCEPTANCE.md) |
-| Transition OpenClaw natif (G05) | [Prototype isolé G05-T1](G05_T1_NATIVE_SURFACES.md) : surfaces natives observées sur profil jetable, inférence simulée. [Admission commune G05-T2a](G05_T2A_NATIVE_ADMISSION.md) : refus des tours natifs sous verrou et tickets du worker, mesurés sur le candidat, inférence simulée |
+| Transition OpenClaw natif (G05) | [Prototype isolé G05-T1](G05_T1_NATIVE_SURFACES.md) : surfaces natives observées sur profil jetable, inférence simulée. [Admission commune G05-T2a](G05_T2A_NATIVE_ADMISSION.md) : refus des tours natifs sous verrou, tickets du worker à correspondance exacte, fins incertaines bloquantes jusqu'à récupération, mesurés sur le candidat, inférence simulée |
 | Interface | [Réception visuelle native](VISUAL_RECEPTION_NATIVE.md) · [Constats navigateur du 21 novembre 2026](WORKBENCH_BROWSER_VISUAL_FINDINGS_20261121.md) |
 | Sauvegarde | [Recette de restauration isolée](../RECETTE_GLOBALE.md#6-sauvegarde-et-restauration) · [Copies chiffrées](../ENCRYPTED_BACKUPS.md) |
 

@@ -707,3 +707,67 @@ def test_the_agent_launch_carries_a_ticket_bound_to_its_turn(
     assert hashlib.sha256(TASK_PROMPT.encode()).hexdigest() in ticket["prompt_sha256"]
     assert ticket["holder_pid"] == os.getpid()
     assert not list((runtime / "state/admission").glob("*.json"))  # removed afterwards
+
+
+# -- CA-572-01: exclusivity until the attested end of the admitted run ----------------
+def _admit_like_the_gateway(runtime: Path, command: list[str], prompt: str) -> dict[str, Any]:
+    """What the toolkit hook does when the CLI's turn reaches the Gateway."""
+    import hashlib
+
+    from clawfedora import native_admission
+    from clawfedora.core_config import role_model
+
+    role = command[command.index("--agent") + 1]
+    session = command[command.index("--session-id") + 1]
+    catalog = root_contract(ROOT, "model_catalog.yaml")["models"]
+    request = {
+        "agentId": role, "sessionKey": f"agent:{role}:explicit:{session}",
+        "sessionId": session, "runId": "run-" + session, "modelProviderId": "ollama",
+        "modelId": str(catalog[role_model(ROOT, role)]["runtime_id"]),
+        "promptSha256": hashlib.sha256(prompt.encode()).hexdigest(),
+    }
+    assert native_admission.decide(runtime, ROOT, request) == "internal"
+    return request
+
+
+@pytest.mark.parametrize("ending", ["attested", "late", "missing", "cli-timeout"])
+def test_the_runner_releases_only_after_the_attested_end_of_its_run(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, ending: str,
+) -> None:
+    import threading
+
+    from clawfedora import native_admission
+
+    monkeypatch.setattr(native_admission, "SETTLE_S", 1.5)
+    runner, _, runtime = _runner(monkeypatch, tmp_path, "json")
+    fake = project_worker.subprocess.run
+
+    def gateway(command: list[str], **kwargs: Any) -> Any:
+        if command[1] != "agent":
+            return fake(command, **kwargs)
+        path = Path(command[command.index("--message-file") + 1])
+        request = _admit_like_the_gateway(runtime, command, path.read_text(encoding="utf-8"))
+        if ending == "attested":
+            assert native_admission.end_run(runtime, request)
+        elif ending == "late":  # agent_end after the CLI has already returned
+            threading.Timer(0.5, native_admission.end_run, args=(runtime, request)).start()
+        elif ending == "cli-timeout":
+            raise subprocess.TimeoutExpired(command, 630)
+        return fake(command, **kwargs)
+
+    monkeypatch.setattr(project_worker.subprocess, "run", gateway)
+    if ending in ("attested", "late"):
+        assert runner("expert-recherche", TASK_PROMPT, "s-" + ending, schema=CONTRACT) == EXPECTED
+        assert native_admission.inflight(runtime) == []
+        return
+    # No attested end: the turn is uncertain (never a result) and nothing else runs.
+    with pytest.raises(IncompleteGeneration) as caught:
+        runner("expert-recherche", TASK_PROMPT, "s-" + ending, schema=CONTRACT)
+    assert caught.value.reason != "length"  # uncertain execution, not a truncation
+    if ending == "missing":
+        assert isinstance(caught.value, native_admission.UncertainEnd)
+    assert len(native_admission.inflight(runtime)) == 1
+    with pytest.raises(ValueError, match="incertaine"):
+        runner("expert-recherche", TASK_PROMPT, "s-next", schema=CONTRACT)
+    with pytest.raises(ValueError, match="incertaine"), project_worker.worker_lock(runtime):
+        pass

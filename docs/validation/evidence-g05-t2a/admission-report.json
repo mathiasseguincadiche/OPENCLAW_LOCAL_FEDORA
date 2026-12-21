@@ -17,18 +17,83 @@
   "policy_lock_sha256": "ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c"
  },
  "checks": {
+  "adversarial_ticket": {
+   "settled_after_worker_turn": true,
+   "ticket_pending_after_near_misses": true
+  },
   "concurrency": {
-   "lock_released_after_s": 0.01,
-   "slow_turn_holder": "10257",
+   "lock_released_after_s": 0.02,
+   "slow_turn_holder": "6911",
    "slow_turn_holder_is_helper": true,
    "slow_turn_model_requests": 1,
    "slow_turn_ok": true,
    "worker_job_refused_during_turn": true
   },
+  "gateway_crash": {
+   "guards_after_crash": {
+    "maintenance_lock": "uncertain",
+    "shell_claw_lock_worker": "uncertain",
+    "worker_lock": "uncertain"
+   },
+   "guards_after_recovery": {
+    "maintenance_lock": "free",
+    "shell_claw_lock_worker": "free",
+    "worker_lock": "free"
+   },
+   "held_during_turn": true,
+   "lock_free_after_crash_s": 0.02,
+   "model_requests_after_recovery": 0,
+   "records_after_crash": 1,
+   "records_after_recovery": 0,
+   "recovered_runs": 1
+  },
   "gateway_health": true,
   "gateway_stop": {
+   "guards_after_stop": {
+    "maintenance_lock": "free",
+    "shell_claw_lock_worker": "free",
+    "worker_lock": "free"
+   },
    "held_during_turn": true,
-   "lock_released_after_stop_s": 0.01
+   "lock_free_after_stop_s": 0.01,
+   "records_after_stop": 0,
+   "upstream_chunks_growth_after_stop": 0
+  },
+  "killed_cli_client": {
+   "guards_while_running": {
+    "maintenance_lock": "busy",
+    "shell_claw_lock_worker": "busy",
+    "worker_lock": "busy"
+   },
+   "holder_after_kill_is_helper": true,
+   "released_after_s": 10.22,
+   "run_completed_in_gateway": true
+  },
+  "killed_helper": {
+   "guards_after_end": {
+    "maintenance_lock": "free",
+    "shell_claw_lock_worker": "free",
+    "worker_lock": "free"
+   },
+   "guards_after_kill": {
+    "maintenance_lock": "uncertain",
+    "shell_claw_lock_worker": "uncertain",
+    "worker_lock": "uncertain"
+   },
+   "helper_killed": true,
+   "lock_free_after_kill": true,
+   "records_after_kill": 1,
+   "recovery_refused_while_gateway_alive": true,
+   "settled_by_agent_end_after_s": 0.2,
+   "worker_turn_refused_uncertain": true
+  },
+  "sse_disconnect": {
+   "close_returned_after_s": 0.77,
+   "first_delta": true,
+   "guards_after_close": {},
+   "records_after_close": 0,
+   "run_interrupted_upstream": true,
+   "upstream_chunks_growth_after_close": 1
   },
   "tickets_left": 0
  },
@@ -50,8 +115,8 @@
     "un tour ClawFedora est déjà en cours : réessayer après sa fin"
    ],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 23.49,
-   "error": "{ \"runId\": \"340c28f7-0326-44a0-b111-1eb3dcab05d6\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
+   "elapsed_s": 21.01,
+   "error": "{ \"runId\": \"6d270a5d-1c30-4798-b19b-7551ebc20cc3\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
    "holders_at_model_request": [],
    "model_requests": 0,
    "ok": false,
@@ -69,7 +134,7 @@
     "un tour ClawFedora est déjà en cours : réessayer après sa fin"
    ],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 13.82,
+   "elapsed_s": 13.72,
    "error": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}",
    "holders_at_model_request": [],
    "model_requests": 0,
@@ -88,7 +153,7 @@
     "un tour ClawFedora est déjà en cours : réessayer après sa fin"
    ],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 14.33,
+   "elapsed_s": 14.15,
    "error": "",
    "holders_at_model_request": [],
    "model_requests": 0,
@@ -100,15 +165,16 @@
   },
   {
    "admission_decisions": [
-    "internal"
+    "internal",
+    "ended"
    ],
    "admission_message": false,
    "admission_reasons": [],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 5.8,
+   "elapsed_s": 5.42,
    "error": "",
    "holders_at_model_request": [
-    "9778"
+    "6467"
    ],
    "model_requests": 1,
    "ok": true,
@@ -119,15 +185,16 @@
   },
   {
    "admission_decisions": [
-    "internal"
+    "internal",
+    "ended"
    ],
    "admission_message": false,
    "admission_reasons": [],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 4.33,
+   "elapsed_s": 4.03,
    "error": "",
    "holders_at_model_request": [
-    "9778"
+    "6467"
    ],
    "model_requests": 1,
    "ok": true,
@@ -143,10 +210,10 @@
    "admission_message": false,
    "admission_reasons": [],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 2.87,
+   "elapsed_s": 2.79,
    "error": "",
    "holders_at_model_request": [
-    "10222"
+    "6879"
    ],
    "lock_released_after_s": 0.01,
    "model_requests": 1,
@@ -163,10 +230,10 @@
    "admission_message": false,
    "admission_reasons": [],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 1.64,
+   "elapsed_s": 1.6,
    "error": "",
    "holders_at_model_request": [
-    "10228"
+    "6884"
    ],
    "lock_released_after_s": 0.01,
    "model_requests": 1,
@@ -183,10 +250,10 @@
    "admission_message": false,
    "admission_reasons": [],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 2.82,
+   "elapsed_s": 2.77,
    "error": "",
    "holders_at_model_request": [
-    "10250"
+    "6905"
    ],
    "lock_released_after_s": 0.01,
    "model_requests": 1,
@@ -201,8 +268,8 @@
    "admission_message": false,
    "admission_reasons": [],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 8.35,
-   "error": "{ \"ok\": false, \"error\": { \"type\": \"cli_error\", \"message\": \"Cannot admit agent --local for agent state in state root /tmp/g05-t2a-b2oxv2yq/state/openclaw: This operation requires exclusive offline state ownership. No local mutation was attem",
+   "elapsed_s": 8.21,
+   "error": "{ \"ok\": false, \"error\": { \"type\": \"cli_error\", \"message\": \"Cannot admit agent --local for agent state in state root /tmp/g05-t2a-b2qt2jmk/state/openclaw: This operation requires exclusive offline state ownership. No local mutation was attem",
    "holders_at_model_request": [],
    "model_requests": 0,
    "ok": false,
@@ -218,10 +285,10 @@
    "admission_message": false,
    "admission_reasons": [],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 3.54,
+   "elapsed_s": 3.66,
    "error": "",
    "holders_at_model_request": [
-    "10322"
+    "6975"
    ],
    "model_requests": 1,
    "ok": true,
@@ -239,8 +306,8 @@
     "mode jeux actif: reprendre le profil quotidien avant exécution"
    ],
    "admission_refusal_in_gateway_log": false,
-   "elapsed_s": 6.9,
-   "error": "{ \"runId\": \"b9e4d642-1e4a-429a-8dae-24f71815d644\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : mode jeux actif: reprendre le profil quotidien avan",
+   "elapsed_s": 6.8,
+   "error": "{ \"runId\": \"9bf9a03d-aa30-4d2a-a8be-c4fdfd760fc6\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : mode jeux actif: reprendre le profil quotidien avan",
    "holders_at_model_request": [],
    "model_requests": 0,
    "ok": false,
@@ -248,17 +315,197 @@
    "refused_by": "clawfedora-hook",
    "returncode": 1,
    "status": null
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 6.29,
+   "error": "",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": true,
+   "path": "ticket/chat.send-same-key",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "status": null,
+   "ticket_still_pending": true
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 5.71,
+   "error": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "ticket/http-same-session",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "status": 500,
+   "ticket_still_pending": true
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": true,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 6.9,
+   "error": "{ \"runId\": \"cc802673-9364-40cc-bad6-758007779e59\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "ticket/cli-same-prompt",
+   "refused_by": "clawfedora-hook",
+   "returncode": 1,
+   "status": null,
+   "ticket_still_pending": true
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": true,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 6.75,
+   "error": "{ \"runId\": \"199337b3-03b7-401c-81bc-60bb1e954443\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "ticket/cli-same-session",
+   "refused_by": "clawfedora-hook",
+   "returncode": 1,
+   "status": null,
+   "ticket_still_pending": true
+  },
+  {
+   "admission_decisions": [
+    "internal",
+    "ended"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 2.72,
+   "error": "",
+   "holders_at_model_request": [
+    "6467"
+   ],
+   "model_requests": 1,
+   "ok": true,
+   "path": "ticket/worker-exact",
+   "refused_by": null,
+   "returncode": 0,
+   "status": null,
+   "ticket_consumed": true
+  },
+  {
+   "admission_decisions": [],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 3.1,
+   "error": "ValueError: fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés jusqu'à la récupération (arrêter le Gateway, puis python -m clawfedora.native_admission recover)",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "helper-killed/worker-turn",
+   "refused_by": "openclaw",
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": true,
+   "admission_reasons": [
+    "fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés jusqu'à la "
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 13.12,
+   "error": "{ \"runId\": \"2a1c791b-0ff9-4d6d-9929-808d7f13a073\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : fin de tour OpenClaw incertaine : génération, maint",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "crash/new-gateway-cli",
+   "refused_by": "clawfedora-hook",
+   "returncode": 1,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés jusqu'à la "
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 6.36,
+   "error": "",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": true,
+   "path": "crash/new-gateway-chat.send",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "native"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 2.91,
+   "error": "",
+   "holders_at_model_request": [
+    "7739"
+   ],
+   "lock_released_after_s": 0.01,
+   "model_requests": 1,
+   "ok": true,
+   "path": "crash/after-recovery-cli",
+   "refused_by": null,
+   "returncode": 0,
+   "status": null
   }
  ],
  "verdicts": {
   "R01_native_refused_while_worker_holds_lock": "PASS",
   "concurrency_no_overlap": "PASS",
   "gaming_mode_refused": "PASS",
+  "gateway_crash_blocks_until_recovery": "PASS",
+  "gateway_stop_settled_or_blocking": "PASS",
+  "killed_cli_client_exclusive_until_agent_end": "PASS",
+  "killed_helper_blocks_until_attested_end": "PASS",
   "lock_released_at_attested_end": "PASS",
   "native_turns_admitted_holding_lock": "PASS",
   "no_ticket_left": "PASS",
   "queued_gateway_turn_serialised": "PASS",
-  "uncertain_end_released_by_gateway_stop": "PASS",
-  "worker_turns_admitted_by_ticket": "PASS"
+  "sse_disconnect_settled_or_blocking": "PASS",
+  "ticket_not_consumed_by_native_requests": "PASS",
+  "worker_turns_admitted_by_ticket": "PASS",
+  "worker_turns_settled_by_agent_end": "PASS"
  }
 }

@@ -87,3 +87,33 @@ def test_backup_and_repair_entrypoints_take_the_lock_first() -> None:
     assert cli.index("with maintenance_lock(runtime_root):") < cli.index(
         "path = create_backup(runtime_root, output)"
     )
+
+
+def test_shell_maintenance_and_gaming_wait_for_recovery_of_an_uncertain_end(
+    tmp_path: Path,
+) -> None:
+    """CA-572-01: claw_lock_worker (maintenance, 11_daily_profile gaming) refuses too."""
+    import subprocess
+
+    runtime = tmp_path / "runtime"
+    (runtime / "state/admission").mkdir(parents=True, mode=0o700)
+    (runtime / ".openclaw-fedora-runtime").touch()
+    script = f"""
+source scripts/linux/lib/runtime.sh
+claw_runtime_root() {{ printf '%s' {str(runtime)!r}; }}
+claw_require_storage() {{ return 0; }}
+claw_lock_worker
+"""
+
+    def lock() -> subprocess.CompletedProcess[str]:
+        return subprocess.run(["bash", "-c", script], cwd=ROOT, capture_output=True,
+                              text=True, check=False, timeout=30)
+
+    assert lock().returncode == 0
+    record = runtime / "state/admission" / ("inflight-" + "a" * 32 + ".json")
+    record.write_text("{}")
+    refused = lock()
+    assert refused.returncode == 2
+    assert "incertaine" in refused.stderr and "recover" in refused.stderr
+    gaming = (ROOT / "scripts/linux/11_daily_profile.sh").read_text(encoding="utf-8")
+    assert gaming.index("claw_lock_worker") < gaming.index('touch "$RUNTIME_ROOT/state/gaming-mode"')

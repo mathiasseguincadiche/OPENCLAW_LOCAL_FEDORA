@@ -17,9 +17,19 @@ FAKE_HELPER = r'''#!/usr/bin/env python3
 import json, os, sys, time
 runtime = os.environ["OPENCLAW_LOCAL_FEDORA_ROOT"]
 request = json.loads(sys.stdin.readline())
-with open(os.path.join(runtime, "requests"), "a") as log:
-    log.write(json.dumps({"argv": sys.argv[1:], "request": request,
-                          "env": sorted(os.environ)}) + "\n")
+def log(name, value):
+    with open(os.path.join(runtime, name), "a") as out:
+        out.write(value + "\n")
+log("requests", json.dumps({"argv": sys.argv[1:], "request": request, "env": sorted(os.environ)}))
+def reply(decision, message=""):
+    print(json.dumps({"decision": decision, "message": message})); sys.stdout.flush()
+if request.get("op") == "end":
+    log("ended", request["runId"]); reply("ended"); sys.exit(0)
+if request.get("op") == "renew":
+    path = os.path.join(runtime, "renew")
+    ok = os.path.exists(path) and open(path).read().strip() == "ok"
+    reply("renewed" if ok else "refused", "" if ok else "exclusivité perdue")
+    sys.exit(0 if ok else 2)
 mode = open(os.path.join(runtime, "mode")).read().strip()
 if mode == "crash":
     sys.exit(3)
@@ -28,13 +38,16 @@ if mode == "hang":
 if mode == "garbage":
     print("pas du json"); sys.stdout.flush(); sys.exit(0)
 if mode == "refused":
-    print(json.dumps({"decision": "refused", "message": "un tour est déjà en cours"}))
-    sys.exit(2)
-print(json.dumps({"decision": mode, "message": ""})); sys.stdout.flush()
+    reply("refused", "un tour est déjà en cours"); sys.exit(2)
+if mode == "native-dies":
+    reply("native"); sys.exit(9)  # the helper is killed right after admission
+reply(mode)
 if mode == "native":
-    sys.stdin.read()
-    with open(os.path.join(runtime, "released"), "a") as log:
-        log.write(request["runId"] + "\n")
+    for line in sys.stdin:
+        message = json.loads(line)
+        if message.get("op") == "end" and message.get("runId") == request["runId"]:
+            log("released", json.dumps(message, sort_keys=True)); sys.exit(0)
+    log("eof", request["runId"]); sys.exit(3)
 '''
 
 
@@ -71,46 +84,118 @@ def _blocked(result: object) -> bool:
     )
 
 
+def _context(run_id: str, prompt: str = "bonjour", **extra: object) -> dict[str, object]:
+    value: dict[str, object] = {
+        "agentId": "chef-operations", "sessionKey": "agent:chef-operations:main",
+        "sessionId": "s-" + run_id, "runId": run_id, "modelProviderId": "ollama",
+        "modelId": "m", "promptSha256": hashlib.sha256(prompt.encode()).hexdigest(),
+    }
+    value.update(extra)
+    return value
+
+
 def test_hooks_are_registered_within_the_gateway_budget(tmp_path: Path) -> None:
     result = _run(tmp_path, [])
     registered = result["registered"]
     assert isinstance(registered, dict)
-    assert set(registered) == {"before_agent_run", "agent_end", "gateway_stop"}
+    # No gateway_stop release: stopping the Gateway is not an attested end.
+    assert set(registered) == {"before_agent_run", "agent_end"}
     assert registered["before_agent_run"] == {"timeoutMs": 14000}
 
 
-def test_internal_and_native_admissions_then_release_on_agent_end(tmp_path: Path) -> None:
+def test_internal_and_native_admissions_end_only_with_agent_end(tmp_path: Path) -> None:
     result = _run(tmp_path, [
         {"name": "internal", "runId": "r1", "mode": "internal", "prompt": "é\u00a0x"},
         {"name": "native", "runId": "r2", "mode": "native"},
-        # A retry attempt of the admitted run does not ask again (same runId).
-        {"name": "retry", "runId": "r2", "mode": "refused"},
-        {"name": "end", "action": "end", "runId": "r2", "mode": "native"},
+        {"name": "wait", "action": "pause", "mode": "native"},
+        {"name": "end-internal", "action": "end", "runId": "r1", "mode": "native"},
+        {"name": "end-native", "action": "end", "runId": "r2", "mode": "native"},
+        # An agent_end for a run never admitted does nothing.
+        {"name": "end-unknown", "action": "end", "runId": "r7", "mode": "native"},
     ])
     assert result["internal"]["outcome"] is None
     assert result["native"]["outcome"] is None
-    assert result["retry"]["outcome"] is None
-    assert result["native"]["released"] == []
-    assert result["end"]["released"] == ["r2"]
+    assert result["wait"]["released"] == [] and result["wait"]["ended"] == []
+    # Internal run: a fresh helper removes its record with the full admitted context.
+    assert result["end-internal"]["ended"] == ["r1"]
+    # Native run: the holding helper receives the end of exactly its run.
+    assert [json.loads(item) for item in result["end-native"]["released"]] == [
+        {"op": "end", **_context("r2")}]
+    assert result["end-unknown"]["ended"] == ["r1"]
+    assert result["end-unknown"]["eof"] == []
     requests = _requests(tmp_path)
-    assert len(requests) == 2
     first = requests[0]
     assert first["argv"] == ["-m", "clawfedora.native_admission"]
-    assert first["request"] == {
-        "agentId": "chef-operations", "sessionKey": "agent:chef-operations:main",
-        "sessionId": "s-r1", "runId": "r1", "modelProviderId": "ollama", "modelId": "m",
-        "promptSha256": hashlib.sha256("é\u00a0x".encode()).hexdigest(),
-    }
+    assert first["request"] == {"op": "admit", **_context("r1", "é\u00a0x")}
+    assert requests[2]["request"] == {"op": "end", **_context("r1", "é\u00a0x")}
     # The helper inherits the toolkit's narrow environment: never the Gateway token.
     assert "OPENCLAW_GATEWAY_TOKEN" not in first["env"]
 
 
-def test_gateway_stop_releases_every_native_admission(tmp_path: Path) -> None:
+def test_a_retry_with_the_same_context_is_rechecked_by_the_helper(tmp_path: Path) -> None:
     result = _run(tmp_path, [
-        {"name": "native", "runId": "r9", "mode": "native"},
-        {"name": "stop", "action": "stop", "mode": "native"},
+        {"name": "native", "runId": "r2", "mode": "native"},
+        {"name": "retry-ok", "runId": "r2", "mode": "refused", "renew": "ok"},
+        {"name": "retry-lost", "runId": "r2", "mode": "refused", "renew": "refused"},
+        {"name": "end", "action": "end", "runId": "r2", "mode": "native"},
     ])
-    assert result["stop"]["released"] == ["r9"]
+    assert result["retry-ok"]["outcome"] is None
+    assert _blocked(result["retry-lost"])
+    assert "exclusivité perdue" in result["retry-lost"]["outcome"]["message"]
+    ops = [item["request"]["op"] for item in _requests(tmp_path)]
+    assert ops == ["admit", "renew", "renew"]
+    assert _requests(tmp_path)[1]["request"] == {"op": "renew", **_context("r2")}
+
+
+RETRY_CHANGES = {
+    "provider": {"modelProviderId": "openai"},
+    "model": {"modelId": "autre"},
+    "agent": {"agentId": "auditeur-qualite"},
+    "session-key": {"sessionKey": "agent:chef-operations:other"},
+    "session-id": {"sessionId": "autre"},
+}
+
+
+@pytest.mark.parametrize("name", [*sorted(RETRY_CHANGES), "prompt"])
+@pytest.mark.parametrize("mode", ["internal", "native"])
+def test_a_retry_is_never_admitted_on_its_run_id_alone(
+    tmp_path: Path, name: str, mode: str,
+) -> None:
+    retry: dict[str, object] = {"name": "retry", "runId": "r2", "mode": mode, "renew": "ok"}
+    if name == "prompt":
+        retry["prompt"] = "bonjour modifié"
+    else:
+        retry["ctx"] = RETRY_CHANGES[name]
+    result = _run(tmp_path, [
+        {"name": "first", "runId": "r2", "mode": mode},
+        retry,
+        {"name": "end", "action": "end", "runId": "r2", "mode": mode},
+    ])
+    assert result["first"]["outcome"] is None
+    assert _blocked(result["retry"])
+    assert "contexte admis" in result["retry"]["outcome"]["message"]
+    # Refused in the plugin, before any helper call; the admitted run still ends.
+    assert [item["request"]["op"] for item in _requests(tmp_path)] == ["admit", "end"] if (
+        mode == "internal") else ["admit"]
+    if mode == "native":
+        assert len(result["end"]["released"]) == 1
+
+
+def test_a_dead_native_helper_blocks_retries_and_agent_end_still_attests(
+    tmp_path: Path,
+) -> None:
+    result = _run(tmp_path, [
+        {"name": "native", "runId": "r3", "mode": "native-dies"},
+        {"name": "wait", "action": "pause", "mode": "native"},
+        {"name": "retry", "runId": "r3", "mode": "native", "renew": "ok"},
+        {"name": "end", "action": "end", "runId": "r3", "mode": "native"},
+    ])
+    assert result["native"]["outcome"] is None
+    assert _blocked(result["retry"])
+    assert "incertaine" in result["retry"]["outcome"]["message"]
+    # agent_end falls back to a fresh helper that removes the record of that run.
+    assert result["end"]["ended"] == ["r3"]
+    assert [item["request"]["op"] for item in _requests(tmp_path)] == ["admit", "end"]
 
 
 @pytest.mark.parametrize("mode", ["refused", "crash", "garbage"])

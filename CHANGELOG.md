@@ -10,14 +10,18 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
   - tickets privés à usage unique, liés au détenteur de `worker.lock`, lu dans `/proc/locks` ;
   - helper appelé par le Gateway, qui rend `internal`, `native` ou `refused` ;
   - contrôle du roster partagé avec le runner (`verify_roster`).
-- Toolkit 0.6.0, chargé au démarrage : hooks `before_agent_run` (échec fermé, délai interne de 10 s), `agent_end` et `gateway_stop`. Les outils sont inchangés.
+- Toolkit 0.6.0, chargé au démarrage : hooks `before_agent_run` (échec fermé, délai interne de 10 s) et `agent_end`. Les outils sont inchangés.
 - `allowConversationAccess` accordée au seul `clawfedora-toolkit`, sur décision de Mathias (R04).
 - `openclaw_runner` et la source SSE de l'Atelier émettent un ticket sous le verrou qu'ils détiennent ; sans ce verrou, aucun tour ne démarre.
 - Contrôles réels du job `native-openclaw` adaptés :
   - `check_prompt_size.py` exerce le vrai hook (refus sous verrou, admission par ticket) ;
   - `check_termination_contract.py` tient le verrou comme un appelant de production.
 - Nouvelle validation `scripts/validation/check_native_admission.py` (hors CI), [rapport](docs/validation/G05_T2A_NATIVE_ADMISSION.md) et preuve `docs/validation/evidence-g05-t2a/admission-report.json`.
-- ADR mise à jour : R01 fermé sur le candidat, R04 décidé, R15 levé, R16 traité ; T2 découpé en T2a et T2b.
+- Corrections du contre-audit CA-572 :
+  - CA-572-01 : registre des tours en cours, retiré seulement par `agent_end` du même tour. Le worker et la source SSE attendent cette fin attestée. Sans elle, la génération est incertaine et `worker_lock`, les tickets, les tours natifs, `maintenance_lock` et `claw_lock_worker` (maintenance, profil jeux) refusent jusqu'à `python -m clawfedora.native_admission recover`. Cette récupération est refusée tant que le Gateway propriétaire vit et ne rejoue rien. Plus de libération sur `gateway_stop` ;
+  - CA-572-02 : correspondance exacte du ticket (agent, clé de session, identifiant de session pour la CLI, empreinte) ; tests adversariaux et mesure sur le candidat ;
+  - CA-572-03 : une relance n'est plus admise sur le seul `runId` (même contexte complet, helper vivant, verrou toujours détenu) ; tests de relance modifiant fournisseur, modèle, agent, session et message.
+- ADR mise à jour : R01 fermé sur le candidat, R04 décidé, R15 levé, R16 traité (fins incertaines bloquantes) ; T2 découpé en T2a et T2b.
 - Aucun changement de version, de modèle, de dépendance ou de workflow. Inférence simulée ; réception Fedora `NOT_RUN`.
 
 ### G05-T1 — Prototype isolé des surfaces natives d'OpenClaw

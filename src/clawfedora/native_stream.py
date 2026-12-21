@@ -153,10 +153,11 @@ def native_source(
         ))
 
         def admitted() -> Generator[str, None, None]:
-            try:
+            # On exit the ticket settles: a client that disconnects, or a stream
+            # that ends, waits for the attested end of the Gateway run; without it
+            # the run's record stays and blocks every new turn until recovery.
+            with stack:
                 yield from gateway_local_deltas(role, prompt, session, operator_token=token)
-            finally:
-                stack.close()
 
         stream = admitted()
         # An unstarted generator never runs its finally: drop the ticket with it.

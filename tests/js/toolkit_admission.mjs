@@ -13,8 +13,8 @@ plugin.register({
   on: (name, handler, options) => { hooks[name] = { handler, options }; },
 });
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-const released = () => existsSync(join(runtime, "released")) ?
-  readFileSync(join(runtime, "released"), "utf8").trim().split("\n").filter(Boolean) : [];
+const lines = (name) => existsSync(join(runtime, name)) ?
+  readFileSync(join(runtime, name), "utf8").trim().split("\n").filter(Boolean) : [];
 const ctx = (runId, extra = {}) => ({
   runId, agentId: "chef-operations", sessionKey: "agent:chef-operations:main",
   sessionId: "s-" + runId, modelProviderId: "ollama", modelId: "m", ...extra,
@@ -25,13 +25,13 @@ for (const step of JSON.parse(scenarios)) {
   writeFileSync(join(runtime, "mode"), step.mode);
   const started = Date.now();
   let outcome;
+  if (step.renew) writeFileSync(join(runtime, "renew"), step.renew);
   if (step.action === "end") {
     await hooks.agent_end.handler({ runId: step.runId, success: true }, { runId: step.runId });
     await wait(300);
     outcome = null;
-  } else if (step.action === "stop") {
-    await hooks.gateway_stop.handler({}, {});
-    await wait(300);
+  } else if (step.action === "pause") {
+    await wait(step.ms ?? 300);
     outcome = null;
   } else {
     const context = step.noRuntime ? (delete process.env.OPENCLAW_LOCAL_FEDORA_ROOT, ctx(step.runId))
@@ -39,7 +39,8 @@ for (const step of JSON.parse(scenarios)) {
     outcome = await hooks.before_agent_run.handler({ prompt: step.prompt ?? "bonjour" }, context);
     process.env.OPENCLAW_LOCAL_FEDORA_ROOT = runtime;
   }
-  results[step.name] = { outcome: outcome ?? null, ms: Date.now() - started, released: released() };
+  results[step.name] = { outcome: outcome ?? null, ms: Date.now() - started,
+    released: lines("released"), ended: lines("ended"), eof: lines("eof") };
 }
 console.log(JSON.stringify(results));
 process.exit(0);

@@ -174,19 +174,24 @@ const allowed = (name, role) => (specialists[name] ?? roles).includes(role);
 // G05-T2a: every agent turn, whatever the client, passes the common admission
 // (python -m clawfedora.native_admission) before any model call. A worker turn is
 // admitted by its single-use ticket; any other turn must take the shared worker lock,
-// held by the helper until agent_end. Error, timeout or bad answer: blocked.
+// held by the helper until the attested end of that run (agent_end). Each admitted
+// run leaves an in-flight record that only that attested end removes: a run that
+// never reports its end keeps every new turn, maintenance and gaming refused until
+// the operator's recovery. Error, timeout or bad answer: blocked. Nothing replayed.
 const ADMISSION_DEADLINE_MS = 10000;
+const END_DEADLINE_MS = 20000;
+const CONTEXT_KEYS = ["agentId", "sessionKey", "sessionId", "runId", "modelProviderId",
+  "modelId", "promptSha256"];
 const admissionBlock = (message) => ({
   outcome: "block", reason: "clawfedora-admission",
   message: `Tour refusé par ClawFedora : ${message}`.slice(0, 400),
 });
+// runId -> { context, child }: child is the native helper that holds the lock.
 const admissions = new Map();
-const releaseAdmission = (runId) => {
-  const held = admissions.get(runId);
-  admissions.delete(runId);
-  if (held && held.child) held.child.stdin.end();
-};
-const requestAdmission = (runtime, request) => new Promise((resolve) => {
+const sameContext = (a, b) => CONTEXT_KEYS.every(key => a[key] === b[key]);
+const running = (child) => child && child.exitCode === null && child.signalCode === null;
+const DECISIONS = ["internal", "native", "refused", "renewed", "ended"];
+const runHelper = (runtime, request, deadline) => new Promise((resolve) => {
   let child;
   try {
     child = spawn(join(runtime, "runtime/venv/bin/python"), ["-m", "clawfedora.native_admission"],
@@ -204,7 +209,7 @@ const requestAdmission = (runtime, request) => new Promise((resolve) => {
     resolve(answer);
   };
   const timer = setTimeout(() => finish(
-    { decision: "refused", message: "contrôle d'admission hors délai" }, false), ADMISSION_DEADLINE_MS);
+    { decision: "refused", message: "contrôle d'admission hors délai" }, false), deadline);
   child.on("error", () => finish({ decision: "refused", message: "contrôle d'admission indisponible" }, false));
   child.on("close", () => finish({ decision: "refused", message: "contrôle d'admission interrompu" }, false));
   child.stdin.on("error", () => { /* surfaced through exit */ });
@@ -216,12 +221,13 @@ const requestAdmission = (runtime, request) => new Promise((resolve) => {
     if (end < 0) return;
     let answer;
     try { answer = JSON.parse(output.slice(0, end)); } catch { answer = null; }
-    if (!answer || !["internal", "native", "refused"].includes(answer.decision)) {
+    if (!answer || !DECISIONS.includes(answer.decision)) {
       finish({ decision: "refused", message: "réponse d'admission invalide" }, false);
       return;
     }
     const message = typeof answer.message === "string" ? answer.message : "";
-    finish({ decision: answer.decision, message, child }, answer.decision === "native");
+    const keep = answer.decision === "native" && request.op === "admit";
+    finish({ decision: answer.decision, message, child }, keep);
   });
   child.stdin.write(JSON.stringify(request) + "\n");
 });
@@ -229,22 +235,31 @@ async function admitTurn(event, ctx) {
   const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
   const runId = ctx && typeof ctx.runId === "string" ? ctx.runId : "";
   if (!runtime || !isAbsolute(runtime) || !runId) return admissionBlock("contexte d'admission incomplet");
-  // A retry attempt of a turn already admitted keeps its admission.
-  if (admissions.has(runId)) return undefined;
   const prompt = event && typeof event.prompt === "string" ? event.prompt : "";
   const text = (value) => typeof value === "string" ? value : null;
-  const answer = await requestAdmission(runtime, {
+  const context = {
     agentId: text(ctx.agentId), sessionKey: text(ctx.sessionKey), sessionId: text(ctx.sessionId),
     runId, modelProviderId: text(ctx.modelProviderId), modelId: text(ctx.modelId),
     promptSha256: createHash("sha256").update(prompt, "utf8").digest("hex"),
-  });
+  };
+  const held = admissions.get(runId);
+  if (held) {
+    // A retry attempt is never admitted on its runId alone: same full context, the
+    // native helper still alive, then the helper rechecks record, model and lock.
+    if (!sameContext(held.context, context)) {
+      return admissionBlock("relance hors du contexte admis (agent, session, fournisseur, modèle ou message)");
+    }
+    if (held.child && !running(held.child)) return admissionBlock("exclusivité perdue : fin de tour incertaine");
+    const answer = await runHelper(runtime, { op: "renew", ...context }, ADMISSION_DEADLINE_MS);
+    return answer.decision === "renewed" ? undefined : admissionBlock(answer.message || "relance refusée");
+  }
+  const answer = await runHelper(runtime, { op: "admit", ...context }, ADMISSION_DEADLINE_MS);
   if (answer.decision === "native") {
-    admissions.set(runId, { child: answer.child });
-    answer.child.on("exit", () => { if (admissions.get(runId)?.child === answer.child) admissions.delete(runId); });
+    admissions.set(runId, { context, child: answer.child });
     return undefined;
   }
   if (answer.decision === "internal") {
-    admissions.set(runId, { child: null });
+    admissions.set(runId, { context, child: null });
     return undefined;
   }
   return admissionBlock(answer.message || "admission refusée");
@@ -256,13 +271,32 @@ async function guardedAdmission(event, ctx) {
     return admissionBlock("erreur du contrôle d'admission");
   }
 }
+// agent_end attests the end of one run: the native helper removes its record and
+// releases the lock; otherwise a fresh helper removes the matching record.
+async function endTurn(_event, ctx) {
+  const runId = ctx && typeof ctx.runId === "string" ? ctx.runId : "";
+  const held = runId ? admissions.get(runId) : undefined;
+  if (!held) return;
+  admissions.delete(runId);
+  const request = { op: "end", ...held.context };
+  if (running(held.child)) {
+    const code = await new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(null), END_DEADLINE_MS);
+      held.child.on("close", (value) => { clearTimeout(timer); resolve(value); });
+      held.child.stdin.end(JSON.stringify(request) + "\n");
+    });
+    if (code === 0) return;
+  }
+  const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
+  if (runtime && isAbsolute(runtime)) await runHelper(runtime, request, END_DEADLINE_MS);
+}
 export default {
   id: "clawfedora-toolkit", name: "ClawFedora OPS Toolkit",
   register(api) {
     if (typeof api.on === "function") {
       api.on("before_agent_run", guardedAdmission, { timeoutMs: 14000 });
-      api.on("agent_end", (_event, ctx) => { if (ctx && ctx.runId) releaseAdmission(ctx.runId); });
-      api.on("gateway_stop", () => { for (const runId of [...admissions.keys()]) releaseAdmission(runId); });
+      // No release on gateway_stop: a stop is not an attested end of a run.
+      api.on("agent_end", (event, ctx) => endTurn(event, ctx).catch(() => undefined));
     }
     for (const [name, description, properties, required] of definitions) {
       api.registerTool((context) => {

@@ -7,15 +7,22 @@ outside model text, for every turn: Atelier, Control UI, ``chat.send``,
 Two outcomes admit a turn:
 
 * ``internal``: a ClawFedora worker that already holds ``state/worker.lock`` issued
-  a private, single-use ticket bound to the agent, the session, the prompt digest,
-  a short validity and the lock holder. The ticket is consumed, the worker keeps
-  its lock.
+  a private, single-use ticket bound to the agent, the exact session key, the exact
+  session id (CLI turns), the prompt digest, a short validity and the lock holder.
+  The ticket is consumed, the worker keeps its lock.
 * ``native``: no ticket matches, so the helper takes the shared worker lock itself,
   without waiting, and rechecks what the worker checks (pinned Ollama and OpenClaw
   versions, adopted model digests, the seven-role roster and its read-only tools,
-  the role's local model, no gaming mode). It holds the lock until the plugin closes
-  its standard input at the attested end of the turn (``agent_end``), or until the
-  Gateway process ends.
+  the role's local model, no gaming mode). It holds the lock until the plugin sends
+  the attested end of that run (``agent_end``).
+
+Every admitted run leaves an in-flight record (``state/admission/inflight-*.json``)
+with its full context, removed only by the attested end of that exact run. A
+record that outlives its run's attestation (helper killed, CLI expired, SSE client
+gone, Gateway stopped, no ``agent_end``) is an uncertain end: the worker lock, every
+ticket, every native turn, maintenance and the gaming profile are refused until an
+operator recovers (``python -m clawfedora.native_admission recover``) once the
+owning Gateway has stopped. Nothing is replayed.
 
 Anything else, including an error, a timeout or a malformed request, refuses the
 turn before any model call.
@@ -40,6 +47,7 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora.core_config import AGENT_IDS, root_contract
+from clawfedora.openclaw_reply import IncompleteGeneration
 
 TICKET_TTL_S = 120
 MAX_TICKETS = 64
@@ -49,6 +57,27 @@ BOM = "\ufeff"
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 _SESSION_KEY = re.compile(r"^[A-Za-z0-9:._@+-]{1,300}$")
 _TICKET_NAME = re.compile(r"^[0-9a-f]{32}\.json$")
+_RECORD_NAME = re.compile(r"^inflight-[0-9a-f]{32}\.json$")
+# Everything a retry or an end must repeat exactly: agent, session, run, model, prompt.
+CONTEXT_KEYS = (
+    "agentId", "sessionKey", "sessionId", "runId", "modelProviderId", "modelId",
+    "promptSha256",
+)
+# Longer than OpenClaw's agent_end hook budget (30 s) plus a helper start.
+SETTLE_S = 40.0
+WITHDRAW_S = 5.0
+UNCERTAIN_MESSAGE = (
+    "fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés "
+    "jusqu'à la récupération (arrêter le Gateway, puis "
+    "python -m clawfedora.native_admission recover)"
+)
+
+
+class UncertainEnd(IncompleteGeneration):
+    """The admitted run's end was not attested: its effects are unknown."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__("unproven", message)
 
 
 def repo_root() -> Path:
@@ -158,50 +187,22 @@ def _alive(pid: int) -> bool:
     return True
 
 
-@contextmanager
-def issue_ticket(
-    runtime: Path, agent: str, *, session_key: str, session_id: str | None, prompt: str,
-    locks_file: Path = Path("/proc/locks"),
-) -> Iterator[Path]:
-    """Ticket for one internal turn, issued only by the current worker-lock holder.
-
-    The holder is this process or one of its ancestors (a maintenance script passes
-    its lock to its children). The ticket is removed on exit if the turn never
-    consumed it, so it cannot be replayed later.
-    """
-    if agent not in AGENT_IDS:
-        raise ValueError("admission: rôle non autorisé")
-    if not _SESSION_KEY.fullmatch(session_key) or (
-        session_id is not None and not _SESSION_KEY.fullmatch(session_id)
-    ):
-        raise ValueError("admission: session invalide")
-    holder = lock_holder(runtime, locks_file=locks_file)
-    if holder is None or holder not in set(_ancestors(os.getpid())):
-        raise ValueError("admission: verrou worker non détenu par l'émetteur du tour")
-    dev, ino = _lock_identity(runtime)
-    ticket = {
-        "v": 1,
-        "agent": agent,
-        "session_key": session_key,
-        "session_id": session_id,
-        "prompt_sha256": prompt_digests(prompt),
-        "holder_pid": holder,
-        "lock": [dev, ino],
-        "expires_at": time.time() + TICKET_TTL_S,
-    }
-    folder = _admission_dir(runtime, create=True)
-    path = folder / f"{secrets.token_hex(16)}.json"
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+def _proc_start(pid: int) -> int | None:
+    """Start time of ``pid`` (clock ticks since boot): tells a reused pid apart."""
     try:
-        with os.fdopen(fd, "w", encoding="utf-8") as writer:
-            json.dump(ticket, writer)
-        yield path
-    finally:
-        with contextlib.suppress(FileNotFoundError):
-            path.unlink()
+        text = Path(f"/proc/{pid}/stat").read_text(encoding="utf-8", errors="replace")
+        return int(text[text.rfind(")") + 2:].split()[19])
+    except (OSError, IndexError, ValueError):
+        return None
 
 
-def _read_ticket(path: Path) -> dict[str, Any] | None:
+def _write_private(path: Path, value: dict[str, Any]) -> None:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as writer:
+        json.dump(value, writer)
+
+
+def _read_private(path: Path) -> dict[str, Any] | None:
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError:
@@ -222,6 +223,102 @@ def _read_ticket(path: Path) -> dict[str, Any] | None:
     return value if isinstance(value, dict) and value.get("v") == 1 else None
 
 
+def inflight(runtime: Path) -> list[tuple[Path, dict[str, Any] | None]]:
+    """Admitted runs whose end is not attested yet (an unreadable record counts)."""
+    try:
+        folder = _admission_dir(runtime, create=False)
+    except FileNotFoundError:
+        return []
+    return [
+        (folder / name, _read_private(folder / name))
+        for name in sorted(os.listdir(folder)) if _RECORD_NAME.fullmatch(name)
+    ]
+
+
+def assert_settled(runtime: Path) -> None:
+    """Refuse any new generation, maintenance or gaming while an end is uncertain."""
+    if inflight(runtime):
+        raise ValueError(UNCERTAIN_MESSAGE)
+
+
+def _record_path(folder: Path, ident: str) -> Path:
+    return folder / f"inflight-{ident}.json"
+
+
+def _record(kind: str, request: dict[str, Any], holder: object) -> dict[str, Any]:
+    # The owner is the process that started this helper: the Gateway (or a --local
+    # CLI). While it lives, a run without an attested end may still be running.
+    owner = os.getppid()
+    return {
+        "v": 1, "kind": kind, **{key: request[key] for key in CONTEXT_KEYS},
+        "holder_pid": holder, "owner_pid": owner, "owner_start": _proc_start(owner),
+        "started_at": time.time(),
+    }
+
+
+def _same_context(record: dict[str, Any] | None, request: dict[str, Any]) -> bool:
+    return record is not None and all(record.get(key) == request[key] for key in CONTEXT_KEYS)
+
+
+def _settle(folder: Path, ticket: Path) -> bool:
+    """True once the run admitted by ``ticket`` (if any) has an attested end."""
+    record = _record_path(folder, ticket.name[: -len(".json")])
+    # A withdrawn ticket was never admitted; a helper racing on it removes its record.
+    deadline = time.monotonic() + (WITHDRAW_S if _consume(ticket) else SETTLE_S)
+    while record.exists() and time.monotonic() < deadline:
+        time.sleep(0.05)
+    return not record.exists()
+
+
+@contextmanager
+def issue_ticket(
+    runtime: Path, agent: str, *, session_key: str, session_id: str | None, prompt: str,
+    locks_file: Path = Path("/proc/locks"),
+) -> Iterator[Path]:
+    """Ticket for one internal turn, issued only by the current worker-lock holder.
+
+    The holder is this process or one of its ancestors (a maintenance script passes
+    its lock to its children). On exit an unconsumed ticket is withdrawn, so it
+    cannot be replayed later; a consumed one waits for the attested end of its run.
+    Without that attestation the run's in-flight record stays (uncertain end) and,
+    unless an error is already propagating, :class:`UncertainEnd` is raised.
+    """
+    if agent not in AGENT_IDS:
+        raise ValueError("admission: rôle non autorisé")
+    if not _SESSION_KEY.fullmatch(session_key) or (
+        session_id is not None and not _SESSION_KEY.fullmatch(session_id)
+    ):
+        raise ValueError("admission: session invalide")
+    holder = lock_holder(runtime, locks_file=locks_file)
+    if holder is None or holder not in set(_ancestors(os.getpid())):
+        raise ValueError("admission: verrou worker non détenu par l'émetteur du tour")
+    assert_settled(runtime)
+    dev, ino = _lock_identity(runtime)
+    ticket = {
+        "v": 1,
+        "agent": agent,
+        "session_key": session_key,
+        "session_id": session_id,
+        "prompt_sha256": prompt_digests(prompt),
+        "holder_pid": holder,
+        "lock": [dev, ino],
+        "expires_at": time.time() + TICKET_TTL_S,
+    }
+    folder = _admission_dir(runtime, create=True)
+    path = folder / f"{secrets.token_hex(16)}.json"
+    _write_private(path, ticket)
+    try:
+        yield path
+    except BaseException:
+        _settle(folder, path)
+        raise
+    if not _settle(folder, path):
+        raise UncertainEnd(
+            "tour OpenClaw sans fin attestée (agent_end absent) : exécution incertaine, "
+            "récupération requise"
+        )
+
+
 def _consume(path: Path) -> bool:
     """Single use: only the caller whose unlink succeeds may use the ticket."""
     try:
@@ -232,15 +329,19 @@ def _consume(path: Path) -> bool:
 
 
 def _matches(ticket: dict[str, Any], request: dict[str, Any]) -> bool:
+    """Exact binding: agent, session key, session id (when bound) and prompt digest.
+
+    A CLI worker ticket binds both the key and the id the worker passed; an HTTP
+    ticket binds the key only, because the Gateway draws that route's session id.
+    """
     if ticket.get("agent") != request["agentId"]:
         return False
     if request["promptSha256"] not in (ticket.get("prompt_sha256") or []):
         return False
-    return (
-        ticket.get("session_key") == request["sessionKey"]
-        or (ticket.get("session_id") is not None
-            and ticket.get("session_id") == request["sessionId"])
-    )
+    if ticket.get("session_key") != request["sessionKey"]:
+        return False
+    bound = ticket.get("session_id")
+    return bound is None or bound == request["sessionId"]
 
 
 def _valid(runtime: Path, ticket: dict[str, Any], locks_file: Path) -> bool:
@@ -260,10 +361,14 @@ def _valid(runtime: Path, ticket: dict[str, Any], locks_file: Path) -> bool:
     return _alive(holder) and lock_holder(runtime, locks_file=locks_file) == holder
 
 
-def _find_ticket(
+def _admit_internal(
     runtime: Path, request: dict[str, Any], locks_file: Path,
 ) -> str | None:
-    """``internal`` for a valid matching ticket, ``refused`` for an invalid one."""
+    """``internal`` for a valid matching ticket, ``refused`` for an invalid one.
+
+    The in-flight record is written before the ticket is consumed, so the issuer
+    never sees a consumed ticket without the record its settlement waits for.
+    """
     try:
         folder = _admission_dir(runtime, create=False)
     except FileNotFoundError:
@@ -274,7 +379,7 @@ def _find_ticket(
     now = time.time()
     for name in names:
         path = folder / name
-        ticket = _read_ticket(path)
+        ticket = _read_private(path)
         if ticket is None:
             continue
         try:
@@ -285,9 +390,19 @@ def _find_ticket(
             if expired:
                 _consume(path)  # garbage left by a killed issuer; never reused
             continue
-        if not _consume(path):
+        record = _record_path(folder, name[: -len(".json")])
+        try:
+            _write_private(record, _record("internal", request, ticket.get("holder_pid")))
+        except FileExistsError:
             continue
-        return "internal" if _valid(runtime, ticket, locks_file) else "refused"
+        if not _consume(path):  # withdrawn by its issuer, or taken by another turn
+            record.unlink(missing_ok=True)
+            continue
+        others = [item for item, _ in inflight(runtime) if item != record]
+        if others or not _valid(runtime, ticket, locks_file):
+            record.unlink(missing_ok=True)
+            return "refused"
+        return "internal"
     return None
 
 
@@ -297,7 +412,10 @@ def parse_request(raw: bytes) -> dict[str, Any]:
     value = json.loads(raw)
     if not isinstance(value, dict):
         raise ValueError("admission: requête invalide")
-    request: dict[str, Any] = {}
+    op = value.get("op", "admit")
+    if op not in ("admit", "renew", "end"):
+        raise ValueError("admission: opération inconnue")
+    request: dict[str, Any] = {"op": op}
     for key in ("agentId", "sessionKey", "sessionId", "runId", "modelProviderId", "modelId"):
         item = value.get(key)
         request[key] = item if isinstance(item, str) and 0 < len(item) <= 300 else None
@@ -389,10 +507,94 @@ def decide(
 ) -> str:
     """``internal`` or ``refused`` for a ticketed turn; ``native`` means: lock needed."""
     check_model(repo, request)
-    found = _find_ticket(runtime, request, locks_file)
+    found = _admit_internal(runtime, request, locks_file)
     if found == "refused":
-        raise ValueError("admission: ticket expiré, divergent ou verrou perdu")
+        raise ValueError(
+            "admission: ticket expiré, verrou perdu ou fin de tour précédente incertaine"
+        )
     return found or "native"
+
+
+def renew(
+    runtime: Path, repo: Path, request: dict[str, Any], *,
+    locks_file: Path = Path("/proc/locks"),
+) -> None:
+    """A retry attempt keeps its admission only with the same full context and lock.
+
+    The admitted run's record must match agent, session key and id, run, provider,
+    model and prompt exactly, be the only run in flight, and its lock holder (the
+    worker, or the native helper) must still hold ``state/worker.lock``.
+    """
+    check_model(repo, request)
+    records = inflight(runtime)
+    for _path, record in records:
+        if not _same_context(record, request):
+            continue
+        assert record is not None
+        holder = record.get("holder_pid")
+        if (
+            len(records) == 1
+            and isinstance(holder, int) and holder > 0 and _alive(holder)
+            and lock_holder(runtime, locks_file=locks_file) == holder
+        ):
+            return
+        raise ValueError("admission: exclusivité du tour perdue, relance refusée")
+    raise ValueError("admission: relance hors du contexte admis, refusée")
+
+
+def end_run(
+    runtime: Path, request: dict[str, Any], *, locks_file: Path = Path("/proc/locks"),
+) -> bool:
+    """Remove the record of the run whose end ``agent_end`` attested (same context).
+
+    A native record whose helper still holds the lock ends through that helper.
+    """
+    for path, record in inflight(runtime):
+        if not _same_context(record, request):
+            continue
+        assert record is not None
+        holder = record.get("holder_pid")
+        if record.get("kind") == "native" and lock_holder(runtime, locks_file=locks_file) == holder:
+            return False
+        path.unlink(missing_ok=True)
+        return True
+    return False
+
+
+def recover(runtime: Path) -> list[dict[str, Any]]:
+    """Archive uncertain runs once their Gateway has stopped. Nothing is replayed.
+
+    Refused while a recorded owner (pid and start time) still runs: a run without
+    an attested end may still be acting there. Taken under the worker lock.
+    """
+    from clawfedora.project_worker import worker_lock
+
+    with worker_lock(runtime, allow_gaming=True, allow_uncertain=True):
+        records = inflight(runtime)
+        for _path, record in records:
+            owner = record.get("owner_pid") if record else None
+            if isinstance(owner, int) and owner > 0 and _alive(owner) and (
+                record is not None
+                and (record.get("owner_start") is None
+                     or _proc_start(owner) == record.get("owner_start"))
+            ):
+                raise ValueError(
+                    "récupération refusée : le Gateway propriétaire du tour est toujours "
+                    "actif ; l'arrêter d'abord"
+                )
+        archive = _admission_dir(runtime, create=True) / "recovered.jsonl"
+        fd = os.open(archive, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
+        recovered: list[dict[str, Any]] = []
+        with os.fdopen(fd, "a", encoding="utf-8") as writer:
+            for path, record in records:
+                entry = {"recovered_at": time.time(), "file": path.name, "record": record}
+                writer.write(json.dumps(entry) + "\n")
+                recovered.append(entry)
+            writer.flush()
+            os.fsync(writer.fileno())
+        for path, _record_value in records:
+            path.unlink(missing_ok=True)
+        return recovered
 
 
 def _reply(decision: str, message: str = "") -> None:
@@ -400,40 +602,102 @@ def _reply(decision: str, message: str = "") -> None:
     sys.stdout.flush()
 
 
-def _wait_release() -> None:
-    # The plugin closes stdin at agent_end; the Gateway's exit closes it too.
+def _wait_end(run_id: str) -> bool:
+    """True when the plugin sends the attested end of ``run_id``; False on EOF."""
+    buffer = b""
     while True:
         try:
-            chunk = os.read(sys.stdin.fileno(), 64)
+            chunk = os.read(sys.stdin.fileno(), 4096)
         except InterruptedError:
             continue
         except OSError as exc:
             if exc.errno == errno.EAGAIN:
                 time.sleep(0.05)
                 continue
-            return
+            return False
         if not chunk:
-            return
+            return False
+        buffer = (buffer + chunk)[-MAX_REQUEST_BYTES:]
+        while b"\n" in buffer:
+            line, buffer = buffer.split(b"\n", 1)
+            try:
+                message = json.loads(line)
+            except ValueError:
+                continue
+            if (
+                isinstance(message, dict) and message.get("op") == "end"
+                and message.get("runId") == run_id
+            ):
+                return True
 
 
-def main() -> int:
+def _runtime() -> Path:
+    runtime = Path(os.environ["OPENCLAW_LOCAL_FEDORA_ROOT"])
+    if not runtime.is_absolute():
+        raise ValueError("admission: runtime non absolu")
+    return runtime
+
+
+def _operator(command: str) -> int:
+    """``status`` or ``recover`` for the operator; prints no prompt or secret."""
+    try:
+        runtime = _runtime()
+        entries: list[dict[str, Any]]
+        if command == "status":
+            entries = [{"file": path.name, "record": record} for path, record in inflight(runtime)]
+        else:
+            entries = recover(runtime)
+    except (OSError, ValueError, KeyError) as exc:
+        print(json.dumps({"result": "refused", "message": str(exc)[:300]}, ensure_ascii=False))
+        return 2
+    summary = []
+    for entry in entries:
+        record = entry["record"] if isinstance(entry["record"], dict) else {}
+        summary.append({key: record.get(key) for key in ("kind", "agentId", "runId", "started_at")}
+                       | {"file": entry["file"]})
+    result = "uncertain" if command == "status" and entries else (
+        "recovered" if command == "recover" else "settled")
+    print(json.dumps({"result": result, "runs": summary}, ensure_ascii=False))
+    return 1 if result == "uncertain" else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = sys.argv[1:] if argv is None else argv
+    if args in (["status"], ["recover"]):
+        return _operator(args[0])
+    if args:
+        print("usage: python -m clawfedora.native_admission [status|recover]", file=sys.stderr)
+        return 2
     from clawfedora.project_worker import worker_lock
 
     try:
         line = sys.stdin.buffer.readline(MAX_REQUEST_BYTES + 1)
         request = parse_request(line)
-        runtime = Path(os.environ["OPENCLAW_LOCAL_FEDORA_ROOT"])
-        if not runtime.is_absolute():
-            raise ValueError("admission: runtime non absolu")
+        runtime = _runtime()
         repo = repo_root()
+        if request["op"] == "end":
+            if not end_run(runtime, request):
+                raise ValueError("admission: fin attestée sans tour correspondant")
+            _reply("ended")
+            return 0
+        if request["op"] == "renew":
+            renew(runtime, repo, request)
+            _reply("renewed")
+            return 0
         if decide(runtime, repo, request) == "internal":
             _reply("internal")
             return 0
-        # Native turn: the same lock as the Atelier chat, gaming mode refused.
+        # Native turn: the same lock as the Atelier chat, gaming mode and uncertain
+        # ends refused. The lock is released only with the attested end of this run.
         with worker_lock(runtime):
             native_checks(runtime, repo)
+            record = _record_path(
+                _admission_dir(runtime, create=True), secrets.token_hex(16))
+            _write_private(record, _record("native", request, os.getpid()))
             _reply("native")
-            _wait_release()
+            if not _wait_end(request["runId"]):
+                return 3  # no attested end: the record stays, the end is uncertain
+            record.unlink(missing_ok=True)
         return 0
     except (OSError, ValueError, KeyError, TypeError) as exc:
         message = str(exc)
