@@ -155,6 +155,9 @@ UnsetEnvironment=OPENCLAW_CONFIG_PATH
 Environment="OPENCLAW_STATE_DIR=$STATE_ROOT"
 Environment="OPENCLAW_LOCAL_FEDORA_ROOT=$RUNTIME_ROOT"
 Environment="OLLAMA_API_KEY=ollama-local"
+# G05-T2b (R02): fail the start unless the Gateway reports the admission hook active.
+ExecStartPost=$RUNTIME_ROOT/runtime/venv/bin/python -I -m clawfedora.gateway_guard "$RUNTIME_ROOT"
+TimeoutStartSec=240
 UMask=0077
 RestartPreventExitStatus=78
 EOF

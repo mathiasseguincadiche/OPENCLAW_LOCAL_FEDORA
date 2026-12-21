@@ -150,7 +150,23 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
         "mode": "local",
         "bind": "loopback",
         "port": int(root_contract(repo_root, "platform.yaml")["openclaw"]["default_port"]),
-        "controlUi": {"newSessionModelDefaults": "configured"},
+        # G05-T2b neutralisations of the ADR §5.1, all explicit because the patch is a
+        # merge: link favicons and previews (outbound network, R05), the community card
+        # (external links), ClawHub templates (agents outside the roster) and the
+        # unsandboxed native UI of plugins (R06).
+        "controlUi": {
+            "newSessionModelDefaults": "configured",
+            "automaticallyFetchFavicons": False,
+            "communityInvite": False,
+            "experimental": {"templates": False, "customPlugins": False},
+        },
+        # CLI agent sessions and the admin host terminal, which inherits the Gateway
+        # environment: neither belongs to the seven-agent roster.
+        "cliAgents": {"enabled": False},
+        "terminal": {"enabled": False},
+        # No silent same-host pairing or scope upgrade, and no SSH-verified node
+        # approval: every new device or broader access needs an explicit approval.
+        "nodes": {"pairing": {"autoApproveLocal": False, "sshVerify": False}},
     }
     # Set explicit False on rollback: OpenClaw config patch is a merge, so
     # simply omitting the field would leave a previous privileged API enabled.

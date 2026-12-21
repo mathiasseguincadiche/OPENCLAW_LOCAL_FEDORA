@@ -4,6 +4,15 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T2b — Surfaces natives, démarrage sans admission, rôle quotidien
+
+- Neutralisations du §5.1 fixées explicitement dans `openclaw_config.py` : `terminal.enabled`, `controlUi.experimental.templates`, `controlUi.experimental.customPlugins`, `controlUi.automaticallyFetchFavicons`, `controlUi.communityInvite`, `cliAgents.enabled`, `nodes.pairing.autoApproveLocal` et `nodes.pairing.sshVerify` à `false`.
+- Nouveau garde `clawfedora.gateway_guard` (R02, T-05), lancé en `ExecStartPost` du service `openclaw-gateway` (`11_daily_profile.sh`, `TimeoutStartSec=240`) : le démarrage échoue si le Gateway ne rapporte pas le toolkit actif avec `allowConversationAccess` effective.
+- Nouvelle validation `scripts/validation/check_native_surfaces.py` (hors CI), pilote `native_probe/ui_session.mjs`, [rapport](docs/validation/G05_T2B_NATIVE_SURFACES.md) et preuve `docs/validation/evidence-g05-t2b/surfaces-report.json` (15 verdicts PASS, inférence simulée).
+- `ws_client.mjs` peut lister les méthodes annoncées (`listMethods`).
+- ADR : R02 traité au démarrage ; R03 ouvert pour la Control UI (décision demandée) ; R05–R07 et R20 mis à jour ; nouveau R21 (`update.run`) ; §5.1 complété (terminal, appairage local, `update.run`).
+- Aucun changement de version, de modèle, de dépendance ou de workflow. Réception Fedora `NOT_RUN`.
+
 ### G05-T2a — Admission commune des tours OpenClaw
 
 - Nouveau module `clawfedora.native_admission` :
