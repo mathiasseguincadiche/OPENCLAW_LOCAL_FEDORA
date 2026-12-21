@@ -12,10 +12,13 @@ const out = (v) => process.stdout.write(JSON.stringify(v) + "\n");
 const { chromium } = require(process.env.G05_PLAYWRIGHT_MODULE || "playwright");
 const plan = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const browser = await chromium.launch({ args: ["--no-proxy-server"] });
-// G05-T2b (CA-573-03): HTTP credentials for an authenticating local proxy, and the
-// proxy's own address counted as local rather than external.
+// G05-T2b (CA-573-03): HTTP credentials for an authenticating local proxy, taken only
+// from this process's environment (never from the plan file), and the proxy's own
+// address counted as local rather than external.
+const httpUser = process.env.G05_HTTP_USER, httpPassword = process.env.G05_HTTP_PASSWORD;
 const context = await browser.newContext({ viewport: { width: 1280, height: 860 },
-  ...(plan.httpCredentials ? { httpCredentials: plan.httpCredentials } : {}) });
+  ...(httpUser && httpPassword
+    ? { httpCredentials: { username: httpUser, password: httpPassword } } : {}) });
 const localHosts = ["127.0.0.1", "localhost", "[::1]", ...(plan.localHosts ?? [])];
 const secrets = [process.env.G05_SHARED, ...(process.env.G05_SECRETS ?? "").split(",")]
   .filter((value) => value && value.length >= 8);

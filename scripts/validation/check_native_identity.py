@@ -74,13 +74,26 @@ def _steps(nonce: str) -> list[dict[str, Any]]:
                 "message": f"Bonjour {nonce}", "idempotencyKey": str(uuid.uuid4())}}]
 
 
+def _secret_env(password: str | None = None, authorization: str | None = None
+                ) -> dict[str, str]:
+    """Secrets reach the Node client through its environment only, never the plan file."""
+    env = {}
+    if password:
+        env["G05_ID_PASSWORD"] = password
+    if authorization:
+        env["G05_ID_AUTHORIZATION"] = authorization
+    return env
+
+
 def _connect(gateway: probe.Probe, url: str, headers: dict[str, str], client: dict[str, Any],
-             password: str | None = None) -> dict[str, Any]:
+             password: str | None = None, authorization: str | None = None
+             ) -> dict[str, Any]:
     """One connection: hello scopes (or refusal) and the outcome of each step."""
     nonce = probe.new_nonce()
     rows = gateway.node("identity_client.mjs", {
         "url": url, "headers": headers, "client": client, "scopes": ASKED,
-        "password": password, "steps": _steps(nonce), "timeoutMs": 30000}, timeout=60)
+        "steps": _steps(nonce), "timeoutMs": 30000}, timeout=60,
+        extra_env=_secret_env(password, authorization))
     time.sleep(4)  # chat.send starts its run after replying
     hello = next((r for r in rows if r.get("kind") == "hello"), None)
     refused = next((r for r in rows if r.get("kind") in ("connect_error", "ws_error")), None)
@@ -163,8 +176,7 @@ def _basic(route: dict[str, Any], password: str | None = None) -> str:
 def _browser(gateway: probe.Probe, route: dict[str, Any], origin: str, playwright: str,
              secret_values: list[str]) -> dict[str, Any]:
     nonce = probe.new_nonce()
-    plan = {"httpCredentials": {"username": route["user"], "password": route["password"]},
-            "localHosts": [PROXY], "steps": [
+    plan = {"localHosts": [PROXY], "steps": [
                 {"goto": origin + "/"}, {"wait": 12000},
                 {"label": "config_patch", "rpc": "config.patch", "params": {"raw": "{}"}},
                 {"label": "composer", "fill": "textarea", "value": f"Bonjour {nonce}",
@@ -181,7 +193,8 @@ def _browser(gateway: probe.Probe, route: dict[str, Any], origin: str, playwrigh
         done = subprocess.run(
             ["node", str(probe.ASSETS / "ui_session.mjs"), str(path)],
             env={**gateway.env, **surfaces._browser_env(playwright),
-                 "G05_SECRETS": ",".join(secret_values)},
+                 "G05_SECRETS": ",".join(secret_values),
+                 "G05_HTTP_USER": route["user"], "G05_HTTP_PASSWORD": route["password"]},
             cwd=AGENT_CWD, capture_output=True, text=True, timeout=240, check=False)
     finally:
         path.unlink()
@@ -211,8 +224,9 @@ def _devices(gateway: probe.Probe, password: str) -> dict[str, Any]:
     """Paired devices, read over the loopback password path of the worker and CLI."""
     rows = gateway.node("identity_client.mjs", {
         "url": f"ws://127.0.0.1:{gateway.port}", "headers": {}, "client": BACKEND,
-        "scopes": ASKED, "password": password, "timeoutMs": 20000,
-        "steps": [{"method": "device.pair.list", "countPaired": True}]}, timeout=40)
+        "scopes": ASKED, "timeoutMs": 20000,
+        "steps": [{"method": "device.pair.list", "countPaired": True}]}, timeout=40,
+        extra_env=_secret_env(password))
     row = next((r for r in rows if r.get("kind") == "res"), {})
     return {"read": row.get("ok") is True, "paired": row.get("paired"),
             "paired_with_admin": row.get("pairedWithAdmin")}
@@ -252,16 +266,15 @@ def isolated(cli: str, tool_dirs: list[str], playwright: str | None) -> dict[str
                     gateway, f"ws://127.0.0.1:{port}", FORGED, BACKEND),
                 "proxy_daily_without_credentials": _connect(gateway, daily_ws, d_origin, UI),
                 "proxy_daily_with_admin_password": _connect(
-                    gateway, daily_ws, {**d_origin, "Authorization": _basic(
-                        daily, admin_route["password"])}, UI),
+                    gateway, daily_ws, d_origin, UI,
+                    authorization=_basic(daily, admin_route["password"])),
                 "proxy_daily": _connect(
-                    gateway, daily_ws, {**d_origin, "Authorization": _basic(daily)}, BACKEND),
+                    gateway, daily_ws, d_origin, BACKEND, authorization=_basic(daily)),
                 "proxy_daily_with_forged_admin_header": _connect(
-                    gateway, daily_ws, {**d_origin, **FORGED,
-                                        "Authorization": _basic(daily)}, BACKEND),
+                    gateway, daily_ws, {**d_origin, **FORGED}, BACKEND,
+                    authorization=_basic(daily)),
                 "proxy_admin": _connect(
-                    gateway, admin_ws, {**a_origin, "Authorization": _basic(admin_route)},
-                    BACKEND),
+                    gateway, admin_ws, a_origin, BACKEND, authorization=_basic(admin_route)),
                 "loopback_password_backend": _connect(
                     gateway, f"ws://127.0.0.1:{port}", {}, BACKEND, password),
             }
@@ -280,8 +293,8 @@ def isolated(cli: str, tool_dirs: list[str], playwright: str | None) -> dict[str
             time.sleep(3)
             result["after_restart"] = {
                 "proxy_daily": _connect(gateway, f"ws://{PROXY}:18790",
-                                        {"Origin": DAILY_ORIGIN, "Authorization":
-                                         _basic(daily)}, BACKEND)}
+                                        {"Origin": DAILY_ORIGIN}, BACKEND,
+                                        authorization=_basic(daily))}
         result["cleanup_after_restart"] = restart
     return result
 
