@@ -720,12 +720,14 @@ def _admit_like_the_gateway(runtime: Path, command: list[str], prompt: str) -> d
     role = command[command.index("--agent") + 1]
     session = command[command.index("--session-id") + 1]
     catalog = root_contract(ROOT, "model_catalog.yaml")["models"]
-    request = {
+    # The CLI surface's hook context, as the candidate reports it (G05-T2a).
+    wire = {
         "agentId": role, "sessionKey": f"agent:{role}:explicit:{session}",
         "sessionId": session, "runId": "run-" + session, "modelProviderId": "ollama",
         "modelId": str(catalog[role_model(ROOT, role)]["runtime_id"]),
-        "promptSha256": hashlib.sha256(prompt.encode()).hexdigest(),
+        "promptSha256": hashlib.sha256(prompt.encode()).hexdigest(), "trigger": "user",
     }
+    request = native_admission.parse_request(json.dumps(wire).encode())
     assert native_admission.decide(runtime, ROOT, request) == "internal"
     return request
 

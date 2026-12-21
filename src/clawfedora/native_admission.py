@@ -22,7 +22,8 @@ record that outlives its run's attestation (helper killed, CLI expired, SSE clie
 gone, Gateway stopped, no ``agent_end``) is an uncertain end: the worker lock, every
 ticket, every native turn, maintenance and the gaming profile are refused until an
 operator recovers (``python -m clawfedora.native_admission recover``) once the
-owning Gateway has stopped. Nothing is replayed.
+owning Gateway has stopped and Ollama attests that no model is loaded (so no
+generation can still run). Nothing is replayed.
 
 Anything else, including an error, a timeout or a malformed request, refuses the
 turn before any model call.
@@ -58,18 +59,29 @@ _SHA = re.compile(r"^[0-9a-f]{64}$")
 _SESSION_KEY = re.compile(r"^[A-Za-z0-9:._@+-]{1,300}$")
 _TICKET_NAME = re.compile(r"^[0-9a-f]{32}\.json$")
 _RECORD_NAME = re.compile(r"^inflight-[0-9a-f]{32}\.json$")
-# Everything a retry or an end must repeat exactly: agent, session, run, model, prompt.
+# Everything a retry or an end must repeat exactly: agent, session, run, model,
+# prompt and the surface the Gateway attributed the run to.
 CONTEXT_KEYS = (
     "agentId", "sessionKey", "sessionId", "runId", "modelProviderId", "modelId",
-    "promptSha256",
+    "promptSha256", "surface",
 )
+# Hook context fields set by the Gateway, never by the client's message, that tell
+# the surfaces apart (observed on the candidate, docs/validation/G05_T2A_*.md):
+#   CLI ``openclaw agent``  : none of them, trigger "user";
+#   OpenAI-compatible HTTP  : channel, messageProvider, channelId, chatId "webchat",
+#                             no senderId, trigger "user";
+#   chat.send / Control UI  : channelId and chatId carry the session key (and a
+#                             senderId when the client is identified).
+# Anything else is "other" and can only be a native turn.
+ORIGIN_KEYS = ("channel", "messageProvider", "channelId", "chatId", "senderId", "trigger")
+SURFACES = ("cli", "http")
 # Longer than OpenClaw's agent_end hook budget (30 s) plus a helper start.
 SETTLE_S = 40.0
 WITHDRAW_S = 5.0
 UNCERTAIN_MESSAGE = (
     "fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés "
-    "jusqu'à la récupération (arrêter le Gateway, puis "
-    "python -m clawfedora.native_admission recover)"
+    "jusqu'à la récupération (arrêter le Gateway, attendre qu'Ollama n'ait plus de "
+    "modèle chargé, puis python -m clawfedora.native_admission recover)"
 )
 
 
@@ -241,6 +253,18 @@ def assert_settled(runtime: Path) -> None:
         raise ValueError(UNCERTAIN_MESSAGE)
 
 
+def classify_surface(origin: dict[str, Any]) -> str:
+    """``cli``, ``http`` or ``other``; only the first two can ever match a ticket."""
+    if origin.get("trigger") != "user" or origin.get("senderId") is not None:
+        return "other"
+    channels = [origin.get(key) for key in ("channel", "messageProvider", "channelId", "chatId")]
+    if all(item is None for item in channels):
+        return "cli"
+    if all(item == "webchat" for item in channels):
+        return "http"
+    return "other"
+
+
 def _record_path(folder: Path, ident: str) -> Path:
     return folder / f"inflight-{ident}.json"
 
@@ -272,8 +296,8 @@ def _settle(folder: Path, ticket: Path) -> bool:
 
 @contextmanager
 def issue_ticket(
-    runtime: Path, agent: str, *, session_key: str, session_id: str | None, prompt: str,
-    locks_file: Path = Path("/proc/locks"),
+    runtime: Path, agent: str, *, surface: str, session_key: str, session_id: str | None,
+    prompt: str, locks_file: Path = Path("/proc/locks"),
 ) -> Iterator[Path]:
     """Ticket for one internal turn, issued only by the current worker-lock holder.
 
@@ -289,6 +313,13 @@ def issue_ticket(
         session_id is not None and not _SESSION_KEY.fullmatch(session_id)
     ):
         raise ValueError("admission: session invalide")
+    # A CLI ticket binds the key and id the worker passed; an HTTP ticket the
+    # OpenAI user key (the Gateway draws that route's session id).
+    prefix = {"cli": f"agent:{agent}:explicit:", "http": f"agent:{agent}:openai-user:"}
+    if surface not in prefix or not session_key.startswith(prefix[surface]) or (
+        (session_id is None) != (surface == "http")
+    ):
+        raise ValueError("admission: surface du ticket invalide")
     holder = lock_holder(runtime, locks_file=locks_file)
     if holder is None or holder not in set(_ancestors(os.getpid())):
         raise ValueError("admission: verrou worker non détenu par l'émetteur du tour")
@@ -297,6 +328,7 @@ def issue_ticket(
     ticket = {
         "v": 1,
         "agent": agent,
+        "surface": surface,
         "session_key": session_key,
         "session_id": session_id,
         "prompt_sha256": prompt_digests(prompt),
@@ -329,11 +361,15 @@ def _consume(path: Path) -> bool:
 
 
 def _matches(ticket: dict[str, Any], request: dict[str, Any]) -> bool:
-    """Exact binding: agent, session key, session id (when bound) and prompt digest.
+    """Exact binding: surface, agent, session key, session id (when bound), prompt.
 
-    A CLI worker ticket binds both the key and the id the worker passed; an HTTP
+    The surface comes from Gateway-set hook fields: a ``chat.send``, ``sessions.send``
+    or Control UI turn is ``other`` and never matches, even with a ticket's key. A
+    CLI worker ticket binds both the key and the id the worker passed; an HTTP
     ticket binds the key only, because the Gateway draws that route's session id.
     """
+    if request["surface"] not in SURFACES or ticket.get("surface") != request["surface"]:
+        return False
     if ticket.get("agent") != request["agentId"]:
         return False
     if request["promptSha256"] not in (ticket.get("prompt_sha256") or []):
@@ -419,6 +455,13 @@ def parse_request(raw: bytes) -> dict[str, Any]:
     for key in ("agentId", "sessionKey", "sessionId", "runId", "modelProviderId", "modelId"):
         item = value.get(key)
         request[key] = item if isinstance(item, str) and 0 < len(item) <= 300 else None
+    origin: dict[str, Any] = {}
+    for key in ORIGIN_KEYS:
+        item = value.get(key)
+        if item is not None and not (isinstance(item, str) and len(item) <= 300):
+            raise ValueError("admission: origine du tour invalide")
+        origin[key] = item
+    request["surface"] = classify_surface(origin)
     sha = value.get("promptSha256")
     if not isinstance(sha, str) or not _SHA.fullmatch(sha):
         raise ValueError("admission: empreinte du message absente")
@@ -561,11 +604,46 @@ def end_run(
     return False
 
 
+OLLAMA_BUSY_MESSAGE = (
+    "récupération refusée : Ollama a encore un modèle chargé, une génération du tour "
+    "incertain peut se poursuivre ; attendre son déchargement (keep_alive) ou "
+    "redémarrer Ollama, puis relancer la récupération"
+)
+
+
+def ollama_idle() -> dict[str, Any]:
+    """Attest that no inference runs in Ollama: no model loaded, or Ollama stopped.
+
+    Read only (``GET /api/ps`` on the pinned loopback endpoint). Every generation
+    runs in a loaded model, so an empty list (or no listening Ollama at all) proves
+    none goes on. Anything else, an error or a timeout included, attests nothing.
+    """
+    from clawfedora import ollama_api
+
+    try:
+        loaded = ollama_api.request_json(ollama_api.ENDPOINT + "/api/ps", timeout=3.0)
+    except ConnectionRefusedError:
+        return {"ollama": "stopped", "checked_at": time.time()}
+    except (OSError, ValueError) as exc:
+        raise ValueError(
+            "récupération refusée : état d'Ollama non vérifiable ; redémarrer Ollama, "
+            "puis relancer la récupération"
+        ) from exc
+    models = loaded.get("models")
+    if not isinstance(models, list):
+        raise ValueError("récupération refusée : réponse Ollama /api/ps invalide")
+    if models:
+        raise ValueError(OLLAMA_BUSY_MESSAGE)
+    return {"ollama": "idle", "checked_at": time.time()}
+
+
 def recover(runtime: Path) -> list[dict[str, Any]]:
-    """Archive uncertain runs once their Gateway has stopped. Nothing is replayed.
+    """Archive uncertain runs once nothing can still execute them. Nothing is replayed.
 
     Refused while a recorded owner (pid and start time) still runs: a run without
-    an attested end may still be acting there. Taken under the worker lock.
+    an attested end may still be acting there. Refused too while Ollama may still
+    generate for it (:func:`ollama_idle`). Taken under the worker lock, so no other
+    ClawFedora generation can load a model meanwhile.
     """
     from clawfedora.project_worker import worker_lock
 
@@ -582,12 +660,14 @@ def recover(runtime: Path) -> list[dict[str, Any]]:
                     "récupération refusée : le Gateway propriétaire du tour est toujours "
                     "actif ; l'arrêter d'abord"
                 )
+        attestation = ollama_idle() if records else {}
         archive = _admission_dir(runtime, create=True) / "recovered.jsonl"
         fd = os.open(archive, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)
         recovered: list[dict[str, Any]] = []
         with os.fdopen(fd, "a", encoding="utf-8") as writer:
             for path, record in records:
-                entry = {"recovered_at": time.time(), "file": path.name, "record": record}
+                entry = {"recovered_at": time.time(), "file": path.name, "record": record,
+                         "inference": attestation}
                 writer.write(json.dumps(entry) + "\n")
                 recovered.append(entry)
             writer.flush()
@@ -602,8 +682,12 @@ def _reply(decision: str, message: str = "") -> None:
     sys.stdout.flush()
 
 
-def _wait_end(run_id: str) -> bool:
-    """True when the plugin sends the attested end of ``run_id``; False on EOF."""
+def _wait_end(record: dict[str, Any]) -> bool:
+    """True when the plugin sends the attested end of this exact run; False on EOF.
+
+    The end must repeat the run's full context (agent, session key and id, run,
+    provider, model, prompt digest, surface); any other line is ignored.
+    """
     buffer = b""
     while True:
         try:
@@ -621,13 +705,10 @@ def _wait_end(run_id: str) -> bool:
         while b"\n" in buffer:
             line, buffer = buffer.split(b"\n", 1)
             try:
-                message = json.loads(line)
-            except ValueError:
+                message = parse_request(line)
+            except (ValueError, TypeError):
                 continue
-            if (
-                isinstance(message, dict) and message.get("op") == "end"
-                and message.get("runId") == run_id
-            ):
+            if message["op"] == "end" and _same_context(record, message):
                 return True
 
 
@@ -654,7 +735,8 @@ def _operator(command: str) -> int:
     for entry in entries:
         record = entry["record"] if isinstance(entry["record"], dict) else {}
         summary.append({key: record.get(key) for key in ("kind", "agentId", "runId", "started_at")}
-                       | {"file": entry["file"]})
+                       | {"file": entry["file"]}
+                       | ({"inference": entry["inference"]} if "inference" in entry else {}))
     result = "uncertain" if command == "status" and entries else (
         "recovered" if command == "recover" else "settled")
     print(json.dumps({"result": result, "runs": summary}, ensure_ascii=False))
@@ -693,9 +775,10 @@ def main(argv: list[str] | None = None) -> int:
             native_checks(runtime, repo)
             record = _record_path(
                 _admission_dir(runtime, create=True), secrets.token_hex(16))
-            _write_private(record, _record("native", request, os.getpid()))
+            content = _record("native", request, os.getpid())
+            _write_private(record, content)
             _reply("native")
-            if not _wait_end(request["runId"]):
+            if not _wait_end(content):
                 return 3  # no attested end: the record stays, the end is uncertain
             record.unlink(missing_ok=True)
         return 0

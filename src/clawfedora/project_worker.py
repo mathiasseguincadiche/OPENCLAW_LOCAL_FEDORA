@@ -336,7 +336,7 @@ def openclaw_runner(
         with (
             message_file(prompt) as message_path,
             issue_ticket(
-                runtime, role, session_key=f"agent:{role}:explicit:{session}",
+                runtime, role, surface="cli", session_key=f"agent:{role}:explicit:{session}",
                 session_id=session, prompt=prompt,
             ),
         ):

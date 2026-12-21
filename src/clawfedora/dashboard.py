@@ -109,7 +109,11 @@ def snapshot(repo_root: Path, runtime: Path) -> dict[str, Any]:
         "models": models,
         "ollama_available": ollama_available,
         "gateway_available": gateway_available,
-        "worker": progress(runtime),
+        # The worker's OpenClaw session id stays private: with the prompt it is what
+        # an admission ticket is bound to (G05-T2a, CA-572-05). The UI never used it.
+        "worker": {
+            key: value for key, value in progress(runtime).items() if key != "session_id"
+        },
         "activity": activity(runtime),
         "projects": projects,
         "mentor": profile(runtime),

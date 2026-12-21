@@ -26,10 +26,38 @@ def _request(prompt: str = "bonjour", **extra: Any) -> dict[str, Any]:
     value = {
         "agentId": ROLE, "sessionKey": KEY, "sessionId": "abc-123", "runId": "run-1",
         "modelProviderId": "ollama", "modelId": MODEL,
-        "promptSha256": hashlib.sha256(prompt.encode()).hexdigest(),
+        "promptSha256": hashlib.sha256(prompt.encode()).hexdigest(), "surface": "cli",
     }
     value.update(extra)
     return value
+
+
+# Gateway-set hook fields per surface, as observed on the candidate (agent_end
+# repeats them): CLI, OpenAI-compatible HTTP, chat.send with and without sender.
+ORIGINS: dict[str, dict[str, Any]] = {
+    "cli": {"trigger": "user"},
+    "http": {"channel": "webchat", "messageProvider": "webchat", "channelId": "webchat",
+             "chatId": "webchat", "trigger": "user"},
+    "chat.send": {"channel": "webchat", "messageProvider": "webchat", "channelId": KEY,
+                  "chatId": KEY, "senderId": "cli", "trigger": "user"},
+    "chat.send-anonymous": {"channel": "webchat", "messageProvider": "webchat",
+                            "channelId": KEY, "chatId": KEY, "trigger": "user"},
+}
+ORIGINS["other"] = ORIGINS["chat.send"]
+
+
+def _wire(request: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
+    """What the plugin sends: the run's fields and the Gateway's origin fields."""
+    wire = {key: value for key, value in request.items() if key != "surface"}
+    wire.update(ORIGINS[origin or request.get("surface", "cli")])
+    return wire
+
+
+def _ticket(runtime: Path, **kwargs: Any) -> Any:
+    """The worker's CLI ticket for ``KEY`` (surface ``cli``)."""
+    kwargs.setdefault("surface", "cli")
+    kwargs.setdefault("session_key", KEY)
+    return admission.issue_ticket(runtime, ROLE, **kwargs)
 
 
 def _model(agent: str) -> str:
@@ -73,7 +101,7 @@ def test_a_ticket_is_issued_only_by_the_lock_holder(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with (
         pytest.raises(ValueError, match="non détenu"),
-        admission.issue_ticket(runtime, ROLE, session_key=KEY, session_id=None, prompt="x"),
+        _ticket(runtime, session_id="abc-123", prompt="x"),
     ):
         pass
     # Held by another process (a child): no ticket either.
@@ -88,7 +116,7 @@ def test_a_ticket_is_issued_only_by_the_lock_holder(tmp_path: Path) -> None:
         assert child.stdout is not None and child.stdout.readline().strip() == "held"
         with (
             pytest.raises(ValueError, match="non détenu"),
-            admission.issue_ticket(runtime, ROLE, session_key=KEY, session_id=None, prompt="x"),
+            _ticket(runtime, session_id="abc-123", prompt="x"),
         ):
             pass
     finally:
@@ -103,8 +131,9 @@ def test_a_child_of_the_lock_holder_may_issue_the_ticket(tmp_path: Path) -> None
         completed = subprocess.run(
             [sys.executable, "-c",
              "import sys; from pathlib import Path; from clawfedora import native_admission as a\n"
-             "with a.issue_ticket(Path(sys.argv[1]), 'chef-operations', session_key='k',"
-             " session_id=None, prompt='x') as p: print(p.exists())",
+             "with a.issue_ticket(Path(sys.argv[1]), 'chef-operations', surface='cli',"
+             " session_key='agent:chef-operations:explicit:k',"
+             " session_id='k', prompt='x') as p: print(p.exists())",
              str(runtime)],
             capture_output=True, text=True, timeout=30, check=False,
         )
@@ -130,8 +159,7 @@ def quick(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_ticket_is_private_single_use_and_bound_to_the_turn(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with worker_lock(runtime):
-        with admission.issue_ticket(
-            runtime, ROLE, session_key=KEY, session_id="abc-123", prompt="\ufeffbonjour",
+        with _ticket(runtime, session_id="abc-123", prompt="\ufeffbonjour",
         ) as path:
             assert oct(path.stat().st_mode & 0o777) == "0o600"
             assert oct((runtime / "state/admission").stat().st_mode & 0o777) == "0o700"
@@ -150,8 +178,7 @@ def test_ticket_is_private_single_use_and_bound_to_the_turn(tmp_path: Path) -> N
             assert admission.decide(runtime, ROOT, _request(prompt="bonjour")) == "native"
             _end(runtime)
         assert _records(runtime) == []
-        with admission.issue_ticket(
-            runtime, ROLE, session_key=KEY, session_id=None, prompt="bonjour",
+        with _ticket(runtime, session_id="abc-123", prompt="bonjour",
         ) as path:
             pass
         assert not path.exists()  # never consumed: withdrawn by its issuer
@@ -173,6 +200,10 @@ ADVERSARIAL = {
     "other-agent": {"agentId": "auditeur-qualite",
                     "sessionKey": "agent:auditeur-qualite:explicit:abc-123"},
     "other-prompt": {"promptSha256": hashlib.sha256(b"bonjour!").hexdigest()},
+    # CA-572-05: everything bound is exact, but the Gateway attributes the run to
+    # chat.send / sessions.send / Control UI, not to the CLI.
+    "chat-send-exact-key-id-prompt": {"surface": "other"},
+    "http-surface-exact-key-id-prompt": {"surface": "http"},
 }
 
 
@@ -181,8 +212,7 @@ def test_a_native_request_cannot_consume_the_worker_ticket(tmp_path: Path, name:
     runtime = _runtime(tmp_path)
     changes = ADVERSARIAL[name]
     request = _request(**changes)
-    with worker_lock(runtime), admission.issue_ticket(
-        runtime, ROLE, session_key=KEY, session_id="abc-123", prompt="bonjour",
+    with worker_lock(runtime), _ticket(runtime, session_id="abc-123", prompt="bonjour",
     ) as path:
         if request["agentId"] != ROLE:
             # Another role runs on its own pinned model: the model check passes.
@@ -200,21 +230,81 @@ def test_an_http_ticket_binds_its_key_and_ignores_the_gateway_session_id(tmp_pat
     runtime = _runtime(tmp_path)
     http_key = "agent:chef-operations:openai-user:clawfedora-abc-123"
     with worker_lock(runtime), admission.issue_ticket(
-        runtime, ROLE, session_key=http_key, session_id=None, prompt="bonjour",
+        runtime, ROLE, surface="http", session_key=http_key, session_id=None, prompt="bonjour",
     ) as path:
         # The CLI key of the same session string is not this ticket.
         assert admission.decide(runtime, ROOT, _request()) == "native"
         assert path.exists()
-        request = _request(sessionKey=http_key, sessionId="drawn-by-gateway")
+        request = _request(sessionKey=http_key, sessionId="drawn-by-gateway", surface="http")
         assert admission.decide(runtime, ROOT, request) == "internal"
         _end(runtime, request)
+
+
+def test_the_surface_comes_from_gateway_set_hook_fields() -> None:
+    def parsed(**origin: Any) -> str:
+        wire = {key: value for key, value in _request().items() if key != "surface"}
+        return str(admission.parse_request(json.dumps({**wire, **origin}).encode())["surface"])
+
+    assert parsed(**ORIGINS["cli"]) == "cli"
+    assert parsed(**ORIGINS["http"]) == "http"
+    assert parsed(**ORIGINS["chat.send"]) == "other"
+    assert parsed(**ORIGINS["chat.send-anonymous"]) == "other"
+    # Anything not exactly one of the two observed shapes is "other" (native only).
+    assert parsed() == "other"  # no trigger
+    assert parsed(trigger="heartbeat") == "other"
+    assert parsed(**{**ORIGINS["http"], "chatId": KEY}) == "other"
+    assert parsed(**{**ORIGINS["http"], "senderId": "cli"}) == "other"
+    assert parsed(**{**ORIGINS["cli"], "channel": "webchat"}) == "other"
+    with pytest.raises(ValueError, match="origine"):
+        parsed(trigger=["user"])
+
+
+@pytest.mark.parametrize("origin", ["chat.send", "chat.send-anonymous"])
+def test_chat_send_with_the_exact_http_ticket_key_cannot_consume_it(
+    tmp_path: Path, origin: str,
+) -> None:
+    """The hole CA-572-05 names: chat.send may create the HTTP route's session key."""
+    runtime = _runtime(tmp_path)
+    http_key = "agent:chef-operations:openai-user:clawfedora-abc-123"
+    with worker_lock(runtime), admission.issue_ticket(
+        runtime, ROLE, surface="http", session_key=http_key, session_id=None, prompt="bonjour",
+    ) as path:
+        wire = _wire(_request(sessionKey=http_key, sessionId="s-1"), origin)
+        wire.update(channelId=http_key, chatId=http_key)
+        request = admission.parse_request(json.dumps(wire).encode())
+        assert request["surface"] == "other"
+        assert admission.decide(runtime, ROOT, request) == "native"
+        assert path.exists() and _records(runtime) == []
+        # The worker's own HTTP turn still consumes it.
+        own = admission.parse_request(
+            json.dumps(_wire(_request(sessionKey=http_key, sessionId="s-2"), "http")).encode())
+        assert admission.decide(runtime, ROOT, own) == "internal"
+        _end(runtime, own)
+
+
+def test_a_ticket_is_issued_for_one_surface_and_its_key_shape(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    http_key = "agent:chef-operations:openai-user:clawfedora-abc-123"
+    with worker_lock(runtime):
+        for surface, key, ident in (
+            ("other", KEY, "abc-123"), ("cli", KEY, None), ("cli", http_key, "abc-123"),
+            ("http", http_key, "abc-123"), ("http", KEY, None),
+            ("cli", "agent:auditeur-qualite:explicit:abc-123", "abc-123"),
+        ):
+            with (
+                pytest.raises(ValueError, match="surface du ticket"),
+                admission.issue_ticket(runtime, ROLE, surface=surface, session_key=key,
+                                       session_id=ident, prompt="x"),
+            ):
+                pass
+    assert not list((runtime / "state").glob("admission/*.json"))
 
 
 def test_expired_ticket_or_lost_lock_refuses_the_turn(tmp_path: Path, monkeypatch) -> None:
     runtime = _runtime(tmp_path)
     with (
         worker_lock(runtime),
-        admission.issue_ticket(runtime, ROLE, session_key=KEY, session_id=None,
+        _ticket(runtime, session_id="abc-123",
                                prompt="bonjour") as path,
     ):
         ticket = json.loads(path.read_text())
@@ -226,7 +316,7 @@ def test_expired_ticket_or_lost_lock_refuses_the_turn(tmp_path: Path, monkeypatc
         assert _records(runtime) == []  # refused: nothing in flight
     with (
         worker_lock(runtime),
-        admission.issue_ticket(runtime, ROLE, session_key=KEY, session_id=None,
+        _ticket(runtime, session_id="abc-123",
                                prompt="bonjour"),
     ):
         # The holder recorded in the ticket no longer holds the lock.
@@ -246,7 +336,7 @@ def test_unattested_end_raises_and_blocks_every_new_generation(
     with worker_lock(runtime):
         with (
             pytest.raises(admission.UncertainEnd, match="sans fin attestée"),
-            admission.issue_ticket(runtime, ROLE, session_key=KEY, session_id="abc-123",
+            _ticket(runtime, session_id="abc-123",
                                    prompt="bonjour"),
         ):
             assert admission.decide(runtime, ROOT, _request()) == "internal"
@@ -256,7 +346,7 @@ def test_unattested_end_raises_and_blocks_every_new_generation(
         # Even the current lock holder cannot start another turn.
         with (
             pytest.raises(ValueError, match="incertaine"),
-            admission.issue_ticket(runtime, ROLE, session_key=KEY, session_id="abc-124",
+            _ticket(runtime, session_id="abc-124",
                                    prompt="suite"),
         ):
             pass
@@ -283,7 +373,7 @@ def test_an_error_already_raised_keeps_its_cause_and_leaves_the_record(
     with worker_lock(runtime):
         with (
             pytest.raises(IncompleteGeneration, match="630 s") as caught,
-            admission.issue_ticket(runtime, ROLE, session_key=KEY, session_id="abc-123",
+            _ticket(runtime, session_id="abc-123",
                                    prompt="bonjour"),
         ):
             assert admission.decide(runtime, ROOT, _request()) == "internal"
@@ -296,8 +386,7 @@ def test_a_late_attested_end_settles_the_run(tmp_path: Path) -> None:
     import threading
 
     runtime = _runtime(tmp_path)
-    with worker_lock(runtime), admission.issue_ticket(
-        runtime, ROLE, session_key=KEY, session_id="abc-123", prompt="bonjour",
+    with worker_lock(runtime), _ticket(runtime, session_id="abc-123", prompt="bonjour",
     ):
         assert admission.decide(runtime, ROOT, _request()) == "internal"
         # agent_end arrives after the CLI returned: the issuer waits for it.
@@ -307,8 +396,7 @@ def test_a_late_attested_end_settles_the_run(tmp_path: Path) -> None:
 
 def test_another_run_in_flight_refuses_even_a_valid_ticket(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
-    with worker_lock(runtime), admission.issue_ticket(
-        runtime, ROLE, session_key=KEY, session_id="abc-123", prompt="bonjour",
+    with worker_lock(runtime), _ticket(runtime, session_id="abc-123", prompt="bonjour",
     ) as path:
         stale = runtime / "state/admission" / ("inflight-" + "0" * 32 + ".json")
         stale.write_text("{}")
@@ -320,13 +408,28 @@ def test_another_run_in_flight_refuses_even_a_valid_ticket(tmp_path: Path) -> No
         stale.unlink()
 
 
+# CA-572-04: an agent_end that differs from the admitted run in any field it
+# carries (or the stored prompt digest, or the surface) attests nothing.
+END_CHANGES: dict[str, dict[str, Any]] = {
+    "run": {"runId": "run-9"},
+    "agent": {"agentId": "auditeur-qualite"},
+    "session-key": {"sessionKey": "agent:chef-operations:explicit:other"},
+    "session-id": {"sessionId": "other"},
+    "provider": {"modelProviderId": "openai"},
+    "model": {"modelId": "autre"},
+    "prompt": {"promptSha256": hashlib.sha256(b"autre").hexdigest()},
+    "surface": {"surface": "other"},
+    "agent-and-session": {"agentId": "auditeur-qualite",
+                          "sessionKey": "agent:auditeur-qualite:explicit:abc-123"},
+}
+
+
 def test_end_requires_the_same_full_context(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
-    with worker_lock(runtime), admission.issue_ticket(
-        runtime, ROLE, session_key=KEY, session_id="abc-123", prompt="bonjour",
+    with worker_lock(runtime), _ticket(runtime, session_id="abc-123", prompt="bonjour",
     ):
         assert admission.decide(runtime, ROOT, _request()) == "internal"
-        for change in ({"runId": "run-9"}, {"sessionId": "x"}, {"modelId": "autre"}):
+        for change in END_CHANGES.values():
             assert not admission.end_run(runtime, _request(**change))
         assert len(_records(runtime)) == 1
         _end(runtime)
@@ -345,8 +448,7 @@ RETRY_CHANGES = {
 @pytest.mark.parametrize("name", sorted(RETRY_CHANGES))
 def test_a_retry_with_a_changed_context_is_refused(tmp_path: Path, name: str) -> None:
     runtime = _runtime(tmp_path)
-    with worker_lock(runtime), admission.issue_ticket(
-        runtime, ROLE, session_key=KEY, session_id="abc-123", prompt="bonjour",
+    with worker_lock(runtime), _ticket(runtime, session_id="abc-123", prompt="bonjour",
     ):
         assert admission.decide(runtime, ROOT, _request()) == "internal"
         admission.renew(runtime, ROOT, _request())  # the same retry is accepted
@@ -357,8 +459,7 @@ def test_a_retry_with_a_changed_context_is_refused(tmp_path: Path, name: str) ->
 
 def test_a_retry_needs_the_admission_lock_still_held(tmp_path: Path, monkeypatch) -> None:
     runtime = _runtime(tmp_path)
-    with worker_lock(runtime), admission.issue_ticket(
-        runtime, ROLE, session_key=KEY, session_id="abc-123", prompt="bonjour",
+    with worker_lock(runtime), _ticket(runtime, session_id="abc-123", prompt="bonjour",
     ):
         assert admission.decide(runtime, ROOT, _request()) == "internal"
         with monkeypatch.context() as patch:
@@ -369,13 +470,22 @@ def test_a_retry_needs_the_admission_lock_still_held(tmp_path: Path, monkeypatch
 
 
 def test_recovery_waits_for_the_gateway_then_archives_without_replay(
-    tmp_path: Path, quick: None,
+    tmp_path: Path, quick: None, monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    from clawfedora import ollama_api
+
+    loaded: list[dict[str, Any]] = [{"name": MODEL, "size_vram": 1}]
+
+    def ps(url: str, *, timeout: float) -> dict[str, Any]:
+        assert url == ollama_api.ENDPOINT + "/api/ps" and timeout <= 5
+        return {"models": list(loaded)}
+
+    monkeypatch.setattr(ollama_api, "request_json", ps)
     runtime = _runtime(tmp_path)
     with (
         worker_lock(runtime),
         pytest.raises(admission.UncertainEnd),
-        admission.issue_ticket(runtime, ROLE, session_key=KEY, session_id="abc-123",
+        _ticket(runtime, session_id="abc-123",
                                prompt="bonjour"),
     ):
         assert admission.decide(runtime, ROOT, _request()) == "internal"
@@ -390,24 +500,73 @@ def test_recovery_waits_for_the_gateway_then_archives_without_replay(
     gone.wait(timeout=10)
     record["owner_pid"] = gone.pid
     path.write_text(json.dumps(record))
+    # CA-572-06: Ollama still has a model loaded, so a generation of the run may
+    # still go on: refused, the record stays.
+    with pytest.raises(ValueError, match="modèle chargé"):
+        admission.recover(runtime)
+    assert path.exists()
+    loaded.clear()  # unloaded (keep_alive elapsed) or Ollama restarted
     recovered = admission.recover(runtime)
     assert [entry["record"]["runId"] for entry in recovered] == ["run-1"]
+    assert recovered[0]["inference"]["ollama"] == "idle"
     assert admission.inflight(runtime) == []
     archive = (runtime / "state/admission/recovered.jsonl").read_text().splitlines()
     assert json.loads(archive[0])["record"]["promptSha256"] == _request()["promptSha256"]
+    assert json.loads(archive[0])["inference"]["ollama"] == "idle"
     assert oct((runtime / "state/admission/recovered.jsonl").stat().st_mode & 0o777) == "0o600"
     with worker_lock(runtime):
         pass
 
 
+def test_ollama_idle_attests_only_an_empty_or_stopped_ollama(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from clawfedora import ollama_api
+
+    def answer(value: object) -> None:
+        def fake(url: str, *, timeout: float) -> dict[str, Any]:
+            assert url == ollama_api.ENDPOINT + "/api/ps"
+            if isinstance(value, BaseException):
+                raise value
+            assert isinstance(value, dict)
+            return value
+        monkeypatch.setattr(ollama_api, "request_json", fake)
+
+    answer({"models": []})
+    assert admission.ollama_idle()["ollama"] == "idle"
+    answer(ConnectionRefusedError())
+    assert admission.ollama_idle()["ollama"] == "stopped"
+    for value, message in (
+        ({"models": [{"name": MODEL}]}, "modèle chargé"),
+        ({"models": None}, "invalide"), ({}, "invalide"),
+        (TimeoutError(), "non vérifiable"), (ValueError("HTTP 500"), "non vérifiable"),
+        (OSError("reset"), "non vérifiable"),
+    ):
+        answer(value)
+        with pytest.raises(ValueError, match=message):
+            admission.ollama_idle()
+
+
 def test_operator_status_and_recover_commands(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     env = {**os.environ, "OPENCLAW_LOCAL_FEDORA_ROOT": str(runtime)}
+    # The CLI as installed, with Ollama's /api/ps answered by a stub.
+    stub = tmp_path / "stub"
+    stub.mkdir()
+    (stub / "sitecustomize.py").write_text(
+        "import json, os\n"
+        "from clawfedora import ollama_api\n"
+        "def fake(url, *, timeout, payload=None):\n"
+        "    return {'models': json.loads(os.environ['STUB_PS'])}\n"
+        "ollama_api.request_json = fake\n"
+    )
+    env["PYTHONPATH"] = os.pathsep.join([str(stub), env.get("PYTHONPATH", "")])
 
-    def run(command: str) -> tuple[int, dict[str, Any]]:
+    def run(command: str, loaded: str = "[]") -> tuple[int, dict[str, Any]]:
         done = subprocess.run(
             [sys.executable, "-m", "clawfedora.native_admission", command],
-            capture_output=True, text=True, env=env, timeout=30, check=False,
+            capture_output=True, text=True, env={**env, "STUB_PS": loaded}, timeout=30,
+            check=False,
         )
         return done.returncode, json.loads(done.stdout)
 
@@ -422,7 +581,12 @@ def test_operator_status_and_recover_commands(tmp_path: Path) -> None:
     assert code == 1 and status["result"] == "uncertain"
     assert status["runs"] == [{"kind": "native", "agentId": ROLE, "runId": "r",
                                "started_at": 1.0, "file": stale.name}]
-    assert run("recover")[1]["result"] == "recovered"
+    code, refused = run("recover", json.dumps([{"name": MODEL}]))
+    assert code == 2 and refused["result"] == "refused" and "Ollama" in refused["message"]
+    assert stale.exists()
+    code, recovered = run("recover")
+    assert code == 0 and recovered["result"] == "recovered"
+    assert recovered["runs"][0]["inference"]["ollama"] == "idle"
     assert run("status")[0] == 0
 
 
@@ -482,7 +646,7 @@ def _helper(runtime: Path, request: dict[str, Any]) -> subprocess.Popen[str]:
         text=True, env=env,
     )
     assert child.stdin is not None
-    child.stdin.write(json.dumps(request) + "\n")
+    child.stdin.write(json.dumps(_wire(request)) + "\n")
     child.stdin.flush()
     return child
 
@@ -493,9 +657,10 @@ def _answer(child: subprocess.Popen[str]) -> dict[str, Any]:
     return value
 
 
-def _send_end(child: subprocess.Popen[str], run_id: str = "run-1") -> None:
+def _send_end(child: subprocess.Popen[str], run_id: str = "run-1", **changes: Any) -> None:
+    """The plugin's attested end: the run's full context, from agent_end."""
     assert child.stdin is not None
-    child.stdin.write(json.dumps({"op": "end", "runId": run_id}) + "\n")
+    child.stdin.write(json.dumps({**_wire(_request(runId=run_id, **changes)), "op": "end"}) + "\n")
     child.stdin.close()
 
 
@@ -529,6 +694,27 @@ def test_native_turn_holds_the_worker_lock_until_its_attested_end(tmp_path: Path
     assert _records(runtime) == []
     with worker_lock(runtime):
         pass  # released at the attested end
+
+
+@pytest.mark.parametrize("name", sorted(END_CHANGES))
+def test_native_helper_ignores_an_end_of_another_context(tmp_path: Path, name: str) -> None:
+    runtime = _runtime(tmp_path)
+    child = _helper(runtime, _request())
+    try:
+        assert _answer(child)["decision"] == "native"
+        assert child.stdin is not None
+        changes = END_CHANGES[name]
+        child.stdin.write(json.dumps({**_wire(_request(**changes)), "op": "end"}) + "\n")
+        child.stdin.write('{"op": "end", "runId": "run-1"}\n')  # runId alone
+        child.stdin.flush()
+        time.sleep(0.4)
+        # Not this run's end: the lock and the record stay.
+        assert child.poll() is None and admission.lock_holder(runtime) == child.pid
+        assert len(_records(runtime)) == 1
+    finally:
+        _send_end(child)
+    assert child.wait(timeout=10) == 0
+    assert _records(runtime) == [] and admission.lock_holder(runtime) is None
 
 
 def test_native_turn_without_attested_end_stays_uncertain(tmp_path: Path) -> None:
@@ -592,7 +778,7 @@ def test_a_live_native_helper_cannot_be_ended_from_outside(tmp_path: Path) -> No
 def test_worker_turn_is_admitted_by_ticket_without_taking_the_lock(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with worker_lock(runtime):
-        with admission.issue_ticket(runtime, ROLE, session_key=KEY, session_id="abc-123",
+        with _ticket(runtime, session_id="abc-123",
                                     prompt="bonjour"):
             child = _helper(runtime, _request())
             assert _answer(child) == {"decision": "internal", "message": ""}

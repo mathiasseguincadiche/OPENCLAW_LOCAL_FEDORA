@@ -395,6 +395,26 @@ class FakeOllama(BaseHTTPRequestHandler):
     chats: list[dict[str, Any]] = []
     lock_probe: Callable[[], bool] | None = None
     chunk_delay = 0.25
+    # /api/ps as Ollama answers it: a model stays loaded while it generates and for
+    # keep_alive seconds after its last request (0: unloaded at once).
+    keep_alive = 0.0
+    active: dict[str, int] = {}
+    last_used: dict[str, float] = {}
+    usage = threading.Lock()
+
+    @classmethod
+    def restart(cls) -> None:
+        """What restarting Ollama does to /api/ps: no model stays loaded."""
+        with cls.usage:
+            cls.last_used.clear()
+
+    @classmethod
+    def loaded(cls) -> list[dict[str, Any]]:
+        now = time.time()
+        with cls.usage:
+            names = {name for name, count in cls.active.items() if count > 0} | {
+                name for name, at in cls.last_used.items() if now - at < cls.keep_alive}
+        return [item for item in cls.models if item.get("name") in names]
 
     def log_message(self, format: str, *args: Any) -> None:
         pass
@@ -410,6 +430,8 @@ class FakeOllama(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path == "/api/version":
             self._send(json.dumps({"version": self.version}).encode())
+        elif self.path == "/api/ps":
+            self._send(json.dumps({"models": self.loaded()}).encode())
         else:
             self._send(json.dumps({"models": self.models}).encode())
 
@@ -442,6 +464,9 @@ class FakeOllama(BaseHTTPRequestHandler):
         frames.append({"model": model, "message": {"role": "assistant", "content": ""},
                        "done": True, "done_reason": "stop", "prompt_eval_count": 5,
                        "eval_count": len(pieces)})
+        cls = type(self)
+        with cls.usage:
+            cls.active[model] = cls.active.get(model, 0) + 1
         self.send_response(200)
         self.send_header("Content-Type", "application/x-ndjson")
         self.send_header("Transfer-Encoding", "chunked")
@@ -458,6 +483,10 @@ class FakeOllama(BaseHTTPRequestHandler):
             self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
             record["interrupted"] = True
+        finally:
+            with cls.usage:
+                cls.active[model] -= 1
+                cls.last_used[model] = time.time()
 
 
 # --------------------------------------------------------------------- harness

@@ -180,8 +180,16 @@ const allowed = (name, role) => (specialists[name] ?? roles).includes(role);
 // the operator's recovery. Error, timeout or bad answer: blocked. Nothing replayed.
 const ADMISSION_DEADLINE_MS = 10000;
 const END_DEADLINE_MS = 20000;
+// The run's identity and the Gateway-set origin fields the helper derives the
+// surface from; a retry and agent_end must repeat all of them exactly.
+const ORIGIN_KEYS = ["channel", "messageProvider", "channelId", "chatId", "senderId", "trigger"];
 const CONTEXT_KEYS = ["agentId", "sessionKey", "sessionId", "runId", "modelProviderId",
-  "modelId", "promptSha256"];
+  "modelId", ...ORIGIN_KEYS, "promptSha256"];
+const text = (value) => typeof value === "string" ? value : null;
+const contextOf = (ctx, promptSha256) => Object.fromEntries([
+  ...CONTEXT_KEYS.filter(key => key !== "promptSha256").map(key => [key, text(ctx[key])]),
+  ["promptSha256", promptSha256],
+]);
 const admissionBlock = (message) => ({
   outcome: "block", reason: "clawfedora-admission",
   message: `Tour refusé par ClawFedora : ${message}`.slice(0, 400),
@@ -236,12 +244,7 @@ async function admitTurn(event, ctx) {
   const runId = ctx && typeof ctx.runId === "string" ? ctx.runId : "";
   if (!runtime || !isAbsolute(runtime) || !runId) return admissionBlock("contexte d'admission incomplet");
   const prompt = event && typeof event.prompt === "string" ? event.prompt : "";
-  const text = (value) => typeof value === "string" ? value : null;
-  const context = {
-    agentId: text(ctx.agentId), sessionKey: text(ctx.sessionKey), sessionId: text(ctx.sessionId),
-    runId, modelProviderId: text(ctx.modelProviderId), modelId: text(ctx.modelId),
-    promptSha256: createHash("sha256").update(prompt, "utf8").digest("hex"),
-  };
+  const context = contextOf(ctx, createHash("sha256").update(prompt, "utf8").digest("hex"));
   const held = admissions.get(runId);
   if (held) {
     // A retry attempt is never admitted on its runId alone: same full context, the
@@ -271,14 +274,20 @@ async function guardedAdmission(event, ctx) {
     return admissionBlock("erreur du contrôle d'admission");
   }
 }
-// agent_end attests the end of one run: the native helper removes its record and
-// releases the lock; otherwise a fresh helper removes the matching record.
-async function endTurn(_event, ctx) {
+// agent_end attests the end of one run only when it repeats that run's identity:
+// event.runId and ctx.runId, agent, session key and id, provider, model and origin
+// fields (all present in the candidate's agent_end). Anything else attests nothing:
+// the admission stays held, so the record stays and the end remains uncertain
+// unless the genuine agent_end follows. The native helper then removes its record
+// and releases the lock; otherwise a fresh helper removes the matching record.
+async function endTurn(event, ctx) {
   const runId = ctx && typeof ctx.runId === "string" ? ctx.runId : "";
   const held = runId ? admissions.get(runId) : undefined;
-  if (!held) return;
+  if (!held || !event || event.runId !== runId) return;
+  const context = contextOf(ctx, held.context.promptSha256);
+  if (!sameContext(held.context, context)) return;
   admissions.delete(runId);
-  const request = { op: "end", ...held.context };
+  const request = { op: "end", ...context };
   if (running(held.child)) {
     const code = await new Promise((resolve) => {
       const timer = setTimeout(() => resolve(null), END_DEADLINE_MS);

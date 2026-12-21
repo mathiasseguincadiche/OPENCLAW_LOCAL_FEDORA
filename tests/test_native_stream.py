@@ -335,7 +335,11 @@ def test_sse_turn_settles_only_on_the_attested_end_of_its_run(
         "modelProviderId": "ollama",
         "modelId": str(catalog[role_model(ROOT, "chef-operations")]["runtime_id"]),
         "promptSha256": hashlib.sha256(b"Question").hexdigest(),
+        # The OpenAI-compatible HTTP surface's hook context, as the candidate reports it.
+        "channel": "webchat", "messageProvider": "webchat", "channelId": "webchat",
+        "chatId": "webchat", "trigger": "user",
     }
+    request = native_admission.parse_request(json.dumps(request).encode())
 
     def remote(role: str, prompt: str, _session: str,
                *, operator_token: str) -> Generator[str, None, None]:

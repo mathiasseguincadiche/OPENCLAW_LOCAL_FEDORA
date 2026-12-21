@@ -88,7 +88,9 @@ def _context(run_id: str, prompt: str = "bonjour", **extra: object) -> dict[str,
     value: dict[str, object] = {
         "agentId": "chef-operations", "sessionKey": "agent:chef-operations:main",
         "sessionId": "s-" + run_id, "runId": run_id, "modelProviderId": "ollama",
-        "modelId": "m", "promptSha256": hashlib.sha256(prompt.encode()).hexdigest(),
+        "modelId": "m", "channel": None, "messageProvider": None, "channelId": None,
+        "chatId": None, "senderId": None, "trigger": "user",
+        "promptSha256": hashlib.sha256(prompt.encode()).hexdigest(),
     }
     value.update(extra)
     return value
@@ -179,6 +181,62 @@ def test_a_retry_is_never_admitted_on_its_run_id_alone(
         mode == "internal") else ["admit"]
     if mode == "native":
         assert len(result["end"]["released"]) == 1
+
+
+# CA-572-04: agent_end fields that differ from the admitted run (all of them are
+# present in the candidate's agent_end context), or an event of another run.
+END_CHANGES: dict[str, dict[str, object]] = {
+    "agent": {"ctx": {"agentId": "auditeur-qualite"}},
+    "agent-and-session": {"ctx": {"agentId": "auditeur-qualite",
+                                  "sessionKey": "agent:auditeur-qualite:main",
+                                  "sessionId": "autre"}},
+    "session-key": {"ctx": {"sessionKey": "agent:chef-operations:other"}},
+    "session-id": {"ctx": {"sessionId": "autre"}},
+    "provider": {"ctx": {"modelProviderId": "openai"}},
+    "model": {"ctx": {"modelId": "autre"}},
+    "origin": {"ctx": {"channel": "webchat", "messageProvider": "webchat"}},
+    "sender": {"ctx": {"senderId": "cli"}},
+    "trigger": {"ctx": {"trigger": "heartbeat"}},
+    "event-run": {"event": {"runId": "r9", "success": True}},
+    "event-without-run": {"event": {"success": True}},
+    "no-event": {"event": None},
+}
+
+
+@pytest.mark.parametrize("name", sorted(END_CHANGES))
+@pytest.mark.parametrize("mode", ["internal", "native"])
+def test_agent_end_of_another_context_attests_nothing(
+    tmp_path: Path, name: str, mode: str,
+) -> None:
+    result = _run(tmp_path, [
+        {"name": "first", "runId": "r2", "mode": mode},
+        {"name": "forged", "action": "end", "runId": "r2", "mode": mode, **END_CHANGES[name]},
+        {"name": "genuine", "action": "end", "runId": "r2", "mode": mode},
+    ])
+    assert result["first"]["outcome"] is None
+    # No end reached any helper: the record stays and the lock stays held.
+    assert result["forged"]["ended"] == [] and result["forged"]["released"] == []
+    assert result["forged"]["eof"] == []
+    assert [item["request"]["op"] for item in _requests(tmp_path)][:1] == ["admit"]
+    # The admission is kept, so the genuine agent_end of the run still attests it.
+    if mode == "internal":
+        assert result["genuine"]["ended"] == ["r2"]
+        assert _requests(tmp_path)[-1]["request"] == {"op": "end", **_context("r2")}
+    else:
+        assert [json.loads(item) for item in result["genuine"]["released"]] == [
+            {"op": "end", **_context("r2")}]
+
+
+def test_the_end_request_carries_the_agent_end_context(tmp_path: Path) -> None:
+    """The helper compares what agent_end reported, not a copy of the admission."""
+    http = {"channel": "webchat", "messageProvider": "webchat", "channelId": "webchat",
+            "chatId": "webchat"}
+    result = _run(tmp_path, [
+        {"name": "first", "runId": "r4", "mode": "internal", "ctx": http},
+        {"name": "end", "action": "end", "runId": "r4", "mode": "internal", "ctx": http},
+    ])
+    assert result["end"]["ended"] == ["r4"]
+    assert _requests(tmp_path)[-1]["request"] == {"op": "end", **_context("r4", **http)}
 
 
 def test_a_dead_native_helper_blocks_retries_and_agent_end_still_attests(

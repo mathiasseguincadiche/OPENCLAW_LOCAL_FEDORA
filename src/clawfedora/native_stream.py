@@ -148,7 +148,8 @@ def native_source(
         # (G05-T2a). Issued now so a missing lock fails before any request.
         stack = ExitStack()
         stack.enter_context(issue_ticket(
-            runtime, role, session_key=f"agent:{role}:openai-user:clawfedora-{session}",
+            runtime, role, surface="http",
+            session_key=f"agent:{role}:openai-user:clawfedora-{session}",
             session_id=None, prompt=prompt,
         ))
 

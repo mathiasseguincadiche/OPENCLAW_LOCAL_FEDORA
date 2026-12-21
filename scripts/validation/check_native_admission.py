@@ -58,14 +58,34 @@ from clawfedora.stream_transport import GATEWAY_PORT  # noqa: E402
 
 REPO = probe.REPO
 AGENT = "chef-operations"
+# Long enough to outlast the new Gateway's start and its refused turns.
+KEEP_ALIVE_S = 600.0
 
 
 def DECISIONS(runtime: Path) -> Path:  # noqa: N802
     return runtime / "admission-decisions.jsonl"
 
 
-def _decisions(runtime: Path) -> list[dict[str, Any]]:
-    path = DECISIONS(runtime)
+def REQUESTS(runtime: Path) -> Path:  # noqa: N802
+    return runtime / "admission-requests.jsonl"
+
+
+# What the recorder keeps of each request the plugin sends: identities, the prompt
+# digest and the Gateway's origin fields (never a prompt, never a token).
+REQUEST_FIELDS = ("op", "agentId", "sessionKey", "sessionId", "runId", "modelProviderId",
+                  "modelId", "promptSha256", "channel", "messageProvider", "channelId",
+                  "chatId", "senderId", "trigger")
+
+
+def _requests(runtime: Path) -> list[dict[str, Any]]:
+    rows = []
+    for row in _decisions(runtime, REQUESTS(runtime)):
+        rows.append({key: row.get(key) for key in REQUEST_FIELDS})
+    return rows
+
+
+def _decisions(runtime: Path, path: Path | None = None) -> list[dict[str, Any]]:
+    path = path or DECISIONS(runtime)
     if not path.exists():
         return []
     rows = []
@@ -87,12 +107,15 @@ def _profile(cli: str, runtime: Path) -> tuple[int, str]:
         asset.chmod(0o640)
     # The hook runs runtime/venv/bin/python -m clawfedora.native_admission. Here that
     # path is a recorder around this interpreter: it copies each decision line the
-    # helper returns to the plugin, so every refusal is attributed, never assumed.
+    # helper returns to the plugin, so every refusal is attributed, never assumed,
+    # and each request line the plugin sends (admit, renew, end), so the surface
+    # fields and the end's context are observed, not inferred.
     interpreter = runtime / "runtime/venv/bin/python"
     interpreter.parent.mkdir(parents=True)
     # exec keeps the helper's own pid and parent (the Gateway), as in production.
     interpreter.write_text(
         "#!/bin/bash\n"
+        f"exec < <(tee -a {shlex.quote(str(REQUESTS(runtime)))})\n"
         f"exec > >(tee -a {shlex.quote(str(DECISIONS(runtime)))})\n"
         f"exec {shlex.quote(sys.executable)} \"$@\"\n"
     )
@@ -227,6 +250,7 @@ def _turn(runtime: Path, label: str, run: Any, *, wait: float = 12,
     log = runtime / "gateway.log"
     offset = log.stat().st_size if log.exists() else 0
     decided = len(_decisions(runtime))
+    asked = len(_requests(runtime))
     started = time.monotonic()
     try:
         outcome = run(nonce)
@@ -257,6 +281,8 @@ def _turn(runtime: Path, label: str, run: Any, *, wait: float = 12,
         "admission_decisions": [item.get("decision") for item in decisions],
         "admission_reasons": sorted({probe._short(item.get("message", ""), 90)
                                      for item in decisions if item.get("message")}),
+        # Requests the plugin sent to the helper during this turn (no prompt).
+        "admission_requests": _requests(runtime)[asked:],
         # Who refused: our hook (message or Gateway log), OpenClaw itself, or nobody.
         "refused_by": None if outcome.get("ok") and chats else
         "clawfedora-hook" if refused_by_hook else "openclaw" if not chats else None,
@@ -376,9 +402,16 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
                 session, text = str(uuid.uuid4()), f"Ticket {ticket_nonce}"
                 adversarial: dict[str, Any] = {}
                 with worker_lock(runtime), issue_ticket(
-                    runtime, AGENT, session_key=f"agent:{AGENT}:explicit:{session}",
+                    runtime, AGENT, surface="cli",
+                    session_key=f"agent:{AGENT}:explicit:{session}",
                     session_id=session, prompt=text,
                 ) as ticket:
+                    # CA-572-05: while the ticket waits, no Gateway surface a native
+                    # client can query (sessions.list) knows the worker's session.
+                    listed = gateway.call("sessions.list", {})
+                    adversarial["sessions_list_ok"] = bool(listed.get("ok"))
+                    adversarial["pending_session_listed"] = session in json.dumps(
+                        listed.get("payload"))
                     for label, action in (
                         # chat.send with the worker's exact key: Gateway-drawn session id.
                         ("ticket/chat.send-same-key", lambda _n: _chat_send(
@@ -402,6 +435,39 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
                     turns.append(exact)
                 adversarial["settled_after_worker_turn"] = inflight(runtime) == []
                 report["checks"]["adversarial_ticket"] = adversarial
+
+                # 5b. CA-572-05: chat.send may name the OpenAI HTTP route's session key.
+                # With an HTTP worker ticket pending, a chat.send carrying that exact
+                # key and the exact prompt is attributed to another surface by the
+                # Gateway's own hook fields: refused (busy lock), ticket untouched.
+                http_nonce = probe.new_nonce()
+                http_session, http_text = str(uuid.uuid4()), f"Ticket HTTP {http_nonce}"
+                http_key = f"agent:{AGENT}:openai-user:clawfedora-{http_session}"
+                surface: dict[str, Any] = {}
+                with worker_lock(runtime), issue_ticket(
+                    runtime, AGENT, surface="http", session_key=http_key, session_id=None,
+                    prompt=http_text,
+                ) as ticket:
+                    row = _turn(runtime, "ticket/chat.send-exact-http-key",
+                                lambda _n: _chat_send(gateway, http_text, key=http_key),
+                                wait=4, nonce=http_nonce)
+                    row["ticket_still_pending"] = ticket.exists()
+                    asked = row["admission_requests"]
+                    # The near miss is exact on everything a ticket bound before
+                    # CA-572-05: agent, key and prompt digest (no session id for HTTP).
+                    digest = json.loads(ticket.read_text())["prompt_sha256"]
+                    row["same_key_and_prompt_as_ticket"] = bool(asked) and all(
+                        item["sessionKey"] == http_key and item["promptSha256"] in digest
+                        and item["agentId"] == AGENT for item in asked)
+                    turns.append(row)
+                    exact = _turn(runtime, "ticket/worker-http-exact",
+                                  lambda _n: _http_user_turn(
+                                      gateway, http_text, f"clawfedora-{http_session}"),
+                                  nonce=http_nonce)
+                    exact["ticket_consumed"] = not ticket.exists()
+                    turns.append(exact)
+                surface["settled_after_worker_turn"] = inflight(runtime) == []
+                report["checks"]["surface_binding"] = surface
 
                 # 6. CA-572-01: the CLI client is killed mid-turn. The accepted run goes on
                 # in the Gateway, and so does its exclusivity, until agent_end.
@@ -509,6 +575,9 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
             # native turn: no agent_end. A new Gateway on the same runtime refuses every
             # turn until recovery; recovery archives the run and replays nothing.
             crash: dict[str, Any] = {}
+            # Ollama keeps a model loaded for keep_alive after its last request (3 min
+            # in production): recovery must wait for its unloading (CA-572-06).
+            probe.FakeOllama.keep_alive = KEEP_ALIVE_S
             with probe.gateway(cli, runtime, env, port, token, {}) as gateway:
                 nonce, before = probe.new_nonce(), len(probe.FakeOllama.chats)
 
@@ -533,10 +602,27 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
                 ):
                     turns.append(_turn(runtime, label, action, wait=4))
                 requests_before = len(probe.FakeOllama.chats)
-                # The crashed Gateway (the recorded owner) is gone: recovery proceeds even
-                # though a new Gateway runs; nothing is replayed.
+                # The crashed Gateway (the recorded owner) is gone, but Ollama still has
+                # the run's model loaded: refused, the record stays (CA-572-06).
+                crash["models_loaded_at_first_recovery"] = len(probe.FakeOllama.loaded())
                 try:
-                    crash["recovered_runs"] = len(recover(runtime))
+                    recover(runtime)
+                    crash["recovery_refused_while_model_loaded"] = False
+                except ValueError as exc:
+                    crash["recovery_refused_while_model_loaded"] = "modèle chargé" in str(exc)
+                crash["records_after_refused_recovery"] = len(inflight(runtime))
+                # The operator restarts Ollama (simulated: the fake unloads its models,
+                # as keep_alive's expiry would). Recovery then proceeds even though a
+                # new Gateway runs; nothing is replayed.
+                probe.FakeOllama.restart()
+                probe.FakeOllama.keep_alive = 0.0
+                crash["ollama_restart_simulated"] = True
+                crash["models_loaded_after_restart"] = len(probe.FakeOllama.loaded())
+                try:
+                    recovered_entries = recover(runtime)
+                    crash["recovered_runs"] = len(recovered_entries)
+                    crash["recovery_attestation"] = sorted(
+                        {str(e.get("inference", {}).get("ollama")) for e in recovered_entries})
                 except ValueError as exc:
                     crash["recovered_runs"] = 0
                     crash["recovery_error"] = probe._short(str(exc), 160)
@@ -550,6 +636,7 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
                 row["lock_released_after_s"] = _wait_free(runtime)
                 turns.append(row)
             report["checks"]["gateway_crash"] = crash
+            report["checks"]["end_correlation"] = _end_correlation(runtime)
             report["checks"]["tickets_left"] = len(list(
                 (runtime / "state/admission").glob("[0-9a-f]*.json"))) if (
                 runtime / "state/admission").is_dir() else 0
@@ -559,6 +646,32 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
                          if key != "gateway" or isinstance(value, dict)}
     report["verdicts"] = verdicts(report, me)
     return report
+
+
+def _end_correlation(runtime: Path) -> dict[str, Any]:
+    """CA-572-04 on the candidate: every end the plugin sent repeats its run's context.
+
+    For each run admitted then ended, the end request (built from agent_end's own
+    context) must equal the admit request on every field but ``op``.
+    """
+    admits: dict[str, dict[str, Any]] = {}
+    ends: dict[str, list[dict[str, Any]]] = {}
+    for row in _requests(runtime):
+        run = str(row.get("runId"))
+        if row.get("op") == "admit":
+            admits.setdefault(run, row)
+        elif row.get("op") == "end":
+            ends.setdefault(run, []).append(row)
+    pairs = [(admits[run], end) for run, items in ends.items() if run in admits
+             for end in items]
+    same = [all(end.get(k) == admit.get(k) for k in REQUEST_FIELDS if k != "op")
+            for admit, end in pairs]
+    surfaces = sorted({"cli" if not admit.get("channel") else
+                       "http" if admit.get("chatId") == "webchat" else "chat.send"
+                       for admit, _ in pairs})
+    return {"ends": len(pairs), "ends_with_admitted_context": sum(same),
+            "ends_without_admit": sum(len(v) for k, v in ends.items() if k not in admits),
+            "surfaces": surfaces}
 
 
 def _all_refused(guards: Any, *, busy: bool = False) -> bool:
@@ -624,6 +737,28 @@ def verdicts(report: dict[str, Any], me: str) -> dict[str, str]:
         and admitted("ticket/worker-exact", True)
         and bool(rows.get("ticket/worker-exact", {}).get("ticket_consumed"))
         and bool(checks.get("adversarial_ticket", {}).get("settled_after_worker_turn")),
+        # CA-572-05: the Gateway's surface fields keep a chat.send that names the HTTP
+        # ticket's exact key, with the exact prompt, from consuming it; no surface a
+        # native client can query lists the pending worker session.
+        "ticket_bound_to_its_surface": refused("ticket/chat.send-exact-http-key")
+        and rows.get("ticket/chat.send-exact-http-key", {}).get("refused_by")
+        == "clawfedora-hook"
+        and bool(rows.get("ticket/chat.send-exact-http-key", {}).get("ticket_still_pending"))
+        and bool(rows.get("ticket/chat.send-exact-http-key", {}).get(
+            "same_key_and_prompt_as_ticket"))
+        and admitted("ticket/worker-http-exact", True)
+        and bool(rows.get("ticket/worker-http-exact", {}).get("ticket_consumed"))
+        and bool(checks.get("surface_binding", {}).get("settled_after_worker_turn"))
+        and bool(checks.get("adversarial_ticket", {}).get("sessions_list_ok"))
+        and checks.get("adversarial_ticket", {}).get("pending_session_listed") is False,
+        # CA-572-04: each attested end repeated its run's full admitted context.
+        "agent_end_correlated_to_admitted_run": bool(
+            checks.get("end_correlation", {}).get("ends", 0) >= 5
+            and checks["end_correlation"].get("ends_with_admitted_context")
+            == checks["end_correlation"].get("ends")
+            and checks["end_correlation"].get("ends_without_admit") == 0
+            and set(checks["end_correlation"].get("surfaces", []))
+            >= {"cli", "http", "chat.send"}),
         "killed_cli_client_exclusive_until_agent_end": bool(
             checks.get("killed_cli_client", {}).get("holder_after_kill_is_helper")
             and _all_refused(checks["killed_cli_client"].get("guards_while_running"), busy=True)
@@ -659,7 +794,12 @@ def verdicts(report: dict[str, Any], me: str) -> dict[str, str]:
                     and any("incertaine" in reason for reason in
                             rows.get(p, {}).get("admission_reasons", []))
                     for p in ("crash/new-gateway-cli", "crash/new-gateway-chat.send"))
+            and checks["gateway_crash"].get("recovery_refused_while_model_loaded")
+            and checks["gateway_crash"].get("models_loaded_at_first_recovery", 0) >= 1
+            and checks["gateway_crash"].get("records_after_refused_recovery") == 1
+            and checks["gateway_crash"].get("models_loaded_after_restart") == 0
             and checks["gateway_crash"].get("recovered_runs") == 1
+            and checks["gateway_crash"].get("recovery_attestation") == ["idle"]
             and checks["gateway_crash"].get("model_requests_after_recovery") == 0
             and checks["gateway_crash"].get("records_after_recovery") == 0
             and set(checks["gateway_crash"].get("guards_after_recovery", {"x": "?"}).values())

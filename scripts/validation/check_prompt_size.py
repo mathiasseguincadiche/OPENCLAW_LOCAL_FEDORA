@@ -182,7 +182,8 @@ def main() -> None:
                 with contextlib.ExitStack() as stack:
                     if ticket:
                         stack.enter_context(issue_ticket(
-                            runtime, agent, session_key=f"agent:{agent}:explicit:{session}",
+                            runtime, agent, surface="cli",
+                            session_key=f"agent:{agent}:explicit:{session}",
                             session_id=session, prompt=message,
                         ))
                     return subprocess.run(

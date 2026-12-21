@@ -441,7 +441,7 @@ claw_lock_worker() {
   # G05-T2a (CA-572-01): an admitted OpenClaw run without an attested end leaves its
   # record; maintenance and the gaming profile wait for the operator's recovery.
   if compgen -G "$runtime_root/state/admission/inflight-*.json" >/dev/null; then
-    echo "ERREUR: fin de tour OpenClaw incertaine; arrêter le Gateway puis lancer la récupération (python -m clawfedora.native_admission recover)" >&2
+    echo "ERREUR: fin de tour OpenClaw incertaine; arrêter le Gateway, attendre qu'Ollama n'ait plus de modèle chargé, puis lancer la récupération (python -m clawfedora.native_admission recover)" >&2
     return 2
   fi
 }

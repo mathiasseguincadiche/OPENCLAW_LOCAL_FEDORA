@@ -15,9 +15,10 @@ plugin.register({
 const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 const lines = (name) => existsSync(join(runtime, name)) ?
   readFileSync(join(runtime, name), "utf8").trim().split("\n").filter(Boolean) : [];
+// The candidate's hook context for a CLI turn; agent_end repeats every field.
 const ctx = (runId, extra = {}) => ({
   runId, agentId: "chef-operations", sessionKey: "agent:chef-operations:main",
-  sessionId: "s-" + runId, modelProviderId: "ollama", modelId: "m", ...extra,
+  sessionId: "s-" + runId, modelProviderId: "ollama", modelId: "m", trigger: "user", ...extra,
 });
 const results = { registered: Object.fromEntries(
   Object.entries(hooks).map(([name, hook]) => [name, hook.options ?? null])) };
@@ -27,7 +28,9 @@ for (const step of JSON.parse(scenarios)) {
   let outcome;
   if (step.renew) writeFileSync(join(runtime, "renew"), step.renew);
   if (step.action === "end") {
-    await hooks.agent_end.handler({ runId: step.runId, success: true }, { runId: step.runId });
+    // step.ctx alters the end's context; step.event replaces the event itself.
+    const event = step.event !== undefined ? step.event : { runId: step.runId, success: true };
+    await hooks.agent_end.handler(event, ctx(step.runId, step.ctx ?? {}));
     await wait(300);
     outcome = null;
   } else if (step.action === "pause") {
