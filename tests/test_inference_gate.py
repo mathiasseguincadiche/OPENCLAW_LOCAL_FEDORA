@@ -388,6 +388,12 @@ def _raw(url: str, body: bytes) -> socket.socket:
     return raw
 
 
+def _end(logged: list[dict[str, Any]]) -> dict[str, Any]:
+    """The gate's upstream_end line: logged just after the record is removed."""
+    assert _wait(lambda: any(e.get("decision") == "upstream_end" for e in logged))
+    return next(e for e in reversed(logged) if e.get("decision") == "upstream_end")
+
+
 def _wait(condition: Any, budget: float = 15.0) -> bool:
     deadline = time.monotonic() + budget
     while time.monotonic() < deadline:
@@ -458,9 +464,9 @@ def test_an_admitted_turn_is_streamed_and_its_upstream_record_removed(tmp_path: 
         assert [json.loads(line)["piece"] for line in body.splitlines()] == [0, 1, 2]
         assert _Upstream.seen == [("POST", "/api/chat")]
         assert _wait(lambda: _kinds(runtime) == [("native", None)])
+        assert _end(logged)["outcome"] == "completed" and _Upstream.unloads == []
         decisions = [entry["decision"] for entry in logged]
         assert decisions == ["forwarded", "upstream_end"]
-        assert logged[-1]["outcome"] == "completed" and _Upstream.unloads == []
 
 
 def test_ca_573_04_a_concurrent_foreign_request_never_reaches_ollama(tmp_path: Path) -> None:
@@ -541,8 +547,8 @@ def test_ca_573_05_a_client_gone_before_the_headers_stops_and_attests(tmp_path: 
         assert _wait(lambda: ("upstream", "draining") in _kinds(runtime), 5)
         assert _decide(runtime, _chat()) == gate.BUSY
         assert _wait(lambda: _kinds(runtime) == [("native", None)])
-        end = logged[-1]
-        assert end["decision"] == "upstream_end" and end["outcome"] == "model_unloaded"
+        end = _end(logged)
+        assert end["outcome"] == "model_unloaded"
         assert end["client_gone"] is True and end["answered"] is False
         assert _Upstream.unloads == [MODEL]
 
@@ -557,7 +563,8 @@ def test_ca_573_05_a_client_gone_mid_stream_stops_and_attests(tmp_path: Path) ->
         raw.close()
         assert _Upstream.closed.wait(15)
         assert _wait(lambda: _kinds(runtime) == [("native", None)])
-        assert logged[-1]["outcome"] == "model_unloaded" and logged[-1]["answered"] is True
+        end = _end(logged)
+        assert end["outcome"] == "model_unloaded" and end["answered"] is True
 
 
 def test_ca_573_05_an_unattested_stop_stays_uncertain_until_recovery(
@@ -573,7 +580,7 @@ def test_ca_573_05_an_unattested_stop_stays_uncertain_until_recovery(
             assert _wait(lambda: _Upstream.active == 1)
             raw.close()
             assert _wait(lambda: ("upstream", "uncertain") in _kinds(runtime))
-            assert logged[-1]["outcome"] == "uncertain"
+            assert _end(logged)["outcome"] == "uncertain"
             turn.unlink()
         assert _decide(runtime, _chat()) == gate.BUSY
         with pytest.raises(ValueError, match="incertaine"), worker_lock(runtime):
