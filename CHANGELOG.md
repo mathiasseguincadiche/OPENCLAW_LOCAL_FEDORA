@@ -4,6 +4,37 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T1 — Prototype isolé des surfaces natives d'OpenClaw
+
+- Sonde `scripts/validation/probe_native_surfaces.py` et ses ressources `scripts/validation/native_probe/` :
+  - plugin d'observation limité au profil jetable ;
+  - client WebSocket ;
+  - pilote de navigateur.
+
+  La sonde démarre OpenClaw 2026.12.7 dans un profil jetable, avec un faux Ollama et des données synthétiques, et écrit un rapport JSON anonymisé.
+- Rapport [`docs/validation/G05_T1_NATIVE_SURFACES.md`](docs/validation/G05_T1_NATIVE_SURFACES.md) et preuve brute `docs/validation/evidence-g05-t1/probe-report.json`. Principaux constats :
+  - R01 confirmé par mesure sur 8 chemins, dont la Control UI, `sessions.send` et `--local` Gateway arrêté ;
+  - `before_agent_run` émis sur tous les chemins qui infèrent, en échec fermé sur refus, erreur et expiration ;
+  - prémisse de R15 démontrée ; R16 et R03 confirmés ;
+  - scopes déclarés appliqués ; appairage, Stop, historique et pièces jointes observés dans le navigateur ;
+  - projets non Git refusés ;
+  - anomalies AN-09 (liste des projets) et AN-10 (avertissement de sécurité Node).
+- Verdicts `CANDIDATE_SUPPORTED`, `BLOCKED` ou `NOT_RUN` par capacité.
+- Corrections du contre-audit CA-571 :
+  - rejeu complet sur la distribution npm/tar8 candidate approuvée, avec les étapes du job `native-openclaw` et les empreintes documentées ;
+  - isolation stricte : loopback seul, non root, environnement reconstruit, valeurs sentinelles, nettoyage vérifié des processus et des sockets, y compris sur erreur ou expiration ;
+  - preuves mesurées : état du verrou à chaque requête, corrélation par nonce et `runId`, distinction entre blocage, échec d'exécution et échec du dispositif ;
+  - anonymisation déterministe ;
+  - tests comportementaux.
+- Corrections finales CA-571-05 à 07 :
+  - un blocage n'est attesté que par un `agent_end` corrélé qui signale un échec ;
+  - chaque tour est attribué au nonce le plus récemment émis, pour que l'historique ne le contamine pas ;
+  - le bouton Stop et la pièce jointe ont chacun leur tour et leur preuve ;
+  - les statuts RPC de `projects.list` sont conservés (AN-09 : liste vide, et non interrogation échouée) ;
+  - le rapport précise que `allowConversationAccess` n'est accordée qu'au plugin expérimental ; en production, elle reste soumise à décision (R04) ;
+  - le test des sentinelles restaure exactement l'environnement de pytest.
+- Aucun changement de runtime, version, modèle, permission, dépendance ou workflow. Inférence simulée ; réception Fedora `NOT_RUN`.
+
 ### G05-T0 — Étude de transition vers OpenClaw natif (documentaire)
 
 - Nouveau document [`docs/ARCHITECTURE_TRANSITION_OPENCLAW.md`](docs/ARCHITECTURE_TRANSITION_OPENCLAW.md). Il contient :
