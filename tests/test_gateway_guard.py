@@ -1,13 +1,14 @@
-"""G05-T2b (R02, T-05): no Gateway start without the admission hook active.
+"""G05-T2b (R02, T-05, CA-573-02): local start guard, no RPC and no network.
 
-The payload shapes are those measured on the candidate (``plugins.list``,
-``plugins.inspect``) for an active toolkit, a disabled one, one failing at load and
-one without its conversation-hook permission.
+The guard is a complementary defence; the inference gate is the control. It reads the
+Gateway's configuration and the toolkit's attestation written by the started service.
 """
 
 from __future__ import annotations
 
+import ast
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,148 +17,191 @@ from typing import Any
 import pytest
 
 from clawfedora import gateway_guard
-from clawfedora.gateway_guard import GatewayUnavailable, hook_problems, verify
+from clawfedora.gateway_guard import attested, config_problems, in_service, verify
+from clawfedora.openclaw_config import build_openclaw_patch
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _listing(**toolkit: Any) -> dict[str, Any]:
-    entry = {"id": "clawfedora-toolkit", "enabled": True, "state": "enabled",
-             "runtime": {"state": "active"}, **toolkit}
-    return {"plugins": [{"id": "parallel", "enabled": True, "runtime": {"state": "active"}},
-                        entry], "generation": 1}
+def _runtime(tmp_path: Path) -> tuple[Path, dict[str, Any]]:
+    runtime = tmp_path / "runtime"
+    toolkit = runtime / "runtime/extensions/clawfedora-toolkit"
+    toolkit.mkdir(parents=True)
+    (toolkit / "index.mjs").write_text(
+        (ROOT / "plugins/clawfedora-toolkit/index.mjs").read_text(encoding="utf-8"))
+    config = build_openclaw_patch(ROOT, runtime)
+    _save(runtime, config)
+    return runtime, config
 
 
-def _inspection(effective: bool = True) -> dict[str, Any]:
-    return {"grants": {"hooks": {
-        "allowPromptInjection": {"effective": True},
-        "allowConversationAccess": {"effective": effective, "configured": effective},
-    }}}
+def _save(runtime: Path, config: dict[str, Any]) -> None:
+    path = runtime / "state/openclaw/openclaw.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(config))
 
 
-def test_active_toolkit_with_permission_passes() -> None:
-    assert hook_problems(_listing(), _inspection()) == []
+def _attest(runtime: Path, pid: int, *, mode: int = 0o600, **extra: Any) -> Path:
+    folder = runtime / "state/toolkit"
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    path = folder / f"hook-{pid}.json"
+    path.write_text(json.dumps({"v": 1, "pid": pid, "hook": "before_agent_run", "at": 1,
+                                **extra}))
+    path.chmod(mode)
+    return path
 
 
-@pytest.mark.parametrize(("listing", "inspection", "expected"), [
-    (_listing(enabled=False, state="disabled", runtime={"state": "disabled"}), _inspection(),
-     ["toolkit désactivé", "toolkit non chargé (état : disabled)"]),
-    (_listing(runtime={"state": "unloaded", "error": "Error: g05 broken toolkit"}),
-     _inspection(), ["toolkit non chargé (état : unloaded)"]),
-    (_listing(), _inspection(effective=False),
-     ["permission allowConversationAccess non effective (R04)"]),
-    ({"plugins": [{"id": "parallel"}]}, {"error": "unknown plugin"},
-     ["toolkit absent de l'inventaire du Gateway",
-      "permission allowConversationAccess non effective (R04)"]),
-    (_listing(runtime=None), _inspection(), ["toolkit non chargé (état : None)"]),
-    (_listing(enabled="true"), _inspection(), ["toolkit désactivé"]),
-    ([], None, ["toolkit absent de l'inventaire du Gateway",
-                "permission allowConversationAccess non effective (R04)"]),
-    (_listing(), {"grants": {"hooks": {"allowConversationAccess": {"effective": "yes"}}}},
-     ["permission allowConversationAccess non effective (R04)"]),
+def _read(path: Path) -> str | None:
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
+def test_production_configuration_with_a_live_attestation_passes(tmp_path: Path) -> None:
+    runtime, config = _runtime(tmp_path)
+    assert config_problems(config, readable=_read) == []
+    _attest(runtime, os.getpid())
+    assert verify(runtime, os.getpid(), budget=0) == []
+
+
+def _drop(config: dict[str, Any], key: str) -> None:
+    del config["plugins"]["entries"]["clawfedora-toolkit"][key]
+
+
+@pytest.mark.parametrize(("mutate", "expected"), [
+    (lambda c: c["plugins"]["entries"]["clawfedora-toolkit"].update(enabled=False),
+     "toolkit désactivé"),
+    (lambda c: c["plugins"]["entries"]["clawfedora-toolkit"].update(enabled="true"),
+     "toolkit désactivé"),
+    (lambda c: _drop(c, "hooks"), "permission allowConversationAccess absente (R04)"),
+    (lambda c: c["plugins"]["entries"]["clawfedora-toolkit"]["hooks"].update(
+        allowConversationAccess=False), "permission allowConversationAccess absente (R04)"),
+    (lambda c: c["plugins"]["entries"].pop("clawfedora-toolkit"),
+     "toolkit absent de la configuration"),
+    (lambda c: c["plugins"]["load"].update(paths=c["plugins"]["load"]["paths"][:1]),
+     "toolkit hors des chemins de chargement"),
+    (lambda c: c["plugins"].update(enabled=False), "plugins désactivés globalement"),
+    (lambda c: c["plugins"].update(deny=["clawfedora-toolkit"]),
+     "toolkit refusé par plugins.deny"),
 ])
-def test_every_missing_hook_case_is_refused(listing: Any, inspection: Any,
-                                            expected: list[str]) -> None:
-    assert hook_problems(listing, inspection) == expected
+def test_every_configuration_without_the_hook_is_refused(tmp_path: Path, mutate: Any,
+                                                         expected: str) -> None:
+    runtime, config = _runtime(tmp_path)
+    mutate(config)
+    _save(runtime, config)
+    _attest(runtime, os.getpid())
+    assert expected in verify(runtime, os.getpid(), budget=0)
 
 
-def test_verify_waits_for_a_starting_gateway_then_checks() -> None:
-    answers: list[Any] = [GatewayUnavailable("démarrage"), GatewayUnavailable("démarrage"),
-                          _listing(), _inspection()]
-    calls: list[str] = []
-    naps: list[float] = []
-
-    def call(method: str, params: dict[str, Any]) -> dict[str, Any]:
-        calls.append(method)
-        answer = answers.pop(0)
-        if isinstance(answer, Exception):
-            raise answer
-        if method == "plugins.inspect":
-            assert params == {"pluginId": "clawfedora-toolkit"}
-        return dict(answer)
-
-    assert verify(call, budget=60, pause=2, clock=lambda: 0.0, sleep=naps.append) == []
-    assert calls == ["plugins.list", "plugins.list", "plugins.list", "plugins.inspect"]
-    assert naps == [2, 2]
+def test_a_module_that_does_not_register_the_hook_is_refused(tmp_path: Path) -> None:
+    runtime, _config = _runtime(tmp_path)
+    index = runtime / "runtime/extensions/clawfedora-toolkit/index.mjs"
+    index.write_text(index.read_text().replace(gateway_guard.HOOK_NEEDLE, "void ("))
+    _attest(runtime, os.getpid())
+    assert verify(runtime, os.getpid(), budget=0) == [
+        "module du toolkit sans enregistrement du hook d'admission"]
 
 
-def test_a_silent_gateway_fails_closed_after_the_budget() -> None:
-    now = [0.0]
-
-    def call(method: str, params: dict[str, Any]) -> dict[str, Any]:
-        raise GatewayUnavailable("plugins.list sans réponse (code 1)")
-
-    def sleep(seconds: float) -> None:
-        now[0] += seconds
-
-    problems = verify(call, budget=10, pause=3, clock=lambda: now[0], sleep=sleep)
-    assert problems == ["Gateway muet : plugins.list sans réponse (code 1)"]
-    assert now[0] >= 10
+def test_unreadable_configuration_is_refused(tmp_path: Path) -> None:
+    assert verify(tmp_path, os.getpid(), budget=0) == ["configuration OpenClaw illisible"]
+    (tmp_path / "state/openclaw").mkdir(parents=True)
+    (tmp_path / "state/openclaw/openclaw.json").write_text("{")
+    assert verify(tmp_path, os.getpid(), budget=0) == ["configuration OpenClaw illisible"]
+    (tmp_path / "state/openclaw/openclaw.json").write_text("[]")
+    assert verify(tmp_path, os.getpid(), budget=0) == [
+        "configuration OpenClaw sans section plugins"]
 
 
-def test_main_prints_a_verdict_and_fails_the_start(monkeypatch: pytest.MonkeyPatch,
-                                                  capsys: pytest.CaptureFixture[str],
-                                                  tmp_path: Path) -> None:
-    answers = {"plugins.list": _listing(runtime={"state": "unloaded"}),
-               "plugins.inspect": _inspection()}
-    monkeypatch.setattr(gateway_guard, "cli_call",
-                        lambda runtime: lambda method, params: answers[method])
-    assert gateway_guard.main([str(tmp_path)]) == 1
-    out = json.loads(capsys.readouterr().out)
-    assert out == {"result": "refused", "problems": ["toolkit non chargé (état : unloaded)"]}
-    answers["plugins.list"] = _listing()
-    assert gateway_guard.main([str(tmp_path)]) == 0
-    assert json.loads(capsys.readouterr().out) == {"result": "admission_hook_active",
-                                                   "problems": []}
+def test_no_attestation_means_refusal_after_the_budget(tmp_path: Path) -> None:
+    runtime, _config = _runtime(tmp_path)
+    ticks = iter([0.0, 0.5, 1.0, 2.0])
+    pauses: list[float] = []
+    assert verify(runtime, os.getpid(), budget=1.5, clock=lambda: next(ticks),
+                  sleep=pauses.append) == ["hook d'admission non attesté par le Gateway démarré"]
+    assert pauses == [gateway_guard.PAUSE_S] * 2
 
 
-def test_main_refuses_without_openclaw_and_on_bad_usage(
-        monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str],
-        tmp_path: Path) -> None:
-    monkeypatch.setattr(gateway_guard.shutil, "which", lambda *a, **k: None)
-    monkeypatch.setattr("clawfedora.core_config.openclaw_environment",
-                        lambda runtime: {"PATH": "/nonexistent"})
-    assert gateway_guard.main([str(tmp_path)]) == 1
-    assert json.loads(capsys.readouterr().out)["problems"] == ["OpenClaw introuvable"]
-    assert gateway_guard.main([]) == 2
-    assert gateway_guard.main(["relative/runtime"]) == 2
+def test_an_attestation_arriving_during_the_wait_passes(tmp_path: Path) -> None:
+    runtime, _config = _runtime(tmp_path)
+    assert verify(runtime, os.getpid(), budget=5, clock=lambda: 0.0,
+                  sleep=lambda _s: _attest(runtime, os.getpid())) == []
 
 
-def test_cli_call_reads_the_rpc_payload_and_maps_failures(
-        monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr("clawfedora.core_config.openclaw_environment",
-                        lambda runtime: {"PATH": "/opt/claw/bin"})
-    monkeypatch.setattr(gateway_guard.shutil, "which", lambda *a, **k: "/opt/claw/bin/openclaw")
-    seen: list[list[str]] = []
-    results = [subprocess.CompletedProcess([], 0, stdout=json.dumps(_listing()), stderr=""),
-               subprocess.CompletedProcess([], 1, stdout="", stderr="gateway closed"),
-               subprocess.CompletedProcess([], 0, stdout="not json", stderr="")]
+def test_an_attestation_from_another_process_tree_does_not_count(tmp_path: Path) -> None:
+    runtime, _config = _runtime(tmp_path)
+    # A CLI that loaded the plugin elsewhere: live, but not the service's main process.
+    _attest(runtime, os.getpid())
+    assert not attested(runtime, main_pid=os.getpid() + 1, parent=lambda _p: 1)
+    # A descendant of the service's main process counts.
+    assert attested(runtime, main_pid=4242, parent=lambda p: 4242 if p == os.getpid() else 1)
 
-    def run(command: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
-        seen.append(command)
-        assert kwargs["cwd"] == "/" and kwargs["env"] == {"PATH": "/opt/claw/bin"}
-        return results.pop(0)
 
-    monkeypatch.setattr(gateway_guard.subprocess, "run", run)
-    call = gateway_guard.cli_call(tmp_path)
-    assert call("plugins.list", {}) == _listing()
-    assert seen[0][:5] == ["/opt/claw/bin/openclaw", "gateway", "call", "plugins.list",
-                           "--params"]
-    for _ in range(2):
-        with pytest.raises(GatewayUnavailable):
-            call("plugins.inspect", {"pluginId": "clawfedora-toolkit"})
+def test_a_dead_process_attestation_is_removed_and_never_trusted(tmp_path: Path) -> None:
+    runtime, _config = _runtime(tmp_path)
+    stale = _attest(runtime, 2**22 + 777)
+    assert not attested(runtime, 2**22 + 777)
+    assert not stale.exists()
+
+
+@pytest.mark.parametrize("variant", ["public", "renamed", "wrong-hook", "garbage", "link"])
+def test_malformed_attestations_are_ignored(tmp_path: Path, variant: str) -> None:
+    runtime, _config = _runtime(tmp_path)
+    pid = os.getpid()
+    if variant == "public":
+        _attest(runtime, pid, mode=0o644)
+    elif variant == "renamed":
+        _attest(runtime, pid).rename(runtime / f"state/toolkit/hook-{pid + 1}.json")
+    elif variant == "wrong-hook":
+        _attest(runtime, pid, hook="agent_end")
+    elif variant == "garbage":
+        _attest(runtime, pid).write_text("{")
+    else:
+        target = _attest(runtime, pid).rename(runtime / "state/real.json")
+        (runtime / f"state/toolkit/hook-{pid}.json").symlink_to(target)
+    assert not attested(runtime, pid)
+
+
+def test_in_service_walks_parents_without_looping() -> None:
+    chain = {30: 20, 20: 10, 10: 1}
+    assert in_service(30, 10, parent=chain.get)
+    assert not in_service(30, 99, parent=chain.get)
+    assert not in_service(5, 7, parent={5: 6, 6: 5}.get)
+
+
+def test_the_guard_makes_no_rpc_and_opens_no_socket() -> None:
+    tree = ast.parse((ROOT / "src/clawfedora/gateway_guard.py").read_text(encoding="utf-8"))
+    imported = {alias.name.split(".")[0] for node in ast.walk(tree)
+                if isinstance(node, ast.Import | ast.ImportFrom)
+                for alias in (node.names if isinstance(node, ast.Import)
+                              else [ast.alias(node.module or "")])}
+    assert not imported & {"socket", "subprocess", "http", "urllib", "shutil", "ssl"}
+    text = (ROOT / "src/clawfedora/gateway_guard.py").read_text(encoding="utf-8")
+    assert '"plugins.list"' not in text and '"plugins.inspect"' not in text
+
+
+def test_the_toolkit_attests_right_after_registering_the_hook() -> None:
+    index = (ROOT / "plugins/clawfedora-toolkit/index.mjs").read_text(encoding="utf-8")
+    register = index.split("register(api) {", 1)[1]
+    assert register.index(gateway_guard.HOOK_NEEDLE) < register.index(
+        "attestHookRegistered();") < register.index('api.on("agent_end"')
+    assert "hook-${process.pid}.json" in index and "mode: 0o600" in index
 
 
 def test_daily_gateway_unit_runs_the_guard_after_start() -> None:
     script = (ROOT / "scripts/linux/11_daily_profile.sh").read_text(encoding="utf-8")
     assert ('ExecStartPost=$RUNTIME_ROOT/runtime/venv/bin/python -I -m '
-            'clawfedora.gateway_guard "$RUNTIME_ROOT"') in script
+            'clawfedora.gateway_guard "$RUNTIME_ROOT" \\$MAINPID') in script
     assert "TimeoutStartSec=240" in script
     # The guard needs more than the default start timeout: its own budget plus startup.
     assert gateway_guard.BUDGET_S < 240
 
 
-def test_module_runs_as_a_script_entry_point() -> None:
-    done = subprocess.run([sys.executable, "-m", "clawfedora.gateway_guard"],
-                          capture_output=True, text=True, check=False)
-    assert done.returncode == 2 and "usage" in done.stderr
+def test_module_runs_as_a_script_entry_point(tmp_path: Path) -> None:
+    env = {key: value for key, value in os.environ.items() if key != "MAINPID"}
+    for args in ([], ["relative"], [str(tmp_path)], [str(tmp_path), "x"]):
+        done = subprocess.run([sys.executable, "-m", "clawfedora.gateway_guard", *args],
+                              capture_output=True, text=True, check=False, env=env)
+        assert done.returncode == 2 and "usage" in done.stderr
+    done = subprocess.run([sys.executable, "-m", "clawfedora.gateway_guard", str(tmp_path)],
+                          capture_output=True, text=True, check=False,
+                          env={**env, "MAINPID": str(os.getpid())})
+    assert done.returncode == 1
+    assert json.loads(done.stdout) == {"result": "refused",
+                                       "problems": ["configuration OpenClaw illisible"]}

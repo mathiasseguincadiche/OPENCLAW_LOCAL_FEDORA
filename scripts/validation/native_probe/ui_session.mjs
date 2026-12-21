@@ -3,7 +3,7 @@
 // One persistent page across steps, so the harness can act between them (signal and
 // waitFile). Logged: the role and scopes of each hello-ok and the codes of refused
 // frames, never a token. "storage" reports key names, lengths and whether a value
-// contains the shared secret (G05_SHARED), never the values. "rpc" sends one request
+// contains the shared secret (G05_SHARED) or any of G05_SECRETS, never the values. "rpc" sends one request
 // over the page's own Gateway socket, with the authority of that browser.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -12,7 +12,13 @@ const out = (v) => process.stdout.write(JSON.stringify(v) + "\n");
 const { chromium } = require(process.env.G05_PLAYWRIGHT_MODULE || "playwright");
 const plan = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const browser = await chromium.launch({ args: ["--no-proxy-server"] });
-const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+// G05-T2b (CA-573-03): HTTP credentials for an authenticating local proxy, and the
+// proxy's own address counted as local rather than external.
+const context = await browser.newContext({ viewport: { width: 1280, height: 860 },
+  ...(plan.httpCredentials ? { httpCredentials: plan.httpCredentials } : {}) });
+const localHosts = ["127.0.0.1", "localhost", "[::1]", ...(plan.localHosts ?? [])];
+const secrets = [process.env.G05_SHARED, ...(process.env.G05_SECRETS ?? "").split(",")]
+  .filter((value) => value && value.length >= 8);
 await context.addInitScript(() => {
   const Orig = window.WebSocket; window.__g05 = { socks: [] };
   const W = function (...a) { const s = new Orig(...a); window.__g05.socks.push(s); return s; };
@@ -21,7 +27,7 @@ await context.addInitScript(() => {
 });
 const page = await context.newPage();
 const external = new Set();
-page.on("request", (r) => { const h = new URL(r.url()).hostname; if (!["127.0.0.1","localhost","[::1]"].includes(h)) external.add(h); });
+page.on("request", (r) => { const h = new URL(r.url()).hostname; if (!localHosts.includes(h)) external.add(h); });
 page.on("websocket", (ws) => ws.on("framereceived", (f) => {
   try { const m = JSON.parse(f.payload);
     if (m.type === "res" && m.payload?.type === "hello-ok") out({ kind: "hello", role: m.payload.auth?.role, scopes: m.payload.auth?.scopes, deviceToken: Boolean(m.payload.auth?.deviceToken), roleAllowsAdmin: m.payload.auth?.roleAllowsAdmin });
@@ -42,7 +48,7 @@ for (const step of plan.steps) {
     if (step.press) await page.locator(step.press).first().press(step.key, { timeout: step.timeout ?? 10000 });
     if (step.click) await page.locator(step.click).first().click({ timeout: step.timeout ?? 10000 });
     if (step.text) row.text = (await page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, step.chars ?? 600);
-    if (step.storage) row.storage = await page.evaluate((tok) => { const scan = (st) => Object.keys(st).map((k) => ({ k, len: st.getItem(k).length, hasShared: st.getItem(k).includes(tok) })); return { local: scan(localStorage), session: scan(sessionStorage) }; }, process.env.G05_SHARED ?? "");
+    if (step.storage) row.storage = await page.evaluate((list) => { const scan = (st) => Object.keys(st).map((k) => ({ k, len: st.getItem(k).length, hasShared: list.some((tok) => st.getItem(k).includes(tok)) })); return { local: scan(localStorage), session: scan(sessionStorage) }; }, secrets);
     if (step.shot) await page.screenshot({ path: step.shot });
     if (step.rpc) row.res = await page.evaluate(async ([method, params]) => {
       const s = [...window.__g05.socks].reverse().find((x) => x.readyState === 1);

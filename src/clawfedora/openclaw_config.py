@@ -53,6 +53,9 @@ def _agent_tools(agent_id: str, policy: dict[str, Any]) -> dict[str, Any]:
     return tools
 
 
+INFERENCE_GATE_URL = "http://127.0.0.1:11435"
+
+
 def _ollama_provider(catalog: dict[str, Any], limits: dict[str, Any]) -> dict[str, Any]:
     models: list[dict[str, Any]] = []
     for alias, raw in _mapping(catalog.get("models")).items():
@@ -79,7 +82,9 @@ def _ollama_provider(catalog: dict[str, Any], limits: dict[str, Any]) -> dict[st
             }
         )
     return {
-        "baseUrl": "http://127.0.0.1:11434",
+        # G05-T2b (CA-573-01): the Gateway reaches Ollama only through the inference
+        # gate, which forwards a generation only for the turn the T2a hook admitted.
+        "baseUrl": INFERENCE_GATE_URL,
         "apiKey": _environment_reference(OLLAMA_KEY_ENV),
         "api": "ollama",
         # A full answer after a long prompt can exceed five minutes.
@@ -201,7 +206,11 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
                 },
             },
         },
-        "models": {"mode": "replace", "providers": providers},
+        # G05-T2b (CA-573-02): no automatic request to the hosted model catalogue
+        # (catalog.openclaw.ai at start and every six hours, measured). Documented
+        # upstream switch; local Ollama models are declared below, so nothing is lost.
+        "models": {"mode": "replace", "providers": providers,
+                   "catalogRefresh": {"enabled": False}},
         "agents": {
             "ownership": "explicit",
             "defaults": {

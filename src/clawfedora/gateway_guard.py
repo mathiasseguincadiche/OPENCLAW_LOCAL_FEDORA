@@ -1,20 +1,32 @@
-"""Start guard of the Gateway: no Gateway without the admission hook (G05-T2b, R02, T-05).
+"""Start guard of the Gateway (G05-T2b, R02, T-05): complementary defence, local only.
 
-Measured on the candidate: with the toolkit disabled, absent from ``plugins.allow``,
-failing at load, or without its conversation-hook permission, the Gateway starts
-anyway and a native ``chat.send`` reaches the model with no admission at all. No
-upstream switch makes a plugin mandatory. This guard runs right after the Gateway
-starts (systemd ``ExecStartPost``) and fails the start unless the Gateway itself
-reports the toolkit loaded (``plugins.list``: runtime state ``active``) with the
-conversation-hook permission in effect (``plugins.inspect``). A failed check stops
-the service: fail closed. Two read-only RPCs; no prompt, token or secret printed.
+Measured on the candidate: with the toolkit disabled, absent, failing at load, without
+its hook or without the hook's permission, the Gateway starts anyway; no upstream
+switch makes a plugin mandatory. The control is the inference gate
+(``clawfedora.inference_gate``): without an admitted turn no generation reaches Ollama,
+whatever the Gateway does. This guard only makes such a start visible and stops it
+early (systemd ``ExecStartPost``: a failure stops the service).
+
+CA-573-02: it reads nothing over the network and calls no Gateway RPC. The former
+``plugins.list``/``plugins.inspect`` calls make the Gateway fetch the ClawHub catalogue
+feed on a cold cache (measured), so they are gone. Two local checks instead:
+
+- the Gateway's own configuration file: toolkit entry enabled, on a load path whose
+  module registers ``before_agent_run``, with ``hooks.allowConversationAccess`` true
+  (the permission the candidate enforces, R04);
+- the toolkit's attestation ``state/toolkit/hook-<pid>.json``, written right after it
+  registers the hook, by a live process of the started service (``$MAINPID`` or one of
+  its descendants), not by a CLI that loaded the plugin elsewhere.
+
+Not detected here (the gate covers them): a toolkit that attests without a working hook,
+and an admission helper missing at run time. Prints one JSON line; no secret.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
-import shutil
-import subprocess
+import os
 import sys
 import time
 from collections.abc import Callable
@@ -22,94 +34,132 @@ from pathlib import Path
 from typing import Any
 
 TOOLKIT = "clawfedora-toolkit"
+HOOK_NEEDLE = 'api.on("before_agent_run"'
 BUDGET_S = 150.0
-PAUSE_S = 2.0
-Call = Callable[[str, dict[str, Any]], dict[str, Any]]
+PAUSE_S = 1.0
+MAX_ATTESTATION_BYTES = 4096
 
 
-class GatewayUnavailable(RuntimeError):
-    """The Gateway did not answer (yet)."""
-
-
-def hook_problems(listing: Any, inspection: Any) -> list[str]:
-    """Reasons the admission hook cannot be active; empty when it is."""
+def config_problems(config: Any, *, readable: Callable[[Path], str | None]) -> list[str]:
+    """Reasons the configuration cannot load the admission hook; empty when it can."""
+    plugins = config.get("plugins") if isinstance(config, dict) else None
+    if not isinstance(plugins, dict):
+        return ["configuration OpenClaw sans section plugins"]
     problems: list[str] = []
-    plugins = listing.get("plugins") if isinstance(listing, dict) else None
-    entry = next((p for p in plugins if isinstance(p, dict) and p.get("id") == TOOLKIT),
-                 None) if isinstance(plugins, list) else None
-    if entry is None:
-        problems.append("toolkit absent de l'inventaire du Gateway")
-    else:
-        if entry.get("enabled") is not True:
-            problems.append("toolkit désactivé")
-        runtime = entry.get("runtime")
-        state = runtime.get("state") if isinstance(runtime, dict) else None
-        if state != "active":
-            problems.append(f"toolkit non chargé (état : {str(state)[:40]})")
-    grants = inspection.get("grants") if isinstance(inspection, dict) else None
-    hooks = grants.get("hooks") if isinstance(grants, dict) else None
-    access = hooks.get("allowConversationAccess") if isinstance(hooks, dict) else None
-    if not (isinstance(access, dict) and access.get("effective") is True):
-        problems.append("permission allowConversationAccess non effective (R04)")
+    if plugins.get("enabled") is False:
+        problems.append("plugins désactivés globalement")
+    entries = plugins.get("entries")
+    entry = entries.get(TOOLKIT) if isinstance(entries, dict) else None
+    if not isinstance(entry, dict):
+        problems.append("toolkit absent de la configuration")
+        return problems
+    if entry.get("enabled") is not True:
+        problems.append("toolkit désactivé")
+    hooks = entry.get("hooks")
+    if not (isinstance(hooks, dict) and hooks.get("allowConversationAccess") is True):
+        problems.append("permission allowConversationAccess absente (R04)")
+    deny = plugins.get("deny")
+    if isinstance(deny, list) and TOOLKIT in deny:
+        problems.append("toolkit refusé par plugins.deny")
+    load = plugins.get("load")
+    paths = load.get("paths") if isinstance(load, dict) else None
+    folders = [Path(p) for p in paths if isinstance(p, str) and Path(p).name == TOOLKIT] \
+        if isinstance(paths, list) else []
+    if not folders:
+        problems.append("toolkit hors des chemins de chargement")
+    elif not any(HOOK_NEEDLE in (readable(folder / "index.mjs") or "") for folder in folders):
+        problems.append("module du toolkit sans enregistrement du hook d'admission")
     return problems
 
 
-def verify(call: Call, *, budget: float = BUDGET_S, pause: float = PAUSE_S,
+def _read_text(path: Path) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def _parent(pid: int) -> int | None:
+    try:
+        stat = Path(f"/proc/{pid}/stat").read_text(encoding="ascii", errors="replace")
+        return int(stat.rsplit(")", 1)[1].split()[1])
+    except (OSError, IndexError, ValueError):
+        return None
+
+
+def in_service(pid: int, main_pid: int, *, parent: Callable[[int], int | None] = _parent) -> bool:
+    """``pid`` is ``main_pid`` or one of its live descendants."""
+    seen: set[int] = set()
+    current: int | None = pid
+    while current and current > 1 and current not in seen:
+        if current == main_pid:
+            return True
+        seen.add(current)
+        current = parent(current)
+    return False
+
+
+def attested(runtime: Path, main_pid: int, *,
+             parent: Callable[[int], int | None] = _parent) -> bool:
+    """A private, well-formed attestation from a live process of the service."""
+    folder = runtime / "state/toolkit"
+    try:
+        names = sorted(os.listdir(folder))
+    except OSError:
+        return False
+    for name in names:
+        if not (name.startswith("hook-") and name.endswith(".json")):
+            continue
+        path = folder / name
+        try:
+            info = path.lstat()
+            if (not path.is_file() or path.is_symlink() or info.st_uid != os.getuid()
+                    or info.st_mode & 0o077 or info.st_size > MAX_ATTESTATION_BYTES):
+                continue
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        pid = record.get("pid") if isinstance(record, dict) else None
+        if not (isinstance(pid, int) and name == f"hook-{pid}.json"
+                and record.get("hook") == "before_agent_run"):
+            continue
+        if not Path(f"/proc/{pid}").exists():
+            with contextlib.suppress(OSError):
+                path.unlink()  # a previous Gateway's, never trusted again
+            continue
+        if in_service(pid, main_pid, parent=parent):
+            return True
+    return False
+
+
+def verify(runtime: Path, main_pid: int, *, budget: float = BUDGET_S, pause: float = PAUSE_S,
            clock: Callable[[], float] = time.monotonic,
-           sleep: Callable[[float], None] = time.sleep) -> list[str]:
-    """Wait for the Gateway to answer, then return the hook problems (empty: active)."""
+           sleep: Callable[[float], None] = time.sleep,
+           parent: Callable[[int], int | None] = _parent) -> list[str]:
+    """Problems found (empty: the configuration loads the hook and the Gateway attested)."""
+    try:
+        config = json.loads((runtime / "state/openclaw/openclaw.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ["configuration OpenClaw illisible"]
+    problems = config_problems(config, readable=_read_text)
+    if problems:
+        return problems
     deadline = clock() + budget
-    while True:
-        try:
-            listing = call("plugins.list", {})
-            inspection = call("plugins.inspect", {"pluginId": TOOLKIT})
-            return hook_problems(listing, inspection)
-        except GatewayUnavailable as exc:
-            if clock() >= deadline:
-                return [f"Gateway muet : {str(exc)[:160]}"]
-            sleep(pause)
-
-
-def cli_call(runtime: Path) -> Call:
-    """``openclaw gateway call`` in the managed environment (credentials from config)."""
-    from clawfedora.agent_environment import AGENT_CWD
-    from clawfedora.core_config import openclaw_environment
-
-    env = openclaw_environment(runtime)
-    binary = shutil.which("openclaw", path=env.get("PATH"))
-    if not binary:
-        raise ValueError("OpenClaw introuvable")
-
-    def call(method: str, params: dict[str, Any]) -> dict[str, Any]:
-        try:
-            done = subprocess.run(
-                [binary, "gateway", "call", method, "--params", json.dumps(params), "--json",
-                 "--timeout", "10000"],
-                env=env, cwd=AGENT_CWD, capture_output=True, text=True, timeout=40,
-                check=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise GatewayUnavailable("délai dépassé") from exc
-        try:
-            payload = json.loads(done.stdout) if done.stdout.strip() else None
-        except json.JSONDecodeError:
-            payload = None
-        if done.returncode != 0 or not isinstance(payload, dict):
-            raise GatewayUnavailable(f"{method} sans réponse (code {done.returncode})")
-        return payload
-
-    return call
+    while not attested(runtime, main_pid, parent=parent):
+        if clock() >= deadline:
+            return ["hook d'admission non attesté par le Gateway démarré"]
+        sleep(pause)
+    return []
 
 
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
-    if len(args) != 1 or not Path(args[0]).is_absolute():
-        print("usage: python -m clawfedora.gateway_guard RUNTIME_ROOT", file=sys.stderr)
+    main_pid = args[1] if len(args) == 2 else os.environ.get("MAINPID", "")
+    if len(args) not in (1, 2) or not Path(args[0]).is_absolute() or not main_pid.isdigit():
+        print("usage: python -m clawfedora.gateway_guard RUNTIME_ROOT [MAINPID]",
+              file=sys.stderr)
         return 2
-    try:
-        problems = verify(cli_call(Path(args[0])))
-    except (OSError, ValueError) as exc:
-        problems = [str(exc)[:200]]
+    problems = verify(Path(args[0]), int(main_pid))
     result = "refused" if problems else "admission_hook_active"
     print(json.dumps({"result": result, "problems": problems}, ensure_ascii=False))
     return 1 if problems else 0

@@ -579,6 +579,10 @@ def main() -> None:
                 if key not in {"load", "entries"}
             }
             config["plugins"]["entries"] = {}
+            # Without the toolkit no turn is admitted, so the inference gate would refuse
+            # them all: this check measures termination, the gate is checked elsewhere.
+            config["models"]["providers"]["ollama"]["baseUrl"] = (
+                f"http://127.0.0.1:{OLLAMA_PORT}")
             probe = socket.socket()
             probe.bind(("127.0.0.1", 0))
             gateway_port = probe.getsockname()[1]

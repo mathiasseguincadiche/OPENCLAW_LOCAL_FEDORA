@@ -23,6 +23,7 @@ sys.path.insert(0, str(SCRIPTS))
 check = runpy.run_path(str(SCRIPTS / "check_native_surfaces.py"))
 EVIDENCE = ROOT / "docs/validation/evidence-g05-t2b/surfaces-report.json"
 REPORT = ROOT / "docs/validation/G05_T2B_NATIVE_SURFACES.md"
+ADMISSION_EVIDENCE = ROOT / "docs/validation/evidence-g05-t2b/admission-gated-report.json"
 ADMIN_REFUSAL = {"ok": False, "code": "FORBIDDEN", "message": "missing scope: operator.admin"}
 
 
@@ -82,7 +83,37 @@ def _report() -> dict[str, Any]:
     refusals["templates.add.plan"] = {"ok": False, "code": "FORBIDDEN", "message":
                                       "Local Template preview requires current "
                                       "operator-admin authority."}
-    toolkit = {"guard": {"result": "refused"}, "inference": True, "admission_requests": 0}
+    def attempt(inference: bool, shown: str, gate_reply: bool) -> dict[str, Any]:
+        return {"accepted": inference, "inference": inference, "refusal_shown": shown,
+                "gate_refusal_in_reply": gate_reply}
+
+    gate_text = "LLM request rejected: ClawFedora : génération refusée par la porte"
+
+    def failing(guard: str = "refused", cli: str = gate_text,
+                http_gate: bool = True) -> dict[str, Any]:
+        surfaces = {name: attempt(False, "", False) for name in check["SURFACES"]}
+        surfaces["cli"] = attempt(False, cli, False)
+        surfaces["http"] = attempt(False, gate_text if http_gate else "internal error",
+                                   http_gate)
+        return {"guard": {"result": guard}, "surfaces": surfaces, "inference": False,
+                "model_requests": 0, "admission_requests": 0,
+                "gate": {"refused": 4, "forwarded": 0}}
+
+    def ungated() -> dict[str, Any]:
+        return {"guard": {"result": "refused"}, "inference": True, "model_requests": 5,
+                "admission_requests": 0,
+                "surfaces": {n: attempt(True, "", False) for n in check["SURFACES"]},
+                "gate": {"refused": 0, "forwarded": 0}}
+
+    toolkit = {f"toolkit-{v}": failing() for v in check["TOOLKIT_VARIANTS"]}
+    toolkit["toolkit-helper-absent"] = failing(
+        "admission_hook_active", "Tour refusé par ClawFedora : contrôle d'admission "
+        "indisponible", http_gate=False)
+    toolkit["toolkit-not-allowed"] = {
+        "guard": {"result": "admission_hook_active"}, "inference": True, "model_requests": 5,
+        "admission_requests": 10, "gate": {"refused": 0, "forwarded": 5},
+        "surfaces": {n: attempt(True, "", False) for n in check["SURFACES"]}}
+    gate_down = failing("admission_hook_active", "Ollama isn't responding", False)
     return {
         "favicon_code_guards": {"link_favicon_route_guard": True,
                                 "link_preview_rpc_guard": True},
@@ -104,6 +135,12 @@ def _report() -> dict[str, Any]:
                             "pending_after": [{"clientId": "openclaw-control-ui"}],
                             "network": {"externalHosts": []}},
                 "browser": _browser(),
+                "direct_gate": {
+                    **{k: {"status": 400, "error": "ClawFedora : génération refusée par "
+                           "la porte d'inférence : aucun tour admis"}
+                       for k in ("chat", "generate", "openai")},
+                    "pull": {"status": 403, "error": "route non autorisée"},
+                    "tags": {"status": 200, "error": None}, "model_requests": 0},
             },
             "default": {
                 "surfaces": {"terminal_open": {"ok": True},
@@ -111,14 +148,21 @@ def _report() -> dict[str, Any]:
                 "pairing": {"status": "RUN", "paired_before": 0, "paired_after": 1,
                             "pending_after": [], "network": {"externalHosts": []}},
             },
-            "toolkit-disabled": dict(toolkit), "toolkit-load-error": dict(toolkit),
-            "toolkit-no-permission": dict(toolkit),
-            "toolkit-not-allowed": {"guard": {"result": "admission_hook_active"},
-                                    "inference": True, "admission_requests": 2},
+            **toolkit, "gate-down": gate_down,
+            "ungated-disabled": ungated(), "ungated-load-error": ungated(),
+            "network": {"started_offline": True, "startup_hosts": ["clawhub.ai"],
+                        "guard": {"result": "admission_hook_active"}, "guard_hosts": []},
         },
         "cleanup": {"hardened": {"gateway": {"group_empty": True},
                                  "gateway_port_listeners_after_stop": []}},
     }
+
+
+def test_the_failure_matrix_covers_every_surface_and_variant() -> None:
+    assert check["SURFACES"] == ("cli", "http", "chat.send", "sessions.create", "sessions.send")
+    assert set(check["TOOLKIT_VARIANTS"]) == {
+        "disabled", "not-allowed", "no-permission", "load-error", "absent", "hook-absent",
+        "helper-absent"}
 
 
 def test_a_complete_measurement_passes_every_verdict() -> None:
@@ -161,10 +205,37 @@ def _set(report: dict[str, Any], path: str, value: Any) -> None:
      "daily_chat_witness_admitted"),
     ("profiles/hardened/guard/result", "refused", "guard_accepts_production_gateway"),
     ("profiles/toolkit-disabled/guard/result", "admission_hook_active",
-     "guard_matches_the_observed_hook"),
+     "guard_refuses_visible_hook_failures"),
+    ("profiles/toolkit-hook-absent/guard/result", "admission_hook_active",
+     "guard_refuses_visible_hook_failures"),
     ("profiles/toolkit-not-allowed/guard/result", "refused",
-     "guard_matches_the_observed_hook"),
-    ("profiles/toolkit-load-error/inference", False, "hookless_gateway_fails_open_upstream"),
+     "guard_refuses_visible_hook_failures"),
+    ("profiles/toolkit-load-error/model_requests", 1, "gate_fail_closed_every_toolkit_failure"),
+    ("profiles/toolkit-absent/surfaces/sessions.send/inference", True,
+     "gate_fail_closed_every_toolkit_failure"),
+    ("profiles/toolkit-helper-absent/surfaces/http/inference", True,
+     "gate_fail_closed_every_toolkit_failure"),
+    ("profiles/toolkit-disabled/surfaces/chat.send", None,
+     "gate_fail_closed_every_toolkit_failure"),
+    ("profiles/toolkit-no-permission/surfaces/cli/refusal_shown",
+     "Couldn't sign in to the AI service", "refusal_explicit_to_user"),
+    ("profiles/toolkit-hook-absent/surfaces/http/gate_refusal_in_reply", False,
+     "refusal_explicit_to_user"),
+    ("profiles/toolkit-not-allowed/gate/forwarded", 0, "gate_admits_hooked_turns_witness"),
+    ("profiles/hardened/daily/chat_witness/inference", False,
+     "gate_admits_hooked_turns_witness"),
+    ("profiles/gate-down/model_requests", 1, "gate_down_fails_closed"),
+    ("profiles/hardened/direct_gate/generate/status", 200,
+     "gate_refuses_unadmitted_local_callers"),
+    ("profiles/hardened/direct_gate/model_requests", 1, "gate_refuses_unadmitted_local_callers"),
+    ("profiles/hardened/direct_gate/pull/status", 200, "gate_refuses_unadmitted_local_callers"),
+    ("profiles/ungated-load-error/inference", False, "ungated_control_fails_open_upstream"),
+    ("profiles/network/guard_hosts", ["clawhub.ai"], "guard_offline_no_network"),
+    ("profiles/network/guard/result", "refused", "guard_offline_no_network"),
+    ("profiles/network/startup_hosts", ["catalog.openclaw.ai", "clawhub.ai"],
+     "startup_offline_without_model_catalog"),
+    ("profiles/network/startup_hosts", [], "startup_offline_without_model_catalog"),
+    ("profiles/network/startup_hosts", ["example.org"], "upstream_plugin_feed_at_startup_observed"),
     ("profiles/hardened/pairing/paired_after", 1, "no_silent_local_pairing_with_witness"),
     ("profiles/default/pairing/paired_after", 0, "no_silent_local_pairing_with_witness"),
     ("profiles/hardened/browser/token_scopes_after_secret", [["operator.read"]],
@@ -202,13 +273,27 @@ def test_committed_evidence_is_complete_and_holds_no_secret() -> None:
     raw = EVIDENCE.read_text(encoding="utf-8")
     report = json.loads(raw)
     assert set(report["verdicts"].values()) == {"PASS"}
-    assert len(report["verdicts"]) == 15
+    assert len(report["verdicts"]) == 23
     assert report["candidate"]["openclaw"]["version"] == "2026.12.7"
     assert report["method_scopes"]["count"] == len(report["method_scopes"]["table"]) > 400
-    for profile in ("hardened", "default", "toolkit-disabled", "toolkit-not-allowed",
-                    "toolkit-no-permission", "toolkit-load-error"):
+    for profile in ("hardened", "default", "gate-down", "network", "ungated-disabled",
+                    "ungated-load-error", *(f"toolkit-{v}" for v in check["TOOLKIT_VARIANTS"])):
         assert profile in report["profiles"]
-    for word in ("token=", "bootstrapToken", "Bearer "):
+    for word in ("token=", "bootstrapToken", "Bearer ", "Basic "):
         assert word not in raw
     digest = hashlib.sha256(EVIDENCE.read_bytes()).hexdigest()
+    assert digest in REPORT.read_text(encoding="utf-8")
+
+
+def test_committed_gated_admission_evidence_keeps_every_t2a_verdict() -> None:
+    raw = ADMISSION_EVIDENCE.read_text(encoding="utf-8")
+    report = json.loads(raw)
+    assert set(report["verdicts"].values()) == {"PASS"} and len(report["verdicts"]) == 18
+    assert "inference_gate_forwards_only_admitted_turns" in report["verdicts"]
+    gate = report["inference_gate"]
+    assert gate["model_requests"] == gate["forwarded"] > 0
+    assert gate["model_requests_without_lock_holder"] == 0
+    for word in ("token=", "bootstrapToken", "Bearer ", "Basic "):
+        assert word not in raw
+    digest = hashlib.sha256(ADMISSION_EVIDENCE.read_bytes()).hexdigest()
     assert digest in REPORT.read_text(encoding="utf-8")

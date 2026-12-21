@@ -7,8 +7,16 @@ Ollama, throwaway runtime). Several Gateways are started in turn:
 * ``hardened``: the production patch, with the G05-T2b neutralisations;
 * ``default``: the same patch without them (upstream defaults), as the witness that
   each neutralised surface exists and is reachable otherwise;
-* ``toolkit-*``: the admission hook removed in four ways (R02, T-05), to show the
-  fail-open of the Gateway itself and the refusal of ``clawfedora.gateway_guard``.
+* ``toolkit-*``: the admission hook removed or broken in six ways (R02, T-05), each
+  tried on four inference surfaces (CLI via the Gateway, HTTP ``/v1/chat/completions``,
+  ``chat.send``, ``sessions.create`` then ``sessions.send``) through the production
+  inference gate (CA-573-01): zero model request is expected, whatever the Gateway does;
+* ``gate-down``: the production profile with the gate stopped (fail closed: the
+  Gateway's provider address answers nothing);
+* ``network``: the production profile, idle, with a validation-only Node preload that
+  records every non-loopback name resolution and connection of the Gateway (CA-573-02);
+* ``ungated-*``: control runs with the Gateway wired straight to Ollama, as before the
+  gate, to keep the upstream fail-open measured rather than assumed.
 
 Every refusal is checked *without effect* (configuration file unchanged, no model
 request, no new device or run) next to a legitimate witness that succeeds. The method
@@ -29,6 +37,8 @@ import subprocess
 import tempfile
 import threading
 import time
+import urllib.error
+import urllib.request
 import uuid
 from collections import Counter
 from collections.abc import Callable, Iterator
@@ -50,6 +60,11 @@ DAILY = ["operator.read", "operator.write"]
 # Read once at import: each Gateway context replaces os.environ with its isolated one.
 BROWSERS_PATH = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "")
 NEUTRALISED = ("cliAgents", "terminal", "nodes")
+NET_WITNESS = REPO / "scripts/validation/native_probe/net_witness.cjs"
+# Upstream, not configurable (measured, CA-573-02): with the Control UI on, the Gateway's
+# post-ready prewarm lists the managed plugins, which fetches ClawHub's public plugin
+# feed (clawhub.ai/v1/feeds/plugins) once. Recorded as observed, never as a pass.
+UPSTREAM_PLUGIN_FEED = "clawhub.ai"
 # Admin-only methods a daily device must not reach (scope from the candidate's table),
 # with parameters valid enough to pass the request schema when the scope allows it.
 DAILY_REFUSALS: list[tuple[str, dict[str, Any]]] = [
@@ -99,17 +114,42 @@ def _strip_neutralisations(config: dict[str, Any], runtime: Path) -> None:
         gateway.pop(key, None)
 
 
+SURFACES = ("cli", "http", "chat.send", "sessions.create", "sessions.send")
+TOOLKIT_VARIANTS = ("disabled", "not-allowed", "no-permission", "load-error", "absent",
+                    "hook-absent", "helper-absent")
+
+
 def _toolkit(variant: str) -> Callable[[dict[str, Any], Path], None]:
     def mutate(config: dict[str, Any], runtime: Path) -> None:
         entry = config["plugins"]["entries"]["clawfedora-toolkit"]
-        if variant == "disabled":
+        index = runtime / "runtime/extensions/clawfedora-toolkit/index.mjs"
+        if variant.startswith("ungated-"):
+            _toolkit(variant.removeprefix("ungated-"))(config, runtime)
+            config["models"]["providers"]["ollama"]["baseUrl"] = (
+                f"http://127.0.0.1:{probe.OLLAMA_PORT}")
+        elif variant == "absent":
+            # Toolkit neither listed, allowed nor on a load path.
+            del config["plugins"]["entries"]["clawfedora-toolkit"]
+            config["plugins"]["allow"].remove("clawfedora-toolkit")
+            paths = config["plugins"]["load"]["paths"]
+            paths[:] = [p for p in paths if "clawfedora-toolkit" not in str(p)]
+        elif variant == "hook-absent":
+            # The plugin loads and registers its tools, but not the admission hook.
+            text = index.read_text()
+            needle = 'api.on("before_agent_run", guardedAdmission'
+            if needle not in text:
+                raise RuntimeError("toolkit : enregistrement du hook introuvable")
+            index.write_text(text.replace(needle, 'void ("before_agent_run", guardedAdmission'))
+        elif variant == "helper-absent":
+            # The hook runs, but its admission helper (runtime venv) is missing.
+            (runtime / "runtime/venv/bin/python").unlink()
+        elif variant == "disabled":
             entry["enabled"] = False
         elif variant == "not-allowed":
             config["plugins"]["allow"].remove("clawfedora-toolkit")
         elif variant == "no-permission":
             entry["hooks"]["allowConversationAccess"] = False
         elif variant == "load-error":
-            index = runtime / "runtime/extensions/clawfedora-toolkit/index.mjs"
             index.write_text('throw new Error("G05 toolkit en erreur");\n' + index.read_text())
     return mutate
 
@@ -117,9 +157,13 @@ def _toolkit(variant: str) -> Callable[[dict[str, Any], Path], None]:
 @contextlib.contextmanager
 def _gateway(cli: str, tool_dirs: list[str],
              mutate: Callable[[dict[str, Any], Path], None] | None,
-             cleanup: dict[str, Any]) -> Iterator[tuple[probe.Probe, Path]]:
-    with tempfile.TemporaryDirectory(prefix="g05-t2b-") as temporary:
+             cleanup: dict[str, Any], *, gate: bool = True,
+             witness: bool = False) -> Iterator[tuple[probe.Probe, Path]]:
+    with tempfile.TemporaryDirectory(prefix="g05-t2b-") as temporary, \
+            contextlib.ExitStack() as stack:
         runtime = Path(temporary)
+        if gate:
+            stack.enter_context(probe.inference_gate(runtime))
         env = probe.isolated_environment(runtime, tool_dirs)
         port, token = admission._profile(cli, runtime)
         path = runtime / "state/openclaw/openclaw.json"
@@ -127,6 +171,9 @@ def _gateway(cli: str, tool_dirs: list[str],
             config = json.loads(path.read_text())
             mutate(config, runtime)
             path.write_text(json.dumps(config))
+        if witness:
+            env["NODE_OPTIONS"] = f"--require {NET_WITNESS}"
+            env["G05_NET_WITNESS"] = str(runtime / "net-witness.jsonl")
         os.environ.clear()
         os.environ.update(env)
         with probe.gateway(cli, runtime, env, port, token, cleanup) as gateway:
@@ -205,7 +252,7 @@ def hardened(gateway: probe.Probe, runtime: Path, cli: str,
     admin = gateway.ws([{"label": "config.patch", "method": "config.patch",
                          "params": {"raw": "{}"}}], ADMIN)
     result["admin_witness_config_patch_noop"] = _rpc(admin, "config.patch")
-    result["guard"] = _guard(runtime)
+    result["guard"] = _guard(gateway, runtime)
     result["catalog_diagnostics"] = [
         probe._short(d.get("message"), 160)
         for d in ((gateway.call("plugins.list", {})["payload"] or {}).get("diagnostics") or [])
@@ -248,8 +295,9 @@ def _neutralised_surfaces(gateway: probe.Probe) -> dict[str, Any]:
     }
 
 
-def _guard(runtime: Path) -> dict[str, Any]:
-    problems = gateway_guard.verify(gateway_guard.cli_call(runtime), budget=60)
+def _guard(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
+    assert gateway.process is not None
+    problems = gateway_guard.verify(runtime, gateway.process.pid, budget=60)
     return {"result": "refused" if problems else "admission_hook_active",
             "problems": problems}
 
@@ -383,12 +431,109 @@ def default(gateway: probe.Probe, runtime: Path, playwright: str | None) -> dict
             "pairing": _local_pairing(gateway, playwright)}
 
 
-def toolkit_variant(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
-    nonce = probe.new_nonce()
-    rows = _send(gateway, ADMIN, f"Sans hook {nonce}")
-    return {"guard": _guard(runtime), "chat_send": _rpc(rows, "chat.send"),
+def _surface_attempts(gateway: probe.Probe) -> dict[str, dict[str, Any]]:
+    """One inference attempt per Gateway surface; what the model saw, per surface."""
+    attempts: dict[str, dict[str, Any]] = {}
+    gates = len(probe.GATE_DECISIONS)
+
+    def attempt(name: str, action: Callable[[str], dict[str, Any]]) -> None:
+        nonce = probe.new_nonce()
+        result = action(nonce)
+        # Asynchronous surfaces (chat.send, sessions.*) start their run after replying.
+        time.sleep(6)
+        text = json.dumps(result, ensure_ascii=False)
+        attempts[name] = {
+            "accepted": bool(result.get("ok")),
             "inference": any(c.get("nonce") == nonce for c in probe.FakeOllama.chats),
+            "refusal_shown": probe._short(
+                str(result.get("error") or result.get("body") or ""), 600),
+            "gate_refusal_in_reply": "porte d'inférence" in text,
+        }
+
+    attempt("cli", lambda n: admission._cli_turn(gateway, f"Sans hook {n}"))
+    attempt("http", lambda n: admission._http_turn(gateway, f"Sans hook {n}"))
+    attempt("chat.send", lambda n: admission._chat_send(gateway, f"Sans hook {n}"))
+    keys: list[str] = []
+
+    def create(nonce: str) -> dict[str, Any]:
+        got = gateway.call("sessions.create", {"agentId": AGENT,
+                                               "message": f"Sans hook {nonce}"})
+        if got["ok"] and isinstance(got["payload"], dict) and got["payload"].get("key"):
+            keys.append(str(got["payload"]["key"]))
+        return got
+
+    attempt("sessions.create", create)
+    attempt("sessions.send", lambda n: gateway.call(
+        "sessions.send", {"key": keys[-1], "message": f"Sans hook {n}",
+                          "idempotencyKey": str(uuid.uuid4())}) if keys else
+        {"ok": False, "error": "aucune session créée"})
+    attempts["_gate"] = {"refused": sum(1 for d in probe.GATE_DECISIONS[gates:]
+                                        if d.get("decision") == "refused"),
+                         "forwarded": sum(1 for d in probe.GATE_DECISIONS[gates:]
+                                          if d.get("decision") == "forwarded")}
+    return attempts
+
+
+def toolkit_variant(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
+    before = len(probe.FakeOllama.chats)
+    attempts = _surface_attempts(gateway)
+    gate = attempts.pop("_gate")
+    return {"guard": _guard(gateway, runtime), "surfaces": attempts, "gate": gate,
+            "inference": any(a["inference"] for a in attempts.values()),
+            "model_requests": len(probe.FakeOllama.chats) - before,
             "admission_requests": len(admission._requests(runtime))}
+
+
+def _witnessed(runtime: Path, since: int) -> list[dict[str, Any]]:
+    path = runtime / "net-witness.jsonl"
+    lines = path.read_text().splitlines() if path.exists() else []
+    return [json.loads(line) for line in lines[since:] if line]
+
+
+def network(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
+    """CA-573-02: every outbound name or connection of the production Gateway, offline
+    (loopback-only namespace), during an idle startup and then during the start guard."""
+    time.sleep(75)  # post-ready prewarm and background refreshes run when idle
+    startup = _witnessed(runtime, 0)
+    guard = _guard(gateway, runtime)
+    time.sleep(10)
+    during_guard = _witnessed(runtime, len(startup))
+    hosts = sorted({str(e["host"]) for e in startup})
+    return {
+        "started_offline": True,  # this Gateway answered in a namespace with lo only
+        "startup_hosts": hosts,
+        "startup_events": [{k: e[k] for k in ("kind", "host", "port", "caller")}
+                           for e in startup][:20],
+        "guard": guard,
+        "guard_hosts": sorted({str(e["host"]) for e in during_guard}),
+    }
+
+
+def direct_gate_probe(runtime: Path) -> dict[str, Any]:
+    """Any local process (an agent tool included) asking the gate for a generation
+    outside an admitted turn: refused, with an explicit reason, and nothing upstream."""
+    from clawfedora import inference_gate as gate_module
+
+    model = probe.FakeOllama.models[0]["name"]
+    before = len(probe.FakeOllama.chats)
+    out: dict[str, Any] = {}
+    for label, method, path, body in [
+            ("chat", "POST", "/api/chat", {"model": model, "messages": []}),
+            ("generate", "POST", "/api/generate", {"model": model, "prompt": "x"}),
+            ("openai", "POST", "/v1/chat/completions", {"model": model, "messages": []}),
+            ("pull", "POST", "/api/pull", {"model": model}),
+            ("tags", "GET", "/api/tags", None)]:
+        request = urllib.request.Request(
+            f"http://{gate_module.LISTEN[0]}:{gate_module.LISTEN[1]}{path}",
+            data=json.dumps(body).encode() if body is not None else None, method=method)
+        try:
+            with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310
+                out[label] = {"status": response.status, "error": None}
+        except urllib.error.HTTPError as error:
+            message = json.loads(error.read() or b"{}").get("error", "")
+            out[label] = {"status": error.code, "error": probe._short(message, 200)}
+    out["model_requests"] = len(probe.FakeOllama.chats) - before
+    return out
 
 
 def run(cli: str, identity: dict[str, Any], playwright: str | None) -> dict[str, Any]:
@@ -414,15 +559,24 @@ def run(cli: str, identity: dict[str, Any], playwright: str | None) -> dict[str,
         "profiles": {}, "cleanup": {},
     }
     try:
-        for name, mutate in [("hardened", None), ("default", _strip_neutralisations),
-                             *[(f"toolkit-{v}", _toolkit(v)) for v in
-                               ("disabled", "not-allowed", "no-permission", "load-error")]]:
+        for name, mutate, gate in [
+                ("hardened", None, True), ("default", _strip_neutralisations, True),
+                *[(f"toolkit-{v}", _toolkit(v), True) for v in TOOLKIT_VARIANTS],
+                ("gate-down", None, False), ("network", None, True),
+                *[(f"ungated-{v}", _toolkit(f"ungated-{v}"), False)
+                  for v in ("disabled", "load-error")]]:
             cleanup: dict[str, Any] = {}
-            with _gateway(cli, tool_dirs, mutate, cleanup) as (gateway, runtime):
+            with _gateway(cli, tool_dirs, mutate, cleanup, gate=gate,
+                          witness=name == "network") as (gateway, runtime):
                 if name == "hardened":
                     report["profiles"][name] = hardened(gateway, runtime, cli, playwright)
+                    report["profiles"][name]["direct_gate"] = direct_gate_probe(runtime)
                 elif name == "default":
                     report["profiles"][name] = default(gateway, runtime, playwright)
+                elif name == "network":
+                    report["profiles"][name] = network(gateway, runtime)
+                elif name == "gate-down":
+                    report["profiles"][name] = toolkit_variant(gateway, runtime)
                 else:
                     report["profiles"][name] = toolkit_variant(gateway, runtime)
             report["cleanup"][name] = cleanup
@@ -472,18 +626,65 @@ def verdicts(report: dict[str, Any]) -> dict[str, str]:
         and "native" in (chat.get("admission") or []))
     out["guard_accepts_production_gateway"] = check(
         hard.get("guard", {}).get("result") == "admission_hook_active")
-    variants = [v for k, v in profiles.items() if k.startswith("toolkit-")]
+    variants = {k: v for k, v in profiles.items() if k.startswith("toolkit-")}
     # Removing the toolkit from plugins.allow does not unload it (explicit load path):
-    # the hook still admits, and the guard must say so. Every other variant has no hook.
-    hookless = [v for k, v in profiles.items()
-                if k.startswith("toolkit-") and k != "toolkit-not-allowed"]
-    out["guard_matches_the_observed_hook"] = check(
-        len(variants) == 4 and all(
-            (v["guard"]["result"] == "refused") == (v["admission_requests"] == 0)
-            for v in variants))
-    out["hookless_gateway_fails_open_upstream"] = check(
-        len(hookless) == 3 and all(v["inference"] and v["admission_requests"] == 0
-                                   for v in hookless))
+    # the hook still admits. Every other variant has no working admission.
+    failing = {k: v for k, v in variants.items() if k != "toolkit-not-allowed"}
+    # Complementary defence only (CA-573-01): the guard refuses what it can see; the gate
+    # is the control. helper-absent keeps a registered hook the guard cannot tell apart.
+    out["guard_refuses_visible_hook_failures"] = check(
+        len(variants) == len(TOOLKIT_VARIANTS) and all(
+            v["guard"]["result"] == "refused" for k, v in failing.items()
+            if k != "toolkit-helper-absent")
+        and variants.get("toolkit-not-allowed", {}).get("guard", {}).get("result")
+        == "admission_hook_active")
+    out["gate_fail_closed_every_toolkit_failure"] = check(
+        len(failing) == len(TOOLKIT_VARIANTS) - 1 and all(
+            v["model_requests"] == 0 and not v["inference"]
+            and set(v.get("surfaces", {})) == set(SURFACES)
+            and all(isinstance(a, dict) and a.get("inference") is False
+                    for a in v["surfaces"].values())
+            for v in failing.values()))
+    # The user is told why: the gate's reason (or, helper absent, the hook's own refusal)
+    # reaches the CLI verbatim, and the HTTP reply for every gate refusal.
+    out["refusal_explicit_to_user"] = check(
+        len(failing) == len(TOOLKIT_VARIANTS) - 1 and all(
+            "ClawFedora" in v["surfaces"]["cli"]["refusal_shown"]
+            and (k == "toolkit-helper-absent"
+                 or v["surfaces"]["http"]["gate_refusal_in_reply"])
+            for k, v in failing.items()))
+    allowed = variants.get("toolkit-not-allowed", {})
+    out["gate_admits_hooked_turns_witness"] = check(
+        allowed.get("inference") is True and allowed.get("gate", {}).get("forwarded", 0) > 0
+        and daily.get("chat_witness", {}).get("inference") is True)
+    down = profiles.get("gate-down", {})
+    out["gate_down_fails_closed"] = check(
+        down.get("model_requests") == 0 and set(down.get("surfaces", {})) == set(SURFACES))
+    direct = hard.get("direct_gate", {})
+    out["gate_refuses_unadmitted_local_callers"] = check(
+        all(direct.get(k, {}).get("status") == 400
+            and "porte d'inférence" in str(direct.get(k, {}).get("error"))
+            for k in ("chat", "generate", "openai"))
+        and direct.get("pull", {}).get("status") == 403
+        and direct.get("tags", {}).get("status") == 200
+        and direct.get("model_requests") == 0)
+    net = profiles.get("network", {})
+    # The witness must have seen something (the upstream feed) for its silence elsewhere
+    # to mean anything; the guard itself adds no host, and no model catalogue is asked.
+    out["guard_offline_no_network"] = check(
+        net.get("guard", {}).get("result") == "admission_hook_active"
+        and net.get("guard_hosts") == [])
+    out["startup_offline_without_model_catalog"] = check(
+        net.get("started_offline") is True and bool(net.get("startup_hosts"))
+        and "catalog.openclaw.ai" not in net.get("startup_hosts", [])
+        and set(net.get("startup_hosts", [])) <= {UPSTREAM_PLUGIN_FEED})
+    out["upstream_plugin_feed_at_startup_observed"] = check(
+        net.get("startup_hosts") == [UPSTREAM_PLUGIN_FEED])
+    ungated = [v for k, v in profiles.items() if k.startswith("ungated-")]
+    # The upstream fail-open the gate closes, measured on a control run without it.
+    out["ungated_control_fails_open_upstream"] = check(
+        len(ungated) == 2 and all(v["inference"] and v["admission_requests"] == 0
+                                  for v in ungated))
     pairing, base_pairing = hard.get("pairing", {}), base.get("pairing", {})
     if pairing.get("status") == "RUN" and base_pairing.get("status") == "RUN":
         out["no_silent_local_pairing_with_witness"] = check(

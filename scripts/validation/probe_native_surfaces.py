@@ -734,6 +734,9 @@ def _write_profile(cli: str, runtime: Path, parallel: Path) -> tuple[int, str]:
     state.mkdir(parents=True, exist_ok=True)
     deploy_workspaces(REPO, runtime)
     config = build_openclaw_patch(REPO, runtime)
+    # The observer replaces the toolkit, so no turn is admitted: this T1 probe talks to
+    # the fake Ollama directly (the inference gate is measured by the T2a/T2b checks).
+    config["models"]["providers"]["ollama"]["baseUrl"] = f"http://127.0.0.1:{OLLAMA_PORT}"
     plugin = runtime / "plugin"
     plugin.mkdir()
     shutil.copyfile(ASSETS / "observer_plugin.mjs", plugin / "index.mjs")
@@ -763,6 +766,27 @@ def _write_profile(cli: str, runtime: Path, parallel: Path) -> tuple[int, str]:
     path.write_text(json.dumps(config))
     path.chmod(0o600)
     return port, token
+
+
+# Decisions of the in-process inference gate (route, decision, reason; never a prompt).
+GATE_DECISIONS: list[dict[str, Any]] = []
+
+
+@contextlib.contextmanager
+def inference_gate(runtime: Path) -> Iterator[Any]:
+    """The production inference gate (G05-T2b, CA-573-01) in front of the fake Ollama,
+    on its production port, for a profile whose turns go through the real toolkit."""
+    from clawfedora import inference_gate as gate
+
+    gate._log = lambda **fields: GATE_DECISIONS.append(fields)  # type: ignore[assignment]
+    server = gate.serve(runtime, gate.LISTEN, ("127.0.0.1", OLLAMA_PORT))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 @contextlib.contextmanager

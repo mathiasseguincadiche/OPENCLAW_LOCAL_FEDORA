@@ -1,26 +1,32 @@
-# G05-T2b — Neutralisations, démarrage sans admission et rôle quotidien
+# G05-T2b — Neutralisations, inférence fermée par défaut et identités quotidienne et administrateur
 
-Ce lot est la seconde PR de T2 ([ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md)). Il couvre trois points :
-- les **neutralisations** du §5.1 ;
-- un **garde de démarrage** qui refuse un Gateway sans le hook d'admission de T2a (R02, T-05) ;
-- la **mesure du rôle quotidien** sans `operator.admin` décidé par Mathias (R03), avec la **matrice des surfaces** lue dans le candidat lui-même.
+Ce lot est la seconde PR de T2 ([ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md)). Après la contre-expertise de la PR #573, il couvre :
+- les **neutralisations** du §5.1 (§2) ;
+- **CA-573-01** : une **porte d'inférence fermée par défaut** entre le Gateway et Ollama, de sorte qu'aucune génération n'a lieu sans un tour admis par T2a, quel que soit l'état du toolkit (§3) ;
+- **CA-573-02** : un **garde de démarrage local**, sans RPC ni réseau, et un démarrage hors ligne sans appel au catalogue de modèles (§4) ;
+- **CA-573-03** : l'**option C** décidée par Mathias pour R03, étudiée puis prototypée sur le candidat (§5) ;
+- la **matrice des surfaces** lue dans le candidat (§6).
 
-L'admission commune (T2a) est inchangée.
+L'admission commune T2a est inchangée. Elle est rejouée intégralement à travers la porte (§3.4).
 
-**Résultat principal.** Sur ce candidat, la Control UI ne peut pas rester durablement un appareil sans `operator.admin` par les parcours qu'il prend en charge (§4). R03 n'est donc **pas réalisé** pour le navigateur : une décision de Mathias est nécessaire (§4.3). Le Gateway applique bien les scopes quotidiens (`operator.read` + `operator.write`) : les méthodes d'administration sont refusées sans effet, et le témoin légitime passe par l'admission (§4.1).
+**Résultat principal.**
+- **CA-573-01.** Dans chaque défaillance du toolkit testée (6 variantes), sur 5 surfaces, et porte arrêtée : 0 requête modèle. Le refus est explicite pour l'utilisateur. Le témoin légitime passe.
+- **CA-573-02.** Le garde n'émet plus aucune requête réseau. Le Gateway démarre hors ligne sans interroger le catalogue de modèles.
+- **Résidu amont documenté.** Avec la Control UI active, le Gateway lit une fois le flux public de plugins `clawhub.ai`, et aucun réglage ne le coupe (§4.3).
+- **CA-573-03.** L'option C est **conforme sur le candidat** avec un proxy isolé dans son propre espace de noms réseau (13 verdicts, Chromium réel). Son **intégration de production n'est pas réalisée** : elle demande quatre décisions d'infrastructure (§5.4).
 
 ## 1. Niveau de preuve
 
 | Élément | Valeur |
 | --- | --- |
-| Implémenté | Neutralisations dans `src/clawfedora/openclaw_config.py`. Garde `src/clawfedora/gateway_guard.py`, lancé en `ExecStartPost` du service `openclaw-gateway` (`scripts/linux/11_daily_profile.sh`) |
-| Testé en CI | `tests/test_openclaw_config.py`, `tests/test_gateway_guard.py` (charges utiles de la forme mesurée sur le candidat), `tests/test_native_surfaces_check.py` (verdicts du contrôle et preuve) |
-| Démontré sur données synthétiques | Candidat npm/tar8 approuvé (verrou `ab3897bc…`), OpenClaw 2026.12.7, six Gateways jetables successifs, interface `lo` seule, utilisateur non root, faux Ollama épinglé, Chromium par Playwright. 15 verdicts sur 15 |
-| Preuve brute | [surfaces-report.json](evidence-g05-t2b/surfaces-report.json) (SHA-256 `842536bb7a8d258dbab4b2f726faa10e6d5481b9294b86fb7d32437129589834`) |
+| Implémenté | `src/clawfedora/inference_gate.py` (porte), unité `clawfedora-inference-gate` et dépendance `Requires=`/`After=` du Gateway (`scripts/linux/11_daily_profile.sh`), fournisseur du Gateway vers la porte et `models.catalogRefresh.enabled: false` (`src/clawfedora/openclaw_config.py`), garde local `src/clawfedora/gateway_guard.py`, attestation du hook dans `plugins/clawfedora-toolkit/index.mjs`, neutralisations du §2 |
+| Testé automatiquement (CI) | `tests/test_inference_gate.py`, `tests/test_gateway_guard.py`, `tests/test_openclaw_config.py`, `tests/test_native_surfaces_check.py`, `tests/test_native_identity_check.py`, `tests/test_linux_scripts.py` |
+| Démontré sur le candidat, données synthétiques | Candidat npm/tar8 approuvé (verrou `ab3897bc…`), OpenClaw 2026.12.7, Gateways jetables, utilisateur non root, faux Ollama épinglé derrière la vraie porte, Chromium par Playwright. Surfaces : 23 verdicts sur 23. Identités : 13 sur 13. Admission T2a rejouée à travers la porte : 18 sur 18 |
+| Preuves brutes | [surfaces-report.json](evidence-g05-t2b/surfaces-report.json) (SHA-256 `131ae7cf702286132023e6bd2d5a84bf8fa28c9dc7f12a372b27dd0f7c43616c`) ; [identity-report.json](evidence-g05-t2b/identity-report.json) (SHA-256 `277e3024cb98689157e9db05d8058cd325f72bed3a552733bb8e4193aa6db4bb`) ; [admission-gated-report.json](evidence-g05-t2b/admission-gated-report.json) (SHA-256 `22758f12f4dfd47039910a32713a63ac14ac259f2d6aa87da1ec7848ea5359ac`) |
 | Inférence | **Simulée**. Aucun modèle, aucun GPU |
-| Qualification physique | `NOT_RUN`. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED` |
+| À qualifier sur le poste physique | Porte et garde sous systemd, ordre de démarrage, SELinux, intégration de l'option C. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED` |
 
-Les mesures ont été prises dans le conteneur cloud de développement. `check_native_surfaces.py` n'est pas ajouté à la CI, car cela modifierait un workflow (décision requise, comme pour `check_native_admission.py`). Il se rejoue avec la commande du §7. Durée observée : environ 3 min 30 s.
+Les mesures ont été prises dans le conteneur cloud de développement. Les contrôles `check_native_*.py` ne sont pas ajoutés à la CI, car cela modifierait un workflow (décision requise). Ils se rejouent avec les commandes du §8.
 
 ## 2. Neutralisations du §5.1
 
@@ -30,92 +36,192 @@ Toutes les valeurs sont **explicites** : le patch de configuration est une fusio
 | --- | --- | --- | --- |
 | `gateway.terminal.enabled` | `true` : PTY de l'hôte, réservé à l'admin, qui **hérite de l'environnement du Gateway** | `false` | **Mesuré.** `terminal.open` refusé (« terminal is disabled ») ; aux défauts amont, le même appel ouvre un terminal (témoin) |
 | `gateway.controlUi.experimental.templates` | `true` : ClawHub, création d'agents hors roster | `false` | **Mesuré.** `templates.add.plan` refusé (« Templates is disabled ») ; aux défauts amont, la même requête atteint la validation du projet (témoin) |
-| `gateway.controlUi.automaticallyFetchFavicons` | `true` : favicons et aperçus de liens (réseau sortant, R05) | `false` | **Code livré inspecté, non mesuré.** Le bac à sable n'a pas de DNS : les deux profils échouent de la même façon. Le garde `automaticallyFetchFavicons===false` est présent dans la route `link-favicon` et dans la RPC `controlUi.linkPreview` du candidat |
-| `gateway.controlUi.experimental.customPlugins` | `true` : UI native de plugins, sans sandbox (R06) | `false` | Configuration seulement. Aucun plugin du profil n'a d'UI native (`hasNativeUi: false`) |
-| `gateway.cliAgents.enabled` | `true` | `false` | Configuration seulement. Aucun fournisseur de catalogue n'est installé : la liste des catalogues est vide dans les deux profils |
+| `gateway.controlUi.automaticallyFetchFavicons` | `true` : favicons et aperçus de liens (réseau sortant, R05) | `false` | **Code livré inspecté, non mesuré.** Le garde `automaticallyFetchFavicons===false` est présent dans la route `link-favicon` et dans la RPC `controlUi.linkPreview` du candidat |
+| `gateway.controlUi.experimental.customPlugins` | `true` : UI native de plugins, sans sandbox (R06) | `false` | Configuration seulement. Aucun plugin du profil n'a d'UI native |
+| `gateway.cliAgents.enabled` | `true` | `false` | Configuration seulement |
 | `gateway.controlUi.communityInvite` | `true` : carte avec liens externes | `false` | Configuration seulement (affichage) |
 | `gateway.nodes.pairing.autoApproveLocal` | `true` : appairage local et élargissements de scopes silencieux | `false` | **Mesuré.** Un nouveau navigateur local qui saisit le secret reste **en attente d'approbation**. Aux défauts amont, il est appairé en silence avec les scopes d'administration (témoin) |
-| `gateway.nodes.pairing.sshVerify` | `true` : approbation de nœuds vérifiée par SSH | `false` | Configuration seulement (aucun nœud) |
+| `gateway.nodes.pairing.sshVerify` | `true` | `false` | Configuration seulement (aucun nœud) |
+| `models.catalogRefresh.enabled` (CA-573-02) | `true` : `catalog.openclaw.ai` au démarrage puis toutes les 6 h | `false` | **Mesuré** (§4.2) |
 
-Les méthodes désactivées restent **annoncées** dans `hello-ok` (`terminal.*`, `templates.*`) : le refus a lieu à l'appel. Le plugin `github` livré est désactivé (`unloaded`). R07 (jeton GitHub) reste couvert par l'environnement en liste blanche du Gateway (`agent_environment`, tests existants). `cron.enabled: false`, `update.auto` et `telemetry` étaient déjà désactivés. `gateway.uploads` relève de T3 (T-13) et `gateway.controlUi.enabled` de T6.
+## 3. CA-573-01 — Admission fermée par défaut
 
-## 3. Démarrage sans admission (R02, T-05)
+### 3.1 Constat
 
-**Constat mesuré, amont.** Sans le hook, le Gateway démarre quand même, et un `chat.send` atteint le modèle **sans aucune admission** (échec ouvert). C'est le cas dans trois variantes :
-- toolkit désactivé ;
-- toolkit en erreur au chargement ;
-- permission `allowConversationAccess` retirée.
+Sans le hook, le Gateway démarre quand même, et un tour atteint le modèle **sans aucune admission**. C'est le cas pour un toolkit désactivé, absent, en erreur au chargement ou privé de sa permission. Aucune option du candidat ne rend un plugin obligatoire. Le garde `ExecStartPost` de la première version de la PR laissait le Gateway joignable avant sa vérification, et n'observait pas un hook réellement fonctionnel.
 
-Aucune option du candidat ne rend un plugin obligatoire. La CLI `openclaw plugins list` affiche même `loaded` pour le plugin en erreur, parce qu'elle le charge dans son propre processus.
+Le contrôle témoin sans porte reproduit ce constat (`ungated_control_fails_open_upstream`) :
 
-**Garde.** `python -m clawfedora.gateway_guard RUNTIME` interroge le Gateway en marche par deux RPC en lecture :
-- `plugins.list` : le toolkit doit être activé, avec l'état d'exécution `active` ;
-- `plugins.inspect` : `grants.hooks.allowConversationAccess.effective` doit valoir `true`.
-
-Il attend le Gateway jusqu'à 150 s. Il est lancé en `ExecStartPost` du service, avec `TimeoutStartSec=240`. S'il échoue, systemd arrête le Gateway : l'échec est fermé. Il n'affiche ni message, ni jeton.
-
-| Variante | Garde | Tour natif |
+| Profil sans porte | Requêtes modèle | Admissions |
 | --- | --- | --- |
-| Production | `admission_hook_active` | Admis par le helper (`native`) |
-| Toolkit désactivé | Refus : désactivé, non chargé | Inférence sans admission |
-| Toolkit en erreur au chargement | Refus : non chargé (`unloaded`) | Inférence sans admission |
-| Permission retirée | Refus : permission non effective | Inférence sans admission |
-| Toolkit retiré de `plugins.allow` | `admission_hook_active` | **Admis** : le chemin de chargement explicite suffit, le hook fonctionne et le garde le dit |
+| Toolkit désactivé | 6, sur les 5 surfaces | 0 |
+| Toolkit en erreur au chargement | 6, sur les 5 surfaces | 0 |
 
-Limite : le garde contrôle le **démarrage**. Une modification de configuration à chaud par un client `operator.admin` (`config.patch`) pourrait désactiver le toolkit pendant la vie du Gateway. Cela relève de R03 (§4).
+### 3.2 Mécanisme
 
-## 4. Rôle quotidien sans `operator.admin` (R03)
+L'unique fournisseur du Gateway pointe sur la **porte d'inférence** (`127.0.0.1:11435`), un service utilisateur qui relaie vers Ollama (`127.0.0.1:11434`). Une requête de génération (`/api/chat`, `/api/generate`, `/api/embed`, `/api/embeddings`, `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`) est relayée seulement si les quatre conditions suivantes sont réunies :
+1. exactement un registre `state/admission/inflight-*.json` existe et il est lisible. Le helper d'admission T2a l'écrit avant de répondre au hook et le retire à la fin attestée du tour ;
+2. son détenteur est vivant ;
+3. ce détenteur tient `state/worker.lock`, d'après `/proc/locks` ;
+4. son modèle est celui de la requête, avec le fournisseur `ollama`.
 
-### 4.1 Ce que le Gateway applique (mesuré)
+Les lectures de métadonnées (`/api/version`, `/api/tags`, `/api/ps`, `/api/show`) passent. Toute autre route est refusée (`/api/pull`, `/api/delete`, `/api/create`…). Le flux est relayé tel quel : la porte ne journalise jamais de prompt ou de réponse. Une déconnexion du client ferme la connexion vers Ollama, ce qui arrête la génération.
 
-Un client authentifié qui déclare `operator.read` + `operator.write` reçoit exactement ces scopes (`hello-ok`). Chaque méthode ci-dessous est refusée **sans effet** : le fichier de configuration est identique octet pour octet, aucune requête modèle n'est faite, aucun appareil n'est ajouté et aucun cycle de mise à jour n'est créé.
+Sans toolkit, avec un toolkit désactivé, en erreur, sans hook ou sans permission, aucun registre n'est jamais écrit : **toute génération est refusée**, quoi que fasse le Gateway. C'est aussi le cas :
+- pendant un démarrage ou un redémarrage ;
+- pour une fin de tour incertaine (registre laissé, détenteur disparu ou verrou relâché) ;
+- si la porte elle-même est arrêtée, car le Gateway ne joint alors plus aucun modèle.
 
-| Méthode | Refus |
+L'unité `clawfedora-inference-gate` est `PartOf=` du Gateway, et le Gateway la `Requires=` et la démarre avant lui (`After=`).
+
+**Refus explicite.** La porte répond `400` avec le motif. Mesuré sur le candidat : OpenClaw affiche ce motif tel quel, « LLM request rejected: ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (hook d'admission absent ou inactif) ». Un `403` s'affichait comme un problème de connexion (« Couldn't sign in to the AI service »), un `409` déclenchait un repli et un `5xx` un message générique.
+
+### 3.3 Mesures (contrôle des surfaces)
+
+Chaque variante démarre un Gateway jetable avec la configuration de production, derrière la vraie porte. Le contrôle tente une inférence sur chacune des 5 surfaces : `openclaw agent` (CLI via Gateway), `POST /v1/chat/completions`, `chat.send`, `sessions.create` avec message, `sessions.send`.
+
+| Variante | Requêtes modèle | Refus de la porte | Message CLI | Garde |
+| --- | --- | --- | --- | --- |
+| Toolkit désactivé | 0 | oui | Motif de la porte | Refus : désactivé |
+| Toolkit absent (ni entrée, ni chemin) | 0 | oui | Motif de la porte | Refus : absent |
+| Toolkit en erreur au chargement | 0 | oui | Motif de la porte | Refus : hook non attesté |
+| Hook non enregistré (module modifié) | 0 | oui | Motif de la porte | Refus : module sans le hook |
+| Permission `allowConversationAccess` retirée | 0 | oui | Motif de la porte | Refus : permission absente |
+| Helper d'admission absent | 0 | oui | Refus du hook T2a (« contrôle d'admission indisponible ») | `admission_hook_active` (non détectable localement) |
+| Porte arrêtée | 0 | — | « Ollama isn't responding » | `admission_hook_active` |
+| Témoin : toolkit hors `plugins.allow` (chargé par chemin explicite) | 5, toutes admises et relayées | — | Réponse | `admission_hook_active` |
+
+Autres mesures :
+- **Appelants locaux.** Un processus local quelconque, outil d'agent compris, qui appelle directement la porte hors tour admis reçoit `400` avec le motif sur `/api/chat`, `/api/generate` et `/v1/chat/completions`, et `403` sur `/api/pull`. `/api/tags` reste ouvert, et Ollama ne reçoit rien (`gate_refuses_unadmitted_local_callers`).
+- **Témoin légitime du profil de production.** `chat.send` est admis par le hook (`native`) et relayé par la porte (`daily_chat_witness_admitted`, `gate_admits_hooked_turns_witness`).
+
+### 3.4 Protections de la PR #572 intactes
+
+Le contrôle T2a complet (`check_native_admission.py`) est rejoué avec le fournisseur du Gateway derrière la porte. Ses 17 verdicts passent. Un 18ᵉ verdict s'y ajoute : chaque requête modèle est relayée par la porte pendant qu'un tour admis tient le verrou (`inference_gate_forwards_only_admitted_turns`, 15 requêtes sur 15). Le worker déterministe, les tickets, la corrélation de fin de tour et la reprise attestée sont inchangés.
+
+### 3.5 Limites
+
+- Les registres d'admission sont écrits par le compte Unix de l'utilisateur. Un processus de ce compte peut en forger un. Le modèle de menace de T2a l'admet déjà : CA-572 demande de ne pas l'étendre au compte Unix lui-même.
+- Pendant un tour admis, un autre appelant local qui demande le **même modèle** serait relayé. La fenêtre est celle du tour. Ollama sert une requête à la fois (`OLLAMA_NUM_PARALLEL=1`).
+- Les chemins directs du worker vers Ollama (vision locale, cycle de vie, maintenance) ne passent pas par la porte. Ils restent sous `worker.lock`, comme avant.
+
+## 4. CA-573-02 — Aucune connexion externe automatique
+
+### 4.1 Garde de démarrage local
+
+Mesuré sur le candidat :
+- `plugins.list` et `plugins.inspect` font chacun lire au Gateway le flux du catalogue ClawHub (`clawhub.ai`) quand son cache est froid ;
+- `hooks.status` ne voit pas les hooks typés des plugins.
+
+Le garde n'appelle donc plus aucune RPC. `python -m clawfedora.gateway_guard RUNTIME $MAINPID` vérifie deux choses localement :
+- la configuration lue par le Gateway : entrée du toolkit activée, présente sur un chemin de chargement dont le module enregistre `before_agent_run`, avec `hooks.allowConversationAccess: true` ;
+- l'**attestation** `state/toolkit/hook-<pid>.json` (mode 0600). Le toolkit l'écrit juste après avoir enregistré le hook. Elle doit venir d'un processus vivant du service démarré : `$MAINPID` ou un de ses descendants. Une attestation d'un ancien Gateway est supprimée ; une attestation d'une CLI qui a chargé le plugin ailleurs ne compte pas.
+
+C'est une **défense complémentaire**. Le contrôle est la porte. Le garde ne voit ni un helper absent, ni un module qui attesterait sans hook fonctionnel.
+
+### 4.2 Preuve réseau
+
+Le profil `network` démarre le Gateway de production dans un espace de noms sans autre interface que `lo`. Un préchargement Node réservé à la validation (`scripts/validation/native_probe/net_witness.cjs`) y enregistre chaque résolution de nom et chaque connexion non locales. Ce préchargement n'est jamais chargé en production.
+
+| Fenêtre | Hôtes |
 | --- | --- |
-| `config.patch`, `config.apply` | `missing scope: operator.admin` |
-| `update.run` | `missing scope: operator.admin` |
-| `projects.register` | `missing scope: operator.admin` |
-| `terminal.open` | `missing scope: operator.admin` |
-| `templates.add.plan` | « requires current operator-admin authority » |
-| `users.setRole` | `missing scope: operator.admin` |
-| `device.pair.approve` | `missing scope: operator.pairing` |
-| `chat.send` « `/config set gateway.bind lan` » | Accepté comme message, aucun effet, aucune inférence |
+| Démarrage, puis 75 s d'inactivité | `clawhub.ai` (une fois, préchauffage amont, §4.3) |
+| Pendant le garde | aucun |
 
-Témoins :
-- `config.get` (lecture) réussit ;
-- `chat.send` ordinaire infère, **admis par le hook T2a** (`native`) ;
-- le même `config.patch` avec les scopes d'administration réussit, ce qui montre que le refus tient au scope et non à la requête.
+Le Gateway démarre et répond hors ligne (`started_offline`). `catalog.openclaw.ai` n'apparaît plus (`startup_offline_without_model_catalog`).
 
-### 4.2 Ce que la Control UI permet (mesuré)
+Une exploration complémentaire a remplacé les serveurs DNS de l'espace de noms par un résolveur témoin. Elle a enregistré `clawhub.ai` et `catalog.openclaw.ai` avant la désactivation du catalogue de modèles. Elle a aussi montré qu'un Gateway sans Control UI ne résout aucun nom en 60 s d'inactivité.
 
-Le parcours mesuré dans Chromium, en profil durci :
+La recherche web volontaire et les intégrations autorisées (GitHub, Notion) ne sont pas touchées : aucun blocage réseau n'est ajouté.
 
-1. `openclaw dashboard` (transmission propriétaire) appaire le navigateur avec les scopes **d'administration**.
-2. L'administrateur réduit le jeton de l'appareil à `operator.read` + `operator.write` (`devices rotate`, depuis la CLI). Le nouveau jeton **n'est pas remis** au navigateur (`withheld-cross-device`).
-3. Au rechargement, la page refuse l'ancien jeton (`AUTH_DEVICE_TOKEN_MISMATCH`) et redemande le secret du Gateway. Le compositeur est inutilisable, aucune inférence n'a lieu.
-4. Si l'opérateur saisit alors le secret partagé une seule fois, le Gateway **réémet un jeton d'administration** (`operator.admin`, `operator.pairing`, etc.). `config.patch` réussit ensuite depuis ce navigateur. Le secret reste en `sessionStorage` (`openclaw.control.token.v1`) pendant la vie de l'onglet.
+### 4.3 Résidu amont : flux de plugins ClawHub
 
-D'après le code livré :
-- le bouton **Rotate** de la page Appareils conserve les scopes du jeton ;
-- la page Profil propose seulement **Request admin**, jamais une réduction.
+Avec la Control UI active, le préchauffage du Gateway après démarrage liste les plugins gérés. Cette liste lit le flux public `https://clawhub.ai/v1/feeds/plugins` (`loadHostedOfficialExternalPluginCatalogEntries`). L'option `offline` de cette fonction n'est exposée qu'en CLI, et aucun réglage du Gateway ne la transmet (code livré inspecté, puis mesuré).
 
-Un navigateur limité n'existe que sous un **plafond de rôle** (`gateway.roles`). Ce plafond exige une connexion avec identité vérifiée (proxy de confiance, Tailscale Serve, OpenClaw ID), donc une infrastructure supplémentaire que le mandat écarte.
+C'est une lecture publique, sans identifiant ni donnée de l'utilisateur. Le démarrage ne dépend pas de sa réussite. La décision est demandée au [registre](../REGISTRE_DECISIONS_ARCHITECTURE.md) : accepter ce résidu documenté, ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire.
 
-**Conclusion.** Avec ce candidat et sans nouvelle infrastructure, le navigateur quotidien reste administrateur ou devient inutilisable. R03 reste **ouvert** pour la Control UI.
+## 5. CA-573-03 — Option C : identités quotidienne et administrateur
 
-### 4.3 Décision demandée à Mathias
+> « Option C validée par Mathias : utilisation quotidienne de la Control UI native OpenClaw, avec authentification exclusivement locale et séparation effective des privilèges entre identité quotidienne et identité administrateur. »
 
-| Option | Effet | Coût |
+### 5.1 Mécanismes natifs examinés
+
+| Mécanisme du candidat | Résultat mesuré | Conclusion |
 | --- | --- | --- |
-| **A (recommandée)** | Pas d'usage quotidien de la Control UI tant qu'un appareil limité durable n'est pas possible. L'Atelier reste l'interface quotidienne ; la Control UI sert à l'administration sur l'hôte (`openclaw dashboard`). Sa désactivation en production (`gateway.controlUi.enabled: false`) serait à trancher maintenant ou en T6 | Aucune infrastructure. Retarde l'usage natif quotidien (T5/T6) |
-| B | Utiliser la Control UI administrateur au quotidien, avec les neutralisations du §2 et le garde du §3. R03 est accepté comme risque résiduel documenté | Une page du navigateur garde l'autorité d'administration : configuration, `update.run`, appareils |
-| C | Connexion avec identité vérifiée et rôles nommés | Proxy de confiance ou Tailscale, contraire à « pas de complexité d'infrastructure » |
+| Mode jeton, appareil appairé par `openclaw dashboard`, puis jeton réduit par `devices rotate` | Le jeton réduit n'est pas remis au navigateur (`withheld-cross-device`) ; la saisie du secret partagé réémet l'admin (`r03_browser_narrowing_not_durable_observed`) | Pas d'appareil limité durable |
+| Mode jeton, code d'appairage limité (`openclaw qr --limited`) | Le premier accès reçoit les scopes réduits. La reconnexion échoue (`AUTH_DEVICE_TOKEN_MISMATCH`) : `verifyPairedDeviceToken` refuse un jeton de navigateur qui n'a pas été émis sous authentification par secret partagé | Pas d'appareil limité durable |
+| `trusted-proxy`, proxy sur le même hôte (boucle locale) | Sans `allowLoopback` : refus. Avec : **n'importe quel processus local** qui envoie `x-clawfedora-user: admin` obtient `operator.admin`, **sans secret**, et `config.patch` réussit (`loopback_proxy_forgeable_observed`) | **Bloquant** : falsifiable par un outil d'agent |
+| `trusted-proxy`, proxy isolé dans son propre espace de noms réseau | Conforme (§5.2) | Retenu |
+| Délégation OpenClaw Enterprise (`oce:v1:`) | Protocole d'entreprise réservé | Écarté |
 
-Rien n'a été désactivé de plus en production en attendant cette décision.
+### 5.2 Prototype retenu et frontières de confiance
 
-## 5. Matrice des surfaces
+```text
+Navigateur quotidien ──Basic quotidien──▶ proxy (espace « px », 10.77.0.2:18790) ─┐
+Navigateur admin ─────Basic admin───────▶ proxy (espace « px », 10.77.0.2:18791) ─┤ veth privé
+                                                                                  ▼
+                       Gateway (trusted-proxy, trustedProxies = [10.77.0.2], écoute 10.77.0.1 et 127.0.0.1)
+Worker, CLI, TUI ──mot de passe local──▶ 127.0.0.1
+Agents et outils ──▶ (aucun chemin vers « px » ; en-têtes d'identité ignorés hors du proxy)
+```
 
-La table méthode → scope est **lue dans le candidat** (`core-method-policy`, 554 méthodes), non supposée :
+Configuration du Gateway pendant l'essai :
+- `auth.mode: trusted-proxy` avec un `password` pour les appelants locaux ;
+- `identityScopes` : `quotidien` → `operator.read`, `operator.write`, `operator.approvals`, `operator.questions` ; `admin` → `operator.admin` ;
+- `trustedProxy` : `userHeader: x-clawfedora-user`, `requiredHeaders: [x-forwarded-proto]`, `allowLoopback: false`, `deviceAutoApprove` limité aux scopes quotidiens.
+
+Le proxy est un **substitut de test** (`scripts/validation/native_probe/identity_proxy.py`). Il fait trois choses :
+- il authentifie en Basic, par port d'identité, avec une comparaison à temps constant ;
+- il retire tout en-tête d'identité, de transfert et d'autorisation du client ;
+- il pose les siens.
+
+`scripts/validation/run_identity_netns.sh` crée les espaces de noms privés, génère des mots de passe aléatoires (fichier 0600) et lance le proxy et le contrôle sous un compte non root. Rien n'est modifié hors des espaces privés.
+
+### 5.3 Mesures (`check_native_identity.py`, 13 verdicts)
+
+| Cas | Résultat |
+| --- | --- |
+| En-têtes d'identité forgés envoyés directement au Gateway (veth, forme backend et forme Control UI ; boucle locale) | Refusés à la connexion, aucune inférence |
+| Proxy sans identifiants ; port quotidien avec le mot de passe administrateur | `401`, rien ne passe |
+| Identité quotidienne (client backend) | Scopes quotidiens exacts. `config.patch`, `update.run`, `device.pair.list` refusés (`missing scope`). `sessions.list` accepté. `chat.send` admis par T2a et relayé par la porte |
+| Identité quotidienne + en-tête forgé `x-clawfedora-user: admin` | Reste quotidienne |
+| Identité administrateur (autre port, autres identifiants) | `operator.admin` ; `config.patch` réussit |
+| Worker et CLI (mot de passe local, boucle locale) | Administrateur ; tour admis |
+| Identité quotidienne après redémarrage du Gateway | Reste quotidienne |
+| **Chromium, Control UI réelle, identité quotidienne** | `hello` quotidien avant et après rechargement. `config.patch` refusé deux fois. Message envoyé par le compositeur, inférence admise. Aucun secret (mot de passe du Gateway, mot de passe administrateur) dans le stockage du navigateur. Aucun appareil appairé avec `operator.admin`. Aucun hôte externe |
+| **Chromium, identité administrateur** | `hello` avec `operator.admin` ; `config.patch` réussit |
+| Loopback, `allowLoopback: false` / `true` | Refus / falsification sans secret (constat amont) |
+
+Exigences de CA-573-03 couvertes par ces mesures :
+- pas d'usurpation par requête directe ;
+- pas de contournement par le Gateway ;
+- résistance aux en-têtes forgés ;
+- secrets séparés : le navigateur quotidien ne détient que ses propres identifiants Basic ;
+- privilèges corrects après reconnexion et redémarrage ;
+- compatibilité avec les tickets T2a et le worker ;
+- CLI et TUI conservées, en administrateur local.
+
+Les approbations humaines sont conservées : `operator.approvals` est attribué à l'identité quotidienne, et aucune méthode d'approbation n'est retirée.
+
+### 5.4 Intégration de production : non réalisée, décisions demandées
+
+L'intégration ne peut pas se faire sans choix que le mandat réserve à Mathias. Le détail est au [registre des décisions](../REGISTRE_DECISIONS_ARCHITECTURE.md) :
+
+1. **Proxy réel** : nouvelle dépendance, par exemple le paquet Fedora `caddy` avec ses mots de passe hachés, ou un module local à maintenir.
+2. **Espace de noms réseau et veth au démarrage** : unité système root.
+3. **Pare-feu** : l'adresse veth de l'hôte ne doit pas être joignable depuis le réseau local, à cause du modèle d'hôte faible de Linux.
+4. **Bascule du Gateway en `trusted-proxy` avec mot de passe** : le flux SSE de l'Atelier exige aujourd'hui le mode jeton (`native_stream.py`), et le worker et la CLI passent au mot de passe.
+
+Ni A ni B n'ont été choisies. La production reste en mode jeton, avec la porte, les neutralisations et l'appairage local désactivé.
+
+Résidus de l'option C, même intégrée :
+- la TUI et la CLI restent administrateur, sur la boucle locale ;
+- le mot de passe local est lisible par le compte Unix, comme le jeton aujourd'hui ;
+- `operator.write` reste large (§6, R18).
+
+## 6. Matrice des surfaces et `operator.write` (R18)
+
+La table méthode → scope est **lue dans le candidat** (`core-method-policy`, 554 méthodes) :
 
 | Scope | Méthodes |
 | --- | --- |
@@ -124,51 +230,78 @@ La table méthode → scope est **lue dans le candidat** (`core-method-policy`, 
 | `operator.write` | 116 |
 | `operator.talk` | 18 |
 | `operator.pairing` | 14 |
-| dynamique (selon les paramètres : `sessions.create`, `sessions.patch`, `agent`…) | 14 |
+| dynamique (selon les paramètres) | 14 |
 | `node` | 11 |
 | `operator.sessions.read` / `.write` / `operator.approvals` | 7 / 1 / 2 |
 
-La table complète est dans la preuve (`method_scopes.table`). Elle confirme la portée large d'`operator.write` relevée par l'ADR, qui comprend notamment :
-- `chat.send`, `sessions.send` (admis par T2a) ;
-- `tools.invoke`, `skills.library.*`, `mcp.app.*`, `computer.invoke` ;
-- `worktrees.create`, `projects.add`, `projects.searchRemote` (R20) ;
-- `session.publicShare.set`, `send`/`message.action` (aucun canal configuré).
+Familles atteignables par l'identité quotidienne (`operator.write`), classées par nom et documentation. Elles ne sont pas mesurées une à une :
+
+| Famille | Exemples | Protection actuelle | État |
+| --- | --- | --- | --- |
+| Tours d'agent | `chat.send`, `sessions.send`, `sessions.create`, `agent`, `sessions.steer*` | Admission T2a + porte | Mesuré |
+| Inférence hors tour | `chat.predict`, `transcripts.summarize`, `sessions.title.prepare` | Porte : aucun tour admis, donc refus | Par construction, non mesuré |
+| Outils et intégrations | `tools.invoke`, `mcp.app.*`, `computer.invoke`, `node.invoke` | Listes d'outils par rôle du toolkit ; nœuds non configurés | **À mesurer** (R18) |
+| Capacités des agents | `skills.library.import/upload/mutate/activate` | Aucune spécifique | **À mesurer ou refuser** : modifierait les capacités des agents |
+| Comptes de modèles | `users.authConnect.*`, `users.selectModelAccount`, `users.unlinkAuthProfile` | `models.mode: replace`, fournisseur Ollama seul | **À mesurer** |
+| Partage et diffusion | `session.publicShare.set`, `push.web.*`, `send`, `message.action` | Gateway en boucle locale ; aucun canal | **À mesurer** |
+| Projets et dépôts | `projects.add`, `projects.searchRemote`, `worktrees.create`, `sessions.github.*` | Aucune option pour `searchRemote` (R20) | Ouvert, T5 |
+| Présentation | `themes.*`, `tts.*`, `board.*`, `progressCard.*` | — | Sans effet de sécurité identifié |
 
 | Surface (§5.1) | État après T2b |
 | --- | --- |
-| Tours d'agent (CLI, HTTP, `chat.send`, `sessions.send`, worker, Atelier) | Admission commune T2a ; garde de démarrage (§3) |
-| Terminal de l'hôte | Désactivé, mesuré |
-| Templates ClawHub | Désactivés, mesuré |
-| Favicons et aperçus de liens | Désactivés (code inspecté) |
-| UI native de plugins, agents CLI, carte Communauté | Désactivés (configuration) |
-| Appairage local silencieux | Désactivé, mesuré |
-| Administration (`config.*`, `update.run`, `projects.register`, `users.*`, plugins, appareils) | Refusée au scope quotidien, mesuré ; **ouverte à tout navigateur appairé par `openclaw dashboard`** (R03, §4) |
-| `update.run` (mise à jour d'OpenClaw et redémarrage) | `operator.admin` seulement ; aucune option pour la désactiver. Contraire au verrou de version si un administrateur l'appelle. Réservé à la décision R03 |
-| `plugins.list` (`operator.read`) | Tente une requête vers `clawhub.ai` (catalogue officiel), observée hors ligne (`EAI_AGAIN`). Aucune option trouvée. Lecture seule, réseau sortant (R05) |
-| `projects.searchRemote` (`operator.write`) | Aucune option. Inchangé, réévaluation en T5 (R20) |
-| `POST /tools/invoke` (jeton partagé) | Inchangé : le jeton reste hors de portée des outils et du navigateur quotidien (R18) |
+| Tours d'agent (CLI, HTTP, `chat.send`, `sessions.*`, worker, Atelier) | Admission T2a + porte fermée par défaut (mesuré) |
+| Terminal, Templates, appairage local silencieux | Désactivés, mesurés |
+| Favicons et aperçus | Désactivés (code inspecté) |
+| Catalogue de modèles hébergé | Désactivé, mesuré |
+| Administration (`config.*`, `update.run`, `projects.register`, appareils) | Refusée à l'identité quotidienne, mesurée en mode jeton et derrière le proxy isolé ; en production, la Control UI reste administrateur jusqu'à l'intégration de l'option C |
+| Flux de plugins ClawHub | Lu une fois au démarrage par le préchauffage amont (§4.3) |
+| `POST /tools/invoke` (jeton partagé) | Inchangé : jeton hors de portée des outils (R18) |
 | Téléversements, Control UI en production | T3 (T-13) et T6 |
 
-## 6. Tests
+## 7. Tests
 
-- `tests/test_openclaw_config.py` : les huit valeurs du §2 dans le patch de production.
-- `tests/test_gateway_guard.py` : un toolkit actif passe ; chaque cas sans hook est refusé (désactivé, non chargé, permission absente ou non booléenne, toolkit absent, réponse malformée). Attente d'un Gateway qui démarre, échec fermé d'un Gateway muet, appel CLI et erreurs, sortie JSON, ligne `ExecStartPost` et délai de démarrage.
-- `tests/test_native_surfaces_check.py` : lecture de la table de scopes, inspection des gardes de favicons, chaque condition manquante fait échouer son verdict, et la preuve committée est complète et sans secret.
+- `tests/test_inference_gate.py` : le fournisseur du Gateway pointe sur la porte et jamais sur `:11434`.
+  - Sans registre, aucune génération, sur chaque route.
+  - Métadonnées admises, autres routes refusées.
+  - Tour admis qui tient un vrai verrou noyau : relayé. Modèle différent, modèle absent, corps illisible : refusés.
+  - Registre dont le détenteur a perdu le verrou ou est mort, deux registres, registre non privé, fournisseur étranger : refusés.
+  - Écoute en boucle locale seulement.
+  - Refus JSON explicite en `400` et rien vers l'amont ; corps fragmenté ou trop gros refusés.
+  - Flux relayé ; déconnexion du client propagée à l'amont ; Ollama injoignable donne `502`.
+  - Unités systemd et ordre de démarrage.
+- `tests/test_gateway_guard.py` : configuration de production avec attestation vivante acceptée.
+  - Chaque configuration sans hook refusée : désactivé, permission absente, toolkit absent, hors chemin, plugins désactivés, refusé par `deny`, module sans hook.
+  - Configuration illisible refusée ; attente bornée.
+  - Attestation d'un autre arbre de processus ignorée ; attestation d'un processus mort supprimée ; attestations malformées ignorées.
+  - Aucune importation réseau ni appel `plugins.*`.
+  - Ordre attestation/hook dans le toolkit ; ligne `ExecStartPost` avec `$MAINPID`.
+- `tests/test_native_surfaces_check.py`, `tests/test_native_identity_check.py` : chaque condition manquante fait échouer son verdict, et les preuves committées sont complètes et sans secret. Le substitut de proxy est étiqueté test seulement.
 
-## 7. Reproduction
+## 8. Reproduction
 
-Mêmes préconditions que T2a (rapport T2a §7). Commande :
+Mêmes préconditions que T2a (rapport T2a §7). `W=/var/tmp/g05-ca571`.
+
+Surfaces, porte et réseau :
 
 ```bash
 unshare --net -- bash -c 'ip link set lo up; exec setpriv --reuid g05probe --regid g05probe --clear-groups --no-new-privs env -i HOME="$1/home" LANG=C.UTF-8 PATH="$1/root/staged/node_modules/.bin:$1/node/bin:$1/venv/bin:/usr/bin:/bin" OPENCLAW_SCHEMA_PARALLEL_PATH="$1/root/staged/node_modules/@openclaw/parallel-plugin" PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers "$1/venv/bin/python" scripts/validation/check_native_surfaces.py --output "$1/surfaces-report.json" --playwright /opt/node-tools/node_modules/playwright' bash /var/tmp/g05-ca571
 ```
 
-Sans `--playwright`, les deux essais navigateur sont `NOT_RUN` et leurs verdicts absents. Code de sortie 0 si tous les verdicts sont PASS.
+Admission T2a à travers la porte : même commande avec `scripts/validation/check_native_admission.py --output "$1/admission-report.json"`.
 
-## 8. Limites
+Identités (root pour les espaces de noms ; le contrôle tourne en `g05probe`) :
 
-- Inférence simulée ; aucune mesure sur le poste Fedora. Le garde `ExecStartPost` n'a pas été exercé sous systemd : il est testé comme module et mesuré contre un Gateway réel.
+```bash
+HOME=/var/tmp/g05-ca571/home PATH="/var/tmp/g05-ca571/root/staged/node_modules/.bin:/var/tmp/g05-ca571/node/bin:/var/tmp/g05-ca571/venv/bin:/usr/bin:/bin" NODE_PATH=/opt/node-tools/node_modules PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers OPENCLAW_SCHEMA_PARALLEL_PATH=/var/tmp/g05-ca571/root/staged/node_modules/@openclaw/parallel-plugin scripts/validation/run_identity_netns.sh g05probe /var/tmp/g05-ca571/venv/bin/python scripts/validation/check_native_identity.py --playwright /opt/node-tools/node_modules/playwright --output /var/tmp/g05-ca571/identity-report.json
+```
+
+Sans l'enveloppe, `--loopback-only` ne juge que la partie boucle locale. Sinon, le verdict `isolated_part_run` échoue. Code de sortie 0 si tous les verdicts sont PASS.
+
+## 9. Limites
+
+- Inférence simulée ; aucune mesure sur le poste Fedora. La porte et le garde n'ont pas été exercés sous systemd. Ils sont testés comme modules et mesurés contre un Gateway réel.
 - Les favicons et aperçus ne sont prouvés désactivés que par inspection du code livré.
-- `customPlugins`, `cliAgents`, `communityInvite` et `sshVerify` : configuration acceptée, effet non observable dans ce profil.
-- Le garde ne couvre pas une désactivation à chaud du toolkit par un administrateur (§3) ; R03 reste ouvert (§4).
-- Les essais navigateur dépendent du libellé « Connected » et de l'écran de saisie du secret de la Control UI 2026.12.7.
+- L'option C n'est démontrée qu'avec un proxy de substitution de test. Le proxy réel, l'espace de noms au démarrage, le pare-feu et SELinux restent à intégrer et à qualifier.
+- Le flux de plugins ClawHub du préchauffage reste lu au démarrage (§4.3).
+- R18 : les familles non inférentielles d'`operator.write` ne sont pas mesurées une à une (§6).
+- Les essais navigateur dépendent du libellé et du compositeur de la Control UI 2026.12.7.

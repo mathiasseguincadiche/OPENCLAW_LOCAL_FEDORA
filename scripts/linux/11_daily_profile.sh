@@ -142,10 +142,27 @@ EOF
   configure-gateway)
     REPO_ROOT="$(claw_repo_root)"
     mkdir -p "$HOME/.config/systemd/user/openclaw-gateway.service.d"
+    # G05-T2b (CA-573-01): the Gateway reaches Ollama only through this local gate,
+    # which forwards a generation only for the turn the admission helper admitted and
+    # whose holder owns the worker lock. Gate stopped: no inference (fail closed).
+    cat > "$HOME/.config/systemd/user/clawfedora-inference-gate.service" <<EOF
+[Unit]
+Description=ClawFedora inference gate (loopback 11435 -> Ollama 11434)
+$(claw_storage units --runtime-root "$RUNTIME_ROOT")
+PartOf=openclaw-gateway.service
+[Service]
+$(claw_storage service --runtime-root "$RUNTIME_ROOT")
+ExecStart=$RUNTIME_ROOT/runtime/venv/bin/python -I -m clawfedora.inference_gate "$RUNTIME_ROOT"
+Restart=on-failure
+UMask=0077
+NoNewPrivileges=yes
+EOF
     cat > "$HOME/.config/systemd/user/openclaw-gateway.service.d/openclaw-daily.conf" <<EOF
 [Unit]
 $(claw_storage units --runtime-root "$RUNTIME_ROOT")
 ConditionPathExists=!$RUNTIME_ROOT/state/gaming-mode
+Requires=clawfedora-inference-gate.service
+After=clawfedora-inference-gate.service
 [Service]
 $(claw_storage service --runtime-root "$RUNTIME_ROOT")
 ExecStartPre=/usr/bin/python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py" --installed
@@ -155,8 +172,10 @@ UnsetEnvironment=OPENCLAW_CONFIG_PATH
 Environment="OPENCLAW_STATE_DIR=$STATE_ROOT"
 Environment="OPENCLAW_LOCAL_FEDORA_ROOT=$RUNTIME_ROOT"
 Environment="OLLAMA_API_KEY=ollama-local"
-# G05-T2b (R02): fail the start unless the Gateway reports the admission hook active.
-ExecStartPost=$RUNTIME_ROOT/runtime/venv/bin/python -I -m clawfedora.gateway_guard "$RUNTIME_ROOT"
+# G05-T2b (R02, CA-573-02): complementary defence only; the inference gate is the
+# control. Local checks (configuration, toolkit attestation by the main process), no RPC, no
+# network; fails the start when they show no admission hook.
+ExecStartPost=$RUNTIME_ROOT/runtime/venv/bin/python -I -m clawfedora.gateway_guard "$RUNTIME_ROOT" \$MAINPID
 TimeoutStartSec=240
 UMask=0077
 RestartPreventExitStatus=78

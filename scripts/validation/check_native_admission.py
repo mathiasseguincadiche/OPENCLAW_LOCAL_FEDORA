@@ -311,8 +311,12 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
     me = str(os.getpid())
     cleanup: dict[str, Any] = {}
     try:
-        with tempfile.TemporaryDirectory(prefix="g05-t2a-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="g05-t2a-") as temporary, \
+                contextlib.ExitStack() as stack:
             runtime = Path(temporary)
+            # G05-T2b (CA-573-01): the Gateway reaches the fake Ollama only through the
+            # production inference gate, so every turn below also exercises it.
+            stack.enter_context(probe.inference_gate(runtime))
             env = probe.isolated_environment(runtime, tool_dirs)
             port, token = _profile(cli, runtime)
             # The worker runner and SSE source build their environment from this
@@ -644,6 +648,14 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
         server.shutdown()
     report["cleanup"] = {key: value for key, value in cleanup.items()
                          if key != "gateway" or isinstance(value, dict)}
+    report["inference_gate"] = {
+        "model_requests": len(probe.FakeOllama.chats),
+        "model_requests_without_lock_holder": sum(
+            1 for c in probe.FakeOllama.chats if c.get("worker_lock_free") is None),
+        "forwarded": sum(1 for d in probe.GATE_DECISIONS if d.get("decision") == "forwarded"),
+        "refused": sorted({str(d.get("reason")) for d in probe.GATE_DECISIONS
+                           if d.get("decision") == "refused"}),
+    }
     report["verdicts"] = verdicts(report, me)
     return report
 
@@ -702,7 +714,14 @@ def verdicts(report: dict[str, Any], me: str) -> dict[str, str]:
                 and decision in row.get("admission_decisions", []))
 
     checks = report["checks"]
+    gate = report.get("inference_gate", {})
     result = {
+        # CA-573-01: every model request went through the gate, each one while an
+        # admitted turn held the worker lock.
+        "inference_gate_forwards_only_admitted_turns": bool(
+            gate.get("model_requests")
+            and gate.get("forwarded") == gate.get("model_requests")
+            and gate.get("model_requests_without_lock_holder") == 0),
         "R01_native_refused_while_worker_holds_lock": all(
             refused(p) and rows.get(p, {}).get("refused_by") == "clawfedora-hook"
             for p in ("locked/cli-gateway", "locked/http", "locked/chat.send")),

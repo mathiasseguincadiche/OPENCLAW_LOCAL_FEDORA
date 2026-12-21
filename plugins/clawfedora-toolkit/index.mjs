@@ -1,5 +1,6 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
+import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join, isAbsolute } from "node:path";
 // A second, narrower boundary even if the Gateway was started outside our launcher.
 // Keep in parity with SESSION_ENV in agent_environment.py; tools need no Gateway token.
@@ -299,11 +300,28 @@ async function endTurn(event, ctx) {
   const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
   if (runtime && isAbsolute(runtime)) await runHelper(runtime, request, END_DEADLINE_MS);
 }
+// G05-T2b (CA-573-02): local attestation, read by clawfedora.gateway_guard, that this
+// process registered the admission hook; no RPC, no network. One file per process, so
+// a CLI or `--local` load never stands in for the Gateway. Best effort: a failure here
+// only makes the guard refuse the start; the inference gate stays the control.
+function attestHookRegistered() {
+  const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
+  if (!runtime || !isAbsolute(runtime)) return;
+  try {
+    const folder = join(runtime, "state/toolkit");
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
+    const path = join(folder, `hook-${process.pid}.json`), temporary = `${path}.tmp`;
+    writeFileSync(temporary, JSON.stringify({ v: 1, pid: process.pid, hook: "before_agent_run",
+      at: Date.now() }), { mode: 0o600 });
+    renameSync(temporary, path);
+  } catch { /* the guard refuses without it */ }
+}
 export default {
   id: "clawfedora-toolkit", name: "ClawFedora OPS Toolkit",
   register(api) {
     if (typeof api.on === "function") {
       api.on("before_agent_run", guardedAdmission, { timeoutMs: 14000 });
+      attestHookRegistered();
       // No release on gateway_stop: a stop is not an attested end of a run.
       api.on("agent_end", (event, ctx) => endTurn(event, ctx).catch(() => undefined));
     }
