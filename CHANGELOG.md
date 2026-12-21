@@ -6,15 +6,27 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ### G05-T1 — Prototype isolé des surfaces natives d'OpenClaw
 
-- Nouvelle sonde `scripts/validation/probe_native_surfaces.py`. Elle démarre OpenClaw 2026.12.7 dans un profil jetable sur loopback, avec un faux Ollama, des données synthétiques et un plugin d'observation limité à ce profil. Elle écrit un rapport JSON.
+- Sonde `scripts/validation/probe_native_surfaces.py` et ses ressources `scripts/validation/native_probe/` :
+  - plugin d'observation limité au profil jetable ;
+  - client WebSocket ;
+  - pilote de navigateur.
+
+  La sonde démarre OpenClaw 2026.12.7 dans un profil jetable, avec un faux Ollama et des données synthétiques, et écrit un rapport JSON anonymisé.
 - Rapport [`docs/validation/G05_T1_NATIVE_SURFACES.md`](docs/validation/G05_T1_NATIVE_SURFACES.md) et preuve brute `docs/validation/evidence-g05-t1/probe-report.json`. Principaux constats :
-  - R01 reproduit sur `chat.send`, `openclaw agent` et `/v1/chat/completions` ;
-  - `before_agent_run` en échec fermé sur refus, erreur et expiration ;
+  - R01 confirmé par mesure sur 8 chemins, dont la Control UI, `sessions.send` et `--local` Gateway arrêté ;
+  - `before_agent_run` émis sur tous les chemins qui infèrent, en échec fermé sur refus, erreur et expiration ;
   - prémisse de R15 démontrée ; R16 et R03 confirmés ;
+  - scopes déclarés appliqués ; appairage, Stop, historique et pièces jointes observés dans le navigateur ;
   - projets non Git refusés ;
   - anomalies AN-09 (liste des projets) et AN-10 (avertissement de sécurité Node).
 - Verdicts `CANDIDATE_SUPPORTED`, `BLOCKED` ou `NOT_RUN` par capacité.
-- Aucun changement de runtime, modèle, permission, dépendance ou workflow. Inférence simulée ; réception Fedora `NOT_RUN`.
+- Corrections du contre-audit CA-571 :
+  - rejeu complet sur la distribution npm/tar8 candidate approuvée, avec les étapes du job `native-openclaw` et les empreintes documentées ;
+  - isolation stricte : loopback seul, non root, environnement reconstruit, valeurs sentinelles, nettoyage vérifié des processus et des sockets, y compris sur erreur ou expiration ;
+  - preuves mesurées : état du verrou à chaque requête, corrélation par nonce et `runId`, distinction entre blocage, échec d'exécution et échec du dispositif ;
+  - anonymisation déterministe ;
+  - tests comportementaux.
+- Aucun changement de runtime, version, modèle, permission, dépendance ou workflow. Inférence simulée ; réception Fedora `NOT_RUN`.
 
 ### G05-T0 — Étude de transition vers OpenClaw natif (documentaire)
 

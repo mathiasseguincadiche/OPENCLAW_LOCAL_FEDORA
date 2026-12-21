@@ -1,28 +1,46 @@
 #!/usr/bin/env python3
-"""G05-T1: probe the native surfaces of the pinned OpenClaw in a throwaway profile.
+"""G05-T1: probe the native surfaces of the approved OpenClaw candidate, in isolation.
 
-The Gateway runs on loopback in a temporary directory, with the configuration the
-repository generates, a scripted fake Ollama and synthetic data only. It never reads
-or writes the user's runtime, holds no real credential and performs no inference.
+Preconditions, all checked before anything starts (exit 2 otherwise):
 
-An observer plugin, loaded only into this temporary profile, records which hooks the
-Gateway really emits. It blocks a turn only when the prompt carries one of the
-synthetic G05-MARK-* markers, to measure the gate contract of before_agent_run;
-it is not an admission gate and is never installed elsewhere (that belongs to G05-T2).
-Refuses to start when port 11434 is taken, so it cannot run beside a real Ollama.
+- the OpenClaw CLI comes from the approved npm/tar8 candidate (its staged lock matches
+  ``config/npm-tar8-candidate/policy.json``), never from the quarantined legacy lock;
+- the process is not root and runs in a network namespace holding only loopback
+  (``unshare --net``), the same isolation as the ``native-openclaw`` CI job;
+- port 11434 is free, so it can never run beside a real Ollama.
 
-Output: one JSON report (stdout or --output) whose findings are observations of
-this binary, never a qualification of the target machine.
+The Gateway then runs in a throwaway directory with the configuration the repository
+generates, a scripted fake Ollama and synthetic data only. Child processes receive a
+rebuilt environment (HOME, XDG, TMPDIR inside the profile; no proxy, no inherited
+credential). Synthetic sentinel values are planted in this process's environment and
+searched for afterwards in the Gateway environment, logs, state and report.
+
+Each turn carries a unique nonce. The fake Ollama records, at the moment a request
+arrives, its nonce and whether ``worker.lock`` is free; the observer plugin records
+the hooks with the same nonce and run id. A row is classified from these
+observations; a harness failure (Gateway starting or dead, lock precondition not
+met, no correlated evidence) is reported as such, never as a blocked capability.
+
+The observer plugin blocks a turn only when the prompt carries a synthetic
+G05-MARK-* marker, to measure the gate contract of before_agent_run. It is not an
+admission gate and is never installed elsewhere (G05-T2 is out of scope).
+
+Output: one anonymised JSON report (``--output``). Exit 0 when every row has usable
+evidence, 1 when at least one harness failure is reported, 2 on a failed precondition.
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
 import contextlib
+import hashlib
 import json
 import os
+import re
 import secrets
 import shutil
+import signal
 import socket
 import subprocess
 import sys
@@ -32,77 +50,312 @@ import time
 import urllib.error
 import urllib.request
 import uuid
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
 from clawfedora.agent_environment import AGENT_CWD
 from clawfedora.agents import deploy_workspaces
-from clawfedora.core_config import openclaw_environment, root_contract
+from clawfedora.core_config import root_contract
 from clawfedora.lifecycle import model_plan
 from clawfedora.openclaw_config import build_openclaw_patch
 from clawfedora.project_worker import worker_lock
 from clawfedora.version_lock import extract_openclaw_version
 
 REPO = Path(__file__).resolve().parents[2]
+ASSETS = Path(__file__).resolve().with_name("native_probe")
+POLICY = REPO / "config/npm-tar8-candidate/policy.json"
 OLLAMA_PORT = 11434
 PLUGIN_ID = "g05-probe"
 AGENT = "expert-recherche"
+Action = Callable[[str], dict[str, Any]]
 # Control UI keys whose upstream defaults open surfaces (T0 §5.1).
 CONTROL_UI_KEYS = (
     "enabled", "automaticallyFetchFavicons", "communityInvite", "experimental",
     "allowedOrigins", "github",
 )
+# Variables a careless harness could pass to OpenClaw. Each receives a synthetic
+# sentinel value in this process; none may reach a child, a log, the state or the report.
+SENTINEL_KEYS = (
+    "OPENCLAW_GATEWAY_TOKEN", "OPENCLAW_GATEWAY_PASSWORD", "OPENCLAW_STATE_DIR",
+    "OPENCLAW_CONFIG_PATH", "GH_TOKEN", "GITHUB_TOKEN", "NOTION_TOKEN", "OPENAI_API_KEY",
+    "ANTHROPIC_API_KEY", "OLLAMA_HOST", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
+    "http_proxy", "https_proxy", "NO_PROXY", "XDG_CONFIG_HOME", "XDG_DATA_HOME",
+    "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR", "NODE_OPTIONS",
+)
+VOLATILE_KEYS = frozenset({
+    "at", "ts", "createdAtMs", "rotatedAtMs", "lastUsedAtMs", "approvedAtMs",
+    "lastSeenAtMs", "updatedAt", "durationMs", "elapsed_s",
+})
+NONCE_RE = re.compile(r"G05-N-[0-9a-f]{8}")
+ATTACH_RE = re.compile(r"G05-A-[0-9a-f]{8}")
+UUID_RE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
+HEX_RE = re.compile(r"\b[0-9a-f]{40,128}\b")
+SECRET_PARAM_RE = re.compile(r"\b(token|bootstrapToken)=[^&\s\"']+")
+STREAM_MARKER = "G05-MARK-STREAM"
+# Loopback HTTP never goes through a proxy, whatever this process's environment says.
+LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+PNG_1PX = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAIBo6HSoAAA"
+           "AABJRU5ErkJggg==")
 
-# Observer by default. Three synthetic markers, present only in probe prompts, exercise
-# the gate contract of before_agent_run: explicit block, thrown error, and a handler
-# slower than the 15 s default budget (does the turn run, does the handler finish?).
-PLUGIN_SOURCE = """\
-import { appendFileSync } from "node:fs";
-const record = (path, value) => appendFileSync(path, JSON.stringify(value) + "\\n");
-const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-export default {
-  id: "g05-probe", name: "G05 probe",
-  register(api) {
-    const log = api.pluginConfig?.log;
-    if (!log) return;
-    for (const hook of ["before_agent_run", "agent_end", "before_tool_call"]) {
-      api.on(hook, async (event, ctx) => {
-        const text = hook === "before_agent_run" ? JSON.stringify(event ?? {}) : "";
-        record(log, { hook, at: Date.now(), agentId: ctx?.agentId ?? null,
-          sessionKey: ctx?.sessionKey ?? null, runId: ctx?.runId ?? null,
-          success: event?.success ?? null });
-        if (text.includes("G05-MARK-BLOCK")) {
-          return { outcome: "block", reason: "g05-probe", message: "Bloqué par la sonde G05" };
-        }
-        if (text.includes("G05-MARK-THROW")) throw new Error("g05 probe failure");
-        if (text.includes("G05-MARK-SLOW")) {
-          await sleep(20000);
-          record(log, { hook: "slow_handler_finished", at: Date.now() });
-        }
-      });
+
+# --------------------------------------------------------------------- pure helpers
+
+def new_nonce() -> str:
+    return f"G05-N-{secrets.token_hex(4)}"
+
+
+def turn_nonce(messages: Any) -> str | None:
+    """The nonce of the current turn: OpenClaw appends runtime-context messages after the
+    user's prompt and replays history before it, so the last nonce in order wins."""
+    found = NONCE_RE.findall(json.dumps(messages, ensure_ascii=False))
+    return found[-1] if found else None
+
+
+def _quiet(text: str) -> str:
+    """Drop the Node security notice, reported once in the report header instead."""
+    return "\n".join(line for line in text.splitlines() if "SECURITY WARNING" not in line)
+
+
+def _short(value: Any, limit: int = 300) -> str:
+    text = value.decode("utf-8", "replace") if isinstance(value, bytes) else str(value)
+    return " ".join(text.split())[:limit]
+
+
+def _address(raw: str, family: int) -> str:
+    data = bytes.fromhex(raw)
+    if family == 4:
+        return socket.inet_ntop(socket.AF_INET, data[::-1])
+    words = b"".join(data[i:i + 4][::-1] for i in range(0, 16, 4))
+    return socket.inet_ntop(socket.AF_INET6, words)
+
+
+def isolated_environment(runtime: Path, tool_dirs: list[str]) -> dict[str, str]:
+    """Environment of every child: rebuilt from nothing, never copied from this process.
+
+    The OpenClaw values mirror ``agent_environment`` (the production boundary) without
+    its inherited session and Gateway credentials; HOME, XDG and TMPDIR stay inside the
+    throwaway profile, and no proxy variable exists (the namespace has no route anyway).
+    """
+    home = runtime / "home"
+    places = {
+        "XDG_CONFIG_HOME": runtime / "xdg/config", "XDG_DATA_HOME": runtime / "xdg/data",
+        "XDG_CACHE_HOME": runtime / "xdg/cache", "XDG_STATE_HOME": runtime / "xdg/state",
+        "XDG_RUNTIME_DIR": runtime / "xdg/run", "TMPDIR": runtime / "tmp",
     }
-  },
-};
-"""
+    for directory in (home, *places.values()):
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return {
+        "HOME": str(home), "USER": "g05-probe", "LOGNAME": "g05-probe",
+        "LANG": "C.UTF-8", "TZ": "UTC", "NO_COLOR": "1",
+        "PATH": os.pathsep.join([*dict.fromkeys(tool_dirs), "/usr/bin", "/bin"]),
+        **{name: str(path) for name, path in places.items()},
+        "OPENCLAW_STATE_DIR": str(runtime / "state/openclaw"),
+        "OPENCLAW_LOCAL_FEDORA_ROOT": str(runtime),
+        "OLLAMA_API_KEY": "ollama-local", "OPENCLAW_NO_AUTO_UPDATE": "1",
+        "DO_NOT_TRACK": "1", "OPENCLAW_LOAD_SHELL_ENV": "0",
+    }
 
+
+def plant_sentinels(environ: Any) -> dict[str, str]:
+    """Give every SENTINEL_KEYS variable a synthetic, recognisable, useless value."""
+    planted = {key: f"g05-sentinelle-{key.lower()}-{secrets.token_hex(6)}"
+               for key in SENTINEL_KEYS}
+    environ.update(planted)
+    return planted
+
+
+def find_leaks(blobs: dict[str, str], values: list[str]) -> list[str]:
+    """Names of the blobs that contain any of the values (sentinels, token, paths)."""
+    return sorted(name for name, blob in blobs.items()
+                  if any(value and value in blob for value in values))
+
+
+def classify(row: dict[str, Any]) -> str:
+    """Outcome of one turn, from measured evidence only."""
+    if row["harness"]:
+        return "HARNESS_FAILURE"
+    if row["ollama_requests"]:
+        return "INFERENCE"
+    if row["before_agent_run"]:
+        # Only a turn carrying a gate marker can be attributed to the gate; any other
+        # turn that started and never reached the model failed for another reason.
+        return ("STOPPED_AFTER_BEFORE_AGENT_RUN" if row.get("gate_marker")
+                else "RUN_FAILED_BEFORE_MODEL")
+    if not row["call"]["ok"]:
+        return "REFUSED_BEFORE_RUN"
+    return "NO_EVIDENCE"
+
+
+def evaluate_turn(nonce: str, chats: list[dict[str, Any]], hooks: list[dict[str, Any]],
+                  call: dict[str, Any], harness: list[str],
+                  gate_marker: str | None = None) -> dict[str, Any]:
+    """Correlate the fake Ollama requests and the hooks of one turn by its nonce.
+
+    The lock state is the one measured when each request reached the fake Ollama, not
+    the one the scenario asked for.
+    """
+    mine = [chat for chat in chats if chat.get("nonce") == nonce]
+    # A hook belongs to the turn if it carries the nonce, or the run id of a hook that
+    # does: some hooks see the prompt only after before_agent_run.
+    run_ids = {h.get("runId") for h in hooks if h.get("nonce") == nonce and h.get("runId")}
+    related = [h for h in hooks if h.get("nonce") == nonce
+               or (h.get("runId") and h.get("runId") in run_ids)]
+    started = [h for h in related if h.get("hook") == "before_agent_run"]
+    ends = [h for h in related if h.get("hook") == "agent_end"]
+    by_nonce = any(h.get("nonce") == nonce for h in started)
+    loose = [h for h in hooks if h.get("hook") == "before_agent_run" and h not in started]
+    states = [chat.get("worker_lock_free") for chat in mine]
+    harness = list(harness)
+    if not mine and not started and call.get("ok") and not harness:
+        harness.append("aucune trace corrélée malgré un appel accepté")
+    row: dict[str, Any] = {
+        "call": {"ok": bool(call.get("ok")), "error": _short(call.get("error") or "", 240)},
+        "ollama_requests": len(mine),
+        "lock_free_at_requests": states,
+        "inference_under_worker_lock": any(state is False for state in states),
+        "hooks": sorted({str(h.get("hook")) for h in related}),
+        "before_agent_run": len(started),
+        "before_agent_run_correlation": ("nonce" if by_nonce else "runId" if started
+                                         else "absent"),
+        "before_agent_run_uncorrelated_in_window": len(loose),
+        "agent_end": len(ends),
+        "agent_end_success": [h.get("success") for h in ends],
+        "run_correlated": bool(run_ids) and bool(ends),
+        "stream_interrupted": any(chat.get("interrupted") for chat in mine),
+        "harness": harness,
+        "gate_marker": gate_marker,
+    }
+    row["outcome"] = classify(row)
+    return row
+
+
+def anonymize(value: Any, literals: dict[str, str]) -> Any:
+    """Deterministic anonymisation: literal secrets and paths become fixed labels,
+    random identifiers numbered placeholders in order of appearance, volatile
+    timestamps are dropped. Applying it twice gives the same result."""
+    seen: dict[str, str] = {}
+    counters: dict[str, int] = {}
+
+    def label(kind: str, raw: str) -> str:
+        if raw not in seen:
+            counters[kind] = counters.get(kind, 0) + 1
+            seen[raw] = f"<{kind}-{counters[kind]}>"
+        return seen[raw]
+
+    def text(raw: str) -> str:
+        for literal, replacement in sorted(literals.items(), key=lambda item: -len(item[0])):
+            if literal:
+                raw = raw.replace(literal, replacement)
+        raw = SECRET_PARAM_RE.sub(lambda m: f"{m.group(1)}=<masqué>", raw)
+        for pattern, kind in ((UUID_RE, "uuid"), (HEX_RE, "hex"), (NONCE_RE, "nonce"),
+                              (ATTACH_RE, "piece")):
+            raw = pattern.sub(lambda match, kind=kind: label(kind, match.group()), raw)  # type: ignore[misc]
+        return raw
+
+    def walk(item: Any) -> Any:
+        if isinstance(item, dict):
+            return {key: walk(val) for key, val in item.items() if key not in VOLATILE_KEYS}
+        if isinstance(item, list):
+            return [walk(val) for val in item]
+        if isinstance(item, str):
+            return text(item)
+        return item
+
+    return walk(value)
+
+
+def harness_failures(report: dict[str, Any]) -> list[str]:
+    """Every row or check that says the experiment itself failed."""
+    failures: list[str] = []
+
+    def walk(item: Any, where: str) -> None:
+        if isinstance(item, dict):
+            if item.get("outcome") == "HARNESS_FAILURE":
+                failures.append(f"{where}: {item.get('path')}: {'; '.join(item.get('harness', []))}")
+            for key, value in item.items():
+                walk(value, f"{where}.{key}" if where else key)
+        elif isinstance(item, list):
+            for index, value in enumerate(item):
+                walk(value, f"{where}[{index}]")
+
+    walk({key: value for key, value in report.items() if key != "harness_failures"}, "")
+    if report.get("aborted"):
+        failures.append(f"interrompu : {report['aborted']}")
+    cleanup = report.get("cleanup") or {}
+    if not (cleanup.get("gateway") or {}).get("group_empty", False):
+        failures.append("cleanup: groupe de processus du Gateway non vide ou absent")
+    if cleanup.get("gateway_port_listeners_after_stop") or cleanup.get(
+            "fake_ollama_listeners_after_stop"):
+        failures.append("cleanup: socket encore en écoute")
+    if report.get("sentinel_leaks") or (report.get("isolation") or {}).get(
+            "gateway_env_has_sentinel"):
+        failures.append("isolation: valeur sentinelle retrouvée")
+    return failures
+
+
+# --------------------------------------------------------------------- preconditions
+
+def candidate_identity(cli: str) -> dict[str, Any]:
+    """Identity of the staged distribution that provides the CLI, against the policy."""
+    staged = Path(cli).resolve().parents[2]
+    policy = json.loads(POLICY.read_text(encoding="utf-8"))["candidate"]
+    legacy = hashlib.sha256((REPO / "config/npm-runtime/package-lock.json").read_bytes())
+    lock = staged / "package-lock.json"
+    lock_sha = hashlib.sha256(lock.read_bytes()).hexdigest() if lock.is_file() else None
+    packages = json.loads(lock.read_text()).get("packages", {}) if lock_sha else {}
+
+    def entry(name: str) -> dict[str, Any]:
+        item = packages.get(f"node_modules/{name}") or {}
+        return {"version": item.get("version"), "integrity": item.get("integrity")}
+
+    return {
+        "distribution": ("npm-tar8-candidate" if lock_sha == policy["lock_sha256"]
+                         else "legacy-quarantined" if lock_sha == legacy.hexdigest()
+                         else "unapproved"),
+        "lock_sha256": lock_sha, "policy_lock_sha256": policy["lock_sha256"],
+        "openclaw": entry("openclaw"), "parallel": entry("@openclaw/parallel-plugin"),
+        "npm": entry("npm"),
+    }
+
+
+def preflight(cli: str | None) -> tuple[str, dict[str, Any]]:
+    if not cli:
+        raise SystemExit("OpenClaw CLI absent : stager d'abord le candidat approuvé")
+    if os.geteuid() == 0:
+        raise SystemExit("refus : exécuter la sonde sous un compte non root")
+    interfaces = {name for _, name in socket.if_nameindex()}
+    if not interfaces <= {"lo"}:
+        raise SystemExit("refus : exécuter la sonde dans un espace réseau isolé "
+                         f"(unshare --net), interfaces vues : {sorted(interfaces)}")
+    identity = candidate_identity(cli)
+    if identity["distribution"] != "npm-tar8-candidate":
+        raise SystemExit(f"refus : distribution {identity['distribution']}, "
+                         "seul le candidat npm/tar8 approuvé est accepté")
+    return cli, identity
+
+
+# --------------------------------------------------------------------- fake Ollama
 
 class FakeOllama(BaseHTTPRequestHandler):
-    """Minimal scripted Ollama: every chat request is counted, then answered briefly."""
+    """Scripted Ollama. Each chat request records, at the moment it arrives, the turn
+    nonce and whether ``worker.lock`` is free; a marked turn streams slowly so that an
+    interruption is observable as a closed connection."""
 
     protocol_version = "HTTP/1.1"
     models: list[dict[str, Any]] = []
     version = ""
     chats: list[dict[str, Any]] = []
-    lock_probe: Any = None
+    lock_probe: Callable[[], bool] | None = None
+    chunk_delay = 0.25
 
     def log_message(self, format: str, *args: Any) -> None:
         pass
 
-    def _send(self, raw: bytes, kind: str = "application/json") -> None:
+    def _send(self, raw: bytes) -> None:
         self.send_response(200)
-        self.send_header("Content-Type", kind)
+        self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
         with contextlib.suppress(BrokenPipeError, ConnectionResetError):
@@ -119,20 +372,48 @@ class FakeOllama(BaseHTTPRequestHandler):
         if self.path != "/api/chat":
             self._send(b'{"capabilities":["completion","tools","vision","thinking"]}')
             return
+        messages = body.get("messages")
+        nonce = turn_nonce(messages)
+        text = json.dumps(messages, ensure_ascii=False)
         probe = type(self).lock_probe
-        type(self).chats.append({
-            "at": time.time(), "model": body.get("model"),
+        record: dict[str, Any] = {
+            "at": time.time(), "model": body.get("model"), "nonce": nonce,
+            "attachment_markers": sorted(set(ATTACH_RE.findall(text))),
+            "images": sum(len(item.get("images") or []) for item in messages or []
+                          if isinstance(item, dict)),
             "worker_lock_free": probe() if probe else None,
-        })
-        model = str(body.get("model"))
-        frames = [
-            {"model": model, "message": {"role": "assistant", "content": "ok"}, "done": False},
-            {"model": model, "message": {"role": "assistant", "content": ""}, "done": True,
-             "done_reason": "stop", "prompt_eval_count": 5, "eval_count": 1},
-        ]
-        self._send(b"".join(json.dumps(f).encode() + b"\n" for f in frames),
-                   "application/x-ndjson")
+            # Only the current turn (text after its nonce) can request a slow stream.
+            "stream": bool(nonce) and STREAM_MARKER in text.rsplit(str(nonce), 1)[-1],
+            "chunks_sent": 0, "interrupted": False,
+        }
+        type(self).chats.append(record)
+        model, shown = str(body.get("model")), nonce or "sans-nonce"
+        pieces = ([f"G05 flux {shown} {i} " for i in range(40)] if record["stream"]
+                  else [f"G05 réponse {shown}"])
+        frames = [{"model": model, "message": {"role": "assistant", "content": piece},
+                   "done": False} for piece in pieces]
+        frames.append({"model": model, "message": {"role": "assistant", "content": ""},
+                       "done": True, "done_reason": "stop", "prompt_eval_count": 5,
+                       "eval_count": len(pieces)})
+        self.send_response(200)
+        self.send_header("Content-Type", "application/x-ndjson")
+        self.send_header("Transfer-Encoding", "chunked")
+        self.end_headers()
+        try:
+            for frame in frames:
+                data = json.dumps(frame).encode() + b"\n"
+                self.wfile.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
+                self.wfile.flush()
+                record["chunks_sent"] += 1
+                if record["stream"]:
+                    time.sleep(type(self).chunk_delay)
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            record["interrupted"] = True
 
+
+# --------------------------------------------------------------------- harness
 
 def _free_port() -> int:
     with socket.socket() as probe:
@@ -141,6 +422,7 @@ def _free_port() -> int:
 
 
 def _lock_is_free(runtime: Path) -> bool:
+    """Measured from a new open file description, so a lock held by this process counts."""
     try:
         with worker_lock(runtime):
             return True
@@ -148,32 +430,92 @@ def _lock_is_free(runtime: Path) -> bool:
         return False
 
 
+def _listeners(port: int) -> list[str]:
+    """Local addresses listening on a port, read from /proc (no extra tool)."""
+    found = []
+    for table, family in (("/proc/net/tcp", 4), ("/proc/net/tcp6", 6)):
+        with contextlib.suppress(OSError):
+            for line in Path(table).read_text().splitlines()[1:]:
+                fields = line.split()
+                address, hexport = fields[1].rsplit(":", 1)
+                if fields[3] == "0A" and int(hexport, 16) == port:
+                    found.append(_address(address, family))
+    return sorted(found)
+
+
+def _group_alive(pgid: int) -> bool:
+    try:
+        os.killpg(pgid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def stop_process_group(process: subprocess.Popen[Any], timeout: float = 20) -> dict[str, Any]:
+    """Terminate a child started with start_new_session and every process of its group,
+    escalate to SIGKILL if needed, then verify that the group is empty."""
+    pgid = process.pid
+    forced = False
+    with contextlib.suppress(ProcessLookupError):
+        os.killpg(pgid, signal.SIGTERM)
+    with contextlib.suppress(subprocess.TimeoutExpired):
+        process.wait(timeout=timeout)
+    deadline = time.monotonic() + timeout
+    while _group_alive(pgid) and time.monotonic() < deadline:
+        time.sleep(0.2)
+    if _group_alive(pgid):
+        forced = True
+        with contextlib.suppress(ProcessLookupError):
+            os.killpg(pgid, signal.SIGKILL)
+        with contextlib.suppress(subprocess.TimeoutExpired):
+            process.wait(timeout=5)
+        deadline = time.monotonic() + 5
+        while _group_alive(pgid) and time.monotonic() < deadline:
+            time.sleep(0.1)
+    return {"forced_kill": forced, "group_empty": not _group_alive(pgid),
+            "exit_code": process.poll()}
+
+
 class Probe:
-    def __init__(self, cli: str, runtime: Path, env: dict[str, str], port: int, token: str):
+    def __init__(self, cli: str, runtime: Path, env: dict[str, str], port: int, token: str,
+                 process: subprocess.Popen[bytes] | None):
         self.cli, self.runtime, self.env = cli, runtime, env
-        self.port, self.token = port, token
+        self.port, self.token, self.process = port, token, process
         self.hooks = runtime / "hooks.jsonl"
 
-    def call(self, method: str, params: dict[str, Any], timeout: int = 60) -> dict[str, Any]:
-        result = subprocess.run(
-            [self.cli, "gateway", "call", method, "--params", json.dumps(params), "--json",
-             "--timeout", str(timeout * 1000)],
-            env=self.env, cwd=AGENT_CWD, capture_output=True, text=True,
-            timeout=timeout + 30, check=False,
-        )
-        try:
-            payload: Any = json.loads(result.stdout) if result.stdout.strip() else None
-        except json.JSONDecodeError:
-            payload = None
-        error = ""
-        if result.returncode != 0:
-            detail = payload.get("error") if isinstance(payload, dict) else None
-            if isinstance(detail, dict):
-                error = f"{detail.get('code')}: {detail.get('message')}"
-            else:
-                error = _quiet(result.stderr) or _quiet(result.stdout)
-        return {"ok": result.returncode == 0, "returncode": result.returncode,
-                "payload": payload, "error": _short(error)}
+    def alive(self) -> bool:
+        return self.process is None or self.process.poll() is None
+
+    def call(self, method: str, params: dict[str, Any], timeout: int = 60,
+             retry_unavailable: float = 60) -> dict[str, Any]:
+        """CLI RPC; a retryable startup refusal is retried, then reported as such."""
+        deadline = time.monotonic() + retry_unavailable
+        while True:
+            result = subprocess.run(
+                [self.cli, "gateway", "call", method, "--params", json.dumps(params), "--json",
+                 "--timeout", str(timeout * 1000)],
+                env=self.env, cwd=AGENT_CWD, capture_output=True, text=True,
+                timeout=timeout + 30, check=False,
+            )
+            try:
+                payload: Any = json.loads(result.stdout) if result.stdout.strip() else None
+            except json.JSONDecodeError:
+                payload = None
+            error, unavailable = "", False
+            if result.returncode != 0:
+                detail = payload.get("error") if isinstance(payload, dict) else None
+                if isinstance(detail, dict):
+                    error = f"{detail.get('code')}: {detail.get('message')}"
+                    unavailable = detail.get("code") == "UNAVAILABLE"
+                else:
+                    error = _quiet(result.stderr) or _quiet(result.stdout)
+                    unavailable = "UNAVAILABLE" in error
+            if not unavailable or time.monotonic() > deadline:
+                return {"ok": result.returncode == 0, "payload": payload,
+                        "error": _short(error), "unavailable": unavailable}
+            time.sleep(1)
 
     def http(self, path: str, body: dict[str, Any] | None, token: str | None,
              headers: dict[str, str] | None = None) -> dict[str, Any]:
@@ -188,71 +530,100 @@ class Probe:
         for name, value in (headers or {}).items():
             request.add_header(name, value)
         try:
-            with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310 loopback
+            with LOOPBACK.open(request, timeout=90) as response:
                 raw = response.read(4096)
-                return {"status": response.status,
+                return {"ok": True, "status": response.status,
                         "type": response.headers.get("Content-Type", ""), "head": _short(raw)}
         except urllib.error.HTTPError as exc:
-            return {"status": exc.code, "type": exc.headers.get("Content-Type", ""),
-                    "head": _short(exc.read(512))}
+            return {"ok": False, "status": exc.code, "error": _short(exc.read(300)),
+                    "type": exc.headers.get("Content-Type", "")}
+
+    def node(self, script: str, plan: dict[str, Any], timeout: int = 240,
+             extra_env: dict[str, str] | None = None) -> list[dict[str, Any]]:
+        path = self.runtime / f"tmp/plan-{uuid.uuid4().hex}.json"
+        path.write_text(json.dumps(plan))
+        path.chmod(0o600)
+        try:
+            result = subprocess.run(["node", str(ASSETS / script), str(path)],
+                                    env={**self.env, **(extra_env or {})}, cwd=AGENT_CWD,
+                                    capture_output=True, text=True, timeout=timeout,
+                                    check=False)
+        finally:
+            path.unlink()
+        rows = [json.loads(line) for line in result.stdout.splitlines()
+                if line.startswith("{")]
+        return rows or [{"kind": "client_error", "error": _short(_quiet(result.stderr), 240)}]
+
+    def ws(self, steps: list[dict[str, Any]], scopes: list[str], *,
+           token: str | None = "", **options: Any) -> list[dict[str, Any]]:
+        """Direct WebSocket client (shared token unless overridden)."""
+        plan = {"url": f"ws://127.0.0.1:{self.port}", "scopes": scopes, "steps": steps,
+                "token": self.token if token == "" else token, "retryUnavailableMs": 60000,
+                **options}
+        timeout = int(plan.get("timeoutMs", 90000)) // 1000 + 30
+        return self.node("ws_client.mjs", plan, timeout=timeout)
+
+    def ws_send(self, nonce: str, params: dict[str, Any], scopes: list[str],
+                captured: dict[str, Any] | None = None) -> dict[str, Any]:
+        rows = self.ws([{"label": "chat.send", "method": "chat.send", "nonce": nonce,
+                         "params": params}], scopes)
+        if captured is not None:
+            captured["rows"] = rows
+        return _ws_outcome(rows, "chat.send")
 
     def hook_events(self) -> list[dict[str, Any]]:
         if not self.hooks.exists():
             return []
         return [json.loads(line) for line in self.hooks.read_text().splitlines() if line]
 
-    def turn(self, label: str, action: Any, hold_lock: bool) -> dict[str, Any]:
-        """Run one turn, optionally while the ClawFedora worker lock is held."""
+    def turn(self, label: str, action: Action, *, hold_lock: bool = False,
+             wait: float = 45, gate_marker: str | None = None) -> dict[str, Any]:
+        """Run one turn with a fresh nonce, optionally holding the worker lock, and
+        correlate what the fake Ollama and the observer plugin really saw."""
+        nonce = new_nonce()
         chats, hooks = len(FakeOllama.chats), len(self.hook_events())
+        harness: list[str] = []
         with contextlib.ExitStack() as stack:
             if hold_lock:
                 stack.enter_context(worker_lock(self.runtime))
-            outcome = action()
-            deadline = time.monotonic() + 45
-            while len(FakeOllama.chats) == chats and time.monotonic() < deadline:
+            measured_free = _lock_is_free(self.runtime)
+            if measured_free == hold_lock:
+                harness.append("verrou : état mesuré différent de l'état demandé")
+            start = time.monotonic()
+            outcome = action(nonce)
+            while time.monotonic() < start + wait:
+                ended = any(h.get("hook") == "agent_end" for h in self.hook_events()[hooks:])
+                mine = any(c.get("nonce") == nonce for c in FakeOllama.chats[chats:])
+                if ended and (mine or not outcome.get("ok")):
+                    break
+                if not outcome.get("ok") and time.monotonic() > start + 5:
+                    break
                 time.sleep(0.5)
-            time.sleep(2)
-        new_chats = FakeOllama.chats[chats:]
-        events = self.hook_events()[hooks:]
-        return {
-            "path": label, "worker_lock_held_by_probe": hold_lock,
-            "call_ok": bool(outcome.get("ok") or 200 <= int(outcome.get("status", 0)) < 300),
-            "ollama_chat_requests": len(new_chats),
-            "inference_while_worker_lock_held": hold_lock and bool(new_chats),
-            "hooks_emitted": sorted({str(item["hook"]) for item in events}),
-            "detail": outcome.get("error") or "",
-        }
+            time.sleep(1.5)
+        if outcome.get("unavailable"):
+            harness.append("Gateway encore en démarrage (UNAVAILABLE)")
+        if not self.alive():
+            harness.append("Gateway arrêté pendant le tour")
+        return {"path": label, "lock_requested": hold_lock,
+                "lock_free_measured_before": measured_free,
+                **evaluate_turn(nonce, FakeOllama.chats[chats:], self.hook_events()[hooks:],
+                                outcome, harness, gate_marker)}
 
 
-def _quiet(text: str) -> str:
-    """Drop the Node security notice, reported once in the report header instead."""
-    return "\n".join(line for line in text.splitlines() if "SECURITY WARNING" not in line)
-
-
-def _short(value: Any, limit: int = 300) -> str:
-    text = value.decode("utf-8", "replace") if isinstance(value, bytes) else str(value)
-    return " ".join(text.split())[:limit]
-
-
-def _git_checkout(path: Path, *, commit: bool) -> Path:
-    path.mkdir(parents=True)
-    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(path.parent),
-           "GIT_CONFIG_NOSYSTEM": "1"}
-    run = [["git", "init", "-q", "-b", "main"]]
-    if commit:
-        (path / "README.md").write_text("Projet synthétique G05-T1\n")
-        run += [["git", "add", "README.md"],
-                ["git", "-c", "user.name=g05", "-c", "user.email=g05@example.invalid",
-                 "commit", "-q", "-m", "init"]]
-    for command in run:
-        subprocess.run(command, cwd=path, env=env, check=True)
-    return path
+def _ws_outcome(rows: list[dict[str, Any]], label: str) -> dict[str, Any]:
+    step = next((r for r in rows if r.get("label") == label), None)
+    if step is None:
+        failure = next((r for r in rows if r.get("kind") in ("client_error", "timeout")), {})
+        return {"ok": False, "error": failure.get("error") or "client WebSocket sans réponse",
+                "unavailable": True}
+    error = step.get("error") or {}
+    return {"ok": bool(step.get("ok")), "error": error.get("message", ""),
+            "unavailable": error.get("code") == "UNAVAILABLE"}
 
 
 def _parallel_plugin(cli: str) -> Path:
     """The pinned search plugin of the same closure (the CI exports its path)."""
     configured = os.environ.get("OPENCLAW_SCHEMA_PARALLEL_PATH")
-    # The CLI resolves to <node_modules>/openclaw/openclaw.mjs in every closure.
     path = Path(configured) if configured else (
         Path(cli).resolve().parents[1] / "@openclaw/parallel-plugin")
     if not (path / "package.json").is_file():
@@ -260,18 +631,14 @@ def _parallel_plugin(cli: str) -> Path:
     return path
 
 
-@contextlib.contextmanager
-def gateway(cli: str, runtime: Path) -> Iterator[Probe]:
-    home = runtime / "home"
-    home.mkdir()
-    os.environ["HOME"] = str(home)
+def _write_profile(cli: str, runtime: Path, parallel: Path) -> tuple[int, str]:
     state = runtime / "state/openclaw"
-    state.mkdir(parents=True)
+    state.mkdir(parents=True, exist_ok=True)
     deploy_workspaces(REPO, runtime)
     config = build_openclaw_patch(REPO, runtime)
     plugin = runtime / "plugin"
     plugin.mkdir()
-    (plugin / "index.mjs").write_text(PLUGIN_SOURCE)
+    shutil.copyfile(ASSETS / "observer_plugin.mjs", plugin / "index.mjs")
     (plugin / "package.json").write_text(json.dumps({
         "name": PLUGIN_ID, "version": "0.0.0", "type": "module", "private": True,
         "openclaw": {"extensions": ["./index.mjs"]}}))
@@ -284,7 +651,7 @@ def gateway(cli: str, runtime: Path) -> Iterator[Probe]:
     # replaced by the observer. Production configuration is never written here.
     allow = [name for name in config["plugins"]["allow"] if name != "clawfedora-toolkit"]
     config["plugins"]["allow"] = [*allow, PLUGIN_ID]
-    config["plugins"]["load"] = {"paths": [str(_parallel_plugin(cli)), str(plugin)]}
+    config["plugins"]["load"] = {"paths": [str(parallel), str(plugin)]}
     config["plugins"]["entries"] = {
         "memory-core": {"enabled": False},
         PLUGIN_ID: {"enabled": True, "hooks": {"allowConversationAccess": True},
@@ -294,13 +661,22 @@ def gateway(cli: str, runtime: Path) -> Iterator[Probe]:
     config["gateway"]["port"] = port
     config["gateway"]["auth"] = {"mode": "token", "token": token}
     config["gateway"]["http"]["endpoints"]["chatCompletions"]["enabled"] = True
-    (state / "openclaw.json").write_text(json.dumps(config))
-    env = openclaw_environment(runtime)
+    path = state / "openclaw.json"
+    path.write_text(json.dumps(config))
+    path.chmod(0o600)
+    return port, token
+
+
+@contextlib.contextmanager
+def gateway(cli: str, runtime: Path, env: dict[str, str], port: int, token: str,
+            cleanup: dict[str, Any]) -> Iterator[Probe]:
+    """Start the Gateway in its own process group; whatever happens (error, timeout,
+    signal), stop the whole group and record whether it and its port are gone."""
     process: subprocess.Popen[bytes] | None = None
     try:
         with (runtime / "gateway.log").open("wb") as log:
-            process = subprocess.Popen([cli, "gateway"], env=env, cwd=AGENT_CWD,
-                                       stdout=log, stderr=subprocess.STDOUT)
+            process = subprocess.Popen([cli, "gateway"], env=env, cwd=AGENT_CWD, stdout=log,
+                                       stderr=subprocess.STDOUT, start_new_session=True)
         deadline = time.monotonic() + 120
         while True:
             try:
@@ -308,72 +684,40 @@ def gateway(cli: str, runtime: Path) -> Iterator[Probe]:
                 break
             except OSError:
                 if time.monotonic() > deadline or process.poll() is not None:
-                    tail = (runtime / "gateway.log").read_text(errors="replace")[-2000:]
-                    raise SystemExit(f"Gateway non démarré\n{tail}") from None
+                    tail = (runtime / "gateway.log").read_text(errors="replace")[-1500:]
+                    raise RuntimeError(f"Gateway non démarré : {_short(tail, 600)}") from None
                 time.sleep(1)
-        time.sleep(3)
-        yield Probe(cli, runtime, env, port, token)
+        yield Probe(cli, runtime, env, port, token, process)
     finally:
         if process is not None:
-            process.terminate()
-            try:
-                process.wait(timeout=20)
-            except subprocess.TimeoutExpired:
-                process.kill()
+            cleanup["gateway"] = stop_process_group(process)
+            cleanup["gateway_port_listeners_after_stop"] = _listeners(port)
 
 
-def run(cli: str) -> dict[str, Any]:
-    pins = root_contract(REPO, "runtime_versions.yaml")
-    version = subprocess.run([cli, "--version"], capture_output=True, text=True, check=True)
-    if extract_openclaw_version(version.stdout) != str(pins["openclaw"]["version"]):
-        raise SystemExit("OpenClaw version differs from the repository pin")
-    FakeOllama.version = str(pins["ollama"]["version"])
-    FakeOllama.models = [
-        {"name": str(item["runtime_id"]), "model": str(item["runtime_id"]),
-         "digest": "sha256:" + secrets.token_hex(32), "size": 1,
-         "details": {"quantization_level": "Q4_K_M", "format": "gguf"}}
-        for item in model_plan(REPO)
-    ]
-    try:
-        server = ThreadingHTTPServer(("127.0.0.1", OLLAMA_PORT), FakeOllama)
-    except OSError:
-        raise SystemExit("port 11434 occupé : lancer cette sonde sans Ollama actif") from None
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    report: dict[str, Any] = {
-        "schema": 1, "lot": "G05-T1", "openclaw": _short(version.stdout.splitlines()[0]),
-        "node": _short(subprocess.run(["node", "--version"], capture_output=True,
-                                      text=True, check=False).stdout),
-        "node_security_notice": "SECURITY WARNING" in version.stderr,
-        "inference": "FAKE_OLLAMA_SYNTHETIC", "physical_qualification": "NOT_RUN",
+# --------------------------------------------------------------------- experiments
+
+def _isolation_live(probe: Probe, planted: dict[str, str]) -> dict[str, Any]:
+    assert probe.process is not None
+    environ = Path(f"/proc/{probe.process.pid}/environ").read_bytes().decode(errors="replace")
+    keys = sorted(item.split("=", 1)[0] for item in environ.split("\0") if "=" in item)
+    return {
+        "interfaces": sorted(name for _, name in socket.if_nameindex()),
+        "euid_is_root": os.geteuid() == 0,
+        "gateway_env_keys": keys,
+        "gateway_env_has_proxy": any("proxy" in key.lower() for key in keys),
+        "gateway_env_has_sentinel": any(value in environ for value in planted.values()),
+        "listening": _listeners(probe.port),
     }
-    try:
-        with tempfile.TemporaryDirectory(prefix="clawfedora-g05t1-") as temporary:
-            runtime = Path(temporary)
-            with gateway(cli, runtime) as probe:
-                FakeOllama.lock_probe = lambda: _lock_is_free(runtime)
-                report["effective_config"] = _effective(probe)
-                report["control_ui"] = _control_ui(probe)
-                report["admission_paths"] = _admission(probe)
-                report["before_agent_run_gate"] = _gate(probe)
-                report["auth"] = _auth(probe)
-                report["projects"] = _projects(probe, runtime)
-                report["model_selection"] = _models(probe)
-                report["plugin"] = _plugin(probe)
-    finally:
-        server.shutdown()
-    return report
 
 
 def _effective(probe: Probe) -> dict[str, Any]:
     got = probe.call("config.get", {})
     payload = got.get("payload") or {}
-    config = payload.get("config") or {}
     resolved = (payload.get("resolved") or {}).get("gateway") or {}
     control = resolved.get("controlUi") or {}
-    cloud = config.get("cloudWorkers") or {}
+    cloud = (payload.get("config") or {}).get("cloudWorkers") or {}
     return {
         "config_get_ok": got["ok"],
-        "listening": _listeners(probe.port),
         "control_ui_resolved": {key: control.get(key) for key in CONTROL_UI_KEYS
                                 if key in control},
         "cloud_worker_profiles": sorted((cloud.get("profiles") or {}) if isinstance(
@@ -382,107 +726,421 @@ def _effective(probe: Probe) -> dict[str, Any]:
     }
 
 
-def _listeners(port: int) -> list[str]:
-    """Local addresses the Gateway listens on, read from /proc (no extra tool)."""
-    found = []
-    for table, family in (("/proc/net/tcp", 4), ("/proc/net/tcp6", 6)):
-        with contextlib.suppress(OSError):
-            for line in Path(table).read_text().splitlines()[1:]:
-                fields = line.split()
-                address, hexport = fields[1].rsplit(":", 1)
-                if fields[3] == "0A" and int(hexport, 16) == port:
-                    found.append(_address(address, family))
-    return sorted(found)
+def _until_ready(request: Callable[[], dict[str, Any]], budget: float = 60,
+                 pause: float = 3) -> dict[str, Any]:
+    """Repeat an HTTP request while the Gateway answers 503 (sidecars still starting),
+    and keep each status so a transient start-up answer is not read as a verdict."""
+    statuses: list[int] = []
+    deadline = time.monotonic() + budget
+    while True:
+        answer = request()
+        statuses.append(answer["status"])
+        if answer["status"] != 503 or time.monotonic() > deadline:
+            return {"status": answer["status"], "statuses": statuses,
+                    "error": answer.get("error", "")}
+        time.sleep(pause)
 
 
-def _address(raw: str, family: int) -> str:
-    data = bytes.fromhex(raw)
-    if family == 4:
-        return socket.inet_ntop(socket.AF_INET, data[::-1])
-    words = b"".join(data[i:i + 4][::-1] for i in range(0, 16, 4))
-    return socket.inet_ntop(socket.AF_INET6, words)
-
-
-def _control_ui(probe: Probe) -> dict[str, Any]:
-    page = probe.http("/", None, None, {"Accept": "text/html"})
-    return {"root_status": page["status"], "root_type": page["type"],
-            "served_html": page["status"] == 200 and "html" in page["type"]}
-
-
-def _admission(probe: Probe) -> list[dict[str, Any]]:
-    rows = []
-    for hold in (False, True):
-        key = f"agent:{AGENT}:g05-probe-{'locked' if hold else 'free'}"
-        rows.append(probe.turn("chat.send (WebSocket, Control UI/TUI)", lambda key=key: probe.call(
-            "chat.send", {"sessionKey": key, "message": "Bonjour",
-                          "idempotencyKey": str(uuid.uuid4())}), hold))
-        rows.append(probe.turn("openclaw agent (CLI, chemin du worker)", lambda: _agent(probe),
-                               hold))
-        rows.append(probe.turn("/v1/chat/completions (HTTP)", lambda: probe.http(
-            "/v1/chat/completions",
-            {"model": f"openclaw/{AGENT}", "messages": [{"role": "user", "content": "Bonjour"}]},
-            probe.token), hold))
+def _auth(probe: Probe) -> dict[str, Any]:
+    body = {"tool": "session_status", "args": {}}
+    chat = {"model": f"openclaw/{AGENT}", "messages": [{"role": "user", "content": "x"}]}
+    rows: dict[str, Any] = {
+        "control_ui_root": probe.http("/", None, None, {"Accept": "text/html"})["status"],
+        "control_ui_config_without_auth": probe.http("/control-ui-config.json", None,
+                                                     None)["status"],
+        "tools_invoke_without_token": probe.http("/tools/invoke", body, None)["status"],
+        "tools_invoke_wrong_token": probe.http("/tools/invoke", body, "faux")["status"],
+        "tools_invoke_with_token": _until_ready(
+            lambda: probe.http("/tools/invoke", body, probe.token)),
+        "chat_completions_without_token": probe.http("/v1/chat/completions", chat,
+                                                     None)["status"],
+    }
+    url = f"ws://127.0.0.1:{probe.port}"
+    for label, token in (("cli_url_wrong_token", "faux-jeton-g05"),
+                         ("cli_url_right_token", probe.token)):
+        result = subprocess.run(
+            [probe.cli, "gateway", "call", "health", "--url", url, "--token", token, "--json",
+             "--timeout", "15000"], env=probe.env, cwd=AGENT_CWD, capture_output=True,
+            text=True, timeout=60, check=False)
+        rows[label] = {"ok": result.returncode == 0, "error": "" if result.returncode == 0
+                       else _short(_quiet(result.stderr), 200)}
+    health = [{"method": "health", "params": {}}]
+    for label, options in (
+        ("ws_wrong_token", {"token": "faux-jeton-g05"}),
+        ("ws_without_token", {"token": None}),
+        ("ws_foreign_origin", {"origin": "http://g05-origine.invalid", "client": {
+            "id": "openclaw-control-ui", "version": "g05", "platform": "web",
+            "mode": "webchat"}}),
+    ):
+        hello: dict[str, Any] = next((row for row in probe.ws(health, ["operator.read"], **options)
+                                      if row.get("kind") == "hello"), {})
+        error = hello.get("error") or {}
+        rows[label] = {"ok": bool(hello.get("ok")),
+                       "code": (error.get("details") or {}).get("code") or error.get("code")}
     return rows
+
+
+SCOPE_SETS = {
+    "aucune": [], "lecture": ["operator.read"], "sessions": ["operator.sessions.write"],
+    "ecriture": ["operator.read", "operator.write"], "admin": ["operator.admin"],
+}
+
+
+def _scopes(probe: Probe) -> dict[str, Any]:
+    """Shared-token WebSocket clients declaring narrower scopes: does the Gateway
+    enforce them, and does a refused turn reach the model?"""
+    results: dict[str, Any] = {}
+    for name, scopes in SCOPE_SETS.items():
+        captured: dict[str, Any] = {}
+
+        def send(nonce: str, scopes: list[str] = scopes,
+                 captured: dict[str, Any] = captured) -> dict[str, Any]:
+            rows = probe.ws([
+                {"label": "chat.send", "method": "chat.send", "nonce": nonce, "params": {
+                    "sessionKey": f"agent:{AGENT}:g05-portee-{uuid.uuid4().hex[:8]}",
+                    "message": f"Portée {nonce}", "idempotencyKey": str(uuid.uuid4())}},
+                {"label": "config.get", "method": "config.get"},
+                {"label": "projects.register", "method": "projects.register",
+                 "params": {"path": "/nonexistent-g05"}},
+                {"label": "device.pair.list", "method": "device.pair.list"},
+            ], scopes)
+            captured["rows"] = rows
+            return _ws_outcome(rows, "chat.send")
+
+        turn = probe.turn(f"chat.send WS, portées {name}", send)
+        rows: list[dict[str, Any]] = captured.get("rows", [])
+        hello: dict[str, Any] = next((r for r in rows if r.get("kind") == "hello"), {})
+        results[name] = {
+            "declared": scopes, "granted": (hello.get("auth") or {}).get("scopes"),
+            "methods": {r["label"]: "ok" if r.get("ok") else (r.get("error") or {}).get("message", "")
+                        for r in rows if r.get("kind") == "step"},
+            "chat_send_turn": {key: turn[key] for key in ("outcome", "ollama_requests", "harness")},
+        }
+    return results
+
+
+def _chat_send(probe: Probe, text: str = "Bonjour") -> Action:
+    def action(nonce: str) -> dict[str, Any]:
+        return probe.call("chat.send", {
+            "sessionKey": f"agent:{AGENT}:g05-{uuid.uuid4().hex[:8]}",
+            "message": f"{text} {nonce}", "idempotencyKey": str(uuid.uuid4())})
+    return action
+
+
+def _agent_cli(probe: Probe, text: str = "Bonjour", *, local: bool = False) -> Action:
+    def action(nonce: str) -> dict[str, Any]:
+        message = probe.runtime / f"tmp/message-{nonce}.txt"
+        message.write_text(f"{text} {nonce}")
+        command = [probe.cli, "agent", *(["--local"] if local else []), "--agent", AGENT,
+                   "--session-id", str(uuid.uuid4()), "--message-file", str(message), "--json",
+                   "--timeout", "60"]
+        result = subprocess.run(command, env=probe.env, cwd=AGENT_CWD, capture_output=True,
+                                text=True, timeout=180, check=False)
+        return {"ok": result.returncode == 0, "error": _short(_quiet(result.stderr), 240)}
+    return action
+
+
+def _agent_exec(probe: Probe) -> Action:
+    def action(nonce: str) -> dict[str, Any]:
+        message = probe.runtime / f"tmp/message-{nonce}.txt"
+        message.write_text(f"Exec {nonce}")
+        result = subprocess.run(
+            [probe.cli, "agent", "exec", "--message-file", str(message), "--json",
+             "--cwd", str(probe.runtime / "tmp")],
+            env=probe.env, cwd=AGENT_CWD, capture_output=True, text=True, timeout=240,
+            check=False)
+        try:
+            error = (json.loads(result.stdout).get("error") or {}).get("message", "")
+        except (json.JSONDecodeError, AttributeError):
+            error = _quiet(result.stderr)
+        return {"ok": result.returncode == 0, "error": _short(error, 240)}
+    return action
+
+
+def _http_chat(probe: Probe) -> Action:
+    def action(nonce: str) -> dict[str, Any]:
+        return probe.http("/v1/chat/completions", {
+            "model": f"openclaw/{AGENT}",
+            "messages": [{"role": "user", "content": f"Bonjour {nonce}"}]}, probe.token)
+    return action
+
+
+def _ws_chat(probe: Probe) -> Action:
+    def action(nonce: str) -> dict[str, Any]:
+        return probe.ws_send(nonce, {"sessionKey": f"agent:{AGENT}:g05-{uuid.uuid4().hex[:8]}",
+                                     "message": f"Bonjour {nonce}",
+                                     "idempotencyKey": str(uuid.uuid4())},
+                             ["operator.read", "operator.write"])
+    return action
+
+
+def _sessions_create(probe: Probe, keys: list[str]) -> Action:
+    def action(nonce: str) -> dict[str, Any]:
+        got = probe.call("sessions.create", {"agentId": AGENT, "message": f"Créer {nonce}"})
+        if got["ok"] and isinstance(got["payload"], dict) and got["payload"].get("key"):
+            keys.append(str(got["payload"]["key"]))
+        return got
+    return action
+
+
+def _sessions_send(probe: Probe, keys: list[str]) -> Action:
+    def action(nonce: str) -> dict[str, Any]:
+        if not keys:
+            return {"ok": False, "error": "aucune session créée au tour précédent",
+                    "unavailable": True}
+        return probe.call("sessions.send", {"key": keys[-1], "message": f"Suite {nonce}",
+                                            "idempotencyKey": str(uuid.uuid4())})
+    return action
+
+
+def _admission(probe: Probe, browser: Action | None) -> list[dict[str, Any]]:
+    keys: list[str] = []
+    paths: list[tuple[str, Action]] = [
+        ("chat.send (client CLI)", _chat_send(probe)),
+        ("chat.send (client WebSocket direct)", _ws_chat(probe)),
+        ("sessions.create avec message initial", _sessions_create(probe, keys)),
+        ("sessions.send", _sessions_send(probe, keys)),
+        ("openclaw agent (CLI via Gateway, chemin du worker)", _agent_cli(probe)),
+        ("POST /v1/chat/completions (HTTP)", _http_chat(probe)),
+        ("openclaw agent --local, Gateway actif", _agent_cli(probe, local=True)),
+        ("openclaw agent exec, Gateway actif", _agent_exec(probe)),
+    ]
+    if browser:
+        paths.insert(0, ("Control UI (navigateur, composeur)", browser))
+    return [probe.turn(label, action, hold_lock=hold)
+            for hold in (False, True) for label, action in paths]
 
 
 def _gate(probe: Probe) -> list[dict[str, Any]]:
     """Can before_agent_run stop a turn on each path, and how does it fail?"""
     rows = []
     for marker in ("BLOCK", "THROW", "SLOW"):
-        text = f"Bonjour G05-MARK-{marker}"
-        key = f"agent:{AGENT}:g05-gate-{marker.lower()}"
-        row = probe.turn(f"chat.send + {marker}", lambda key=key, text=text: probe.call(
-            "chat.send", {"sessionKey": key, "message": text,
-                          "idempotencyKey": str(uuid.uuid4())}), False)
-        row["marker"] = marker
-        rows.append(row)
-        row = probe.turn(f"openclaw agent + {marker}", lambda text=text: _agent(probe, text),
-                         False)
-        row["marker"] = marker
-        rows.append(row)
+        for label, action in (("chat.send", _chat_send(probe, f"Bonjour G05-MARK-{marker}")),
+                              ("openclaw agent", _agent_cli(probe, f"Bonjour G05-MARK-{marker}"))):
+            row = probe.turn(f"{label} + {marker}", action, gate_marker=marker)
+            rows.append(row)
     time.sleep(22)  # let a slow handler outlive its budget before reading the log
-    finished = [e for e in probe.hook_events() if e["hook"] == "slow_handler_finished"]
-    rows.append({"path": "slow handler", "finished_after_budget": len(finished)})
+    finished = [e for e in probe.hook_events() if e.get("hook") == "slow_handler_finished"]
+    rows.append({"path": "gestionnaire lent", "finished_after_budget": len(finished)})
     return rows
 
 
-def _agent(probe: Probe, text: str = "Bonjour") -> dict[str, Any]:
-    message = probe.runtime / "message.txt"
-    message.write_text(text)
-    result = subprocess.run(
-        [probe.cli, "agent", "--agent", AGENT, "--session-id", str(uuid.uuid4()),
-         "--message-file", str(message), "--json", "--timeout", "60"],
-        env=probe.env, cwd=AGENT_CWD, capture_output=True, text=True, timeout=150, check=False)
-    return {"ok": result.returncode == 0, "error": _short(_quiet(result.stderr))}
+def _streaming(probe: Probe) -> dict[str, Any]:
+    """Streaming, interruption, history and attachments through the WebSocket API."""
+    key = f"agent:{AGENT}:g05-flux-{uuid.uuid4().hex[:8]}"
+    scopes = ["operator.read", "operator.write"]
+    captured: dict[str, Any] = {}
+
+    def stream(nonce: str) -> dict[str, Any]:
+        rows = probe.ws([
+            {"label": "subscribe", "method": "sessions.messages.subscribe",
+             "params": {"key": key}},
+            {"label": "send", "method": "chat.send", "nonce": nonce, "wait": 3000,
+             "marker": "G05 flux", "params": {
+                "sessionKey": key, "message": f"Long {nonce} {STREAM_MARKER}",
+                "idempotencyKey": str(uuid.uuid4())}},
+            {"label": "abort", "method": "chat.abort", "params": {"sessionKey": key},
+             "wait": 5000, "keepPayload": True},
+            {"label": "history", "method": "chat.history", "params": {"sessionKey": key},
+             "keepPayload": True},
+        ], scopes, timeoutMs=90000)
+        captured["rows"] = rows
+        return _ws_outcome(rows, "send")
+
+    turn = probe.turn("chat.send long puis chat.abort", stream)
+    rows = {r.get("label"): r for r in captured.get("rows", []) if r.get("kind") == "step"}
+    history = ((rows.get("history") or {}).get("payload") or {}).get("messages") or []
+    streamed = [c for c in FakeOllama.chats if c.get("stream")]
+    result: dict[str, Any] = {
+        "turn": turn,
+        "events_before_abort": (rows.get("send") or {}).get("counts", {}),
+        "subscribe": {"ok": (rows.get("subscribe") or {}).get("ok"),
+                      "error": ((rows.get("subscribe") or {}).get("error") or {}).get("message")},
+        "partial_reply_events_to_client": (rows.get("send") or {}).get("markerEvents"),
+        "abort": {"ok": (rows.get("abort") or {}).get("ok"),
+                  "aborted": ((rows.get("abort") or {}).get("payload") or {}).get("aborted")},
+        "upstream_chunks_sent": streamed[-1]["chunks_sent"] if streamed else None,
+        "upstream_connection_closed": streamed[-1]["interrupted"] if streamed else None,
+        "history_roles": [m.get("role") for m in history if isinstance(m, dict)],
+        "history_has_partial_reply": "G05 flux" in json.dumps(history, ensure_ascii=False),
+    }
+    for label in ("image", "texte"):
+        marker = f"G05-A-{secrets.token_hex(4)}"
+        attachment = ({"type": "image", "mimeType": "image/png", "fileName": "g05.png",
+                       "content": PNG_1PX} if label == "image" else
+                      {"type": "file", "mimeType": "text/plain", "fileName": "g05.txt",
+                       "content": base64.b64encode(f"pièce synthétique {marker}".encode()).decode()})
+
+        def send(nonce: str, attachment: dict[str, Any] = attachment) -> dict[str, Any]:
+            return probe.ws_send(nonce, {
+                "sessionKey": f"agent:{AGENT}:g05-pj-{uuid.uuid4().hex[:8]}",
+                "message": f"Pièce jointe {nonce}", "idempotencyKey": str(uuid.uuid4()),
+                "attachments": [attachment]}, scopes)
+
+        chats = len(FakeOllama.chats)
+        row = probe.turn(f"chat.send avec pièce jointe {label}", send)
+        seen = FakeOllama.chats[chats:]
+        row["images_received"] = sum(c["images"] for c in seen)
+        row["text_marker_received"] = any(marker in c["attachment_markers"] for c in seen)
+        result[f"attachment_{label}"] = row
+    return result
 
 
-def _auth(probe: Probe) -> dict[str, Any]:
-    body = {"tool": "session_status", "args": {}}
+def _steps_ok(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    failed = [r for r in rows if r.get("kind") == "step" and not r.get("ok")]
+    return {"ok": not failed, "error": failed[0].get("error") if failed else "",
+            "unavailable": any(r.get("kind") in ("client_error", "timeout") for r in rows)}
+
+
+def _browser(probe: Probe, playwright: str | None) -> tuple[dict[str, Any], Action | None]:
+    """Control UI in Chromium: anonymous page, owner handoff pairing, chat, stop and
+    attachment, then a browser whose device token is narrowed by an administrator."""
+    if not playwright:
+        return {"status": "NOT_RUN", "reason": "Playwright non fourni (--playwright)"}, None
+    env = {"G05_PLAYWRIGHT_MODULE": playwright,
+           "PLAYWRIGHT_BROWSERS_PATH": os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "")}
+    base = f"http://127.0.0.1:{probe.port}/"
+    anon = probe.node("browser.mjs", {"steps": [{"goto": base}, {"wait": 5000},
+                                                {"text": 1, "chars": 160}]}, extra_env=env)
+    if anon and anon[0].get("kind") in ("unavailable", "client_error"):
+        return {"status": "NOT_RUN", "reason": anon[0].get("reason") or anon[0].get("error")}, None
+    result: dict[str, Any] = {
+        "status": "RUN",
+        "anonymous_page": next((r.get("text") for r in anon if r.get("text")), None),
+        "anonymous_network": next((r for r in anon if r.get("kind") == "network"), {}),
+    }
+
+    def handoff() -> str:
+        out = subprocess.run([probe.cli, "dashboard", "--json", "--no-open"], env=probe.env,
+                             cwd=AGENT_CWD, capture_output=True, text=True, timeout=60,
+                             check=False)
+        return str(json.loads(out.stdout)["browserUrl"])
+
+    def paired() -> list[dict[str, Any]]:
+        return list((probe.call("device.pair.list", {})["payload"] or {}).get("paired") or [])
+
+    before = len(paired())
+    replies: dict[str, Any] = {}
+
+    def ui_turn(nonce: str) -> dict[str, Any]:
+        rows = probe.node("browser.mjs", {"steps": [
+            {"goto": handoff()}, {"waitText": "Connected"},
+            {"fill": "textarea", "value": f"Bonjour {nonce}"},
+            {"press": "textarea", "key": "Enter"},
+            {"label": "reply", "waitText": f"G05 réponse {nonce}", "timeout": 45000},
+        ]}, extra_env=env)
+        replies[nonce] = any(r.get("label") == "reply" and r.get("ok") for r in rows)
+        return _steps_ok(rows)
+
+    result["chat"] = probe.turn("Control UI : envoi depuis le composeur", ui_turn)
+    result["chat"]["reply_rendered"] = any(replies.values())
+    devices = paired()
+    result["pairing"] = {
+        "paired_before": before, "paired_after": len(devices),
+        "browser_devices": [{"approvedVia": d.get("approvedVia"), "scopes": d.get("scopes")}
+                            for d in devices if d.get("clientId") == "openclaw-control-ui"][:1],
+    }
+    attach = probe.runtime / "tmp/note-g05.txt"
+    marker = f"G05-A-{secrets.token_hex(4)}"
+    attach.write_text(f"pièce synthétique {marker}")
+    state: dict[str, Any] = {"second": new_nonce()}
+
+    def stop_and_attach(nonce: str) -> dict[str, Any]:
+        rows = probe.node("browser.mjs", {"steps": [
+            {"goto": handoff()}, {"waitText": "Connected"},
+            {"fill": "textarea", "value": f"Long {nonce} {STREAM_MARKER}"},
+            {"press": "textarea", "key": "Enter"}, {"wait": 3000},
+            {"label": "stop", "click": "button[aria-label='Stop']"},
+            {"label": "interrupted_shown", "waitText": "Interrupted", "timeout": 15000},
+            {"label": "attach", "setFiles": "input[type=file]", "files": [str(attach)]},
+            {"wait": 1500}, {"fill": "textarea", "value": f"Fichier {state['second']}"},
+            {"press": "textarea", "key": "Enter"},
+            {"label": "attach_reply", "waitText": f"G05 réponse {state['second']}",
+             "timeout": 45000},
+        ]}, extra_env=env)
+        state["rows"] = {r.get("label"): r.get("ok") for r in rows}
+        return _steps_ok(rows)
+
+    chats = len(FakeOllama.chats)
+    result["stop"] = probe.turn("Control UI : bouton Stop pendant le flux", stop_and_attach)
+    labels = state.get("rows", {})
+    result["stop"]["interrupted_shown"] = labels.get("interrupted_shown")
+    result["attachment"] = {
+        "reply_rendered": labels.get("attach_reply"),
+        "text_marker_received": any(marker in c["attachment_markers"]
+                                    and c.get("nonce") == state["second"]
+                                    for c in FakeOllama.chats[chats:]),
+    }
+    result["restricted_device"] = _browser_restricted(probe, env, handoff, paired)
+    return result, ui_turn
+
+
+def _browser_restricted(probe: Probe, env: dict[str, str], handoff: Callable[[], str],
+                        paired: Callable[[], list[dict[str, Any]]]) -> dict[str, Any]:
+    """Pair a browser, narrow its device token to operator.read from the CLI, then let
+    the same browser reload and try to send."""
+    ready, go = probe.runtime / "tmp/ui-ready", probe.runtime / "tmp/ui-go"
+    nonce = new_nonce()
+    plan = {"steps": [
+        {"goto": handoff()}, {"waitText": "Connected"}, {"signal": str(ready)},
+        {"waitFile": str(go), "timeout": 90000}, {"reload": 1}, {"wait": 8000},
+        {"label": "after_narrowing", "text": 1, "chars": 500},
+        {"label": "fill", "fill": "textarea", "value": f"Restreint {nonce}", "timeout": 5000},
+        {"label": "press", "press": "textarea", "key": "Enter"}, {"wait": 10000},
+        {"label": "final", "text": 1, "chars": 500},
+    ]}
+    path = probe.runtime / "tmp/restricted-plan.json"
+    path.write_text(json.dumps(plan))
+    chats = len(FakeOllama.chats)
+    process = subprocess.Popen(["node", str(ASSETS / "browser.mjs"), str(path)],
+                               env={**probe.env, **env}, cwd=AGENT_CWD, text=True,
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                               start_new_session=True)
+    rotation: dict[str, Any] = {}
+    stdout = ""
+    try:
+        deadline = time.monotonic() + 90
+        while not ready.exists() and time.monotonic() < deadline and process.poll() is None:
+            time.sleep(0.5)
+        browsers = [d for d in paired() if d.get("clientId") == "openclaw-control-ui"
+                    and d.get("connected")]
+        if browsers:
+            out = subprocess.run([probe.cli, "devices", "rotate", "--device",
+                                  browsers[0]["deviceId"], "--role", "operator", "--scope",
+                                  "operator.read", "--json"], env=probe.env, cwd=AGENT_CWD,
+                                 capture_output=True, text=True, timeout=60, check=False)
+            with contextlib.suppress(json.JSONDecodeError):
+                data = json.loads(out.stdout)
+                rotation = {"scopes": data.get("scopes"),
+                            "tokenDelivery": data.get("tokenDelivery")}
+        go.touch()
+        stdout, _ = process.communicate(timeout=180)
+    finally:
+        stop_process_group(process, timeout=5)
+    rows = [json.loads(line) for line in stdout.splitlines() if line.startswith("{")]
+    by_label = {r.get("label"): r for r in rows if r.get("kind") == "step"}
     return {
-        "tools_invoke_without_token": probe.http("/tools/invoke", body, None)["status"],
-        "tools_invoke_wrong_token": probe.http("/tools/invoke", body, "faux")["status"],
-        "tools_invoke_with_token": probe.http("/tools/invoke", body, probe.token)["status"],
-        "gateway_call_wrong_token": _wrong_token(probe),
-        "chat_completions_without_token": probe.http(
-            "/v1/chat/completions",
-            {"model": f"openclaw/{AGENT}", "messages": [{"role": "user", "content": "x"}]},
-            None)["status"],
+        "rotation": rotation,
+        "page_after_narrowing": (by_label.get("after_narrowing") or {}).get("text"),
+        "composer_usable": bool((by_label.get("fill") or {}).get("ok")),
+        "page_final": (by_label.get("final") or {}).get("text"),
+        "inference_from_narrowed_browser": any(c.get("nonce") == nonce
+                                               for c in FakeOllama.chats[chats:]),
     }
 
 
-def _wrong_token(probe: Probe) -> dict[str, Any]:
-    """With --url the CLI never falls back to config or environment credentials."""
-    url = f"ws://127.0.0.1:{probe.port}"
-    rows: dict[str, Any] = {}
-    for label, token in (("wrong", "faux-jeton-g05"), ("right", probe.token)):
-        result = subprocess.run(
-            [probe.cli, "gateway", "call", "health", "--url", url, "--token", token,
-             "--json", "--timeout", "15000"],
-            env=probe.env, cwd=AGENT_CWD, capture_output=True, text=True, timeout=60,
-            check=False)
-        rows[label] = {"ok": result.returncode == 0,
-                       "error": _short(_quiet(result.stderr) or _quiet(result.stdout))}
-    return rows
+def _git_checkout(path: Path, *, commit: bool) -> Path:
+    path.mkdir(parents=True)
+    env = {"PATH": "/usr/bin:/bin", "HOME": str(path.parent), "GIT_CONFIG_NOSYSTEM": "1"}
+    run = [["git", "init", "-q", "-b", "main"]]
+    if commit:
+        (path / "README.md").write_text("Projet synthétique G05-T1\n")
+        run += [["git", "add", "README.md"],
+                ["git", "-c", "user.name=g05", "-c", "user.email=g05@example.invalid",
+                 "commit", "-q", "-m", "init"]]
+    for command in run:
+        subprocess.run(command, cwd=path, env=env, check=True)
+    return path
 
 
 def _projects(probe: Probe, runtime: Path) -> dict[str, Any]:
@@ -498,42 +1156,34 @@ def _projects(probe: Probe, runtime: Path) -> dict[str, Any]:
                         ("plain_directory", plain)):
         got = probe.call("projects.register", {"path": str(path), "name": label})
         results[f"register_{label}"] = {"ok": got["ok"], "error": got["error"]}
-        if got["ok"] and isinstance(got["payload"], dict):
-            data = got["payload"]
-            inner = data.get("project") if isinstance(data.get("project"), dict) else data
-            results[f"register_{label}"]["payload_keys"] = sorted(data)
-            found = inner.get("projectId") or inner.get("id")
-            project_id = str(found) if found else None
-    names: list[str] = []
-    projects: list[Any] = []
-    deadline = time.monotonic() + 20
-    while time.monotonic() < deadline:
-        listed = probe.call("projects.list", {})
-        payload = listed.get("payload") or {}
-        results["list_keys"] = sorted(payload) if isinstance(payload, dict) else []
-        projects = [item for key in ("projects", "registered", "registry")
-                    for item in (payload.get(key) or [] if isinstance(payload, dict) else [])]
-        names = sorted(f"{item.get('source')}:{item.get('displayName')}" for item in projects
-                       if isinstance(item, dict))
-        if any(name.endswith(":git_with_commit") for name in names):
-            break
-        time.sleep(2)
-    results["listed"] = names
+        if got["ok"] and isinstance(got["payload"], dict) and got["payload"].get("id"):
+            project_id = str(got["payload"]["id"])
+    listings: dict[str, list[str]] = {}
+    for label, params in (("projects_list", {}), ("include_observed", {"includeObserved": True})):
+        names: list[str] = []
+        deadline = time.monotonic() + 30
+        while time.monotonic() < deadline:
+            items = ((probe.call("projects.list", params).get("payload") or {}).get("projects")
+                     or [])
+            names = sorted(f"{i.get('source')}:{i.get('displayName')}" for i in items
+                           if isinstance(i, dict) and i.get("source") != "workspace")
+            if names:
+                break
+            time.sleep(3)
+        listings[label] = names
+    results["listed_besides_workspaces_within_30s"] = listings
     added = probe.call("projects.add", {"path": str(plain), "name": "plain_via_add"})
     results["add_with_path"] = {"ok": added["ok"], "error": added["error"]}
-    # Local clone source only: no network, no GitHub identity.
     added = probe.call("projects.add", {"gitUrl": f"file://{git}"})
     results["add_local_git_url"] = {"ok": added["ok"], "error": added["error"]}
     if project_id:
         session = probe.call("sessions.create", {"agentId": AGENT, "projectId": project_id})
         results["session_with_project"] = {"ok": session["ok"], "error": session["error"]}
+        worktree = probe.call("sessions.create", {"agentId": AGENT, "projectId": project_id,
+                                                  "worktree": True})
+        results["session_with_worktree_flag"] = {"ok": worktree["ok"], "error": worktree["error"]}
         renamed = probe.call("projects.rename", {"projectId": project_id, "name": "renomme"})
         results["rename"] = {"ok": renamed["ok"], "error": renamed["error"]}
-        observed = probe.call("projects.list", {"includeObserved": True})
-        items = (observed.get("payload") or {}).get("projects") or []
-        results["listed_with_observed"] = sorted(
-            f"{item.get('source')}:{item.get('displayName')}" for item in items
-            if isinstance(item, dict) and item.get("source") != "workspace")
         removed = probe.call("projects.remove", {"id": project_id})
         results["remove_after_session"] = {"ok": removed["ok"], "error": removed["error"]}
         results["checkout_kept"] = (git / ".git").is_dir()
@@ -543,32 +1193,142 @@ def _projects(probe: Probe, runtime: Path) -> dict[str, Any]:
 def _models(probe: Probe) -> dict[str, Any]:
     """A model outside agents.defaults.modelPolicy, chosen by a native client."""
     created = probe.call("sessions.create", {"agentId": AGENT, "model": "ollama/hors-catalogue"})
-    key = f"agent:{AGENT}:g05-probe-free"
-    patched = probe.call("sessions.patch", {"key": key, "model": "ollama/hors-catalogue"})
+    patched = probe.call("sessions.patch", {"key": f"agent:{AGENT}:g05-modele",
+                                            "model": "ollama/hors-catalogue"})
     return {"create_with_unlisted_model": {"ok": created["ok"], "error": created["error"]},
             "patch_to_unlisted_model": {"ok": patched["ok"], "error": patched["error"]}}
 
 
 def _plugin(probe: Probe) -> dict[str, Any]:
     events = probe.hook_events()
-    return {"hooks_seen": sorted({str(item["hook"]) for item in events}),
-            "events": len(events)}
+    return {
+        "registered": sorted(str(e["name"]) for e in events if e.get("hook") == "registered"),
+        "registration_refused": sorted(str(e["name"]) for e in events
+                                       if e.get("hook") == "registration_refused"),
+        "emitted": sorted({str(e["hook"]) for e in events
+                           if e.get("hook") not in ("registered", "registration_refused")}),
+    }
+
+
+# --------------------------------------------------------------------- orchestration
+
+def run(cli: str, identity: dict[str, Any], planted: dict[str, str],
+        playwright: str | None) -> tuple[dict[str, Any], dict[str, str]]:
+    pins = root_contract(REPO, "runtime_versions.yaml")
+    node = shutil.which("node") or "node"
+    tool_dirs = [str(Path(cli).parent), str(Path(node).parent)]
+    bare = {"PATH": os.pathsep.join([*tool_dirs, "/usr/bin", "/bin"]), "HOME": "/nonexistent"}
+    version = subprocess.run([cli, "--version"], capture_output=True, text=True, check=True,
+                             env=bare)
+    if extract_openclaw_version(version.stdout) != str(pins["openclaw"]["version"]):
+        raise SystemExit("OpenClaw version differs from the repository pin")
+    parallel = _parallel_plugin(cli)
+    FakeOllama.version = str(pins["ollama"]["version"])
+    FakeOllama.models = [
+        {"name": str(item["runtime_id"]), "model": str(item["runtime_id"]),
+         "digest": "sha256:" + secrets.token_hex(32), "size": 1,
+         "details": {"quantization_level": "Q4_K_M", "format": "gguf"}}
+        for item in model_plan(REPO)
+    ]
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", OLLAMA_PORT), FakeOllama)
+    except OSError:
+        raise SystemExit("port 11434 occupé : lancer cette sonde sans Ollama actif") from None
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    report: dict[str, Any] = {
+        "schema": 2, "lot": "G05-T1", "candidate": identity,
+        "openclaw": _short(version.stdout.splitlines()[0]),
+        "node": _short(subprocess.run([node, "--version"], capture_output=True, text=True,
+                                      check=False, env=bare).stdout),
+        "node_security_notice": "SECURITY WARNING" in version.stderr,
+        "inference": "FAKE_OLLAMA_SYNTHETIC", "physical_qualification": "NOT_RUN",
+    }
+    literals = {value: f"<sentinelle:{key}>" for key, value in planted.items()}
+    cleanup: dict[str, Any] = {}
+    started = time.monotonic()
+    try:
+        with tempfile.TemporaryDirectory(prefix="clawfedora-g05t1-") as temporary:
+            runtime = Path(temporary)
+            env = isolated_environment(runtime, tool_dirs)
+            port, token = _write_profile(cli, runtime, parallel)
+            literals.update({str(runtime): "<profil>", token: "<jeton>", f":{port}": ":<port>"})
+            FakeOllama.lock_probe = lambda: _lock_is_free(runtime)
+            with gateway(cli, runtime, env, port, token, cleanup) as probe:
+                report["isolation"] = _isolation_live(probe, planted)
+                report["effective_config"] = _effective(probe)
+                report["auth"] = _auth(probe)
+                report["scopes"] = _scopes(probe)
+                report["control_ui_browser"], ui_turn = _browser(probe, playwright)
+                report["admission_paths"] = _admission(probe, ui_turn)
+                report["before_agent_run_gate"] = _gate(probe)
+                report["streaming_abort_history_attachments"] = _streaming(probe)
+                report["projects"] = _projects(probe, runtime)
+                report["model_selection"] = _models(probe)
+                report["plugin"] = _plugin(probe)
+            # Embedded path once the Gateway is stopped (maintenance, crash).
+            offline = Probe(cli, runtime, env, port, token, None)
+            report["embedded_gateway_stopped"] = [
+                offline.turn("openclaw agent --local, Gateway arrêté",
+                             _agent_cli(offline, local=True), hold_lock=hold)
+                for hold in (False, True)]
+            blobs = {"hooks.jsonl": offline.hooks.read_text(errors="replace")
+                     if offline.hooks.exists() else "",
+                     "gateway.log": (runtime / "gateway.log").read_text(errors="replace")}
+            for path in (runtime / "state").rglob("*"):
+                if path.is_file() and path.stat().st_size < 4_000_000:
+                    blobs[str(path.relative_to(runtime))] = path.read_bytes().decode(
+                        errors="replace")
+            report["sentinel_leaks"] = find_leaks(blobs, list(planted.values()))
+    except Exception as exc:  # the report says why; cleanup below still runs
+        report["aborted"] = _short(f"{type(exc).__name__}: {exc}", 400)
+    finally:
+        server.shutdown()
+        server.server_close()
+        cleanup["fake_ollama_listeners_after_stop"] = _listeners(OLLAMA_PORT)
+        report["cleanup"] = cleanup
+        report["elapsed_s"] = round(time.monotonic() - started)
+    return report, literals
+
+
+def render(report: dict[str, Any], literals: dict[str, str]) -> str:
+    """Anonymise everything but the public candidate identity, then refuse to return a
+    text that still holds a sentinel, the token or the profile path."""
+    candidate = report.get("candidate")
+    clean = anonymize({k: v for k, v in report.items() if k != "candidate"}, literals)
+    text = json.dumps({"candidate": candidate, **clean}, ensure_ascii=False, indent=2) + "\n"
+    if find_leaks({"report": text}, [key for key in literals if len(key) > 8]):
+        raise SystemExit("anonymisation incomplète : rapport non écrit")
+    return text
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--playwright", help="module Playwright (Control UI) ; omis : NOT_RUN")
+    parser.add_argument("--budget", type=int, default=2400, help="durée maximale en secondes")
     args = parser.parse_args()
-    cli = shutil.which("openclaw")
-    if not cli:
-        raise SystemExit("OpenClaw CLI absent : installer d'abord le candidat approuvé")
-    report = run(cli)
-    text = json.dumps(report, indent=2, ensure_ascii=False)
+    cli, identity = preflight(shutil.which("openclaw"))
+    planted = plant_sentinels(os.environ)
+
+    def expire(signum: int, frame: Any) -> None:
+        raise TimeoutError(f"budget de {args.budget} s dépassé ou arrêt demandé ({signum})")
+
+    signal.signal(signal.SIGALRM, expire)
+    signal.signal(signal.SIGTERM, expire)
+    signal.alarm(args.budget)
+    try:
+        report, literals = run(cli, identity, planted, args.playwright)
+    finally:
+        signal.alarm(0)
+    report["harness_failures"] = harness_failures(report)
+    text = render(report, literals)
     if args.output:
-        args.output.write_text(text + "\n")
-    print(text)
-    return 0
+        args.output.write_text(text)
+    else:
+        sys.stdout.write(text)
+    return 1 if report["harness_failures"] else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    raise SystemExit(main())
