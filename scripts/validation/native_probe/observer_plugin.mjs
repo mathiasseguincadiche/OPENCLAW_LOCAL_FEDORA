@@ -16,6 +16,9 @@ const lastNonce = (value) => {
   const found = JSON.stringify(value ?? {}).match(NONCE);
   return found ? found[found.length - 1] : null;
 };
+// Every distinct nonce of the event, in order: the probe attributes the hook to the most
+// recently issued one, since history and runtime context only quote earlier turns.
+const allNonces = (value) => [...new Set(JSON.stringify(value ?? {}).match(NONCE) ?? [])];
 
 export default {
   id: "g05-probe",
@@ -28,7 +31,7 @@ export default {
       try {
         api.on(hook, async (event, ctx) => {
           const nonce = lastNonce(event);
-          record({ hook, nonce, agentId: ctx?.agentId ?? null, sessionKey: ctx?.sessionKey ?? null,
+          record({ hook, nonce, nonces: allNonces(event), agentId: ctx?.agentId ?? null, sessionKey: ctx?.sessionKey ?? null,
             runId: ctx?.runId ?? event?.runId ?? null, success: event?.success ?? null,
             // Field names only (never values), to explain a missing nonce.
             eventKeys: hook === "before_agent_run" ? Object.keys(event ?? {}).sort() : undefined });

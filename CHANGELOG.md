@@ -26,6 +26,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
   - preuves mesurées : état du verrou à chaque requête, corrélation par nonce et `runId`, distinction entre blocage, échec d'exécution et échec du dispositif ;
   - anonymisation déterministe ;
   - tests comportementaux.
+- Corrections finales CA-571-05 à 07 :
+  - un blocage n'est attesté que par un `agent_end` corrélé qui signale un échec ;
+  - chaque tour est attribué au nonce le plus récemment émis, pour que l'historique ne le contamine pas ;
+  - le bouton Stop et la pièce jointe ont chacun leur tour et leur preuve ;
+  - les statuts RPC de `projects.list` sont conservés (AN-09 : liste vide, et non interrogation échouée) ;
+  - le rapport précise que `allowConversationAccess` n'est accordée qu'au plugin expérimental ; en production, elle reste soumise à décision (R04) ;
+  - le test des sentinelles restaure exactement l'environnement de pytest.
 - Aucun changement de runtime, version, modèle, permission, dépendance ou workflow. Inférence simulée ; réception Fedora `NOT_RUN`.
 
 ### G05-T0 — Étude de transition vers OpenClaw natif (documentaire)

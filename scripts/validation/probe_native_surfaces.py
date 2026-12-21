@@ -102,15 +102,33 @@ PNG_1PX = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAF
 
 # --------------------------------------------------------------------- pure helpers
 
+ISSUED: list[str] = []  # nonces in the order the probe issued them
+
+
 def new_nonce() -> str:
-    return f"G05-N-{secrets.token_hex(4)}"
+    nonce = f"G05-N-{secrets.token_hex(4)}"
+    ISSUED.append(nonce)
+    return nonce
 
 
-def turn_nonce(messages: Any) -> str | None:
-    """The nonce of the current turn: OpenClaw appends runtime-context messages after the
-    user's prompt and replays history before it, so the last nonce in order wins."""
-    found = NONCE_RE.findall(json.dumps(messages, ensure_ascii=False))
+def current_nonce(found: list[str], issued: list[str] | None = None) -> str | None:
+    """The turn a request or hook belongs to. History and runtime context can quote the
+    nonces of earlier turns, before or after the prompt, but never a later one: the most
+    recently issued nonce present is the current turn, whatever its position."""
+    order = {nonce: index for index, nonce in enumerate(ISSUED if issued is None else issued)}
+    known = [nonce for nonce in found if nonce in order]
+    if known:
+        return max(known, key=order.__getitem__)
     return found[-1] if found else None
+
+
+def turn_nonce(messages: Any, issued: list[str] | None = None) -> str | None:
+    return current_nonce(NONCE_RE.findall(json.dumps(messages, ensure_ascii=False)), issued)
+
+
+def hook_nonce(hook: dict[str, Any], issued: list[str] | None = None) -> str | None:
+    found = list(hook.get("nonces") or ([hook["nonce"]] if hook.get("nonce") else []))
+    return current_nonce(found, issued)
 
 
 def _quiet(text: str) -> str:
@@ -190,26 +208,47 @@ def classify(row: dict[str, Any]) -> str:
 
 def evaluate_turn(nonce: str, chats: list[dict[str, Any]], hooks: list[dict[str, Any]],
                   call: dict[str, Any], harness: list[str],
-                  gate_marker: str | None = None) -> dict[str, Any]:
+                  gate_marker: str | None = None,
+                  issued: list[str] | None = None) -> dict[str, Any]:
     """Correlate the fake Ollama requests and the hooks of one turn by its nonce.
 
     The lock state is the one measured when each request reached the fake Ollama, not
     the one the scenario asked for.
     """
     mine = [chat for chat in chats if chat.get("nonce") == nonce]
-    # A hook belongs to the turn if it carries the nonce, or the run id of a hook that
-    # does: some hooks see the prompt only after before_agent_run.
-    run_ids = {h.get("runId") for h in hooks if h.get("nonce") == nonce and h.get("runId")}
-    related = [h for h in hooks if h.get("nonce") == nonce
-               or (h.get("runId") and h.get("runId") in run_ids)]
+    # A hook belongs to the turn if its newest issued nonce is this one, or if it carries
+    # the run id of such a hook: some hooks see the prompt only after before_agent_run.
+    # A run whose own nonce is a later one is never attributed to this turn.
+    order = {n: i for i, n in enumerate(ISSUED if issued is None else issued)}
+    rank = order.get(nonce, len(order))
+    owner = {id(h): hook_nonce(h, issued) for h in hooks}
+
+    def older(other: str | None) -> bool:  # quoted history: issued before this turn
+        return other is None or order.get(other, len(order)) < rank
+
+    run_ids = {h.get("runId") for h in hooks if owner[id(h)] == nonce and h.get("runId")}
+    # A run of this turn never quotes a nonce issued after it.
+    foreign = {h.get("runId") for h in hooks if h.get("runId") in run_ids
+               and owner[id(h)] != nonce and not older(owner[id(h)])}
+    related = [h for h in hooks if owner[id(h)] == nonce
+               or (h.get("runId") in run_ids and older(owner[id(h)]))]
     started = [h for h in related if h.get("hook") == "before_agent_run"]
     ends = [h for h in related if h.get("hook") == "agent_end"]
-    by_nonce = any(h.get("nonce") == nonce for h in started)
+    successes = [h.get("success") for h in ends]
+    by_nonce = any(owner[id(h)] == nonce for h in started)
     loose = [h for h in hooks if h.get("hook") == "before_agent_run" and h not in started]
     states = [chat.get("worker_lock_free") for chat in mine]
     harness = list(harness)
+    if run_ids & foreign:
+        harness.append("run partagé entre plusieurs nonces : corrélation ambiguë")
     if not mine and not started and call.get("ok") and not harness:
         harness.append("aucune trace corrélée malgré un appel accepté")
+    if started and not mine:
+        # A stop is attested only by a correlated end that reports a failure.
+        if not ends:
+            harness.append("tour démarré sans agent_end corrélé : arrêt non attesté")
+        elif gate_marker and any(success is not False for success in successes):
+            harness.append("agent_end incohérent avec un blocage (success non faux)")
     row: dict[str, Any] = {
         "call": {"ok": bool(call.get("ok")), "error": _short(call.get("error") or "", 240)},
         "ollama_requests": len(mine),
@@ -221,7 +260,7 @@ def evaluate_turn(nonce: str, chats: list[dict[str, Any]], hooks: list[dict[str,
                                          else "absent"),
         "before_agent_run_uncorrelated_in_window": len(loose),
         "agent_end": len(ends),
-        "agent_end_success": [h.get("success") for h in ends],
+        "agent_end_success": successes,
         "run_correlated": bool(run_ids) and bool(ends),
         "stream_interrupted": any(chat.get("interrupted") for chat in mine),
         "harness": harness,
@@ -229,6 +268,13 @@ def evaluate_turn(nonce: str, chats: list[dict[str, Any]], hooks: list[dict[str,
     }
     row["outcome"] = classify(row)
     return row
+
+
+def interruption_attested(row: dict[str, Any]) -> bool:
+    """A stop is proven by the turn's own evidence: its upstream stream was cut and its
+    correlated end, the only one, reports a failure."""
+    return (row.get("outcome") == "INFERENCE" and bool(row.get("stream_interrupted"))
+            and row.get("agent_end_success") == [False])
 
 
 def anonymize(value: Any, literals: dict[str, str]) -> Any:
@@ -378,6 +424,7 @@ class FakeOllama(BaseHTTPRequestHandler):
         probe = type(self).lock_probe
         record: dict[str, Any] = {
             "at": time.time(), "model": body.get("model"), "nonce": nonce,
+            "nonces_seen": len(set(NONCE_RE.findall(text))),
             "attachment_markers": sorted(set(ATTACH_RE.findall(text))),
             "images": sum(len(item.get("images") or []) for item in messages or []
                           if isinstance(item, dict)),
@@ -1065,34 +1112,43 @@ def _browser(probe: Probe, playwright: str | None) -> tuple[dict[str, Any], Acti
     attach = probe.runtime / "tmp/note-g05.txt"
     marker = f"G05-A-{secrets.token_hex(4)}"
     attach.write_text(f"pièce synthétique {marker}")
-    state: dict[str, Any] = {"second": new_nonce()}
+    labels: dict[str, dict[str, Any]] = {}
 
-    def stop_and_attach(nonce: str) -> dict[str, Any]:
+    def stop(nonce: str) -> dict[str, Any]:
         rows = probe.node("browser.mjs", {"steps": [
             {"goto": handoff()}, {"waitText": "Connected"},
             {"fill": "textarea", "value": f"Long {nonce} {STREAM_MARKER}"},
             {"press": "textarea", "key": "Enter"}, {"wait": 3000},
             {"label": "stop", "click": "button[aria-label='Stop']"},
             {"label": "interrupted_shown", "waitText": "Interrupted", "timeout": 15000},
-            {"label": "attach", "setFiles": "input[type=file]", "files": [str(attach)]},
-            {"wait": 1500}, {"fill": "textarea", "value": f"Fichier {state['second']}"},
-            {"press": "textarea", "key": "Enter"},
-            {"label": "attach_reply", "waitText": f"G05 réponse {state['second']}",
-             "timeout": 45000},
         ]}, extra_env=env)
-        state["rows"] = {r.get("label"): r.get("ok") for r in rows}
+        labels["stop"] = {str(r.get("label")): r.get("ok") for r in rows}
         return _steps_ok(rows)
 
+    def attachment(nonce: str) -> dict[str, Any]:
+        rows = probe.node("browser.mjs", {"steps": [
+            {"goto": handoff()}, {"waitText": "Connected"},
+            {"label": "attach", "setFiles": "input[type=file]", "files": [str(attach)]},
+            {"wait": 1500}, {"fill": "textarea", "value": f"Fichier {nonce}"},
+            {"press": "textarea", "key": "Enter"},
+            {"label": "attach_reply", "waitText": f"G05 réponse {nonce}", "timeout": 45000},
+        ]}, extra_env=env)
+        labels["attachment"] = {str(r.get("label")): r.get("ok") for r in rows}
+        labels["attachment"]["nonce"] = nonce
+        return _steps_ok(rows)
+
+    # Two separate turns, each with its own nonce and evidence: the stop is attested by
+    # its own interrupted stream and failed end, the attachment by its own request.
+    result["stop"] = probe.turn("Control UI : bouton Stop pendant le flux", stop)
+    result["stop"]["interrupted_shown"] = labels.get("stop", {}).get("interrupted_shown")
+    result["stop"]["interruption_attested"] = interruption_attested(result["stop"])
     chats = len(FakeOllama.chats)
-    result["stop"] = probe.turn("Control UI : bouton Stop pendant le flux", stop_and_attach)
-    labels = state.get("rows", {})
-    result["stop"]["interrupted_shown"] = labels.get("interrupted_shown")
-    result["attachment"] = {
-        "reply_rendered": labels.get("attach_reply"),
-        "text_marker_received": any(marker in c["attachment_markers"]
-                                    and c.get("nonce") == state["second"]
-                                    for c in FakeOllama.chats[chats:]),
-    }
+    result["attachment"] = probe.turn("Control UI : pièce jointe texte", attachment)
+    sent = labels.get("attachment", {}).get("nonce")
+    result["attachment"]["reply_rendered"] = labels.get("attachment", {}).get("attach_reply")
+    result["attachment"]["text_marker_received"] = any(
+        marker in c["attachment_markers"] and c.get("nonce") == sent
+        for c in FakeOllama.chats[chats:])
     result["restricted_device"] = _browser_restricted(probe, env, handoff, paired)
     return result, ui_turn
 
@@ -1165,6 +1221,34 @@ def _git_checkout(path: Path, *, commit: bool) -> Path:
     return path
 
 
+def _poll_projects(probe: Probe, params: dict[str, Any], budget: float = 30,
+                   pause: float = 3) -> dict[str, Any]:
+    """Poll projects.list and keep every RPC status, so that an empty list is told apart
+    from a query that failed."""
+    attempts: list[dict[str, Any]] = []
+    names: list[str] = []
+    deadline = time.monotonic() + budget
+    while True:
+        got = probe.call("projects.list", params)
+        payload = got.get("payload")
+        items = payload.get("projects") if isinstance(payload, dict) else None
+        attempts.append({"ok": bool(got.get("ok")), "error": _short(got.get("error") or "", 200),
+                         "projects_field": isinstance(items, list),
+                         "workspaces": sum(1 for i in items or [] if isinstance(i, dict)
+                                           and i.get("source") == "workspace")})
+        names = sorted(f"{i.get('source')}:{i.get('displayName')}" for i in items or []
+                       if isinstance(i, dict) and i.get("source") != "workspace")
+        if names or time.monotonic() > deadline:
+            break
+        time.sleep(pause)
+    answered = [a for a in attempts if a["ok"] and a["projects_field"]]
+    return {"names": names, "attempts": len(attempts), "answered": len(answered),
+            "failed": [a for a in attempts if not (a["ok"] and a["projects_field"])][:3],
+            "last": attempts[-1],
+            "verdict": ("listed" if names else "empty_list" if answered
+                        else "query_failed")}
+
+
 def _projects(probe: Probe, runtime: Path) -> dict[str, Any]:
     root = runtime / "synthetic-projects"
     git = _git_checkout(root / "depot-git", commit=True)
@@ -1180,19 +1264,9 @@ def _projects(probe: Probe, runtime: Path) -> dict[str, Any]:
         results[f"register_{label}"] = {"ok": got["ok"], "error": got["error"]}
         if got["ok"] and isinstance(got["payload"], dict) and got["payload"].get("id"):
             project_id = str(got["payload"]["id"])
-    listings: dict[str, list[str]] = {}
+    listings: dict[str, dict[str, Any]] = {}
     for label, params in (("projects_list", {}), ("include_observed", {"includeObserved": True})):
-        names: list[str] = []
-        deadline = time.monotonic() + 30
-        while time.monotonic() < deadline:
-            items = ((probe.call("projects.list", params).get("payload") or {}).get("projects")
-                     or [])
-            names = sorted(f"{i.get('source')}:{i.get('displayName')}" for i in items
-                           if isinstance(i, dict) and i.get("source") != "workspace")
-            if names:
-                break
-            time.sleep(3)
-        listings[label] = names
+        listings[label] = _poll_projects(probe, params)
     results["listed_besides_workspaces_within_30s"] = listings
     added = probe.call("projects.add", {"path": str(plain), "name": "plain_via_add"})
     results["add_with_path"] = {"ok": added["ok"], "error": added["error"]}

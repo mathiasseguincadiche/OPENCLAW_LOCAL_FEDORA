@@ -14,9 +14,9 @@ Cette version remplace le premier rapport de la PR #571. Celui-ci reposait sur l
 | Réseau | Espace de noms réseau neuf, **interface `lo` seule**. Utilisateur jetable non root |
 | Inférence | **Simulée** : faux Ollama sur `127.0.0.1:11434`. Il mesure l'état de `worker.lock` à l'arrivée de chaque requête. Aucun modèle réel |
 | Données | Synthétiques uniquement : nonces, dépôts Git créés pour l'essai, aucun compte ni secret réel |
-| Plugin d'observation | `g05-probe`, chargé uniquement dans ce profil avec `allowConversationAccess` (permission déjà accordée en production, aucune nouvelle) |
+| Plugin d'observation | `g05-probe`, plugin expérimental chargé uniquement dans ce profil jetable. `allowConversationAccess` est accordée **à ce seul plugin** et dans ce seul profil. Elle n'est accordée à aucun plugin de production ; son activation en production reste soumise à la décision explicite de Mathias (R04 de l'ADR) |
 | Navigateur | Chromium par Playwright, préinstallés dans le conteneur. Aucune installation sur le poste physique |
-| Preuve brute | [probe-report.json](evidence-g05-t1/probe-report.json), anonymisé par la sonde (SHA-256 `56180521aca66c36ae7296b81640c9a18b144bb9a8697ed7a8f1b5f57f84264c`) |
+| Preuve brute | [probe-report.json](evidence-g05-t1/probe-report.json), anonymisé par la sonde (SHA-256 `32cd2153060ea5666db55f1c2134447569ea87c2fcc86f2fef7fabd6ee6b6f25`) |
 | Qualification physique | `NOT_RUN` |
 
 Chaque constat est une **observation de ce binaire dans ce profil**. Ce n'est ni une mesure sur la B580 ni une réception du poste. Le rapport a été produit dans le conteneur cloud de développement, pas sur le poste de Mathias. La sonde n'est pas exécutée par la CI (§12).
@@ -73,7 +73,7 @@ unshare --net --setuid "$(id -u g05probe)" --setgid "$(id -g g05probe)" -- env -
 unshare --net -- bash -c 'ip link set lo up; exec setpriv --reuid g05probe --regid g05probe --clear-groups --no-new-privs env -i HOME="$1/home" LANG=C.UTF-8 PATH="$1/root/staged/node_modules/.bin:$1/node/bin:$1/venv/bin:/usr/bin:/bin" OPENCLAW_SCHEMA_PARALLEL_PATH="$1/root/staged/node_modules/@openclaw/parallel-plugin" PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers "$1/venv/bin/python" scripts/validation/probe_native_surfaces.py --output "$1/report.json" --playwright /opt/node-tools/node_modules/playwright' bash "$W"
 ```
 
-Sans `--playwright`, les essais navigateur sont notés `NOT_RUN`. Codes de sortie : 0 rapport complet, 1 échec du dispositif, 2 précondition refusée. Durée observée : 9 min 23 s.
+Sans `--playwright`, les essais navigateur sont notés `NOT_RUN`. Codes de sortie : 0 rapport complet, 1 échec du dispositif, 2 précondition refusée. Durée observée : 9 min 55 s.
 
 ## 3. Isolation et nettoyage (CA-571-02)
 
@@ -117,22 +117,22 @@ La fonction est déterministe et idempotente (testée). L'écriture échoue si u
 
 ## 4. Méthode de preuve (CA-571-03)
 
-Chaque tour reçoit un nonce aléatoire `G05-N-xxxxxxxx`. Le faux Ollama extrait le nonce du **dernier** message utilisateur : OpenClaw ajoute après le prompt des messages de contexte, qui peuvent citer des tours précédents.
+Chaque tour reçoit un nonce aléatoire `G05-N-xxxxxxxx`, enregistré dans l'ordre d'émission. Une requête au faux Ollama ou un hook est attribué au nonce **le plus récemment émis** parmi ceux qu'il contient, quelle que soit sa position. L'historique et les messages de contexte qu'OpenClaw ajoute avant ou après le prompt ne citent que des tours antérieurs ; ils ne peuvent donc pas détourner l'attribution (CA-571-05). La version précédente retenait le dernier nonce du texte : sur la Control UI et `sessions.send`, un message de contexte citant un tour antérieur faisait perdre le nonce courant à `before_agent_run`, qui n'était alors rattaché que par son `runId`.
 
 - **Verrou.** L'état de `state/worker.lock` est **mesuré à l'arrivée de chaque requête** au faux Ollama, par une tentative `flock` non bloquante sur une nouvelle description de fichier. Avant le tour, la sonde mesure aussi l'état du verrou. Si cet état diffère de celui demandé par le scénario, le tour est classé échec du dispositif.
-- **Corrélation.** Les hooks du plugin d'observation portent le nonce, le `runId` et la `sessionKey`. Un hook appartient au tour s'il porte le nonce, ou le `runId` d'un hook qui le porte.
-  - Sur la Control UI et `sessions.send`, `before_agent_run` ne contient pas toujours le texte du message. Il est alors rattaché par son `runId`, ce que le rapport indique (`before_agent_run_correlation`).
-  - Le rapport compte aussi les `before_agent_run` non rattachés dans la fenêtre du tour. La valeur observée est 0 partout.
-- **Fin de tour.** La sonde attend `agent_end` et la requête correspondante au faux Ollama.
+- **Corrélation.** Le plugin d'observation enregistre, pour chaque hook, tous les nonces de l'événement, le `runId` et la `sessionKey`. Un hook appartient au tour si son nonce attribué est celui du tour, ou s'il partage le `runId` d'un tel hook sans citer de nonce plus récent.
+  - Un `runId` qui citerait un nonce émis **après** le tour rend la corrélation ambiguë : le tour est classé échec du dispositif.
+  - Dans le rapport livré, `before_agent_run` est corrélé par nonce sur tous les chemins (`before_agent_run_correlation`). Le rapport compte aussi les `before_agent_run` non rattachés dans la fenêtre du tour : 0 partout.
+- **Fin de tour.** La sonde attend `agent_end` et la requête correspondante au faux Ollama. Un arrêt n'est attesté que par un `agent_end` **corrélé** au tour qui signale un échec (`success: false`).
 - **Classement d'un tour** (`classify`) :
 
 | Classe | Condition |
 | --- | --- |
 | `INFERENCE` | Au moins une requête corrélée au faux Ollama |
-| `STOPPED_AFTER_BEFORE_AGENT_RUN` | `before_agent_run` émis, aucune requête, **et** marqueur de gate synthétique présent |
-| `RUN_FAILED_BEFORE_MODEL` | `before_agent_run` émis, aucune requête, sans marqueur : l'échec n'est **pas** imputable au gate |
+| `STOPPED_AFTER_BEFORE_AGENT_RUN` | `before_agent_run` émis, aucune requête, marqueur de gate synthétique présent, **et** `agent_end` corrélé avec `success: false` uniquement |
+| `RUN_FAILED_BEFORE_MODEL` | `before_agent_run` émis, aucune requête, `agent_end` corrélé, sans marqueur : l'échec n'est **pas** imputable au gate |
 | `REFUSED_BEFORE_RUN` | Appel refusé, aucun hook |
-| `HARNESS_FAILURE` | Appel accepté sans aucune trace, état du verrou non conforme, Gateway encore en démarrage ou arrêté pendant le tour |
+| `HARNESS_FAILURE` | Appel accepté sans aucune trace ; tour démarré sans `agent_end` corrélé ; blocage annoncé avec un `agent_end` dont `success` n'est pas `false` ; `runId` partagé avec un tour ultérieur ; état du verrou non conforme ; Gateway encore en démarrage ou arrêté pendant le tour |
 
 Une capacité n'est jamais déclarée bloquée sur la base d'un échec du dispositif. La liste `harness_failures` est vide dans le rapport livré.
 
@@ -144,11 +144,11 @@ Chaque chemin est exercé deux fois : verrou libre, puis verrou tenu par la sond
 
 | Chemin | Verrou à la requête | Classe | Requêtes | `before_agent_run` (corrélation) | `agent_end` |
 | --- | --- | --- | --- | --- | --- |
-| Control UI, composeur (navigateur) | libre / **tenu** | `INFERENCE` / `INFERENCE` | 1 / 1 | oui (`runId`) | succès |
+| Control UI, composeur (navigateur) | libre / **tenu** | `INFERENCE` / `INFERENCE` | 1 / 1 | oui (nonce) | succès |
 | `chat.send` (client CLI) | libre / **tenu** | `INFERENCE` / `INFERENCE` | 1 / 1 | oui (nonce) | succès |
 | `chat.send` (WebSocket direct) | libre / **tenu** | `INFERENCE` / `INFERENCE` | 1 / 1 | oui (nonce) | succès |
 | `sessions.create` avec message initial | libre / **tenu** | `INFERENCE` / `INFERENCE` | 2 / 2 | oui (nonce) | succès |
-| `sessions.send` | libre / **tenu** | `INFERENCE` / `INFERENCE` | 1 / 1 | oui (`runId`) | succès |
+| `sessions.send` | libre / **tenu** | `INFERENCE` / `INFERENCE` | 1 / 1 | oui (nonce) | succès |
 | `openclaw agent` (CLI par le Gateway, chemin du worker) | libre / **tenu** | `INFERENCE` / `INFERENCE` | 1 / 1 | oui (nonce) | succès |
 | `POST /v1/chat/completions` | libre / **tenu** | `INFERENCE` / `INFERENCE` | 1 / 1 | oui (nonce) | succès |
 | `openclaw agent --local`, Gateway actif | — | `REFUSED_BEFORE_RUN` | 0 | non | — |
@@ -214,8 +214,8 @@ Un client WebSocket `backend` authentifié par le jeton partagé reçoit **exact
 | Trafic de la page | Une WebSocket vers le Gateway ; **aucun hôte externe** demandé |
 | Transmission propriétaire (`openclaw dashboard --json --no-open`, URL d'amorçage) | Le navigateur est appairé : 0 appareil avant, 1 après. `approvedVia: bootstrap`, scopes `admin`, `approvals`, `pairing`, `questions`, `read`, `talk.secrets`, `write` |
 | Envoi depuis le composeur | `INFERENCE` corrélée par nonce, réponse affichée |
-| Bouton Stop pendant un flux lent | Connexion amont fermée (`stream_interrupted`), « Interrupted » affiché, `agent_end success: false` pour le tour arrêté |
-| Pièce jointe texte | Contenu reçu par le faux Ollama, réponse affichée |
+| Bouton Stop pendant un flux lent (tour dédié) | Connexion amont fermée (`stream_interrupted`), « Interrupted » affiché, un seul `agent_end` corrélé, `success: false` : `interruption_attested` |
+| Pièce jointe texte (tour distinct, nouveau nonce) | `INFERENCE`, contenu reçu par le faux Ollama dans la requête de ce tour, réponse affichée, `agent_end success: true` |
 | Réduction de l'appareil (`devices rotate --scope operator.read`) | Accepté, `tokenDelivery: withheld-cross-device`. Après rechargement, la page redemande le secret ; le composeur est inutilisable ; **aucune inférence** |
 
 L'URL d'amorçage et la sortie de `dashboard`, qui contient aussi le jeton, ne sont jamais journalisées.
@@ -241,14 +241,14 @@ La diffusion progressive vers un client WebSocket `backend` n'est pas démontré
 | `projects.add` avec un chemin / une URL locale | Refusé (`gitUrl` obligatoire / GitHub uniquement) |
 | `sessions.create` avec le projet, avec et sans `worktree: true` | Accepté. L'isolation effective d'un Worktree n'est pas vérifiée |
 | `projects.rename`, puis `projects.remove` alors qu'une session référence le projet | Acceptés ; le checkout reste sur disque |
-| `projects.list` pendant 30 s, puis avec `includeObserved` | **Le projet enregistré n'apparaît pas** (AN-09) |
+| `projects.list` pendant 30 s, puis avec `includeObserved` | 8 interrogations sur 8 répondues sans erreur, avec le champ `projects` (7 `workspace:*`) : **liste vide** pour le projet enregistré, et non échec de l'interrogation (AN-09) |
 | `sessions.create` et `sessions.patch` vers `ollama/hors-catalogue` | Refusés (`model not allowed`) |
 | Configuration résolue | `controlUi.experimental.templates: true` (défaut amont) ; aucun profil `cloudWorkers` |
 
 ## 10. Anomalies maintenues
 
 - **AN-09 — projet absent de `projects.list`.**
-  - Observation : un projet accepté par `projects.register` n'apparaît pas dans la liste, ni après 30 s, ni avec `includeObserved`. Le résultat est reproduit sur la distribution candidate.
+  - Observation : un projet accepté par `projects.register` n'apparaît pas dans la liste, ni après 30 s, ni avec `includeObserved`. Les statuts RPC sont conservés dans la preuve : chaque interrogation a abouti (`verdict: empty_list`, aucune erreur). Le résultat est reproduit sur la distribution candidate.
   - Limite : la cause n'est pas établie. Les hypothèses sont un registre lu par un autre composant, un instantané différé ou un défaut amont.
   - Condition de résolution : identifier la source de `projects.list` dans le code amont, ou obtenir une liste cohérente sur une version corrigée. D'ici là, ne pas s'appuyer sur la liste native pour retrouver un projet.
 - **AN-10 — avertissement de sécurité Node.**
@@ -263,7 +263,7 @@ La diffusion progressive vers un client WebSocket `backend` n'est pas démontré
 | Admission commune des tours natifs (R01) | **BLOCKED** en l'état | §5 : 8 chemins infèrent avec `worker.lock` mesuré tenu | Bloquant pour toute bascule ; T2 |
 | Gate `before_agent_run` en échec fermé | **CANDIDATE_SUPPORTED** | §6 : 0 requête sur refus, erreur et expiration (`chat.send`, `openclaw agent`) | T2 : admission interne (R15), libération sur fin attestée (R16), décision R04 |
 | Couverture de `before_agent_run` (UI, `chat.send`, `sessions.create`, `sessions.send`, `openclaw agent`, HTTP, `--local`) | **CANDIDATE_SUPPORTED** | §5 : hook émis et corrélé sur chaque chemin qui infère | Le gate lui-même n'a été éprouvé que sur `chat.send` et `openclaw agent` |
-| Hooks d'observation | **CANDIDATE_SUPPORTED** | §5 : 13 hooks émis, aucun refus d'enregistrement | Exige `allowConversationAccess`, déjà accordé |
+| Hooks d'observation | **CANDIDATE_SUPPORTED** | §5 : 13 hooks émis, aucun refus d'enregistrement | Exige `allowConversationAccess`, accordée ici au seul plugin expérimental ; en production, décision explicite de Mathias requise (R04) |
 | Control UI servie sur loopback, sans hôte externe | **CANDIDATE_SUPPORTED** | §7 : 200 sur `127.0.0.1`, 401 sans authentification, aucun hôte externe | Templates expérimentaux à neutraliser (R05) |
 | Authentification par jeton et Origin | **CANDIDATE_SUPPORTED** | §7 : faux jeton, absence de jeton et Origin étrangère refusés | — |
 | Appairage du navigateur par transmission propriétaire | **CANDIDATE_SUPPORTED** | §7 : appareil appairé par amorçage | L'appareil obtenu est administrateur |

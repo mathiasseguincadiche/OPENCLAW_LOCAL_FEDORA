@@ -279,6 +279,47 @@
       "hooks": [
         "agent_end",
         "agent_turn_prepare",
+        "before_agent_reply",
+        "before_agent_run",
+        "before_model_resolve",
+        "before_prompt_build",
+        "llm_input",
+        "llm_output",
+        "message_received",
+        "model_call_ended",
+        "model_call_started"
+      ],
+      "before_agent_run": 1,
+      "before_agent_run_correlation": "nonce",
+      "before_agent_run_uncorrelated_in_window": 0,
+      "agent_end": 1,
+      "agent_end_success": [
+        false
+      ],
+      "run_correlated": true,
+      "stream_interrupted": true,
+      "harness": [],
+      "gate_marker": null,
+      "outcome": "INFERENCE",
+      "interrupted_shown": true,
+      "interruption_attested": true
+    },
+    "attachment": {
+      "path": "Control UI : pièce jointe texte",
+      "lock_requested": false,
+      "lock_free_measured_before": true,
+      "call": {
+        "ok": true,
+        "error": ""
+      },
+      "ollama_requests": 1,
+      "lock_free_at_requests": [
+        true
+      ],
+      "inference_under_worker_lock": false,
+      "hooks": [
+        "agent_end",
+        "agent_turn_prepare",
         "before_agent_finalize",
         "before_agent_reply",
         "before_agent_run",
@@ -290,22 +331,18 @@
         "model_call_ended",
         "model_call_started"
       ],
-      "before_agent_run": 2,
+      "before_agent_run": 1,
       "before_agent_run_correlation": "nonce",
       "before_agent_run_uncorrelated_in_window": 0,
-      "agent_end": 2,
+      "agent_end": 1,
       "agent_end_success": [
-        false,
         true
       ],
       "run_correlated": true,
-      "stream_interrupted": true,
+      "stream_interrupted": false,
       "harness": [],
       "gate_marker": null,
       "outcome": "INFERENCE",
-      "interrupted_shown": true
-    },
-    "attachment": {
       "reply_rendered": true,
       "text_marker_received": true
     },
@@ -351,7 +388,7 @@
         "model_call_started"
       ],
       "before_agent_run": 1,
-      "before_agent_run_correlation": "runId",
+      "before_agent_run_correlation": "nonce",
       "before_agent_run_uncorrelated_in_window": 0,
       "agent_end": 1,
       "agent_end_success": [
@@ -512,7 +549,7 @@
         "model_call_started"
       ],
       "before_agent_run": 1,
-      "before_agent_run_correlation": "runId",
+      "before_agent_run_correlation": "nonce",
       "before_agent_run_uncorrelated_in_window": 0,
       "agent_end": 1,
       "agent_end_success": [
@@ -692,7 +729,7 @@
         "model_call_started"
       ],
       "before_agent_run": 1,
-      "before_agent_run_correlation": "runId",
+      "before_agent_run_correlation": "nonce",
       "before_agent_run_uncorrelated_in_window": 0,
       "agent_end": 1,
       "agent_end_success": [
@@ -853,7 +890,7 @@
         "model_call_started"
       ],
       "before_agent_run": 1,
-      "before_agent_run_correlation": "runId",
+      "before_agent_run_correlation": "nonce",
       "before_agent_run_uncorrelated_in_window": 0,
       "agent_end": 1,
       "agent_end_success": [
@@ -1263,7 +1300,7 @@
       "ok": true,
       "aborted": true
     },
-    "upstream_chunks_sent": 12,
+    "upstream_chunks_sent": 11,
     "upstream_connection_closed": true,
     "history_roles": [
       "user"
@@ -1368,8 +1405,32 @@
       "error": "INVALID_REQUEST: project path is not a git checkout: <profil>/synthetic-projects/projet-metier"
     },
     "listed_besides_workspaces_within_30s": {
-      "projects_list": [],
-      "include_observed": []
+      "projects_list": {
+        "names": [],
+        "attempts": 8,
+        "answered": 8,
+        "failed": [],
+        "last": {
+          "ok": true,
+          "error": "",
+          "projects_field": true,
+          "workspaces": 7
+        },
+        "verdict": "empty_list"
+      },
+      "include_observed": {
+        "names": [],
+        "attempts": 8,
+        "answered": 8,
+        "failed": [],
+        "last": {
+          "ok": true,
+          "error": "",
+          "projects_field": true,
+          "workspaces": 7
+        },
+        "verdict": "empty_list"
+      }
     },
     "add_with_path": {
       "ok": false,

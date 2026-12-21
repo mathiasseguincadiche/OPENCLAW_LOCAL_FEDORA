@@ -7,6 +7,7 @@ real; only the Gateway itself is absent. The committed evidence is checked last.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import runpy
@@ -130,6 +131,97 @@ def test_before_agent_run_is_correlated_by_run_id_when_it_lacks_the_nonce() -> N
     assert alone["before_agent_run_correlation"] == "absent"
 
 
+def test_the_newest_issued_nonce_wins_whatever_its_position() -> None:
+    issued = ["G05-N-00000001", "G05-N-00000002"]
+    # Runtime context quoting the previous turn after the prompt must not steal it.
+    assert probe["current_nonce"](["G05-N-00000002", "G05-N-00000001"], issued) \
+        == "G05-N-00000002"
+    messages = [{"role": "user", "content": "Bonjour G05-N-00000002"},
+                {"role": "user", "content": "Contexte : tour précédent G05-N-00000001"}]
+    assert probe["turn_nonce"](messages, issued) == "G05-N-00000002"
+    assert probe["hook_nonce"]({"nonces": ["G05-N-00000002", "G05-N-00000001"]},
+                               issued) == "G05-N-00000002"
+
+
+def test_a_previous_turn_is_not_contaminated_by_the_next_one() -> None:
+    issued = ["G05-N-0000000a", "G05-N-0000000b"]
+    first, second = issued
+    hooks = [
+        {"hook": "before_agent_run", "nonces": [first], "runId": "r1"},
+        {"hook": "agent_end", "nonces": [first], "runId": "r1", "success": False},
+        # The next turn quotes the first one in its history.
+        {"hook": "before_agent_run", "nonces": [first, second], "runId": "r2"},
+        {"hook": "agent_end", "nonces": [first, second], "runId": "r2", "success": True},
+    ]
+    chats = [{"nonce": second, "worker_lock_free": True}]
+    row = probe["evaluate_turn"](first, chats, hooks, {"ok": True}, [], None, issued)
+    assert row["agent_end_success"] == [False] and row["ollama_requests"] == 0
+    nxt = probe["evaluate_turn"](second, chats, hooks, {"ok": True}, [], None, issued)
+    assert nxt["agent_end_success"] == [True] and nxt["outcome"] == "INFERENCE"
+    # A run of the first turn quoting a later nonce makes the correlation ambiguous.
+    mixed = hooks[:1] + [{"hook": "agent_end", "nonces": [second], "runId": "r1",
+                          "success": False}]
+    assert probe["evaluate_turn"](first, [], mixed, {"ok": True}, [], "BLOCK",
+                                  issued)["outcome"] == "HARNESS_FAILURE"
+
+
+def test_a_stop_needs_a_correlated_end_that_reports_a_failure() -> None:
+    evaluate = probe["evaluate_turn"]
+    nonce = "G05-N-000000ee"
+    start = _hook("before_agent_run", nonce, "r")
+    no_end = evaluate(nonce, [], [start], {"ok": True}, [], "BLOCK")
+    assert no_end["outcome"] == "HARNESS_FAILURE"
+    assert "arrêt non attesté" in no_end["harness"][0]
+    succeeded = evaluate(nonce, [], [start, _hook("agent_end", nonce, "r", True)],
+                         {"ok": True}, [], "BLOCK")
+    assert succeeded["outcome"] == "HARNESS_FAILURE"
+    unknown = evaluate(nonce, [], [start, _hook("agent_end", nonce, "r", None)],
+                       {"ok": True}, [], "BLOCK")
+    assert unknown["outcome"] == "HARNESS_FAILURE"
+    attested = evaluate(nonce, [], [start, _hook("agent_end", nonce, "r", False)],
+                        {"ok": True}, [], "BLOCK")
+    assert attested["outcome"] == "STOPPED_AFTER_BEFORE_AGENT_RUN"
+    no_end_plain = evaluate(nonce, [], [start], {"ok": False, "error": "x"}, [])
+    assert no_end_plain["outcome"] == "HARNESS_FAILURE"
+
+
+def test_an_interruption_is_attested_by_the_turn_own_evidence() -> None:
+    attested = probe["interruption_attested"]
+    row = {"outcome": "INFERENCE", "stream_interrupted": True, "agent_end_success": [False]}
+    assert attested(row)
+    assert not attested({**row, "agent_end_success": [False, True]})  # another turn mixed in
+    assert not attested({**row, "agent_end_success": []})
+    assert not attested({**row, "stream_interrupted": False})
+
+
+class _ListingProbe:
+    def __init__(self, answers: list[dict[str, Any]]):
+        self.answers = answers
+
+    def call(self, method: str, params: dict[str, Any]) -> dict[str, Any]:
+        assert method == "projects.list"
+        return self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+
+
+def test_projects_list_keeps_rpc_statuses_to_tell_empty_from_failed() -> None:
+    poll = probe["_poll_projects"]
+    workspace = {"source": "workspace", "displayName": "w"}
+    empty = poll(_ListingProbe([{"ok": True, "payload": {"projects": [workspace]}}]), {},
+                 budget=0, pause=0)
+    assert empty["verdict"] == "empty_list" and empty["answered"] == 1
+    assert empty["last"]["workspaces"] == 1 and empty["names"] == []
+    failed = poll(_ListingProbe([{"ok": False, "error": "UNAVAILABLE", "payload": None}]), {},
+                  budget=0, pause=0)
+    assert failed["verdict"] == "query_failed" and failed["failed"][0]["error"] == "UNAVAILABLE"
+    found = poll(_ListingProbe([
+        {"ok": False, "error": "UNAVAILABLE", "payload": None},
+        {"ok": True, "payload": {"projects": [workspace, {"source": "registered",
+                                                          "displayName": "depot"}]}}]),
+        {}, budget=5, pause=0)
+    assert found["verdict"] == "listed" and found["names"] == ["registered:depot"]
+    assert found["attempts"] == 2 and len(found["failed"]) == 1
+
+
 def test_http_start_up_answers_are_retried_and_kept() -> None:
     answers = iter([{"status": 503, "error": "starting"}, {"status": 200}])
     result = probe["_until_ready"](lambda: next(answers), budget=30, pause=0)
@@ -181,12 +273,15 @@ def test_probe_turn_holds_and_measures_the_real_lock(fake_ollama: Any) -> None:
 
 def test_child_environment_is_rebuilt_without_any_inherited_value(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    planted = probe["plant_sentinels"](os.environ)
-    try:
-        env = probe["isolated_environment"](tmp_path, ["/opt/outil/bin"])
-    finally:
-        for key in planted:
-            monkeypatch.delenv(key, raising=False)
+    before = dict(os.environ)
+    planted = probe["plant_sentinels"]({})  # synthetic values, planted through monkeypatch
+    for key, value in planted.items():
+        monkeypatch.setenv(key, value)
+    assert all(os.environ[key] == value for key, value in planted.items())
+    env = probe["isolated_environment"](tmp_path, ["/opt/outil/bin"])
+    monkeypatch.undo()
+    # pytest's environment is restored exactly, overwritten values included.
+    assert dict(os.environ) == before
     text = json.dumps(env)
     assert probe["find_leaks"]({"env": text}, list(planted.values())) == []
     assert not any("proxy" in key.lower() for key in env)
@@ -197,12 +292,19 @@ def test_child_environment_is_rebuilt_without_any_inherited_value(
     assert env["PATH"].split(os.pathsep)[0] == "/opt/outil/bin"
 
 
+def test_no_sentinel_survives_in_the_test_process() -> None:
+    assert not any(value.startswith("g05-sentinelle-") for value in os.environ.values())
+
+
 def test_child_environment_keeps_the_production_openclaw_values(
         tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    before = dict(os.environ)
     for key in list(os.environ):
         monkeypatch.delenv(key)
     production = agent_environment(tmp_path)
     env = probe["isolated_environment"](tmp_path, [])
+    monkeypatch.undo()
+    assert dict(os.environ) == before
     for key in ("OPENCLAW_STATE_DIR", "OPENCLAW_LOCAL_FEDORA_ROOT", "OLLAMA_API_KEY",
                 "OPENCLAW_NO_AUTO_UPDATE", "DO_NOT_TRACK", "OPENCLAW_LOAD_SHELL_ENV"):
         assert env[key] == production[key], key
@@ -379,5 +481,22 @@ def test_committed_evidence_is_anonymous_complete_and_consistent() -> None:
             assert False in row["lock_free_at_requests"]
     gated = [row for row in evidence["before_agent_run_gate"] if row.get("gate_marker")]
     assert gated and all(row["ollama_requests"] == 0 for row in gated)
+    # A stop is claimed only with a correlated end reporting a failure, never success.
+    assert all(row["agent_end_success"] == [False] for row in gated)
+    for row in rows:
+        if row["outcome"] == "STOPPED_AFTER_BEFORE_AGENT_RUN":
+            assert row["agent_end_success"] and True not in row["agent_end_success"]
+    browser = evidence["control_ui_browser"]
+    stop, attachment = browser["stop"], browser["attachment"]
+    assert stop["interruption_attested"] and stop["agent_end_success"] == [False]
+    assert attachment["outcome"] == "INFERENCE" and attachment["text_marker_received"]
+    assert attachment["agent_end_success"] == [True] and not attachment["stream_interrupted"]
+    # AN-09: the empty list comes from answered queries, not from failed ones.
+    listings = evidence["projects"]["listed_besides_workspaces_within_30s"]
+    for listing in listings.values():
+        assert listing["verdict"] == "empty_list" and listing["answered"] > 0
+        assert listing["failed"] == []
     text = REPORT.read_text(encoding="utf-8")
+    digest = hashlib.sha256(EVIDENCE.read_bytes()).hexdigest()
+    assert digest in text, "rapport : empreinte de la preuve à jour"
     assert "`NOT_RUN`" in text and "CANDIDATE_SUPPORTED" in text and "BLOCKED" in text
