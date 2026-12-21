@@ -8,10 +8,12 @@ No model, GPU or network is used.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 import threading
 import uuid
@@ -22,7 +24,9 @@ from typing import Any
 from clawfedora.agents import bootstrap_chars, deploy_workspaces, effective_instructions
 from clawfedora.chat_gateway import chat_prompt, select_native_history
 from clawfedora.core_config import AGENT_IDS, core_contract, daily_limits, root_contract
+from clawfedora.native_admission import issue_ticket
 from clawfedora.openclaw_config import build_openclaw_patch
+from clawfedora.project_worker import worker_lock
 from clawfedora.version_lock import extract_openclaw_version
 
 repo = Path(__file__).resolve().parents[2]
@@ -103,6 +107,8 @@ def main() -> None:
             toolkit.chmod(0o750)
             for asset in toolkit.iterdir():
                 asset.chmod(0o640)
+            # The toolkit's admission hook (G05-T2a) runs runtime/venv/bin/python.
+            (runtime / "runtime/venv").symlink_to(Path(sys.prefix))
             # The seven agents must run through Ollama only (three model IDs, no cloud token).
             config = build_openclaw_patch(repo, runtime)
             config["models"]["providers"]["ollama"]["baseUrl"] = (
@@ -168,31 +174,55 @@ def main() -> None:
                     _fail(f"{agent}: deuxième découpage de l'historique natif")
                 cases.append((agent, native_prompt))
 
-            for agent, message in cases:
-                before = len(captured)
+            def turn(agent: str, message: str, *, ticket: bool) -> Any:
+                """One real turn; like the worker, it holds the lock and its ticket."""
+                session = str(uuid.uuid4())
                 message_file = runtime / "message.txt"
                 message_file.write_text(message, encoding="utf-8")
-                result = subprocess.run(
-                    [
-                        cli,
-                        "agent",
-                        "--local",
-                        "--agent",
-                        agent,
-                        "--session-id",
-                        str(uuid.uuid4()),
-                        "--message-file",
-                        str(message_file),
-                        "--json",
-                        "--timeout",
-                        "120",
-                    ],
-                    env=env,
-                    capture_output=True,
-                    text=True,
-                    timeout=300,
-                    check=False,
-                )
+                with contextlib.ExitStack() as stack:
+                    if ticket:
+                        stack.enter_context(issue_ticket(
+                            runtime, agent, session_key=f"agent:{agent}:explicit:{session}",
+                            session_id=session, prompt=message,
+                        ))
+                    return subprocess.run(
+                        [
+                            cli,
+                            "agent",
+                            "--local",
+                            "--agent",
+                            agent,
+                            "--session-id",
+                            session,
+                            "--message-file",
+                            str(message_file),
+                            "--json",
+                            "--timeout",
+                            "120",
+                        ],
+                        env=env,
+                        capture_output=True,
+                        text=True,
+                        timeout=300,
+                        check=False,
+                    )
+
+            lock = contextlib.ExitStack()
+            lock.enter_context(worker_lock(runtime))
+            # R01 closed (G05-T2a): while a worker holds the lock, a turn without its
+            # ticket is refused by the toolkit hook before any provider request.
+            def refused_by_admission(result: Any) -> bool:
+                return "Tour refusé par ClawFedora" in result.stdout + result.stderr
+
+            before = len(captured)
+            refused = turn("chef-operations", "Bonjour", ticket=False)
+            if len(captured) != before or not refused_by_admission(refused):
+                _fail("tour natif sans ticket non refusé par l'admission commune")
+            print("  admission: native turn refused while the worker lock is held, "
+                  "0 provider request")
+            for agent, message in cases:
+                before = len(captured)
+                result = turn(agent, message, ticket=True)
                 label = f"{agent} ({len(message.encode())} octets)"
                 if result.returncode != 0 or len(captured) != before + 1:
                     _fail(f"{label}: tour agent en échec: {result.stderr[-1500:]}")
@@ -249,6 +279,14 @@ def main() -> None:
                     f"({bootstrap_chars(instructions)} unités UTF-16), "
                     f"prompt estimé {estimate} tokens, {len(tools)} outils directs"
                 )
+            lock.close()
+            # Lock free: the native turn takes it, then the worker preflight fails here
+            # (no pinned Ollama on its fixed port), so it is still refused, fail-closed.
+            before = len(captured)
+            native = turn("chef-operations", "Bonjour", ticket=False)
+            if len(captured) != before or not refused_by_admission(native):
+                _fail("tour natif admis sans contrôles du worker")
+            print("  admission: native turn without pinned Ollama refused, 0 provider request")
     finally:
         server.shutdown()
     print(

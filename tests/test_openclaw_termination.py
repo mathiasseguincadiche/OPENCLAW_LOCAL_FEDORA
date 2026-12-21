@@ -21,6 +21,7 @@ from test_daily_worker import planned as planned
 
 from clawfedora import model_identity, ollama_api, project_worker
 from clawfedora.core_config import root_contract
+from clawfedora.native_admission import lock_holder
 from clawfedora.openclaw_config import build_openclaw_patch
 from clawfedora.openclaw_reply import (
     COMPLETE,
@@ -211,7 +212,19 @@ def _runner(
     monkeypatch.setattr(model_identity, "verify_model_lock", lambda _runtime, _ids: None)
     monkeypatch.setattr(project_worker.subprocess, "run", run)
     monkeypatch.setattr(urllib.request, "urlopen", model_call)
-    return project_worker.openclaw_runner(runtime, ROOT, **options), repairs, runtime
+    base = project_worker.openclaw_runner(runtime, ROOT, **options)
+
+    def locked(*args: Any, **kwargs: Any) -> Any:
+        # As in production, a turn runs under the caller's worker lock: the runner
+        # issues its single-use admission ticket only to the lock holder (G05-T2a).
+        # A caller that already holds it (run_project_tasks...) is not wrapped again.
+        if lock_holder(runtime) == os.getpid():
+            return base(*args, **kwargs)
+        with project_worker.worker_lock(runtime, allow_gaming=True):
+            return base(*args, **kwargs)
+
+    locked.unlocked = base  # type: ignore[attr-defined]
+    return locked, repairs, runtime
 
 
 @pytest.mark.parametrize("name", ["json", "tool", "tools_parallel", "tools_sequence"])
@@ -649,3 +662,48 @@ def test_roster_reading_accepts_both_layouts_and_only_the_seven_roles() -> None:
     ):
         with pytest.raises(ValueError):
             agent_entries(broken)
+
+
+def test_without_the_worker_lock_no_ticket_is_issued_and_nothing_starts(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    locked, _, runtime = _runner(monkeypatch, tmp_path, "json")
+    launches: list[list[str]] = []
+    fake = project_worker.subprocess.run
+
+    def watched(command: list[str], **kwargs: Any) -> Any:
+        launches.append(command)
+        return fake(command, **kwargs)
+
+    monkeypatch.setattr(project_worker.subprocess, "run", watched)
+    plain = locked.unlocked  # the runner itself, called without the caller's lock
+    with pytest.raises(ValueError, match="verrou worker non détenu"):
+        plain("expert-recherche", TASK_PROMPT, "s-nolock", schema=CONTRACT)
+    assert all(command[1] != "agent" for command in launches)
+    assert not list((runtime / "state").glob("admission/*.json"))
+
+
+def test_the_agent_launch_carries_a_ticket_bound_to_its_turn(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+) -> None:
+    import hashlib
+
+    runner, _, runtime = _runner(monkeypatch, tmp_path, "json")
+    seen: list[dict[str, Any]] = []
+    fake = project_worker.subprocess.run
+
+    def watched(command: list[str], **kwargs: Any) -> Any:
+        if command[1] == "agent":
+            seen.extend(json.loads(path.read_text())
+                        for path in (runtime / "state/admission").glob("*.json"))
+        return fake(command, **kwargs)
+
+    monkeypatch.setattr(project_worker.subprocess, "run", watched)
+    assert runner("expert-recherche", TASK_PROMPT, "s-ticket", schema=CONTRACT) == EXPECTED
+    [ticket] = seen
+    assert ticket["agent"] == "expert-recherche"
+    assert ticket["session_key"] == "agent:expert-recherche:explicit:s-ticket"
+    assert ticket["session_id"] == "s-ticket"
+    assert hashlib.sha256(TASK_PROMPT.encode()).hexdigest() in ticket["prompt_sha256"]
+    assert ticket["holder_pid"] == os.getpid()
+    assert not list((runtime / "state/admission").glob("*.json"))  # removed afterwards

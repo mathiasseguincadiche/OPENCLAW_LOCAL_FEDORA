@@ -303,6 +303,8 @@ def validate_agent_assets(repo_root: Path) -> tuple[str, ...]:
             manifest.get("id") != "clawfedora-toolkit"
             or set(manifest.get("contracts", {}).get("tools", [])) != set(TOOL_ROLES)
             or package.get("openclaw", {}).get("extensions") != ["./index.mjs"]
+            # The admission hook (G05-T2a) exists only if the toolkit loads at startup.
+            or manifest.get("activation", {}).get("onStartup") is not True
         ):
             failures.append("agents: manifeste ou entrée du toolkit divergent")
     except (OSError, ValueError, TypeError, AttributeError):

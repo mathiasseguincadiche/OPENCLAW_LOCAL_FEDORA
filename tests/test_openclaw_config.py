@@ -38,6 +38,14 @@ def test_ollama_patch_has_seven_agents_and_strict_tools(tmp_path: Path) -> None:
     assert "heartbeat" not in patch["agents"]["defaults"]
     assert patch["plugins"]["slots"]["memory"] == "none"
     assert patch["plugins"]["entries"]["memory-core"]["enabled"] is False
+    # R04 (G05-T2a): conversation hooks granted to the toolkit only, for its admission.
+    assert patch["plugins"]["entries"]["clawfedora-toolkit"] == {
+        "enabled": True, "hooks": {"allowConversationAccess": True},
+    }
+    assert [
+        name for name, entry in patch["plugins"]["entries"].items()
+        if isinstance(entry, dict) and "hooks" in entry
+    ] == ["clawfedora-toolkit"]
     models = patch["models"]
     assert isinstance(models, dict)
     providers = models["providers"]

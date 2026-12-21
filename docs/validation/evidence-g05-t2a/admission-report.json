@@ -1,0 +1,264 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c",
+  "npm": {
+   "integrity": "sha512-qF1kzZ22ZiUXiI+Tz/XsuJhZgcfrAFLXcv1H1164D/cRXkFnpls/zN1QmLlBfe9gqBQKpEzP4D7XaTYoZgqqFg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c"
+ },
+ "checks": {
+  "concurrency": {
+   "lock_released_after_s": 0.01,
+   "slow_turn_holder": "10257",
+   "slow_turn_holder_is_helper": true,
+   "slow_turn_model_requests": 1,
+   "slow_turn_ok": true,
+   "worker_job_refused_during_turn": true
+  },
+  "gateway_health": true,
+  "gateway_stop": {
+   "held_during_turn": true,
+   "lock_released_after_stop_s": 0.01
+  },
+  "tickets_left": 0
+ },
+ "cleanup": {
+  "gateway": {
+   "exit_code": 0,
+   "forced_kill": false,
+   "group_empty": true
+  },
+  "gateway_port_listeners_after_stop": []
+ },
+ "turns": [
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": true,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 23.49,
+   "error": "{ \"runId\": \"340c28f7-0326-44a0-b111-1eb3dcab05d6\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "locked/cli-gateway",
+   "refused_by": "clawfedora-hook",
+   "returncode": 1,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 13.82,
+   "error": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "locked/http",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "status": 500
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 14.33,
+   "error": "",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": true,
+   "path": "locked/chat.send",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "internal"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 5.8,
+   "error": "",
+   "holders_at_model_request": [
+    "9778"
+   ],
+   "model_requests": 1,
+   "ok": true,
+   "path": "locked/worker-runner-ticket",
+   "refused_by": null,
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "internal"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 4.33,
+   "error": "",
+   "holders_at_model_request": [
+    "9778"
+   ],
+   "model_requests": 1,
+   "ok": true,
+   "path": "locked/atelier-sse-ticket",
+   "refused_by": null,
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "native"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 2.87,
+   "error": "",
+   "holders_at_model_request": [
+    "10222"
+   ],
+   "lock_released_after_s": 0.01,
+   "model_requests": 1,
+   "ok": true,
+   "path": "free/cli-gateway",
+   "refused_by": null,
+   "returncode": 0,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "native"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 1.64,
+   "error": "",
+   "holders_at_model_request": [
+    "10228"
+   ],
+   "lock_released_after_s": 0.01,
+   "model_requests": 1,
+   "ok": true,
+   "path": "free/http",
+   "refused_by": null,
+   "returncode": null,
+   "status": 200
+  },
+  {
+   "admission_decisions": [
+    "native"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 2.82,
+   "error": "",
+   "holders_at_model_request": [
+    "10250"
+   ],
+   "lock_released_after_s": 0.01,
+   "model_requests": 1,
+   "ok": true,
+   "path": "free/chat.send",
+   "refused_by": null,
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 8.35,
+   "error": "{ \"ok\": false, \"error\": { \"type\": \"cli_error\", \"message\": \"Cannot admit agent --local for agent state in state root /tmp/g05-t2a-b2oxv2yq/state/openclaw: This operation requires exclusive offline state ownership. No local mutation was attem",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "busy/local-embedded-cli",
+   "refused_by": "openclaw",
+   "returncode": 1,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "native"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 3.54,
+   "error": "",
+   "holders_at_model_request": [
+    "10322"
+   ],
+   "model_requests": 1,
+   "ok": true,
+   "path": "busy/second-gateway-queued",
+   "refused_by": null,
+   "returncode": 0,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": true,
+   "admission_reasons": [
+    "mode jeux actif: reprendre le profil quotidien avant exécution"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "elapsed_s": 6.9,
+   "error": "{ \"runId\": \"b9e4d642-1e4a-429a-8dae-24f71815d644\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : mode jeux actif: reprendre le profil quotidien avan",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "gaming/cli-gateway",
+   "refused_by": "clawfedora-hook",
+   "returncode": 1,
+   "status": null
+  }
+ ],
+ "verdicts": {
+  "R01_native_refused_while_worker_holds_lock": "PASS",
+  "concurrency_no_overlap": "PASS",
+  "gaming_mode_refused": "PASS",
+  "lock_released_at_attested_end": "PASS",
+  "native_turns_admitted_holding_lock": "PASS",
+  "no_ticket_left": "PASS",
+  "queued_gateway_turn_serialised": "PASS",
+  "uncertain_end_released_by_gateway_stop": "PASS",
+  "worker_turns_admitted_by_ticket": "PASS"
+ }
+}

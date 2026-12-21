@@ -1,9 +1,9 @@
 {
   "id": "clawfedora-toolkit",
   "name": "ClawFedora OPS Toolkit",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "activation": {
-    "onStartup": false
+    "onStartup": true
   },
   "toolMetadata": {
     "clawfedora_search": {

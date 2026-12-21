@@ -4,6 +4,22 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T2a — Admission commune des tours OpenClaw
+
+- Nouveau module `clawfedora.native_admission` :
+  - tickets privés à usage unique, liés au détenteur de `worker.lock`, lu dans `/proc/locks` ;
+  - helper appelé par le Gateway, qui rend `internal`, `native` ou `refused` ;
+  - contrôle du roster partagé avec le runner (`verify_roster`).
+- Toolkit 0.6.0, chargé au démarrage : hooks `before_agent_run` (échec fermé, délai interne de 10 s), `agent_end` et `gateway_stop`. Les outils sont inchangés.
+- `allowConversationAccess` accordée au seul `clawfedora-toolkit`, sur décision de Mathias (R04).
+- `openclaw_runner` et la source SSE de l'Atelier émettent un ticket sous le verrou qu'ils détiennent ; sans ce verrou, aucun tour ne démarre.
+- Contrôles réels du job `native-openclaw` adaptés :
+  - `check_prompt_size.py` exerce le vrai hook (refus sous verrou, admission par ticket) ;
+  - `check_termination_contract.py` tient le verrou comme un appelant de production.
+- Nouvelle validation `scripts/validation/check_native_admission.py` (hors CI), [rapport](docs/validation/G05_T2A_NATIVE_ADMISSION.md) et preuve `docs/validation/evidence-g05-t2a/admission-report.json`.
+- ADR mise à jour : R01 fermé sur le candidat, R04 décidé, R15 levé, R16 traité ; T2 découpé en T2a et T2b.
+- Aucun changement de version, de modèle, de dépendance ou de workflow. Inférence simulée ; réception Fedora `NOT_RUN`.
+
 ### G05-T1 — Prototype isolé des surfaces natives d'OpenClaw
 
 - Sonde `scripts/validation/probe_native_surfaces.py` et ses ressources `scripts/validation/native_probe/` :
