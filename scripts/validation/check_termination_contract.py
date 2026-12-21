@@ -48,7 +48,7 @@ from clawfedora.openclaw_reply import (
     parse_agent_output,
     termination,
 )
-from clawfedora.project_worker import openclaw_runner
+from clawfedora.project_worker import openclaw_runner, worker_lock
 from clawfedora.stream_transport import (
     GenerationTruncated,
     StreamingRefused,
@@ -655,7 +655,15 @@ def main() -> None:
                 print(f"  {scenario}: {observed} (code {result.returncode})")
 
             # 2. The real worker runner: structured work never takes a partial answer.
-            runner = openclaw_runner(runtime, REPO)
+            # Like every production caller, a worker turn runs under the worker lock:
+            # the runner issues its admission ticket only to the lock holder (G05-T2a).
+            def locked(base: Callable[..., dict[str, Any]]) -> Callable[..., dict[str, Any]]:
+                def call(*args: Any, **kwargs: Any) -> dict[str, Any]:
+                    with worker_lock(runtime):
+                        return base(*args, **kwargs)
+                return call
+
+            runner = locked(openclaw_runner(runtime, REPO))
             for scenario, agent in (
                 ("json", "expert-recherche"), ("tool", "expert-recherche"),
                 ("tools_parallel", "expert-recherche"), ("tools_sequence", "expert-recherche"),
@@ -724,7 +732,7 @@ def main() -> None:
             transport(runner, state)
 
             # 3. Plain text: strict by default, partial only for the free discussion.
-            plain = openclaw_runner(runtime, REPO, plain_text=True)
+            plain = locked(openclaw_runner(runtime, REPO, plain_text=True))
             FakeOllama.scenario = "text"
             if plain("chef-operations", "Bonjour", str(uuid.uuid4())).get("finish_reason") != "stop":
                 _fail("texte simple: fin normale non transmise")
@@ -733,7 +741,9 @@ def main() -> None:
                 lambda: plain("chef-operations", "Bonjour", str(uuid.uuid4())),
                 "length", "texte strict tronqué",
             )
-            discussion = openclaw_runner(runtime, REPO, plain_text=True, allow_truncated=True)
+            discussion = locked(
+                openclaw_runner(runtime, REPO, plain_text=True, allow_truncated=True)
+            )
             reply = discussion("chef-operations", "Bonjour", str(uuid.uuid4()))
             if reply.get("finish_reason") != "length" or not reply.get("text"):
                 _fail("discussion tronquée: état incomplet non transmis")

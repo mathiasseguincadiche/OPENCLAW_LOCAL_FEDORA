@@ -9,11 +9,14 @@ from __future__ import annotations
 import json
 import os
 import stat
+import weakref
 from collections.abc import Callable, Generator
+from contextlib import ExitStack
 from pathlib import Path
 from typing import Any
 
 from clawfedora.core_config import AGENT_IDS
+from clawfedora.native_admission import issue_ticket
 from clawfedora.project_worker import AgentRunner, openclaw_runner
 from clawfedora.stream_transport import GATEWAY_PORT, gateway_local_deltas
 
@@ -140,6 +143,26 @@ def native_source(
         token = operator_token(runtime)
         if extended and not extended_opted_in(runtime):
             raise ValueError("Activation SSE étendue retirée")
-        return gateway_local_deltas(role, prompt, session, operator_token=token)
+        # The Gateway hook admits this HTTP turn only with a ticket bound to the
+        # caller's worker lock, the OpenAI user session and the prompt digest
+        # (G05-T2a). Issued now so a missing lock fails before any request.
+        stack = ExitStack()
+        stack.enter_context(issue_ticket(
+            runtime, role, surface="http",
+            session_key=f"agent:{role}:openai-user:clawfedora-{session}",
+            session_id=None, prompt=prompt,
+        ))
+
+        def admitted() -> Generator[str, None, None]:
+            # On exit the ticket settles: a client that disconnects, or a stream
+            # that ends, waits for the attested end of the Gateway run; without it
+            # the run's record stays and blocks every new turn until recovery.
+            with stack:
+                yield from gateway_local_deltas(role, prompt, session, operator_token=token)
+
+        stream = admitted()
+        # An unstarted generator never runs its finally: drop the ticket with it.
+        weakref.finalize(stream, stack.close)
+        return stream
 
     return source

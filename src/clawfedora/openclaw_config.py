@@ -177,7 +177,12 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
             ]},
             "entries": {
                 "memory-core": {"enabled": False},
-                "clawfedora-toolkit": {"enabled": True},
+                # R04 (decided): conversation hooks for the toolkit only, so its
+                # before_agent_run admission sees every turn (G05-T2a).
+                "clawfedora-toolkit": {
+                    "enabled": True,
+                    "hooks": {"allowConversationAccess": True},
+                },
             },
         },
         "models": {"mode": "replace", "providers": providers},

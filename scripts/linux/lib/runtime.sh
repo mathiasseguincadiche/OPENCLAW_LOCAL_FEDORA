@@ -438,6 +438,12 @@ claw_lock_worker() {
   fi
   flock -n 9 || { echo "ERREUR: worker actif (tâche ou discussion active); attendre sa fin avant la maintenance" >&2; return 2; }
   chmod 0600 "$lock_path"
+  # G05-T2a (CA-572-01): an admitted OpenClaw run without an attested end leaves its
+  # record; maintenance and the gaming profile wait for the operator's recovery.
+  if compgen -G "$runtime_root/state/admission/inflight-*.json" >/dev/null; then
+    echo "ERREUR: fin de tour OpenClaw incertaine; arrêter le Gateway, attendre qu'Ollama n'ait plus de modèle chargé, puis lancer la récupération (python -m clawfedora.native_admission recover)" >&2
+    return 2
+  fi
 }
 
 # The guard covers every explicit root, not only the preferred path.

@@ -244,8 +244,11 @@ def test_extended_opt_in_keeps_public_source_mentor_only(
     with pytest.raises(ValueError, match="Mentor"):
         public("ingenieur-devops", "Question", "123e4567-e89b-12d3-a456-426614174000")
     private = native_stream.native_source(runtime, ROOT, preflight=checker, extended=True)
-    for role in AGENT_IDS:
-        assert list(private(role, "Question", "123e4567-e89b-12d3-a456-426614174000")) == [role]
+    with worker_lock(runtime):  # held by the chat gateway around every SSE turn
+        for role in AGENT_IDS:
+            assert list(
+                private(role, "Question", "123e4567-e89b-12d3-a456-426614174000")
+            ) == [role]
     assert calls == list(AGENT_IDS)
     marker.write_text(native_stream.APPROVAL + "\n")
     with pytest.raises(ValueError, match="non autorisé"):
@@ -272,3 +275,98 @@ def test_native_config_special_file_and_oversized_content_are_refused(
     monkeypatch.setattr(native_stream.os, "open", checked_open)
     with pytest.raises(ValueError, match="non privée"):
         native_stream.operator_token(runtime)
+
+
+def test_sse_turn_carries_an_http_ticket_and_needs_the_worker_lock(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import hashlib
+
+    runtime = _runtime(tmp_path)
+    (runtime / native_stream.MARKER).write_text(native_stream.APPROVAL + "\n")
+    session = "123e4567-e89b-12d3-a456-426614174000"
+    seen: list[dict[str, Any]] = []
+
+    def remote(role: str, prompt: str, _session: str,
+               *, operator_token: str) -> Generator[str, None, None]:
+        seen.extend(json.loads(path.read_text())
+                    for path in (runtime / "state/admission").glob("*.json"))
+        yield "ok"
+
+    monkeypatch.setattr(native_stream, "gateway_local_deltas", remote)
+    source = native_stream.native_source(
+        runtime, ROOT, preflight=lambda *_args: {"route": "local"},
+    )
+    with pytest.raises(ValueError, match="verrou worker non détenu"):
+        source("chef-operations", "Question", session)
+    assert seen == []
+    with worker_lock(runtime):
+        assert list(source("chef-operations", "Question", session)) == ["ok"]
+        [ticket] = seen
+        assert ticket["session_key"] == f"agent:chef-operations:openai-user:clawfedora-{session}"
+        assert ticket["session_id"] is None
+        assert hashlib.sha256(b"Question").hexdigest() in ticket["prompt_sha256"]
+        assert not list((runtime / "state/admission").glob("*.json"))
+        # A stream that is never read leaves no ticket behind either.
+        stream = source("chef-operations", "Question", session)
+        assert len(list((runtime / "state/admission").glob("*.json"))) == 1
+        del stream
+        assert not list((runtime / "state/admission").glob("*.json"))
+
+
+@pytest.mark.parametrize("ending", ["attested", "missing", "client-gone"])
+def test_sse_turn_settles_only_on_the_attested_end_of_its_run(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ending: str,
+) -> None:
+    """CA-572-01: an SSE disconnect or a missing agent_end keeps the run exclusive."""
+    import hashlib
+
+    from clawfedora import native_admission
+    from clawfedora.core_config import role_model, root_contract
+
+    monkeypatch.setattr(native_admission, "SETTLE_S", 0.5)
+    runtime = _runtime(tmp_path)
+    session = "123e4567-e89b-12d3-a456-426614174000"
+    catalog = root_contract(ROOT, "model_catalog.yaml")["models"]
+    request = {
+        "agentId": "chef-operations",
+        "sessionKey": f"agent:chef-operations:openai-user:clawfedora-{session}",
+        "sessionId": "drawn-by-the-gateway", "runId": "run-sse",
+        "modelProviderId": "ollama",
+        "modelId": str(catalog[role_model(ROOT, "chef-operations")]["runtime_id"]),
+        "promptSha256": hashlib.sha256(b"Question").hexdigest(),
+        # The OpenAI-compatible HTTP surface's hook context, as the candidate reports it.
+        "channel": "webchat", "messageProvider": "webchat", "channelId": "webchat",
+        "chatId": "webchat", "trigger": "user",
+    }
+    request = native_admission.parse_request(json.dumps(request).encode())
+
+    def remote(role: str, prompt: str, _session: str,
+               *, operator_token: str) -> Generator[str, None, None]:
+        assert native_admission.decide(runtime, ROOT, request) == "internal"
+        yield "début"
+        yield " suite"
+        if ending == "attested":
+            assert native_admission.end_run(runtime, request)
+
+    monkeypatch.setattr(native_stream, "gateway_local_deltas", remote)
+    source = native_stream.native_source(
+        runtime, ROOT, preflight=lambda *_args: {"route": "local"},
+    )
+    with worker_lock(runtime):
+        stream = source("chef-operations", "Question", session)
+        if ending == "attested":
+            assert list(stream) == ["début", " suite"]
+        elif ending == "missing":
+            # The stream never reports a normal end without the attested one.
+            with pytest.raises(native_admission.UncertainEnd):
+                list(stream)
+        else:
+            assert next(stream) == "début"
+            stream.close()  # the Atelier client disconnected mid-answer
+    if ending == "attested":
+        assert native_admission.inflight(runtime) == []
+        return
+    assert len(native_admission.inflight(runtime)) == 1
+    with pytest.raises(ValueError, match="incertaine"), worker_lock(runtime):
+        pass
