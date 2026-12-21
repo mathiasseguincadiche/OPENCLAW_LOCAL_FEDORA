@@ -243,11 +243,34 @@ def test_process_group_cleanup_kills_children_even_when_sigterm_is_ignored() -> 
     polite = subprocess.Popen(["sh", "-c", "sleep 60 & sleep 60"], start_new_session=True)
     result = stop(polite, timeout=5)
     assert result["group_empty"] and not result["forced_kill"]
-    stubborn = subprocess.Popen(["sh", "-c", "trap '' TERM; sleep 60 & wait"],
-                                start_new_session=True)
-    threading.Event().wait(0.3)
+    stubborn = subprocess.Popen(["sh", "-c", "trap '' TERM; sleep 60 & echo ready; wait"],
+                                start_new_session=True, stdout=subprocess.PIPE)
+    assert stubborn.stdout is not None and stubborn.stdout.readline() == b"ready\n"
     result = stop(stubborn, timeout=1)
     assert result["group_empty"] and result["forced_kill"]
+    stubborn.stdout.close()
+
+
+def test_a_zombie_left_in_the_group_does_not_count_as_running(
+        monkeypatch: pytest.MonkeyPatch) -> None:
+    members = probe["_group_members"]
+    alive = probe["_group_alive"]
+    child = subprocess.Popen(["sh", "-c", "sleep 60 & echo $!; wait"],
+                             start_new_session=True, stdout=subprocess.PIPE)
+    assert child.stdout is not None
+    grandchild = int(child.stdout.readline())
+    assert alive(child.pid)
+    assert {pid for pid, _ in members(child.pid)} >= {child.pid, grandchild}
+    result = probe["stop_process_group"](child, timeout=5)
+    assert result["group_empty"] and not alive(child.pid)
+    child.stdout.close()
+    # A container init that never reaps leaves killed children as zombies: they run
+    # nothing and hold no socket, so the group counts as empty; a live member does not.
+    scope = alive.__globals__
+    monkeypatch.setitem(scope, "_group_members", lambda pgid: [(pgid + 1, "Z")])
+    assert not alive(4242)
+    monkeypatch.setitem(scope, "_group_members", lambda pgid: [(pgid + 1, "Z"), (pgid, "S")])
+    assert alive(4242)
 
 
 def test_gateway_context_cleans_up_when_the_experiment_fails(tmp_path: Path) -> None:

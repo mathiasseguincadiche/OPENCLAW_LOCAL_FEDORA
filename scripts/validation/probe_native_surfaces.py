@@ -443,7 +443,29 @@ def _listeners(port: int) -> list[str]:
     return sorted(found)
 
 
+def _group_members(pgid: int) -> list[tuple[int, str]] | None:
+    """(pid, state) of every process of the group, read from /proc; None without /proc."""
+    proc = Path("/proc")
+    if not (proc / "self/stat").exists():
+        return None
+    members = []
+    for stat in proc.glob("[0-9]*/stat"):
+        try:
+            raw = stat.read_text()
+        except OSError:
+            continue
+        fields = raw[raw.rfind(")") + 2:].split()
+        if len(fields) > 2 and int(fields[2]) == pgid:
+            members.append((int(stat.parent.name), fields[0]))
+    return members
+
+
 def _group_alive(pgid: int) -> bool:
+    """True while a process of the group still runs. A zombie runs nothing and holds no
+    socket; it only waits for its parent (often an init that never reaps it)."""
+    members = _group_members(pgid)
+    if members is not None:
+        return any(state != "Z" for _, state in members)
     try:
         os.killpg(pgid, 0)
     except ProcessLookupError:
