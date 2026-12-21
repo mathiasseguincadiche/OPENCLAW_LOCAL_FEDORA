@@ -114,6 +114,56 @@ def _report() -> dict[str, Any]:
         "admission_requests": 10, "gate": {"refused": 0, "forwarded": 5},
         "surfaces": {n: attempt(True, "", False) for n in check["SURFACES"]}}
     gate_down = failing("admission_hook_active", "Ollama isn't responding", False)
+
+    def refused(reason: str) -> dict[str, Any]:
+        return {"status": 400, "error": f"génération refusée : {reason}",
+                "reached_ollama": False}
+
+    witness = {"inference": True}
+    unloaded = {"client_gone": True, "answered": False, "outcome": "model_unloaded"}
+    adversarial = {
+        "foreign_concurrency": {
+            "owner_inference": True, "owner_streamed": True,
+            "kinds_during": [["native", None], ["upstream", "active"]],
+            "foreign_during": refused("connexion étrangère au tour admis"),
+            "foreign_after": refused("aucun tour admis en cours"), "max_active": 1},
+        "abort_before_headers": {
+            "upstream_waiting": True, "closed_before_headers_s": 0.4, "chunks_sent": 0,
+            "draining_seen": True, "lock_free_while_draining": False,
+            "turn_while_draining": {"inference": False}, "still_draining_after_attempt": True,
+            "upstream_settled_s": 4.5,
+            "upstream_ends": [unloaded], "kinds_after": [], "witness_after": witness},
+        "crash_and_orphan": {
+            "turn_started": True, "upstream_settled_s": 1.0, "upstream_ends": [unloaded],
+            "kinds_after_crash": [["native", None]],
+            "new_gateway_turn": {"inference": False},
+            "foreign_after_restart": refused("fin de tour incertaine : détenteur du tour "
+                                             "disparu"),
+            "forged_live_holder_dead_owner": refused("registre orphelin"),
+            "forged_reused_owner_pid": refused("registre orphelin"),
+            "forged_exact_owner_foreign_process": refused("connexion étrangère au tour"),
+            "record_restored": True, "recovered": 1, "witness_after_recovery": witness,
+            "runtime_patch": {
+                "patch": {"ok": True}, "config_routes_direct": True, "direct_generations": 0,
+                "turn": {"inference": False, "admission": [
+                    "admission: routage des générations hors de la porte d'inférence"]}}},
+    }
+
+    def bypass() -> dict[str, Any]:
+        surfaces = {n: attempt(False, "", False) for n in check["SURFACES"]}
+        # A side generation outside any turn, around the hook: started anyway here only.
+        surfaces["sessions.create"] = attempt(True, "", False)
+        return {"before_start": ["fournisseur ollama hors de la porte d'inférence"],
+                "guard": {"result": "refused", "problems": [
+                    "fournisseur ollama hors de la porte d'inférence"]},
+                "model_requests": 1, "inference": True, "gate": {"forwarded": 0},
+                "direct_generations_if_started": 1,
+                "ollama_peers": {"POST /api/chat <- openclaw-gateway": 1},
+                "surfaces": surfaces,
+                "admission": ["admission: routage des générations hors de la porte "
+                              "d'inférence"]}
+
+    bypasses = {f"bypass-{v}": bypass() for v in check["BYPASSES"]}
     return {
         "favicon_code_guards": {"link_favicon_route_guard": True,
                                 "link_preview_rpc_guard": True},
@@ -149,10 +199,17 @@ def _report() -> dict[str, Any]:
                             "pending_after": [], "network": {"externalHosts": []}},
             },
             **toolkit, "gate-down": gate_down,
-            "ungated-disabled": ungated(), "ungated-load-error": ungated(),
+            "gate-adversarial": {**adversarial, "ollama_peers": {
+                "POST /api/chat <- harness": 3, "GET /api/ps <- openclaw-gateway": 2}},
+            **bypasses,
+            "ungated-disabled": {**ungated(), "ollama_peers": {
+                "POST /api/chat <- openclaw-gateway": 5}},
+            "ungated-load-error": ungated(),
             "network": {"started_offline": True, "startup_hosts": ["clawhub.ai"],
                         "guard": {"result": "admission_hook_active"}, "guard_hosts": []},
         },
+        "upstream_windows": {"count": 4, "overlapping_requests": 0,
+                             "max_concurrent_generations": 1},
         "cleanup": {"hardened": {"gateway": {"group_empty": True},
                                  "gateway_port_listeners_after_stop": []}},
     }
@@ -169,6 +226,19 @@ def test_a_complete_measurement_passes_every_verdict() -> None:
     verdicts = check["verdicts"](_report())
     assert verdicts and set(verdicts.values()) == {"PASS"}
     assert "r03_browser_narrowing_not_durable_observed" in verdicts
+    assert len(verdicts) == 31
+
+
+def test_a_missing_bypass_profile_fails_its_verdict() -> None:
+    report = copy.deepcopy(_report())
+    del report["profiles"]["bypass-direct"]
+    assert check["verdicts"](report)["ca573_06_bypass_configurations_refused"] == "FAIL"
+
+
+def test_the_ungated_control_may_reach_ollama_directly() -> None:
+    # The ungated controls bypass the gate on purpose; they are not managed configurations.
+    verdicts = check["verdicts"](_report())
+    assert verdicts["ca573_06_generations_reach_ollama_only_through_gate"] == "PASS"
 
 
 def _set(report: dict[str, Any], path: str, value: Any) -> None:
@@ -243,6 +313,60 @@ def _set(report: dict[str, Any], path: str, value: Any) -> None:
     ("profiles/hardened/browser/network", {"externalHosts": ["example.com"]},
      "no_external_host_from_browser"),
     ("cleanup/hardened/gateway", {"group_empty": False}, "cleanup_complete"),
+    # CA-573-04: a foreign request during an admitted turn, or after the Gateway restart.
+    ("profiles/gate-adversarial/foreign_concurrency/foreign_during",
+     {"status": 200, "error": None, "reached_ollama": True},
+     "ca573_04_concurrent_foreign_request_refused"),
+    ("profiles/gate-adversarial/foreign_concurrency/max_active", 2,
+     "ca573_04_concurrent_foreign_request_refused"),
+    ("profiles/gate-adversarial/crash_and_orphan/forged_reused_owner_pid",
+     {"status": 400, "error": "registre orphelin", "reached_ollama": True},
+     "ca573_04_orphan_record_after_gateway_restart_admits_nothing"),
+    ("profiles/gate-adversarial/crash_and_orphan/forged_exact_owner_foreign_process",
+     {"status": 200, "error": None, "reached_ollama": True},
+     "ca573_04_orphan_record_after_gateway_restart_admits_nothing"),
+    ("profiles/gate-adversarial/crash_and_orphan/new_gateway_turn", {"inference": True},
+     "ca573_04_orphan_record_after_gateway_restart_admits_nothing"),
+    ("profiles/gate-adversarial/crash_and_orphan/witness_after_recovery",
+     {"inference": False},
+     "ca573_04_orphan_record_after_gateway_restart_admits_nothing"),
+    # CA-573-05: a disconnect before headers, a crash mid-request, one generation at a time.
+    ("profiles/gate-adversarial/abort_before_headers/lock_free_while_draining", True,
+     "ca573_05_disconnect_before_headers_stopped_and_attested"),
+    ("profiles/gate-adversarial/abort_before_headers/turn_while_draining",
+     {"inference": True}, "ca573_05_disconnect_before_headers_stopped_and_attested"),
+    ("profiles/gate-adversarial/abort_before_headers/upstream_ends",
+     [{"client_gone": True, "answered": False, "outcome": "uncertain"}],
+     "ca573_05_disconnect_before_headers_stopped_and_attested"),
+    ("profiles/gate-adversarial/abort_before_headers/closed_before_headers_s", None,
+     "ca573_05_disconnect_before_headers_stopped_and_attested"),
+    ("profiles/gate-adversarial/crash_and_orphan/upstream_ends",
+     [{"client_gone": True, "outcome": "uncertain"}],
+     "ca573_05_gateway_crash_mid_request_attested"),
+    ("upstream_windows/max_concurrent_generations", 2, "ca573_05_one_generation_at_a_time"),
+    ("upstream_windows/overlapping_requests", 1, "ca573_05_one_generation_at_a_time"),
+    # CA-573-06: configurations that bypass the gate, now or at runtime.
+    ("profiles/gate-adversarial/crash_and_orphan/runtime_patch/direct_generations", 1,
+     "ca573_06_runtime_patch_refused_at_next_turn"),
+    ("profiles/gate-adversarial/crash_and_orphan/runtime_patch/turn",
+     {"inference": True, "admission": []}, "ca573_06_runtime_patch_refused_at_next_turn"),
+    ("profiles/bypass-direct/guard", {"result": "admission_hook_active", "problems": []},
+     "ca573_06_bypass_configurations_refused"),
+    ("profiles/bypass-extra-provider/before_start", [],
+     "ca573_06_bypass_configurations_refused"),
+    ("profiles/bypass-extra-provider/surfaces/chat.send/inference", True,
+     "ca573_06_bypass_configurations_refused"),
+    ("profiles/bypass-direct/gate", {"forwarded": 1},
+     "ca573_06_bypass_configurations_refused"),
+    ("profiles/gate-adversarial/abort_before_headers/still_draining_after_attempt", False,
+     "ca573_05_disconnect_before_headers_stopped_and_attested"),
+    ("profiles/gate-adversarial/crash_and_orphan/record_restored", False,
+     "ca573_04_orphan_record_after_gateway_restart_admits_nothing"),
+    ("profiles/hardened/ollama_peers", {"POST /api/chat <- openclaw-gateway": 1},
+     "ca573_06_generations_reach_ollama_only_through_gate"),
+    ("profiles/gate-adversarial/ollama_peers",
+     {"POST /api/chat <- harness": 3, "POST /api/chat <- openclaw-gateway": 1},
+     "ca573_06_generations_reach_ollama_only_through_gate"),
 ])
 def test_each_missing_condition_fails_its_verdict(path: str, value: Any,
                                                   verdict: str) -> None:
@@ -273,11 +397,13 @@ def test_committed_evidence_is_complete_and_holds_no_secret() -> None:
     raw = EVIDENCE.read_text(encoding="utf-8")
     report = json.loads(raw)
     assert set(report["verdicts"].values()) == {"PASS"}
-    assert len(report["verdicts"]) == 23
+    assert len(report["verdicts"]) == 31
     assert report["candidate"]["openclaw"]["version"] == "2026.12.7"
     assert report["method_scopes"]["count"] == len(report["method_scopes"]["table"]) > 400
     for profile in ("hardened", "default", "gate-down", "network", "ungated-disabled",
-                    "ungated-load-error", *(f"toolkit-{v}" for v in check["TOOLKIT_VARIANTS"])):
+                    "ungated-load-error", "gate-adversarial",
+                    *(f"bypass-{v}" for v in check["BYPASSES"]),
+                    *(f"toolkit-{v}" for v in check["TOOLKIT_VARIANTS"])):
         assert profile in report["profiles"]
     for word in ("token=", "bootstrapToken", "Bearer ", "Basic "):
         assert word not in raw
@@ -288,11 +414,13 @@ def test_committed_evidence_is_complete_and_holds_no_secret() -> None:
 def test_committed_gated_admission_evidence_keeps_every_t2a_verdict() -> None:
     raw = ADMISSION_EVIDENCE.read_text(encoding="utf-8")
     report = json.loads(raw)
-    assert set(report["verdicts"].values()) == {"PASS"} and len(report["verdicts"]) == 18
+    assert set(report["verdicts"].values()) == {"PASS"} and len(report["verdicts"]) == 19
     assert "inference_gate_forwards_only_admitted_turns" in report["verdicts"]
+    assert "inference_gate_one_generation_at_a_time_through_the_gate" in report["verdicts"]
     gate = report["inference_gate"]
     assert gate["model_requests"] == gate["forwarded"] > 0
     assert gate["model_requests_without_lock_holder"] == 0
+    assert gate["max_concurrent_generations"] == 1 and gate["generation_senders"] == ["harness"]
     for word in ("token=", "bootstrapToken", "Bearer ", "Basic "):
         assert word not in raw
     digest = hashlib.sha256(ADMISSION_EVIDENCE.read_bytes()).hexdigest()

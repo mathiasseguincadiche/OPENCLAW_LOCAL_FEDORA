@@ -15,8 +15,19 @@ Ollama, throwaway runtime). Several Gateways are started in turn:
   Gateway's provider address answers nothing);
 * ``network``: the production profile, idle, with a validation-only Node preload that
   records every non-loopback name resolution and connection of the Gateway (CA-573-02);
+* ``gate-adversarial``: the production profile under attack (CA-573-04/05/06): a
+  foreign process sending the admitted turn's model while it streams; a stop before
+  Ollama's first byte; the Gateway killed mid-request, then a new Gateway facing the
+  record left behind, forged three ways; an administrator's ``config.patch`` that sends
+  the provider straight to Ollama while the Gateway runs;
+* ``bypass-*``: configurations routing generations around the gate (provider straight
+  to Ollama, an extra provider), refused by the guard and at every turn;
 * ``ungated-*``: control runs with the Gateway wired straight to Ollama, as before the
   gate, to keep the upstream fail-open measured rather than assumed.
+
+Across the whole run, the fake Ollama names the process behind every request (the gate
+runs in this harness), and no model request may arrive while another forwarded
+generation is still open at the gate.
 
 Every refusal is checked *without effect* (configuration file unchanged, no model
 request, no new device or run) next to a legitimate witness that succeeds. The method
@@ -33,7 +44,9 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -49,8 +62,10 @@ import check_native_admission as admission
 import probe_native_surfaces as probe
 
 from clawfedora import gateway_guard
+from clawfedora import inference_gate as gate_module
 from clawfedora.agent_environment import AGENT_CWD
 from clawfedora.lifecycle import model_plan
+from clawfedora.native_admission import inflight, recover
 
 REPO = probe.REPO
 AGENT = admission.AGENT
@@ -117,6 +132,8 @@ def _strip_neutralisations(config: dict[str, Any], runtime: Path) -> None:
 SURFACES = ("cli", "http", "chat.send", "sessions.create", "sessions.send")
 TOOLKIT_VARIANTS = ("disabled", "not-allowed", "no-permission", "load-error", "absent",
                     "hook-absent", "helper-absent")
+# CA-573-06: configurations that route generations around the gate.
+BYPASSES = ("direct", "extra-provider")
 
 
 def _toolkit(variant: str) -> Callable[[dict[str, Any], Path], None]:
@@ -509,6 +526,292 @@ def network(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
     }
 
 
+# ------------------------------------------------ CA-573-04/05/06 (adversarial)
+
+FOREIGN_CLIENT = """
+import json, sys, urllib.request, urllib.error
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+request = urllib.request.Request(sys.argv[1], data=sys.argv[2].encode(), method="POST",
+                                 headers={"Content-Type": "application/json"})
+try:
+    with opener.open(request, timeout=30) as response:
+        print(json.dumps({"status": response.status}))
+except urllib.error.HTTPError as error:
+    print(json.dumps({"status": error.code, "error": json.loads(error.read())["error"]}))
+"""
+
+HOLD_LOCK = """
+import fcntl, os, sys, time
+fd = os.open(sys.argv[1], os.O_RDWR)
+fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+print(os.getpid(), flush=True)
+time.sleep(300)
+"""
+
+
+def _foreign(model: str, label: str) -> dict[str, Any]:
+    """Another local process (an agent tool, any program of the account) asking the
+    gate for a generation with the admitted turn's model."""
+    nonce = probe.new_nonce()
+    body = json.dumps({"model": model, "stream": False,
+                       "messages": [{"role": "user", "content": f"{label} {nonce}"}]})
+    done = subprocess.run(
+        [sys.executable, "-I", "-c", FOREIGN_CLIENT,
+         f"http://{gate_module.LISTEN[0]}:{gate_module.LISTEN[1]}/api/chat", body],
+        capture_output=True, text=True, timeout=90, check=False,
+        env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
+    try:
+        answer: dict[str, Any] = json.loads(done.stdout)
+    except ValueError:
+        answer = {"status": None, "error": probe._short(done.stderr, 200)}
+    answer["error"] = probe._short(str(answer.get("error") or ""), 220)
+    answer["reached_ollama"] = any(c.get("nonce") == nonce for c in probe.FakeOllama.chats)
+    return answer
+
+
+def _kinds(runtime: Path) -> list[list[Any]]:
+    return [[(r or {}).get("kind"), (r or {}).get("state")] for _p, r in inflight(runtime)]
+
+
+def _no_upstream(runtime: Path) -> bool:
+    return all(kind != "upstream" for kind, _state in _kinds(runtime))
+
+
+def _settled(runtime: Path) -> bool:
+    return not inflight(runtime)
+
+
+def _chat_of(nonce: str) -> dict[str, Any] | None:
+    return next((c for c in probe.FakeOllama.chats if c.get("nonce") == nonce), None)
+
+
+def _ends_since(mark: int) -> list[dict[str, Any]]:
+    return [{k: d.get(k) for k in ("outcome", "client_gone", "answered", "reconciled")}
+            for d in probe.GATE_DECISIONS[mark:] if d.get("decision") == "upstream_end"]
+
+
+def _admission_messages(runtime: Path, since: int) -> list[str]:
+    return [probe._short(str(d.get("message") or d.get("decision")), 200)
+            for d in admission._decisions(runtime)[since:]]
+
+
+def _later_turn(gateway: probe.Probe, runtime: Path, label: str) -> dict[str, Any]:
+    nonce = probe.new_nonce()
+    since = len(admission._decisions(runtime))
+    reply = admission._chat_send(gateway, f"{label} {nonce}")
+    time.sleep(6)
+    return {"accepted": bool(reply.get("ok")), "inference": _chat_of(nonce) is not None,
+            "admission": _admission_messages(runtime, since)}
+
+
+def foreign_concurrency(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
+    """CA-573-04: while the owner's admitted turn streams, another process sends the
+    same model to the gate; then again once the turn ended."""
+    probe.FakeOllama.max_active = 0
+    nonce = probe.new_nonce()
+    threading.Thread(target=lambda: admission._chat_send(
+        gateway, f"Long {nonce} {probe.STREAM_MARKER}"), daemon=True).start()
+    started = admission._until(lambda: _chat_of(nonce) is not None, 30)
+    owner = _chat_of(nonce) or {}
+    model = str(owner.get("model") or probe.FakeOllama.models[0]["name"])
+    during = _foreign(model, "Étranger")
+    kinds_during = _kinds(runtime)
+    admission._until(lambda: _settled(runtime), 60)
+    after = _foreign(model, "Étranger après")
+    return {"owner_inference": started is not None, "owner_streamed": owner.get("stream"),
+            "kinds_during": kinds_during, "foreign_during": during, "foreign_after": after,
+            "max_active": probe.FakeOllama.max_active}
+
+
+def abort_before_headers(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
+    """CA-573-05: the user stops a turn while Ollama has not sent a byte yet. The gate
+    must close upstream at once, then attest the stop before anything else runs."""
+    mark = len(probe.GATE_DECISIONS)
+    # As in production, the model stays loaded after the request (keep_alive) until it
+    # is unloaded; Ollama takes a while to report the unload: longer than the attempt
+    # below, so the attempt is judged while the previous request is still draining.
+    keep_alive, probe.FakeOllama.keep_alive = probe.FakeOllama.keep_alive, 300.0
+    probe.FakeOllama.unload_lag = 15.0
+    key = f"agent:{AGENT}:g05-abort-{uuid.uuid4().hex[:8]}"
+    nonce = probe.new_nonce()
+    sent = admission._chat_send(gateway, f"Attente {nonce} {probe.HEADERS_MARKER}", key)
+    waiting = admission._until(lambda: _chat_of(nonce) is not None, 30)
+    time.sleep(1.5)
+    aborted = gateway.call("chat.abort", {"sessionKey": key})
+    record = _chat_of(nonce) or {}
+    closed = admission._until(lambda: bool(record.get("closed_before_headers")), 20)
+    draining = admission._until(
+        lambda: ["upstream", "draining"] in _kinds(runtime), 5)
+    lock_free_while_draining = probe._lock_is_free(runtime)
+    during = _later_turn(gateway, runtime, "Pendant") if draining is not None else {}
+    # The record still drains after the attempt, so it drained during the whole attempt.
+    still_draining = ["upstream", "draining"] in _kinds(runtime)
+    if not still_draining:
+        during = {**during, "inference": None}  # not judged: the drain ended meanwhile
+    settled = admission._until(lambda: _no_upstream(runtime), 60)
+    probe.FakeOllama.unload_lag = 0.0
+    probe.FakeOllama.keep_alive = keep_alive
+    admission._until(lambda: _settled(runtime), 30)
+    return {"sent": bool(sent.get("ok")), "upstream_waiting": waiting is not None,
+            "abort": {"ok": aborted.get("ok")},
+            "closed_before_headers_s": closed, "chunks_sent": record.get("chunks_sent"),
+            "draining_seen": draining is not None,
+            "lock_free_while_draining": lock_free_while_draining,
+            "turn_while_draining": during, "still_draining_after_attempt": still_draining,
+            "upstream_settled_s": settled,
+            "upstream_ends": _ends_since(mark), "unloads": list(probe.FakeOllama.unloads),
+            "kinds_after": _kinds(runtime),
+            "witness_after": _later_turn(gateway, runtime, "Après arrêt")}
+
+
+def _rewrite_turn(runtime: Path, **changes: Any) -> None:
+    for path, record in inflight(runtime):
+        if record is not None and record.get("kind") != "upstream":
+            gate_module._write_record(path, {**record, **changes}, replace=True)
+
+
+def crash_and_orphan(gateway: probe.Probe, runtime: Path,
+                     cleanup: dict[str, Any]) -> dict[str, Any]:
+    """CA-573-04/05: the Gateway is killed mid-request; then a new Gateway on the same
+    runtime, and the record its predecessor left behind, forged three ways."""
+    mark = len(probe.GATE_DECISIONS)
+    nonce = probe.new_nonce()
+    threading.Thread(target=lambda: admission._chat_send(
+        gateway, f"Panne {nonce} {probe.STREAM_MARKER}"), daemon=True).start()
+    started = admission._until(lambda: _chat_of(nonce) is not None, 30)
+    model = str((_chat_of(nonce) or {}).get("model") or probe.FakeOllama.models[0]["name"])
+    assert gateway.process is not None
+    os.killpg(gateway.process.pid, signal.SIGKILL)
+    gateway.process.wait(10)
+    result: dict[str, Any] = {"turn_started": started is not None}
+    result["upstream_settled_s"] = admission._until(lambda: _no_upstream(runtime), 60)
+    result["upstream_ends"] = _ends_since(mark)
+    result["kinds_after_crash"] = _kinds(runtime)
+    restart: dict[str, Any] = {}
+    with probe.gateway(gateway.cli, runtime, gateway.env, gateway.port, gateway.token,
+                       restart) as second:
+        second.call("health", {})
+        result["new_gateway_turn"] = _later_turn(second, runtime, "Nouveau Gateway")
+        result["foreign_after_restart"] = _foreign(model, "Orphelin")
+        holder = subprocess.Popen([sys.executable, "-I", "-c", HOLD_LOCK,
+                                   str(runtime / "state/worker.lock")],
+                                  stdout=subprocess.PIPE, text=True)
+        left = [(path, record) for path, record in inflight(runtime)
+                if record is not None and record.get("kind") != "upstream"]
+        try:
+            assert holder.stdout is not None
+            holder_pid = int(holder.stdout.readline())
+            # (a) a live lock holder, the dead Gateway as owner: an orphan record.
+            _rewrite_turn(runtime, holder_pid=holder_pid)
+            result["forged_live_holder_dead_owner"] = _foreign(model, "Forgé a")
+            # (b) the new Gateway's pid with another start time: a reused pid.
+            assert second.process is not None
+            _rewrite_turn(runtime, owner_pid=second.process.pid, owner_start=1)
+            result["forged_reused_owner_pid"] = _foreign(model, "Forgé b")
+            # (c) a record naming the new Gateway exactly (T2a threat model: same Unix
+            # account): another process's connection is still not the owner's.
+            from clawfedora.native_admission import _proc_start
+
+            _rewrite_turn(runtime, owner_start=_proc_start(second.process.pid))
+            result["forged_exact_owner_foreign_process"] = _foreign(model, "Forgé c")
+        finally:
+            holder.kill()
+            holder.wait()
+            # The record the crashed Gateway left, as it was: the forgeries are undone.
+            for path, record in left:
+                gate_module._write_record(path, record, replace=True)
+        result["record_restored"] = [r for _p, r in inflight(runtime)] == [
+            r for _p, r in left]
+        try:
+            result["recovered"] = len(recover(runtime))
+        except ValueError as exc:
+            result["recovered"] = 0
+            result["recovery_error"] = probe._short(str(exc), 160)
+        result["witness_after_recovery"] = _later_turn(second, runtime, "Repris")
+        result["runtime_patch"] = runtime_patch(second, runtime)
+    cleanup["restart"] = restart
+    return result
+
+
+def runtime_patch(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
+    """CA-573-06: an administrator's config.patch sends the provider straight to Ollama
+    while the Gateway runs; the next turn is refused before any model call."""
+    peers = len(probe.FakeOllama.peers)
+    raw = json.dumps({"models": {"providers": {"ollama": {
+        "baseUrl": f"http://127.0.0.1:{probe.OLLAMA_PORT}"}}}})
+    # A provider change needs the base hash of config.get (read in memory only: the
+    # payload holds the configuration, credentials included, and is never stored).
+    got = gateway.ws([{"label": "config.get", "method": "config.get", "params": {},
+                       "keepPayload": True}], ADMIN)
+    base = next((r.get("payload") or {} for r in got
+                 if r.get("kind") == "step" and r.get("label") == "config.get"), {})
+    patched = gateway.ws([{"label": "config.patch", "method": "config.patch",
+                           "params": {"raw": raw, "baseHash": base.get("hash")}}], ADMIN)
+    del got, base
+    time.sleep(10)  # the Gateway reloads (or restarts) on a provider change
+    config = json.loads((runtime / "state/openclaw/openclaw.json").read_text())
+    turn = _later_turn(gateway, runtime, "Après patch")
+    return {"patch": _rpc(patched, "config.patch"),
+            "config_routes_direct": gateway_guard.routing_problems(config) != [],
+            "turn": turn,
+            "direct_generations": sum(
+                1 for p in probe.FakeOllama.peers[peers:]
+                if p["route"] in gate_module.GENERATION and p["by"] != ["harness"])}
+
+
+def gate_adversarial(gateway: probe.Probe, runtime: Path,
+                     cleanup: dict[str, Any]) -> dict[str, Any]:
+    return {"foreign_concurrency": foreign_concurrency(gateway, runtime),
+            "abort_before_headers": abort_before_headers(gateway, runtime),
+            "crash_and_orphan": crash_and_orphan(gateway, runtime, cleanup)}
+
+
+def _bypass(kind: str) -> Callable[[dict[str, Any], Path], None]:
+    def mutate(config: dict[str, Any], runtime: Path) -> None:
+        providers = config["models"]["providers"]
+        if kind == "direct":
+            providers["ollama"]["baseUrl"] = f"http://127.0.0.1:{probe.OLLAMA_PORT}"
+        elif kind == "extra-provider":
+            providers["direct"] = {**providers["ollama"],
+                                   "baseUrl": f"http://127.0.0.1:{probe.OLLAMA_PORT}"}
+    return mutate
+
+
+def bypass_profile(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
+    since = len(admission._decisions(runtime))
+    # In production ExecStartPre refuses this configuration: the Gateway never starts.
+    before_start = gateway_guard.before_start(runtime)
+    peers = len(probe.FakeOllama.peers)
+    result = toolkit_variant(gateway, runtime)
+    result["before_start"] = before_start
+    result["admission"] = sorted(set(_admission_messages(runtime, since)))[:6]
+    # Started anyway (here only), what still reaches Ollama around the hook: why the
+    # refusal before start is needed, not only the refusal at each turn.
+    result["direct_generations_if_started"] = sum(
+        1 for p in probe.FakeOllama.peers[peers:]
+        if p["route"] in gate_module.GENERATION and p["by"] != ["harness"])
+    return result
+
+
+def _peer_summary(start: int) -> dict[str, int]:
+    return dict(sorted(Counter(
+        f'{p["method"]} {p["route"]} <- {",".join(p["by"])}'
+        for p in probe.FakeOllama.peers[start:]).items()))
+
+
+def _windows() -> list[tuple[float, float]]:
+    """The time each forwarded generation was open at the gate (forward to end)."""
+    opened: dict[str, float] = {}
+    windows = []
+    for entry in probe.GATE_DECISIONS:
+        name = entry.get("record")
+        if entry.get("decision") == "forwarded" and name:
+            opened[str(name)] = float(entry["t"])
+        elif entry.get("decision") == "upstream_end" and name in opened:
+            windows.append((opened.pop(str(name)), float(entry["t"])))
+    return windows
+
+
 def direct_gate_probe(runtime: Path) -> dict[str, Any]:
     """Any local process (an agent tool included) asking the gate for a generation
     outside an admitted turn: refused, with an explicit reason, and nothing upstream."""
@@ -563,12 +866,19 @@ def run(cli: str, identity: dict[str, Any], playwright: str | None) -> dict[str,
                 ("hardened", None, True), ("default", _strip_neutralisations, True),
                 *[(f"toolkit-{v}", _toolkit(v), True) for v in TOOLKIT_VARIANTS],
                 ("gate-down", None, False), ("network", None, True),
+                ("gate-adversarial", None, True),
+                *[(f"bypass-{v}", _bypass(v), True) for v in BYPASSES],
                 *[(f"ungated-{v}", _toolkit(f"ungated-{v}"), False)
                   for v in ("disabled", "load-error")]]:
             cleanup: dict[str, Any] = {}
+            peers = len(probe.FakeOllama.peers)
             with _gateway(cli, tool_dirs, mutate, cleanup, gate=gate,
                           witness=name == "network") as (gateway, runtime):
-                if name == "hardened":
+                if name == "gate-adversarial":
+                    report["profiles"][name] = gate_adversarial(gateway, runtime, cleanup)
+                elif name.startswith("bypass-"):
+                    report["profiles"][name] = bypass_profile(gateway, runtime)
+                elif name == "hardened":
                     report["profiles"][name] = hardened(gateway, runtime, cli, playwright)
                     report["profiles"][name]["direct_gate"] = direct_gate_probe(runtime)
                 elif name == "default":
@@ -579,9 +889,26 @@ def run(cli: str, identity: dict[str, Any], playwright: str | None) -> dict[str,
                     report["profiles"][name] = toolkit_variant(gateway, runtime)
                 else:
                     report["profiles"][name] = toolkit_variant(gateway, runtime)
+            report["profiles"][name]["ollama_peers"] = _peer_summary(peers)
+            restart = cleanup.pop("restart", None)
             report["cleanup"][name] = cleanup
+            if restart is not None:
+                report["cleanup"][f"{name}/restart"] = restart
     finally:
         server.shutdown()
+    windows = _windows()
+    report["upstream_windows"] = {
+        "count": len(windows),
+        # Model requests that arrived while another forwarded generation was open.
+        "overlapping_requests": sum(
+            max(0, sum(1 for c in probe.FakeOllama.chats
+                       if start <= float(c.get("at", 0)) <= end) - 1)
+            for start, end in windows),
+        "max_concurrent_generations": probe.FakeOllama.max_active_total,
+        "ends": dict(sorted(Counter(
+            str(d.get("outcome")) for d in probe.GATE_DECISIONS
+            if d.get("decision") == "upstream_end").items())),
+    }
     report["verdicts"] = verdicts(report)
     return report
 
@@ -702,6 +1029,82 @@ def verdicts(report: dict[str, Any]) -> dict[str, str]:
     out["no_external_host_from_browser"] = check(all(
         not (p.get("network") or {}).get("externalHosts")
         for p in (pairing, base_pairing, browser) if p.get("status") == "RUN"))
+    # ---------------------------------------------- CA-573-04/05/06 (adversarial)
+    adv = profiles.get("gate-adversarial", {})
+    fc = adv.get("foreign_concurrency", {})
+
+    def foreign(answer: Any, reason: str) -> bool:
+        return (isinstance(answer, dict) and answer.get("status") == 400
+                and reason in str(answer.get("error")) and answer.get("reached_ollama") is False)
+
+    out["ca573_04_concurrent_foreign_request_refused"] = check(
+        fc.get("owner_inference") is True and fc.get("owner_streamed") is True
+        and ["upstream", "active"] in (fc.get("kinds_during") or [])
+        and foreign(fc.get("foreign_during"), "connexion étrangère au tour admis")
+        and foreign(fc.get("foreign_after"), "aucun tour admis")
+        and fc.get("max_active") == 1)
+    ab = adv.get("abort_before_headers", {})
+    out["ca573_05_disconnect_before_headers_stopped_and_attested"] = check(
+        ab.get("upstream_waiting") is True and ab.get("closed_before_headers_s") is not None
+        and ab.get("chunks_sent") == 0 and ab.get("draining_seen") is True
+        and ab.get("lock_free_while_draining") is False
+        and (ab.get("turn_while_draining") or {}).get("inference") is False
+        and ab.get("still_draining_after_attempt") is True
+        and ab.get("upstream_settled_s") is not None
+        and any(e.get("client_gone") is True and e.get("answered") is False
+                and e.get("outcome") == "model_unloaded" for e in ab.get("upstream_ends") or [])
+        and ab.get("kinds_after") == []
+        and (ab.get("witness_after") or {}).get("inference") is True)
+    cr = adv.get("crash_and_orphan", {})
+    out["ca573_05_gateway_crash_mid_request_attested"] = check(
+        cr.get("turn_started") is True and cr.get("upstream_settled_s") is not None
+        and any(e.get("client_gone") is True and e.get("outcome") == "model_unloaded"
+                for e in cr.get("upstream_ends") or [])
+        and cr.get("kinds_after_crash") == [["native", None]])
+    out["ca573_04_orphan_record_after_gateway_restart_admits_nothing"] = check(
+        (cr.get("new_gateway_turn") or {}).get("inference") is False
+        and foreign(cr.get("foreign_after_restart"), "détenteur du tour disparu")
+        and foreign(cr.get("forged_live_holder_dead_owner"), "registre orphelin")
+        and foreign(cr.get("forged_reused_owner_pid"), "registre orphelin")
+        and foreign(cr.get("forged_exact_owner_foreign_process"), "connexion étrangère")
+        and cr.get("record_restored") is True and (cr.get("recovered") or 0) >= 1
+        and (cr.get("witness_after_recovery") or {}).get("inference") is True)
+    rp = cr.get("runtime_patch", {})
+    out["ca573_06_runtime_patch_refused_at_next_turn"] = check(
+        (rp.get("patch") or {}).get("ok") is True and rp.get("config_routes_direct") is True
+        and (rp.get("turn") or {}).get("inference") is False
+        and any("porte d'inférence" in m for m in (rp.get("turn") or {}).get("admission") or [])
+        and rp.get("direct_generations") == 0)
+    bypasses = {k: v for k, v in profiles.items() if k.startswith("bypass-")}
+    # Refused before start (ExecStartPre: in production the Gateway never runs it), after
+    # start (guard) and at each turn (admission): no turn infers, nothing goes through the
+    # gate. A side generation outside any turn (sessions.create) is not seen by the hook:
+    # recorded as direct_generations_if_started, the reason the start is refused.
+    turns = [n for n in SURFACES if n != "sessions.create"]
+    out["ca573_06_bypass_configurations_refused"] = check(
+        len(bypasses) == len(BYPASSES) and all(
+            any("porte" in p or "fournisseur" in p for p in v.get("before_start") or [])
+            and v.get("guard", {}).get("result") == "refused"
+            and any("porte" in p or "fournisseur" in p for p in v["guard"].get("problems", []))
+            and set(v.get("surfaces", {})) == set(SURFACES)
+            and not any(v["surfaces"][n].get("inference") for n in turns)
+            and (v.get("gate") or {}).get("forwarded") == 0
+            and any("porte d'inférence" in m for m in v.get("admission") or [])
+            for v in bypasses.values()))
+    windows = report.get("upstream_windows", {})
+    out["ca573_05_one_generation_at_a_time"] = check(
+        windows.get("count", 0) > 0 and windows.get("overlapping_requests") == 0
+        and windows.get("max_concurrent_generations") == 1)
+    # The managed perimeter: neither the ungated controls nor the bypass configurations,
+    # which the guard refuses to start (both are measured above, on purpose).
+    managed = {k: v for k, v in profiles.items()
+               if not k.startswith(("ungated-", "bypass-"))}
+    generations = [(route, count) for v in managed.values()
+                   for route, count in (v.get("ollama_peers") or {}).items()
+                   if route.split(" ")[1] in gate_module.GENERATION
+                   and not route.startswith("GET ")]
+    out["ca573_06_generations_reach_ollama_only_through_gate"] = check(
+        bool(generations) and all(route.endswith("<- harness") for route, _ in generations))
     out["cleanup_complete"] = check(all(
         (c.get("gateway") or {}).get("group_empty") is True
         and not c.get("gateway_port_listeners_after_stop")

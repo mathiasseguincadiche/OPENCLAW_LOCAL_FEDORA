@@ -18,6 +18,11 @@ feed on a cold cache (measured), so they are gone. Two local checks instead:
   registers the hook, by a live process of the started service (``$MAINPID`` or one of
   its descendants), not by a CLI that loaded the plugin elsewhere.
 
+CA-573-06: it also refuses a configuration that routes OpenClaw generations anywhere
+but the inference gate (:func:`routing_problems`), before the Gateway starts
+(``ExecStartPre``, ``--before-start``) and after. The admission helper repeats that
+check at every turn, so a configuration changed while the Gateway runs admits nothing.
+
 Not detected here (the gate covers them): a toolkit that attests without a working hook,
 and an admission helper missing at run time. Prints one JSON line; no secret.
 """
@@ -27,6 +32,7 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import sys
 import time
 from collections.abc import Callable
@@ -38,6 +44,95 @@ HOOK_NEEDLE = 'api.on("before_agent_run"'
 BUDGET_S = 150.0
 PAUSE_S = 1.0
 MAX_ATTESTATION_BYTES = 4096
+# The gate's address (clawfedora.inference_gate.GATE_URL), kept here as a literal so the
+# guard imports nothing heavy; a test ties the two together.
+GATE_URL = "http://127.0.0.1:11435"
+PROVIDER = "ollama"
+# Plugins the managed configuration loads; any other one could register a provider.
+# "skill-workshop" is bundled with the pinned candidate (enabledByDefault, contracts:
+# tools ["skill_workshop"] only, no provider): the Gateway itself adds it to
+# plugins.allow at startup (measured on 2026.12.7), so the live configuration holds it.
+MANAGED_PLUGINS = frozenset({"parallel", "clawfedora-toolkit", "memory-core",
+                             "skill-workshop"})
+# Any spelling of Ollama's own port: a direct route around the gate.
+DIRECT_OLLAMA = re.compile(r"(?i)(?:\[[0-9a-f:.]*\]|[a-z0-9.-]+):11434(?![0-9])")
+MODEL_FIELDS = ("model", "imageModel", "pdfModel")
+
+
+def _strings(value: Any, path: str = "") -> list[tuple[str, str]]:
+    if isinstance(value, str):
+        return [(path, value)]
+    if isinstance(value, dict):
+        return [item for key, child in value.items()
+                for item in _strings(child, f"{path}.{key}" if path else str(key))]
+    if isinstance(value, list):
+        return [item for index, child in enumerate(value)
+                for item in _strings(child, f"{path}[{index}]")]
+    return []
+
+
+def _model_refs(agents: Any) -> list[str]:
+    """Every model reference of the agents section (defaults and each role)."""
+    refs: list[str] = []
+    if isinstance(agents, dict):
+        for key, value in agents.items():
+            if key in MODEL_FIELDS:
+                if isinstance(value, str):
+                    refs.append(value)
+                elif isinstance(value, dict):
+                    refs += [value["primary"]] if isinstance(value.get("primary"), str) else []
+                    fallbacks = value.get("fallbacks")
+                    refs += [item for item in fallbacks if isinstance(item, str)] \
+                        if isinstance(fallbacks, list) else []
+            elif key == "modelPolicy" and isinstance(value, dict):
+                allowed = value.get("allow")
+                refs += [item for item in allowed if isinstance(item, str)] \
+                    if isinstance(allowed, list) else []
+            else:
+                refs += _model_refs(value)
+    elif isinstance(agents, list):
+        for item in agents:
+            refs += _model_refs(item)
+    return refs
+
+
+def routing_problems(config: Any) -> list[str]:
+    """Reasons OpenClaw generations could reach a model without the inference gate."""
+    if not isinstance(config, dict):
+        return ["configuration OpenClaw illisible"]
+    models = config.get("models")
+    if not isinstance(models, dict):
+        return ["configuration OpenClaw sans section models"]
+    problems: list[str] = []
+    if models.get("mode") != "replace":
+        problems.append("catalogue de modèles non remplacé (models.mode)")
+    providers = models.get("providers")
+    active = {name: entry for name, entry in providers.items() if entry is not None} \
+        if isinstance(providers, dict) else {}
+    others = sorted(name for name in active if name != PROVIDER)
+    if others:
+        problems.append("fournisseur de modèles hors porte : " + ", ".join(others)[:120])
+    ollama = active.get(PROVIDER)
+    if not isinstance(ollama, dict):
+        problems.append("fournisseur ollama absent")
+    else:
+        if ollama.get("baseUrl") != GATE_URL:
+            problems.append("fournisseur ollama hors de la porte d'inférence (baseUrl)")
+        if ollama.get("api") != "ollama":
+            problems.append("fournisseur ollama avec une API divergente")
+    direct = [path for path, text in _strings(config) if DIRECT_OLLAMA.search(text)]
+    if direct:
+        problems.append("adresse Ollama directe dans la configuration : "
+                        + ", ".join(direct)[:160])
+    foreign = sorted({ref for ref in _model_refs(config.get("agents"))
+                      if not ref.startswith(PROVIDER + "/")})
+    if foreign:
+        problems.append("modèle hors du fournisseur géré : " + ", ".join(foreign)[:160])
+    plugins = config.get("plugins")
+    allowed = plugins.get("allow") if isinstance(plugins, dict) else None
+    if not (isinstance(allowed, list) and set(allowed) <= MANAGED_PLUGINS):
+        problems.append("plugins hors du périmètre géré (plugins.allow)")
+    return problems
 
 
 def config_problems(config: Any, *, readable: Callable[[Path], str | None]) -> list[str]:
@@ -141,7 +236,7 @@ def verify(runtime: Path, main_pid: int, *, budget: float = BUDGET_S, pause: flo
         config = json.loads((runtime / "state/openclaw/openclaw.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return ["configuration OpenClaw illisible"]
-    problems = config_problems(config, readable=_read_text)
+    problems = config_problems(config, readable=_read_text) + routing_problems(config)
     if problems:
         return problems
     deadline = clock() + budget
@@ -152,11 +247,26 @@ def verify(runtime: Path, main_pid: int, *, budget: float = BUDGET_S, pause: flo
     return []
 
 
+def before_start(runtime: Path) -> list[str]:
+    """``ExecStartPre``: the configuration the Gateway is about to read."""
+    try:
+        config = json.loads((runtime / "state/openclaw/openclaw.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ["configuration OpenClaw illisible"]
+    return config_problems(config, readable=_read_text) + routing_problems(config)
+
+
 def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
+    if len(args) == 2 and args[0] == "--before-start" and Path(args[1]).is_absolute():
+        problems = before_start(Path(args[1]))
+        result = "refused" if problems else "configuration_routed_through_gate"
+        print(json.dumps({"result": result, "problems": problems}, ensure_ascii=False))
+        return 1 if problems else 0
     main_pid = args[1] if len(args) == 2 else os.environ.get("MAINPID", "")
     if len(args) not in (1, 2) or not Path(args[0]).is_absolute() or not main_pid.isdigit():
-        print("usage: python -m clawfedora.gateway_guard RUNTIME_ROOT [MAINPID]",
+        print("usage: python -m clawfedora.gateway_guard RUNTIME_ROOT [MAINPID]\n"
+              "       python -m clawfedora.gateway_guard --before-start RUNTIME_ROOT",
               file=sys.stderr)
         return 2
     problems = verify(Path(args[0]), int(main_pid))

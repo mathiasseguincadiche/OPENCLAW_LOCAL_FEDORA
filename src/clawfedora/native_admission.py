@@ -544,6 +544,19 @@ def native_checks(runtime: Path, repo: Path) -> None:
     verify_roster(runtime, repo, agent_entries(_private_config(runtime)))
 
 
+def check_routing(runtime: Path) -> None:
+    """CA-573-06, at every turn: the Gateway's configuration, as it stands now (a
+    ``config.patch`` rewrites it while the Gateway runs), routes generations only
+    through the inference gate."""
+    from clawfedora.gateway_guard import routing_problems
+    from clawfedora.native_stream import _private_config
+
+    problems = routing_problems(_private_config(runtime))
+    if problems:
+        raise ValueError("admission: routage des générations hors de la porte d'inférence ("
+                         + "; ".join(problems)[:200] + ")")
+
+
 def decide(
     runtime: Path, repo: Path, request: dict[str, Any], *,
     locks_file: Path = Path("/proc/locks"),
@@ -641,7 +654,8 @@ def recover(runtime: Path) -> list[dict[str, Any]]:
     """Archive uncertain runs once nothing can still execute them. Nothing is replayed.
 
     Refused while a recorded owner (pid and start time) still runs: a run without
-    an attested end may still be acting there. Refused too while Ollama may still
+    an attested end may still be acting there (the inference gate's upstream records
+    excepted: they act only through Ollama). Refused too while Ollama may still
     generate for it (:func:`ollama_idle`). Taken under the worker lock, so no other
     ClawFedora generation can load a model meanwhile.
     """
@@ -650,6 +664,10 @@ def recover(runtime: Path) -> list[dict[str, Any]]:
     with worker_lock(runtime, allow_gaming=True, allow_uncertain=True):
         records = inflight(runtime)
         for _path, record in records:
+            # An upstream request of the inference gate (G05-T2b, CA-573-05) acts only
+            # through Ollama: the attestation below is enough for it, gate alive or not.
+            if record is not None and record.get("kind") == "upstream":
+                continue
             owner = record.get("owner_pid") if record else None
             if isinstance(owner, int) and owner > 0 and _alive(owner) and (
                 record is not None
@@ -762,6 +780,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise ValueError("admission: fin attestée sans tour correspondant")
             _reply("ended")
             return 0
+        check_routing(runtime)
         if request["op"] == "renew":
             renew(runtime, repo, request)
             _reply("renewed")

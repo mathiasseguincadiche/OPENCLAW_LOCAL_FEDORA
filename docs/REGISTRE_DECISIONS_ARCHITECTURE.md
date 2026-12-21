@@ -66,7 +66,11 @@ Résidus connus, même après intégration :
 Le Gateway n'atteint plus Ollama directement. Son unique fournisseur pointe sur `127.0.0.1:11435`, le service utilisateur `clawfedora-inference-gate`, qui relaie vers Ollama (`127.0.0.1:11434`) une génération seulement si :
 - exactement un tour admis par le hook T2a est en cours ;
 - son détenteur est vivant et tient `state/worker.lock` (lu dans `/proc/locks`) ;
-- le modèle demandé est celui du tour.
+- **la connexion appartient au propriétaire du tour** (CA-573-04) : le processus qui a demandé l'admission (Gateway ou CLI `--local`), vivant et non remplacé (même date de démarrage), détient la socket qui appelle la porte, d'après `/proc/net/tcp*` et `/proc/<pid>/fd` ;
+- le modèle demandé est celui du tour ;
+- **aucune génération précédente n'est active ou incertaine** (CA-573-05) : chaque génération relayée a son propre registre `inflight-*.json` (type `upstream`), retiré seulement à la fin complète du flux amont, ou après l'arrêt attesté d'Ollama si le client part avant la fin, y compris avant les en-têtes. Ce registre bloque aussi le worker, la maintenance et le profil jeux, comme un tour T2a.
+
+**Routage exclusif (CA-573-06).** Une configuration qui contourne la porte est refusée à trois moments : avant le démarrage du Gateway (`ExecStartPre`), après son démarrage (garde `ExecStartPost`) et à chaque tour (helper d'admission, qui relit la configuration en vigueur, donc après un `config.patch`). Sont refusés : un autre fournisseur, une `baseUrl` autre que la porte, une adresse `:11434` où que ce soit, une API divergente, un modèle d'agent hors `ollama/`, un catalogue fusionné, un plugin hors du périmètre géré.
 
 | Élément | Valeur |
 | --- | --- |
@@ -76,7 +80,8 @@ Le Gateway n'atteint plus Ollama directement. Son unique fournisseur pointe sur 
 | État et sauvegarde | Aucun état propre. Elle lit `state/admission/inflight-*.json` et `state/worker.lock`, déjà couverts par les sauvegardes du runtime. Rien à sauvegarder en plus |
 | Journal | Une ligne JSON par décision dans le journal de l'unité (`journalctl --user -u clawfedora-inference-gate`) : route, décision, motif. Jamais de prompt |
 | Panne | Porte arrêtée : aucune inférence par le Gateway (échec fermé, message « Ollama isn't responding »). Les chemins directs du worker vers Ollama (vision locale, cycle de vie des modèles) ne passent pas par elle et restent sous `worker.lock` |
-| Reprise | `systemctl --user restart clawfedora-inference-gate openclaw-gateway`. Une fin de tour incertaine (registre laissé, détenteur disparu) est refusée par la porte comme par T2a : reprise par la procédure T2a (`native_admission`) |
+| Reprise | `systemctl --user restart clawfedora-inference-gate openclaw-gateway`. Une fin de tour incertaine (registre laissé, détenteur disparu) est refusée par la porte comme par T2a : reprise par la procédure T2a (`native_admission`). Une génération interrompue dont l'arrêt n'a pas pu être attesté (Ollama garde le modèle chargé au-delà de 90 s) laisse un registre `upstream` à l'état `uncertain` : même procédure, qui exige qu'Ollama n'ait plus de modèle chargé. Au démarrage, la porte solde les registres `upstream` d'une instance précédente disparue, par attestation seulement |
+| Effet de bord | Pour arrêter une génération interrompue, la porte demande à Ollama de décharger le modèle (`keep_alive: 0`). Le tour suivant recharge le modèle : latence supplémentaire, à mesurer sur le poste |
 | Maintenance | Les tests `tests/test_inference_gate.py` et le contrôle candidat (`check_native_surfaces.py`) couvrent chaque route et chaque cas de refus. À rejouer à chaque changement de version d'OpenClaw, car le fournisseur et ses routes peuvent changer |
 
 ## D-G05-T2B-02 — Aucun appel automatique au catalogue de modèles (en vigueur, PR #573)
@@ -85,9 +90,11 @@ Le Gateway n'atteint plus Ollama directement. Son unique fournisseur pointe sur 
 
 ## D-G05-T2B-03 — Garde de démarrage local (en vigueur, PR #573)
 
-`clawfedora.gateway_guard` (`ExecStartPost`) ne fait plus aucun appel RPC ni réseau. Il vérifie localement :
-- la configuration du toolkit ;
-- l'attestation d'enregistrement du hook, écrite par le processus du Gateway (`state/toolkit/hook-<pid>.json`).
+`clawfedora.gateway_guard` ne fait plus aucun appel RPC ni réseau. Il vérifie localement :
+- avant le démarrage (`ExecStartPre --before-start`), le routage exclusif par la porte (CA-573-06) ;
+- après le démarrage (`ExecStartPost`), la configuration du toolkit, le même routage et l'attestation d'enregistrement du hook, écrite par le processus du Gateway (`state/toolkit/hook-<pid>.json`).
+
+Le périmètre de plugins géré comprend `skill-workshop`, plugin fourni avec le candidat, activé par défaut, qui ne déclare qu'un outil et aucun fournisseur : le Gateway l'ajoute lui-même à `plugins.allow` au démarrage (mesuré sur 2026.12.7). Son mode autonome amont (apprentissage de compétences en arrière-plan) n'est ni modifié ni évalué par ce lot.
 
 C'est une défense complémentaire : la porte d'inférence est le contrôle.
 
@@ -97,5 +104,6 @@ C'est une défense complémentaire : la porte d'inférence est le contrôle.
 | --- | --- | --- |
 | Intégration de l'option C (D-G05-R03) | Démontrée sur le candidat ; quatre décisions d'infrastructure listées ci-dessus | Valider les composants, puis une PR d'intégration dédiée |
 | Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
+| Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le laisser tel quel ; ou le désactiver explicitement après audit (changement de comportement des agents) |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
 | AN-10 (avertissement Node 24.18.0), D09 (G04-8) | Inchangés | Décision de Mathias |

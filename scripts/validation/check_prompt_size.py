@@ -24,6 +24,8 @@ from typing import Any
 from clawfedora.agents import bootstrap_chars, deploy_workspaces, effective_instructions
 from clawfedora.chat_gateway import chat_prompt, select_native_history
 from clawfedora.core_config import AGENT_IDS, core_contract, daily_limits, root_contract
+from clawfedora.inference_gate import LISTEN
+from clawfedora.inference_gate import serve as serve_gate
 from clawfedora.native_admission import issue_ticket
 from clawfedora.openclaw_config import build_openclaw_patch
 from clawfedora.project_worker import worker_lock
@@ -96,6 +98,7 @@ def main() -> None:
 
     server = ThreadingHTTPServer(("127.0.0.1", 0), FakeOllama)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    gate: ThreadingHTTPServer | None = None
     try:
         with tempfile.TemporaryDirectory(prefix="clawfedora-prompt-limits-") as temporary:
             runtime = Path(temporary)
@@ -109,11 +112,12 @@ def main() -> None:
                 asset.chmod(0o640)
             # The toolkit's admission hook (G05-T2a) runs runtime/venv/bin/python.
             (runtime / "runtime/venv").symlink_to(Path(sys.prefix))
-            # The seven agents must run through Ollama only (three model IDs, no cloud token).
+            # The seven agents must run through Ollama only (three model IDs, no cloud token),
+            # and, as in production, through the inference gate (G05-T2b, CA-573-06: the
+            # admission refuses a provider that bypasses it), here in front of the fake.
             config = build_openclaw_patch(repo, runtime)
-            config["models"]["providers"]["ollama"]["baseUrl"] = (
-                f"http://127.0.0.1:{server.server_port}"
-            )
+            gate = serve_gate(runtime, LISTEN, ("127.0.0.1", server.server_port))
+            threading.Thread(target=gate.serve_forever, daemon=True).start()
             config["plugins"] = {
                 **config["plugins"],
                 "load": {"paths": [str(plugin), str(toolkit)]},
@@ -121,6 +125,7 @@ def main() -> None:
             }
             path = state / "openclaw.json"
             path.write_text(json.dumps(config))
+            path.chmod(0o600)  # as in production: the admission reads it, private only
             env = dict(
                 os.environ,
                 HOME=str(runtime / "home"),
@@ -289,6 +294,9 @@ def main() -> None:
                 _fail("tour natif admis sans contrôles du worker")
             print("  admission: native turn without pinned Ollama refused, 0 provider request")
     finally:
+        if gate is not None:
+            gate.shutdown()
+            gate.server_close()
         server.shutdown()
     print(
         f"PROMPT_SIZE=PASS context={limits['context_tokens']} "

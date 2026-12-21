@@ -166,6 +166,9 @@ After=clawfedora-inference-gate.service
 [Service]
 $(claw_storage service --runtime-root "$RUNTIME_ROOT")
 ExecStartPre=/usr/bin/python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py" --installed
+# G05-T2b (CA-573-06): refuse to start a configuration that routes generations around
+# the inference gate (other provider, direct Ollama address, foreign model, plugin).
+ExecStartPre=$RUNTIME_ROOT/runtime/venv/bin/python -I -m clawfedora.gateway_guard --before-start "$RUNTIME_ROOT"
 ExecStart=
 ExecStart=/usr/bin/python3 -I -S "$REPO_ROOT/src/clawfedora/agent_environment.py" "$RUNTIME_ROOT" /usr/bin/node "%h/.openclaw/current/node_modules/openclaw/openclaw.mjs" gateway
 UnsetEnvironment=OPENCLAW_CONFIG_PATH

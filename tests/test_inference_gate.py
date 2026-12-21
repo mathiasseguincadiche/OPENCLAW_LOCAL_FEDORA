@@ -1,4 +1,6 @@
-"""Inference gate (G05-T2b, CA-573-01): no generation reaches Ollama outside an admitted turn."""
+"""Inference gate (G05-T2b, CA-573-01/04/05): no generation reaches Ollama outside the
+admitted turn, from another process than the turn's owner, or while an earlier upstream
+request is still running or uncertain."""
 
 from __future__ import annotations
 
@@ -6,6 +8,8 @@ import contextlib
 import json
 import os
 import socket
+import subprocess
+import sys
 import threading
 import time
 import urllib.error
@@ -20,10 +24,21 @@ import pytest
 from clawfedora import inference_gate as gate
 from clawfedora import native_admission as admission
 from clawfedora.openclaw_config import INFERENCE_GATE_URL, build_openclaw_patch
-from clawfedora.project_worker import worker_lock
+from clawfedora.project_worker import maintenance_lock, worker_lock
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "qwen3.5:9b-q4_K_M"
+ME = os.getpid()
+DEAD = 2**22 + 12345
+PEER = ("127.0.0.1", 40000)
+
+
+def _yes(_pid: int, _peer: gate.Peer, _server: gate.Peer) -> bool:
+    return True
+
+
+def _no(_pid: int, _peer: gate.Peer, _server: gate.Peer) -> bool:
+    return False
 
 
 def _runtime(tmp_path: Path) -> Path:
@@ -32,30 +47,49 @@ def _runtime(tmp_path: Path) -> Path:
     return runtime
 
 
-def _record(runtime: Path, *, holder: int, model: str = MODEL, provider: str = "ollama",
-            name: str = "0" * 32) -> Path:
+def _record(runtime: Path, *, holder: int = ME, owner: int = ME, start: object = "auto",
+            model: str = MODEL, provider: str = "ollama", name: str = "0" * 32,
+            kind: str = "native") -> Path:
     folder = admission._admission_dir(runtime, create=True)
     path = folder / f"inflight-{name}.json"
-    admission._write_private(path, {"v": 1, "kind": "native", "holder_pid": holder,
-                                    "modelProviderId": provider, "modelId": model})
+    admission._write_private(path, {
+        "v": 1, "kind": kind, "holder_pid": holder, "owner_pid": owner,
+        "owner_start": admission._proc_start(owner) if start == "auto" else start,
+        "modelProviderId": provider, "modelId": model})
     return path
+
+
+def _kinds(runtime: Path) -> list[tuple[str, str | None]]:
+    return [(str(record.get("kind")), record.get("state")) if record else ("?", None)
+            for _path, record in admission.inflight(runtime)]
 
 
 def _chat(model: object = MODEL) -> bytes:
     return json.dumps({"model": model, "messages": [{"role": "user", "content": "x"}]}).encode()
 
 
+def _decide(runtime: Path, body: bytes, owns: gate.Owns = _yes, route: str = "/api/chat") -> Any:
+    return gate.decide(runtime, "POST", route, body, PEER, owns=owns)
+
+
+# -------------------------------------------------------------- configuration
+
+
 def test_the_gateway_provider_points_at_the_gate_not_at_ollama(tmp_path: Path) -> None:
     config = build_openclaw_patch(ROOT, tmp_path)
     providers = config["models"]["providers"]
-    assert providers["ollama"]["baseUrl"] == INFERENCE_GATE_URL == "http://127.0.0.1:11435"
+    assert providers["ollama"]["baseUrl"] == INFERENCE_GATE_URL == gate.GATE_URL
+    assert gate.GATE_URL == "http://127.0.0.1:11435"
     assert all(":11434" not in json.dumps(spec) for spec in providers.values())
+
+
+# ------------------------------------------------------------------ decisions
 
 
 def test_no_record_means_no_generation(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     for route in sorted(gate.GENERATION):
-        reason = gate.decide(runtime, "POST", route, _chat())
+        reason = _decide(runtime, _chat(), route=route)
         assert reason is not None and "aucun tour admis" in reason
 
 
@@ -70,94 +104,242 @@ def test_metadata_passes_and_everything_else_is_refused(tmp_path: Path) -> None:
         assert gate.decide(runtime, method, route, b"{}") == "route non autorisée"
 
 
-def test_the_admitted_turn_holding_the_lock_is_forwarded(tmp_path: Path) -> None:
+def test_the_admitted_turn_from_its_owner_holding_the_lock_is_forwarded(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with worker_lock(runtime):
+        _record(runtime)
+        assert _decide(runtime, _chat()) is None
+        assert _decide(runtime, _chat(), route="/v1/chat/completions") is None
+        assert "modèle différent" in str(_decide(runtime, _chat("autre:1b")))
+        assert "modèle absent" in str(_decide(runtime, _chat(None)))
+        assert "illisible" in str(_decide(runtime, b"{"))
 
-        _record(runtime, holder=os.getpid())
-        assert gate.decide(runtime, "POST", "/api/chat", _chat()) is None
-        assert gate.decide(runtime, "POST", "/v1/chat/completions", _chat()) is None
-        # Another model than the admitted turn's is refused.
-        assert "modèle différent" in str(gate.decide(runtime, "POST", "/api/chat",
-                                                     _chat("autre:1b")))
-        assert "modèle absent" in str(gate.decide(runtime, "POST", "/api/chat", _chat(None)))
-        assert "illisible" in str(gate.decide(runtime, "POST", "/api/chat", b"{"))
+
+def test_ca_573_04_a_connection_of_another_process_is_refused(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime):
+        _record(runtime)
+        assert _decide(runtime, _chat(), owns=_no) == "connexion étrangère au tour admis"
+        # Without a known peer, nothing is forwarded either.
+        assert gate.admitted(runtime, MODEL, None, owns=_yes) == \
+            "connexion étrangère au tour admis"
+
+
+@pytest.mark.parametrize(("owner", "start"), [
+    (DEAD, 1),            # the Gateway that ran the hook is gone (crash, restart)
+    (ME, 1),              # same pid, another process start: a reused pid
+    (ME, None),           # no start time recorded: not provable
+    ("1234", 1),          # malformed
+])
+def test_ca_573_04_an_orphan_record_admits_nothing(tmp_path: Path, owner: Any,
+                                                   start: Any) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime):
+        # The holder is alive and holds the lock: only the owner check refuses.
+        _record(runtime, owner=owner, start=start)
+        assert _decide(runtime, _chat()) == (
+            "registre orphelin : processus propriétaire du tour disparu ou remplacé")
+
+
+def test_ca_573_05_a_running_upstream_request_refuses_the_next_one(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime):
+        _record(runtime)
+        _record(runtime, kind="upstream", name="1" * 32)
+        assert _decide(runtime, _chat()) == gate.BUSY
+        # Even the owner's connection, and even after the turn record is gone.
+        (runtime / "state/admission" / f"inflight-{'0' * 32}.json").unlink()
+        assert _decide(runtime, _chat()) == gate.BUSY
 
 
 def test_a_record_whose_holder_lost_the_lock_is_refused(tmp_path: Path) -> None:
-
     runtime = _runtime(tmp_path)
-    _record(runtime, holder=os.getpid())
-    # Uncertain end: the record is left, nobody holds the worker lock.
-    assert "verrou worker non tenu" in str(gate.decide(runtime, "POST", "/api/chat", _chat()))
+    _record(runtime)
+    assert "verrou worker non tenu" in str(_decide(runtime, _chat()))
 
 
 def test_a_dead_holder_is_refused(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
-    _record(runtime, holder=2**22 + 12345)
-    assert "détenteur du tour disparu" in str(gate.admitted(runtime, MODEL))
+    _record(runtime, holder=DEAD)
+    assert "détenteur du tour disparu" in str(gate.admitted(runtime, MODEL, PEER, owns=_yes))
 
 
-def test_two_records_or_an_unreadable_one_are_refused(tmp_path: Path) -> None:
-
+def test_two_turns_or_an_unreadable_record_are_refused(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with worker_lock(runtime):
-        _record(runtime, holder=os.getpid())
-        _record(runtime, holder=os.getpid(), name="1" * 32)
-        assert gate.admitted(runtime, MODEL) == "registre d'admission ambigu"
+        _record(runtime)
+        _record(runtime, name="1" * 32)
+        assert gate.admitted(runtime, MODEL, PEER, owns=_yes) == "registre d'admission ambigu"
     runtime = _runtime(tmp_path / "b")
-    path = _record(runtime, holder=os.getpid())
+    path = _record(runtime)
     path.chmod(0o644)  # not private: read as unreadable, never trusted
-    assert gate.admitted(runtime, MODEL) == "registre d'admission ambigu"
+    assert gate.admitted(runtime, MODEL, PEER, owns=_yes) == "registre d'admission ambigu"
 
 
 def test_a_non_ollama_record_is_refused(tmp_path: Path) -> None:
-
     runtime = _runtime(tmp_path)
     with worker_lock(runtime):
-        _record(runtime, holder=os.getpid(), provider="openai")
-        assert "modèle différent" in str(gate.admitted(runtime, MODEL))
+        _record(runtime, provider="openai")
+        assert "modèle différent" in str(gate.admitted(runtime, MODEL, PEER, owns=_yes))
 
 
-def test_the_gate_listens_and_forwards_on_loopback_only(tmp_path: Path) -> None:
-    with pytest.raises(ValueError, match="boucle locale"):
-        gate.serve(tmp_path, ("0.0.0.0", 0))  # noqa: S104
-    with pytest.raises(ValueError, match="boucle locale"):
-        gate.serve(tmp_path, ("127.0.0.1", 0), ("192.0.2.1", 11434))
+# --------------------------------------------------- kernel socket ownership
 
 
-def test_main_requires_an_absolute_runtime(capsys: pytest.CaptureFixture[str]) -> None:
-    assert gate.main([]) == 2 and gate.main(["relative"]) == 2
-    assert "usage" in capsys.readouterr().err
+def _listener() -> socket.socket:
+    server = socket.socket()
+    server.bind(("127.0.0.1", 0))
+    server.listen(4)
+    return server
+
+
+CHILD_CLIENT = """
+import socket, sys, time
+s = socket.create_connection(("127.0.0.1", int(sys.argv[1])))
+print(s.getsockname()[1], flush=True)
+time.sleep(30)
+"""
+
+
+def test_socket_ownership_is_read_from_the_kernel() -> None:
+    with _listener() as server:
+        address = ("127.0.0.1", server.getsockname()[1])
+        with socket.create_connection(address) as mine:
+            client = ("127.0.0.1", mine.getsockname()[1])
+            assert gate.socket_inode(client, address) is not None
+            assert gate.owns_socket(ME, client, address)
+            assert gate.socket_pids(client, address) == {ME}
+        child = subprocess.Popen([sys.executable, "-c", CHILD_CLIENT, str(address[1])],
+                                 stdout=subprocess.PIPE, text=True)
+        try:
+            assert child.stdout is not None
+            port = int(child.stdout.readline())
+            theirs = ("127.0.0.1", port)
+            assert gate.owns_socket(child.pid, theirs, address)
+            assert not gate.owns_socket(ME, theirs, address)
+            assert gate.socket_pids(theirs, address) == {child.pid}
+        finally:
+            child.kill()
+            child.wait()
+        assert not gate.owns_socket(ME, ("127.0.0.1", 1), address)
+
+
+def test_proc_addresses_match_the_kernel_format() -> None:
+    assert gate._proc_address("127.0.0.1", 11435, v6=False) == "0100007F:2CAB"
+    assert gate._proc_address("127.0.0.1", 80, v6=True) == \
+        "0000000000000000FFFF00000100007F:0050"
+
+
+# ------------------------------------------------------------------ server
 
 
 class _Upstream(BaseHTTPRequestHandler):
+    """Scripted Ollama: streams, delays its headers, tracks what runs and what is loaded."""
+
     protocol_version = "HTTP/1.1"
     seen: list[tuple[str, str]] = []
     pieces = 3
     delay = 0.0
+    header_delay = 0.0
+    sticky = False  # the model never unloads (an unattestable stop)
+    unload_lag = 0.0
+    state = threading.Lock()
+    active = 0
+    max_active = 0
+    loaded: set[str] = set()
+    unloads: list[str] = []
     closed = threading.Event()
+    closed_before_headers = threading.Event()
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
 
-    def _reply(self) -> None:
-        length = int(self.headers.get("Content-Length") or 0)
-        self.rfile.read(length)
-        type(self).seen.append((self.command, self.path))
-        self.send_response(200)
-        self.send_header("Content-Type", "application/x-ndjson")
-        self.send_header("Connection", "close")
-        self.end_headers()
-        try:
-            for index in range(type(self).pieces):
-                self.wfile.write(json.dumps({"piece": index}).encode() + b"\n")
-                self.wfile.flush()
-                time.sleep(type(self).delay)
-        except (BrokenPipeError, ConnectionResetError):
-            type(self).closed.set()
+    @classmethod
+    def reset(cls) -> None:
+        cls.seen, cls.pieces, cls.delay, cls.header_delay = [], 3, 0.0, 0.0
+        cls.sticky, cls.unload_lag, cls.active, cls.max_active = False, 0.0, 0, 0
+        cls.loaded, cls.unloads = set(), []
+        cls.closed, cls.closed_before_headers = threading.Event(), threading.Event()
 
-    do_GET = do_POST = _reply
+    def _json(self, value: Any) -> None:
+        data = json.dumps(value).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _client_closed(self) -> bool:
+        try:
+            return self.connection.recv(1, socket.MSG_PEEK | socket.MSG_DONTWAIT) == b""
+        except BlockingIOError:
+            return False
+        except OSError:
+            return True
+
+    def do_GET(self) -> None:
+        cls = type(self)
+        cls.seen.append((self.command, self.path))
+        if self.path == "/api/ps":
+            with cls.state:
+                names = sorted(cls.loaded)
+            self._json({"models": [{"name": name, "model": name} for name in names]})
+        else:
+            self._json({"models": []})
+
+    def do_POST(self) -> None:
+        cls = type(self)
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        cls.seen.append((self.command, self.path))
+        model = str(body.get("model"))
+        if self.path == "/api/generate" and body.get("keep_alive") == 0 and "prompt" not in body:
+            cls.unloads.append(model)
+            self._json({"model": model, "done": True, "done_reason": "unload"})
+            threading.Thread(target=cls._unload, args=(model,), daemon=True).start()
+            return
+        with cls.state:
+            cls.active += 1
+            cls.max_active = max(cls.max_active, cls.active)
+            cls.loaded.add(model)
+        try:
+            deadline = time.monotonic() + cls.header_delay
+            while time.monotonic() < deadline:
+                if self._client_closed():
+                    cls.closed_before_headers.set()
+                    return  # like Ollama: a request whose connection closed is cancelled
+                time.sleep(0.02)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            for index in range(cls.pieces):
+                data = json.dumps({"piece": index}).encode() + b"\n"
+                self.wfile.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
+                self.wfile.flush()
+                time.sleep(cls.delay)
+            self.wfile.write(b"0\r\n\r\n")
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError):
+            cls.closed.set()
+        finally:
+            with cls.state:
+                cls.active -= 1
+
+    @classmethod
+    def _unload(cls, model: str) -> None:
+        """Ollama unloads a model only once no request still runs on it."""
+        time.sleep(cls.unload_lag)
+        while True:
+            with cls.state:
+                if cls.sticky:
+                    return
+                if cls.active == 0:
+                    cls.loaded.discard(model)
+                    return
+            time.sleep(0.02)
+
+
+_UPSTREAM_PORT = [0]
 
 
 def _port() -> int:
@@ -168,9 +350,10 @@ def _port() -> int:
 
 @contextlib.contextmanager
 def _servers(runtime: Path) -> Iterator[tuple[str, list[dict[str, Any]]]]:
-    _Upstream.seen, _Upstream.pieces, _Upstream.delay = [], 3, 0.0
-    _Upstream.closed = threading.Event()
+    _Upstream.reset()
     upstream = ThreadingHTTPServer(("127.0.0.1", 0), _Upstream)
+    upstream.daemon_threads = True
+    _UPSTREAM_PORT[0] = upstream.server_port
     threading.Thread(target=upstream.serve_forever, daemon=True).start()
     logged: list[dict[str, Any]] = []
     original = gate._log
@@ -187,14 +370,51 @@ def _servers(runtime: Path) -> Iterator[tuple[str, list[dict[str, Any]]]]:
             server.server_close()
 
 
-def _post(url: str, body: bytes) -> tuple[int, bytes]:
+def _post(url: str, body: bytes, timeout: float = 20) -> tuple[int, bytes]:
     request = urllib.request.Request(url, data=body, method="POST",
                                      headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310
+        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
             return response.status, response.read()
     except urllib.error.HTTPError as error:
         return error.code, error.read()
+
+
+def _raw(url: str, body: bytes) -> socket.socket:
+    host, port = url.removeprefix("http://").split(":")
+    raw = socket.create_connection((host, int(port)), timeout=20)
+    raw.sendall(b"POST /api/chat HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
+                b"Content-Length: " + str(len(body)).encode() + b"\r\n\r\n" + body)
+    return raw
+
+
+def _wait(condition: Any, budget: float = 15.0) -> bool:
+    deadline = time.monotonic() + budget
+    while time.monotonic() < deadline:
+        if condition():
+            return True
+        time.sleep(0.02)
+    return False
+
+
+FOREIGN = """
+import json, sys, urllib.request, urllib.error
+request = urllib.request.Request(sys.argv[1], data=sys.argv[2].encode(), method="POST",
+                                 headers={"Content-Type": "application/json"})
+try:
+    with urllib.request.urlopen(request, timeout=20) as response:
+        print(json.dumps({"status": response.status}))
+except urllib.error.HTTPError as error:
+    print(json.dumps({"status": error.code, "error": json.loads(error.read())["error"]}))
+"""
+
+
+def _foreign(url: str, body: bytes) -> dict[str, Any]:
+    """The same request, from another local process (an agent tool, any program)."""
+    done = subprocess.run([sys.executable, "-c", FOREIGN, url + "/api/chat", body.decode()],
+                          capture_output=True, text=True, timeout=60, check=True)
+    value: dict[str, Any] = json.loads(done.stdout)
+    return value
 
 
 def test_refusal_is_explicit_json_and_nothing_reaches_upstream(tmp_path: Path) -> None:
@@ -229,38 +449,174 @@ def test_oversized_or_chunked_bodies_are_refused(tmp_path: Path) -> None:
         assert _Upstream.seen == []
 
 
-def test_an_admitted_turn_is_streamed_through(tmp_path: Path) -> None:
-
+def test_an_admitted_turn_is_streamed_and_its_upstream_record_removed(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with worker_lock(runtime), _servers(runtime) as (url, logged):
-        _record(runtime, holder=os.getpid())
+        _record(runtime)
         status, body = _post(url + "/api/chat", _chat())
         assert status == 200
         assert [json.loads(line)["piece"] for line in body.splitlines()] == [0, 1, 2]
         assert _Upstream.seen == [("POST", "/api/chat")]
-        assert logged[-1] == {"decision": "forwarded", "method": "POST", "route": "/api/chat"}
+        assert _wait(lambda: _kinds(runtime) == [("native", None)])
+        decisions = [entry["decision"] for entry in logged]
+        assert decisions == ["forwarded", "upstream_end"]
+        assert logged[-1]["outcome"] == "completed" and _Upstream.unloads == []
 
 
-def test_a_client_disconnect_closes_the_upstream_generation(tmp_path: Path) -> None:
-
+def test_ca_573_04_a_concurrent_foreign_request_never_reaches_ollama(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with worker_lock(runtime), _servers(runtime) as (url, _logged):
-        _record(runtime, holder=os.getpid())
-        _Upstream.pieces, _Upstream.delay = 200, 0.05
-        host, port = url.removeprefix("http://").split(":")
-        body = _chat()
-        with socket.create_connection((host, int(port)), timeout=10) as raw:
-            raw.sendall(b"POST /api/chat HTTP/1.1\r\nHost: x\r\nContent-Length: "
-                        + str(len(body)).encode() + b"\r\n\r\n" + body)
-            assert raw.recv(4096).startswith(b"HTTP/1.1 200")
+        _record(runtime)
+        _Upstream.pieces, _Upstream.delay = 40, 0.05
+        owner = threading.Thread(target=_post, args=(url + "/api/chat", _chat()))
+        owner.start()
+        assert _wait(lambda: _Upstream.active == 1)
+        # Same model, same moment, from another process: refused by the kernel check.
+        answer = _foreign(url, _chat())
+        assert answer["status"] == 400 and "connexion étrangère" in answer["error"]
+        owner.join(30)
+        # And after the owner's request, still refused.
+        answer = _foreign(url, _chat())
+        assert answer["status"] == 400 and "connexion étrangère" in answer["error"]
+    assert _Upstream.max_active == 1
+    assert [route for method, route in _Upstream.seen if method == "POST"] == ["/api/chat"]
+
+
+def test_ca_573_05_the_owner_cannot_run_two_generations_at_once(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime), _servers(runtime) as (url, _logged):
+        _record(runtime)
+        _Upstream.pieces, _Upstream.delay = 40, 0.05
+        first = threading.Thread(target=_post, args=(url + "/api/chat", _chat()))
+        first.start()
+        assert _wait(lambda: _Upstream.active == 1)
+        status, body = _post(url + "/api/chat", _chat())
+        assert status == 400 and gate.BUSY in json.loads(body)["error"]
+        first.join(30)
+        # Once Ollama's response ended, the next generation of the turn passes.
+        assert _wait(lambda: _kinds(runtime) == [("native", None)])
+        assert _post(url + "/api/chat", _chat())[0] == 200
+    assert _Upstream.max_active == 1
+
+
+def test_ca_573_05_a_running_upstream_request_blocks_lock_maintenance_and_tickets(
+    tmp_path: Path,
+) -> None:
+    runtime = _runtime(tmp_path)
+    turn: Path | None = None
+    with _servers(runtime) as (url, _logged):
+        with worker_lock(runtime):
+            turn = _record(runtime)
+            _Upstream.pieces, _Upstream.delay = 60, 0.05
+            first = threading.Thread(target=_post, args=(url + "/api/chat", _chat()))
+            first.start()
+            assert _wait(lambda: _Upstream.active == 1)
+            # The turn's end is attested while Ollama still answers: its record goes...
+            turn.unlink()
+        # ...but the worker lock, maintenance and the gaming profile (they read the
+        # same in-flight folder) stay refused until the upstream request ended.
+        assert _kinds(runtime) == [("upstream", "active")]
+        for guard in (lambda: worker_lock(runtime),
+                      lambda: worker_lock(runtime, allow_gaming=True),
+                      lambda: maintenance_lock(runtime, inherited_fd=999)):
+            with pytest.raises(ValueError, match="incertaine"), guard():
+                pass
+        first.join(30)
+        assert _wait(lambda: _kinds(runtime) == [])
+        with worker_lock(runtime):
+            pass
+
+
+def test_ca_573_05_a_client_gone_before_the_headers_stops_and_attests(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime), _servers(runtime) as (url, logged):
+        _record(runtime)
+        _Upstream.header_delay, _Upstream.unload_lag = 30.0, 1.0
+        raw = _raw(url, _chat())
+        assert _wait(lambda: _Upstream.active == 1)
+        raw.close()  # before Ollama sent any byte or header
+        # Ollama saw its connection close at once, long before its 30 s.
+        assert _Upstream.closed_before_headers.wait(5)
+        # While the stop is not attested, nothing else may start.
+        assert _wait(lambda: ("upstream", "draining") in _kinds(runtime), 5)
+        assert _decide(runtime, _chat()) == gate.BUSY
+        assert _wait(lambda: _kinds(runtime) == [("native", None)])
+        end = logged[-1]
+        assert end["decision"] == "upstream_end" and end["outcome"] == "model_unloaded"
+        assert end["client_gone"] is True and end["answered"] is False
+        assert _Upstream.unloads == [MODEL]
+
+
+def test_ca_573_05_a_client_gone_mid_stream_stops_and_attests(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime), _servers(runtime) as (url, logged):
+        _record(runtime)
+        _Upstream.pieces, _Upstream.delay = 400, 0.05
+        raw = _raw(url, _chat())
+        assert raw.recv(4096).startswith(b"HTTP/1.1 200")
+        raw.close()
         assert _Upstream.closed.wait(15)
+        assert _wait(lambda: _kinds(runtime) == [("native", None)])
+        assert logged[-1]["outcome"] == "model_unloaded" and logged[-1]["answered"] is True
 
 
-def test_unreachable_ollama_is_a_502_not_a_hang(tmp_path: Path) -> None:
+def test_ca_573_05_an_unattested_stop_stays_uncertain_until_recovery(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime = _runtime(tmp_path)
+    monkeypatch.setattr(gate, "DRAIN_S", 1.0)
+    with _servers(runtime) as (url, logged):
+        with worker_lock(runtime):
+            turn = _record(runtime)
+            _Upstream.header_delay, _Upstream.sticky = 30.0, True
+            raw = _raw(url, _chat())
+            assert _wait(lambda: _Upstream.active == 1)
+            raw.close()
+            assert _wait(lambda: ("upstream", "uncertain") in _kinds(runtime))
+            assert logged[-1]["outcome"] == "uncertain"
+            turn.unlink()
+        assert _decide(runtime, _chat()) == gate.BUSY
+        with pytest.raises(ValueError, match="incertaine"), worker_lock(runtime):
+            pass
+        # The T2a recovery is the only way out: refused while Ollama has the model
+        # loaded, then it archives the record once Ollama attests that nothing runs.
+        with pytest.raises(ValueError, match="modèle chargé"), \
+                _ollama_at(url, runtime):
+            admission.recover(runtime)
+        _Upstream.sticky = False
+        with _Upstream.state:
+            _Upstream.loaded.clear()
+        with _ollama_at(url, runtime):
+            (entry,) = admission.recover(runtime)
+        assert entry["record"]["kind"] == "upstream" and _kinds(runtime) == []
 
+
+@contextlib.contextmanager
+def _ollama_at(url: str, runtime: Path) -> Iterator[None]:
+    """Point the T2a recovery's Ollama attestation at the scripted upstream."""
+    from clawfedora import ollama_api
+
+    del url, runtime
+    real = ollama_api.request_json
+
+    def scripted(target: str, **kwargs: Any) -> dict[str, Any]:
+        assert target.startswith(ollama_api.ENDPOINT)  # the pinned endpoint, nothing else
+        with urllib.request.urlopen(  # noqa: S310
+                f"http://127.0.0.1:{_UPSTREAM_PORT[0]}" + target[len(ollama_api.ENDPOINT):],
+                timeout=5) as response:
+            value: dict[str, Any] = json.loads(response.read())
+            return value
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(ollama_api, "request_json", scripted)
+        yield
+    assert ollama_api.request_json is real
+
+
+def test_unreachable_ollama_is_a_502_and_leaves_nothing_uncertain(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with worker_lock(runtime):
-        _record(runtime, holder=os.getpid())
+        _record(runtime)
         port = _port()
         front = gate.serve(runtime, ("127.0.0.1", port), ("127.0.0.1", _port()))
         threading.Thread(target=front.serve_forever, daemon=True).start()
@@ -269,7 +625,63 @@ def test_unreachable_ollama_is_a_502_not_a_hang(tmp_path: Path) -> None:
         finally:
             front.shutdown()
             front.server_close()
-    assert status == 502 and "Ollama injoignable" in json.loads(body)["error"]
+        assert status == 502 and "Ollama injoignable" in json.loads(body)["error"]
+        assert _kinds(runtime) == [("native", None)]  # stopped Ollama: nothing runs
+
+
+def test_records_of_a_previous_gate_are_settled_by_attestation_only(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    _record(runtime, kind="upstream", owner=DEAD, start=1, name="1" * 32)
+    _record(runtime, kind="upstream", name="2" * 32)  # a live gate's: left alone
+    _record(runtime, owner=DEAD, start=1, name="3" * 32)  # a turn: T2a recovery only
+    assert gate.reconcile(runtime, attest=lambda _u, _m: None) == ["uncertain"]
+    states = sorted(_kinds(runtime), key=str)
+    assert states == sorted([("native", None), ("upstream", None),
+                             ("upstream", "uncertain")], key=str)
+    assert gate.reconcile(runtime, attest=lambda _u, _m: "model_unloaded") == ["model_unloaded"]
+    assert sorted(_kinds(runtime), key=str) == sorted([("native", None), ("upstream", None)],
+                                                      key=str)
+
+
+def test_attestation_requires_the_model_gone_or_ollama_stopped() -> None:
+    def fake(answers: list[Any]) -> Any:
+        def request(_upstream: Any, method: str, route: str, _payload: Any,
+                    timeout: float) -> Any:
+            if route == "/api/generate":
+                return {}
+            answer = answers.pop(0)
+            if isinstance(answer, BaseException):
+                raise answer
+            return answer
+        return request
+
+    loaded = {"models": [{"name": MODEL, "model": MODEL}]}
+    other = {"models": [{"name": "autre:1b", "model": "autre:1b"}]}
+    ticks = iter(range(100))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(gate, "_request", fake([loaded, OSError("x"), other]))
+        assert gate.attest_stopped(("127.0.0.1", 1), MODEL, budget=50,
+                                   clock=lambda: float(next(ticks)),
+                                   sleep=lambda _s: None) == "model_unloaded"
+        patch.setattr(gate, "_request", fake([ConnectionRefusedError()]))
+        assert gate.attest_stopped(("127.0.0.1", 1), MODEL, budget=5) == "ollama_stopped"
+        patch.setattr(gate, "_request", fake([loaded] * 10))
+        ticks = iter(range(100))
+        assert gate.attest_stopped(("127.0.0.1", 1), MODEL, budget=3,
+                                   clock=lambda: float(next(ticks)),
+                                   sleep=lambda _s: None) is None
+
+
+def test_the_gate_listens_and_forwards_on_loopback_only(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="boucle locale"):
+        gate.serve(tmp_path, ("0.0.0.0", 0))  # noqa: S104
+    with pytest.raises(ValueError, match="boucle locale"):
+        gate.serve(tmp_path, ("127.0.0.1", 0), ("192.0.2.1", 11434))
+
+
+def test_main_requires_an_absolute_runtime(capsys: pytest.CaptureFixture[str]) -> None:
+    assert gate.main([]) == 2 and gate.main(["relative"]) == 2
+    assert "usage" in capsys.readouterr().err
 
 
 def test_the_daily_unit_starts_the_gate_before_the_gateway() -> None:
@@ -280,3 +692,12 @@ def test_the_daily_unit_starts_the_gate_before_the_gateway() -> None:
     dropin = daily.split("openclaw-daily.conf\" <<EOF", 1)[1].split("\nEOF", 1)[0]
     assert "Requires=clawfedora-inference-gate.service" in dropin
     assert "After=clawfedora-inference-gate.service" in dropin
+
+
+def test_the_shell_locks_read_the_same_in_flight_records() -> None:
+    """Maintenance scripts and the gaming profile refuse while any in-flight record
+    exists, so an upstream record (same name pattern) blocks them too."""
+    runtime_sh = (ROOT / "scripts/linux/lib/runtime.sh").read_text(encoding="utf-8")
+    assert 'state/admission/inflight-*.json' in runtime_sh
+    assert gate.open_upstream.__doc__ and admission._RECORD_NAME.fullmatch(
+        "inflight-" + "a" * 32 + ".json")

@@ -5,6 +5,7 @@ Ce lot est la seconde PR de T2 ([ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md
 - **CA-573-01** : une **porte d'inférence fermée par défaut** entre le Gateway et Ollama, de sorte qu'aucune génération n'a lieu sans un tour admis par T2a, quel que soit l'état du toolkit (§3) ;
 - **CA-573-02** : un **garde de démarrage local**, sans RPC ni réseau, et un démarrage hors ligne sans appel au catalogue de modèles (§4) ;
 - **CA-573-03** : l'**option C** décidée par Mathias pour R03, étudiée puis prototypée sur le candidat (§5) ;
+- **CA-573-04/05/06** (second contre-audit) : une porte **liée au propriétaire du tour**, une génération amont **suivie, drainée et attestée** même interrompue avant les en-têtes, et un **routage exclusif** par la porte, vérifié avant le démarrage, après et à chaque tour (§3.6 à §3.9) ;
 - la **matrice des surfaces** lue dans le candidat (§6).
 
 L'admission commune T2a est inchangée. Elle est rejouée intégralement à travers la porte (§3.4).
@@ -13,18 +14,21 @@ L'admission commune T2a est inchangée. Elle est rejouée intégralement à trav
 - **CA-573-01.** Dans chaque défaillance du toolkit testée (6 variantes), sur 5 surfaces, et porte arrêtée : 0 requête modèle. Le refus est explicite pour l'utilisateur. Le témoin légitime passe.
 - **CA-573-02.** Le garde n'émet plus aucune requête réseau. Le Gateway démarre hors ligne sans interroger le catalogue de modèles.
 - **Résidu amont documenté.** Avec la Control UI active, le Gateway lit une fois le flux public de plugins `clawhub.ai`, et aucun réglage ne le coupe (§4.3).
-- **CA-573-03.** L'option C est **conforme sur le candidat** avec un proxy isolé dans son propre espace de noms réseau (13 verdicts, Chromium réel). Son **intégration de production n'est pas réalisée** : elle demande quatre décisions d'infrastructure (§5.4).
+- **CA-573-03.** L'option C est **conforme sur le candidat** avec un proxy isolé dans son propre espace de noms réseau (13 verdicts, Chromium réel). Son **intégration de production n'est pas réalisée** : elle demande quatre décisions d'infrastructure (§5.4). R03 n'est **pas résolu en production**.
+- **CA-573-04.** Pendant un tour admis, une requête d'un autre processus pour le même modèle est refusée et n'atteint pas Ollama ; après un plantage puis un redémarrage du Gateway, le registre laissé n'admet rien, même falsifié de trois façons (mesuré).
+- **CA-573-05.** Un arrêt avant les premiers octets d'Ollama ferme la requête amont, puis la porte attend l'arrêt attesté du modèle. Pendant ce drainage, aucun tour, aucune maintenance, aucun mode jeux. Sur tout le contrôle : une seule génération à la fois (mesuré).
+- **CA-573-06.** Deux configurations qui contournent la porte sont refusées avant le démarrage, après et à chaque tour ; un `config.patch` administrateur qui envoie le fournisseur directement à Ollama est refusé au tour suivant ; dans le périmètre géré, Ollama ne reçoit de génération que de la porte (mesuré).
 
 ## 1. Niveau de preuve
 
 | Élément | Valeur |
 | --- | --- |
-| Implémenté | `src/clawfedora/inference_gate.py` (porte), unité `clawfedora-inference-gate` et dépendance `Requires=`/`After=` du Gateway (`scripts/linux/11_daily_profile.sh`), fournisseur du Gateway vers la porte et `models.catalogRefresh.enabled: false` (`src/clawfedora/openclaw_config.py`), garde local `src/clawfedora/gateway_guard.py`, attestation du hook dans `plugins/clawfedora-toolkit/index.mjs`, neutralisations du §2 |
-| Testé automatiquement (CI) | `tests/test_inference_gate.py`, `tests/test_gateway_guard.py`, `tests/test_openclaw_config.py`, `tests/test_native_surfaces_check.py`, `tests/test_native_identity_check.py`, `tests/test_linux_scripts.py` |
-| Démontré sur le candidat, données synthétiques | Candidat npm/tar8 approuvé (verrou `ab3897bc…`), OpenClaw 2026.12.7, Gateways jetables, utilisateur non root, faux Ollama épinglé derrière la vraie porte, Chromium par Playwright. Surfaces : 23 verdicts sur 23. Identités : 13 sur 13. Admission T2a rejouée à travers la porte : 18 sur 18 |
-| Preuves brutes | [surfaces-report.json](evidence-g05-t2b/surfaces-report.json) (SHA-256 `131ae7cf702286132023e6bd2d5a84bf8fa28c9dc7f12a372b27dd0f7c43616c`) ; [identity-report.json](evidence-g05-t2b/identity-report.json) (SHA-256 `277e3024cb98689157e9db05d8058cd325f72bed3a552733bb8e4193aa6db4bb`) ; [admission-gated-report.json](evidence-g05-t2b/admission-gated-report.json) (SHA-256 `22758f12f4dfd47039910a32713a63ac14ac259f2d6aa87da1ec7848ea5359ac`) |
+| Implémenté | `src/clawfedora/inference_gate.py` (porte liée au propriétaire, registre `upstream`, drainage attesté, réconciliation au démarrage), unité `clawfedora-inference-gate` et dépendance `Requires=`/`After=` du Gateway, `ExecStartPre --before-start` (`scripts/linux/11_daily_profile.sh`), fournisseur du Gateway vers la porte et `models.catalogRefresh.enabled: false` (`src/clawfedora/openclaw_config.py`), garde local et routage exclusif `src/clawfedora/gateway_guard.py`, contrôle du routage à chaque tour et récupération des registres `upstream` (`src/clawfedora/native_admission.py`), attestation du hook dans `plugins/clawfedora-toolkit/index.mjs`, neutralisations du §2 |
+| Testé automatiquement (CI) | `tests/test_inference_gate.py`, `tests/test_gateway_guard.py`, `tests/test_native_admission.py`, `tests/test_openclaw_config.py`, `tests/test_native_surfaces_check.py`, `tests/test_native_identity_check.py`, `tests/test_linux_scripts.py` ; `check_prompt_size.py` (job candidat de la CI) passe désormais par la vraie porte |
+| Démontré sur le candidat, données synthétiques | Candidat npm/tar8 approuvé (verrou `ab3897bc…`), OpenClaw 2026.12.7, Gateways jetables, utilisateur non root, faux Ollama épinglé derrière la vraie porte, Chromium par Playwright. Surfaces : 31 verdicts sur 31. Identités : 13 sur 13. Admission T2a rejouée à travers la porte : 19 sur 19 |
+| Preuves brutes | [surfaces-report.json](evidence-g05-t2b/surfaces-report.json) (SHA-256 `d2cd241244febbec7714edb5e91ae2291042d38dba1ab5c3e65b7adec6b0c639`) ; [identity-report.json](evidence-g05-t2b/identity-report.json) (SHA-256 `04794ddd4239c6eae47a443b37d48f6e0b6858186b59e8aa7a964c65044132cf`) ; [admission-gated-report.json](evidence-g05-t2b/admission-gated-report.json) (SHA-256 `273e99b83b982230a3f87d3f648cbf6321d63264301e10c809d6622ac7144ced`) |
 | Inférence | **Simulée**. Aucun modèle, aucun GPU |
-| À qualifier sur le poste physique | Porte et garde sous systemd, ordre de démarrage, SELinux, intégration de l'option C. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED` |
+| À qualifier sur le poste physique | Porte et garde sous systemd, ordre de démarrage, SELinux, intégration de l'option C, déchargement réel par Ollama après une interruption et son délai, latence de rechargement du modèle. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED` |
 
 Les mesures ont été prises dans le conteneur cloud de développement. Les contrôles `check_native_*.py` ne sont pas ajoutés à la CI, car cela modifierait un workflow (décision requise). Ils se rejouent avec les commandes du §8.
 
@@ -59,13 +63,15 @@ Le contrôle témoin sans porte reproduit ce constat (`ungated_control_fails_ope
 
 ### 3.2 Mécanisme
 
-L'unique fournisseur du Gateway pointe sur la **porte d'inférence** (`127.0.0.1:11435`), un service utilisateur qui relaie vers Ollama (`127.0.0.1:11434`). Une requête de génération (`/api/chat`, `/api/generate`, `/api/embed`, `/api/embeddings`, `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`) est relayée seulement si les quatre conditions suivantes sont réunies :
-1. exactement un registre `state/admission/inflight-*.json` existe et il est lisible. Le helper d'admission T2a l'écrit avant de répondre au hook et le retire à la fin attestée du tour ;
+L'unique fournisseur du Gateway pointe sur la **porte d'inférence** (`127.0.0.1:11435`), un service utilisateur qui relaie vers Ollama (`127.0.0.1:11434`). Une requête de génération (`/api/chat`, `/api/generate`, `/api/embed`, `/api/embeddings`, `/v1/chat/completions`, `/v1/completions`, `/v1/embeddings`) est relayée seulement si les conditions suivantes sont réunies :
+1. exactement un registre de tour `state/admission/inflight-*.json` existe et il est lisible. Le helper d'admission T2a l'écrit avant de répondre au hook et le retire à la fin attestée du tour ;
 2. son détenteur est vivant ;
 3. ce détenteur tient `state/worker.lock`, d'après `/proc/locks` ;
-4. son modèle est celui de la requête, avec le fournisseur `ollama`.
+4. son propriétaire (le processus qui a lancé le helper : Gateway ou CLI `--local`) est vivant, avec la même date de démarrage, et **détient la socket qui appelle la porte** (CA-573-04, §3.6) ;
+5. son modèle est celui de la requête, avec le fournisseur `ollama` ;
+6. aucune génération précédente n'est active ou incertaine (CA-573-05, §3.7).
 
-Les lectures de métadonnées (`/api/version`, `/api/tags`, `/api/ps`, `/api/show`) passent. Toute autre route est refusée (`/api/pull`, `/api/delete`, `/api/create`…). Le flux est relayé tel quel : la porte ne journalise jamais de prompt ou de réponse. Une déconnexion du client ferme la connexion vers Ollama, ce qui arrête la génération.
+Les lectures de métadonnées (`/api/version`, `/api/tags`, `/api/ps`, `/api/show`) passent. Toute autre route est refusée (`/api/pull`, `/api/delete`, `/api/create`…). Le flux est relayé tel quel : la porte ne journalise jamais de prompt ou de réponse. Une déconnexion du client, à tout moment, ferme la connexion vers Ollama ; la porte attend ensuite l'arrêt attesté (§3.7).
 
 Sans toolkit, avec un toolkit désactivé, en erreur, sans hook ou sans permission, aucun registre n'est jamais écrit : **toute génération est refusée**, quoi que fasse le Gateway. C'est aussi le cas :
 - pendant un démarrage ou un redémarrage ;
@@ -97,13 +103,101 @@ Autres mesures :
 
 ### 3.4 Protections de la PR #572 intactes
 
-Le contrôle T2a complet (`check_native_admission.py`) est rejoué avec le fournisseur du Gateway derrière la porte. Ses 17 verdicts passent. Un 18ᵉ verdict s'y ajoute : chaque requête modèle est relayée par la porte pendant qu'un tour admis tient le verrou (`inference_gate_forwards_only_admitted_turns`, 15 requêtes sur 15). Le worker déterministe, les tickets, la corrélation de fin de tour et la reprise attestée sont inchangés.
+Le contrôle T2a complet (`check_native_admission.py`) est rejoué avec le fournisseur du Gateway derrière la porte. Ses 17 verdicts passent. Deux verdicts s'y ajoutent :
+- chaque requête modèle est relayée par la porte pendant qu'un tour admis tient le verrou (`inference_gate_forwards_only_admitted_turns`, 15 requêtes sur 15) ;
+- une seule génération à la fois, et Ollama ne reçoit de génération que de la porte (`inference_gate_one_generation_at_a_time_through_the_gate`).
+
+Le worker déterministe, les tickets, la corrélation de fin de tour et la reprise attestée sont inchangés. Trois mesures distinguent désormais le registre du tour et celui de la génération amont, qui coexistent pendant la génération. Les verdicts gardent leurs exigences sur le registre du tour, et en ajoutent une sur le registre amont :
+- helper tué : un registre de tour et le registre amont de la génération en cours ;
+- client SSE coupé : le registre amont est soldé par attestation, et les points d'entrée refusent tant qu'il draine ;
+- Gateway planté : Ollama garde le modèle chargé (pire cas) ; le registre amont reste incertain et la récupération T2a, refusée tant que le modèle est chargé, solde ensuite le tour et la génération.
 
 ### 3.5 Limites
 
 - Les registres d'admission sont écrits par le compte Unix de l'utilisateur. Un processus de ce compte peut en forger un. Le modèle de menace de T2a l'admet déjà : CA-572 demande de ne pas l'étendre au compte Unix lui-même.
-- Pendant un tour admis, un autre appelant local qui demande le **même modèle** serait relayé. La fenêtre est celle du tour. Ollama sert une requête à la fois (`OLLAMA_NUM_PARALLEL=1`).
+- Pendant un tour admis, le **propriétaire du tour** (le Gateway) peut faire relayer une inférence annexe du même modèle (titre, résumé) : elle est sérialisée derrière la génération en cours (une à la fois) et reste dans le tour admis. Un autre processus est refusé (§3.6).
 - Les chemins directs du worker vers Ollama (vision locale, cycle de vie, maintenance) ne passent pas par la porte. Ils restent sous `worker.lock`, comme avant.
+
+### 3.6 CA-573-04 — Chaque requête appartient à son admission
+
+**Constat du contre-audit.** La porte de la version précédente relayait toute requête du bon modèle pendant un tour admis, quel que soit l'appelant : deux requêtes simultanées atteignaient le moteur.
+
+**Mécanisme.** Le helper d'admission enregistre le propriétaire du tour (`owner_pid`, `owner_start`) : le processus qui l'a lancé, le Gateway ou la CLI `--local`. À chaque requête, la porte :
+1. retrouve l'inode de la socket du client dans `/proc/net/tcp` et `/proc/net/tcp6` (adresses des deux extrémités) ;
+2. exige que le propriétaire détienne `socket:[inode]` dans `/proc/<pid>/fd` ;
+3. exige que le propriétaire soit vivant avec la même date de démarrage (`/proc/<pid>/stat`), sinon le registre est **orphelin**.
+
+Un registre ancien laissé par un Gateway planté nomme un propriétaire mort ou remplacé : il n'admet rien, même si le PID est réutilisé. La décision et la création du registre amont se font sous un même verrou : deux requêtes ne peuvent pas passer ensemble.
+
+**Mesures (profil `gate-adversarial`).**
+
+| Essai | Résultat |
+| --- | --- |
+| Pendant un `chat.send` admis qui diffuse, un autre processus envoie le même modèle à la porte | `400` « connexion étrangère au tour admis », rien vers Ollama ; tour légitime diffusé ; au plus 1 génération active |
+| Même envoi après la fin du tour | `400` « aucun tour admis » |
+| Gateway tué (`SIGKILL`) en cours de tour, puis nouveau Gateway : un processus envoie le modèle | `400` « fin de tour incertaine : détenteur du tour disparu » |
+| Registre falsifié : détenteur vivant qui tient le verrou, propriétaire mort | `400` « registre orphelin » |
+| Registre falsifié : PID du nouveau Gateway, autre date de démarrage | `400` « registre orphelin » |
+| Registre falsifié : propriétaire exact (nouveau Gateway), requête d'un autre processus | `400` « connexion étrangère au tour admis » |
+| Tour sur le nouveau Gateway avant récupération | Refusé par T2a (fin de tour incertaine), aucune inférence |
+| Registre d'origine rétabli, récupération T2a, puis témoin | Récupération : 1 tour archivé ; témoin admis et relayé |
+
+### 3.7 CA-573-05 — Requête amont suivie jusqu'à son arrêt attesté
+
+**Constat du contre-audit.** Une déconnexion avant les premiers octets ou les en-têtes d'Ollama n'était pas détectée, et une génération pouvait rester active en amont pendant qu'un nouveau tour, la maintenance ou le mode jeux étaient autorisés.
+
+**Mécanisme.**
+- Chaque génération relayée crée son propre registre `inflight-*.json` de type `upstream` (propriétaire : la porte ; état `active`, `draining` ou `uncertain`). Tant qu'il existe, la porte refuse toute autre génération (« requête amont précédente encore active ou incertaine »), et les verrous T2a (`assert_settled`, `claw_lock_worker`) refusent le worker, la maintenance et le profil jeux, sans changement de leur code.
+- Un fil surveille la socket du client dès l'envoi de la requête, avant les en-têtes compris. À la déconnexion, il ferme la connexion amont.
+- Le registre est retiré à la fin **complète** du flux amont. Sinon, la porte demande à Ollama de décharger le modèle (`keep_alive: 0`, sans prompt), puis lit `/api/ps` jusqu'à son absence (« model_unloaded ») ou jusqu'au refus de connexion d'Ollama (« ollama_stopped »), dans un délai de 90 s. Ollama ne décharge un modèle qu'une fois aucune requête en cours dessus : son absence prouve l'arrêt.
+- Sans attestation dans le délai, le registre reste `uncertain`. La sortie est la récupération T2a, qui exige l'arrêt du propriétaire et qu'Ollama n'ait plus de modèle chargé.
+- Au démarrage, la porte solde les registres `upstream` d'une instance précédente disparue, par attestation seulement.
+
+**Mesures.**
+
+| Essai | Résultat |
+| --- | --- |
+| `chat.send`, Ollama retient ses en-têtes ; `chat.abort` | Connexion amont fermée avant tout octet (0 fragment) ; registre `draining` ; déchargement demandé et attesté (« model_unloaded ») |
+| Tour envoyé pendant le drainage (Ollama tarde 15 s à décharger) | Refusé par l'admission T2a (« fin de tour OpenClaw incertaine… », message générique), aucune inférence ; `worker.lock` non libre ; drainage encore en cours après l'essai, soldé à 8,2 s de la mesure |
+| Après le drainage | Aucun registre ; témoin admis et relayé |
+| Gateway tué en cours de diffusion | Requête amont fermée, arrêt attesté ; le registre du tour reste (fin incertaine T2a) |
+| Tout le contrôle des surfaces | Une seule génération à la fois à la porte et chez Ollama ; aucun chevauchement de fenêtres amont |
+
+### 3.8 CA-573-06 — Routage exclusif par la porte
+
+**Mécanisme.** `gateway_guard.routing_problems` refuse :
+- un `models.mode` autre que `replace` ;
+- tout fournisseur actif autre que `ollama` ;
+- une `baseUrl` autre que la porte (`http://127.0.0.1:11435`), ou une API autre que `ollama` ;
+- toute adresse `:11434` dans la configuration, quelle que soit sa forme (nom, IPv4, IPv6) ;
+- un modèle d'agent hors `ollama/` : principal, replis, image, PDF et `modelPolicy.allow` ;
+- un plugin hors du périmètre géré : `parallel`, `clawfedora-toolkit`, `memory-core`, et `skill-workshop`.
+
+`skill-workshop` est fourni avec le candidat, activé par défaut, et ne déclare qu'un outil, aucun fournisseur. Le Gateway l'ajoute lui-même à `plugins.allow` au démarrage (mesuré). Son mode autonome n'est pas évalué ici (registre, « À décider »).
+
+Le refus intervient à trois moments :
+- **avant le démarrage**, `ExecStartPre … gateway_guard --before-start` : le Gateway ne démarre pas ;
+- **après le démarrage**, le garde `ExecStartPost` ;
+- **à chaque tour**, le helper d'admission relit la configuration en vigueur, donc après un `config.patch` à chaud.
+
+**Mesures.**
+
+| Essai | Résultat |
+| --- | --- |
+| `bypass-direct` : fournisseur `ollama` vers `:11434` | Refusée avant et après le démarrage ; chaque tour refusé par l'admission (« routage des générations hors de la porte d'inférence ») ; rien relayé par la porte |
+| `bypass-extra-provider` : second fournisseur vers `:11434` | Idem ; aucune requête modèle |
+| `config.patch` administrateur à chaud vers `:11434` (avec `baseHash`) | Patch accepté par le Gateway, configuration directe ; tour suivant refusé par l'admission ; 0 génération directe vers Ollama |
+| Profils gérés (tous sauf les témoins sans porte et les contournements) | Ollama ne reçoit de génération que du processus de la porte |
+
+**Mesure qui justifie le refus avant le démarrage.** Démarré quand même avec `bypass-direct`, ce qui n'est possible que dans le banc d'essai, le Gateway envoie **une** génération annexe directement à Ollama lors d'un `sessions.create` avec message. C'est une inférence hors tour, que le hook `before_agent_run` ne voit pas. Avec la porte, cette même inférence est refusée. Le refus par l'admission seule ne suffit donc pas : il faut aussi que le Gateway ne démarre pas avec une telle configuration.
+
+### 3.9 Limites de CA-573-04/05/06
+
+- **Modifications à chaud par l'administrateur.** Après un `config.patch` qui contourne la porte, les tours sont refusés. En revanche, une inférence annexe hors tour pourrait atteindre Ollama directement jusqu'au redémarrage suivant du Gateway, qui serait alors refusé. Aucune n'a été observée dans l'essai (0). Cette action exige `operator.admin`. L'option C la retire de l'identité quotidienne, mais elle n'est pas intégrée en production (R03 ouvert).
+- **Même compte Unix.** Un processus du compte peut écrire un registre falsifié (modèle de menace T2a, CA-572). Pour être relayé, il lui faudrait aussi détenir la socket du propriétaire vivant.
+- **Effet de bord.** Après une interruption, le modèle est déchargé : le tour suivant le recharge. Latence à mesurer sur le poste.
+- **Attestation simulée.** Le déchargement est celui du faux Ollama du banc d'essai. Le comportement réel d'Ollama (déchargement après annulation, délai, `/api/ps`) reste à qualifier sur le poste.
+- **Chemins directs du worker.** Vision locale, cycle de vie et maintenance ne passent pas par la porte. Ils restent sous `worker.lock`, que le registre amont bloque.
 
 ## 4. CA-573-02 — Aucune connexion externe automatique
 
@@ -239,7 +333,7 @@ Familles atteignables par l'identité quotidienne (`operator.write`), classées 
 | Famille | Exemples | Protection actuelle | État |
 | --- | --- | --- | --- |
 | Tours d'agent | `chat.send`, `sessions.send`, `sessions.create`, `agent`, `sessions.steer*` | Admission T2a + porte | Mesuré |
-| Inférence hors tour | `chat.predict`, `transcripts.summarize`, `sessions.title.prepare` | Porte : aucun tour admis, donc refus | Par construction, non mesuré |
+| Inférence hors tour | `chat.predict`, `transcripts.summarize`, `sessions.title.prepare` | Porte : aucun tour admis, donc refus ; pendant un tour, réservée au propriétaire et sérialisée | Une génération annexe de `sessions.create`, invisible au hook, est mesurée : directe sans porte (§3.8), refusée avec elle. Les autres méthodes : par construction, non mesurées |
 | Outils et intégrations | `tools.invoke`, `mcp.app.*`, `computer.invoke`, `node.invoke` | Listes d'outils par rôle du toolkit ; nœuds non configurés | **À mesurer** (R18) |
 | Capacités des agents | `skills.library.import/upload/mutate/activate` | Aucune spécifique | **À mesurer ou refuser** : modifierait les capacités des agents |
 | Comptes de modèles | `users.authConnect.*`, `users.selectModelAccount`, `users.unlinkAuthProfile` | `models.mode: replace`, fournisseur Ollama seul | **À mesurer** |
@@ -261,6 +355,8 @@ Familles atteignables par l'identité quotidienne (`operator.write`), classées 
 ## 7. Tests
 
 - `tests/test_inference_gate.py` : le fournisseur du Gateway pointe sur la porte et jamais sur `:11434`.
+  - Appartenance (CA-573-04) : connexion étrangère refusée ; registres orphelins (propriétaire mort, PID réutilisé, date absente) refusés ; propriété réelle d'une socket noyau par un processus enfant.
+  - Requête amont (CA-573-05) : requête concurrente d'un autre processus refusée (une seule active chez l'amont) ; concurrence du propriétaire refusée tant qu'une génération est active ; registre amont qui bloque `worker_lock` et la maintenance ; déconnexion avant les en-têtes et en cours de flux, arrêt attesté ; arrêt non attesté qui reste incertain, récupération refusée tant que le modèle est chargé puis acceptée ; réconciliation au démarrage.
   - Sans registre, aucune génération, sur chaque route.
   - Métadonnées admises, autres routes refusées.
   - Tour admis qui tient un vrai verrou noyau : relayé. Modèle différent, modèle absent, corps illisible : refusés.
@@ -270,12 +366,14 @@ Familles atteignables par l'identité quotidienne (`operator.write`), classées 
   - Flux relayé ; déconnexion du client propagée à l'amont ; Ollama injoignable donne `502`.
   - Unités systemd et ordre de démarrage.
 - `tests/test_gateway_guard.py` : configuration de production avec attestation vivante acceptée.
+  - Routage (CA-573-06) : 15 configurations de contournement refusées avant le démarrage, par `--before-start` et après le démarrage ; fournisseur retiré à `null` accepté ; `skill-workshop` accepté, autre plugin refusé ; ligne `ExecStartPre` avant le démarrage.
   - Chaque configuration sans hook refusée : désactivé, permission absente, toolkit absent, hors chemin, plugins désactivés, refusé par `deny`, module sans hook.
   - Configuration illisible refusée ; attente bornée.
   - Attestation d'un autre arbre de processus ignorée ; attestation d'un processus mort supprimée ; attestations malformées ignorées.
   - Aucune importation réseau ni appel `plugins.*`.
   - Ordre attestation/hook dans le toolkit ; ligne `ExecStartPost` avec `$MAINPID`.
-- `tests/test_native_surfaces_check.py`, `tests/test_native_identity_check.py` : chaque condition manquante fait échouer son verdict, et les preuves committées sont complètes et sans secret. Le substitut de proxy est étiqueté test seulement.
+- `tests/test_native_admission.py` : configuration de contournement refusée à chaque tour ; registre amont qui bloque un tour.
+- `tests/test_native_surfaces_check.py`, `tests/test_native_identity_check.py` : chaque condition manquante fait échouer son verdict, y compris les 8 verdicts CA-573-04/05/06, et les preuves committées sont complètes et sans secret. Le substitut de proxy est étiqueté test seulement.
 
 ## 8. Reproduction
 
@@ -300,6 +398,7 @@ Sans l'enveloppe, `--loopback-only` ne juge que la partie boucle locale. Sinon, 
 ## 9. Limites
 
 - Inférence simulée ; aucune mesure sur le poste Fedora. La porte et le garde n'ont pas été exercés sous systemd. Ils sont testés comme modules et mesurés contre un Gateway réel.
+- Limites propres à CA-573-04/05/06 : §3.9.
 - Les favicons et aperçus ne sont prouvés désactivés que par inspection du code livré.
 - L'option C n'est démontrée qu'avec un proxy de substitution de test. Le proxy réel, l'espace de noms au démarrage, le pare-feu et SELinux restent à intégrer et à qualifier.
 - Le flux de plugins ClawHub du préchauffage reste lu au démarrage (§4.3).
