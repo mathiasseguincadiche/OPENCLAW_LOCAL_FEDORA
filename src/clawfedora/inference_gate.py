@@ -37,6 +37,7 @@ answers are streamed through untouched and never logged.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import http.client
 import json
 import os
@@ -137,13 +138,16 @@ def socket_pids(client: Peer, server: Peer, *, proc: Path = Path("/proc")) -> se
 
 def admitted(runtime: Path, model: object, peer: Peer | None = None, *,
              server: Peer = LISTEN, locks_file: Path = Path("/proc/locks"),
-             owns: Owns = owns_socket) -> str | None:
+             owns: Owns = owns_socket, own: Path | None = None) -> str | None:
     """``None`` when a generation for ``model`` from ``peer`` belongs to the admitted
-    turn in flight, otherwise the reason of the refusal (never a prompt or a secret)."""
+    turn in flight, otherwise the reason of the refusal (never a prompt or a secret).
+
+    ``own``: the upstream record this very request already published (second check,
+    CA-573-07); it does not count as a previous request."""
     if not isinstance(model, str) or not model:
         return "modèle absent de la requête"
     try:
-        records = native_admission.inflight(runtime)
+        records = [item for item in native_admission.inflight(runtime) if item[0] != own]
     except (OSError, ValueError):
         return "registre d'admission illisible"
     if any(record is None for _path, record in records):
@@ -187,9 +191,43 @@ def _model(body: bytes) -> tuple[object, str | None]:
     return (payload.get("model") if isinstance(payload, dict) else None), None
 
 
+def _user_texts(payload: object) -> list[str]:
+    """The user texts of an Ollama or OpenAI-compatible generation request."""
+    if not isinstance(payload, dict):
+        return []
+    texts = [payload["prompt"]] if isinstance(payload.get("prompt"), str) else []
+    for message in payload.get("messages") or []:
+        if not isinstance(message, dict) or message.get("role") != "user":
+            continue
+        content = message.get("content")
+        if isinstance(content, str):
+            texts.append(content)
+        elif isinstance(content, list):
+            texts.extend(str(part.get("text")) for part in content
+                         if isinstance(part, dict) and isinstance(part.get("text"), str))
+    return texts
+
+
+def prompt_bound(runtime: Path, body: bytes) -> bool | None:
+    """Whether the request carries the admitted turn's own message (its digest, as the
+    hook recorded it): measured for every forwarded generation, never logged in clear.
+    ``None`` when there is no single turn record to compare with."""
+    try:
+        turns = [record for _path, record in native_admission.inflight(runtime)
+                 if record is not None and record.get("kind") in TURN_KINDS]
+        payload = json.loads(body or b"{}")
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    if len(turns) != 1 or not isinstance(turns[0].get("promptSha256"), str):
+        return None
+    digests = {hashlib.sha256(text.encode("utf-8")).hexdigest()
+               for text in _user_texts(payload)}
+    return turns[0]["promptSha256"] in digests
+
+
 def decide(runtime: Path, method: str, path: str, body: bytes, peer: Peer | None = None, *,
            server: Peer = LISTEN, locks_file: Path = Path("/proc/locks"),
-           owns: Owns = owns_socket) -> str | None:
+           owns: Owns = owns_socket, own: Path | None = None) -> str | None:
     """``None`` to forward, else the refusal reason."""
     route = path.split("?", 1)[0]
     if (method, route) in METADATA:
@@ -199,7 +237,8 @@ def decide(runtime: Path, method: str, path: str, body: bytes, peer: Peer | None
     model, problem = _model(body)
     if problem:
         return problem
-    return admitted(runtime, model, peer, server=server, locks_file=locks_file, owns=owns)
+    return admitted(runtime, model, peer, server=server, locks_file=locks_file, owns=owns,
+                    own=own)
 
 
 # ------------------------------------------------------- upstream request records
@@ -214,16 +253,28 @@ def _write_record(path: Path, value: dict[str, Any], *, replace: bool) -> None:
     os.replace(temporary, path)
 
 
-def open_upstream(runtime: Path, model: str, route: str) -> tuple[Path, dict[str, Any]]:
-    """The record of one forwarded generation, before any byte goes to Ollama."""
+Upstream = tuple[Path, dict[str, Any], int]  # record, its value, the gate's lease
+
+
+def open_upstream(runtime: Path, model: str, route: str) -> Upstream:
+    """The record of one forwarded generation, published leased (CA-573-08) before
+    the decision is checked again and before any byte goes to Ollama (CA-573-07)."""
     folder = native_admission._admission_dir(runtime, create=False)
     path = folder / f"inflight-{secrets.token_hex(16)}.json"
     me = os.getpid()
     value = {"v": 1, "kind": UPSTREAM_KIND, "owner_pid": me,
              "owner_start": native_admission._proc_start(me), "modelId": model,
              "route": route, "state": "active", "started_at": time.time()}
-    _write_record(path, value, replace=False)
-    return path, value
+    return path, value, native_admission.lease_write(path, value)
+
+
+def withdraw_upstream(record: Upstream) -> None:
+    """A record whose request was refused at the second check: nothing was sent."""
+    path, _value, lease = record
+    try:
+        path.unlink(missing_ok=True)
+    finally:
+        os.close(lease)
 
 
 def _request(upstream: Peer, method: str, route: str, payload: dict[str, Any] | None,
@@ -273,21 +324,31 @@ def attest_stopped(upstream: Peer, model: str, *, budget: float | None = None,
         sleep(pause)
 
 
-def settle_upstream(path: Path, value: dict[str, Any], *, completed: bool, upstream: Peer,
+def settle_upstream(path: Path, value: dict[str, Any], lease: int, *, completed: bool,
+                    upstream: Peer,
                     attest: Callable[[Peer, str], str | None] = attest_stopped) -> str:
-    """Remove the record when the generation is known to be over; else mark it."""
-    if completed:
-        path.unlink(missing_ok=True)
-        return "completed"
-    _write_record(path, {**value, "state": "draining"}, replace=True)
-    proof = attest(upstream, str(value.get("modelId")))
-    if proof:
-        path.unlink(missing_ok=True)
-        return proof
-    if not path.exists():
-        return "recovered"  # the T2a recovery attested Ollama idle meanwhile
-    _write_record(path, {**value, "state": "uncertain"}, replace=True)
-    return "uncertain"
+    """Remove the record when the generation is known to be over; else mark it.
+
+    Called once the connection to Ollama is closed: nothing more can be sent. The
+    lease is kept while draining (the T2a recovery cannot take the record), and
+    released only when the record is gone or marked ``uncertain``: then the gate
+    will never act on it again, and only the recovery may settle it.
+    """
+    try:
+        if completed:
+            path.unlink(missing_ok=True)
+            return "completed"
+        draining = native_admission.lease_write(path, {**value, "state": "draining"})
+        os.close(lease)
+        lease = draining
+        proof = attest(upstream, str(value.get("modelId")))
+        if proof:
+            path.unlink(missing_ok=True)
+            return proof
+        _write_record(path, {**value, "state": "uncertain"}, replace=True)
+        return "uncertain"
+    finally:
+        os.close(lease)
 
 
 def reconcile(runtime: Path, upstream: Peer = UPSTREAM, *,
@@ -303,11 +364,11 @@ def reconcile(runtime: Path, upstream: Peer = UPSTREAM, *,
     for path, record in records:
         if record is None or record.get("kind") != UPSTREAM_KIND:
             continue
-        owner, start = record.get("owner_pid"), record.get("owner_start")
-        if isinstance(owner, int) and owner > 0 and native_admission._proc_start(owner) == start:
-            continue  # a live gate still owns it
-        outcomes.append(settle_upstream(path, record, completed=False, upstream=upstream,
-                                        attest=attest))
+        lease = native_admission.try_lease(path)
+        if lease is None:
+            continue  # a live gate still holds it
+        outcomes.append(settle_upstream(path, record, lease, completed=False,
+                                        upstream=upstream, attest=attest))
     return outcomes
 
 
@@ -353,16 +414,28 @@ class Handler(BaseHTTPRequestHandler):
         route = self.path.split("?", 1)[0]
         peer = (str(self.client_address[0]), int(self.client_address[1]))
         listen = self.server.server_address
-        record: tuple[Path, dict[str, Any]] | None = None
+        record: Upstream | None = None
+        server = (str(listen[0]), int(listen[1]))
         # One decision at a time: two requests cannot both see "no upstream running".
         with self.server.admission:
             reason = decide(self.server.runtime, self.command, self.path, body, peer,
-                            server=(str(listen[0]), int(listen[1])))
+                            server=server)
             if reason is None and route in GENERATION:
                 try:
                     record = open_upstream(self.server.runtime, str(_model(body)[0]), route)
                 except (OSError, ValueError):
                     reason = "registre d'admission non inscriptible"
+            if record is not None:
+                # CA-573-07: decided again once the record is visible. A turn that ended
+                # meanwhile, a worker or a maintenance that took worker.lock meanwhile, is
+                # seen now: every lock taker checks the records after its flock, so either
+                # it saw this record and stopped, or it holds the lock and this check
+                # fails. Nothing has been sent to Ollama yet.
+                reason = decide(self.server.runtime, self.command, self.path, body, peer,
+                                server=server, own=record[0])
+                if reason is not None:
+                    withdraw_upstream(record)
+                    record = None
         if reason is not None:
             _log(decision="refused", method=self.command, route=route, reason=reason)
             # 400 on a generation route: OpenClaw then shows the reason verbatim ("LLM
@@ -372,7 +445,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if record is not None:
             _log(decision="forwarded", method=self.command, route=route,
-                 record=record[0].name)
+                 record=record[0].name, bound=prompt_bound(self.server.runtime, body))
         self._forward(body, record)
 
     def _watch(self, upstream: http.client.HTTPConnection, done: threading.Event,
@@ -400,7 +473,7 @@ class Handler(BaseHTTPRequestHandler):
                     upstream.sock.shutdown(socket.SHUT_RDWR)
             return
 
-    def _forward(self, body: bytes, record: tuple[Path, dict[str, Any]] | None) -> None:
+    def _forward(self, body: bytes, record: Upstream | None) -> None:
         connection = http.client.HTTPConnection(*self.server.upstream,
                                                 timeout=UPSTREAM_TIMEOUT_S)
         done, gone = threading.Event(), threading.Event()

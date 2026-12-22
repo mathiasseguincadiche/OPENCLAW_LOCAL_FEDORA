@@ -664,6 +664,42 @@ def abort_before_headers(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
             "witness_after": _later_turn(gateway, runtime, "Après arrêt")}
 
 
+def side_inferences(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
+    """CA-573 (second counter-audit): while an admitted turn streams, the same Gateway
+    is asked for independent work on another session (sessions.create with a message).
+    What the gate decides for each generation, and whether it carries the admitted
+    turn's own message (digest), is recorded; then what happens once the turn ended."""
+    gates, chats = len(probe.GATE_DECISIONS), len(probe.FakeOllama.chats)
+    nonce = probe.new_nonce()
+    threading.Thread(target=lambda: admission._chat_send(
+        gateway, f"Principal {nonce} {probe.STREAM_MARKER}"), daemon=True).start()
+    started = admission._until(lambda: _chat_of(nonce) is not None, 30)
+    other = probe.new_nonce()
+    created = gateway.call("sessions.create", {"agentId": AGENT,
+                                               "message": f"Annexe {other}"})
+    time.sleep(3)
+    during = [{k: d.get(k) for k in ("decision", "reason", "bound")}
+              for d in probe.GATE_DECISIONS[gates:] if d.get("decision") != "upstream_end"]
+    ended = admission._until(lambda: _settled(runtime), 60)
+    settled_at = time.time()
+    time.sleep(10)  # whatever OpenClaw queued for the other session runs now
+    return {
+        "turn_started": started is not None, "created": {"ok": created.get("ok")},
+        "turn_settled_s": ended,
+        "gate_during_turn": during,
+        "gate_whole": [{k: d.get(k) for k in ("decision", "reason", "bound")}
+                       for d in probe.GATE_DECISIONS[gates:]
+                       if d.get("decision") != "upstream_end"],
+        "other_session_generations": [
+            {"during_turn": c["at"] < settled_at,
+             "messages": c.get("messages"), "tools": c.get("tools")}
+            for c in probe.FakeOllama.chats[chats:] if c.get("nonce") == other],
+        "main_generations": sum(1 for c in probe.FakeOllama.chats[chats:]
+                                if c.get("nonce") == nonce),
+        "max_active": probe.FakeOllama.max_active,
+    }
+
+
 def _rewrite_turn(runtime: Path, **changes: Any) -> None:
     for path, record in inflight(runtime):
         if record is not None and record.get("kind") != "upstream":
@@ -762,6 +798,7 @@ def runtime_patch(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
 def gate_adversarial(gateway: probe.Probe, runtime: Path,
                      cleanup: dict[str, Any]) -> dict[str, Any]:
     return {"foreign_concurrency": foreign_concurrency(gateway, runtime),
+            "side_inferences": side_inferences(gateway, runtime),
             "abort_before_headers": abort_before_headers(gateway, runtime),
             "crash_and_orphan": crash_and_orphan(gateway, runtime, cleanup)}
 
@@ -897,6 +934,11 @@ def run(cli: str, identity: dict[str, Any], playwright: str | None) -> dict[str,
     finally:
         server.shutdown()
     windows = _windows()
+    # Second counter-audit: does each forwarded generation carry its admitted turn's own
+    # message (digest)? Measured across the whole run, not enforced.
+    report["gate_binding"] = dict(sorted(Counter(
+        str(d.get("bound")) for d in probe.GATE_DECISIONS
+        if d.get("decision") == "forwarded").items()))
     report["upstream_windows"] = {
         "count": len(windows),
         # Model requests that arrived while another forwarded generation was open.
@@ -1043,6 +1085,19 @@ def verdicts(report: dict[str, Any]) -> dict[str, str]:
         and foreign(fc.get("foreign_during"), "connexion étrangère au tour admis")
         and foreign(fc.get("foreign_after"), "aucun tour admis")
         and fc.get("max_active") == 1)
+    # Second counter-audit: independent side inferences of the same Gateway process
+    # during an admitted turn reach Ollama only one at a time, never during the turn's
+    # own generation; the other session's work runs only after the turn, admitted.
+    si = adv.get("side_inferences", {})
+    during = si.get("gate_during_turn") or []
+    out["side_inferences_of_the_gateway_serialized_during_a_turn"] = check(
+        si.get("turn_started") is True and (si.get("created") or {}).get("ok") is True
+        and si.get("turn_settled_s") is not None and si.get("main_generations") == 1
+        and sum(1 for d in during if d.get("decision") == "forwarded") == 1
+        and any(d.get("decision") == "refused"
+                and "requête amont précédente" in str(d.get("reason")) for d in during)
+        and not any(g.get("during_turn") for g in si.get("other_session_generations") or [])
+        and si.get("max_active") == 1)
     ab = adv.get("abort_before_headers", {})
     out["ca573_05_disconnect_before_headers_stopped_and_attested"] = check(
         ab.get("upstream_waiting") is True and ab.get("closed_before_headers_s") is not None

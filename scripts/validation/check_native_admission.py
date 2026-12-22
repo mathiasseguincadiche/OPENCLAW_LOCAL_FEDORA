@@ -45,6 +45,7 @@ import probe_native_surfaces as probe  # noqa: E402
 
 from clawfedora.agent_environment import AGENT_CWD  # noqa: E402
 from clawfedora.agents import deploy_workspaces  # noqa: E402
+from clawfedora.inference_gate import DRAIN_S  # noqa: E402
 from clawfedora.lifecycle import model_plan  # noqa: E402
 from clawfedora.native_admission import (  # noqa: E402
     inflight,
@@ -187,6 +188,11 @@ def _turn_records(runtime: Path) -> int:
 
 def _upstream_records(runtime: Path) -> int:
     return sum(1 for _p, r in inflight(runtime) if (r or {}).get("kind") == "upstream")
+
+
+def _upstream_states(runtime: Path) -> list[str]:
+    return sorted(str((r or {}).get("state")) for _p, r in inflight(runtime)
+                  if (r or {}).get("kind") == "upstream")
 
 
 def _until(predicate: Any, budget: float) -> float | None:
@@ -638,6 +644,19 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
                 # The crashed Gateway (the recorded owner) is gone, but Ollama still has
                 # the run's model loaded: refused, the record stays (CA-572-06).
                 crash["models_loaded_at_first_recovery"] = len(probe.FakeOllama.loaded())
+                # CA-573-08: the gate (alive, in front of Ollama) still drains the cut
+                # request and holds its record's lease: refused whatever /api/ps says.
+                crash["upstream_states_at_first_recovery"] = _upstream_states(runtime)
+                try:
+                    recover(runtime)
+                    crash["recovery_refused_while_gate_drains"] = False
+                except ValueError as exc:
+                    crash["recovery_refused_while_gate_drains"] = (
+                        "tient encore une requête amont" in str(exc))
+                # The gate gives up (no attested stop): its record turns uncertain, the
+                # lease is released, and only the T2a recovery may settle it now.
+                crash["gate_gave_up_after_s"] = _until(
+                    lambda: _upstream_states(runtime) == ["uncertain"], DRAIN_S + 30)
                 try:
                     recover(runtime)
                     crash["recovery_refused_while_model_loaded"] = False
@@ -694,6 +713,11 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
             str(d.get("outcome")) for d in probe.GATE_DECISIONS
             if d.get("decision") == "upstream_end").items())),
         "max_concurrent_generations": probe.FakeOllama.max_active,
+        # Second counter-audit: does each forwarded generation carry its admitted turn's
+        # own message (digest)? Measured, not enforced.
+        "forwarded_bound_to_turn_prompt": dict(sorted(Counter(
+            str(d.get("bound")) for d in probe.GATE_DECISIONS
+            if d.get("decision") == "forwarded").items())),
         # CA-573-06: who sent each generation that reached Ollama.
         "generation_senders": sorted({",".join(p["by"]) for p in probe.FakeOllama.peers
                                       if p["method"] == "POST" and p["route"] == "/api/chat"}),
@@ -865,6 +889,9 @@ def verdicts(report: dict[str, Any], me: str) -> dict[str, str]:
                     and any("incertaine" in reason for reason in
                             rows.get(p, {}).get("admission_reasons", []))
                     for p in ("crash/new-gateway-cli", "crash/new-gateway-chat.send"))
+            and checks["gateway_crash"].get("recovery_refused_while_gate_drains")
+            and checks["gateway_crash"].get("upstream_states_at_first_recovery") == ["draining"]
+            and checks["gateway_crash"].get("gate_gave_up_after_s") is not None
             and checks["gateway_crash"].get("recovery_refused_while_model_loaded")
             and checks["gateway_crash"].get("models_loaded_at_first_recovery", 0) >= 1
             and checks["gateway_crash"].get("records_after_refused_recovery") == 1

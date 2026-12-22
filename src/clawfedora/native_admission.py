@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import contextlib
 import errno
+import fcntl
 import hashlib
 import json
 import os
@@ -233,6 +234,51 @@ def _read_private(path: Path) -> dict[str, Any] | None:
         except (ValueError, UnicodeDecodeError):
             return None
     return value if isinstance(value, dict) and value.get("v") == 1 else None
+
+
+def lease_write(path: Path, value: dict[str, Any]) -> int:
+    """Publish ``value`` at ``path`` already leased: an exclusive ``flock`` held on the
+    file before it becomes visible, returned as an open descriptor (G05-T2b, CA-573-08).
+
+    The inference gate holds this lease on its upstream record as long as it may still
+    send or wait for a request (active, draining). The kernel drops it with the gate's
+    process, never earlier: no pid or clock to trust.
+    """
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.unlink(missing_ok=True)
+    fd = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        data = json.dumps(value).encode("utf-8")
+        while data:
+            data = data[os.write(fd, data):]
+        os.replace(temporary, path)
+    except BaseException:
+        os.close(fd)
+        temporary.unlink(missing_ok=True)
+        raise
+    return fd
+
+
+def try_lease(path: Path) -> int | None:
+    """The lease of the file now at ``path``, if nobody holds it; else ``None``.
+
+    ``None`` also when ``path`` changed while locking (a holder replaced it): the
+    caller must treat the record as still held.
+    """
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return None
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        held, now = os.fstat(fd), os.stat(path, follow_symlinks=False)
+        if (held.st_dev, held.st_ino) == (now.st_dev, now.st_ino):
+            return fd
+    except OSError:
+        pass
+    os.close(fd)
+    return None
 
 
 def inflight(runtime: Path) -> list[tuple[Path, dict[str, Any] | None]]:
@@ -654,19 +700,41 @@ def recover(runtime: Path) -> list[dict[str, Any]]:
     """Archive uncertain runs once nothing can still execute them. Nothing is replayed.
 
     Refused while a recorded owner (pid and start time) still runs: a run without
-    an attested end may still be acting there (the inference gate's upstream records
-    excepted: they act only through Ollama). Refused too while Ollama may still
+    an attested end may still be acting there. An upstream record of the inference
+    gate is refused while the gate holds its lease (it may still send or wait for the
+    request); once released (stop attested uncertain, or gate gone) it is taken here
+    until removed. Refused too while Ollama may still
     generate for it (:func:`ollama_idle`). Taken under the worker lock, so no other
     ClawFedora generation can load a model meanwhile.
     """
     from clawfedora.project_worker import worker_lock
 
-    with worker_lock(runtime, allow_gaming=True, allow_uncertain=True):
+    with worker_lock(runtime, allow_gaming=True, allow_uncertain=True), \
+            contextlib.ExitStack() as leases:
         records = inflight(runtime)
-        for _path, record in records:
-            # An upstream request of the inference gate (G05-T2b, CA-573-05) acts only
-            # through Ollama: the attestation below is enough for it, gate alive or not.
+        gone: list[Path] = []
+        # Turn owners first (the clearer refusal while a Gateway still runs), leases next.
+        order = sorted(range(len(records)),
+                       key=lambda i: (records[i][1] or {}).get("kind") == "upstream")
+        for index in order:
+            path, record = records[index]
+            # An upstream request of the inference gate (G05-T2b, CA-573-05/08): while
+            # the gate may still send it or wait for it (active, draining), it holds the
+            # record's lease, and Ollama's /api/ps cannot prove anything yet. Taken here
+            # and kept until the record is gone, so the gate cannot act on it meanwhile.
             if record is not None and record.get("kind") == "upstream":
+                fd = try_lease(path)
+                if fd is None and not path.exists():
+                    gone.append(path)  # settled by the gate meanwhile: nothing to do
+                    continue
+                if fd is None:
+                    raise ValueError(
+                        "récupération refusée : la porte d'inférence tient encore une "
+                        "requête amont (active ou en cours d'arrêt) ; attendre son arrêt "
+                        "attesté ou arrêter la porte"
+                    )
+                leases.callback(os.close, fd)
+                records[index] = (path, _read_private(path))
                 continue
             owner = record.get("owner_pid") if record else None
             if isinstance(owner, int) and owner > 0 and _alive(owner) and (
@@ -678,6 +746,7 @@ def recover(runtime: Path) -> list[dict[str, Any]]:
                     "récupération refusée : le Gateway propriétaire du tour est toujours "
                     "actif ; l'arrêter d'abord"
                 )
+        records = [item for item in records if item[0] not in gone]
         attestation = ollama_idle() if records else {}
         archive = _admission_dir(runtime, create=True) / "recovered.jsonl"
         fd = os.open(archive, os.O_WRONLY | os.O_CREAT | os.O_APPEND | os.O_NOFOLLOW, 0o600)

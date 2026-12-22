@@ -24,8 +24,8 @@
    "ticket_pending_after_near_misses": true
   },
   "concurrency": {
-   "lock_released_after_s": 0.01,
-   "slow_turn_holder": "15805",
+   "lock_released_after_s": 0.02,
+   "slow_turn_holder": "20168",
    "slow_turn_holder_is_helper": true,
    "slow_turn_model_requests": 1,
    "slow_turn_ok": true,
@@ -42,6 +42,7 @@
    ]
   },
   "gateway_crash": {
+   "gate_gave_up_after_s": 60.99,
    "guards_after_crash": {
     "maintenance_lock": "uncertain",
     "shell_claw_lock_worker": "uncertain",
@@ -66,9 +67,13 @@
    "recovery_attestation": [
     "idle"
    ],
+   "recovery_refused_while_gate_drains": true,
    "recovery_refused_while_model_loaded": true,
    "upstream_records_after_crash": 1,
-   "upstream_records_after_refused_recovery": 1
+   "upstream_records_after_refused_recovery": 1,
+   "upstream_states_at_first_recovery": [
+    "draining"
+   ]
   },
   "gateway_health": true,
   "gateway_stop": {
@@ -89,7 +94,7 @@
     "worker_lock": "busy"
    },
    "holder_after_kill_is_helper": true,
-   "released_after_s": 10.35,
+   "released_after_s": 10.27,
    "run_completed_in_gateway": true
   },
   "killed_helper": {
@@ -112,7 +117,7 @@
    "worker_turn_refused_uncertain": true
   },
   "sse_disconnect": {
-   "close_returned_after_s": 0.95,
+   "close_returned_after_s": 0.68,
    "first_delta": true,
    "guards_after_close": {},
    "guards_while_upstream_drains": null,
@@ -136,6 +141,9 @@
  },
  "inference_gate": {
   "forwarded": 15,
+  "forwarded_bound_to_turn_prompt": {
+   "False": 15
+  },
   "generation_senders": [
    "harness"
   ],
@@ -145,7 +153,8 @@
   "refused": [],
   "upstream_ends": {
    "completed": 12,
-   "model_unloaded": 3
+   "model_unloaded": 2,
+   "uncertain": 1
   }
  },
  "turns": [
@@ -168,16 +177,16 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "ca8c0981fbf679946a018ddbda165ba310f810eb3a2fbb96af0a03b7e87ae6c0",
-     "runId": "1ac05fb7-a350-4ff8-ab04-aad88d6450d8",
+     "promptSha256": "2ade155edcd94309346830dfc736bdeee6f81681a3983366209e657bb913516e",
+     "runId": "e087473e-633b-4311-845d-19f5b2e75c57",
      "senderId": null,
-     "sessionId": "6441a401-630b-43c2-8e12-b31406ad6dfa",
-     "sessionKey": "agent:chef-operations:explicit:6441a401-630b-43c2-8e12-b31406ad6dfa",
+     "sessionId": "b02f3cec-69f2-4b67-9238-610124354249",
+     "sessionKey": "agent:chef-operations:explicit:b02f3cec-69f2-4b67-9238-610124354249",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 22.77,
-   "error": "{ \"runId\": \"1ac05fb7-a350-4ff8-ab04-aad88d6450d8\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
+   "elapsed_s": 26.81,
+   "error": "{ \"runId\": \"e087473e-633b-4311-845d-19f5b2e75c57\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
    "holders_at_model_request": [],
    "model_requests": 0,
    "ok": false,
@@ -205,15 +214,15 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "d8e67e66aa1b936f862dae688c0a95c8126d804d0902259485c3bab95c74e086",
-     "runId": "chatcmpl_73f2a9fc-9b5e-4347-9f19-336598a8a3a1",
+     "promptSha256": "1f5c8ccb2c2aa6134ea8dd09e5bc9c5c56eba46649fbc83b4c94b1f4ae4f99b6",
+     "runId": "chatcmpl_b2ab575a-7031-46b7-b9dc-753fb15766f0",
      "senderId": null,
-     "sessionId": "fdd735c5-1ab7-49ea-8741-eaf919020489",
-     "sessionKey": "agent:chef-operations:openai-user:g05-5267bab2",
+     "sessionId": "1aa09a43-139f-47c1-a3ef-95b1572d61c1",
+     "sessionKey": "agent:chef-operations:openai-user:g05-0f2788f3",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 13.79,
+   "elapsed_s": 13.71,
    "error": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}",
    "holders_at_model_request": [],
    "model_requests": 0,
@@ -236,21 +245,21 @@
     {
      "agentId": "chef-operations",
      "channel": "webchat",
-     "channelId": "agent:chef-operations:g05-e04c18a6",
-     "chatId": "agent:chef-operations:g05-e04c18a6",
+     "channelId": "agent:chef-operations:g05-86118a6d",
+     "chatId": "agent:chef-operations:g05-86118a6d",
      "messageProvider": "webchat",
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "cae7efeea267d42e9dfd595e16ab5d27da321fb47f5e7b7ec360e003f3515a1b",
-     "runId": "0210bd1d-7356-43ad-9a09-84f2189e8195",
+     "promptSha256": "26c9d49480ab4cb520049b50aead73bc687c229c2d74fc407939c595d570e6b6",
+     "runId": "8cd7c14d-d739-4799-a91e-b5973546aa59",
      "senderId": "cli",
-     "sessionId": "cfcc475d-f7fe-480b-a25d-3f8633b5c5f9",
-     "sessionKey": "agent:chef-operations:g05-e04c18a6",
+     "sessionId": "5b2fd4da-a2a7-49d4-80de-651f564f642e",
+     "sessionKey": "agent:chef-operations:g05-86118a6d",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 14.18,
+   "elapsed_s": 14.06,
    "error": "",
    "holders_at_model_request": [],
    "model_requests": 0,
@@ -278,11 +287,11 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "b6e443ff18afba3a5d6ef7ec7fa6e0277ed4e0d0e42ed7269f56870b192a4716",
-     "runId": "d93547d3-f80b-4c40-a832-0b253317aaa4",
+     "promptSha256": "bec6518dd5e7e17e8b18121f5e671811bf6f71fff66385d5679d5432c5a8df64",
+     "runId": "57a416d7-92b9-402c-9180-7deae1e43b40",
      "senderId": null,
-     "sessionId": "c52a928a-fa05-4f3e-ba7f-eda7080017a4",
-     "sessionKey": "agent:chef-operations:explicit:c52a928a-fa05-4f3e-ba7f-eda7080017a4",
+     "sessionId": "07b23193-0d8f-465a-a6b1-c101211fd64f",
+     "sessionKey": "agent:chef-operations:explicit:07b23193-0d8f-465a-a6b1-c101211fd64f",
      "trigger": "user"
     },
     {
@@ -294,18 +303,18 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "end",
-     "promptSha256": "b6e443ff18afba3a5d6ef7ec7fa6e0277ed4e0d0e42ed7269f56870b192a4716",
-     "runId": "d93547d3-f80b-4c40-a832-0b253317aaa4",
+     "promptSha256": "bec6518dd5e7e17e8b18121f5e671811bf6f71fff66385d5679d5432c5a8df64",
+     "runId": "57a416d7-92b9-402c-9180-7deae1e43b40",
      "senderId": null,
-     "sessionId": "c52a928a-fa05-4f3e-ba7f-eda7080017a4",
-     "sessionKey": "agent:chef-operations:explicit:c52a928a-fa05-4f3e-ba7f-eda7080017a4",
+     "sessionId": "07b23193-0d8f-465a-a6b1-c101211fd64f",
+     "sessionKey": "agent:chef-operations:explicit:07b23193-0d8f-465a-a6b1-c101211fd64f",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 5.52,
+   "elapsed_s": 5.0,
    "error": "",
    "holders_at_model_request": [
-    "14944"
+    "18861"
    ],
    "model_requests": 1,
    "ok": true,
@@ -332,11 +341,11 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "e8748d42378d4bd7c0b61077a8b871712413664b8536d423c527cd2ef14e05f3",
-     "runId": "chatcmpl_2a8435ae-be8e-458c-8041-5b1b4e27b760",
+     "promptSha256": "b12f960f74d49c1157f998f6b59cf689501208de250c505208225aa7190b9c15",
+     "runId": "chatcmpl_ff119d28-560f-4d6d-bf45-26ffcbf56ee3",
      "senderId": null,
-     "sessionId": "c5c3c09e-8972-4f23-8be1-b78e219d914c",
-     "sessionKey": "agent:chef-operations:openai-user:clawfedora-919690e0-03aa-4e15-9e1f-68368adca9da",
+     "sessionId": "346f8510-17db-41b4-b682-e905a771c37a",
+     "sessionKey": "agent:chef-operations:openai-user:clawfedora-be243bfa-e917-48c5-9644-4dcf49dd156e",
      "trigger": "user"
     },
     {
@@ -348,18 +357,18 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "end",
-     "promptSha256": "e8748d42378d4bd7c0b61077a8b871712413664b8536d423c527cd2ef14e05f3",
-     "runId": "chatcmpl_2a8435ae-be8e-458c-8041-5b1b4e27b760",
+     "promptSha256": "b12f960f74d49c1157f998f6b59cf689501208de250c505208225aa7190b9c15",
+     "runId": "chatcmpl_ff119d28-560f-4d6d-bf45-26ffcbf56ee3",
      "senderId": null,
-     "sessionId": "c5c3c09e-8972-4f23-8be1-b78e219d914c",
-     "sessionKey": "agent:chef-operations:openai-user:clawfedora-919690e0-03aa-4e15-9e1f-68368adca9da",
+     "sessionId": "346f8510-17db-41b4-b682-e905a771c37a",
+     "sessionKey": "agent:chef-operations:openai-user:clawfedora-be243bfa-e917-48c5-9644-4dcf49dd156e",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 4.48,
+   "elapsed_s": 3.95,
    "error": "",
    "holders_at_model_request": [
-    "14944"
+    "18861"
    ],
    "model_requests": 1,
    "ok": true,
@@ -385,11 +394,11 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "21d32108ed03045a5f74341643af5929bea5e70f0b625d46af9eed1d07c1a099",
-     "runId": "0613bbfa-061a-46b9-bb82-cf69e5e293ca",
+     "promptSha256": "8d296ab145be48f6597a3581d23b1b25555ea92bae8aebbb518b4a19a12af988",
+     "runId": "f5634b6f-44ab-4e82-99a6-8d21a962eee2",
      "senderId": null,
-     "sessionId": "b26330fd-407d-4ab0-b586-f311527e7523",
-     "sessionKey": "agent:chef-operations:explicit:b26330fd-407d-4ab0-b586-f311527e7523",
+     "sessionId": "a5806e53-9200-4b9d-9de0-b0c91e88d94b",
+     "sessionKey": "agent:chef-operations:explicit:a5806e53-9200-4b9d-9de0-b0c91e88d94b",
      "trigger": "user"
     },
     {
@@ -401,20 +410,20 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "end",
-     "promptSha256": "21d32108ed03045a5f74341643af5929bea5e70f0b625d46af9eed1d07c1a099",
-     "runId": "0613bbfa-061a-46b9-bb82-cf69e5e293ca",
+     "promptSha256": "8d296ab145be48f6597a3581d23b1b25555ea92bae8aebbb518b4a19a12af988",
+     "runId": "f5634b6f-44ab-4e82-99a6-8d21a962eee2",
      "senderId": null,
-     "sessionId": "b26330fd-407d-4ab0-b586-f311527e7523",
-     "sessionKey": "agent:chef-operations:explicit:b26330fd-407d-4ab0-b586-f311527e7523",
+     "sessionId": "a5806e53-9200-4b9d-9de0-b0c91e88d94b",
+     "sessionKey": "agent:chef-operations:explicit:a5806e53-9200-4b9d-9de0-b0c91e88d94b",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 2.86,
+   "elapsed_s": 2.57,
    "error": "",
    "holders_at_model_request": [
-    "15746"
+    "20120"
    ],
-   "lock_released_after_s": 0.01,
+   "lock_released_after_s": 0.0,
    "model_requests": 1,
    "ok": true,
    "path": "free/cli-gateway",
@@ -439,11 +448,11 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "9cf50a025913585bddec4c1c75aedef7025002560a8910b0fe1298d63a130e30",
-     "runId": "chatcmpl_345c736f-c1ba-4bf1-8011-d97bd8f472b6",
+     "promptSha256": "56d78baf552270cebba8cdea8b41ff8032a07ce4a2207419a2d2088545e270b0",
+     "runId": "chatcmpl_ee82deb0-ff7b-4c55-8d17-948797eb4373",
      "senderId": null,
-     "sessionId": "7bd41e76-4b59-4dd6-b0bc-7412ea445766",
-     "sessionKey": "agent:chef-operations:openai-user:g05-60e744b4",
+     "sessionId": "27343174-9151-4442-8f00-3d01b6375714",
+     "sessionKey": "agent:chef-operations:openai-user:g05-ba29f16c",
      "trigger": "user"
     },
     {
@@ -455,18 +464,18 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "end",
-     "promptSha256": "9cf50a025913585bddec4c1c75aedef7025002560a8910b0fe1298d63a130e30",
-     "runId": "chatcmpl_345c736f-c1ba-4bf1-8011-d97bd8f472b6",
+     "promptSha256": "56d78baf552270cebba8cdea8b41ff8032a07ce4a2207419a2d2088545e270b0",
+     "runId": "chatcmpl_ee82deb0-ff7b-4c55-8d17-948797eb4373",
      "senderId": null,
-     "sessionId": "7bd41e76-4b59-4dd6-b0bc-7412ea445766",
-     "sessionKey": "agent:chef-operations:openai-user:g05-60e744b4",
+     "sessionId": "27343174-9151-4442-8f00-3d01b6375714",
+     "sessionKey": "agent:chef-operations:openai-user:g05-ba29f16c",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 1.73,
+   "elapsed_s": 1.61,
    "error": "",
    "holders_at_model_request": [
-    "15772"
+    "20128"
    ],
    "lock_released_after_s": 0.01,
    "model_requests": 1,
@@ -487,40 +496,40 @@
     {
      "agentId": "chef-operations",
      "channel": "webchat",
-     "channelId": "agent:chef-operations:g05-9dc1bfb0",
-     "chatId": "agent:chef-operations:g05-9dc1bfb0",
+     "channelId": "agent:chef-operations:g05-c91be8c3",
+     "chatId": "agent:chef-operations:g05-c91be8c3",
      "messageProvider": "webchat",
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "e05a0bfb5ca3222314cbf16a524b7172b3dcfc51aa193f68b98424713a72f236",
-     "runId": "52f26685-3a45-4631-893e-fc45037ffbf1",
+     "promptSha256": "56c59a4797b0ac752b3807effbb38a75005a8d8484b54adcef9edc5b4f3e350c",
+     "runId": "d252d3e2-fdc8-4a50-aefe-dd1f24f6e36d",
      "senderId": "cli",
-     "sessionId": "f2e21231-3064-46eb-a81e-4a5bc07492a3",
-     "sessionKey": "agent:chef-operations:g05-9dc1bfb0",
+     "sessionId": "88d0118b-326b-4e40-aff7-f8456fddc548",
+     "sessionKey": "agent:chef-operations:g05-c91be8c3",
      "trigger": "user"
     },
     {
      "agentId": "chef-operations",
      "channel": "webchat",
-     "channelId": "agent:chef-operations:g05-9dc1bfb0",
-     "chatId": "agent:chef-operations:g05-9dc1bfb0",
+     "channelId": "agent:chef-operations:g05-c91be8c3",
+     "chatId": "agent:chef-operations:g05-c91be8c3",
      "messageProvider": "webchat",
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "end",
-     "promptSha256": "e05a0bfb5ca3222314cbf16a524b7172b3dcfc51aa193f68b98424713a72f236",
-     "runId": "52f26685-3a45-4631-893e-fc45037ffbf1",
+     "promptSha256": "56c59a4797b0ac752b3807effbb38a75005a8d8484b54adcef9edc5b4f3e350c",
+     "runId": "d252d3e2-fdc8-4a50-aefe-dd1f24f6e36d",
      "senderId": "cli",
-     "sessionId": "f2e21231-3064-46eb-a81e-4a5bc07492a3",
-     "sessionKey": "agent:chef-operations:g05-9dc1bfb0",
+     "sessionId": "88d0118b-326b-4e40-aff7-f8456fddc548",
+     "sessionKey": "agent:chef-operations:g05-c91be8c3",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 2.71,
+   "elapsed_s": 2.58,
    "error": "",
    "holders_at_model_request": [
-    "15796"
+    "20152"
    ],
    "lock_released_after_s": 0.01,
    "model_requests": 1,
@@ -536,8 +545,8 @@
    "admission_reasons": [],
    "admission_refusal_in_gateway_log": false,
    "admission_requests": [],
-   "elapsed_s": 8.23,
-   "error": "{ \"ok\": false, \"error\": { \"type\": \"cli_error\", \"message\": \"Cannot admit agent --local for agent state in state root /tmp/g05-t2a-wj2u2up9/state/openclaw: This operation requires exclusive offline state ownership. No local mutation was attem",
+   "elapsed_s": 7.76,
+   "error": "{ \"ok\": false, \"error\": { \"type\": \"cli_error\", \"message\": \"Cannot admit agent --local for agent state in state root /tmp/g05-t2a-drp9eukm/state/openclaw: This operation requires exclusive offline state ownership. No local mutation was attem",
    "holders_at_model_request": [],
    "model_requests": 0,
    "ok": false,
@@ -563,11 +572,11 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "end",
-     "promptSha256": "2c362d23d66e173ba5b34241135637d0f6ca27ca86e68a89bd8fc52bce6ecc42",
-     "runId": "chatcmpl_23c0ab40-5d85-4c46-9bf2-2537ef075445",
+     "promptSha256": "ebd1842975c1d6d93ee5616b4c1f2f99a1ecadb15ce512f06178057ce3e3891f",
+     "runId": "chatcmpl_a589ad08-2c86-4945-847e-8376fbac116f",
      "senderId": null,
-     "sessionId": "60682f25-9b19-4af7-ab52-ca70408a60bd",
-     "sessionKey": "agent:chef-operations:openai-user:g05-d326da12",
+     "sessionId": "5eb852ac-4c95-4022-a646-fa98e53811f1",
+     "sessionKey": "agent:chef-operations:openai-user:g05-a288ce83",
      "trigger": "user"
     },
     {
@@ -579,11 +588,11 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "9fe274174d1f11114b1ee184d8060782149e16c39354055393f530d59f12a3e7",
-     "runId": "cf5be3d4-c0b5-4231-9bf7-2841cf4db48b",
+     "promptSha256": "2abc50cf48e1e00161a36fb01a0743b09bbe8851127de224ebde4e325ed9aebc",
+     "runId": "ad178f10-2585-45c2-834a-8beace401934",
      "senderId": null,
-     "sessionId": "5246b500-6343-4c44-92c2-c02e8061ff6a",
-     "sessionKey": "agent:chef-operations:explicit:5246b500-6343-4c44-92c2-c02e8061ff6a",
+     "sessionId": "647e3100-3c21-4d7e-bb54-f2beb8cc2f17",
+     "sessionKey": "agent:chef-operations:explicit:647e3100-3c21-4d7e-bb54-f2beb8cc2f17",
      "trigger": "user"
     },
     {
@@ -595,18 +604,18 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "end",
-     "promptSha256": "9fe274174d1f11114b1ee184d8060782149e16c39354055393f530d59f12a3e7",
-     "runId": "cf5be3d4-c0b5-4231-9bf7-2841cf4db48b",
+     "promptSha256": "2abc50cf48e1e00161a36fb01a0743b09bbe8851127de224ebde4e325ed9aebc",
+     "runId": "ad178f10-2585-45c2-834a-8beace401934",
      "senderId": null,
-     "sessionId": "5246b500-6343-4c44-92c2-c02e8061ff6a",
-     "sessionKey": "agent:chef-operations:explicit:5246b500-6343-4c44-92c2-c02e8061ff6a",
+     "sessionId": "647e3100-3c21-4d7e-bb54-f2beb8cc2f17",
+     "sessionKey": "agent:chef-operations:explicit:647e3100-3c21-4d7e-bb54-f2beb8cc2f17",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 3.79,
+   "elapsed_s": 4.06,
    "error": "",
    "holders_at_model_request": [
-    "15872"
+    "20289"
    ],
    "model_requests": 1,
    "ok": true,
@@ -634,16 +643,16 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "b18f7b1e612ff8ea3e6cb577794ba7efa377e211fc90befd2058ef78d4519337",
-     "runId": "1535e7b1-611f-4ff9-9406-06fd60997f9b",
+     "promptSha256": "85f54fe0320d3461952f927b29e0417d38aae3e3fb60e1e174f64a5194adc08e",
+     "runId": "c20f9f3c-a6b5-4f67-b8c9-35188141c0a1",
      "senderId": null,
-     "sessionId": "733b3a0e-e23d-4ac1-8cc1-ecd30cda0990",
-     "sessionKey": "agent:chef-operations:explicit:733b3a0e-e23d-4ac1-8cc1-ecd30cda0990",
+     "sessionId": "5c317fcc-f74d-4575-8cd5-f74946eb511a",
+     "sessionKey": "agent:chef-operations:explicit:5c317fcc-f74d-4575-8cd5-f74946eb511a",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 6.83,
-   "error": "{ \"runId\": \"1535e7b1-611f-4ff9-9406-06fd60997f9b\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : mode jeux actif: reprendre le profil quotidien avan",
+   "elapsed_s": 6.66,
+   "error": "{ \"runId\": \"c20f9f3c-a6b5-4f67-b8c9-35188141c0a1\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : mode jeux actif: reprendre le profil quotidien avan",
    "holders_at_model_request": [],
    "model_requests": 0,
    "ok": false,
@@ -665,21 +674,21 @@
     {
      "agentId": "chef-operations",
      "channel": "webchat",
-     "channelId": "agent:chef-operations:explicit:be5e878a-b898-48f6-94e6-c8707c8a9f17",
-     "chatId": "agent:chef-operations:explicit:be5e878a-b898-48f6-94e6-c8707c8a9f17",
+     "channelId": "agent:chef-operations:explicit:dd705ced-aebc-4fed-b2fe-3c4d60e14c96",
+     "chatId": "agent:chef-operations:explicit:dd705ced-aebc-4fed-b2fe-3c4d60e14c96",
      "messageProvider": "webchat",
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "c6b3a876d8aa046332935f01d06f5d64a90f2ed9d70e9cc78828f56fe63530b1",
-     "runId": "0a7edfc6-fe7a-4b59-8a57-4386b23388f5",
+     "promptSha256": "f9858c5f2258bd3462bc901a2c8e3fe33ca898fd85f469c5843a95748cce536f",
+     "runId": "f7d0e480-e9f2-46df-84d5-5f908477e76c",
      "senderId": "cli",
-     "sessionId": "13fc4fd9-df31-4446-8b0b-5c1c5e14e0ea",
-     "sessionKey": "agent:chef-operations:explicit:be5e878a-b898-48f6-94e6-c8707c8a9f17",
+     "sessionId": "a8378101-9911-4c33-b294-86d6707b7aa7",
+     "sessionKey": "agent:chef-operations:explicit:dd705ced-aebc-4fed-b2fe-3c4d60e14c96",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 6.18,
+   "elapsed_s": 6.44,
    "error": "",
    "holders_at_model_request": [],
    "model_requests": 0,
@@ -709,15 +718,15 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "c6b3a876d8aa046332935f01d06f5d64a90f2ed9d70e9cc78828f56fe63530b1",
-     "runId": "chatcmpl_84fad18c-9f10-4c3e-8aa7-7497f7b65f80",
+     "promptSha256": "f9858c5f2258bd3462bc901a2c8e3fe33ca898fd85f469c5843a95748cce536f",
+     "runId": "chatcmpl_a0f23543-c22c-4e22-9b04-ddf576441745",
      "senderId": null,
-     "sessionId": "7a33c62c-8c4b-441a-93b9-6cfe960ee281",
-     "sessionKey": "agent:chef-operations:openai-user:be5e878a-b898-48f6-94e6-c8707c8a9f17",
+     "sessionId": "b02d093c-0597-44d6-8676-3b66f75fbb6e",
+     "sessionKey": "agent:chef-operations:openai-user:dd705ced-aebc-4fed-b2fe-3c4d60e14c96",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 5.71,
+   "elapsed_s": 5.77,
    "error": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}",
    "holders_at_model_request": [],
    "model_requests": 0,
@@ -747,16 +756,16 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "c6b3a876d8aa046332935f01d06f5d64a90f2ed9d70e9cc78828f56fe63530b1",
-     "runId": "3646fd14-d56b-47ac-a411-db9aa7606d1e",
+     "promptSha256": "f9858c5f2258bd3462bc901a2c8e3fe33ca898fd85f469c5843a95748cce536f",
+     "runId": "ed34182d-deaf-4367-80c5-358b0de9e777",
      "senderId": null,
-     "sessionId": "3d65f01f-736e-4310-87da-62143a815894",
-     "sessionKey": "agent:chef-operations:explicit:3d65f01f-736e-4310-87da-62143a815894",
+     "sessionId": "a6524522-1aee-49c7-a3aa-038ed24f99b9",
+     "sessionKey": "agent:chef-operations:explicit:a6524522-1aee-49c7-a3aa-038ed24f99b9",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 6.74,
-   "error": "{ \"runId\": \"3646fd14-d56b-47ac-a411-db9aa7606d1e\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
+   "elapsed_s": 6.61,
+   "error": "{ \"runId\": \"ed34182d-deaf-4367-80c5-358b0de9e777\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
    "holders_at_model_request": [],
    "model_requests": 0,
    "ok": false,
@@ -785,16 +794,16 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "18336c89929988726d964f0841c311208ed62e955ee32274d294683d830c379f",
-     "runId": "9bfd7ef7-dc4b-4e82-b913-e9cc9fb47538",
+     "promptSha256": "a0ccbbcffe7f87e47f9ce8c4915f95e00d23e629532f817caf63e51663e0eec0",
+     "runId": "c933f9fb-1974-4e4b-a652-0bf430eaacd8",
      "senderId": null,
-     "sessionId": "be5e878a-b898-48f6-94e6-c8707c8a9f17",
-     "sessionKey": "agent:chef-operations:explicit:be5e878a-b898-48f6-94e6-c8707c8a9f17",
+     "sessionId": "dd705ced-aebc-4fed-b2fe-3c4d60e14c96",
+     "sessionKey": "agent:chef-operations:explicit:dd705ced-aebc-4fed-b2fe-3c4d60e14c96",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 6.72,
-   "error": "{ \"runId\": \"9bfd7ef7-dc4b-4e82-b913-e9cc9fb47538\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
+   "elapsed_s": 6.68,
+   "error": "{ \"runId\": \"c933f9fb-1974-4e4b-a652-0bf430eaacd8\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
    "holders_at_model_request": [],
    "model_requests": 0,
    "ok": false,
@@ -822,11 +831,11 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "c6b3a876d8aa046332935f01d06f5d64a90f2ed9d70e9cc78828f56fe63530b1",
-     "runId": "484c0469-33b1-4292-9c9f-5eb750c96a04",
+     "promptSha256": "f9858c5f2258bd3462bc901a2c8e3fe33ca898fd85f469c5843a95748cce536f",
+     "runId": "58385e92-381c-475c-9843-e1e0df41c295",
      "senderId": null,
-     "sessionId": "be5e878a-b898-48f6-94e6-c8707c8a9f17",
-     "sessionKey": "agent:chef-operations:explicit:be5e878a-b898-48f6-94e6-c8707c8a9f17",
+     "sessionId": "dd705ced-aebc-4fed-b2fe-3c4d60e14c96",
+     "sessionKey": "agent:chef-operations:explicit:dd705ced-aebc-4fed-b2fe-3c4d60e14c96",
      "trigger": "user"
     },
     {
@@ -838,18 +847,18 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "end",
-     "promptSha256": "c6b3a876d8aa046332935f01d06f5d64a90f2ed9d70e9cc78828f56fe63530b1",
-     "runId": "484c0469-33b1-4292-9c9f-5eb750c96a04",
+     "promptSha256": "f9858c5f2258bd3462bc901a2c8e3fe33ca898fd85f469c5843a95748cce536f",
+     "runId": "58385e92-381c-475c-9843-e1e0df41c295",
      "senderId": null,
-     "sessionId": "be5e878a-b898-48f6-94e6-c8707c8a9f17",
-     "sessionKey": "agent:chef-operations:explicit:be5e878a-b898-48f6-94e6-c8707c8a9f17",
+     "sessionId": "dd705ced-aebc-4fed-b2fe-3c4d60e14c96",
+     "sessionKey": "agent:chef-operations:explicit:dd705ced-aebc-4fed-b2fe-3c4d60e14c96",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 2.73,
+   "elapsed_s": 2.65,
    "error": "",
    "holders_at_model_request": [
-    "14944"
+    "18861"
    ],
    "model_requests": 1,
    "ok": true,
@@ -872,21 +881,21 @@
     {
      "agentId": "chef-operations",
      "channel": "webchat",
-     "channelId": "agent:chef-operations:openai-user:clawfedora-f1acbd02-5c41-47f4-b255-cb136db90d0e",
-     "chatId": "agent:chef-operations:openai-user:clawfedora-f1acbd02-5c41-47f4-b255-cb136db90d0e",
+     "channelId": "agent:chef-operations:openai-user:clawfedora-bdc74a20-1f7d-4d3d-909f-1c5fe86e5912",
+     "chatId": "agent:chef-operations:openai-user:clawfedora-bdc74a20-1f7d-4d3d-909f-1c5fe86e5912",
      "messageProvider": "webchat",
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "bd1ef62fa8a18fc23517eeff616d278a267fb3a9f10802e6cf930e17c1aacfb0",
-     "runId": "3a0f784d-64ad-4495-9726-b75df539397a",
+     "promptSha256": "e7a88e46bea0f3539c11914b48107625042f30d2842f244043f0d9bdbb543689",
+     "runId": "3c5d53a4-e7a6-4f7f-a2f6-f7c86a1eb6b5",
      "senderId": "cli",
-     "sessionId": "53684e9c-ab2b-40c9-8cfd-ea23684e7e9a",
-     "sessionKey": "agent:chef-operations:openai-user:clawfedora-f1acbd02-5c41-47f4-b255-cb136db90d0e",
+     "sessionId": "debc2173-1812-4979-a40a-3097ae31a88c",
+     "sessionKey": "agent:chef-operations:openai-user:clawfedora-bdc74a20-1f7d-4d3d-909f-1c5fe86e5912",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 6.25,
+   "elapsed_s": 6.3,
    "error": "",
    "holders_at_model_request": [],
    "model_requests": 0,
@@ -916,11 +925,11 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "bd1ef62fa8a18fc23517eeff616d278a267fb3a9f10802e6cf930e17c1aacfb0",
-     "runId": "chatcmpl_774bf5d8-bd28-4459-b5ef-0957cfdfe6d3",
+     "promptSha256": "e7a88e46bea0f3539c11914b48107625042f30d2842f244043f0d9bdbb543689",
+     "runId": "chatcmpl_3f9e53ff-2420-4695-a3a1-ff1f155c6f25",
      "senderId": null,
-     "sessionId": "53684e9c-ab2b-40c9-8cfd-ea23684e7e9a",
-     "sessionKey": "agent:chef-operations:openai-user:clawfedora-f1acbd02-5c41-47f4-b255-cb136db90d0e",
+     "sessionId": "debc2173-1812-4979-a40a-3097ae31a88c",
+     "sessionKey": "agent:chef-operations:openai-user:clawfedora-bdc74a20-1f7d-4d3d-909f-1c5fe86e5912",
      "trigger": "user"
     },
     {
@@ -932,18 +941,18 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "end",
-     "promptSha256": "bd1ef62fa8a18fc23517eeff616d278a267fb3a9f10802e6cf930e17c1aacfb0",
-     "runId": "chatcmpl_774bf5d8-bd28-4459-b5ef-0957cfdfe6d3",
+     "promptSha256": "e7a88e46bea0f3539c11914b48107625042f30d2842f244043f0d9bdbb543689",
+     "runId": "chatcmpl_3f9e53ff-2420-4695-a3a1-ff1f155c6f25",
      "senderId": null,
-     "sessionId": "53684e9c-ab2b-40c9-8cfd-ea23684e7e9a",
-     "sessionKey": "agent:chef-operations:openai-user:clawfedora-f1acbd02-5c41-47f4-b255-cb136db90d0e",
+     "sessionId": "debc2173-1812-4979-a40a-3097ae31a88c",
+     "sessionKey": "agent:chef-operations:openai-user:clawfedora-bdc74a20-1f7d-4d3d-909f-1c5fe86e5912",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 1.58,
+   "elapsed_s": 1.86,
    "error": "",
    "holders_at_model_request": [
-    "14944"
+    "18861"
    ],
    "model_requests": 1,
    "ok": true,
@@ -988,16 +997,16 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "4999478e26a02de5cbc2bd532a5c6e9b7cbbd42c80ea52b62e42bd6f1e5fd71d",
-     "runId": "fb8fc771-ac52-4927-816d-8f3cb13b8824",
+     "promptSha256": "b63197a99ef7340a5b8bab1f38f3b0e8076559cb97b4079e7cdd79b71839c02a",
+     "runId": "9b501c8d-ce41-42ed-99ed-d0b8576f3093",
      "senderId": null,
-     "sessionId": "7d189eb3-b1bf-40f6-a7b5-82f7eb4c3392",
-     "sessionKey": "agent:chef-operations:explicit:7d189eb3-b1bf-40f6-a7b5-82f7eb4c3392",
+     "sessionId": "027a046b-05b2-47fc-988c-5c9350671b22",
+     "sessionKey": "agent:chef-operations:explicit:027a046b-05b2-47fc-988c-5c9350671b22",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 17.46,
-   "error": "{ \"runId\": \"fb8fc771-ac52-4927-816d-8f3cb13b8824\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : fin de tour OpenClaw incertaine : génération, maint",
+   "elapsed_s": 13.05,
+   "error": "{ \"runId\": \"9b501c8d-ce41-42ed-99ed-d0b8576f3093\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : fin de tour OpenClaw incertaine : génération, maint",
    "holders_at_model_request": [],
    "model_requests": 0,
    "ok": false,
@@ -1019,21 +1028,21 @@
     {
      "agentId": "chef-operations",
      "channel": "webchat",
-     "channelId": "agent:chef-operations:g05-8d060fec",
-     "chatId": "agent:chef-operations:g05-8d060fec",
+     "channelId": "agent:chef-operations:g05-4c4096b5",
+     "chatId": "agent:chef-operations:g05-4c4096b5",
      "messageProvider": "webchat",
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "9034fdfe05bc1fdd460168c95eb0410f079406d0a8b8e58c3bef6a4effa2025f",
-     "runId": "a5ecd6b7-7a61-4c64-8bd2-f1627f871087",
+     "promptSha256": "fbc96a694cacf5fb5457d2a4bf5e33a5b094431f01008db7fb89e3122143e7d0",
+     "runId": "7378cdb2-4aa1-4682-a024-8ed6f3180fd3",
      "senderId": "cli",
-     "sessionId": "f1aef9a9-42a1-4ca9-87c6-b41cf95aac5e",
-     "sessionKey": "agent:chef-operations:g05-8d060fec",
+     "sessionId": "f980735a-a49a-4441-8093-fbef60f77ccc",
+     "sessionKey": "agent:chef-operations:g05-4c4096b5",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 6.75,
+   "elapsed_s": 6.2,
    "error": "",
    "holders_at_model_request": [],
    "model_requests": 0,
@@ -1060,11 +1069,11 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "admit",
-     "promptSha256": "c31f68abcb2346944e656803e5c9bfc6893b12591fa0ab9a81677e6ec8a8ccc7",
-     "runId": "34e7c4bb-cdb1-47a8-ab29-bfc0e0180894",
+     "promptSha256": "ecc798b1fe8201fad8e19b2bbd24df3bab9af20f537bfb600a7b9a813c352e47",
+     "runId": "cbfbd248-edf1-4489-b6cd-f1bea3ad5276",
      "senderId": null,
-     "sessionId": "81f86a00-fcca-41e7-96ae-810cb44eb126",
-     "sessionKey": "agent:chef-operations:explicit:81f86a00-fcca-41e7-96ae-810cb44eb126",
+     "sessionId": "8689e862-f7b1-407e-984c-8ddcf64a5dc5",
+     "sessionKey": "agent:chef-operations:explicit:8689e862-f7b1-407e-984c-8ddcf64a5dc5",
      "trigger": "user"
     },
     {
@@ -1076,20 +1085,20 @@
      "modelId": "qwen3.5:9b-q4_K_M",
      "modelProviderId": "ollama",
      "op": "end",
-     "promptSha256": "c31f68abcb2346944e656803e5c9bfc6893b12591fa0ab9a81677e6ec8a8ccc7",
-     "runId": "34e7c4bb-cdb1-47a8-ab29-bfc0e0180894",
+     "promptSha256": "ecc798b1fe8201fad8e19b2bbd24df3bab9af20f537bfb600a7b9a813c352e47",
+     "runId": "cbfbd248-edf1-4489-b6cd-f1bea3ad5276",
      "senderId": null,
-     "sessionId": "81f86a00-fcca-41e7-96ae-810cb44eb126",
-     "sessionKey": "agent:chef-operations:explicit:81f86a00-fcca-41e7-96ae-810cb44eb126",
+     "sessionId": "8689e862-f7b1-407e-984c-8ddcf64a5dc5",
+     "sessionKey": "agent:chef-operations:explicit:8689e862-f7b1-407e-984c-8ddcf64a5dc5",
      "trigger": "user"
     }
    ],
-   "elapsed_s": 3.13,
+   "elapsed_s": 3.75,
    "error": "",
    "holders_at_model_request": [
-    "17408"
+    "22889"
    ],
-   "lock_released_after_s": 0.01,
+   "lock_released_after_s": 0.02,
    "model_requests": 1,
    "ok": true,
    "path": "crash/after-recovery-cli",

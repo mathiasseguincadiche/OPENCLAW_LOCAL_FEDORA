@@ -70,6 +70,8 @@ Le Gateway n'atteint plus Ollama directement. Son unique fournisseur pointe sur 
 - le modèle demandé est celui du tour ;
 - **aucune génération précédente n'est active ou incertaine** (CA-573-05) : chaque génération relayée a son propre registre `inflight-*.json` (type `upstream`), retiré seulement à la fin complète du flux amont, ou après l'arrêt attesté d'Ollama si le client part avant la fin, y compris avant les en-têtes. Ce registre bloque aussi le worker, la maintenance et le profil jeux, comme un tour T2a.
 
+**Atomicité et récupération (CA-573-07/08).** Le registre `upstream` est publié sous un bail noyau (`flock`) **avant** une seconde vérification complète de la décision ; rien n'est envoyé à Ollama sans elle. Tout preneur de `worker.lock` lit les registres après son `flock` : soit il voit le registre et refuse, soit il tient le verrou et la seconde vérification refuse. La porte garde le bail tant qu'elle peut envoyer ou attendre la requête (`active`, `draining`) ; la récupération T2a refuse un registre sous bail, quel que soit `/api/ps`, et le garde jusqu'au retrait.
+
 **Routage exclusif (CA-573-06).** Une configuration qui contourne la porte est refusée à trois moments : avant le démarrage du Gateway (`ExecStartPre`), après son démarrage (garde `ExecStartPost`) et à chaque tour (helper d'admission, qui relit la configuration en vigueur, donc après un `config.patch`). Sont refusés : un autre fournisseur, une `baseUrl` autre que la porte, une adresse `:11434` où que ce soit, une API divergente, un modèle d'agent hors `ollama/`, un catalogue fusionné, un plugin hors du périmètre géré.
 
 | Élément | Valeur |

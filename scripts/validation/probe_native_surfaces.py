@@ -503,6 +503,13 @@ class FakeOllama(BaseHTTPRequestHandler):
             "chunks_sent": 0, "interrupted": False,
             "hold_headers": bool(nonce) and HEADERS_MARKER in text.rsplit(str(nonce), 1)[-1],
             "closed_before_headers": False,
+            # G05-T2b (CA-573): what kind of generation this is, without its text: the
+            # user messages' digests (compared with the admitted turn's), and the shape.
+            "user_sha256": sorted({
+                hashlib.sha256(str(item.get("content")).encode("utf-8")).hexdigest()
+                for item in messages or [] if isinstance(item, dict)
+                and item.get("role") == "user" and isinstance(item.get("content"), str)}),
+            "messages": len(messages or []), "tools": len(body.get("tools") or []),
         }
         type(self).chats.append(record)
         model, shown = str(body.get("model")), nonce or "sans-nonce"

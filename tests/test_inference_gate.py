@@ -639,7 +639,10 @@ def test_unreachable_ollama_is_a_502_and_leaves_nothing_uncertain(tmp_path: Path
 def test_records_of_a_previous_gate_are_settled_by_attestation_only(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     _record(runtime, kind="upstream", owner=DEAD, start=1, name="1" * 32)
-    _record(runtime, kind="upstream", name="2" * 32)  # a live gate's: left alone
+    # A live gate's record: it holds the lease (whatever its pid says), left alone.
+    folder = admission._admission_dir(runtime, create=False)
+    live = admission.lease_write(folder / f"inflight-{'2' * 32}.json",
+                                 {"v": 1, "kind": "upstream", "modelId": MODEL})
     _record(runtime, owner=DEAD, start=1, name="3" * 32)  # a turn: T2a recovery only
     assert gate.reconcile(runtime, attest=lambda _u, _m: None) == ["uncertain"]
     states = sorted(_kinds(runtime), key=str)
@@ -648,6 +651,7 @@ def test_records_of_a_previous_gate_are_settled_by_attestation_only(tmp_path: Pa
     assert gate.reconcile(runtime, attest=lambda _u, _m: "model_unloaded") == ["model_unloaded"]
     assert sorted(_kinds(runtime), key=str) == sorted([("native", None), ("upstream", None)],
                                                       key=str)
+    os.close(live)
 
 
 def test_attestation_requires_the_model_gone_or_ollama_stopped() -> None:
@@ -708,3 +712,261 @@ def test_the_shell_locks_read_the_same_in_flight_records() -> None:
     assert 'state/admission/inflight-*.json' in runtime_sh
     assert gate.open_upstream.__doc__ and admission._RECORD_NAME.fullmatch(
         "inflight-" + "a" * 32 + ".json")
+
+
+# ------------------------------------------ CA-573-07: atomic admission, CA-573-08: leases
+
+HOLDER = """
+import fcntl, os, sys
+fd = os.open(sys.argv[1], os.O_RDWR | os.O_CREAT, 0o600)
+fcntl.flock(fd, fcntl.LOCK_EX)
+print(os.getpid(), flush=True)
+sys.stdin.readline()
+fcntl.flock(fd, fcntl.LOCK_UN)
+print("released", flush=True)
+sys.stdin.readline()
+"""
+
+TAKER = """
+import sys
+from pathlib import Path
+from clawfedora.project_worker import maintenance_lock, worker_lock
+runtime = Path(sys.argv[1])
+lock = (maintenance_lock(runtime, inherited_fd=987) if sys.argv[2] == "maintenance"
+        else worker_lock(runtime))
+try:
+    with lock:
+        print("held", flush=True)
+        sys.stdin.readline()
+except ValueError as exc:
+    print("refused " + str(exc)[:120], flush=True)
+"""
+
+LEASER = """
+import sys
+from pathlib import Path
+from clawfedora import native_admission
+native_admission.lease_write(Path(sys.argv[1]), {"v": 1, "kind": "upstream",
+                                                 "modelId": sys.argv[2], "state": "active"})
+print("leased", flush=True)
+sys.stdin.readline()
+"""
+
+
+def _python(code: str, *args: str) -> subprocess.Popen[str]:
+    env = {**os.environ, "PYTHONPATH": str(ROOT / "src")}
+    return subprocess.Popen([sys.executable, "-c", code, *args], stdin=subprocess.PIPE,
+                            stdout=subprocess.PIPE, text=True, env=env)
+
+
+def _line(process: subprocess.Popen[str]) -> str:
+    assert process.stdout is not None
+    return process.stdout.readline().strip()
+
+
+def _say(process: subprocess.Popen[str]) -> None:
+    assert process.stdin is not None
+    process.stdin.write("\n")
+    process.stdin.flush()
+
+
+def _close(*processes: subprocess.Popen[str]) -> None:
+    for process in processes:
+        with contextlib.suppress(OSError, ValueError):
+            assert process.stdin is not None
+            process.stdin.close()
+        process.wait(20)
+
+
+def _turn_held_by_another_process(runtime: Path) -> tuple[subprocess.Popen[str], Path]:
+    holder = _python(HOLDER, str(runtime / "state/worker.lock"))
+    pid = int(_line(holder))
+    return holder, _record(runtime, holder=pid)
+
+
+def _generations(seen: list[tuple[str, str]]) -> list[tuple[str, str]]:
+    return [item for item in seen if item[1] in gate.GENERATION]
+
+
+@pytest.mark.parametrize("taker", ["maintenance", "worker"])
+def test_ca_573_07_a_lock_taken_before_the_record_is_visible_stops_the_generation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, taker: str,
+) -> None:
+    """The turn ends and a maintenance (or worker) takes worker.lock right after the
+    first check, before the upstream record is visible: it sees no record and holds the
+    lock. The second check sees it, and nothing reaches Ollama."""
+    runtime = _runtime(tmp_path)
+    holder, turn = _turn_held_by_another_process(runtime)
+    original, seen = admission.lease_write, {}
+
+    def transition(path: Path, value: dict[str, Any]) -> int:
+        if not seen:
+            turn.unlink()  # attested end of the turn (agent_end)...
+            _say(holder)  # ...then its helper releases worker.lock
+            assert _line(holder) == "released"
+            seen["taker"] = _python(TAKER, str(runtime), taker)
+            seen["answer"] = _line(seen["taker"])  # it took the lock: no record visible
+        return original(path, value)
+
+    monkeypatch.setattr(admission, "lease_write", transition)
+    try:
+        with _servers(runtime) as (url, logged):
+            status, body = _post(url + "/api/chat", _chat())
+            assert seen["answer"] == "held"
+            assert status == 400 and "aucun tour admis" in json.loads(body)["error"]
+            assert _generations(_Upstream.seen) == []  # no late generation
+            assert _kinds(runtime) == []  # the record was withdrawn
+            assert [e["decision"] for e in logged] == ["refused"]
+    finally:
+        _close(holder, *([seen["taker"]] if "taker" in seen else []))
+
+
+def test_ca_573_07_the_lock_cannot_change_hands_under_an_admitted_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The holder releases worker.lock during the transition while its record stays
+    (a crashed helper): the second check sees the lock no longer held by the turn."""
+    runtime = _runtime(tmp_path)
+    holder, _turn = _turn_held_by_another_process(runtime)
+    original, calls = admission.lease_write, []
+
+    def transition(path: Path, value: dict[str, Any]) -> int:
+        if not calls:
+            calls.append(path)
+            _say(holder)
+            assert _line(holder) == "released"
+        return original(path, value)
+
+    monkeypatch.setattr(admission, "lease_write", transition)
+    try:
+        with _servers(runtime) as (url, _logged):
+            status, body = _post(url + "/api/chat", _chat())
+            assert status == 400
+            assert "verrou worker non tenu par le tour admis" in json.loads(body)["error"]
+            assert _generations(_Upstream.seen) == []
+            assert _kinds(runtime) == [("native", None)]
+    finally:
+        _close(holder)
+
+
+def test_ca_573_07_a_lock_taker_after_the_record_is_visible_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Same transition, the record already visible: the maintenance is refused, the
+    second check refuses the generation (turn ended), and the maintenance then runs."""
+    runtime = _runtime(tmp_path)
+    holder, turn = _turn_held_by_another_process(runtime)
+    original, seen = admission.lease_write, {}
+
+    def transition(path: Path, value: dict[str, Any]) -> int:
+        lease = original(path, value)
+        if "answer" not in seen:
+            turn.unlink()
+            _say(holder)
+            assert _line(holder) == "released"
+            taker = _python(TAKER, str(runtime), "maintenance")
+            seen["answer"] = _line(taker)
+            _close(taker)
+        return lease
+
+    monkeypatch.setattr(admission, "lease_write", transition)
+    try:
+        with _servers(runtime) as (url, _logged):
+            status, body = _post(url + "/api/chat", _chat())
+            assert seen["answer"].startswith("refused") and "incertaine" in seen["answer"]
+            assert status == 400 and "aucun tour admis" in json.loads(body)["error"]
+            assert _generations(_Upstream.seen) == []
+            assert _kinds(runtime) == []
+        with maintenance_lock(runtime, inherited_fd=987):
+            pass  # nothing left: maintenance runs
+    finally:
+        _close(holder)
+
+
+def _idle(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Ollama's /api/ps answers empty: alone, it must not be enough (CA-573-08)."""
+    monkeypatch.setattr(admission, "ollama_idle",
+                        lambda: {"ps": [], "checked_at": time.time()})
+
+
+def test_ca_573_08_no_recovery_of_an_active_upstream_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The gate still waits for Ollama's answer (the request may still be queued there)
+    and the turn record is gone: an empty /api/ps proves nothing, recovery is refused."""
+    runtime = _runtime(tmp_path)
+    _idle(monkeypatch)
+    with _servers(runtime) as (url, logged):
+        lock = contextlib.ExitStack()
+        lock.enter_context(worker_lock(runtime))
+        turn = _record(runtime)
+        _Upstream.header_delay = 30.0
+        raw = _raw(url, _chat())
+        assert _wait(lambda: _Upstream.active == 1)
+        turn.unlink()
+        lock.close()
+        with pytest.raises(ValueError, match="tient encore une requête amont"):
+            admission.recover(runtime)
+        assert _kinds(runtime) == [("upstream", "active")]
+        raw.close()
+        assert _end(logged)["outcome"] == "model_unloaded"
+        assert _kinds(runtime) == []
+
+
+def test_ca_573_08_no_recovery_while_draining_then_recovery_once_uncertain(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime = _runtime(tmp_path)
+    monkeypatch.setattr(gate, "DRAIN_S", 2.0)
+    with _servers(runtime) as (url, logged):
+        lock = contextlib.ExitStack()
+        lock.enter_context(worker_lock(runtime))
+        turn = _record(runtime)
+        _Upstream.header_delay, _Upstream.sticky = 30.0, True
+        raw = _raw(url, _chat())
+        assert _wait(lambda: _Upstream.active == 1)
+        raw.close()
+        assert _wait(lambda: ("upstream", "draining") in _kinds(runtime), 5)
+        turn.unlink()
+        lock.close()
+        _idle(monkeypatch)  # even if /api/ps answered empty while the gate drains
+        with pytest.raises(ValueError, match="tient encore une requête amont"):
+            admission.recover(runtime)
+        assert _end(logged)["outcome"] == "uncertain"  # the gate gave up: lease released
+        assert _kinds(runtime) == [("upstream", "uncertain")]
+        recovered = admission.recover(runtime)
+        assert [entry["record"]["state"] for entry in recovered] == ["uncertain"]
+        assert _kinds(runtime) == []
+
+
+def test_ca_573_08_a_lease_lives_and_dies_with_its_process(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime = _runtime(tmp_path)
+    _idle(monkeypatch)
+    path = admission._admission_dir(runtime, create=True) / f"inflight-{'a' * 32}.json"
+    leaser = _python(LEASER, str(path), MODEL)
+    try:
+        assert _line(leaser) == "leased"
+        assert admission.try_lease(path) is None
+        with pytest.raises(ValueError, match="tient encore une requête amont"):
+            admission.recover(runtime)
+    finally:
+        _close(leaser)  # the gate's process is gone: the kernel released the lease
+    assert [entry["file"] for entry in admission.recover(runtime)] == [path.name]
+    assert _kinds(runtime) == []
+
+
+def test_ca_573_08_a_replaced_record_is_not_leased_by_a_stale_descriptor(
+    tmp_path: Path,
+) -> None:
+    runtime = _runtime(tmp_path)
+    path = admission._admission_dir(runtime, create=True) / f"inflight-{'b' * 32}.json"
+    first = admission.lease_write(path, {"v": 1, "kind": "upstream", "state": "active"})
+    second = admission.lease_write(path, {"v": 1, "kind": "upstream", "state": "draining"})
+    os.close(first)  # the old inode is free, the current one is held
+    assert admission.try_lease(path) is None
+    os.close(second)
+    free = admission.try_lease(path)
+    assert free is not None
+    os.close(free)

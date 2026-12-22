@@ -127,6 +127,14 @@ def _report() -> dict[str, Any]:
             "kinds_during": [["native", None], ["upstream", "active"]],
             "foreign_during": refused("connexion étrangère au tour admis"),
             "foreign_after": refused("aucun tour admis en cours"), "max_active": 1},
+        "side_inferences": {
+            "turn_started": True, "created": {"ok": True}, "turn_settled_s": 5.6,
+            "main_generations": 1, "max_active": 1,
+            "gate_during_turn": [
+                {"decision": "forwarded", "reason": None, "bound": False},
+                {"decision": "refused", "bound": None,
+                 "reason": "requête amont précédente encore active ou incertaine"}],
+            "other_session_generations": [{"during_turn": False, "messages": 3, "tools": 16}]},
         "abort_before_headers": {
             "upstream_waiting": True, "closed_before_headers_s": 0.4, "chunks_sent": 0,
             "draining_seen": True, "lock_free_while_draining": False,
@@ -226,7 +234,7 @@ def test_a_complete_measurement_passes_every_verdict() -> None:
     verdicts = check["verdicts"](_report())
     assert verdicts and set(verdicts.values()) == {"PASS"}
     assert "r03_browser_narrowing_not_durable_observed" in verdicts
-    assert len(verdicts) == 31
+    assert len(verdicts) == 32
 
 
 def test_a_missing_bypass_profile_fails_its_verdict() -> None:
@@ -330,6 +338,16 @@ def _set(report: dict[str, Any], path: str, value: Any) -> None:
     ("profiles/gate-adversarial/crash_and_orphan/witness_after_recovery",
      {"inference": False},
      "ca573_04_orphan_record_after_gateway_restart_admits_nothing"),
+    # Side inferences of the same Gateway during an admitted turn (second counter-audit).
+    ("profiles/gate-adversarial/side_inferences/gate_during_turn",
+     [{"decision": "forwarded"}, {"decision": "forwarded"}],
+     "side_inferences_of_the_gateway_serialized_during_a_turn"),
+    ("profiles/gate-adversarial/side_inferences/other_session_generations",
+     [{"during_turn": True}], "side_inferences_of_the_gateway_serialized_during_a_turn"),
+    ("profiles/gate-adversarial/side_inferences/max_active", 2,
+     "side_inferences_of_the_gateway_serialized_during_a_turn"),
+    ("profiles/gate-adversarial/side_inferences/turn_started", False,
+     "side_inferences_of_the_gateway_serialized_during_a_turn"),
     # CA-573-05: a disconnect before headers, a crash mid-request, one generation at a time.
     ("profiles/gate-adversarial/abort_before_headers/lock_free_while_draining", True,
      "ca573_05_disconnect_before_headers_stopped_and_attested"),
@@ -397,7 +415,7 @@ def test_committed_evidence_is_complete_and_holds_no_secret() -> None:
     raw = EVIDENCE.read_text(encoding="utf-8")
     report = json.loads(raw)
     assert set(report["verdicts"].values()) == {"PASS"}
-    assert len(report["verdicts"]) == 31
+    assert len(report["verdicts"]) == 32
     assert report["candidate"]["openclaw"]["version"] == "2026.12.7"
     assert report["method_scopes"]["count"] == len(report["method_scopes"]["table"]) > 400
     for profile in ("hardened", "default", "gate-down", "network", "ungated-disabled",
