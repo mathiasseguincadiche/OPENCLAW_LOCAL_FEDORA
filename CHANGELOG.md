@@ -12,7 +12,8 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Nouvelles empreintes (verrou régénéré, archive, archive portable, manifeste et verrou candidats). Audit strict sans exception, 0 avis critique ou élevé, 5 modérés.
 - `deployment_approved` repasse à `false` jusqu'au rattachement de la release reconstruite sur main et à la décision de Mathias, selon le précédent #441.
 - Tests de non-régression : migration de `npm init`, retrait du manifeste, verrou et inventaire.
-- [Revue](docs/audits/2026-12-22/NPM_CANDIDATE.md). Aucun changement de version d'OpenClaw, de modèle ou de workflow.
+- CI : les sondes natives s'exécutent sur le candidat du commit reconstruit dans le même runner, sans artefact candidat de PR ni téléchargement d'un ancien candidat main. Le contrôle obligatoire `native-openclaw` échoue fermé si le résultat ou le SHA attesté manque. Les seuils et les noms des contrôles restent inchangés.
+- [Revue](docs/audits/2026-12-22/NPM_CANDIDATE.md). Aucun changement de version d'OpenClaw ou de modèle.
 
 ### G05-T2a — Admission commune des tours OpenClaw
 

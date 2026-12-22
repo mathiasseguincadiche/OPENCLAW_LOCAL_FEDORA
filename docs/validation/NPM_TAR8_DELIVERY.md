@@ -14,7 +14,7 @@ C11 et C12 ne sont pas exécutés sur le poste physique.
 Le workflow **npm Tar8 Distribution Rebuild** reconstruit le candidat,
 vérifie son SHA-512 épinglé, effectue les audits stricts, exporte trois
 fichiers et rejoue la recette Fedora depuis ces fichiers indépendamment
-vérifiés. Le cache de test n'est pas publié. Sur push `main` affectant la politique de livraison, reconstruction
+vérifiés. Le cache de test n'est pas publié. Sur push `main`, reconstruction
 hebdomadaire ou déclenchement manuel depuis `main`, après tous les contrôles réussis, il conserve
 un artefact `npm-tar8-candidate-<sha>` pendant 90 jours, sous réserve de
 la politique de conservation GitHub. Les PR ne publient aucun candidat.
@@ -172,10 +172,15 @@ e9f76343744d5472a4ffeb4a0cbbff7ee1c5843e6308618034fa11d34c11261b
 Le fichier `policy.json` permet aussi de révoquer l'autorisation.
 Le garde refuse un verrou, une preuve de release ou un lien actif
 différent ; le service Gateway vérifie le runtime actif avant démarrage
-et utilise le pointeur stable. Le CI native exécute les contrôles
-OpenClaw, toolkit et prompt depuis un artefact main vérifié, hors réseau
-externe. Les artefacts main sont rafraîchis chaque semaine ; une absence
-d'artefact valable bloque la CI, sans repli vers le verrou historique.
+et utilise le pointeur stable. Sur chaque PR et chaque push `main`, le job
+`distribution-rebuild` exécute les contrôles natifs OpenClaw (schéma, toolkit,
+prompt et terminaison) avec Node 24.18.0, hors réseau externe, sur le candidat
+reconstruit et vérifié dans le même runner. Aucun candidat de PR n'est publié
+ni téléchargé depuis un ancien run `main`. Le contrôle obligatoire
+`native-openclaw` vérifie le succès du job et l'attestation du SHA exact,
+écrite seulement après les quatre sondes réussies. Un échec, un saut du job
+ou une attestation absente/divergente échoue fermé. Le workflow reconstruit
+également chaque semaine ; aucun repli sur le verrou historique.
 
 ## Correctif cross-spawn — 8 décembre 2026
 
@@ -217,7 +222,8 @@ cinq avis modérés à suivre. Détails, empreintes et mesures :
 
 `deployment_approved` repasse à `false` : le brouillon
 untagged-ca978e8de950f5a714c5 ne correspond plus au verrou. Après fusion, le
-run main reconstruit le candidat et crée un nouveau brouillon privé. Une PR
+run main reconstruit le candidat ; le déclenchement manuel depuis `main`
+avec `prepare_draft_release=true` crée le nouveau brouillon privé. Une PR
 séparée y rattachera les blocs `source` et `release`, puis Mathias décidera
 d'une nouvelle approbation.
 
