@@ -14,19 +14,16 @@ Des avis publics publiés après le dernier audit vert de `main` (21 décembre, 
 | Usage dans ClawFedora | Aucun appel à `ImageMath` dans `src`, `scripts`, `tests` et `plugins` (recherche du 22 décembre). Pillow sert à ouvrir, convertir et redimensionner des images |
 | Décision | Exception revue autorisée par Mathias, échéance **5 janvier 2027**, à retirer dès qu'une version corrigée est publiée ; une exception échue refait échouer l'audit. Active dans `config/dependency_audit_exceptions.json`. Les tests (`tests/test_dependency_audit.py`) n'admettent que cette exception Python, documentée et d'au plus 31 jours ; toute exception npm reste refusée (garde de quarantaine inchangé) |
 
-## npm : candidat épinglé — non résolu, décision requise
+## npm : candidat épinglé — reconstruit (G-SEC-1)
 
 L'audit strict du candidat (`ab3897bc…`) n'admet **aucune exception et aucun avis élevé** (politique en vigueur depuis #422). Les avis modérés sont signalés sans bloquer.
 
-| Paquet | Gravité | Provenance | Correctif amont |
+| Paquet | Gravité | Provenance | Traitement |
 | --- | --- | --- | --- |
-| `parse5` 8.0.1 | élevée (déni de service) | dépendance d'`openclaw` | 8.1.1 |
-| `promzard` 4.0.0 | élevée (injection de code par les noms de propriétés) | embarqué dans npm 12.2.3, utilisé seulement par `npm init` (`init-package-json`) | aucun ; npm 12.2.3 est la dernière version |
-| `glob` 13.0.6, `minimatch` 10.2.5/10.2.6, `semver` 7.8.5 | modérées | npm embarqué et `openclaw` | en partie |
+| `parse5` 8.0.1 | élevée (déni de service) | dépendance d'`openclaw` | override 8.1.1 |
+| `promzard` 4.0.0 | élevée (injection de code par les noms de propriétés) | embarqué dans npm 12.2.3, utilisé seulement par `npm init` (`init-package-json`) | npm dérivé sans `init-package-json` ni `promzard` |
+| `glob` 13.0.6, `minimatch` 10.2.5/10.2.6, `semver` 7.8.5 | modérées | npm embarqué et `openclaw` | suivis, non bloquants |
 
-Les jobs `npm-audit`, `npm-candidate-strict-audit`, `distribution-rebuild` et `native-openclaw` restent bloqués tant que l'une de ces voies n'est pas décidée :
-- reconstruire le candidat : override `parse5` 8.1.1, et npm dérivé sans `promzard`. Nouveau verrou, puis requalification de toutes les preuves G05 ;
-- admettre une exception datée sur `promzard`, ce qui change la politique « zéro exception » ;
-- attendre une version de npm qui corrige ou retire `promzard`, et une version d'OpenClaw avec `parse5` corrigé.
+Décision de Mathias : reconstruire le candidat, sans exception npm. Nouveau verrou `2aa9e035…`.
 
-Aucune de ces voies n'est engagée ici.
+Le même soir, deux avis élevés sur `domutils` 3.2.2, tiré seulement par la copie de `htmlparser2` 10.1.0 propre à `linkedom`, ont imposé une seconde reconstruction (G-SEC-2) : override `htmlparser2` 12.0.0, verrou `81342255…`. L'audit strict ne trouve aucun avis critique ou élevé. Le déploiement reste refusé jusqu'à la réapprobation d'une release construite depuis ce verrou. Détails et mesures : [NPM_CANDIDATE.md](NPM_CANDIDATE.md).

@@ -35,3 +35,62 @@ def test_manifest_migration_rejects_unexpected_or_ambiguous_source(data: dict) -
 def test_source_lock_refuses_unknown_blob() -> None:
     with pytest.raises(ValueError, match="source lock blob"):
         probe["verify_lock"](b'{"lockfileVersion":3}')
+
+
+INIT_SOURCE = (
+    "const { statSync } = require('node:fs')\n"
+    "const initJson = require('init-package-json')\n"
+    "const npa = require('npm-package-arg')\n"
+    "  async template (path = process.cwd()) {\n"
+    "    // no args, uses classic init-package-json boilerplate\n"
+    "    try {\n"
+    "      const data = await input.read(() => initJson(path, initFile, this.npm.config))\n"
+    "      return data\n"
+)
+
+
+def test_npm_init_template_refuses_instead_of_loading_promzard() -> None:
+    result = probe["migrate_npm_init"](INIT_SOURCE)
+    assert "require('init-package-json')" not in result and "initJson" not in result
+    assert "code: 'EUNSUPPORTED'" in result
+    # Everything else, including `npm init <initializer>`, is left byte for byte.
+    assert result.startswith("const { statSync } = require('node:fs')\nconst npa")
+    assert result.endswith("      })\n      return data\n")
+
+
+@pytest.mark.parametrize("source", [
+    INIT_SOURCE.replace("const initJson = require('init-package-json')\n", ""),
+    INIT_SOURCE + INIT_SOURCE,
+    INIT_SOURCE + "const other = initJson\n",
+])
+def test_npm_init_migration_rejects_unexpected_source(source: str) -> None:
+    with pytest.raises(ValueError):
+        probe["migrate_npm_init"](source)
+
+
+MANIFEST = (
+    b'{\n  "name": "npm",\n  "dependencies": {\n'
+    b'    "ini": "^7.0.0",\n    "init-package-json": "^9.0.0",\n    "is-cidr": "^7.0.0"\n'
+    b'  },\n  "bundleDependencies": [\n'
+    b'    "ini",\n    "init-package-json",\n    "is-cidr"\n  ]\n}\n'
+)
+
+
+def test_init_package_json_leaves_dependencies_and_bundle_only() -> None:
+    result = probe["drop_init_package_json"](MANIFEST)
+    data = json.loads(result)
+    assert data["dependencies"] == {"ini": "^7.0.0", "is-cidr": "^7.0.0"}
+    assert data["bundleDependencies"] == ["ini", "is-cidr"]
+    assert result == MANIFEST.replace(b'    "init-package-json": "^9.0.0",\n', b"").replace(
+        b'    "init-package-json",\n', b""
+    )
+
+
+@pytest.mark.parametrize("manifest", [
+    MANIFEST.replace(b'"init-package-json": "^9.0.0"', b'"init-package-json": "^9.0.1"'),
+    MANIFEST.replace(b'    "init-package-json",\n', b""),
+    MANIFEST.replace(b'"is-cidr"\n  ]', b'"is-cidr",\n    "init-package-json"\n  ]'),
+])
+def test_init_package_json_removal_rejects_unexpected_manifest(manifest: bytes) -> None:
+    with pytest.raises(ValueError):
+        probe["drop_init_package_json"](manifest)

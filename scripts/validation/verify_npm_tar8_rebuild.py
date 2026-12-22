@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 LOCK_INTEGRITY = (
-    "sha512-VwbIRDoGSgPaDQyw2rMNL768X+kRjn4/Nx7fd+PrfJ7uXNeLdvKRLTKjeEGk53UKb"
-    "KB5esVH9g/rQJEit5bLaw=="
+    "sha512-sc3MrXFuSBFuMLncaFSfW922PvKWQ9dk/OVsnIGmiKHGixFm21ZN9i5UJ9iAxVP0K"
+    "SpJRfRLa0NWF9xHI9wLOA=="
 )
 RUNTIME_PATHS = {
     "lib/utils/tar.js": "lib/utils/tar.js",
@@ -19,7 +19,9 @@ RUNTIME_PATHS = {
     "node_modules/node-gyp/lib/install.js": "node_modules/node-gyp/lib/install.js",
     "workspaces/libnpmdiff/lib/untar.js": "node_modules/libnpmdiff/lib/untar.js",
     "workspaces/libnpmdiff/lib/tarball.js": "node_modules/libnpmdiff/lib/tarball.js",
+    "lib/commands/init.js": "lib/commands/init.js",
 }
+REMOVED = ("init-package-json", "promzard")
 
 
 def helper(name: str) -> dict[str, Any]:
@@ -30,7 +32,7 @@ def frozen_lock(root: Path, evidence: Path) -> None:
     lock = helper("regenerate_npm_tar8_lock.py")
     path = root / "package-lock.json"
     if lock["integrity"](path) != LOCK_INTEGRITY:
-        raise ValueError("experimental lock differs from validated PR 413")
+        raise ValueError("experimental lock differs from the reviewed regenerated lock")
     inputs = lock["read_json"](evidence / "local-inputs.json")
     lock["validate"](lock["read_json"](path), inputs)
     for artifact in inputs.values():
@@ -57,6 +59,8 @@ def inventory(root: Path) -> dict[str, str]:
             result[manifest.relative_to(root).as_posix()] = data["version"]
     if result != {"node_modules/tar/package.json": "8.1.1"}:
         raise ValueError("unexpected bundled tar inventory")
+    if any(p.name in REMOVED for p in (root / "node_modules").rglob("*") if p.is_dir()):
+        raise ValueError("removed npm init dependency is still bundled")
     return result
 
 

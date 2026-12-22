@@ -19,9 +19,18 @@ def test_exact_versioned_candidate() -> None:
     payload = policy["request"](lock)
     assert payload["npm"] == ["12.2.3"]
     assert payload["tar"] == ["8.1.1"]
-    assert len(payload) == 521
-    assert sum(map(len, payload.values())) == 550
-    assert len(lock["packages"]) == 569
+    # G-SEC-1: init-package-json and promzard leave the npm bundle; parse5 8.1.1 nests
+    # entities 9.0.0, a version already locked elsewhere.
+    assert "promzard" not in payload and "init-package-json" not in payload
+    assert payload["parse5"] == ["8.1.1"]
+    # G-SEC-2: linkedom shares htmlparser2 12.0.0, so only domutils 4.1.2 remains and
+    # the nested htmlparser2 10 chain (domutils 3.2.2, GHSA-42h4/67qx) leaves the lock.
+    assert payload["htmlparser2"] == ["12.0.0"]
+    assert payload["domutils"] == ["4.1.2"]
+    assert not any("linkedom/node_modules/" in path for path in lock["packages"])
+    assert len(payload) == 519
+    assert sum(map(len, payload.values())) == 541
+    assert len(lock["packages"]) == 561
 
 
 @pytest.mark.parametrize("filename", ["package.json", "package-lock.json"])

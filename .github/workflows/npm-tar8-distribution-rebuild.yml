@@ -12,10 +12,6 @@ on:
     - cron: "11 3 * * 1"
   push:
     branches: [main]
-    paths:
-      - "config/npm-tar8-candidate/**"
-      - "scripts/validation/**"
-      - ".github/workflows/npm-tar8-distribution-rebuild.yml"
   pull_request:
     branches: [main]
 
@@ -25,7 +21,10 @@ permissions:
 jobs:
   distribution-rebuild:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # The native contracts run on the just-rebuilt candidate in the same runner.
+    timeout-minutes: 60
+    outputs:
+      native_sha: ${{ steps.native-contracts.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -402,6 +401,60 @@ jobs:
           python -I scripts/validation/pack_npm_tar8_delivery.py verify \
             "$release/npm-tar8-candidate.zip" | cmp - "$release/SHA256SUMS"
           echo "NPM_TAR8_RELEASE_PACKAGE=PASS deployment_approved=false"
+      - name: Set up Node (the nodejs24 version of Fedora 45, not the newest 24.x)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.18.0"
+      - name: Verify offline npm user-prefix executable layout
+        run: python scripts/validation/check_npm_prefix_layout.py
+      - name: Install repository
+        run: python -m pip install --constraint config/python-runtime-constraints.txt -e .
+      - name: Production-only document preview smoke
+        run: |
+          python -m pip check
+          python scripts/validation/check_runtime_dependencies.py
+      - name: Verify and stage the exact candidate (no legacy registry npm)
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/native-candidate"
+          mkdir -m 700 "$root" "$root/home"
+          python -I scripts/validation/prepare_npm_tar8_delivery.py verify \
+            --source "$RUNNER_TEMP/npm-tar8-delivery" --destination "$root/reviewed" \
+            --evidence "$root/evidence"
+          bash scripts/linux/18_npm_closure.sh --verify-candidate "$RUNNER_TEMP/npm-tar8-delivery"
+          node_path="$(command -v node)"
+          env -i HOME="$root/home" PATH="$(dirname "$node_path"):/usr/bin:/bin" \
+            "$node_path" scripts/validation/seed_npm_tar8_cache.cjs \
+            "$RUNNER_TEMP/npm-tar8-delivery/package-lock.json" "$root/home/cache/_cacache" \
+            "$root/reviewed/node_modules/cacache"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            env -i HOME="$root/home" PATH="$(dirname "$node_path"):$(dirname "$(command -v python3)"):/usr/bin:/bin" \
+            bash scripts/validation/stage_npm_tar8_candidate.sh "$GITHUB_WORKSPACE" \
+            "$RUNNER_TEMP/npm-tar8-delivery" "$root/reviewed" "$root/home" \
+            "$root/evidence" "$root/staged"
+      - name: Native schema, toolkit, prompt limits and termination contract using the rebuilt candidate
+        id: native-contracts
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/native-candidate"
+          py="$(command -v python)"
+          native_path="$root/staged/node_modules/.bin:$(dirname "$(command -v node)"):$(dirname "$py"):/usr/bin:/bin"
+          for check in check_openclaw_schema.py check_agent_toolkit.py check_prompt_size.py \
+            check_termination_contract.py; do
+            # The fake Ollama probe requires loopback; no external interfaces exist.
+            sudo unshare --net -- bash -c '
+              set -e
+              ip link set lo up
+              exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
+                env -i HOME="$3" PATH="$4" OPENCLAW_SCHEMA_PARALLEL_PATH="$5" CI=true \
+                "$6" "$7"
+            ' bash "$(id -u)" "$(id -g)" "$root/home" "$native_path" \
+              "$root/staged/node_modules/@openclaw/parallel-plugin" "$py" \
+              "$GITHUB_WORKSPACE/scripts/validation/$check"
+          done
+          printf 'sha=%s\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - name: Preserve verified candidate delivery on main only
         if: github.ref == 'refs/heads/main' && success()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -426,6 +479,30 @@ jobs:
           path: ${{ runner.temp }}/npm-lock-evidence/
           if-no-files-found: warn
           retention-days: 7
+
+  # Both required check names remain stable. The native tests run inside the rebuild
+  # job so no unapproved PR candidate is uploaded (even as an Actions artifact).
+  # A failed/skipped rebuild or missing SHA must not produce a successful native check.
+  native-openclaw:
+    name: native-openclaw
+    needs: distribution-rebuild
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Require successful native contracts on this exact commit
+        shell: bash
+        env:
+          REBUILD_RESULT: ${{ needs.distribution-rebuild.result }}
+          NATIVE_SHA: ${{ needs.distribution-rebuild.outputs.native_sha }}
+        run: |
+          set -euo pipefail
+          test "$REBUILD_RESULT" = success
+          [[ "$NATIVE_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$NATIVE_SHA" = "$GITHUB_SHA"
+          echo "NATIVE_OPENCLAW=PASS (rebuild and native contracts on this commit)"
 
   draft-candidate-release:
     name: Prepare candidate draft release (main only)

@@ -58,11 +58,16 @@ def test_constraint_file_rejects_links(tmp_path: Path) -> None:
 
 def test_ci_unlocked_python_installs_are_prevented() -> None:
     workflow = (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    native = (ROOT / ".github/workflows/npm-tar8-distribution-rebuild.yml").read_text(
+        encoding="utf-8"
+    )
     constraints = "--constraint config/python-runtime-constraints.txt"
     assert workflow.count(f'run: python -m pip install {constraints} -e ".[dev]"') == 2
-    assert f"run: python -m pip install {constraints} -e .\n" in workflow
-    assert 'run: python -m pip install -e ".[dev]"' not in workflow
-    assert "run: python -m pip install -e .\n" not in workflow
+    # The production-only install of the native OpenClaw qualification.
+    assert f"run: python -m pip install {constraints} -e .\n" in native
+    for text in (workflow, native):
+        assert 'run: python -m pip install -e ".[dev]"' not in text
+        assert "run: python -m pip install -e .\n" not in text
 
 
 def test_development_tools_are_pinned_exactly() -> None:

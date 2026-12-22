@@ -19,13 +19,14 @@ REPO = Path(__file__).resolve().parents[2]
 NPM = "node_modules/npm"
 SPEC = "file:rebuild-inputs/npm-12.2.3.tgz"
 ARCHIVE = (
-    "sha512-xzEFs6vMMkMpfnVSQAMU16zhndzQX59jb96NC5Y8PdQ9cU4UDtoau3H2QZY"
-    "+cOI6NrokOGgdlw3OMScgF0TM4w=="
+    "sha512-fy//42jziKeJOnhssWfqSMKK67h71bcFxiofI10bRGDEGtOrQkVFfTaAv5xruTk"
+    "Gc7F8e8dQk/vzZ4ZtlmCfCg=="
 )
-# Exact portable archive qualified by PR 416. Changes require a new review.
+# Exact portable archive of the npm derived without promzard (G-SEC-1, 22 Dec 2026),
+# re-derived from PR 416. Changes require a new review.
 PORTABLE_ARCHIVE = (
-    "sha512-qF1kzZ22ZiUXiI+Tz/XsuJhZgcfrAFLXcv1H1164D/cRXkFnpls/zN1QmLl"
-    "Bfe9gqBQKpEzP4D7XaTYoZgqqFg=="
+    "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4c"
+    "UXdcD4tmDAcIAM3SRlyicpg=="
 )
 PINS = {"openclaw": "2026.12.7", "@openclaw/parallel-plugin": "2026.12.7"}
 
@@ -70,7 +71,7 @@ def portable_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
 def portable_archive(baseline: Path, target: Path) -> str:
     digest = helper("regenerate_npm_tar8_lock.py")["integrity"]
     if digest(baseline) != ARCHIVE:
-        raise ValueError("baseline differs from audited PR 415")
+        raise ValueError("baseline differs from the audited npm archive")
     seen = set()
     with (
         tarfile.open(baseline, "r:gz") as source,

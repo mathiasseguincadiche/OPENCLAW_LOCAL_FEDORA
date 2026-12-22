@@ -115,9 +115,11 @@ def test_reviewed_security_overrides_are_exact_and_applied_in_the_lock() -> None
     versions = (ROOT / "config/runtime_versions.yaml").read_text()
     manifest = json.loads((ROOT / "config/npm-runtime/package.json").read_text())
     assert lock["reviewed_overrides"](versions) == manifest["overrides"]
-    assert set(manifest["overrides"]) == {"cross-spawn", "npm", "undici", "ws", "zod"}
+    assert set(manifest["overrides"]) == {
+        "cross-spawn", "htmlparser2", "npm", "parse5", "undici", "ws", "zod"
+    }
     packages = json.loads((ROOT / "config/npm-runtime/package-lock.json").read_text())["packages"]
-    assert lock["check_overrides"](manifest, packages, versions) == 5
+    assert lock["check_overrides"](manifest, packages, versions) == 7
 
 
 @pytest.mark.parametrize(

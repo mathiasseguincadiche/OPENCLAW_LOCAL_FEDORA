@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "profile": "qualified-candidate",
-  "deployment_approved": true,
+  "deployment_approved": false,
   "source": {
     "pr": 441,
     "head": "1d634b2a05c0a984be4b91fbd114d4a834ab9433",
@@ -10,9 +10,9 @@
     "evidence_sha256": "a317bf10fccc5cd3ffa6964d0d71e88510f6fd97e1cca8d5e9f439e1bcfcd40d"
   },
   "candidate": {
-    "manifest_sha256": "c374f1612fd4784d4695868e7017e78ceca930d3ec95cf2184f6b03744b30181",
-    "lock_sha256": "ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c",
-    "archive_integrity": "sha512-qF1kzZ22ZiUXiI+Tz/XsuJhZgcfrAFLXcv1H1164D/cRXkFnpls/zN1QmLlBfe9gqBQKpEzP4D7XaTYoZgqqFg==",
+    "manifest_sha256": "48818026b91c6abfd5e86d394513d27bece7e695dc2d41b0530fc2f300be2191",
+    "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+    "archive_integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
     "npm": "12.2.3",
     "tar": "8.1.1",
     "openclaw": "2026.12.7",

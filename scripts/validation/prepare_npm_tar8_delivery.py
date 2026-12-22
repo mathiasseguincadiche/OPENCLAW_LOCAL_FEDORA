@@ -27,7 +27,7 @@ prototype = load("prepare_npm_tar8_prototype.py")
 ARCHIVE_PATH = Path("rebuild-inputs/npm-12.2.3.tgz")
 FILES = {Path("package.json"), Path("package-lock.json"), ARCHIVE_PATH}
 ROOT = Path(__file__).resolve().parents[2]
-QUALIFIED_LOCK_SHA256 = "ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c"
+QUALIFIED_LOCK_SHA256 = "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
 
 
 def check_files(source: Path) -> None:
