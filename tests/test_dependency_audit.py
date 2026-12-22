@@ -127,8 +127,22 @@ def test_an_unreadable_report_fails_closed(tmp_path: Path, report: Any) -> None:
     assert run(tmp_path, "python", report) == 2
 
 
+# The only active waiver: reviewed by the owner on 2026-12-22 (docs/audits/2026-12-22), Python
+# only, documented and short-lived. No npm waiver may ever be active (quarantine gate).
+ACTIVE_WAIVERS = {("python", "CVE-2026-137940")}
+
+
+def _active_waivers_are_reviewed_python_only() -> bool:
+    active = audit["load_exceptions"]()
+    return set(active) == ACTIVE_WAIVERS and all(
+        item["ecosystem"] == "python" and (ROOT / item["doc"]).is_file()
+        and (dt.date.fromisoformat(item["expires"])
+             - dt.date.fromisoformat(item["reviewed"])).days <= 31
+        for item in active.values())
+
+
 def test_the_exception_file_is_complete_and_dated() -> None:
-    assert audit["load_exceptions"]() == {}
+    assert _active_waivers_are_reviewed_python_only()
     exceptions = audit["load_exceptions"](LEGACY_EXCEPTIONS)
     historical = {
         "GHSA-xjj6-f33q-929c", "GHSA-2m5v-pch6-74hx", "GHSA-qrxm-fqhp-jwvm",
@@ -237,7 +251,7 @@ def test_only_the_approved_candidate_can_clear_quarantine(tmp_path: Path) -> Non
     data["deployment_approved"] = False
     record.write_text(json.dumps(data))
     assert gate["blocked"](tmp_path)
-    assert audit["load_exceptions"]() == {}
+    assert _active_waivers_are_reviewed_python_only()
     entries = audit["load_exceptions"](LEGACY_EXCEPTIONS)
     quarantined = [item for item in entries.values() if item.get("deployment_blocked")]
     assert len(quarantined) == 19

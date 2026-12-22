@@ -12,7 +12,7 @@ Des avis publics publiés après le dernier audit vert de `main` (21 décembre, 
 | Défaut | `PIL.ImageMath` : division et modulo entiers sans garde contre `INT32_MIN / -1`, qui déclenche une exception matérielle. Exploitable seulement par une application qui évalue une division ou un modulo `ImageMath` sur une image en mode `I` contrôlée (TIFF forgé) |
 | Correctif amont | Aucun : 13.0.0 est la dernière version publiée sur PyPI |
 | Usage dans ClawFedora | Aucun appel à `ImageMath` dans `src`, `scripts`, `tests` et `plugins` (recherche du 22 décembre). Pillow sert à ouvrir, convertir et redimensionner des images |
-| Décision | Exception revue autorisée par Mathias, échéance **5 janvier 2027**, à retirer dès qu'une version corrigée est publiée ; une exception échue refait échouer l'audit. **Pas encore active** : elle n'entrera dans `config/dependency_audit_exceptions.json` qu'avec l'adaptation des tests qui exigent aujourd'hui une liste vide (`tests/test_dependency_audit.py`), en attente d'autorisation |
+| Décision | Exception revue autorisée par Mathias, échéance **5 janvier 2027**, à retirer dès qu'une version corrigée est publiée ; une exception échue refait échouer l'audit. Active dans `config/dependency_audit_exceptions.json`. Les tests (`tests/test_dependency_audit.py`) n'admettent que cette exception Python, documentée et d'au plus 31 jours ; toute exception npm reste refusée (garde de quarantaine inchangé) |
 
 ## npm : candidat épinglé — non résolu, décision requise
 
