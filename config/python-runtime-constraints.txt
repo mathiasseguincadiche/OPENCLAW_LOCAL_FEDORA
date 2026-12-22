@@ -12,7 +12,7 @@ mdurl==0.1.2
 pathspec==1.1.1
 pillow==13.0.0
 py-walk==0.3.3
-pyjson5==2.0.1
+pyjson5==2.1.0
 pymarkdownlnt==0.9.42
 pypdf==7.3.1
 python-docx==1.2.0
