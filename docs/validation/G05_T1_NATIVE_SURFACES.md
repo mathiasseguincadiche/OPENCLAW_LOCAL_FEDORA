@@ -6,6 +6,8 @@ Cette version remplace le premier rapport de la PR #571. Celui-ci reposait sur l
 
 **Réexécution du 22 décembre 2026 (G-SEC-1).** Le candidat a été reconstruit : override `parse5` 8.1.1, npm 12.2.3 dérivé sans `promzard` ([revue](../audits/2026-12-22/NPM_CANDIDATE.md)). La sonde a été rejouée en entier sur ce nouveau candidat, avec le même code et le même profil. Les 16 verdicts, les mesures d'isolation, le nettoyage et les attestations sont identiques à l'exécution précédente (verrou `ab3897bc…`). Seuls changent les empreintes du candidat et le nombre de fragments émis avant `chat.abort`, qui dépend du minutage (§8).
 
+**Réexécution du 22 décembre 2026 au soir (G-SEC-2).** Le candidat a de nouveau été reconstruit : override `htmlparser2` 12.0.0, qui retire `domutils` 3.2.2 ([revue](../audits/2026-12-22/NPM_CANDIDATE.md#g-sec-2--domutils-322-le-même-jour)). La sonde a été rejouée en entier, avec le même code et le même profil. Par rapport à l'exécution G-SEC-1 (verrou `2aa9e035…`), la preuve ne diffère que sur cinq valeurs : les deux empreintes du verrou, le nombre d'interrogations `projects.list` réalisées en 30 s (9 au lieu de 8, toutes répondues) et le nombre de fragments émis avant `chat.abort` (11 au lieu de 8). Ces deux nombres dépendent du minutage. Les 16 verdicts sont identiques.
+
 ## 1. Niveau de preuve
 
 | Élément | Valeur |
@@ -18,7 +20,7 @@ Cette version remplace le premier rapport de la PR #571. Celui-ci reposait sur l
 | Données | Synthétiques uniquement : nonces, dépôts Git créés pour l'essai, aucun compte ni secret réel |
 | Plugin d'observation | `g05-probe`, plugin expérimental chargé uniquement dans ce profil jetable. `allowConversationAccess` est accordée **à ce seul plugin** et dans ce seul profil. Elle n'est accordée à aucun plugin de production ; son activation en production reste soumise à la décision explicite de Mathias (R04 de l'ADR) |
 | Navigateur | Chromium par Playwright, préinstallés dans le conteneur. Aucune installation sur le poste physique |
-| Preuve brute | [probe-report.json](evidence-g05-t1/probe-report.json), anonymisé par la sonde (SHA-256 `77762ecc414684356ab5fb430ab70be38faa8ea8382899b9df0e61f99b78c6c4`) |
+| Preuve brute | [probe-report.json](evidence-g05-t1/probe-report.json), anonymisé par la sonde (SHA-256 `8c3ff684946ba20a40c41fbd43ae10cbab008c6c385c5690acb0e7661046edaa`) |
 | Qualification physique | `NOT_RUN` |
 
 Chaque constat est une **observation de ce binaire dans ce profil**. Ce n'est ni une mesure sur la B580 ni une réception du poste. Le rapport a été produit dans le conteneur cloud de développement, pas sur le poste de Mathias. La sonde n'est pas exécutée par la CI (§12).
@@ -37,12 +39,12 @@ Les quatre premières étapes ont rendu `PASS` (`CANDIDATE_VERIFICATION`, `NPM_C
 
 | Empreinte | Valeur observée | Référence |
 | --- | --- | --- |
-| `package-lock.json` (SHA-256) | `2aa9e03590b77003dc45d2c4514c07be71fbaa361e4ec3028cbce023e498dbc6` | `policy.candidate.lock_sha256` : identique ; lu aussi par la sonde dans l'arbre installé |
+| `package-lock.json` (SHA-256) | `8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860` | `policy.candidate.lock_sha256` : identique ; lu aussi par la sonde dans l'arbre installé |
 | npm embarqué 12.2.3 (`npm-12.2.3.tgz`, SHA-256) | `4a421a37329925dd590b6513bafa45a60b9a625644d2c264f14a39a2c58b319d` | Intégrité `sha512-30aYRcJo…SRlyicpg==` = `policy.candidate.archive_integrity` |
 | `openclaw` 2026.12.7 | `sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==` | Verrou candidat |
 | `@openclaw/parallel-plugin` 2026.12.7 | `sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==` | Verrou candidat |
-| Arbre installé (`staged-tree.json`, SHA-256) | `3c6aa2da44fd2fcce4607bf77d002c00d457c25f296150bccd53acdb7e0cb2ba` | Produit par `stage_npm_tar8_candidate.sh` |
-| Livraison vérifiée | 143 paquets d'archive, 567 entrées verrouillées | `delivery-verification.json` |
+| Arbre installé (`staged-tree.json`, SHA-256) | `6df40bfd32deca8678393dcbd94d492e96a8c98f707a05b300164bd18c7c75ea` | Produit par `stage_npm_tar8_candidate.sh` |
+| Livraison vérifiée | 143 paquets d'archive, 560 entrées verrouillées | `delivery-verification.json` |
 
 La sonde refuse de démarrer si le verrou installé n'est pas celui de la politique. `candidate_identity` distingue `npm-tar8-candidate`, `legacy-quarantined` et `unapproved`. Un test couvre ce refus.
 
@@ -226,7 +228,7 @@ L'URL d'amorçage et la sortie de `dashboard`, qui contient aussi le jeton, ne s
 | Essai | Résultat |
 | --- | --- |
 | `sessions.messages.subscribe` puis `chat.send` d'un flux lent | Abonnement accepté. Le client reçoit `session.message`, `chat` (statut), `agent` (statut, cycle de vie). **Aucun fragment de la réponse** n'a été reçu par ce client (0 événement contenant le texte diffusé) |
-| `chat.abort` | `aborted: true`. Le faux Ollama voit la connexion fermée avant la fin du flux : 8 fragments sur 40 émis lors de la réexécution du 22 décembre (11 précédemment) ; ce nombre dépend du minutage |
+| `chat.abort` | `aborted: true`. Le faux Ollama voit la connexion fermée avant la fin du flux : 11 fragments sur 40 émis lors de la dernière réexécution du 22 décembre (8 et 11 lors des deux précédentes) ; ce nombre dépend du minutage |
 | `chat.history` après l'arrêt | Message utilisateur seul ; la réponse partielle n'est **pas** conservée |
 | Pièce jointe image (PNG 1×1) | `INFERENCE`, 1 image reçue par le faux Ollama |
 | Pièce jointe texte | `INFERENCE`, marqueur du contenu reçu |
@@ -242,7 +244,7 @@ La diffusion progressive vers un client WebSocket `backend` n'est pas démontré
 | `projects.add` avec un chemin / une URL locale | Refusé (`gitUrl` obligatoire / GitHub uniquement) |
 | `sessions.create` avec le projet, avec et sans `worktree: true` | Accepté. L'isolation effective d'un Worktree n'est pas vérifiée |
 | `projects.rename`, puis `projects.remove` alors qu'une session référence le projet | Acceptés ; le checkout reste sur disque |
-| `projects.list` pendant 30 s, puis avec `includeObserved` | 8 interrogations sur 8 répondues sans erreur, avec le champ `projects` (7 `workspace:*`) : **liste vide** pour le projet enregistré, et non échec de l'interrogation (AN-09) |
+| `projects.list` pendant 30 s, puis avec `includeObserved` | 9 interrogations sur 9 répondues sans erreur (8 sur 8 lors de l'exécution précédente), avec le champ `projects` (7 `workspace:*`) : **liste vide** pour le projet enregistré, et non échec de l'interrogation (AN-09) |
 | `sessions.create` et `sessions.patch` vers `ollama/hors-catalogue` | Refusés (`model not allowed`) |
 | Configuration résolue | `controlUi.experimental.templates: true` (défaut amont) ; aucun profil `cloudWorkers` |
 
