@@ -4,11 +4,13 @@ Ce lot observe le candidat exact **OpenClaw 2026.12.7 (`717efdc`)**, issu de la 
 
 Cette version remplace le premier rapport de la PR #571. Celui-ci reposait sur le verrou historique quarantiné `config/npm-runtime`. Le contre-audit CA-571 l'a écarté. Tous les constats ci-dessous proviennent d'une nouvelle exécution complète sur la distribution candidate.
 
+**Réexécution du 22 décembre 2026 (G-SEC-1).** Le candidat a été reconstruit : override `parse5` 8.1.1, npm 12.2.3 dérivé sans `promzard` ([revue](../audits/2026-12-22/NPM_CANDIDATE.md)). La sonde a été rejouée en entier sur ce nouveau candidat, avec le même code et le même profil. Les 16 verdicts, les mesures d'isolation, le nettoyage et les attestations sont identiques à l'exécution précédente (verrou `ab3897bc…`). Seuls changent les empreintes du candidat et le nombre de fragments émis avant `chat.abort`, qui dépend du minutage (§8).
+
 ## 1. Niveau de preuve
 
 | Élément | Valeur |
 | --- | --- |
-| Distribution | Candidat npm/tar8 approuvé (`config/npm-tar8-candidate/policy.json`, `deployment_approved: true`), §2 |
+| Distribution | Candidat npm/tar8 versionné (`config/npm-tar8-candidate/policy.json`), reconstruit le 22 décembre 2026. `deployment_approved` vaut `false` jusqu'à la réapprobation par Mathias d'une release construite depuis ce verrou ; la sonde ne dépend pas de ce champ (§2) |
 | Node | 24.18.0, archive officielle vérifiée. OpenClaw affiche un avertissement de sécurité (AN-10, §10) |
 | Profil | Répertoires `HOME`, `XDG_*`, `TMPDIR` et état OpenClaw propres à l'exécution, en mode 700. Gateway sur `127.0.0.1` et port libre, jeton aléatoire, configuration générée par le dépôt (`build_openclaw_patch`) |
 | Réseau | Espace de noms réseau neuf, **interface `lo` seule**. Utilisateur jetable non root |
@@ -16,7 +18,7 @@ Cette version remplace le premier rapport de la PR #571. Celui-ci reposait sur l
 | Données | Synthétiques uniquement : nonces, dépôts Git créés pour l'essai, aucun compte ni secret réel |
 | Plugin d'observation | `g05-probe`, plugin expérimental chargé uniquement dans ce profil jetable. `allowConversationAccess` est accordée **à ce seul plugin** et dans ce seul profil. Elle n'est accordée à aucun plugin de production ; son activation en production reste soumise à la décision explicite de Mathias (R04 de l'ADR) |
 | Navigateur | Chromium par Playwright, préinstallés dans le conteneur. Aucune installation sur le poste physique |
-| Preuve brute | [probe-report.json](evidence-g05-t1/probe-report.json), anonymisé par la sonde (SHA-256 `32cd2153060ea5666db55f1c2134447569ea87c2fcc86f2fef7fabd6ee6b6f25`) |
+| Preuve brute | [probe-report.json](evidence-g05-t1/probe-report.json), anonymisé par la sonde (SHA-256 `77762ecc414684356ab5fb430ab70be38faa8ea8382899b9df0e61f99b78c6c4`) |
 | Qualification physique | `NOT_RUN` |
 
 Chaque constat est une **observation de ce binaire dans ce profil**. Ce n'est ni une mesure sur la B580 ni une réception du poste. Le rapport a été produit dans le conteneur cloud de développement, pas sur le poste de Mathias. La sonde n'est pas exécutée par la CI (§12).
@@ -35,19 +37,18 @@ Les quatre premières étapes ont rendu `PASS` (`CANDIDATE_VERIFICATION`, `NPM_C
 
 | Empreinte | Valeur observée | Référence |
 | --- | --- | --- |
-| Archive de livraison `npm-tar8-candidate.zip` (SHA-256) | `e9f76343744d5472a4ffeb4a0cbbff7ee1c5843e6308618034fa11d34c11261b` | `policy.release.zip_sha256` : identique |
-| `package-lock.json` (SHA-256) | `ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c` | `policy.candidate.lock_sha256` : identique ; lu aussi par la sonde dans l'arbre installé |
-| npm embarqué 12.2.3 (`npm-12.2.3.tgz`, SHA-256) | `7716f069318c2b984df7bee62b58746897c5355f4b113a51e6dc0e763c76a31b` | Intégrité `sha512-qF1kzZ22…qFg==` = `policy.candidate.archive_integrity` |
+| `package-lock.json` (SHA-256) | `2aa9e03590b77003dc45d2c4514c07be71fbaa361e4ec3028cbce023e498dbc6` | `policy.candidate.lock_sha256` : identique ; lu aussi par la sonde dans l'arbre installé |
+| npm embarqué 12.2.3 (`npm-12.2.3.tgz`, SHA-256) | `4a421a37329925dd590b6513bafa45a60b9a625644d2c264f14a39a2c58b319d` | Intégrité `sha512-30aYRcJo…SRlyicpg==` = `policy.candidate.archive_integrity` |
 | `openclaw` 2026.12.7 | `sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==` | Verrou candidat |
 | `@openclaw/parallel-plugin` 2026.12.7 | `sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==` | Verrou candidat |
-| Arbre installé (`staged-tree.json`, SHA-256) | `068675b12d740d5d5e84a48fdedd513b7199a8f411fbf669f194f58b63bb2aab` | Produit par `stage_npm_tar8_candidate.sh` |
-| Livraison vérifiée | 145 paquets d'archive, 568 entrées verrouillées | `delivery-verification.json` |
+| Arbre installé (`staged-tree.json`, SHA-256) | `3c6aa2da44fd2fcce4607bf77d002c00d457c25f296150bccd53acdb7e0cb2ba` | Produit par `stage_npm_tar8_candidate.sh` |
+| Livraison vérifiée | 143 paquets d'archive, 567 entrées verrouillées | `delivery-verification.json` |
 
 La sonde refuse de démarrer si le verrou installé n'est pas celui de la politique. `candidate_identity` distingue `npm-tar8-candidate`, `legacy-quarantined` et `unapproved`. Un test couvre ce refus.
 
 `delivery-verification.json` porte toujours `"deployment_approved": false`. Ce champ est écrit en dur par l'étape de vérification, qui n'approuve rien elle-même. L'approbation provient de la politique.
 
-**Écart de provenance.** En CI, le job télécharge l'artefact `npm-tar8-candidate-<sha>` du dernier rebuild réussi sur `main`. Depuis cette session, le stockage des artefacts GitHub est refusé par le proxy réseau. La livraison provient donc de l'asset `npm-tar8-candidate.zip` de la release brouillon référencée par la politique. Son SHA-256 est celui de `policy.release.zip_sha256`. Le verrou et le manifeste qu'elle contient sont identiques octet pour octet à `config/npm-tar8-candidate`. Les quatre vérifications ci-dessus ont été rejouées sur cette livraison. L'identité des paquets est donc établie ; seule la provenance (release plutôt qu'artefact de run) diffère de la CI.
+**Écart de provenance.** En CI, le job télécharge l'artefact `npm-tar8-candidate-<sha>` du dernier rebuild réussi sur `main`. Le candidat du 22 décembre n'a pas encore été reconstruit sur `main`, et le stockage des artefacts GitHub est refusé par le proxy réseau de cette session. La livraison (trois fichiers) provient donc d'une exécution locale des étapes du workflow *npm Tar8 Distribution Rebuild* : `prepare_npm_tar8_delivery.py export`, puis `verify`. Ses verrou et manifeste sont identiques octet pour octet à `config/npm-tar8-candidate`, et l'archive npm a l'intégrité épinglée par la politique. Les quatre vérifications ci-dessus ont été rejouées sur cette livraison. L'identité des paquets est donc établie ; seule la provenance (reconstruction locale plutôt qu'artefact de run) diffère de la CI.
 
 ### Reproduction
 
@@ -73,7 +74,7 @@ unshare --net --setuid "$(id -u g05probe)" --setgid "$(id -g g05probe)" -- env -
 unshare --net -- bash -c 'ip link set lo up; exec setpriv --reuid g05probe --regid g05probe --clear-groups --no-new-privs env -i HOME="$1/home" LANG=C.UTF-8 PATH="$1/root/staged/node_modules/.bin:$1/node/bin:$1/venv/bin:/usr/bin:/bin" OPENCLAW_SCHEMA_PARALLEL_PATH="$1/root/staged/node_modules/@openclaw/parallel-plugin" PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers "$1/venv/bin/python" scripts/validation/probe_native_surfaces.py --output "$1/report.json" --playwright /opt/node-tools/node_modules/playwright' bash "$W"
 ```
 
-Sans `--playwright`, les essais navigateur sont notés `NOT_RUN`. Codes de sortie : 0 rapport complet, 1 échec du dispositif, 2 précondition refusée. Durée observée : 9 min 55 s.
+Sans `--playwright`, les essais navigateur sont notés `NOT_RUN`. Codes de sortie : 0 rapport complet, 1 échec du dispositif, 2 précondition refusée. Durée observée : 9 min 55 s, puis environ 11 min lors de la réexécution du 22 décembre.
 
 ## 3. Isolation et nettoyage (CA-571-02)
 
@@ -225,7 +226,7 @@ L'URL d'amorçage et la sortie de `dashboard`, qui contient aussi le jeton, ne s
 | Essai | Résultat |
 | --- | --- |
 | `sessions.messages.subscribe` puis `chat.send` d'un flux lent | Abonnement accepté. Le client reçoit `session.message`, `chat` (statut), `agent` (statut, cycle de vie). **Aucun fragment de la réponse** n'a été reçu par ce client (0 événement contenant le texte diffusé) |
-| `chat.abort` | `aborted: true`. Le faux Ollama voit la connexion fermée après 12 fragments sur 40 |
+| `chat.abort` | `aborted: true`. Le faux Ollama voit la connexion fermée avant la fin du flux : 8 fragments sur 40 émis lors de la réexécution du 22 décembre (11 précédemment) ; ce nombre dépend du minutage |
 | `chat.history` après l'arrêt | Message utilisateur seul ; la réponse partielle n'est **pas** conservée |
 | Pièce jointe image (PNG 1×1) | `INFERENCE`, 1 image reçue par le faux Ollama |
 | Pièce jointe texte | `INFERENCE`, marqueur du contenu reçu |

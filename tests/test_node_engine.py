@@ -75,6 +75,12 @@ def test_installers_use_nodejs24_and_check_the_engine_before_npm_ci() -> None:
     assert 'dnf install -y "${CLAW_NODE_PACKAGES[@]}"' in workflow
     fedora = (ROOT / "scripts/validation/qualify_npm_tar8_fedora.sh").read_text()
     assert fedora.index("check_node_engine.py") < fedora.index("stage_npm_tar8_candidate.sh")
-    assert "config/npm-runtime/package.json" not in workflow
-    assert "stage_npm_tar8_candidate.sh" in workflow
-    assert 'node-version: "24.18.0"' in workflow
+    # The native OpenClaw qualification runs in the rebuild workflow, against the
+    # candidate rebuilt in the same run.
+    native = (ROOT / ".github/workflows/npm-tar8-distribution-rebuild.yml").read_text(
+        encoding="utf-8"
+    )
+    for text in (workflow, native):
+        assert "config/npm-runtime/package.json" not in text
+    assert "stage_npm_tar8_candidate.sh" in native
+    assert 'node-version: "24.18.0"' in native

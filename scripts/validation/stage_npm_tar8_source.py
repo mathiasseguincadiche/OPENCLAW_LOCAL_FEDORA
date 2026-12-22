@@ -25,7 +25,25 @@ SOURCES = {
     "node_modules/node-gyp/lib/install.js": "migrate_node_gyp",
     "workspaces/libnpmdiff/lib/untar.js": "migrate_diff_untar",
     "workspaces/libnpmdiff/lib/tarball.js": "migrate_diff_tarball",
+    "lib/commands/init.js": "migrate_npm_init",
 }
+# GHSA-fc4x-77cm-c82f (promzard <= 4.0.0, no fixed release): init-package-json is
+# the only consumer of promzard and only the bare `npm init` template uses it.
+# The derived npm bundles neither; `npm init <initializer>` is unchanged.
+REMOVED = "init-package-json"
+INIT_REQUIRE = "const initJson = require('init-package-json')\n"
+INIT_TEMPLATE_CALL = (
+    "      const data = await input.read(() => initJson(path, initFile, this.npm.config))\n"
+)
+INIT_TEMPLATE_REFUSAL = (
+    "      const data = await input.read(() => {\n"
+    "        // ClawFedora derived npm: init-package-json and promzard are not bundled.\n"
+    "        throw Object.assign(new Error(\n"
+    "          'npm init without an initializer is unavailable in this npm build' +\n"
+    "          '\\nUse `npm init <initializer>` or write package.json directly.'\n"
+    "        ), { code: 'EUNSUPPORTED' })\n"
+    "      })\n"
+)
 
 
 def migrate_manifest(raw: bytes, identity: tuple[str, str, str]) -> bytes:
@@ -40,6 +58,33 @@ def migrate_manifest(raw: bytes, identity: tuple[str, str, str]) -> bytes:
         raise ValueError("ambiguous tar declaration")
     result = raw.replace(anchor, f'"tar": "{TAR}"'.encode(), 1)
     data["dependencies"]["tar"] = TAR
+    if json.loads(result) != data:
+        raise ValueError("unintended manifest change")
+    return result
+
+
+def migrate_npm_init(source: str) -> str:
+    for old, new in ((INIT_REQUIRE, ""), (INIT_TEMPLATE_CALL, INIT_TEMPLATE_REFUSAL)):
+        if source.count(old) != 1:
+            raise ValueError("unexpected npm init source anchor")
+        source = source.replace(old, new, 1)
+    if "initJson" in source or f"require('{REMOVED}')" in source:
+        raise ValueError("npm init still references the removed package")
+    return source
+
+
+def drop_init_package_json(raw: bytes) -> bytes:
+    data = json.loads(raw)
+    bundled = data["bundleDependencies"]
+    if data["dependencies"].get(REMOVED) != "^9.0.0" or bundled.count(REMOVED) != 1:
+        raise ValueError("unexpected init-package-json declaration")
+    result = raw
+    for anchor in (f'    "{REMOVED}": "^9.0.0",\n', f'    "{REMOVED}",\n'):
+        if result.count(anchor.encode()) != 1:
+            raise ValueError("ambiguous init-package-json declaration")
+        result = result.replace(anchor.encode(), b"", 1)
+    del data["dependencies"][REMOVED]
+    bundled.remove(REMOVED)
     if json.loads(result) != data:
         raise ValueError("unintended manifest change")
     return result
@@ -75,13 +120,15 @@ def stage(root: Path, evidence: Path) -> None:
     raw_lock = (root / "package-lock.json").read_bytes()
     lock = verify_lock(raw_lock)
     migrations = runpy.run_path(str(Path(__file__).with_name("adapt_pacote_tar8_prototype.py")))
+    migrations["migrate_npm_init"] = migrate_npm_init
     changes: dict[str, tuple[bytes, bytes]] = {}
     for rel, identity in MANIFESTS.items():
         path = root / rel
         if not path.is_file() or path.is_symlink() or path.resolve() != path.absolute():
             raise ValueError("unexpected manifest path")
         old = path.read_bytes()
-        changes[rel] = old, migrate_manifest(old, identity)
+        new = migrate_manifest(old, identity)
+        changes[rel] = old, drop_init_package_json(new) if rel == "package.json" else new
     for rel, function in SOURCES.items():
         path = root / rel
         if not path.is_file() or path.is_symlink() or path.resolve() != path.absolute():
@@ -101,6 +148,7 @@ def stage(root: Path, evidence: Path) -> None:
         "source_commit": SOURCE,
         "source_lock_blob": LOCK_BLOB,
         "target_tar": TAR,
+        "removed_bundle": [REMOVED],
         "changes": [
             {"path": rel, "before_sha256": sha256(old), "after_sha256": sha256(new)}
             for rel, (old, new) in sorted(changes.items())

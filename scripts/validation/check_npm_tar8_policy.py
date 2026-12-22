@@ -17,8 +17,8 @@ HELPERS = Path(__file__).resolve().parent
 closure = runpy.run_path(str(HELPERS / "qualify_npm_tar8_closure.py"))
 audit = runpy.run_path(str(HELPERS / "audit_npm_tar8_archive.py"))
 
-LOCK = "ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c"
-MANIFEST = "c374f1612fd4784d4695868e7017e78ceca930d3ec95cf2184f6b03744b30181"
+LOCK = "2aa9e03590b77003dc45d2c4514c07be71fbaa361e4ec3028cbce023e498dbc6"
+MANIFEST = "8572329023af06a7ccad7797b556549c4f6130087c5969cf03fb8f5a4f0c1e1c"
 
 
 def checked(root: Path = ROOT) -> dict[str, Any]:

@@ -41,7 +41,10 @@ def test_valid_experimental_lock() -> None:
     probe["validate"](lock, inputs)
 
 
-@pytest.mark.parametrize("defect", ["integrity", "nested", "old-tar", "edge", "registry"])
+@pytest.mark.parametrize("defect", [
+    "integrity", "nested", "old-tar", "edge", "registry",
+    "promzard", "nested-promzard", "init-package-json",
+])
 def test_invalid_experimental_lock(defect: str) -> None:
     lock, inputs = fixture()
     packages = lock["packages"]
@@ -55,6 +58,12 @@ def test_invalid_experimental_lock(defect: str) -> None:
         packages["node_modules/tar"]["version"] = "7.5.22"
     elif defect == "edge":
         packages["node_modules/other"] = {"dependencies": {"tar": "^7.0.0"}}
+    elif defect == "promzard":
+        packages["node_modules/promzard"] = {"version": "4.0.0"}
+    elif defect == "nested-promzard":
+        packages["node_modules/other/node_modules/promzard"] = {"version": "4.0.0"}
+    elif defect == "init-package-json":
+        packages[""]["dependencies"]["init-package-json"] = "^9.0.0"
     else:
         packages["node_modules/node-gyp"]["resolved"] = "https://registry.npmjs.org/node-gyp"
     with pytest.raises(ValueError):

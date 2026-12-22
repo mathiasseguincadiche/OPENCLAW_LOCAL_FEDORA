@@ -1,8 +1,8 @@
 {
   "candidate": {
     "distribution": "npm-tar8-candidate",
-    "lock_sha256": "ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c",
-    "policy_lock_sha256": "ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c",
+    "lock_sha256": "2aa9e03590b77003dc45d2c4514c07be71fbaa361e4ec3028cbce023e498dbc6",
+    "policy_lock_sha256": "2aa9e03590b77003dc45d2c4514c07be71fbaa361e4ec3028cbce023e498dbc6",
     "openclaw": {
       "version": "2026.12.7",
       "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ=="
@@ -13,7 +13,7 @@
     },
     "npm": {
       "version": "12.2.3",
-      "integrity": "sha512-qF1kzZ22ZiUXiI+Tz/XsuJhZgcfrAFLXcv1H1164D/cRXkFnpls/zN1QmLlBfe9gqBQKpEzP4D7XaTYoZgqqFg=="
+      "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg=="
     }
   },
   "schema": 2,
@@ -1300,7 +1300,7 @@
       "ok": true,
       "aborted": true
     },
-    "upstream_chunks_sent": 11,
+    "upstream_chunks_sent": 8,
     "upstream_connection_closed": true,
     "history_roles": [
       "user"
