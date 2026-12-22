@@ -10,8 +10,8 @@
     "evidence_sha256": "a317bf10fccc5cd3ffa6964d0d71e88510f6fd97e1cca8d5e9f439e1bcfcd40d"
   },
   "candidate": {
-    "manifest_sha256": "8572329023af06a7ccad7797b556549c4f6130087c5969cf03fb8f5a4f0c1e1c",
-    "lock_sha256": "2aa9e03590b77003dc45d2c4514c07be71fbaa361e4ec3028cbce023e498dbc6",
+    "manifest_sha256": "48818026b91c6abfd5e86d394513d27bece7e695dc2d41b0530fc2f300be2191",
+    "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
     "archive_integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
     "npm": "12.2.3",
     "tar": "8.1.1",

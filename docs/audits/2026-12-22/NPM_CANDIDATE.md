@@ -1,4 +1,4 @@
-# Candidat npm reconstruit — 22 décembre 2026 (G-SEC-1)
+# Candidat npm reconstruit — 22 décembre 2026 (G-SEC-1, G-SEC-2)
 
 [← Contrat de livraison](../../validation/NPM_TAR8_DELIVERY.md) · [État](../../../STATUS.md) · [Sécurité](../../../SECURITY.md)
 
@@ -56,3 +56,36 @@ Les avertissements `npm warn tar ENOENT` émis pendant `npm pack` existent à l'
 - Le premier run `native-openclaw` de cette PR a échoué sur `delivery differs from versioned candidate inputs` : il téléchargeait l'ancien candidat de `main`. La correction CI exécute désormais les quatre sondes natives, avec Node 24.18.0 et isolation réseau inchangée, dans le job de reconstruction sur les octets du candidat du même commit. Le contrôle requis `native-openclaw` vérifie le résultat et l'attestation du SHA émise uniquement après réussite des sondes. Aucun artefact candidat de PR, aucune exception npm, aucun changement des seuils ni des règles de protection. La CI du nouveau commit est la preuve attendue de cette correction.
 - La preuve G05-T1, liée par test au verrou de la politique, a été requalifiée ici. La sonde complète a été rejouée sur le nouveau candidat : 16 verdicts identiques, isolation et nettoyage inchangés ([rapport T1](../../validation/G05_T1_NATIVE_SURFACES.md)). Les preuves G05-T2a et G05-T2b ont été produites avec l'ancien candidat. Elles seront requalifiées dans la PR #573, après fusion de ce lot.
 - Aucune installation sur le poste ; C11 et C12 restent `NOT_RUN`.
+
+## G-SEC-2 — `domutils` 3.2.2, le même jour
+
+Le 22 décembre au soir, deux nouveaux avis élevés sur `domutils` font de nouveau échouer l'audit strict sur `main` (`f8e11718`), après la fusion de G-SEC-1 et sans changement de verrou :
+
+| Avis | Gravité | Versions vulnérables |
+| --- | --- | --- |
+| [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) : `removeSubsets()` très coûteux en CPU sur un document profond ou large | élevée | `>=1.3.0 <=4.0.2` |
+| [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr) : `getFeed()` multiplie les objets média des éléments imbriqués | élevée | `>=2.8.0 <=4.0.2` |
+
+**Cause exacte.** Le verrou contenait deux copies de `domutils` :
+
+- 4.1.2, tirée par `htmlparser2` 12.0.0, dépendance directe d'OpenClaw. Non vulnérable.
+- 3.2.2, tirée par une copie imbriquée de `htmlparser2` 10.1.0, que seul `linkedom` 0.18.14 demande (`^10.1.0`). Vulnérable, et la branche 3.x n'a pas de correctif.
+
+`linkedom` 0.18.15, sa dernière version, demande toujours `htmlparser2` `^10.1.0`.
+
+**Correctif.** Un override `htmlparser2` 12.0.0, la version qu'OpenClaw utilise déjà, est déclaré dans `config/npm-runtime/package.json` et `config/runtime_versions.yaml`. `linkedom` partage alors la copie d'OpenClaw. Dans les deux verrous, le seul effet est le retrait des sept entrées `linkedom/node_modules/*` : `htmlparser2` 10.1.0, `domutils` 3.2.2, `domhandler` 5.0.3, `dom-serializer` 2.0.0 (et sa copie d'`entities`), `domelementtype` 2.3.0 et `entities` 7.0.1. Aucune entrée n'est ajoutée ni modifiée.
+
+**Compatibilité vérifiée.** `linkedom` n'importe de `htmlparser2` que la classe `Parser` (`shared/parse-from-string.js`). OpenClaw n'utilise `linkedom` que pour l'extraction d'article (`parseHTML` puis Readability, dans `web-content-extractor`). Ce chemin a été exécuté hors réseau, avec Node 24.18.0, sur le candidat installé et sur l'ancien : le résultat est identique (titre, 1 294 caractères extraits, script retiré). Les imports ESM et CommonJS de `linkedom`, le parseur XML et la sérialisation ont aussi été vérifiés avec `htmlparser2` 12.0.0.
+
+**Archive npm inchangée.** npm n'embarque pas `domutils` : l'archive portable reste `sha512-30aYRcJo…SRlyicpg==`, octet pour octet. Seuls changent le manifeste candidat (`48818026b91c6abfd5e86d394513d27bece7e695dc2d41b0530fc2f300be2191`) et le verrou candidat (`8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860`).
+
+| Contrôle (22 décembre, hors CI, Node 24.22.3) | Résultat |
+| --- | --- |
+| Chaîne complète *npm Tar8 Distribution Rebuild* rejouée depuis zéro | PASS, archives npm identiques à G-SEC-1 |
+| Cache épinglé (401 archives), verrou de fermeture, installation hors réseau, octets du bundle et liens | PASS |
+| Audit strict de la fermeture (519 paquets, 541 versions) | PASS : 0 critique, 0 élevé, 6 modérés, 1 faible, 0 exception |
+| Export, vérification et staging de la livraison (`18_npm_closure.sh --verify-candidate`) | PASS |
+
+Le nouvel avis modéré porte sur `postcss-selector-parser` 7.1.6 ; l'avis faible, sur `hono` 4.13.24. Les autres (`glob`, `minimatch`, `semver`) étaient déjà suivis.
+
+Comme pour G-SEC-1, `deployment_approved` reste `false` et la preuve G05-T1, liée au verrou, a été requalifiée par une nouvelle exécution complète de la sonde ([rapport T1](../../validation/G05_T1_NATIVE_SURFACES.md)).

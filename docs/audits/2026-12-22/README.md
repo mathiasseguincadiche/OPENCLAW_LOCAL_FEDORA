@@ -24,4 +24,6 @@ L'audit strict du candidat (`ab3897bc…`) n'admet **aucune exception et aucun a
 | `promzard` 4.0.0 | élevée (injection de code par les noms de propriétés) | embarqué dans npm 12.2.3, utilisé seulement par `npm init` (`init-package-json`) | npm dérivé sans `init-package-json` ni `promzard` |
 | `glob` 13.0.6, `minimatch` 10.2.5/10.2.6, `semver` 7.8.5 | modérées | npm embarqué et `openclaw` | suivis, non bloquants |
 
-Décision de Mathias : reconstruire le candidat, sans exception npm. Nouveau verrou `2aa9e035…`. L'audit strict ne trouve aucun avis critique ou élevé. Le déploiement reste refusé jusqu'à la réapprobation d'une release construite depuis ce verrou. Détails et mesures : [NPM_CANDIDATE.md](NPM_CANDIDATE.md).
+Décision de Mathias : reconstruire le candidat, sans exception npm. Nouveau verrou `2aa9e035…`.
+
+Le même soir, deux avis élevés sur `domutils` 3.2.2, tiré seulement par la copie de `htmlparser2` 10.1.0 propre à `linkedom`, ont imposé une seconde reconstruction (G-SEC-2) : override `htmlparser2` 12.0.0, verrou `81342255…`. L'audit strict ne trouve aucun avis critique ou élevé. Le déploiement reste refusé jusqu'à la réapprobation d'une release construite depuis ce verrou. Détails et mesures : [NPM_CANDIDATE.md](NPM_CANDIDATE.md).

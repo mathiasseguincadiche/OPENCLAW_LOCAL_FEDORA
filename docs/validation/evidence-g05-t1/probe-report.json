@@ -1,8 +1,8 @@
 {
   "candidate": {
     "distribution": "npm-tar8-candidate",
-    "lock_sha256": "2aa9e03590b77003dc45d2c4514c07be71fbaa361e4ec3028cbce023e498dbc6",
-    "policy_lock_sha256": "2aa9e03590b77003dc45d2c4514c07be71fbaa361e4ec3028cbce023e498dbc6",
+    "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+    "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
     "openclaw": {
       "version": "2026.12.7",
       "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ=="
@@ -1300,7 +1300,7 @@
       "ok": true,
       "aborted": true
     },
-    "upstream_chunks_sent": 8,
+    "upstream_chunks_sent": 11,
     "upstream_connection_closed": true,
     "history_roles": [
       "user"
@@ -1420,8 +1420,8 @@
       },
       "include_observed": {
         "names": [],
-        "attempts": 8,
-        "answered": 8,
+        "attempts": 9,
+        "answered": 9,
         "failed": [],
         "last": {
           "ok": true,
