@@ -30,6 +30,17 @@ def test_runtime_inventory_refuses_nested_tar(tmp_path: Path, version: str) -> N
         probe["inventory"](tmp_path)
 
 
+@pytest.mark.parametrize("rel", [
+    "node_modules/promzard", "node_modules/init-package-json",
+    "node_modules/example/node_modules/promzard",
+])
+def test_runtime_inventory_refuses_removed_npm_init_dependencies(tmp_path: Path, rel: str) -> None:
+    write_tar(tmp_path, "node_modules/tar", "8.1.1")
+    (tmp_path / rel).mkdir(parents=True)
+    with pytest.raises(ValueError, match="removed npm init"):
+        probe["inventory"](tmp_path)
+
+
 def test_runtime_inventory_refuses_missing_tar(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="inventory"):
         probe["inventory"](tmp_path)
@@ -37,5 +48,5 @@ def test_runtime_inventory_refuses_missing_tar(tmp_path: Path) -> None:
 
 def test_frozen_lock_refuses_unknown_bytes(tmp_path: Path) -> None:
     (tmp_path / "package-lock.json").write_text("{}")
-    with pytest.raises(ValueError, match="validated PR 413"):
+    with pytest.raises(ValueError, match="reviewed regenerated lock"):
         probe["frozen_lock"](tmp_path, tmp_path)

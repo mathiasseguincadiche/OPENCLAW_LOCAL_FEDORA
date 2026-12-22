@@ -1,6 +1,8 @@
 # Livraison du runtime npm/tar — candidat contrôlé
 
-**Statut : runtime candidat qualifié en CI, installation physique à recevoir.**
+**Statut : runtime candidat reconstruit le 22 décembre 2026 (G-SEC-1), déploiement
+refusé jusqu'au rattachement d'une nouvelle release et à la réapprobation par
+Mathias ; installation physique à recevoir.**
 La PR #421 fusionnée et son workflow post-fusion ont validé le verrou,
 l'audit strict, le staging Fedora 45, le rollback et le ZIP reproductible.
 Le brouillon de release existe ; le changement de politique proposé par
@@ -143,7 +145,7 @@ pas une attestation exhaustive d'intégrité du disque après installation.
 
 ## Politique versionnée du candidat
 
-Le verrou exact (PR #420, correctif cross-spawn de la PR #431, puis OpenClaw 2026.12.7 de la PR #441) est conservé dans
+Le verrou exact (PR #420, correctif cross-spawn de la PR #431, OpenClaw 2026.12.7 de la PR #441, puis G-SEC-1 du 22 décembre 2026) est conservé dans
 `config/npm-tar8-candidate/package-lock.json` avec son manifeste et
 `policy.json`. La provenance correspond au run de reconstruction 48604019655 de la PR #441
 et à l'artefact de preuves 16433946278, dont le SHA-256 a été contrôlé.
@@ -199,6 +201,26 @@ exactement le manifeste et le verrou versionnés. Les blocs `source` et
 `release` de la politique pointent vers ces preuves. Le propriétaire a
 réapprouvé ce brouillon le 10 décembre 2026 (`deployment_approved: true`).
 
+## Correctif parse5 et npm sans promzard — 22 décembre 2026 (G-SEC-1)
+
+Deux avis élevés publiés après le dernier audit vert ont bloqué l'audit strict
+du verrou `ab3897bc…` : `parse5` 8.0.1 (dépendance exacte d'OpenClaw, corrigé
+en 8.1.1) et `promzard` 4.0.0 (embarqué dans npm via `init-package-json`, sans
+version corrigée). La politique sans exception est conservée : le candidat est
+reconstruit avec un override `parse5` 8.1.1 et un npm 12.2.3 dérivé sans
+`init-package-json` ni `promzard`. Dans ce npm, `npm init` sans initialiseur
+refuse explicitement (`EUNSUPPORTED`) ; `npm init <initialiseur>` est inchangé.
+Archive portable `sha512-30aYRcJo…SRlyicpg==`, verrou candidat
+`2aa9e035…498dbc6`. L'audit strict repasse sans avis critique ou élevé, avec
+cinq avis modérés à suivre. Détails, empreintes et mesures :
+[revue du 22 décembre](../audits/2026-12-22/NPM_CANDIDATE.md).
+
+`deployment_approved` repasse à `false` : le brouillon
+untagged-ca978e8de950f5a714c5 ne correspond plus au verrou. Après fusion, le
+run main reconstruit le candidat et crée un nouveau brouillon privé. Une PR
+séparée y rattachera les blocs `source` et `release`, puis Mathias décidera
+d'une nouvelle approbation.
+
 ## Avant installation physique
 
 1. Vérifier que `policy.json` est réapprouvé pour un brouillon construit
@@ -211,5 +233,5 @@ réapprouvé ce brouillon le 10 décembre 2026 (`deployment_approved: true`).
 5. Lancer C12 : Gateway réel, GNOME, matériel, maintenance et restauration.
 
 La comparaison de manifeste Parallel repose sur la référence amont
-`6a27c35`. Les six avis modérés restent à suivre ; les audits bloquent
+`6a27c35`. Les avis modérés restent à suivre ; les audits bloquent
 tout nouvel avis élevé ou critique. Aucun déploiement réel n'est attesté.

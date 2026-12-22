@@ -141,6 +141,11 @@ def validate(lock: dict[str, Any], inputs: dict[str, Any]) -> None:
                 raise ValueError(f"unreviewed tar edge: {rel}")
     if "node_modules/tar" not in packages:
         raise ValueError("missing tar resolution")
+    if "init-package-json" in root["dependencies"] or any(
+        rel.endswith(("node_modules/init-package-json", "node_modules/promzard"))
+        for rel in packages
+    ):
+        raise ValueError("removed npm init dependencies are still locked")
 
 
 def verify(root: Path, evidence: Path) -> None:

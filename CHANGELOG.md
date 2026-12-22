@@ -4,6 +4,16 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G-SEC-1 — Candidat npm reconstruit (parse5, promzard)
+
+- Deux avis élevés publiés le 22 décembre bloquaient l'audit strict du verrou candidat sans qu'il ait changé : `parse5` 8.0.1 (dépendance exacte d'OpenClaw) et `promzard` 4.0.0 (embarqué dans npm, sans correctif).
+- Override `parse5` 8.1.1 dans `config/npm-runtime/package.json` et `config/runtime_versions.yaml`, appliqué aux deux verrous.
+- npm 12.2.3 dérivé sans `init-package-json` ni `promzard` (`stage_npm_tar8_source.py`). `npm init` sans initialiseur y refuse explicitement ; le reste est inchangé. De nouveaux gardes refusent leur réapparition dans le verrou régénéré et dans l'archive.
+- Nouvelles empreintes (verrou régénéré, archive, archive portable, manifeste et verrou candidats). Audit strict sans exception, 0 avis critique ou élevé, 5 modérés.
+- `deployment_approved` repasse à `false` jusqu'au rattachement de la release reconstruite sur main et à la décision de Mathias, selon le précédent #441.
+- Tests de non-régression : migration de `npm init`, retrait du manifeste, verrou et inventaire.
+- [Revue](docs/audits/2026-12-22/NPM_CANDIDATE.md). Aucun changement de version d'OpenClaw, de modèle ou de workflow.
+
 ### G05-T2a — Admission commune des tours OpenClaw
 
 - Nouveau module `clawfedora.native_admission` :

@@ -155,7 +155,7 @@ def test_portable_archive_requires_original_pinned_bytes(tmp_path: Path) -> None
     baseline = tmp_path / "baseline.tgz"
     baseline.write_bytes(b"not the audited archive")
     target = tmp_path / "portable.tgz"
-    with pytest.raises(ValueError, match="audited PR 415"):
+    with pytest.raises(ValueError, match="audited npm archive"):
         probe["portable_archive"](baseline, target)
     assert not target.exists()
 

@@ -19,9 +19,13 @@ def test_exact_versioned_candidate() -> None:
     payload = policy["request"](lock)
     assert payload["npm"] == ["12.2.3"]
     assert payload["tar"] == ["8.1.1"]
-    assert len(payload) == 521
-    assert sum(map(len, payload.values())) == 550
-    assert len(lock["packages"]) == 569
+    # G-SEC-1: init-package-json and promzard leave the npm bundle; parse5 8.1.1 nests
+    # entities 9.0.0, a version already locked elsewhere.
+    assert "promzard" not in payload and "init-package-json" not in payload
+    assert payload["parse5"] == ["8.1.1"]
+    assert len(payload) == 519
+    assert sum(map(len, payload.values())) == 548
+    assert len(lock["packages"]) == 568
 
 
 @pytest.mark.parametrize("filename", ["package.json", "package-lock.json"])
