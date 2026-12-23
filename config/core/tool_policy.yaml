@@ -35,6 +35,7 @@ agents:
     - clawfedora_outline
     - clawfedora_ci_report
     - clawfedora_tool_status
+    - clawfedora_project
     - clawfedora_artifact
     - clawfedora_impact
     deny:
@@ -62,6 +63,7 @@ agents:
     - clawfedora_outline
     - clawfedora_ci_report
     - clawfedora_tool_status
+    - clawfedora_project
     - clawfedora_artifact
     deny:
     - apply_patch
@@ -93,6 +95,7 @@ agents:
     - clawfedora_drawio_catalog
     - clawfedora_ci_report
     - clawfedora_tool_status
+    - clawfedora_project
     - clawfedora_artifact
     - clawfedora_impact
     deny:
@@ -123,6 +126,7 @@ agents:
     - clawfedora_ci_report
     - clawfedora_browser_proposal
     - clawfedora_tool_status
+    - clawfedora_project
     - clawfedora_artifact
     - clawfedora_lint
     - clawfedora_lab_request
@@ -156,6 +160,7 @@ agents:
     - clawfedora_check
     - clawfedora_ci_report
     - clawfedora_tool_status
+    - clawfedora_project
     - clawfedora_artifact
     - clawfedora_lint
     deny:
@@ -188,6 +193,7 @@ agents:
     - clawfedora_ci_report
     - clawfedora_browser_proposal
     - clawfedora_tool_status
+    - clawfedora_project
     - clawfedora_artifact
     - clawfedora_lint
     - clawfedora_doc_links
@@ -222,6 +228,7 @@ agents:
     - clawfedora_lint
     - clawfedora_ci_report
     - clawfedora_tool_status
+    - clawfedora_project
     - clawfedora_artifact
     - clawfedora_doc_links
     - clawfedora_impact

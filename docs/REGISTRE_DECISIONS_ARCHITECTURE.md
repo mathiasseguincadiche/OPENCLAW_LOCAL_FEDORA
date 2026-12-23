@@ -102,10 +102,23 @@ Le périmètre de plugins géré comprend `skill-workshop`, plugin fourni avec l
 
 C'est une défense complémentaire : la porte d'inférence est le contrôle.
 
+## D-G05-T3-01 — Une conversation native, un projet (proposée, lot T3)
+
+Une personne rattache une conversation à un projet avec `/projet <id>`. Le modèle ne choisit jamais le projet. Le rattachement dure autant que la conversation, y compris après `/new` ; une copie n'accepte que le projet de sa source. Hors d'un tour du worker, un rôle ne lit que ses propres documents et le projet rattaché. [Rapport](validation/G05_T3_PROJECTS_READ.md).
+
+| Élément | Valeur |
+| --- | --- |
+| Code | `src/clawfedora/session_projects.py`, toolkit 0.7.0 ; aucune dépendance ni service |
+| État et sauvegarde | `state/session-projects/<empreinte>.json` (0600), un fichier par conversation. Perdu : la conversation redevient libre ; il faut alors en ouvrir une nouvelle pour un autre projet, car son historique garde les données du premier |
+| Reprise | Fichier altéré : lecture refusée. Rouvrir une conversation et rattacher |
+| Maintenance | Rejouer `check_native_projects.py` à chaque version d'OpenClaw : la conservation de l'identifiant par `/new` et la marque de copie (`forkSource`) sont des faits amont |
+
 ## À décider
 
 | Sujet | Constat | Options |
 | --- | --- | --- |
+| Compaction d'une conversation native | `/compact` est refusé par la porte T2b : le résumé est une génération hors tour admis (mesuré, échec sûr) | Admettre la compaction comme un tour borné, dans un lot dédié ; ou garder le refus et ouvrir une nouvelle conversation |
+| Téléversements du Gateway | Désactivés en T3 : pas de fichier ni d'image joints dans la Control UI | Garder la réception contrôlée seule ; ou les rouvrir avec un contrôle dédié |
 | Intégration de l'option C (D-G05-R03) | Démontrée sur le candidat ; quatre décisions d'infrastructure listées ci-dessus | Valider les composants, puis une PR d'intégration dédiée |
 | Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
 | Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le laisser tel quel ; ou le désactiver explicitement après audit (changement de comportement des agents) |

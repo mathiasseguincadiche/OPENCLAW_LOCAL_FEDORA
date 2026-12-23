@@ -49,6 +49,7 @@ Tous les rôles partagent `preuves-infraops` : deux axes d'état, niveaux de pre
 | `read`, `pdf`, `view_image` | Lit des fichiers accessibles dans le périmètre du rôle, des PDF/images pris en charge | Que toutes les pages ou pièces ont été ingérées |
 | `web_search`, `web_fetch` | Recherche jusqu'à **4 résultats** et extrait jusqu'à **4 000 caractères** par page selon la politique | Qu'une information récente est vraie sans source datée |
 | `clawfedora_search` | Cherche des passages dans l'index local des documents du projet (au plus 4 passages) | Qu'un PDF scanné a été intégralement lu |
+| `clawfedora_project` | Dans une conversation native rattachée par `/projet <id>` : lit l'état, la reprise, les fichiers et des passages de **ce** projet | Qu'un état déclaré est vérifié |
 | `clawfedora_outline` | Propose une **trame métier** : brief, ADR, runbook, audit, etc. | Que la trame est un document terminé |
 | `clawfedora_ci_report` | Lit/interprète un rapport de CI fourni | Que le rapport vient bien d'une exécution authentifiée |
 | `clawfedora_tool_status` | Signale les outils et formats accessibles selon le rôle | Que le logiciel externe a été exécuté |

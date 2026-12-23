@@ -142,7 +142,7 @@ claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" config validate --json | jq -e . >/d
 claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" plugins inspect clawfedora-toolkit --runtime --json | jq -e '
   .plugin.enabled == true and .plugin.status == "loaded" and
   (.plugin.toolNames | sort) ==
-  (["clawfedora_artifact", "clawfedora_browser_proposal", "clawfedora_check", "clawfedora_ci_report", "clawfedora_diagram", "clawfedora_drawio_catalog", "clawfedora_doc_links", "clawfedora_doc_review", "clawfedora_github_audit", "clawfedora_impact", "clawfedora_lab_request", "clawfedora_sandbox_iterate", "clawfedora_sandbox_validate", "clawfedora_lint", "clawfedora_notion_audit", "clawfedora_notion_inventory", "clawfedora_notion_studio_check", "clawfedora_outline", "clawfedora_search", "clawfedora_tool_status"] | sort)
+  (["clawfedora_artifact", "clawfedora_browser_proposal", "clawfedora_check", "clawfedora_ci_report", "clawfedora_diagram", "clawfedora_drawio_catalog", "clawfedora_doc_links", "clawfedora_doc_review", "clawfedora_github_audit", "clawfedora_impact", "clawfedora_lab_request", "clawfedora_sandbox_iterate", "clawfedora_sandbox_validate", "clawfedora_lint", "clawfedora_notion_audit", "clawfedora_notion_inventory", "clawfedora_notion_studio_check", "clawfedora_outline", "clawfedora_project", "clawfedora_search", "clawfedora_tool_status"] | sort)
 ' >/dev/null
 AGENTS_JSON="$(claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" agents list --json)"
 AGENT_COUNT="$(

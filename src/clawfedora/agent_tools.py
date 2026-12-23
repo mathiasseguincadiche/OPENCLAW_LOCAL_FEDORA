@@ -54,6 +54,8 @@ TOOL_ROLES = {
     "clawfedora_check": {"ingenieur-devops", "ingenieur-securite", "auditeur-qualite"},
     "clawfedora_lint": set(FORMATS),
     "clawfedora_tool_status": set(AGENT_IDS),
+    # G05-T3: offered only in a session a person bound to a project (session_projects).
+    "clawfedora_project": set(AGENT_IDS),
     "clawfedora_ci_report": set(AGENT_IDS),
 }
 OUTLINES = {
@@ -462,6 +464,8 @@ def invoke(
     root = _workspace(runtime, role, workspace)
     if tool not in TOOL_ROLES or role not in TOOL_ROLES[tool]:
         raise ValueError("outil interdit pour ce rôle")
+    if tool == "clawfedora_project":
+        raise ValueError("lecture de projet : session OpenClaw rattachée requise")
     if len(json.dumps(data).encode()) > 24000:
         raise ValueError("paramètres trop volumineux")
     if tool == "clawfedora_notion_inventory":

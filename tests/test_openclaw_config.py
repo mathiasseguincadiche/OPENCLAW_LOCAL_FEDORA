@@ -36,6 +36,7 @@ def test_ollama_patch_has_seven_agents_and_strict_tools(tmp_path: Path) -> None:
         },
         "cliAgents": {"enabled": False},
         "terminal": {"enabled": False},
+        "uploads": {"enabled": False},
         "nodes": {"pairing": {"autoApproveLocal": False, "sshVerify": False}},
         "http": {"endpoints": {"chatCompletions": {"enabled": False}}},
     }

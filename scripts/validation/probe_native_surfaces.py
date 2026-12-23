@@ -416,6 +416,8 @@ class FakeOllama(BaseHTTPRequestHandler):
     # Who reached this fake Ollama, by route: "harness" is this process (the inference
     # gate runs in it), anything else is named by its command (Gateway, helper...).
     peers: list[dict[str, Any]] = []
+    # G05-T3: tool call the scripted model makes once in the turn of a given nonce.
+    tool_calls: dict[str, dict[str, Any]] = {}
 
     @classmethod
     def restart(cls) -> None:
@@ -511,12 +513,16 @@ class FakeOllama(BaseHTTPRequestHandler):
                 and item.get("role") == "user" and isinstance(item.get("content"), str)}),
             "messages": len(messages or []), "tools": len(body.get("tools") or []),
         }
+        call = cls.tool_calls.pop(str(nonce), None)
         type(self).chats.append(record)
         model, shown = str(body.get("model")), nonce or "sans-nonce"
         pieces = ([f"G05 flux {shown} {i} " for i in range(40)] if record["stream"]
                   else [f"G05 réponse {shown}"])
         frames = [{"model": model, "message": {"role": "assistant", "content": piece},
                    "done": False} for piece in pieces]
+        if call is not None:
+            frames = [{"model": model, "message": {"role": "assistant", "content": "",
+                       "tool_calls": [{"function": call}]}, "done": False}]
         frames.append({"model": model, "message": {"role": "assistant", "content": ""},
                        "done": True, "done_reason": "stop", "prompt_eval_count": 5,
                        "eval_count": len(pieces)})

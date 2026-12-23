@@ -4,6 +4,17 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T3 — Projets en lecture, une conversation par projet
+
+- Commandes natives `/projets`, `/projet` et `/reprise` : exécutées par le Gateway sans modèle, scopes de la personne vérifiés deux fois.
+- Nouveau module `clawfedora.session_projects` : rattachement privé d'une session (rôle, clé, identifiant fixés par le Gateway) à un projet canonique, à vie. Une copie de conversation n'accepte que le projet de sa source.
+- Nouvel outil `clawfedora_project` (toolkit 0.7.0), en lecture seule et sans paramètre de projet, offert seulement dans une session rattachée.
+- Fuite fermée : hors d'un tour du worker, un rôle ne lit plus les copies de tâches laissées dans son espace (`before_tool_call`, liste d'autorisation).
+- Téléversements du Gateway désactivés (`gateway.uploads.enabled: false`).
+- Contrôle candidat `scripts/validation/check_native_projects.py` (hors CI, 21 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T3_PROJECTS_READ.md).
+- Constat : la compaction manuelle d'une conversation native est refusée par la porte d'inférence T2b (échec sûr, à décider).
+- Aucun changement de version, de modèle, de dépendance ou de workflow. Réception Fedora `NOT_RUN`.
+
 ### G05-T2b — Surfaces natives, démarrage sans admission, rôle quotidien
 
 - Neutralisations du §5.1 fixées explicitement dans `openclaw_config.py` : `terminal.enabled`, `controlUi.experimental.templates`, `controlUi.experimental.customPlugins`, `controlUi.automaticallyFetchFavicons`, `controlUi.communityInvite`, `cliAgents.enabled`, `nodes.pairing.autoApproveLocal` et `nodes.pairing.sshVerify` à `false`.

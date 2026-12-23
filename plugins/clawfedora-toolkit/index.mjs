@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, renameSync, writeFileSync } from "node:fs";
-import { join, isAbsolute } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { join, isAbsolute, relative, sep } from "node:path";
 // A second, narrower boundary even if the Gateway was started outside our launcher.
 // Keep in parity with SESSION_ENV in agent_environment.py; tools need no Gateway token.
 const toolEnvNames = [
@@ -149,6 +149,10 @@ const definitions = [
 definitions.push(
   ["clawfedora_ci_report", "Lire un rapport infrastructure importé, sans exécution ni certification de sa provenance; ne retourne aucun journal brut.", { format: { type: "string", enum: ["terraform-validate", "ci-checks", "trivy-image"] }, image_digest: {type:"string",pattern:"^sha256:[a-f0-9]{64}$"}, content: string }, ["format", "content"]],
   ["clawfedora_lint", "Contrôle métier réel et statique via ShellCheck, yamllint, PyMarkdown ou Gitleaks; résultat et preuve, sans exécuter la solution.", { format: { type: "string", enum: ["shell", "yaml", "markdown", "secrets"] }, content: string }, ["format", "content"]],
+  ["clawfedora_project", "Lire le projet rattaché à cette conversation par l'utilisateur : state (tâches), resume (reprise), files (fichiers et empreintes), search (passages cités, query requis). Lecture seule. Aucun autre projet.", {
+    operation: {type:"string",enum:["state","resume","files","search"]},
+    query: {type:"string",minLength:1,maxLength:1000},
+  }, ["operation"]],
   ["clawfedora_tool_status", "Vérifier les outils métier disponibles pour ton rôle; ne lance aucun modèle.", {}, []],
 );
 const specialists = {
@@ -316,6 +320,103 @@ function attestHookRegistered() {
     renameSync(temporary, path);
   } catch { /* the guard refuses without it */ }
 }
+// G05-T3: a person binds the session to one canonical project with a native command,
+// which the Gateway runs without any model. The project never comes from the model:
+// clawfedora_project has no such parameter and is offered only in a bound session.
+const sessionOf = (ctx) => ({ agent: text(ctx?.agentId), session_key: text(ctx?.sessionKey),
+  session_id: text(ctx?.sessionId) });
+// Only decides whether the tool is shown; Python checks the whole record at each call.
+function hasBinding(runtime, ctx) {
+  if (typeof ctx.sessionKey !== "string" || typeof ctx.sessionId !== "string") return false;
+  const name = createHash("sha256").update(ctx.sessionKey, "utf8").digest("hex");
+  try {
+    return JSON.parse(readFileSync(join(runtime, "state/session-projects", `${name}.json`), "utf8"))
+      .session_id === ctx.sessionId;
+  } catch { return false; }
+}
+// G05-T3: the worker leaves each task's copy under workspaces/<role>/projects/<id>/, where
+// any session of that role could read it (measured). Outside a run the ClawFedora runner
+// issued a ticket for, files are therefore limited to the role's own static ones: its
+// top-level documents and skills/. An allow list, because the host accepts several
+// spellings of a path ("@x", "file://x"). The bound project is read with its own tool.
+const FILE_PARAMS = { read: ["path"], view_image: ["path", "paths"], pdf: ["pdf", "pdfs"] };
+function ticketedRun(runtime, ctx) {
+  if (!ctx?.runId) return false;
+  const folder = join(runtime, "state/admission");
+  return readdirSync(folder).some((name) => {
+    if (!/^inflight-[0-9a-f]+\.json$/.test(name)) return false;
+    let record;
+    try { record = JSON.parse(readFileSync(join(folder, name), "utf8")); } catch { return false; }
+    return record.kind === "internal" && record.runId === ctx.runId &&
+      record.agentId === ctx.agentId && record.sessionId === ctx.sessionId;
+  });
+}
+function roleFile(runtime, role, value) {
+  if (/^https?:\/\//i.test(value)) return true; // web policy, unchanged
+  const root = realpathSync(join(runtime, "workspaces", role));
+  let real;
+  try { real = realpathSync(isAbsolute(value) ? value : join(root, value)); } catch { return false; }
+  const parts = relative(root, real).split(sep);
+  return parts[0] === "skills" || (parts.length === 1 && !["", "..", "projects"].includes(parts[0]));
+}
+function fileAccessBlock(event, ctx) {
+  const name = event?.toolName, params = event?.params ?? {};
+  const fields = Object.hasOwn(FILE_PARAMS, name) ? FILE_PARAMS[name] : undefined;
+  if (!fields && !(typeof name === "string" && name.startsWith("clawfedora_"))) return undefined;
+  const refuse = { block: true, blockReason: "ClawFedora : fichier hors du périmètre de cette " +
+    "conversation. Le projet rattaché se lit avec clawfedora_project." };
+  try {
+    const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT, role = ctx?.agentId;
+    if (!runtime || !isAbsolute(runtime) || typeof role !== "string" || !/^[a-z-]{1,64}$/.test(role)) return refuse;
+    if (!fields) {
+      // "." is not recursive for the search only; every other scope names a task copy.
+      if (params.scope === undefined || (name === "clawfedora_search" && params.scope === ".")) return undefined;
+      return ticketedRun(runtime, ctx) ? undefined : refuse;
+    }
+    const values = fields.flatMap((field) => params[field] ?? []);
+    if (values.every((value) => typeof value === "string" && roleFile(runtime, role, value))) return undefined;
+    return ticketedRun(runtime, ctx) ? undefined : refuse;
+  } catch { return refuse; }
+}
+const readProject = (runtime, request, signal) => new Promise((resolve, reject) => {
+  const child = execFile(join(runtime, "runtime/venv/bin/python"), ["-m", "clawfedora.session_projects"],
+    { timeout: 10000, maxBuffer: 32000, signal, env: toolEnvironment() },
+    (error, stdout) => error ? reject(new Error(stdout || "Lecture du projet refusée")) : resolve(stdout));
+  child.stdin.on("error", () => { /* surfaced through exit */ });
+  child.stdin.end(JSON.stringify(request));
+});
+const projectCommands = [
+  ["projets", "Lister les projets ClawFedora ; un mot filtre la liste.", "operator.read"],
+  ["projet", "Rattacher un projet à cette conversation (/projet <id>) ou afficher son état.", "operator.write"],
+  ["reprise", "Résumer où en est le projet rattaché. Rien n'est relancé.", "operator.read"],
+];
+// ADR 3.3: the operator scope is checked again here, on the caller's own scopes. A caller
+// without Gateway scopes (an agent turn, a channel) gets nothing.
+const holds = (scopes, wanted) => Array.isArray(scopes) && (scopes.includes("operator.admin") ||
+  scopes.includes(wanted) || (wanted === "operator.read" && scopes.includes("operator.write")));
+// A copy of a conversation holds what its source read: it may only take the same project.
+async function forkSource(api, ctx) {
+  const entry = await api.runtime.agent.session.getSessionEntryAsync(
+    { sessionKey: ctx.sessionKey, agentId: ctx.agentId, readConsistency: "latest" });
+  if (!entry || entry.sessionId !== ctx.sessionId) throw new Error("session");
+  return entry.forkSource || entry.forkedFromParent
+    ? text(entry.forkSource?.sessionKey ?? entry.parentSessionKey) ?? "inconnue" : null;
+}
+async function projectCommand(api, op, scope, ctx) {
+  const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
+  if (!runtime || !isAbsolute(runtime) || !holds(ctx?.gatewayClientScopes, scope)) {
+    return { text: "Commande réservée à l'utilisateur de la Control UI." };
+  }
+  try {
+    const args = text(ctx.args) ?? "";
+    const fork = op === "projet" && args.trim() ? { fork_source: await forkSource(api, ctx) } : {};
+    return { text: JSON.parse(await readProject(runtime, { op, ...sessionOf(ctx), args, ...fork })).text };
+  } catch (error) {
+    let message = "contrôle indisponible";
+    try { message = JSON.parse(error.message).error; } catch { /* keep the generic message */ }
+    return { text: `Refusé : ${message}` };
+  }
+}
 export default {
   id: "clawfedora-toolkit", name: "ClawFedora OPS Toolkit",
   register(api) {
@@ -325,17 +426,30 @@ export default {
       // No release on gateway_stop: a stop is not an attested end of a run.
       api.on("agent_end", (event, ctx) => endTurn(event, ctx).catch(() => undefined));
     }
+    if (typeof api.on === "function") api.on("before_tool_call", fileAccessBlock);
+    if (typeof api.registerCommand === "function") {
+      for (const [name, description, scope] of projectCommands) {
+        api.registerCommand({ name, description, acceptsArgs: true, requireAuth: true,
+          requiredScopes: [scope], handler: (ctx) => projectCommand(api, name, scope, ctx) });
+      }
+    }
     for (const [name, description, properties, required] of definitions) {
       api.registerTool((context) => {
         const role = context.agentId, workspace = context.workspaceDir;
         const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
         if (!workspace || !runtime || !isAbsolute(runtime) || !allowed(name, role)) return null;
+        if (name === "clawfedora_project" && !hasBinding(runtime, context)) return null;
         return {
           name, label: name, description,
           parameters: { type: "object", additionalProperties: false, properties, required },
           async execute(_id, params, signal) {
             if (name === "clawfedora_notion_audit" && role === "auditeur-qualite" &&
                 params.operation === "plan") throw new Error("Plan réservé aux rôles de préparation");
+            if (name === "clawfedora_project") {
+              const answer = await readProject(runtime,
+                { op: "tool", ...sessionOf(context), params }, signal);
+              return { content: [{ type: "text", text: answer }], details: JSON.parse(answer) };
+            }
             const input = JSON.stringify(params);
             if (Buffer.byteLength(input) > 24000) throw new Error("Paramètres trop volumineux");
             // Fixed interpreter/module/arguments, never a shell or agent-selected executable.

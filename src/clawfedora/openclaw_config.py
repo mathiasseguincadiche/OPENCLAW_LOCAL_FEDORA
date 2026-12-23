@@ -169,6 +169,9 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
         # environment: neither belongs to the seven-agent roster.
         "cliAgents": {"enabled": False},
         "terminal": {"enabled": False},
+        # G05-T3 (T-13): a file enters a project through the controlled intake (size,
+        # type, digest), never through a conversation. The Gateway refuses the bytes.
+        "uploads": {"enabled": False},
         # No silent same-host pairing or scope upgrade, and no SSH-verified node
         # approval: every new device or broader access needs an explicit approval.
         "nodes": {"pairing": {"autoApproveLocal": False, "sshVerify": False}},
