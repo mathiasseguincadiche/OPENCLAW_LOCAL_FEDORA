@@ -94,6 +94,8 @@ UUID_RE = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 HEX_RE = re.compile(r"\b[0-9a-f]{40,128}\b")
 SECRET_PARAM_RE = re.compile(r"\b(token|bootstrapToken)=[^&\s\"']+")
 STREAM_MARKER = "G05-MARK-STREAM"
+# G05-T2b (CA-573-05): the current turn asks the fake to hold its response headers.
+HEADERS_MARKER = "G05-MARK-HEADERS"
 # Loopback HTTP never goes through a proxy, whatever this process's environment says.
 LOOPBACK = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 PNG_1PX = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFAAIBo6HSoAAA"
@@ -401,6 +403,19 @@ class FakeOllama(BaseHTTPRequestHandler):
     active: dict[str, int] = {}
     last_used: dict[str, float] = {}
     usage = threading.Lock()
+    # G05-T2b (CA-573-04/05/06): an unload request (keep_alive 0, no prompt) frees the
+    # model once nothing runs on it, as Ollama does; ``honour_unload`` False keeps it
+    # loaded (a stop that cannot be attested). Headers can be held for a marked turn.
+    honour_unload = True
+    unload_lag = 0.0
+    unloaded: dict[str, float] = {}
+    unloads: list[str] = []
+    header_delay = 20.0
+    max_active = 0  # reset by a scenario
+    max_active_total = 0  # never reset: the whole run
+    # Who reached this fake Ollama, by route: "harness" is this process (the inference
+    # gate runs in it), anything else is named by its command (Gateway, helper...).
+    peers: list[dict[str, Any]] = []
 
     @classmethod
     def restart(cls) -> None:
@@ -413,8 +428,27 @@ class FakeOllama(BaseHTTPRequestHandler):
         now = time.time()
         with cls.usage:
             names = {name for name, count in cls.active.items() if count > 0} | {
-                name for name, at in cls.last_used.items() if now - at < cls.keep_alive}
+                name for name, at in cls.last_used.items() if now - at < cls.keep_alive
+                and not (name in cls.unloaded and cls.unloaded[name] <= now)}
         return [item for item in cls.models if item.get("name") in names]
+
+    def _peer(self) -> None:
+        from clawfedora.inference_gate import socket_pids
+
+        client = (str(self.client_address[0]), int(self.client_address[1]))
+        pids = socket_pids(client, ("127.0.0.1", OLLAMA_PORT))
+        names = sorted("harness" if pid == os.getpid() else
+                       (_comm(pid) or "?") for pid in pids)
+        type(self).peers.append({"method": self.command, "route": self.path.split("?")[0],
+                                 "by": names or ["?"]})
+
+    def _client_closed(self) -> bool:
+        try:
+            return self.connection.recv(1, socket.MSG_PEEK | socket.MSG_DONTWAIT) == b""
+        except BlockingIOError:
+            return False
+        except OSError:
+            return True
 
     def log_message(self, format: str, *args: Any) -> None:
         pass
@@ -428,6 +462,7 @@ class FakeOllama(BaseHTTPRequestHandler):
             self.wfile.write(raw)
 
     def do_GET(self) -> None:
+        self._peer()
         if self.path == "/api/version":
             self._send(json.dumps({"version": self.version}).encode())
         elif self.path == "/api/ps":
@@ -436,7 +471,19 @@ class FakeOllama(BaseHTTPRequestHandler):
             self._send(json.dumps({"models": self.models}).encode())
 
     def do_POST(self) -> None:
+        self._peer()
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))))
+        cls = type(self)
+        if (self.path == "/api/generate" and body.get("keep_alive") in (0, "0")
+                and "prompt" not in body):
+            model = str(body.get("model"))
+            cls.unloads.append(model)
+            if cls.honour_unload:
+                with cls.usage:
+                    cls.unloaded[model] = time.time() + cls.unload_lag
+            self._send(json.dumps({"model": model, "done": True,
+                                   "done_reason": "unload"}).encode())
+            return
         if self.path != "/api/chat":
             self._send(b'{"capabilities":["completion","tools","vision","thinking"]}')
             return
@@ -454,6 +501,15 @@ class FakeOllama(BaseHTTPRequestHandler):
             # Only the current turn (text after its nonce) can request a slow stream.
             "stream": bool(nonce) and STREAM_MARKER in text.rsplit(str(nonce), 1)[-1],
             "chunks_sent": 0, "interrupted": False,
+            "hold_headers": bool(nonce) and HEADERS_MARKER in text.rsplit(str(nonce), 1)[-1],
+            "closed_before_headers": False,
+            # G05-T2b (CA-573): what kind of generation this is, without its text: the
+            # user messages' digests (compared with the admitted turn's), and the shape.
+            "user_sha256": sorted({
+                hashlib.sha256(str(item.get("content")).encode("utf-8")).hexdigest()
+                for item in messages or [] if isinstance(item, dict)
+                and item.get("role") == "user" and isinstance(item.get("content"), str)}),
+            "messages": len(messages or []), "tools": len(body.get("tools") or []),
         }
         type(self).chats.append(record)
         model, shown = str(body.get("model")), nonce or "sans-nonce"
@@ -464,14 +520,24 @@ class FakeOllama(BaseHTTPRequestHandler):
         frames.append({"model": model, "message": {"role": "assistant", "content": ""},
                        "done": True, "done_reason": "stop", "prompt_eval_count": 5,
                        "eval_count": len(pieces)})
-        cls = type(self)
         with cls.usage:
             cls.active[model] = cls.active.get(model, 0) + 1
-        self.send_response(200)
-        self.send_header("Content-Type", "application/x-ndjson")
-        self.send_header("Transfer-Encoding", "chunked")
-        self.end_headers()
+            cls.max_active = max(cls.max_active, sum(cls.active.values()))
+            cls.max_active_total = max(cls.max_active_total, sum(cls.active.values()))
+            cls.unloaded.pop(model, None)
         try:
+            if record["hold_headers"]:
+                deadline = time.monotonic() + cls.header_delay
+                while time.monotonic() < deadline:
+                    if self._client_closed():
+                        # Like Ollama: a request whose connection closed is cancelled.
+                        record["closed_before_headers"] = record["interrupted"] = True
+                        return
+                    time.sleep(0.05)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
             for frame in frames:
                 data = json.dumps(frame).encode() + b"\n"
                 self.wfile.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
@@ -490,6 +556,13 @@ class FakeOllama(BaseHTTPRequestHandler):
 
 
 # --------------------------------------------------------------------- harness
+
+def _comm(pid: int) -> str | None:
+    try:
+        return Path(f"/proc/{pid}/comm").read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+
 
 def _free_port() -> int:
     with socket.socket() as probe:
@@ -734,6 +807,9 @@ def _write_profile(cli: str, runtime: Path, parallel: Path) -> tuple[int, str]:
     state.mkdir(parents=True, exist_ok=True)
     deploy_workspaces(REPO, runtime)
     config = build_openclaw_patch(REPO, runtime)
+    # The observer replaces the toolkit, so no turn is admitted: this T1 probe talks to
+    # the fake Ollama directly (the inference gate is measured by the T2a/T2b checks).
+    config["models"]["providers"]["ollama"]["baseUrl"] = f"http://127.0.0.1:{OLLAMA_PORT}"
     plugin = runtime / "plugin"
     plugin.mkdir()
     shutil.copyfile(ASSETS / "observer_plugin.mjs", plugin / "index.mjs")
@@ -763,6 +839,28 @@ def _write_profile(cli: str, runtime: Path, parallel: Path) -> tuple[int, str]:
     path.write_text(json.dumps(config))
     path.chmod(0o600)
     return port, token
+
+
+# Decisions of the in-process inference gate (route, decision, reason; never a prompt).
+GATE_DECISIONS: list[dict[str, Any]] = []
+
+
+@contextlib.contextmanager
+def inference_gate(runtime: Path) -> Iterator[Any]:
+    """The production inference gate (G05-T2b, CA-573-01) in front of the fake Ollama,
+    on its production port, for a profile whose turns go through the real toolkit."""
+    from clawfedora import inference_gate as gate
+
+    gate._log = lambda **fields: GATE_DECISIONS.append(  # type: ignore[assignment]
+        {**fields, "t": time.time()})
+    server = gate.serve(runtime, gate.LISTEN, ("127.0.0.1", OLLAMA_PORT))
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield server
+    finally:
+        server.shutdown()
+        server.server_close()
 
 
 @contextlib.contextmanager

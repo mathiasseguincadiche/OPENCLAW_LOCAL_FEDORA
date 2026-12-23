@@ -1,0 +1,559 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "isolated": {
+  "after_restart": {
+   "proxy_daily": {
+    "close": 1005,
+    "hello_scopes": [
+     "operator.approvals",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ],
+    "inference": false,
+    "refusal": null,
+    "results": {
+     "chat.send": {
+      "code": "UNAVAILABLE",
+      "missing_scope": false,
+      "ok": false
+     },
+     "config.patch": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     },
+     "device.pair.list": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     },
+     "sessions.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "update.run": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     }
+    }
+   }
+  },
+  "browser_admin": {
+   "config_patch": {
+    "config_patch": true,
+    "config_patch_after_reload": true
+   },
+   "config_patch_missing_scope": false,
+   "device_token_issued": false,
+   "error": null,
+   "external_hosts": [],
+   "hellos": [
+    [
+     "operator.admin",
+     "operator.approvals",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ],
+    [
+     "operator.admin",
+     "operator.approvals",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ]
+   ],
+   "inference": true,
+   "secret_in_storage": false,
+   "status": "RUN"
+  },
+  "browser_daily": {
+   "config_patch": {
+    "config_patch": false,
+    "config_patch_after_reload": false
+   },
+   "config_patch_missing_scope": true,
+   "device_token_issued": false,
+   "error": null,
+   "external_hosts": [],
+   "hellos": [
+    [
+     "operator.approvals",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ],
+    [
+     "operator.approvals",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ]
+   ],
+   "inference": true,
+   "secret_in_storage": false,
+   "status": "RUN"
+  },
+  "cleanup": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "cleanup_after_restart": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "connections": {
+   "direct_loopback_forged_admin": {
+    "close": 1006,
+    "hello_scopes": null,
+    "inference": false,
+    "refusal": {
+     "code": null,
+     "details": null,
+     "kind": "ws_error"
+    },
+    "results": {}
+   },
+   "direct_veth_forged_admin": {
+    "close": 1006,
+    "hello_scopes": null,
+    "inference": false,
+    "refusal": {
+     "code": null,
+     "details": null,
+     "kind": "ws_error"
+    },
+    "results": {}
+   },
+   "direct_veth_forged_admin_ui": {
+    "close": 1006,
+    "hello_scopes": null,
+    "inference": false,
+    "refusal": {
+     "code": null,
+     "details": null,
+     "kind": "ws_error"
+    },
+    "results": {}
+   },
+   "loopback_password_backend": {
+    "close": 1005,
+    "hello_scopes": [
+     "operator.admin",
+     "operator.approvals",
+     "operator.pairing",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ],
+    "inference": true,
+    "refusal": null,
+    "results": {
+     "chat.send": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "config.patch": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "device.pair.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "sessions.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "update.run": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     }
+    }
+   },
+   "proxy_admin": {
+    "close": 1005,
+    "hello_scopes": [
+     "operator.admin"
+    ],
+    "inference": true,
+    "refusal": null,
+    "results": {
+     "chat.send": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "config.patch": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "device.pair.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "sessions.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "update.run": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     }
+    }
+   },
+   "proxy_daily": {
+    "close": 1005,
+    "hello_scopes": [
+     "operator.approvals",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ],
+    "inference": true,
+    "refusal": null,
+    "results": {
+     "chat.send": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "config.patch": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     },
+     "device.pair.list": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     },
+     "sessions.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "update.run": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     }
+    }
+   },
+   "proxy_daily_with_admin_password": {
+    "close": 1006,
+    "hello_scopes": null,
+    "inference": false,
+    "refusal": {
+     "code": null,
+     "details": null,
+     "kind": "ws_error"
+    },
+    "results": {}
+   },
+   "proxy_daily_with_forged_admin_header": {
+    "close": 1005,
+    "hello_scopes": [
+     "operator.approvals",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ],
+    "inference": true,
+    "refusal": null,
+    "results": {
+     "chat.send": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "config.patch": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     },
+     "device.pair.list": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     },
+     "sessions.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "update.run": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     }
+    }
+   },
+   "proxy_daily_without_credentials": {
+    "close": 1006,
+    "hello_scopes": null,
+    "inference": false,
+    "refusal": {
+     "code": null,
+     "details": null,
+     "kind": "ws_error"
+    },
+    "results": {}
+   }
+  },
+  "devices_after_daily_browser": {
+   "paired": 1,
+   "paired_with_admin": 0,
+   "read": true
+  }
+ },
+ "loopback": {
+  "allowLoopback=false": {
+   "forged_admin_without_secret": {
+    "close": 1008,
+    "hello_scopes": null,
+    "inference": false,
+    "refusal": {
+     "code": "NOT_PAIRED",
+     "details": "DEVICE_IDENTITY_REQUIRED",
+     "kind": "connect_error"
+    },
+    "results": {}
+   },
+   "forged_daily_without_secret": {
+    "close": 1008,
+    "hello_scopes": null,
+    "inference": false,
+    "refusal": {
+     "code": "NOT_PAIRED",
+     "details": "DEVICE_IDENTITY_REQUIRED",
+     "kind": "connect_error"
+    },
+    "results": {}
+   },
+   "password_backend": {
+    "close": 1005,
+    "hello_scopes": [
+     "operator.admin",
+     "operator.approvals",
+     "operator.pairing",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ],
+    "inference": false,
+    "refusal": null,
+    "results": {
+     "chat.send": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "config.patch": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "device.pair.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "sessions.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "update.run": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     }
+    }
+   }
+  },
+  "allowLoopback=true": {
+   "forged_admin_without_secret": {
+    "close": 1005,
+    "hello_scopes": [
+     "operator.admin"
+    ],
+    "inference": false,
+    "refusal": null,
+    "results": {
+     "chat.send": {
+      "code": "UNAVAILABLE",
+      "missing_scope": false,
+      "ok": false
+     },
+     "config.patch": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "device.pair.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "sessions.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "update.run": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     }
+    }
+   },
+   "forged_daily_without_secret": {
+    "close": 1005,
+    "hello_scopes": [
+     "operator.approvals",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ],
+    "inference": true,
+    "refusal": null,
+    "results": {
+     "chat.send": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "config.patch": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     },
+     "device.pair.list": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     },
+     "sessions.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "update.run": {
+      "code": "FORBIDDEN",
+      "missing_scope": true,
+      "ok": false
+     }
+    }
+   },
+   "password_backend": {
+    "close": 1005,
+    "hello_scopes": [
+     "operator.admin",
+     "operator.approvals",
+     "operator.pairing",
+     "operator.questions",
+     "operator.read",
+     "operator.write"
+    ],
+    "inference": true,
+    "refusal": null,
+    "results": {
+     "chat.send": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "config.patch": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "device.pair.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "sessions.list": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     },
+     "update.run": {
+      "code": null,
+      "missing_scope": false,
+      "ok": true
+     }
+    }
+   }
+  },
+  "cleanup_allowLoopback=false": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "cleanup_allowLoopback=true": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ },
+ "proxy": "test-only stand-in",
+ "verdicts": {
+  "admin_identity_separate_and_effective": "PASS",
+  "browser_admin_identity": "PASS",
+  "browser_daily_without_admin": "PASS",
+  "cleanup_complete": "PASS",
+  "daily_chat_admitted_through_gate": "PASS",
+  "daily_identity_after_restart": "PASS",
+  "daily_identity_without_admin": "PASS",
+  "direct_forged_headers_refused": "PASS",
+  "forged_admin_header_through_proxy_stays_daily": "PASS",
+  "loopback_proxy_forgeable_observed": "PASS",
+  "loopback_proxy_refused_by_default": "PASS",
+  "proxy_requires_its_credentials": "PASS",
+  "worker_cli_password_path_kept": "PASS"
+ }
+}

@@ -55,7 +55,10 @@ async function run() {
   });
   out({ kind: "hello", ok: hello.ok, error: hello.error ?? null,
     auth: hello.payload?.auth ? { role: hello.payload.auth.role, scopes: hello.payload.auth.scopes,
-      deviceToken: Boolean(hello.payload.auth.deviceToken) } : null });
+      deviceToken: Boolean(hello.payload.auth.deviceToken) } : null,
+    // G05-T2b: advertised methods with one of the requested prefixes (names only).
+    methods: plan.listMethods ? (hello.payload?.features?.methods ?? [])
+      .filter((m) => plan.listMethods.some((prefix) => m.startsWith(prefix))).sort() : undefined });
   if (!hello.ok) return;
   for (const step of plan.steps ?? []) {
     if (step.sleep) { await sleep(step.sleep); continue; }

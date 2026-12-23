@@ -115,7 +115,9 @@ installé ; la validation sur Fedora reste une étape séparée.
 
 ## Interface unique : discussions et pilotage
 
-[Transition vers OpenClaw natif — étude G05-T0 et ADR](ARCHITECTURE_TRANSITION_OPENCLAW.md) : décision de faire de la Control UI et de la TUI/CLI d'OpenClaw l'environnement utilisateur exclusif en cible. Le document fournit la cartographie, les risques et le plan G05-T1..T7. Décision validée, réalisation non commencée : l'Atelier ci-dessous reste l'interface actuelle.
+[Transition vers OpenClaw natif — étude G05-T0 et ADR](ARCHITECTURE_TRANSITION_OPENCLAW.md) : décision de faire de la Control UI et de la TUI/CLI d'OpenClaw l'environnement utilisateur exclusif en cible. Le document fournit la cartographie, les risques et le plan G05-T1..T7. Décision validée, réalisation en cours (G05-T1, T2a fusionnés ; T2b en revue) : l'Atelier ci-dessous reste l'interface actuelle.
+
+[Registre des décisions d'architecture](REGISTRE_DECISIONS_ARCHITECTURE.md) : décisions prises par Mathias (R03, R04) et composants ajoutés par G05 (porte d'inférence, catalogue de modèles, garde local), avec versions, sauvegarde, reprise et maintenance, et décisions encore demandées.
 
 [L'Atelier natif avec Ollama / OpenClaw](ATELIER_UNIQUE_CHAT_OLLAMA.md)
 réunit les conversations, les sept agents, les projets et les espaces

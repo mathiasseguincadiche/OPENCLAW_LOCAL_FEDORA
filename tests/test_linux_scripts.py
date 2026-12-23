@@ -283,7 +283,8 @@ def test_secondary_disk_units_wait_for_mount_before_service_start() -> None:
     atelier = _read("src/clawfedora/atelier_setup.py")
     daily = _read("scripts/linux/11_daily_profile.sh")
     assert "mount_unit_lines(runtime, repo_root)" in atelier
-    assert daily.count('claw_storage units --runtime-root "$RUNTIME_ROOT"') == 2
+    # Ollama, the inference gate (G05-T2b) and the Gateway each wait for the mount.
+    assert daily.count('claw_storage units --runtime-root "$RUNTIME_ROOT"') == 3
     assert "ConditionPathIsMountPoint={mount}" in _read("src/clawfedora/storage.py")
     assert "/srv/openclaw-local" not in _read("docs/fiches/03-discuter.md")
     assert "/srv/openclaw-local" not in _read("docs/fiches/06-fichiers-et-schemas.md")

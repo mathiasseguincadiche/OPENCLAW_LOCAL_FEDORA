@@ -53,6 +53,9 @@ def _agent_tools(agent_id: str, policy: dict[str, Any]) -> dict[str, Any]:
     return tools
 
 
+INFERENCE_GATE_URL = "http://127.0.0.1:11435"
+
+
 def _ollama_provider(catalog: dict[str, Any], limits: dict[str, Any]) -> dict[str, Any]:
     models: list[dict[str, Any]] = []
     for alias, raw in _mapping(catalog.get("models")).items():
@@ -79,7 +82,9 @@ def _ollama_provider(catalog: dict[str, Any], limits: dict[str, Any]) -> dict[st
             }
         )
     return {
-        "baseUrl": "http://127.0.0.1:11434",
+        # G05-T2b (CA-573-01): the Gateway reaches Ollama only through the inference
+        # gate, which forwards a generation only for the turn the T2a hook admitted.
+        "baseUrl": INFERENCE_GATE_URL,
         "apiKey": _environment_reference(OLLAMA_KEY_ENV),
         "api": "ollama",
         # A full answer after a long prompt can exceed five minutes.
@@ -150,7 +155,23 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
         "mode": "local",
         "bind": "loopback",
         "port": int(root_contract(repo_root, "platform.yaml")["openclaw"]["default_port"]),
-        "controlUi": {"newSessionModelDefaults": "configured"},
+        # G05-T2b neutralisations of the ADR §5.1, all explicit because the patch is a
+        # merge: link favicons and previews (outbound network, R05), the community card
+        # (external links), ClawHub templates (agents outside the roster) and the
+        # unsandboxed native UI of plugins (R06).
+        "controlUi": {
+            "newSessionModelDefaults": "configured",
+            "automaticallyFetchFavicons": False,
+            "communityInvite": False,
+            "experimental": {"templates": False, "customPlugins": False},
+        },
+        # CLI agent sessions and the admin host terminal, which inherits the Gateway
+        # environment: neither belongs to the seven-agent roster.
+        "cliAgents": {"enabled": False},
+        "terminal": {"enabled": False},
+        # No silent same-host pairing or scope upgrade, and no SSH-verified node
+        # approval: every new device or broader access needs an explicit approval.
+        "nodes": {"pairing": {"autoApproveLocal": False, "sshVerify": False}},
     }
     # Set explicit False on rollback: OpenClaw config patch is a merge, so
     # simply omitting the field would leave a previous privileged API enabled.
@@ -185,7 +206,11 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
                 },
             },
         },
-        "models": {"mode": "replace", "providers": providers},
+        # G05-T2b (CA-573-02): no automatic request to the hosted model catalogue
+        # (catalog.openclaw.ai at start and every six hours, measured). Documented
+        # upstream switch; local Ollama models are declared below, so nothing is lost.
+        "models": {"mode": "replace", "providers": providers,
+                   "catalogRefresh": {"enabled": False}},
         "agents": {
             "ownership": "explicit",
             "defaults": {

@@ -28,7 +28,15 @@ def test_ollama_patch_has_seven_agents_and_strict_tools(tmp_path: Path) -> None:
         "mode": "local",
         "bind": "loopback",
         "port": 18789,
-        "controlUi": {"newSessionModelDefaults": "configured"},
+        "controlUi": {
+            "newSessionModelDefaults": "configured",
+            "automaticallyFetchFavicons": False,
+            "communityInvite": False,
+            "experimental": {"templates": False, "customPlugins": False},
+        },
+        "cliAgents": {"enabled": False},
+        "terminal": {"enabled": False},
+        "nodes": {"pairing": {"autoApproveLocal": False, "sshVerify": False}},
         "http": {"endpoints": {"chatCompletions": {"enabled": False}}},
     }
     assert patch["cron"] == {"enabled": False}

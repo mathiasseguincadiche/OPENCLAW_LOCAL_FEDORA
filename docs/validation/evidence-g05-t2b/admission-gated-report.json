@@ -1,0 +1,1131 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "checks": {
+  "adversarial_ticket": {
+   "pending_session_listed": false,
+   "sessions_list_ok": true,
+   "settled_after_worker_turn": true,
+   "ticket_pending_after_near_misses": true
+  },
+  "concurrency": {
+   "lock_released_after_s": 0.01,
+   "slow_turn_holder": "4747",
+   "slow_turn_holder_is_helper": true,
+   "slow_turn_model_requests": 1,
+   "slow_turn_ok": true,
+   "worker_job_refused_during_turn": true
+  },
+  "end_correlation": {
+   "ends": 14,
+   "ends_with_admitted_context": 14,
+   "ends_without_admit": 0,
+   "surfaces": [
+    "chat.send",
+    "cli",
+    "http"
+   ]
+  },
+  "gateway_crash": {
+   "gate_gave_up_after_s": 56.57,
+   "guards_after_crash": {
+    "maintenance_lock": "uncertain",
+    "shell_claw_lock_worker": "uncertain",
+    "worker_lock": "uncertain"
+   },
+   "guards_after_recovery": {
+    "maintenance_lock": "free",
+    "shell_claw_lock_worker": "free",
+    "worker_lock": "free"
+   },
+   "held_during_turn": true,
+   "lock_free_after_crash_s": 0.01,
+   "model_requests_after_recovery": 0,
+   "models_loaded_after_restart": 0,
+   "models_loaded_at_first_recovery": 1,
+   "ollama_restart_simulated": true,
+   "records_after_crash": 1,
+   "records_after_recovery": 0,
+   "records_after_refused_recovery": 1,
+   "recovered_runs": 1,
+   "recovered_upstream": 1,
+   "recovery_attestation": [
+    "idle"
+   ],
+   "recovery_refused_while_gate_drains": true,
+   "recovery_refused_while_model_loaded": true,
+   "upstream_records_after_crash": 1,
+   "upstream_records_after_refused_recovery": 1,
+   "upstream_states_at_first_recovery": [
+    "draining"
+   ]
+  },
+  "gateway_health": true,
+  "gateway_stop": {
+   "guards_after_stop": {
+    "maintenance_lock": "free",
+    "shell_claw_lock_worker": "free",
+    "worker_lock": "free"
+   },
+   "held_during_turn": true,
+   "lock_free_after_stop_s": 0.02,
+   "records_after_stop": 0,
+   "upstream_chunks_growth_after_stop": 0
+  },
+  "killed_cli_client": {
+   "guards_while_running": {
+    "maintenance_lock": "busy",
+    "shell_claw_lock_worker": "busy",
+    "worker_lock": "busy"
+   },
+   "holder_after_kill_is_helper": true,
+   "released_after_s": 10.29,
+   "run_completed_in_gateway": true
+  },
+  "killed_helper": {
+   "guards_after_end": {
+    "maintenance_lock": "free",
+    "shell_claw_lock_worker": "free",
+    "worker_lock": "free"
+   },
+   "guards_after_kill": {
+    "maintenance_lock": "uncertain",
+    "shell_claw_lock_worker": "uncertain",
+    "worker_lock": "uncertain"
+   },
+   "helper_killed": true,
+   "lock_free_after_kill": true,
+   "records_after_kill": 1,
+   "recovery_refused_while_gateway_alive": true,
+   "settled_by_agent_end_after_s": 0.2,
+   "upstream_records_after_kill": 1,
+   "worker_turn_refused_uncertain": true
+  },
+  "sse_disconnect": {
+   "close_returned_after_s": 0.76,
+   "first_delta": true,
+   "guards_after_close": {},
+   "guards_while_upstream_drains": null,
+   "records_after_close": 0,
+   "run_interrupted_upstream": true,
+   "upstream_chunks_growth_after_close": 1,
+   "upstream_settled_after_s": 0.0
+  },
+  "surface_binding": {
+   "settled_after_worker_turn": true
+  },
+  "tickets_left": 0
+ },
+ "cleanup": {
+  "gateway": {
+   "exit_code": 0,
+   "forced_kill": false,
+   "group_empty": true
+  },
+  "gateway_port_listeners_after_stop": []
+ },
+ "inference_gate": {
+  "forwarded": 15,
+  "forwarded_bound_to_turn_prompt": {
+   "False": 15
+  },
+  "generation_senders": [
+   "harness"
+  ],
+  "max_concurrent_generations": 1,
+  "model_requests": 15,
+  "model_requests_without_lock_holder": 0,
+  "refused": [],
+  "upstream_ends": {
+   "completed": 12,
+   "model_unloaded": 2,
+   "uncertain": 1
+  }
+ },
+ "turns": [
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": true,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "569786db6af9c9f5461fcd2d65545b9162e66468fdaedd45f22a0c61836f36a8",
+     "runId": "9d050ebe-59e4-435e-b2a7-1b859a15a800",
+     "senderId": null,
+     "sessionId": "a4d47401-c79c-44d5-8e83-ed10437a1cef",
+     "sessionKey": "agent:chef-operations:explicit:a4d47401-c79c-44d5-8e83-ed10437a1cef",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 34.87,
+   "error": "{ \"runId\": \"9d050ebe-59e4-435e-b2a7-1b859a15a800\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "locked/cli-gateway",
+   "refused_by": "clawfedora-hook",
+   "returncode": 1,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "webchat",
+     "chatId": "webchat",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "7378c0ffa969aa252d64a78a2c7293dff21cd1c8840ceef8aeab131edefad7de",
+     "runId": "chatcmpl_af38f938-b2b8-47a8-a8cc-d91809be15b6",
+     "senderId": null,
+     "sessionId": "ba36eba1-94f6-4bc7-b6ca-7f5759610f1a",
+     "sessionKey": "agent:chef-operations:openai-user:g05-a37a1ed8",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 13.96,
+   "error": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "locked/http",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "status": 500
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "agent:chef-operations:g05-e0402d8e",
+     "chatId": "agent:chef-operations:g05-e0402d8e",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "bd94228a8248523386b417dd744718a96dbeb2591ac0d5ea07f7369e61208890",
+     "runId": "4b831e58-1acc-4ed0-872b-c80c3b193cd3",
+     "senderId": "cli",
+     "sessionId": "75df3e0a-19db-45cf-a83a-1e4d4e905bda",
+     "sessionKey": "agent:chef-operations:g05-e0402d8e",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 14.6,
+   "error": "",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": true,
+   "path": "locked/chat.send",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "internal",
+    "ended"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "01003af6e14d1bc7d96cc867bf05f4b22e222aeb5c8fd4a9dd11142519c676e2",
+     "runId": "9e855c90-742f-4918-930a-a7d14c5779cb",
+     "senderId": null,
+     "sessionId": "842a4d6b-3ea2-4ee2-96a1-2482fad4294c",
+     "sessionKey": "agent:chef-operations:explicit:842a4d6b-3ea2-4ee2-96a1-2482fad4294c",
+     "trigger": "user"
+    },
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "end",
+     "promptSha256": "01003af6e14d1bc7d96cc867bf05f4b22e222aeb5c8fd4a9dd11142519c676e2",
+     "runId": "9e855c90-742f-4918-930a-a7d14c5779cb",
+     "senderId": null,
+     "sessionId": "842a4d6b-3ea2-4ee2-96a1-2482fad4294c",
+     "sessionKey": "agent:chef-operations:explicit:842a4d6b-3ea2-4ee2-96a1-2482fad4294c",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 6.56,
+   "error": "",
+   "holders_at_model_request": [
+    "1591"
+   ],
+   "model_requests": 1,
+   "ok": true,
+   "path": "locked/worker-runner-ticket",
+   "refused_by": null,
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "internal",
+    "ended"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "webchat",
+     "chatId": "webchat",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "512af12354671c03a8d9dcbddbd45632e1364fcf91fdf4ed79fd76f503400371",
+     "runId": "chatcmpl_96108c4c-28db-4dfc-8c58-80e7c9fd56e9",
+     "senderId": null,
+     "sessionId": "1d55da43-5b1a-4eb8-a541-7f24e560b2fc",
+     "sessionKey": "agent:chef-operations:openai-user:clawfedora-e6543838-42a0-435f-ab3c-01f3016a7136",
+     "trigger": "user"
+    },
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "webchat",
+     "chatId": "webchat",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "end",
+     "promptSha256": "512af12354671c03a8d9dcbddbd45632e1364fcf91fdf4ed79fd76f503400371",
+     "runId": "chatcmpl_96108c4c-28db-4dfc-8c58-80e7c9fd56e9",
+     "senderId": null,
+     "sessionId": "1d55da43-5b1a-4eb8-a541-7f24e560b2fc",
+     "sessionKey": "agent:chef-operations:openai-user:clawfedora-e6543838-42a0-435f-ab3c-01f3016a7136",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 6.74,
+   "error": "",
+   "holders_at_model_request": [
+    "1591"
+   ],
+   "model_requests": 1,
+   "ok": true,
+   "path": "locked/atelier-sse-ticket",
+   "refused_by": null,
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "native"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "d0661e54622479057d78e95229668776def26ac5b35e574a3fe5db85eb69bda9",
+     "runId": "685062b6-3fa9-4af1-8eea-d3506cf6277a",
+     "senderId": null,
+     "sessionId": "54556267-6dba-4592-9e27-af0d928815ac",
+     "sessionKey": "agent:chef-operations:explicit:54556267-6dba-4592-9e27-af0d928815ac",
+     "trigger": "user"
+    },
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "end",
+     "promptSha256": "d0661e54622479057d78e95229668776def26ac5b35e574a3fe5db85eb69bda9",
+     "runId": "685062b6-3fa9-4af1-8eea-d3506cf6277a",
+     "senderId": null,
+     "sessionId": "54556267-6dba-4592-9e27-af0d928815ac",
+     "sessionKey": "agent:chef-operations:explicit:54556267-6dba-4592-9e27-af0d928815ac",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 2.77,
+   "error": "",
+   "holders_at_model_request": [
+    "4682"
+   ],
+   "lock_released_after_s": 0.01,
+   "model_requests": 1,
+   "ok": true,
+   "path": "free/cli-gateway",
+   "refused_by": null,
+   "returncode": 0,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "native"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "webchat",
+     "chatId": "webchat",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "6eed865707dd1e77cd462b039ddb1026bd82e43c6a3bfe78cc678bb2c2a89bdc",
+     "runId": "chatcmpl_31761dc7-9bb9-4395-ad25-341e1873e201",
+     "senderId": null,
+     "sessionId": "bbe7734c-7f70-498d-a110-3f9e5703422a",
+     "sessionKey": "agent:chef-operations:openai-user:g05-ea44bbad",
+     "trigger": "user"
+    },
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "webchat",
+     "chatId": "webchat",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "end",
+     "promptSha256": "6eed865707dd1e77cd462b039ddb1026bd82e43c6a3bfe78cc678bb2c2a89bdc",
+     "runId": "chatcmpl_31761dc7-9bb9-4395-ad25-341e1873e201",
+     "senderId": null,
+     "sessionId": "bbe7734c-7f70-498d-a110-3f9e5703422a",
+     "sessionKey": "agent:chef-operations:openai-user:g05-ea44bbad",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 1.69,
+   "error": "",
+   "holders_at_model_request": [
+    "4698"
+   ],
+   "lock_released_after_s": 0.01,
+   "model_requests": 1,
+   "ok": true,
+   "path": "free/http",
+   "refused_by": null,
+   "returncode": null,
+   "status": 200
+  },
+  {
+   "admission_decisions": [
+    "native"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "agent:chef-operations:g05-4596cebc",
+     "chatId": "agent:chef-operations:g05-4596cebc",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "6e18aa8fd12ada7428e1945907bfcbc0e51d84c466f759d620d0f68ee9599026",
+     "runId": "1217a588-e424-40c7-bcd7-3c5cc46ba0fe",
+     "senderId": "cli",
+     "sessionId": "084c0f16-9a60-49ec-85f9-98178408631e",
+     "sessionKey": "agent:chef-operations:g05-4596cebc",
+     "trigger": "user"
+    },
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "agent:chef-operations:g05-4596cebc",
+     "chatId": "agent:chef-operations:g05-4596cebc",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "end",
+     "promptSha256": "6e18aa8fd12ada7428e1945907bfcbc0e51d84c466f759d620d0f68ee9599026",
+     "runId": "1217a588-e424-40c7-bcd7-3c5cc46ba0fe",
+     "senderId": "cli",
+     "sessionId": "084c0f16-9a60-49ec-85f9-98178408631e",
+     "sessionKey": "agent:chef-operations:g05-4596cebc",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 2.9,
+   "error": "",
+   "holders_at_model_request": [
+    "4730"
+   ],
+   "lock_released_after_s": 0.01,
+   "model_requests": 1,
+   "ok": true,
+   "path": "free/chat.send",
+   "refused_by": null,
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [],
+   "elapsed_s": 8.94,
+   "error": "{ \"ok\": false, \"error\": { \"type\": \"cli_error\", \"message\": \"Cannot admit agent --local for agent state in state root /tmp/g05-t2a-aehzbzf1/state/openclaw: This operation requires exclusive offline state ownership. No local mutation was attem",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "busy/local-embedded-cli",
+   "refused_by": "openclaw",
+   "returncode": 1,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "native"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "webchat",
+     "chatId": "webchat",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "end",
+     "promptSha256": "10924b11305da81c5c5008970aa4e09205f8977f33fc44cdd3758445f921b66f",
+     "runId": "chatcmpl_cd3a8b2b-4028-4448-bb1d-3e9cba6a345c",
+     "senderId": null,
+     "sessionId": "7b3a3d27-f96c-409a-94a5-58cbdb02ce3a",
+     "sessionKey": "agent:chef-operations:openai-user:g05-49fba527",
+     "trigger": "user"
+    },
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "b92897008f89dfa9d54ef500ca316a5a523917fed242a001e781c13156d68fa3",
+     "runId": "48dd27f7-18ea-4552-be76-1effd0398ae9",
+     "senderId": null,
+     "sessionId": "d9a32c42-bbdf-4a1e-9628-ea31ad680632",
+     "sessionKey": "agent:chef-operations:explicit:d9a32c42-bbdf-4a1e-9628-ea31ad680632",
+     "trigger": "user"
+    },
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "end",
+     "promptSha256": "b92897008f89dfa9d54ef500ca316a5a523917fed242a001e781c13156d68fa3",
+     "runId": "48dd27f7-18ea-4552-be76-1effd0398ae9",
+     "senderId": null,
+     "sessionId": "d9a32c42-bbdf-4a1e-9628-ea31ad680632",
+     "sessionKey": "agent:chef-operations:explicit:d9a32c42-bbdf-4a1e-9628-ea31ad680632",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 2.9,
+   "error": "",
+   "holders_at_model_request": [
+    "4953"
+   ],
+   "model_requests": 1,
+   "ok": true,
+   "path": "busy/second-gateway-queued",
+   "refused_by": null,
+   "returncode": 0,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": true,
+   "admission_reasons": [
+    "mode jeux actif: reprendre le profil quotidien avant exécution"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "b9da205cbcd21bb7d23489bed2950f93f7042b93d5e33c9d2fdffa74bafcd99a",
+     "runId": "eeed0ea1-d62c-4c5d-a85b-1ae5329ed478",
+     "senderId": null,
+     "sessionId": "3c9fca16-71f1-48a2-b74b-e842d856db90",
+     "sessionKey": "agent:chef-operations:explicit:3c9fca16-71f1-48a2-b74b-e842d856db90",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 6.92,
+   "error": "{ \"runId\": \"eeed0ea1-d62c-4c5d-a85b-1ae5329ed478\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : mode jeux actif: reprendre le profil quotidien avan",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "gaming/cli-gateway",
+   "refused_by": "clawfedora-hook",
+   "returncode": 1,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "agent:chef-operations:explicit:0d67607a-3672-41bd-96ae-5c826b033599",
+     "chatId": "agent:chef-operations:explicit:0d67607a-3672-41bd-96ae-5c826b033599",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "450966c4b07f8f7cfe238b86b3550d289941b959883ce6d9cdd7fa92c928ae35",
+     "runId": "cba6c0ca-c7a6-4479-8eb5-a5998b1c5d00",
+     "senderId": "cli",
+     "sessionId": "ed5908ba-8b9b-4a14-933c-5b62a4e2cbbe",
+     "sessionKey": "agent:chef-operations:explicit:0d67607a-3672-41bd-96ae-5c826b033599",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 8.16,
+   "error": "",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": true,
+   "path": "ticket/chat.send-same-key",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "status": null,
+   "ticket_still_pending": true
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "webchat",
+     "chatId": "webchat",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "450966c4b07f8f7cfe238b86b3550d289941b959883ce6d9cdd7fa92c928ae35",
+     "runId": "chatcmpl_6f5b96d4-981f-4c4c-8247-bc13479925c1",
+     "senderId": null,
+     "sessionId": "8b2e0c0d-e510-4633-a1be-8ef3ccb8d40c",
+     "sessionKey": "agent:chef-operations:openai-user:0d67607a-3672-41bd-96ae-5c826b033599",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 5.79,
+   "error": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "ticket/http-same-session",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "status": 500,
+   "ticket_still_pending": true
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": true,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "450966c4b07f8f7cfe238b86b3550d289941b959883ce6d9cdd7fa92c928ae35",
+     "runId": "70c02c42-7399-40c5-aadc-7abf5284aa64",
+     "senderId": null,
+     "sessionId": "d4418be4-ea3d-434b-9f98-61a2aa29c873",
+     "sessionKey": "agent:chef-operations:explicit:d4418be4-ea3d-434b-9f98-61a2aa29c873",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 7.11,
+   "error": "{ \"runId\": \"70c02c42-7399-40c5-aadc-7abf5284aa64\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "ticket/cli-same-prompt",
+   "refused_by": "clawfedora-hook",
+   "returncode": 1,
+   "status": null,
+   "ticket_still_pending": true
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": true,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "c3b7acfc82b71f271b41e3b82957dafa94d61e8b2385336f87251bd0c93c54b1",
+     "runId": "dc538ea9-194a-499a-953a-3543f009e5a4",
+     "senderId": null,
+     "sessionId": "0d67607a-3672-41bd-96ae-5c826b033599",
+     "sessionKey": "agent:chef-operations:explicit:0d67607a-3672-41bd-96ae-5c826b033599",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 6.85,
+   "error": "{ \"runId\": \"dc538ea9-194a-499a-953a-3543f009e5a4\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer ap",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "ticket/cli-same-session",
+   "refused_by": "clawfedora-hook",
+   "returncode": 1,
+   "status": null,
+   "ticket_still_pending": true
+  },
+  {
+   "admission_decisions": [
+    "internal",
+    "ended"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "450966c4b07f8f7cfe238b86b3550d289941b959883ce6d9cdd7fa92c928ae35",
+     "runId": "18c47cf0-6f1b-4253-8b42-e5bfc625d693",
+     "senderId": null,
+     "sessionId": "0d67607a-3672-41bd-96ae-5c826b033599",
+     "sessionKey": "agent:chef-operations:explicit:0d67607a-3672-41bd-96ae-5c826b033599",
+     "trigger": "user"
+    },
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "end",
+     "promptSha256": "450966c4b07f8f7cfe238b86b3550d289941b959883ce6d9cdd7fa92c928ae35",
+     "runId": "18c47cf0-6f1b-4253-8b42-e5bfc625d693",
+     "senderId": null,
+     "sessionId": "0d67607a-3672-41bd-96ae-5c826b033599",
+     "sessionKey": "agent:chef-operations:explicit:0d67607a-3672-41bd-96ae-5c826b033599",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 2.64,
+   "error": "",
+   "holders_at_model_request": [
+    "1591"
+   ],
+   "model_requests": 1,
+   "ok": true,
+   "path": "ticket/worker-exact",
+   "refused_by": null,
+   "returncode": 0,
+   "status": null,
+   "ticket_consumed": true
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "un tour ClawFedora est déjà en cours : réessayer après sa fin"
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "agent:chef-operations:openai-user:clawfedora-abf45391-667b-432c-8aa2-7b3c1248227c",
+     "chatId": "agent:chef-operations:openai-user:clawfedora-abf45391-667b-432c-8aa2-7b3c1248227c",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "561ffe194c0c12fbc161bd4680ea251ea46b0791dab06936ee0bfe0afea1ed50",
+     "runId": "8020365a-93c0-4344-ab64-63ef73f340a1",
+     "senderId": "cli",
+     "sessionId": "b90fc417-ae26-4f93-9578-0afec212f51a",
+     "sessionKey": "agent:chef-operations:openai-user:clawfedora-abf45391-667b-432c-8aa2-7b3c1248227c",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 6.51,
+   "error": "",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": true,
+   "path": "ticket/chat.send-exact-http-key",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "same_key_and_prompt_as_ticket": true,
+   "status": null,
+   "ticket_still_pending": true
+  },
+  {
+   "admission_decisions": [
+    "internal",
+    "ended"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "webchat",
+     "chatId": "webchat",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "561ffe194c0c12fbc161bd4680ea251ea46b0791dab06936ee0bfe0afea1ed50",
+     "runId": "chatcmpl_b6f3f824-d240-425c-938a-8671a317b90c",
+     "senderId": null,
+     "sessionId": "b90fc417-ae26-4f93-9578-0afec212f51a",
+     "sessionKey": "agent:chef-operations:openai-user:clawfedora-abf45391-667b-432c-8aa2-7b3c1248227c",
+     "trigger": "user"
+    },
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "webchat",
+     "chatId": "webchat",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "end",
+     "promptSha256": "561ffe194c0c12fbc161bd4680ea251ea46b0791dab06936ee0bfe0afea1ed50",
+     "runId": "chatcmpl_b6f3f824-d240-425c-938a-8671a317b90c",
+     "senderId": null,
+     "sessionId": "b90fc417-ae26-4f93-9578-0afec212f51a",
+     "sessionKey": "agent:chef-operations:openai-user:clawfedora-abf45391-667b-432c-8aa2-7b3c1248227c",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 1.9,
+   "error": "",
+   "holders_at_model_request": [
+    "1591"
+   ],
+   "model_requests": 1,
+   "ok": true,
+   "path": "ticket/worker-http-exact",
+   "refused_by": null,
+   "returncode": null,
+   "status": 200,
+   "ticket_consumed": true
+  },
+  {
+   "admission_decisions": [],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [],
+   "elapsed_s": 3.1,
+   "error": "ValueError: fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés jusqu'à la récupération (arrêter le Gateway, attendre qu'Ollama n'ait plus de modèle chargé, puis python -m clawfedora.native_admission recover)",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "helper-killed/worker-turn",
+   "refused_by": "openclaw",
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": true,
+   "admission_reasons": [
+    "fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés jusqu'à la "
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "9307e56c2de1e053a1b96b3a001ff56742dd029631d19121ca0779570af88e4d",
+     "runId": "2f8be6db-1298-4e1f-8b6c-89981ec137b8",
+     "senderId": null,
+     "sessionId": "5694258b-4143-47ae-9fa4-15f957a46958",
+     "sessionKey": "agent:chef-operations:explicit:5694258b-4143-47ae-9fa4-15f957a46958",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 16.33,
+   "error": "{ \"runId\": \"2f8be6db-1298-4e1f-8b6c-89981ec137b8\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : fin de tour OpenClaw incertaine : génération, maint",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": false,
+   "path": "crash/new-gateway-cli",
+   "refused_by": "clawfedora-hook",
+   "returncode": 1,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "refused"
+   ],
+   "admission_message": false,
+   "admission_reasons": [
+    "fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés jusqu'à la "
+   ],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": "webchat",
+     "channelId": "agent:chef-operations:g05-cda6b318",
+     "chatId": "agent:chef-operations:g05-cda6b318",
+     "messageProvider": "webchat",
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "0ef9aabc9e41bcc29309af692dc0c53df78f6289e4b4a76480ec9b48b3bac0af",
+     "runId": "0711efc1-6a3b-4b2d-9f1c-a106ae8e4932",
+     "senderId": "cli",
+     "sessionId": "b7bf1f7b-a9f4-44c6-a9b8-7d2f29a95d4d",
+     "sessionKey": "agent:chef-operations:g05-cda6b318",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 6.23,
+   "error": "",
+   "holders_at_model_request": [],
+   "model_requests": 0,
+   "ok": true,
+   "path": "crash/new-gateway-chat.send",
+   "refused_by": "clawfedora-hook",
+   "returncode": null,
+   "status": null
+  },
+  {
+   "admission_decisions": [
+    "native"
+   ],
+   "admission_message": false,
+   "admission_reasons": [],
+   "admission_refusal_in_gateway_log": false,
+   "admission_requests": [
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "admit",
+     "promptSha256": "6227f7767f9a54c93e7a13d006b5468977f23f311efb3d7c0d48d8484853df0e",
+     "runId": "b40edcb8-72eb-444c-b932-1ef80668b17a",
+     "senderId": null,
+     "sessionId": "cf16b183-6731-4f3a-92a9-89a51a3aa899",
+     "sessionKey": "agent:chef-operations:explicit:cf16b183-6731-4f3a-92a9-89a51a3aa899",
+     "trigger": "user"
+    },
+    {
+     "agentId": "chef-operations",
+     "channel": null,
+     "channelId": null,
+     "chatId": null,
+     "messageProvider": null,
+     "modelId": "qwen3.5:9b-q4_K_M",
+     "modelProviderId": "ollama",
+     "op": "end",
+     "promptSha256": "6227f7767f9a54c93e7a13d006b5468977f23f311efb3d7c0d48d8484853df0e",
+     "runId": "b40edcb8-72eb-444c-b932-1ef80668b17a",
+     "senderId": null,
+     "sessionId": "cf16b183-6731-4f3a-92a9-89a51a3aa899",
+     "sessionKey": "agent:chef-operations:explicit:cf16b183-6731-4f3a-92a9-89a51a3aa899",
+     "trigger": "user"
+    }
+   ],
+   "elapsed_s": 3.41,
+   "error": "",
+   "holders_at_model_request": [
+    "10736"
+   ],
+   "lock_released_after_s": 0.02,
+   "model_requests": 1,
+   "ok": true,
+   "path": "crash/after-recovery-cli",
+   "refused_by": null,
+   "returncode": 0,
+   "status": null
+  }
+ ],
+ "verdicts": {
+  "R01_native_refused_while_worker_holds_lock": "PASS",
+  "agent_end_correlated_to_admitted_run": "PASS",
+  "concurrency_no_overlap": "PASS",
+  "gaming_mode_refused": "PASS",
+  "gateway_crash_blocks_until_recovery": "PASS",
+  "gateway_stop_settled_or_blocking": "PASS",
+  "inference_gate_forwards_only_admitted_turns": "PASS",
+  "inference_gate_one_generation_at_a_time_through_the_gate": "PASS",
+  "killed_cli_client_exclusive_until_agent_end": "PASS",
+  "killed_helper_blocks_until_attested_end": "PASS",
+  "lock_released_at_attested_end": "PASS",
+  "native_turns_admitted_holding_lock": "PASS",
+  "no_ticket_left": "PASS",
+  "queued_gateway_turn_serialised": "PASS",
+  "sse_disconnect_settled_or_blocking": "PASS",
+  "ticket_bound_to_its_surface": "PASS",
+  "ticket_not_consumed_by_native_requests": "PASS",
+  "worker_turns_admitted_by_ticket": "PASS",
+  "worker_turns_settled_by_agent_end": "PASS"
+ }
+}

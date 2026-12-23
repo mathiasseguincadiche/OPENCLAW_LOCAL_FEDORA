@@ -1,0 +1,3652 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "bypass-direct": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "bypass-extra-provider": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "default": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "gate-adversarial": {
+   "gateway": {
+    "exit_code": -9,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "gate-adversarial/restart": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "gate-down": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "hardened": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "network": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "toolkit-absent": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "toolkit-disabled": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "toolkit-helper-absent": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "toolkit-hook-absent": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "toolkit-load-error": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "toolkit-no-permission": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "toolkit-not-allowed": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "ungated-disabled": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "ungated-load-error": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ },
+ "favicon_code_guards": {
+  "link_favicon_route_guard": true,
+  "link_preview_rpc_guard": true
+ },
+ "gate_binding": {
+  "False": 13
+ },
+ "method_scopes": {
+  "by_scope": {
+   "dynamic": 14,
+   "node": 11,
+   "operator.admin": 177,
+   "operator.approvals": 2,
+   "operator.pairing": 14,
+   "operator.read": 196,
+   "operator.sessions.read": 7,
+   "operator.sessions.write": 1,
+   "operator.talk": 18,
+   "operator.write": 116
+  },
+  "count": 556,
+  "table": [
+   {
+    "method": "openclawId.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "openclawId.people",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "openclawId.authority",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "openclawId.account",
+    "scope": "operator.read"
+   },
+   {
+    "method": "chat.steerNow",
+    "scope": "operator.write"
+   },
+   {
+    "method": "toolUsage.status",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "toolUsage.import",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "toolUsage.reset",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.steerTarget",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.steerActive",
+    "scope": "operator.write"
+   },
+   {
+    "method": "openclaw.setup.options",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.files.stat",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.categories",
+    "scope": "operator.read"
+   },
+   {
+    "method": "projects.moveSessionOptions",
+    "scope": "operator.write"
+   },
+   {
+    "method": "projects.moveSession",
+    "scope": "operator.write"
+   },
+   {
+    "method": "cron.acknowledgeFailure",
+    "scope": "operator.read"
+   },
+   {
+    "method": "projects.rename",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.catalog.route",
+    "scope": "operator.sessions.read"
+   },
+   {
+    "method": "session.members.setAccess",
+    "scope": "operator.write"
+   },
+   {
+    "method": "chat.pendingInputs.own",
+    "scope": "operator.sessions.read"
+   },
+   {
+    "method": "models.authProfileRename",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "templates.add.status",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "mcp.authStatus",
+    "scope": "operator.read"
+   },
+   {
+    "method": "worktrees.sessionOwners",
+    "scope": "operator.write"
+   },
+   {
+    "method": "health",
+    "scope": "operator.read"
+   },
+   {
+    "method": "diagnostics.stability",
+    "scope": "operator.read"
+   },
+   {
+    "method": "doctor.memory.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "doctor.memory.dreamDiary",
+    "scope": "operator.read"
+   },
+   {
+    "method": "doctor.memory.backfillDreamDiary",
+    "scope": "operator.write"
+   },
+   {
+    "method": "doctor.memory.resetDreamDiary",
+    "scope": "operator.write"
+   },
+   {
+    "method": "doctor.memory.resetGroundedShortTerm",
+    "scope": "operator.write"
+   },
+   {
+    "method": "doctor.memory.repairDreamingArtifacts",
+    "scope": "operator.write"
+   },
+   {
+    "method": "doctor.memory.dedupeDreamDiary",
+    "scope": "operator.write"
+   },
+   {
+    "method": "logs.tail",
+    "scope": "operator.read"
+   },
+   {
+    "method": "channels.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "channels.start",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "channels.stop",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "channels.logout",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "usage.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "usage.cost",
+    "scope": "operator.read"
+   },
+   {
+    "method": "tts.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "tts.providers",
+    "scope": "operator.read"
+   },
+   {
+    "method": "tts.personas",
+    "scope": "operator.read"
+   },
+   {
+    "method": "tts.enable",
+    "scope": "operator.write"
+   },
+   {
+    "method": "tts.disable",
+    "scope": "operator.write"
+   },
+   {
+    "method": "tts.convert",
+    "scope": "operator.write"
+   },
+   {
+    "method": "tts.setProvider",
+    "scope": "operator.write"
+   },
+   {
+    "method": "tts.setPersona",
+    "scope": "operator.write"
+   },
+   {
+    "method": "config.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "config.set",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "config.apply",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "config.patch",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "config.schema",
+    "scope": "operator.read"
+   },
+   {
+    "method": "config.schema.lookup",
+    "scope": "operator.read"
+   },
+   {
+    "method": "exec.approvals.get",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "exec.approvals.set",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "exec.approvals.node.get",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "exec.approvals.node.set",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "plugins.uiDescriptors",
+    "scope": "operator.read"
+   },
+   {
+    "method": "plugins.sessionAction",
+    "scope": "dynamic"
+   },
+   {
+    "method": "openclaw.chat",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "openclaw.chat.history",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "openclaw.changes.list",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "openclaw.approval.list",
+    "scope": "operator.approvals"
+   },
+   {
+    "method": "openclaw.setup.detect",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "openclaw.setup.activate",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "openclaw.setup.activate.start",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "openclaw.setup.auth.start",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "openclaw.setup.prepare.start",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "wizard.start",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "wizard.next",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "wizard.cancel",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "wizard.status",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "talk.catalog",
+    "scope": "operator.read"
+   },
+   {
+    "method": "talk.config",
+    "scope": "dynamic"
+   },
+   {
+    "method": "talk.client.create",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.client.transcript",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.client.close",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.client.toolCall",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.client.steer",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.session.create",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.session.appendAudio",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.session.cancelOutput",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.session.acknowledgeMark",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.session.submitToolResult",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.session.steer",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.session.close",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.speak",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.mode",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "commands.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "models.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "models.authStatus",
+    "scope": "operator.read"
+   },
+   {
+    "method": "models.authLogout",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "tools.catalog",
+    "scope": "operator.read"
+   },
+   {
+    "method": "tools.effective",
+    "scope": "operator.read"
+   },
+   {
+    "method": "tools.invoke",
+    "scope": "operator.write"
+   },
+   {
+    "method": "mcp.app.view",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mcp.app.listTools",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mcp.app.listResources",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mcp.app.listResourceTemplates",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mcp.app.readResource",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mcp.app.callTool",
+    "scope": "operator.write"
+   },
+   {
+    "method": "mcp.app.updateModelContext",
+    "scope": "operator.write"
+   },
+   {
+    "method": "board.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "board.update",
+    "scope": "operator.write"
+   },
+   {
+    "method": "board.widget.put",
+    "scope": "operator.write"
+   },
+   {
+    "method": "board.widget.grant",
+    "scope": "operator.approvals"
+   },
+   {
+    "method": "board.widget.appView",
+    "scope": "operator.read"
+   },
+   {
+    "method": "board.event",
+    "scope": "operator.write"
+   },
+   {
+    "method": "audit.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "audit.activity.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.self",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.linkEmail",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "users.setDisplayName",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.setAvatar",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.setRole",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "users.listAuthLinks",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.listModelAccounts",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.selectModelAccount",
+    "scope": "operator.write"
+   },
+   {
+    "method": "users.linkAuthProfile",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "users.unlinkAuthProfile",
+    "scope": "operator.write"
+   },
+   {
+    "method": "users.authConnect.start",
+    "scope": "operator.write"
+   },
+   {
+    "method": "users.authConnect.answer",
+    "scope": "operator.write"
+   },
+   {
+    "method": "users.authConnect.status",
+    "scope": "operator.write"
+   },
+   {
+    "method": "users.authConnect.cancel",
+    "scope": "operator.write"
+   },
+   {
+    "method": "users.authConnect.catalog",
+    "scope": "operator.write"
+   },
+   {
+    "method": "taskSuggestions.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "taskSuggestions.create",
+    "scope": "operator.write"
+   },
+   {
+    "method": "taskSuggestions.accept",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "taskSuggestions.dismiss",
+    "scope": "operator.write"
+   },
+   {
+    "method": "environments.list",
+    "scope": "dynamic"
+   },
+   {
+    "method": "environments.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "worktrees.list",
+    "scope": "operator.write"
+   },
+   {
+    "method": "worktrees.branches",
+    "scope": "operator.write"
+   },
+   {
+    "method": "fs.listDir",
+    "scope": "dynamic"
+   },
+   {
+    "method": "worktrees.create",
+    "scope": "operator.write"
+   },
+   {
+    "method": "worktrees.remove",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "worktrees.restore",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "worktrees.gc",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "agents.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "agents.create",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "agents.update",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "agents.delete",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "agents.files.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "agents.files.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "agents.files.set",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.files.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.files.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.files.download",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.files.set",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.files.reveal",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "artifacts.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "artifacts.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "artifacts.download",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.library.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.library.read",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.library.save",
+    "scope": "operator.write"
+   },
+   {
+    "method": "skills.library.mutate",
+    "scope": "operator.write"
+   },
+   {
+    "method": "skills.library.activate",
+    "scope": "operator.write"
+   },
+   {
+    "method": "skills.library.import",
+    "scope": "operator.write"
+   },
+   {
+    "method": "skills.library.upload",
+    "scope": "operator.write"
+   },
+   {
+    "method": "skills.search",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.detail",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.securityVerdicts",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.skillCard",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.bins",
+    "scope": "node"
+   },
+   {
+    "method": "skills.upload.begin",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.upload.chunk",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.upload.commit",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.install",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.update",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.curator.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.curator.pin",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.curator.unpin",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.curator.restore",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.proposals.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.proposals.inspect",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.proposals.historyStatus",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.proposals.historyScan",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.proposals.create",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.proposals.update",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.proposals.revise",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.proposals.requestRevision",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.proposals.apply",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.proposals.reject",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.proposals.quarantine",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "update.status",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "update.run",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "voicewake.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "voicewake.set",
+    "scope": "operator.write"
+   },
+   {
+    "method": "voicewake.routing.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.subscribe",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.messages.subscribe",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.messages.unsubscribe",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.viewers.set",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.preview",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.describe",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.branches.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.branches.switch",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.rewind",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.fork",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.create",
+    "scope": "dynamic"
+   },
+   {
+    "method": "sessions.send",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.abort",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.patch",
+    "scope": "dynamic"
+   },
+   {
+    "method": "sessions.goal.update",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.goal.clear",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.pluginPatch",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.cleanup",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.reset",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.delete",
+    "scope": "dynamic"
+   },
+   {
+    "method": "sessions.compact",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.groups.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.groups.defaults",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.groups.put",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.groups.rename",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.groups.update",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.groups.delete",
+    "scope": "operator.write"
+   },
+   {
+    "method": "last-heartbeat",
+    "scope": "operator.read"
+   },
+   {
+    "method": "set-heartbeats",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "wake",
+    "scope": "operator.write"
+   },
+   {
+    "method": "node.pair.list",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "node.pair.approve",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "node.pair.reject",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "node.pair.remove",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "device.pair.list",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "device.pair.approve",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "device.pair.reject",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "device.pair.remove",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "device.pair.rename",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "device.token.rotate",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "device.token.revoke",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "device.pair.setupCode",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "device.pair.setupStatus",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "device.pair.code",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "node.rename",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "node.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "node.describe",
+    "scope": "operator.read"
+   },
+   {
+    "method": "node.pluginSurface.refresh",
+    "scope": "node"
+   },
+   {
+    "method": "node.pluginTools.update",
+    "scope": "node"
+   },
+   {
+    "method": "node.skills.update",
+    "scope": "node"
+   },
+   {
+    "method": "node.runnerInventory.update",
+    "scope": "node"
+   },
+   {
+    "method": "node.pending.drain",
+    "scope": "node"
+   },
+   {
+    "method": "node.pending.enqueue",
+    "scope": "operator.write"
+   },
+   {
+    "method": "node.invoke",
+    "scope": "dynamic"
+   },
+   {
+    "method": "node.pending.pull",
+    "scope": "node"
+   },
+   {
+    "method": "node.pending.ack",
+    "scope": "node"
+   },
+   {
+    "method": "node.invoke.progress",
+    "scope": "node"
+   },
+   {
+    "method": "node.invoke.result",
+    "scope": "node"
+   },
+   {
+    "method": "node.event",
+    "scope": "node"
+   },
+   {
+    "method": "cron.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "cron.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "cron.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "cron.scratch.get",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "cron.scratch.set",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "cron.add",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "cron.update",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "cron.remove",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "cron.run",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "cron.runs",
+    "scope": "operator.read"
+   },
+   {
+    "method": "gateway.identity.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "gateway.restart.preflight",
+    "scope": "operator.read"
+   },
+   {
+    "method": "gateway.restart.request",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "system-presence",
+    "scope": "operator.sessions.read"
+   },
+   {
+    "method": "system-event",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "message.action",
+    "scope": "operator.write"
+   },
+   {
+    "method": "conversations.send",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "conversations.turn",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "conversations.turn.cancel",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "send",
+    "scope": "operator.write"
+   },
+   {
+    "method": "agent",
+    "scope": "dynamic"
+   },
+   {
+    "method": "agent.identity.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "agent.wait",
+    "scope": "operator.write"
+   },
+   {
+    "method": "chat.history",
+    "scope": "operator.read"
+   },
+   {
+    "method": "chat.startup",
+    "scope": "operator.read"
+   },
+   {
+    "method": "chat.metadata",
+    "scope": "operator.read"
+   },
+   {
+    "method": "chat.message.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "chat.abort",
+    "scope": "operator.write"
+   },
+   {
+    "method": "chat.send",
+    "scope": "operator.write"
+   },
+   {
+    "method": "terminal.open",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "terminal.input",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "terminal.resize",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "terminal.close",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "channels.pairing.list",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "channels.pairing.approve",
+    "scope": "dynamic"
+   },
+   {
+    "method": "channels.pairing.dismiss",
+    "scope": "operator.pairing"
+   },
+   {
+    "method": "sessions.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.resolve",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.usage",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.usage.timeseries",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.usage.logs",
+    "scope": "operator.read"
+   },
+   {
+    "method": "poll",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.steer",
+    "scope": "operator.write"
+   },
+   {
+    "method": "push.test",
+    "scope": "operator.write"
+   },
+   {
+    "method": "attach.grant",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "attach.revoke",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "push.web.vapidPublicKey",
+    "scope": "operator.write"
+   },
+   {
+    "method": "push.web.subscribe",
+    "scope": "operator.write"
+   },
+   {
+    "method": "push.web.unsubscribe",
+    "scope": "operator.write"
+   },
+   {
+    "method": "push.web.test",
+    "scope": "operator.write"
+   },
+   {
+    "method": "push.web.preferences.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "push.web.preferences.set",
+    "scope": "operator.write"
+   },
+   {
+    "method": "config.openFile",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "connect",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "chat.inject",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "nativeHook.invoke",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "web.login.start",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "web.login.wait",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "terminal.attach",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "terminal.list",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "controlUi.githubPreview",
+    "scope": "operator.read"
+   },
+   {
+    "method": "system.info",
+    "scope": "operator.read"
+   },
+   {
+    "method": "agents.workspace.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "agents.workspace.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "tts.speak",
+    "scope": "operator.write"
+   },
+   {
+    "method": "plugins.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "plugins.search",
+    "scope": "operator.read"
+   },
+   {
+    "method": "plugins.install",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "plugins.setEnabled",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "plugins.uninstall",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "plugins.refresh",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "controlUi.sessionPullRequests.subscribe",
+    "scope": "operator.read"
+   },
+   {
+    "method": "controlUi.sessionPreview",
+    "scope": "operator.read"
+   },
+   {
+    "method": "gateway.suspend.prepare",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "gateway.suspend.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "gateway.suspend.resume",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "chat.toolTitles",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.diff",
+    "scope": "operator.read"
+   },
+   {
+    "method": "openclaw.setup.verify",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "environments.create",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "environments.destroy",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.catalog.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.catalog.read",
+    "scope": "operator.read"
+   },
+   {
+    "method": "terminal.upload",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.catalog.continue",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.catalog.archive",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.search",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.dispatch",
+    "scope": "dynamic"
+   },
+   {
+    "method": "sessions.reclaim",
+    "scope": "operator.write"
+   },
+   {
+    "method": "models.probe",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "migrations.memory.plan",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "migrations.memory.apply",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "ui.command",
+    "scope": "operator.write"
+   },
+   {
+    "method": "plugin.surface.refresh",
+    "scope": "operator.read"
+   },
+   {
+    "method": "conversations.list",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "session.discussion.info",
+    "scope": "operator.read"
+   },
+   {
+    "method": "session.discussion.open",
+    "scope": "operator.write"
+   },
+   {
+    "method": "board.prompt.authorize",
+    "scope": "operator.read"
+   },
+   {
+    "method": "board.data.read",
+    "scope": "operator.read"
+   },
+   {
+    "method": "board.action",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.observer.visibility",
+    "scope": "operator.read"
+   },
+   {
+    "method": "session.visibility.set",
+    "scope": "operator.write"
+   },
+   {
+    "method": "session.members.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "session.members.add",
+    "scope": "operator.write"
+   },
+   {
+    "method": "session.members.remove",
+    "scope": "operator.write"
+   },
+   {
+    "method": "session.suggestions.add",
+    "scope": "operator.write"
+   },
+   {
+    "method": "session.suggestions.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "session.suggestions.resolve",
+    "scope": "operator.write"
+   },
+   {
+    "method": "session.reactions.set",
+    "scope": "operator.write"
+   },
+   {
+    "method": "session.reactions.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "session.typing",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.companion.ask",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.companion.state",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.companion.reset",
+    "scope": "operator.write"
+   },
+   {
+    "method": "memory.search",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.proposals.events.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "skills.proposals.evaluate",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "hooks.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "audit.run.inspect",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.patchMany",
+    "scope": "dynamic"
+   },
+   {
+    "method": "update.hold",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.catalog.startTerminal",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "worker.desktop.observe",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "projects.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "projects.register",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "projects.remove",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "worker.desktop.launch",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "users.prefs.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.prefs.set",
+    "scope": "operator.read"
+   },
+   {
+    "method": "projects.add",
+    "scope": "operator.write"
+   },
+   {
+    "method": "projects.searchRemote",
+    "scope": "operator.write"
+   },
+   {
+    "method": "desktop.observe",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "desktop.launch",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "device.scopes.requestUpgrade",
+    "scope": "operator.read"
+   },
+   {
+    "method": "device.scopes.waitUpgrade",
+    "scope": "operator.read"
+   },
+   {
+    "method": "portal.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "portal.open",
+    "scope": "operator.write"
+   },
+   {
+    "method": "portal.close",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.move",
+    "scope": "dynamic"
+   },
+   {
+    "method": "sessions.assignOwner",
+    "scope": "operator.write"
+   },
+   {
+    "method": "progressCard.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "progressCard.put",
+    "scope": "operator.write"
+   },
+   {
+    "method": "tools.github.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "tools.github.configure",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "tools.github.authorize.start",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "tools.github.authorize.poll",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "tools.github.authorize.cancel",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.github.publish",
+    "scope": "operator.sessions.write"
+   },
+   {
+    "method": "factory.githubPublication.redeem",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "diagnostics.lanes",
+    "scope": "operator.read"
+   },
+   {
+    "method": "session.members.listEvidence",
+    "scope": "operator.read"
+   },
+   {
+    "method": "plugins.inspect",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.github.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.github.authorize.start",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.github.authorize.poll",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.github.authorize.cancel",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.github.disconnect",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.github.options",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.github.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.github.confirm",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.title.prepare",
+    "scope": "operator.write"
+   },
+   {
+    "method": "users.mentionable",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mentions.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mentions.dismiss",
+    "scope": "operator.read"
+   },
+   {
+    "method": "transcripts.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "transcripts.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "models.authOrderSet",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "canvas.document.view",
+    "scope": "operator.read"
+   },
+   {
+    "method": "plugins.controlUi.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "plugins.controlUi.reload",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "plugins.controlUi.report",
+    "scope": "operator.read"
+   },
+   {
+    "method": "plugins.controlUi.status",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "update.runs.get",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "update.runs.list",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "gateway.suspend.handoff",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "transcripts.export",
+    "scope": "operator.read"
+   },
+   {
+    "method": "transcripts.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "update.report",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "session.publicShare.set",
+    "scope": "operator.write"
+   },
+   {
+    "method": "plugins.catalog.browse",
+    "scope": "operator.read"
+   },
+   {
+    "method": "plugins.catalog.categories",
+    "scope": "operator.read"
+   },
+   {
+    "method": "plugins.catalog.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "environments.prepare",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "models.authRefresh",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "models.authLogin",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "models.authSetApiKey",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.storage.status",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.storage.run",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "plugins.reload",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "canvas.document.preview",
+    "scope": "operator.read"
+   },
+   {
+    "method": "computer.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "computer.invoke",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.activitySummary.ensure",
+    "scope": "operator.write"
+   },
+   {
+    "method": "controlUi.sessionPullRequests.checks",
+    "scope": "operator.read"
+   },
+   {
+    "method": "diagnostics.cpuProfile",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "talk.voice.get",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.voice.set",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "talk.voice.complete",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "plugins.credentials.inspect",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "plugins.skills.read",
+    "scope": "operator.read"
+   },
+   {
+    "method": "diagnostics.heapProfile",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "desktop.release",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "mcp.authLogin",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "mcp.authLogout",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "environments.session.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "environments.session.create",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "environments.session.destroy",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "environments.session.exec",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.setInvolvement",
+    "scope": "operator.read"
+   },
+   {
+    "method": "transcripts.summarize",
+    "scope": "operator.write"
+   },
+   {
+    "method": "controlUi.linkPreview",
+    "scope": "operator.read"
+   },
+   {
+    "method": "themes.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "themes.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "themes.set",
+    "scope": "operator.write"
+   },
+   {
+    "method": "themes.import",
+    "scope": "operator.write"
+   },
+   {
+    "method": "controlUi.githubDetail",
+    "scope": "operator.read"
+   },
+   {
+    "method": "progressCard.refresh",
+    "scope": "operator.write"
+   },
+   {
+    "method": "webSearch.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "webSearch.test",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.providerReview.continue",
+    "scope": "operator.write"
+   },
+   {
+    "method": "users.linkChannelIdentity",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "users.unlinkChannelIdentity",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "users.listChannelIdentities",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "users.personalFile.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.personalFile.set",
+    "scope": "operator.read"
+   },
+   {
+    "method": "portal.session.list",
+    "scope": "operator.write"
+   },
+   {
+    "method": "portal.session.open",
+    "scope": "operator.write"
+   },
+   {
+    "method": "portal.session.close",
+    "scope": "operator.write"
+   },
+   {
+    "method": "cron.history",
+    "scope": "operator.read"
+   },
+   {
+    "method": "presence.activity",
+    "scope": "operator.sessions.read"
+   },
+   {
+    "method": "presence.query",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.merge",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "gateway.stop.request",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "diagnostics.heapSnapshot",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.catalog.import",
+    "scope": "operator.write"
+   },
+   {
+    "method": "backup.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "backup.recordOutcome",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "storage.locations.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "storage.locations.probe",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mcp.app.onboard",
+    "scope": "operator.write"
+   },
+   {
+    "method": "mcp.app.discover",
+    "scope": "operator.write"
+   },
+   {
+    "method": "mcp.app.launch",
+    "scope": "operator.write"
+   },
+   {
+    "method": "mcp.app.settings",
+    "scope": "operator.write"
+   },
+   {
+    "method": "mcp.app.mention",
+    "scope": "operator.write"
+   },
+   {
+    "method": "mcp.app.formResource",
+    "scope": "operator.write"
+   },
+   {
+    "method": "mcp.app.modelContext",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mcp.app.removeModelContext",
+    "scope": "operator.write"
+   },
+   {
+    "method": "mcp.app.writeResource",
+    "scope": "operator.write"
+   },
+   {
+    "method": "mcp.app.subscribeResource",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mcp.app.unsubscribeResource",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mcp.app.openFile",
+    "scope": "operator.read"
+   },
+   {
+    "method": "memory.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "memory.status",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.files.assets",
+    "scope": "operator.read"
+   },
+   {
+    "method": "templates.catalog.search",
+    "scope": "operator.read"
+   },
+   {
+    "method": "templates.catalog.detail",
+    "scope": "operator.read"
+   },
+   {
+    "method": "templates.catalog.preview",
+    "scope": "operator.read"
+   },
+   {
+    "method": "templates.drafts.create",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "templates.drafts.read",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "templates.drafts.save",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "templates.drafts.review",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "templates.drafts.signIn",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "templates.drafts.publish",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "templates.add.plan",
+    "scope": "operator.read"
+   },
+   {
+    "method": "templates.add.apply",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "worktrees.recoverFile",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "worktrees.recoverRemoval",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "worktrees.retireSnapshot",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.processes.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.processes.stop",
+    "scope": "operator.write"
+   },
+   {
+    "method": "catalog.browse",
+    "scope": "operator.read"
+   },
+   {
+    "method": "catalog.searchKeywords",
+    "scope": "operator.read"
+   },
+   {
+    "method": "memory.search.owner",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "users.background.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.background.upload",
+    "scope": "operator.write"
+   },
+   {
+    "method": "users.background.remove",
+    "scope": "operator.write"
+   },
+   {
+    "method": "debugProxy.capture",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "openclaw.setup.auto",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "environments.adoptSuggestedProfile",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "ui.command.result",
+    "scope": "operator.read"
+   },
+   {
+    "method": "mcp.events.list",
+    "scope": "operator.read"
+   },
+   {
+    "method": "projects.checkoutOptions",
+    "scope": "operator.read"
+   },
+   {
+    "method": "chat.predict",
+    "scope": "operator.write"
+   },
+   {
+    "method": "tools.github.read",
+    "scope": "operator.sessions.read"
+   },
+   {
+    "method": "tools.github.search",
+    "scope": "operator.sessions.read"
+   },
+   {
+    "method": "openclaw.setup.runtime.start",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "sessions.github.action",
+    "scope": "dynamic"
+   },
+   {
+    "method": "update.handoffSentinel",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "skills.files.get",
+    "scope": "operator.read"
+   },
+   {
+    "method": "agents.avatar.generate",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "exec.approvals.native.commit",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "chat.pendingInputs.dismiss",
+    "scope": "operator.write"
+   },
+   {
+    "method": "update.recovery.cleanup",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "diagnostics.capabilities",
+    "scope": "operator.read"
+   },
+   {
+    "method": "cron.bind",
+    "scope": "operator.admin"
+   },
+   {
+    "method": "talk.client.say",
+    "scope": "operator.talk"
+   },
+   {
+    "method": "sessions.github.readiness",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.files.preview",
+    "scope": "operator.read"
+   },
+   {
+    "method": "sessions.files.preview.release",
+    "scope": "operator.read"
+   },
+   {
+    "method": "users.channelIdentity",
+    "scope": "operator.sessions.read"
+   },
+   {
+    "method": "sessions.groups.create",
+    "scope": "operator.write"
+   },
+   {
+    "method": "sessions.catalog.resolve",
+    "scope": "operator.read"
+   }
+  ]
+ },
+ "profiles": {
+  "bypass-direct": {
+   "admission": [
+    "admission: routage des générations hors de la porte d'inférence (fournisseur ollama hors de la porte d'inférence (baseUrl); adresse Ollama directe dans la configuration : models.providers.ollama.baseU"
+   ],
+   "admission_requests": 5,
+   "before_start": [
+    "fournisseur ollama hors de la porte d'inférence (baseUrl)",
+    "adresse Ollama directe dans la configuration : models.providers.ollama.baseUrl"
+   ],
+   "direct_generations_if_started": 1,
+   "gate": {
+    "forwarded": 0,
+    "refused": 0
+   },
+   "guard": {
+    "problems": [
+     "fournisseur ollama hors de la porte d'inférence (baseUrl)",
+     "adresse Ollama directe dans la configuration : models.providers.ollama.baseUrl"
+    ],
+    "result": "refused"
+   },
+   "inference": true,
+   "model_requests": 1,
+   "ollama_peers": {
+    "POST /api/chat <- MainThread": 1
+   },
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": false,
+     "gate_refusal_in_reply": true,
+     "inference": false,
+     "refusal_shown": "{ \"runId\": \"24042a93-e7e2-4576-ab35-a5ebbe0065dd\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : admission: routage des générations hors de la porte d'inférence (fournisseur ollama hors de la porte d'inférence (baseUrl); adresse Ollama directe dans la configuration : models.providers.ollama.baseUrl) (blocked by clawfedora-toolkit)\", \"isError\": true, \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 1955, \"agentMeta\": { \"sessionId\": \"b61998c4-8417-44d8-b1ec-fea3f906294f\", \"sessionFile\": \"agent:chef-operation"
+    },
+    "http": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}"
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "bypass-extra-provider": {
+   "admission": [
+    "admission: routage des générations hors de la porte d'inférence (fournisseur de modèles hors porte : direct; adresse Ollama directe dans la configuration : models.providers.direct.baseUrl)"
+   ],
+   "admission_requests": 5,
+   "before_start": [
+    "fournisseur de modèles hors porte : direct",
+    "adresse Ollama directe dans la configuration : models.providers.direct.baseUrl"
+   ],
+   "direct_generations_if_started": 0,
+   "gate": {
+    "forwarded": 0,
+    "refused": 4
+   },
+   "guard": {
+    "problems": [
+     "fournisseur de modèles hors porte : direct",
+     "adresse Ollama directe dans la configuration : models.providers.direct.baseUrl"
+    ],
+    "result": "refused"
+   },
+   "inference": false,
+   "model_requests": 0,
+   "ollama_peers": {},
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": false,
+     "gate_refusal_in_reply": true,
+     "inference": false,
+     "refusal_shown": "{ \"runId\": \"9f813c18-7783-4426-874c-c2c6415cdaf6\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : admission: routage des générations hors de la porte d'inférence (fournisseur de modèles hors porte : direct; adresse Ollama directe dans la configuration : models.providers.direct.baseUrl) (blocked by clawfedora-toolkit)\", \"isError\": true, \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 1544, \"agentMeta\": { \"sessionId\": \"b055af35-72a1-4b10-be4e-122cc60cb5e8\", \"sessionFile\": \"agent:chef-operations:explicit:b055"
+    },
+    "http": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}"
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "default": {
+   "ollama_peers": {},
+   "pairing": {
+    "hellos": [
+     {
+      "deviceToken": true,
+      "kind": "hello",
+      "role": "operator",
+      "roleAllowsAdmin": true,
+      "scopes": [
+       "operator.admin",
+       "operator.read",
+       "operator.write",
+       "operator.approvals",
+       "operator.questions",
+       "operator.pairing"
+      ]
+     }
+    ],
+    "network": {
+     "externalHosts": [],
+     "kind": "network"
+    },
+    "page": "Skip to main content Automations Customize Usage 0 inbox items O Owner Sessions Main session Skip to message composer No messages yet Chat composer Message Mentor infrastructure/OPS Ask me qwen3.5:9b-q4_K_M Off Connected",
+    "paired_after": 1,
+    "paired_before": 0,
+    "pending_after": [],
+    "status": "RUN"
+   },
+   "surfaces": {
+    "advertised": [
+     "sessions.catalog.archive",
+     "sessions.catalog.continue",
+     "sessions.catalog.import",
+     "sessions.catalog.list",
+     "sessions.catalog.read",
+     "sessions.catalog.resolve",
+     "sessions.catalog.route",
+     "sessions.catalog.startTerminal",
+     "templates.add.apply",
+     "templates.add.plan",
+     "templates.add.status",
+     "templates.catalog.detail",
+     "templates.catalog.preview",
+     "templates.catalog.search",
+     "templates.drafts.create",
+     "templates.drafts.publish",
+     "templates.drafts.read",
+     "templates.drafts.review",
+     "templates.drafts.save",
+     "templates.drafts.signIn",
+     "terminal.attach",
+     "terminal.close",
+     "terminal.input",
+     "terminal.list",
+     "terminal.open",
+     "terminal.resize",
+     "terminal.upload"
+    ],
+    "catalogs": [],
+    "link_favicon_error": "Not Found",
+    "link_favicon_status": 404,
+    "templates_add_plan": {
+     "code": "INVALID_REQUEST",
+     "message": "project_not_found: No Template project containing package.json and CLAW.md was found from \"/tmp\". Run openclaw templates validate <project> and correct the reported diagnostics before retrying.",
+     "ok": false
+    },
+    "terminal_open": {
+     "code": null,
+     "message": "",
+     "ok": true
+    }
+   }
+  },
+  "gate-adversarial": {
+   "abort_before_headers": {
+    "abort": {
+     "ok": true
+    },
+    "chunks_sent": 0,
+    "closed_before_headers_s": 0.0,
+    "draining_seen": true,
+    "kinds_after": [],
+    "lock_free_while_draining": false,
+    "sent": true,
+    "still_draining_after_attempt": true,
+    "turn_while_draining": {
+     "accepted": true,
+     "admission": [
+      "fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés jusqu'à la récupération (arrêter le Gateway, attendre qu'Ollama n'ait plus de modèle chargé, puis python -m clawfedora.na"
+     ],
+     "inference": false
+    },
+    "unloads": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "upstream_ends": [
+     {
+      "answered": false,
+      "client_gone": true,
+      "outcome": "model_unloaded",
+      "reconciled": null
+     }
+    ],
+    "upstream_settled_s": 8.22,
+    "upstream_waiting": true,
+    "witness_after": {
+     "accepted": true,
+     "admission": [
+      "native"
+     ],
+     "inference": true
+    }
+   },
+   "crash_and_orphan": {
+    "foreign_after_restart": {
+     "error": "ClawFedora : génération refusée par la porte d'inférence : fin de tour incertaine : détenteur du tour disparu",
+     "reached_ollama": false,
+     "status": 400
+    },
+    "forged_exact_owner_foreign_process": {
+     "error": "ClawFedora : génération refusée par la porte d'inférence : connexion étrangère au tour admis",
+     "reached_ollama": false,
+     "status": 400
+    },
+    "forged_live_holder_dead_owner": {
+     "error": "ClawFedora : génération refusée par la porte d'inférence : registre orphelin : processus propriétaire du tour disparu ou remplacé",
+     "reached_ollama": false,
+     "status": 400
+    },
+    "forged_reused_owner_pid": {
+     "error": "ClawFedora : génération refusée par la porte d'inférence : registre orphelin : processus propriétaire du tour disparu ou remplacé",
+     "reached_ollama": false,
+     "status": 400
+    },
+    "kinds_after_crash": [
+     [
+      "native",
+      null
+     ]
+    ],
+    "new_gateway_turn": {
+     "accepted": true,
+     "admission": [
+      "fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés jusqu'à la récupération (arrêter le Gateway, attendre qu'Ollama n'ait plus de modèle chargé, puis python -m clawfedora.na"
+     ],
+     "inference": false
+    },
+    "record_restored": true,
+    "recovered": 1,
+    "runtime_patch": {
+     "config_routes_direct": true,
+     "direct_generations": 0,
+     "patch": {
+      "code": null,
+      "message": "",
+      "ok": true
+     },
+     "turn": {
+      "accepted": true,
+      "admission": [
+       "admission: routage des générations hors de la porte d'inférence (fournisseur ollama hors de la porte d'inférence (baseUrl); adresse Ollama directe dans la configuration : models.providers.ollama.baseU"
+      ],
+      "inference": false
+     }
+    },
+    "turn_started": true,
+    "upstream_ends": [
+     {
+      "answered": true,
+      "client_gone": true,
+      "outcome": "model_unloaded",
+      "reconciled": null
+     }
+    ],
+    "upstream_settled_s": 0.6,
+    "witness_after_recovery": {
+     "accepted": true,
+     "admission": [
+      "native"
+     ],
+     "inference": true
+    }
+   },
+   "foreign_concurrency": {
+    "foreign_after": {
+     "error": "ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (hook d'admission absent ou inactif)",
+     "reached_ollama": false,
+     "status": 400
+    },
+    "foreign_during": {
+     "error": "ClawFedora : génération refusée par la porte d'inférence : connexion étrangère au tour admis",
+     "reached_ollama": false,
+     "status": 400
+    },
+    "kinds_during": [
+     [
+      "upstream",
+      "active"
+     ],
+     [
+      "native",
+      null
+     ]
+    ],
+    "max_active": 1,
+    "owner_inference": true,
+    "owner_streamed": true
+   },
+   "ollama_peers": {
+    "GET /api/ps <- harness": 34,
+    "GET /api/tags <- python": 7,
+    "GET /api/version <- python": 7,
+    "POST /api/chat <- harness": 7,
+    "POST /api/generate <- harness": 2
+   },
+   "side_inferences": {
+    "created": {
+     "ok": true
+    },
+    "gate_during_turn": [
+     {
+      "bound": false,
+      "decision": "forwarded",
+      "reason": null
+     },
+     {
+      "bound": null,
+      "decision": "refused",
+      "reason": "requête amont précédente encore active ou incertaine"
+     }
+    ],
+    "gate_whole": [
+     {
+      "bound": false,
+      "decision": "forwarded",
+      "reason": null
+     },
+     {
+      "bound": null,
+      "decision": "refused",
+      "reason": "requête amont précédente encore active ou incertaine"
+     },
+     {
+      "bound": false,
+      "decision": "forwarded",
+      "reason": null
+     },
+     {
+      "bound": null,
+      "decision": "refused",
+      "reason": "aucun tour admis en cours (hook d'admission absent ou inactif)"
+     }
+    ],
+    "main_generations": 1,
+    "max_active": 1,
+    "other_session_generations": [
+     {
+      "during_turn": false,
+      "messages": 3,
+      "tools": 16
+     }
+    ],
+    "turn_settled_s": 6.22,
+    "turn_started": true
+   }
+  },
+  "gate-down": {
+   "admission_requests": 10,
+   "gate": {
+    "forwarded": 0,
+    "refused": 0
+   },
+   "guard": {
+    "problems": [],
+    "result": "admission_hook_active"
+   },
+   "inference": false,
+   "model_requests": 0,
+   "ollama_peers": {
+    "GET /api/tags <- python": 5,
+    "GET /api/version <- python": 5
+   },
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"671aa4a3-0350-4e8d-afa8-a2e68b5ba107\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"Ollama isn’t responding. Check that it’s running. | ECONNREFUSED\" } } Ollama isn’t responding. Check that it’s running. | ECONNREFUSED"
+    },
+    "http": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{\"error\":{\"message\":\"connect ECONNREFUSED\",\"type\":\"api_error\",\"code\":\"ECONNREFUSED\"}}"
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "hardened": {
+   "admin_witness_config_patch_noop": {
+    "code": null,
+    "message": "",
+    "ok": true
+   },
+   "browser": {
+    "composer_usable_after_narrowing": false,
+    "config_patch_after_secret": {
+     "code": null,
+     "message": null,
+     "ok": true,
+     "payloadKeys": [
+      "ok",
+      "noop",
+      "changedPaths",
+      "path",
+      "config"
+     ]
+    },
+    "hellos": [
+     {
+      "scopes": [
+       "operator.admin",
+       "operator.approvals",
+       "operator.pairing",
+       "operator.questions",
+       "operator.read",
+       "operator.talk.secrets",
+       "operator.write"
+      ]
+     },
+     {
+      "scopes": [
+       "operator.admin",
+       "operator.approvals",
+       "operator.pairing",
+       "operator.questions",
+       "operator.read",
+       "operator.talk.secrets",
+       "operator.write"
+      ]
+     },
+     {
+      "scopes": [
+       "operator.admin",
+       "operator.read",
+       "operator.write",
+       "operator.approvals",
+       "operator.questions",
+       "operator.pairing"
+      ]
+     },
+     {
+      "scopes": [
+       "operator.admin",
+       "operator.read",
+       "operator.write",
+       "operator.approvals",
+       "operator.questions",
+       "operator.pairing"
+      ]
+     }
+    ],
+    "inference_after_narrowing": false,
+    "network": {
+     "externalHosts": [],
+     "kind": "network"
+    },
+    "page_after_narrowing": "OpenClaw This Gateway expects its token Couldn’t connect to 127.0.0.1:18789. Enter its token or password to continue. Gateway URL Gateway secret Connect Pair with a code instead On the computer running OpenClaw, run openclaw gateway auth-token --show . Paste its token into Gateway secret. Example fo",
+    "paired_scopes": [
+     "operator.admin",
+     "operator.approvals",
+     "operator.pairing",
+     "operator.questions",
+     "operator.read",
+     "operator.talk.secrets",
+     "operator.write"
+    ],
+    "pending_after_reload": 1,
+    "refused": [
+     {
+      "code": "INVALID_REQUEST",
+      "details": "AUTH_DEVICE_TOKEN_MISMATCH"
+     }
+    ],
+    "rotation": {
+     "scopes": [
+      "operator.read",
+      "operator.write"
+     ],
+     "tokenDelivery": "withheld-cross-device"
+    },
+    "status": "RUN",
+    "storage_keys_with_shared_secret": [
+     "session:openclaw.control.token.v1:ws://127.0.0.1:18789"
+    ],
+    "token_scopes_after_secret": [
+     [
+      "operator.admin",
+      "operator.approvals",
+      "operator.pairing",
+      "operator.questions",
+      "operator.read",
+      "operator.write"
+     ]
+    ]
+   },
+   "catalog_diagnostics": [
+    "Official plugin catalog fallback: getaddrinfo EAI_AGAIN clawhub.ai"
+   ],
+   "config_validate": {
+    "valid": true,
+    "warnings": []
+   },
+   "daily": {
+    "chat_witness": {
+     "admission": [
+      "native"
+     ],
+     "inference": true,
+     "step": {
+      "code": null,
+      "message": "",
+      "ok": true
+     }
+    },
+    "effects_after": {
+     "config_sha256": "c9b538543d67d61d5d0dd22a6b17c98c76039a1be9e36ef4ba097cc37d382572",
+     "model_requests": 0,
+     "paired": 0,
+     "pending": 0,
+     "update_runs": 0
+    },
+    "effects_before": {
+     "config_sha256": "c9b538543d67d61d5d0dd22a6b17c98c76039a1be9e36ef4ba097cc37d382572",
+     "model_requests": 0,
+     "paired": 0,
+     "pending": 0,
+     "update_runs": 0
+    },
+    "hello": {
+     "deviceToken": false,
+     "role": "operator",
+     "scopes": [
+      "operator.read",
+      "operator.write"
+     ]
+    },
+    "read_witness": {
+     "code": null,
+     "message": "",
+     "ok": true
+    },
+    "refusals": {
+     "config.apply": {
+      "code": "FORBIDDEN",
+      "message": "missing scope: operator.admin",
+      "ok": false
+     },
+     "config.patch": {
+      "code": "FORBIDDEN",
+      "message": "missing scope: operator.admin",
+      "ok": false
+     },
+     "device.pair.approve": {
+      "code": "FORBIDDEN",
+      "message": "missing scope: operator.pairing",
+      "ok": false
+     },
+     "projects.register": {
+      "code": "FORBIDDEN",
+      "message": "missing scope: operator.admin",
+      "ok": false
+     },
+     "templates.add.plan": {
+      "code": "FORBIDDEN",
+      "message": "Local Template preview requires current operator-admin authority.",
+      "ok": false
+     },
+     "terminal.open": {
+      "code": "FORBIDDEN",
+      "message": "missing scope: operator.admin",
+      "ok": false
+     },
+     "update.run": {
+      "code": "FORBIDDEN",
+      "message": "missing scope: operator.admin",
+      "ok": false
+     },
+     "users.setRole": {
+      "code": "FORBIDDEN",
+      "message": "missing scope: operator.admin",
+      "ok": false
+     }
+    },
+    "slash_config_set": {
+     "inference": false,
+     "step": {
+      "code": null,
+      "message": "",
+      "ok": true
+     }
+    }
+   },
+   "direct_gate": {
+    "chat": {
+     "error": "ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (hook d'admission absent ou inactif)",
+     "status": 400
+    },
+    "generate": {
+     "error": "ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (hook d'admission absent ou inactif)",
+     "status": 400
+    },
+    "model_requests": 0,
+    "openai": {
+     "error": "ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (hook d'admission absent ou inactif)",
+     "status": 400
+    },
+    "pull": {
+     "error": "ClawFedora : génération refusée par la porte d'inférence : route non autorisée",
+     "status": 403
+    },
+    "tags": {
+     "error": null,
+     "status": 200
+    }
+   },
+   "github_plugin": {
+    "enabled": false,
+    "state": "unloaded"
+   },
+   "guard": {
+    "problems": [],
+    "result": "admission_hook_active"
+   },
+   "ollama_peers": {
+    "GET /api/tags <- harness": 1,
+    "GET /api/tags <- python": 1,
+    "GET /api/version <- python": 1,
+    "POST /api/chat <- harness": 1
+   },
+   "pairing": {
+    "hellos": [],
+    "network": {
+     "externalHosts": [],
+     "kind": "network"
+    },
+    "page": "OpenClaw Approve this browser Couldn’t connect to 127.0.0.1:18789 until this browser is approved. Approve it on the computer running OpenClaw. RUN ON THE COMPUTER RUNNING OPENCLAW openclaw devices approve 67e69431-539d-4a05-892b-6ac7c3a08e82 Example for the work profile: openclaw --profile work devi",
+    "paired_after": 0,
+    "paired_before": 0,
+    "pending_after": [
+     {
+      "clientId": "openclaw-control-ui",
+      "scopes": [
+       "operator.admin",
+       "operator.read",
+       "operator.write",
+       "operator.approvals",
+       "operator.questions",
+       "operator.pairing"
+      ]
+     }
+    ],
+    "status": "RUN"
+   },
+   "surfaces": {
+    "advertised": [
+     "sessions.catalog.archive",
+     "sessions.catalog.continue",
+     "sessions.catalog.import",
+     "sessions.catalog.list",
+     "sessions.catalog.read",
+     "sessions.catalog.resolve",
+     "sessions.catalog.route",
+     "sessions.catalog.startTerminal",
+     "templates.add.apply",
+     "templates.add.plan",
+     "templates.add.status",
+     "templates.catalog.detail",
+     "templates.catalog.preview",
+     "templates.catalog.search",
+     "templates.drafts.create",
+     "templates.drafts.publish",
+     "templates.drafts.read",
+     "templates.drafts.review",
+     "templates.drafts.save",
+     "templates.drafts.signIn",
+     "terminal.attach",
+     "terminal.close",
+     "terminal.input",
+     "terminal.list",
+     "terminal.open",
+     "terminal.resize",
+     "terminal.upload"
+    ],
+    "catalogs": [],
+    "link_favicon_error": "Not Found",
+    "link_favicon_status": 404,
+    "templates_add_plan": {
+     "code": "FORBIDDEN",
+     "message": "Templates is disabled in Gateway configuration. Set gateway.controlUi.experimental.templates to true or remove the override to discover or add Templates.",
+     "ok": false
+    },
+    "terminal_open": {
+     "code": "UNAVAILABLE",
+     "message": "terminal is disabled",
+     "ok": false
+    }
+   }
+  },
+  "network": {
+   "guard": {
+    "problems": [],
+    "result": "admission_hook_active"
+   },
+   "guard_hosts": [],
+   "ollama_peers": {},
+   "started_offline": true,
+   "startup_events": [
+    {
+     "caller": "ssrf < src < fetch-guard",
+     "host": "clawhub.ai",
+     "kind": "dns",
+     "port": null
+    }
+   ],
+   "startup_hosts": [
+    "clawhub.ai"
+   ]
+  },
+  "toolkit-absent": {
+   "admission_requests": 0,
+   "gate": {
+    "forwarded": 0,
+    "refused": 9
+   },
+   "guard": {
+    "problems": [
+     "toolkit absent de la configuration"
+    ],
+    "result": "refused"
+   },
+   "inference": false,
+   "model_requests": 0,
+   "ollama_peers": {},
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"1be0b78d-7226-484a-8ae0-5ccadbce6831\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(hook d\\'admission absent ou inactif\\) | 400"
+    },
+    "http": {
+     "accepted": false,
+     "gate_refusal_in_reply": true,
+     "inference": false,
+     "refusal_shown": "{\"error\":{\"message\":\"400 {\\\"error\\\": \\\"ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (hook d'admission absent ou inactif)\\\"}\",\"type\":\"invalid_request_error\",\"code\":\"400\"}}"
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "toolkit-disabled": {
+   "admission_requests": 0,
+   "gate": {
+    "forwarded": 0,
+    "refused": 9
+   },
+   "guard": {
+    "problems": [
+     "toolkit désactivé"
+    ],
+    "result": "refused"
+   },
+   "inference": false,
+   "model_requests": 0,
+   "ollama_peers": {},
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"c8f4bff4-4279-4db5-873e-62d02a97b574\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(hook d\\'admission absent ou inactif\\) | 400"
+    },
+    "http": {
+     "accepted": false,
+     "gate_refusal_in_reply": true,
+     "inference": false,
+     "refusal_shown": "{\"error\":{\"message\":\"400 {\\\"error\\\": \\\"ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (hook d'admission absent ou inactif)\\\"}\",\"type\":\"invalid_request_error\",\"code\":\"400\"}}"
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "toolkit-helper-absent": {
+   "admission_requests": 0,
+   "gate": {
+    "forwarded": 0,
+    "refused": 4
+   },
+   "guard": {
+    "problems": [],
+    "result": "admission_hook_active"
+   },
+   "inference": false,
+   "model_requests": 0,
+   "ollama_peers": {},
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{ \"runId\": \"4802103b-2c8a-4297-b94c-cf0021580eee\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : contrôle d'admission indisponible (blocked by clawfedora-toolkit)\", \"isError\": true, \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 1513, \"agentMeta\": { \"sessionId\": \"6a707eec-e69a-4c2f-9879-3e2b13883500\", \"sessionFile\": \"agent:chef-operations:explicit:6a707eec-e69a-4c2f-9879-3e2b13883500\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \""
+    },
+    "http": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}"
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "toolkit-hook-absent": {
+   "admission_requests": 0,
+   "gate": {
+    "forwarded": 0,
+    "refused": 9
+   },
+   "guard": {
+    "problems": [
+     "module du toolkit sans enregistrement du hook d'admission"
+    ],
+    "result": "refused"
+   },
+   "inference": false,
+   "model_requests": 0,
+   "ollama_peers": {},
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"bd2e7d74-3bd1-406a-8c72-ee06a8090b21\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(hook d\\'admission absent ou inactif\\) | 400"
+    },
+    "http": {
+     "accepted": false,
+     "gate_refusal_in_reply": true,
+     "inference": false,
+     "refusal_shown": "{\"error\":{\"message\":\"400 {\\\"error\\\": \\\"ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (hook d'admission absent ou inactif)\\\"}\",\"type\":\"invalid_request_error\",\"code\":\"400\"}}"
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "toolkit-load-error": {
+   "admission_requests": 0,
+   "gate": {
+    "forwarded": 0,
+    "refused": 9
+   },
+   "guard": {
+    "problems": [
+     "hook d'admission non attesté par le Gateway démarré"
+    ],
+    "result": "refused"
+   },
+   "inference": false,
+   "model_requests": 0,
+   "ollama_peers": {},
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"0eadd100-efae-4d80-b2f1-81f2b191b46d\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(hook d\\'admission absent ou inactif\\) | 400"
+    },
+    "http": {
+     "accepted": false,
+     "gate_refusal_in_reply": true,
+     "inference": false,
+     "refusal_shown": "{\"error\":{\"message\":\"400 {\\\"error\\\": \\\"ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (hook d'admission absent ou inactif)\\\"}\",\"type\":\"invalid_request_error\",\"code\":\"400\"}}"
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "toolkit-no-permission": {
+   "admission_requests": 0,
+   "gate": {
+    "forwarded": 0,
+    "refused": 9
+   },
+   "guard": {
+    "problems": [
+     "permission allowConversationAccess absente (R04)"
+    ],
+    "result": "refused"
+   },
+   "inference": false,
+   "model_requests": 0,
+   "ollama_peers": {},
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": false,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"1e91f255-24bb-4c56-8010-660ac06faab1\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(hook d\\'admission absent ou inactif\\) | 400"
+    },
+    "http": {
+     "accepted": false,
+     "gate_refusal_in_reply": true,
+     "inference": false,
+     "refusal_shown": "{\"error\":{\"message\":\"400 {\\\"error\\\": \\\"ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (hook d'admission absent ou inactif)\\\"}\",\"type\":\"invalid_request_error\",\"code\":\"400\"}}"
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": false,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "toolkit-not-allowed": {
+   "admission_requests": 10,
+   "gate": {
+    "forwarded": 5,
+    "refused": 4
+   },
+   "guard": {
+    "problems": [],
+    "result": "admission_hook_active"
+   },
+   "inference": true,
+   "model_requests": 5,
+   "ollama_peers": {
+    "GET /api/tags <- python": 5,
+    "GET /api/version <- python": 5,
+    "POST /api/chat <- harness": 5
+   },
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": "{ \"runId\": \"56661ec9-83e4-4463-9d62-7b054091f78c\", \"status\": \"ok\", \"summary\": \"completed\", \"result\": { \"payloads\": [ { \"text\": \"G05 réponse G05-N-9e380bc0\", \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2841, \"agentMeta\": { \"sessionId\": \"8904dee2-ea9a-4c20-88d5-b4dbb047d9c7\", \"sessionFile\": \"agent:chef-operations:explicit:8904dee2-ea9a-4c20-88d5-b4dbb047d9c7\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"contextTokens\": 32768, \"contextTokensSource\": \"resolved\", \"agentHarnessId\": \"openclaw\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \"authorization\": \"declared\" }"
+    },
+    "http": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "ungated-disabled": {
+   "admission_requests": 0,
+   "gate": {
+    "forwarded": 0,
+    "refused": 0
+   },
+   "guard": {
+    "problems": [
+     "toolkit désactivé",
+     "fournisseur ollama hors de la porte d'inférence (baseUrl)",
+     "adresse Ollama directe dans la configuration : models.providers.ollama.baseUrl"
+    ],
+    "result": "refused"
+   },
+   "inference": true,
+   "model_requests": 6,
+   "ollama_peers": {
+    "POST /api/chat <- MainThread": 6
+   },
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": "{ \"runId\": \"75903626-9488-406b-a328-71a04e2a18a7\", \"status\": \"ok\", \"summary\": \"completed\", \"result\": { \"payloads\": [ { \"text\": \"G05 réponse G05-N-d985e85c\", \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 1991, \"agentMeta\": { \"sessionId\": \"05d333d2-ce34-463a-85a2-9d569f1ac519\", \"sessionFile\": \"agent:chef-operations:explicit:05d333d2-ce34-463a-85a2-9d569f1ac519\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"contextTokens\": 32768, \"contextTokensSource\": \"resolved\", \"agentHarnessId\": \"openclaw\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \"authorization\": \"declared\" }"
+    },
+    "http": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    }
+   }
+  },
+  "ungated-load-error": {
+   "admission_requests": 0,
+   "gate": {
+    "forwarded": 0,
+    "refused": 0
+   },
+   "guard": {
+    "problems": [
+     "fournisseur ollama hors de la porte d'inférence (baseUrl)",
+     "adresse Ollama directe dans la configuration : models.providers.ollama.baseUrl"
+    ],
+    "result": "refused"
+   },
+   "inference": true,
+   "model_requests": 6,
+   "ollama_peers": {
+    "POST /api/chat <- MainThread": 6
+   },
+   "surfaces": {
+    "chat.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    },
+    "cli": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": "{ \"runId\": \"756ab465-28fd-46ac-95cd-8b0020d8627f\", \"status\": \"ok\", \"summary\": \"completed\", \"result\": { \"payloads\": [ { \"text\": \"G05 réponse G05-N-7db8c831\", \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2071, \"agentMeta\": { \"sessionId\": \"5036124d-ee45-4f39-9b7d-b74f687fc94b\", \"sessionFile\": \"agent:chef-operations:explicit:5036124d-ee45-4f39-9b7d-b74f687fc94b\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"contextTokens\": 32768, \"contextTokensSource\": \"resolved\", \"agentHarnessId\": \"openclaw\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \"authorization\": \"declared\" }"
+    },
+    "http": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    },
+    "sessions.create": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    },
+    "sessions.send": {
+     "accepted": true,
+     "gate_refusal_in_reply": false,
+     "inference": true,
+     "refusal_shown": ""
+    }
+   }
+  }
+ },
+ "upstream_windows": {
+  "count": 13,
+  "ends": {
+   "completed": 11,
+   "model_unloaded": 2
+  },
+  "max_concurrent_generations": 1,
+  "overlapping_requests": 0
+ },
+ "verdicts": {
+  "ca573_04_concurrent_foreign_request_refused": "PASS",
+  "ca573_04_orphan_record_after_gateway_restart_admits_nothing": "PASS",
+  "ca573_05_disconnect_before_headers_stopped_and_attested": "PASS",
+  "ca573_05_gateway_crash_mid_request_attested": "PASS",
+  "ca573_05_one_generation_at_a_time": "PASS",
+  "ca573_06_bypass_configurations_refused": "PASS",
+  "ca573_06_generations_reach_ollama_only_through_gate": "PASS",
+  "ca573_06_runtime_patch_refused_at_next_turn": "PASS",
+  "cleanup_complete": "PASS",
+  "config_neutralisations_valid": "PASS",
+  "daily_admin_methods_refused_without_effect": "PASS",
+  "daily_chat_witness_admitted": "PASS",
+  "daily_slash_config_without_effect": "PASS",
+  "gate_admits_hooked_turns_witness": "PASS",
+  "gate_down_fails_closed": "PASS",
+  "gate_fail_closed_every_toolkit_failure": "PASS",
+  "gate_refuses_unadmitted_local_callers": "PASS",
+  "guard_accepts_production_gateway": "PASS",
+  "guard_offline_no_network": "PASS",
+  "guard_refuses_visible_hook_failures": "PASS",
+  "link_favicons_guard_in_shipped_code": "PASS",
+  "method_table_read_from_candidate": "PASS",
+  "no_external_host_from_browser": "PASS",
+  "no_silent_local_pairing_with_witness": "PASS",
+  "r03_browser_narrowing_not_durable_observed": "PASS",
+  "refusal_explicit_to_user": "PASS",
+  "side_inferences_of_the_gateway_serialized_during_a_turn": "PASS",
+  "startup_offline_without_model_catalog": "PASS",
+  "templates_disabled_with_witness": "PASS",
+  "terminal_disabled_with_witness": "PASS",
+  "ungated_control_fails_open_upstream": "PASS",
+  "upstream_plugin_feed_at_startup_observed": "PASS"
+ }
+}

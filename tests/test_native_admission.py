@@ -67,9 +67,26 @@ def _model(agent: str) -> str:
     return str(catalog[role_model(ROOT, agent)]["runtime_id"])
 
 
+ROUTED_CONFIG = {
+    "models": {"mode": "replace",
+               "providers": {"ollama": {"baseUrl": "http://127.0.0.1:11435", "api": "ollama"}}},
+    "plugins": {"allow": ["clawfedora-toolkit"]},
+}
+
+
+def _write_config(runtime: Path, config: dict[str, Any]) -> None:
+    folder = runtime / "state/openclaw"
+    folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+    path = folder / "openclaw.json"
+    path.write_text(json.dumps(config))
+    path.chmod(0o600)
+
+
 def _runtime(tmp_path: Path) -> Path:
     runtime = tmp_path / "runtime"
     (runtime / "state").mkdir(parents=True, mode=0o700)
+    # The Gateway configuration the helper checks at every turn (CA-573-06).
+    _write_config(runtime, ROUTED_CONFIG)
     return runtime
 
 
@@ -832,3 +849,39 @@ def test_toolkit_loads_at_startup_so_its_admission_hook_exists() -> None:
         assert f"api.on({hook}" in source
     # A Gateway stop is not an attested end: it never releases an admission.
     assert 'api.on("gateway_stop"' not in source
+
+
+# ----------------------------------------- CA-573-05/06 (G05-T2b), at every turn
+
+
+def test_ca_573_06_a_turn_is_refused_once_the_configuration_bypasses_the_gate(
+    tmp_path: Path,
+) -> None:
+    """A config.patch rewrites the Gateway configuration while it runs: the next turn
+    is refused before any model call, native or ticketed."""
+    runtime = _runtime(tmp_path)
+    config = json.loads(json.dumps(ROUTED_CONFIG))
+    config["models"]["providers"]["ollama"]["baseUrl"] = "http://127.0.0.1:11434"
+    _write_config(runtime, config)
+    child = _helper(runtime, _request())
+    answer = _answer(child)
+    assert answer["decision"] == "refused" and "porte d'inférence" in answer["message"]
+    assert child.wait(timeout=10) == 2
+    assert _records(runtime) == [] and admission.lock_holder(runtime) is None
+    with pytest.raises(ValueError, match="porte d'inférence"):
+        admission.check_routing(runtime)
+
+
+def test_ca_573_05_an_upstream_record_of_the_gate_blocks_every_new_turn(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    folder = admission._admission_dir(runtime, create=True)
+    admission._write_private(folder / f"inflight-{'a' * 32}.json", {
+        "v": 1, "kind": "upstream", "owner_pid": os.getpid(),
+        "owner_start": admission._proc_start(os.getpid()), "modelId": "m",
+        "state": "draining"})
+    child = _helper(runtime, _request())
+    answer = _answer(child)
+    assert answer["decision"] == "refused" and "incertaine" in answer["message"]
+    assert child.wait(timeout=10) == 2
+    with pytest.raises(ValueError, match="incertaine"), worker_lock(runtime):
+        pass

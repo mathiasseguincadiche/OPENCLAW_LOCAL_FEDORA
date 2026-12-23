@@ -1,0 +1,113 @@
+# Registre des décisions d'architecture
+
+Ce registre consigne les décisions d'architecture prises par Mathias et les composants qu'elles introduisent. Pour chacun, il indique les dépendances, les versions, la maintenance, la sauvegarde et la reprise. L'étude de référence est l'[ADR-G05-001](ARCHITECTURE_TRANSITION_OPENCLAW.md). Les preuves sont dans [docs/validation](validation/README.md).
+
+Statuts employés :
+- **décidée** : choix de Mathias, à ne plus rediscuter sauf impossibilité technique démontrée ;
+- **en vigueur** : intégrée au code de production du dépôt ;
+- **démontrée** : prouvée sur le candidat avec des données synthétiques, non intégrée ;
+- **à décider** : arbitrage attendu.
+
+## D-G05-R04 — Accès conversationnel des hooks (décidée le 21 décembre 2026, en vigueur)
+
+`plugins.entries.clawfedora-toolkit.hooks.allowConversationAccess: true`, pour le toolkit seulement. Le hook `before_agent_run` voit ainsi chaque tour (G05-T2a, [rapport](validation/G05_T2A_NATIVE_ADMISSION.md)).
+
+## D-G05-R03 — Usage quotidien de la Control UI native (décidée, intégration à décider)
+
+**Décision, texte exact :**
+
+> « Option C validée par Mathias : utilisation quotidienne de la Control UI native OpenClaw, avec authentification exclusivement locale et séparation effective des privilèges entre identité quotidienne et identité administrateur. »
+
+Les options A (pas d'usage quotidien de la Control UI) et B (Control UI administrateur au quotidien) sont écartées.
+
+**État au 21 décembre 2026 : démontrée, non intégrée.** Rapport : [G05-T2b §4](validation/G05_T2B_NATIVE_SURFACES.md).
+
+Faits mesurés sur OpenClaw 2026.12.7 avec des données synthétiques :
+
+1. **Mode jeton (actuel).** Un navigateur limité n'est pas durable.
+   - Le code d'appairage `openclaw qr --limited` donne au premier accès les scopes réduits.
+   - La reconnexion suivante est refusée (`AUTH_DEVICE_TOKEN_MISMATCH`) : le Gateway n'accepte les jetons d'appareil d'un navigateur qu'émis sous authentification par secret partagé.
+   - La saisie du secret partagé réémet l'administration.
+2. **Mode `trusted-proxy` natif avec un proxy sur le même hôte (boucle locale).** Ce mode est rejeté.
+   - Sans `allowLoopback`, un proxy local est refusé.
+   - Avec `allowLoopback`, n'importe quel processus local, y compris un outil d'agent, obtient `operator.admin` en envoyant l'en-tête d'identité, **sans aucun secret**.
+3. **Mode `trusted-proxy` avec un proxy isolé dans son propre espace de noms réseau.** Ce mode est conforme sur le candidat.
+   - Le Gateway ne fait confiance qu'à l'adresse du proxy (`trustedProxies`), joignable par un lien veth privé.
+   - Un en-tête d'identité envoyé directement au Gateway, par veth ou par boucle locale, est refusé à la connexion.
+   - Le proxy exige une authentification par port d'identité et remplace les en-têtes du client.
+   - Le navigateur quotidien réel (Chromium et Control UI) obtient `operator.read`, `operator.write`, `operator.approvals` et `operator.questions`. Il n'a pas `operator.admin`, même après rechargement et après redémarrage du Gateway.
+   - `config.patch`, `update.run` et `device.pair.list` sont refusés à l'identité quotidienne. Les tours passent par l'admission.
+   - L'identité administrateur, sur un autre port et avec d'autres identifiants, obtient `operator.admin`.
+   - Le chemin par mot de passe en boucle locale du worker et de la CLI est conservé.
+
+La preuve a été faite avec un **proxy de substitution de test** (`scripts/validation/native_probe/identity_proxy.py`), jamais installé.
+
+**Composants d'une intégration de production** (non réalisée, chacun demande une décision explicite) :
+
+| Composant | Rôle | Dépendance et version | Décision nécessaire |
+| --- | --- | --- | --- |
+| Proxy authentifiant local | Deux ports (quotidien, administrateur), authentification HTTP Basic à mots de passe hachés, en-têtes d'identité retirés puis réécrits, WebSocket | Nouveau paquet Fedora (par exemple `caddy`, version du dépôt Fedora 45 à épingler), ou un module Python local à maintenir | Ajout de dépendance ; choix du composant |
+| Espace de noms réseau du proxy et lien veth | Seul pair de confiance du Gateway, inaccessible aux autres processus du compte | Outils `iproute2` déjà présents ; unité système root au démarrage | Configuration réseau privilégiée au démarrage |
+| Règle de pare-feu | Le réseau local ne doit pas joindre l'adresse veth de l'hôte (modèle d'hôte faible de Linux ; le profil firewalld FedoraWorkstation ouvre 1025-65535) | firewalld | Modification du pare-feu |
+| Bascule d'authentification du Gateway | `trusted-proxy` avec mot de passe pour les appelants locaux (worker, CLI, TUI) | Aucune | Le flux SSE de l'Atelier (`native_stream.py`) exige aujourd'hui le mode jeton : à adapter ; le worker et la CLI passent au mot de passe |
+| SELinux | Contexte du proxy et de son port | Politique à écrire ou à vérifier | Qualification sur le poste |
+
+Résidus connus, même après intégration :
+- La TUI et la CLI restent administrateur. Elles se connectent en boucle locale avec le mot de passe local.
+- Le mot de passe du Gateway est lisible par le compte Unix, comme le jeton aujourd'hui. Le modèle de menace ne s'étend pas au compte Unix lui-même (CA-572).
+
+**Ce qui est en vigueur dès maintenant**, indépendamment de l'intégration :
+- la porte d'inférence (D-G05-T2B-01) ;
+- les neutralisations du §5.1 ;
+- l'appairage local silencieux désactivé.
+
+## D-G05-T2B-01 — Porte d'inférence fermée par défaut (en vigueur, PR #573)
+
+Le Gateway n'atteint plus Ollama directement. Son unique fournisseur pointe sur `127.0.0.1:11435`, le service utilisateur `clawfedora-inference-gate`, qui relaie vers Ollama (`127.0.0.1:11434`) une génération seulement si :
+- exactement un tour admis par le hook T2a est en cours ;
+- son détenteur est vivant et tient `state/worker.lock` (lu dans `/proc/locks`) ;
+- **la connexion appartient au propriétaire du tour** (CA-573-04) : le processus qui a demandé l'admission (Gateway ou CLI `--local`), vivant et non remplacé (même date de démarrage), détient la socket qui appelle la porte, d'après `/proc/net/tcp*` et `/proc/<pid>/fd` ;
+- le modèle demandé est celui du tour ;
+- **aucune génération précédente n'est active ou incertaine** (CA-573-05) : chaque génération relayée a son propre registre `inflight-*.json` (type `upstream`), retiré seulement à la fin complète du flux amont, ou après l'arrêt attesté d'Ollama si le client part avant la fin, y compris avant les en-têtes. Ce registre bloque aussi le worker, la maintenance et le profil jeux, comme un tour T2a.
+
+**Atomicité et récupération (CA-573-07/08).** Le registre `upstream` est publié sous un bail noyau (`flock`) **avant** une seconde vérification complète de la décision ; rien n'est envoyé à Ollama sans elle. Tout preneur de `worker.lock` lit les registres après son `flock` : soit il voit le registre et refuse, soit il tient le verrou et la seconde vérification refuse. La porte garde le bail tant qu'elle peut envoyer ou attendre la requête (`active`, `draining`) ; la récupération T2a refuse un registre sous bail, quel que soit `/api/ps`, et le garde jusqu'au retrait.
+
+**Même tour, aucun reste (CA-573-09/10).** Le tour est épinglé à l'acceptation de la connexion ; les deux vérifications exigent ce tour précis. Toute exception avant le relais retire le registre et rend le bail. Résidu : la porte ne peut pas reconnaître une connexion que le Gateway ouvrirait pour un tour terminé **après** l'admission du suivant ; OpenClaw n'envoie aucun identifiant de tour à Ollama.
+
+**Routage exclusif (CA-573-06).** Une configuration qui contourne la porte est refusée à trois moments : avant le démarrage du Gateway (`ExecStartPre`), après son démarrage (garde `ExecStartPost`) et à chaque tour (helper d'admission, qui relit la configuration en vigueur, donc après un `config.patch`). Sont refusés : un autre fournisseur, une `baseUrl` autre que la porte, une adresse `:11434` où que ce soit, une API divergente, un modèle d'agent hors `ollama/`, un catalogue fusionné, un plugin hors du périmètre géré.
+
+| Élément | Valeur |
+| --- | --- |
+| Code | `src/clawfedora/inference_gate.py` (bibliothèque standard Python, aucune dépendance) |
+| Unité | `~/.config/systemd/user/clawfedora-inference-gate.service`, écrite par `11_daily_profile.sh configure-gateway`. `PartOf=openclaw-gateway.service` ; le Gateway a `Requires=` et `After=` sur elle |
+| Versions | Aucune version tierce ; suit le dépôt |
+| État et sauvegarde | Aucun état propre. Elle lit `state/admission/inflight-*.json` et `state/worker.lock`, déjà couverts par les sauvegardes du runtime. Rien à sauvegarder en plus |
+| Journal | Une ligne JSON par décision dans le journal de l'unité (`journalctl --user -u clawfedora-inference-gate`) : route, décision, motif. Jamais de prompt |
+| Panne | Porte arrêtée : aucune inférence par le Gateway (échec fermé, message « Ollama isn't responding »). Les chemins directs du worker vers Ollama (vision locale, cycle de vie des modèles) ne passent pas par elle et restent sous `worker.lock` |
+| Reprise | `systemctl --user restart clawfedora-inference-gate openclaw-gateway`. Une fin de tour incertaine (registre laissé, détenteur disparu) est refusée par la porte comme par T2a : reprise par la procédure T2a (`native_admission`). Une génération interrompue dont l'arrêt n'a pas pu être attesté (Ollama garde le modèle chargé au-delà de 90 s) laisse un registre `upstream` à l'état `uncertain` : même procédure, qui exige qu'Ollama n'ait plus de modèle chargé. Au démarrage, la porte solde les registres `upstream` d'une instance précédente disparue, par attestation seulement |
+| Effet de bord | Pour arrêter une génération interrompue, la porte demande à Ollama de décharger le modèle (`keep_alive: 0`). Le tour suivant recharge le modèle : latence supplémentaire, à mesurer sur le poste |
+| Maintenance | Les tests `tests/test_inference_gate.py` et le contrôle candidat (`check_native_surfaces.py`) couvrent chaque route et chaque cas de refus. À rejouer à chaque changement de version d'OpenClaw, car le fournisseur et ses routes peuvent changer |
+
+## D-G05-T2B-02 — Aucun appel automatique au catalogue de modèles (en vigueur, PR #573)
+
+`models.catalogRefresh.enabled: false` : réglage amont documenté. Sans lui, le Gateway interroge `catalog.openclaw.ai` au démarrage puis toutes les six heures (mesuré). Les modèles locaux sont déclarés dans la configuration : rien n'est perdu.
+
+## D-G05-T2B-03 — Garde de démarrage local (en vigueur, PR #573)
+
+`clawfedora.gateway_guard` ne fait plus aucun appel RPC ni réseau. Il vérifie localement :
+- avant le démarrage (`ExecStartPre --before-start`), le routage exclusif par la porte (CA-573-06) ;
+- après le démarrage (`ExecStartPost`), la configuration du toolkit, le même routage et l'attestation d'enregistrement du hook, écrite par le processus du Gateway (`state/toolkit/hook-<pid>.json`).
+
+Le périmètre de plugins géré comprend `skill-workshop`, plugin fourni avec le candidat, activé par défaut, qui ne déclare qu'un outil et aucun fournisseur : le Gateway l'ajoute lui-même à `plugins.allow` au démarrage (mesuré sur 2026.12.7). Son mode autonome amont (apprentissage de compétences en arrière-plan) n'est ni modifié ni évalué par ce lot.
+
+C'est une défense complémentaire : la porte d'inférence est le contrôle.
+
+## À décider
+
+| Sujet | Constat | Options |
+| --- | --- | --- |
+| Intégration de l'option C (D-G05-R03) | Démontrée sur le candidat ; quatre décisions d'infrastructure listées ci-dessus | Valider les composants, puis une PR d'intégration dédiée |
+| Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
+| Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le laisser tel quel ; ou le désactiver explicitement après audit (changement de comportement des agents) |
+| `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
+| AN-10 (avertissement Node 24.18.0), D09 (G04-8) | Inchangés | Décision de Mathias |

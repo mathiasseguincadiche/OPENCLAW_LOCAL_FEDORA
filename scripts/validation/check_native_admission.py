@@ -36,6 +36,7 @@ import tempfile
 import threading
 import time
 import uuid
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -44,6 +45,7 @@ import probe_native_surfaces as probe  # noqa: E402
 
 from clawfedora.agent_environment import AGENT_CWD  # noqa: E402
 from clawfedora.agents import deploy_workspaces  # noqa: E402
+from clawfedora.inference_gate import DRAIN_S  # noqa: E402
 from clawfedora.lifecycle import model_plan  # noqa: E402
 from clawfedora.native_admission import (  # noqa: E402
     inflight,
@@ -180,6 +182,19 @@ def _http_user_turn(gateway: probe.Probe, text: str, user: str) -> dict[str, Any
         "messages": [{"role": "user", "content": text}]}, gateway.token)
 
 
+def _turn_records(runtime: Path) -> int:
+    return sum(1 for _p, r in inflight(runtime) if (r or {}).get("kind") != "upstream")
+
+
+def _upstream_records(runtime: Path) -> int:
+    return sum(1 for _p, r in inflight(runtime) if (r or {}).get("kind") == "upstream")
+
+
+def _upstream_states(runtime: Path) -> list[str]:
+    return sorted(str((r or {}).get("state")) for _p, r in inflight(runtime)
+                  if (r or {}).get("kind") == "upstream")
+
+
 def _until(predicate: Any, budget: float) -> float | None:
     start = time.monotonic()
     while time.monotonic() < start + budget:
@@ -311,8 +326,12 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
     me = str(os.getpid())
     cleanup: dict[str, Any] = {}
     try:
-        with tempfile.TemporaryDirectory(prefix="g05-t2a-") as temporary:
+        with tempfile.TemporaryDirectory(prefix="g05-t2a-") as temporary, \
+                contextlib.ExitStack() as stack:
             runtime = Path(temporary)
+            # G05-T2b (CA-573-01): the Gateway reaches the fake Ollama only through the
+            # production inference gate, so every turn below also exercises it.
+            stack.enter_context(probe.inference_gate(runtime))
             env = probe.isolated_environment(runtime, tool_dirs)
             port, token = _profile(cli, runtime)
             # The worker runner and SSE source build their environment from this
@@ -506,7 +525,10 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
                 killed: dict[str, Any] = {
                     "helper_killed": helper is not None and helper != int(me),
                     "lock_free_after_kill": lock_holder(runtime) is None,
-                    "records_after_kill": len(inflight(runtime)),
+                    # G05-T2b (CA-573-05): the turn's generation still runs upstream,
+                    # so the gate's own record sits next to the turn record.
+                    "records_after_kill": _turn_records(runtime),
+                    "upstream_records_after_kill": _upstream_records(runtime),
                     "guards_after_kill": _guards(runtime),
                 }
                 # A new worker turn (project task, Atelier chat) stops before any CLI.
@@ -542,10 +564,20 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
                 sse_cut = {
                     "first_delta": bool(first),
                     "close_returned_after_s": round(time.monotonic() - started, 2),
-                    "records_after_close": len(inflight(runtime)),
+                    "records_after_close": _turn_records(runtime),
                     "upstream_chunks_growth_after_close": _growth(nonce, before),
                 }
-                sse_cut["guards_after_close"] = _guards(runtime) if inflight(runtime) else {}
+                sse_cut["guards_after_close"] = (_guards(runtime) if _turn_records(runtime)
+                                                 else {})
+                # G05-T2b (CA-573-05): the gate drains the cut generation (unload, then
+                # attestation). While its record is there, every entry point refuses; a
+                # record still present after the reading was present during it.
+                draining = _upstream_records(runtime) > 0
+                guards = _guards(runtime) if draining else {}
+                sse_cut["guards_while_upstream_drains"] = (
+                    guards if draining and _upstream_records(runtime) else None)
+                sse_cut["upstream_settled_after_s"] = _until(
+                    lambda: _upstream_records(runtime) == 0, 100)
                 sse_cut["run_interrupted_upstream"] = any(
                     c.get("nonce") == nonce and c.get("interrupted")
                     for c in probe.FakeOllama.chats[before:])
@@ -578,6 +610,11 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
             # Ollama keeps a model loaded for keep_alive after its last request (3 min
             # in production): recovery must wait for its unloading (CA-572-06).
             probe.FakeOllama.keep_alive = KEEP_ALIVE_S
+            # G05-T2b (CA-573-05): the inference gate asks Ollama to unload the model of
+            # the interrupted request; here Ollama keeps it loaded (worst case: the stop
+            # cannot be attested), so the gate's own record stays and the T2a recovery
+            # remains the way out, refused while the model is loaded (CA-572-06).
+            probe.FakeOllama.honour_unload = False
             with probe.gateway(cli, runtime, env, port, token, {}) as gateway:
                 nonce, before = probe.new_nonce(), len(probe.FakeOllama.chats)
 
@@ -592,7 +629,9 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
                 os.killpg(gateway.process.pid, signal.SIGKILL)
                 gateway.process.wait(10)
             crash["lock_free_after_crash_s"] = _wait_free(runtime)
-            crash["records_after_crash"] = len(inflight(runtime))
+            # Turn records (CA-572-01) apart from the gate's upstream records (CA-573-05).
+            crash["records_after_crash"] = _turn_records(runtime)
+            crash["upstream_records_after_crash"] = _upstream_records(runtime)
             crash["guards_after_crash"] = _guards(runtime)
             with probe.gateway(cli, runtime, env, port, token, cleanup) as gateway:
                 for label, action in (
@@ -605,22 +644,40 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
                 # The crashed Gateway (the recorded owner) is gone, but Ollama still has
                 # the run's model loaded: refused, the record stays (CA-572-06).
                 crash["models_loaded_at_first_recovery"] = len(probe.FakeOllama.loaded())
+                # CA-573-08: the gate (alive, in front of Ollama) still drains the cut
+                # request and holds its record's lease: refused whatever /api/ps says.
+                crash["upstream_states_at_first_recovery"] = _upstream_states(runtime)
+                try:
+                    recover(runtime)
+                    crash["recovery_refused_while_gate_drains"] = False
+                except ValueError as exc:
+                    crash["recovery_refused_while_gate_drains"] = (
+                        "tient encore une requête amont" in str(exc))
+                # The gate gives up (no attested stop): its record turns uncertain, the
+                # lease is released, and only the T2a recovery may settle it now.
+                crash["gate_gave_up_after_s"] = _until(
+                    lambda: _upstream_states(runtime) == ["uncertain"], DRAIN_S + 30)
                 try:
                     recover(runtime)
                     crash["recovery_refused_while_model_loaded"] = False
                 except ValueError as exc:
                     crash["recovery_refused_while_model_loaded"] = "modèle chargé" in str(exc)
-                crash["records_after_refused_recovery"] = len(inflight(runtime))
+                crash["records_after_refused_recovery"] = _turn_records(runtime)
+                crash["upstream_records_after_refused_recovery"] = _upstream_records(runtime)
                 # The operator restarts Ollama (simulated: the fake unloads its models,
                 # as keep_alive's expiry would). Recovery then proceeds even though a
                 # new Gateway runs; nothing is replayed.
                 probe.FakeOllama.restart()
                 probe.FakeOllama.keep_alive = 0.0
+                probe.FakeOllama.honour_unload = True
                 crash["ollama_restart_simulated"] = True
                 crash["models_loaded_after_restart"] = len(probe.FakeOllama.loaded())
                 try:
                     recovered_entries = recover(runtime)
-                    crash["recovered_runs"] = len(recovered_entries)
+                    crash["recovered_runs"] = sum(
+                        1 for e in recovered_entries
+                        if (e.get("record") or {}).get("kind") != "upstream")
+                    crash["recovered_upstream"] = len(recovered_entries) - crash["recovered_runs"]
                     crash["recovery_attestation"] = sorted(
                         {str(e.get("inference", {}).get("ollama")) for e in recovered_entries})
                 except ValueError as exc:
@@ -644,6 +701,27 @@ def run(cli: str, identity: dict[str, Any]) -> dict[str, Any]:
         server.shutdown()
     report["cleanup"] = {key: value for key, value in cleanup.items()
                          if key != "gateway" or isinstance(value, dict)}
+    report["inference_gate"] = {
+        "model_requests": len(probe.FakeOllama.chats),
+        "model_requests_without_lock_holder": sum(
+            1 for c in probe.FakeOllama.chats if c.get("worker_lock_free") is None),
+        "forwarded": sum(1 for d in probe.GATE_DECISIONS if d.get("decision") == "forwarded"),
+        "refused": sorted({str(d.get("reason")) for d in probe.GATE_DECISIONS
+                           if d.get("decision") == "refused"}),
+        # CA-573-05: how each forwarded generation ended (completed, attested stop...).
+        "upstream_ends": dict(sorted(Counter(
+            str(d.get("outcome")) for d in probe.GATE_DECISIONS
+            if d.get("decision") == "upstream_end").items())),
+        "max_concurrent_generations": probe.FakeOllama.max_active,
+        # Second counter-audit: does each forwarded generation carry its admitted turn's
+        # own message (digest)? Measured, not enforced.
+        "forwarded_bound_to_turn_prompt": dict(sorted(Counter(
+            str(d.get("bound")) for d in probe.GATE_DECISIONS
+            if d.get("decision") == "forwarded").items())),
+        # CA-573-06: who sent each generation that reached Ollama.
+        "generation_senders": sorted({",".join(p["by"]) for p in probe.FakeOllama.peers
+                                      if p["method"] == "POST" and p["route"] == "/api/chat"}),
+    }
     report["verdicts"] = verdicts(report, me)
     return report
 
@@ -702,7 +780,20 @@ def verdicts(report: dict[str, Any], me: str) -> dict[str, str]:
                 and decision in row.get("admission_decisions", []))
 
     checks = report["checks"]
+    gate = report.get("inference_gate", {})
     result = {
+        # CA-573-01: every model request went through the gate, each one while an
+        # admitted turn held the worker lock.
+        "inference_gate_forwards_only_admitted_turns": bool(
+            gate.get("model_requests")
+            and gate.get("forwarded") == gate.get("model_requests")
+            and gate.get("model_requests_without_lock_holder") == 0),
+        # CA-573-04/05/06: one generation at a time, every one sent by the gate (this
+        # harness process), none by the Gateway or another process directly.
+        "inference_gate_one_generation_at_a_time_through_the_gate": bool(
+            gate.get("model_requests")
+            and gate.get("max_concurrent_generations") == 1
+            and gate.get("generation_senders") == ["harness"]),
         "R01_native_refused_while_worker_holds_lock": all(
             refused(p) and rows.get(p, {}).get("refused_by") == "clawfedora-hook"
             for p in ("locked/cli-gateway", "locked/http", "locked/chat.send")),
@@ -767,6 +858,7 @@ def verdicts(report: dict[str, Any], me: str) -> dict[str, str]:
             checks.get("killed_helper", {}).get("helper_killed")
             and checks["killed_helper"].get("lock_free_after_kill")
             and checks["killed_helper"].get("records_after_kill") == 1
+            and checks["killed_helper"].get("upstream_records_after_kill") in (0, 1)
             and _all_refused(checks["killed_helper"].get("guards_after_kill"))
             and checks["killed_helper"].get("worker_turn_refused_uncertain")
             and checks["killed_helper"].get("recovery_refused_while_gateway_alive")
@@ -778,7 +870,10 @@ def verdicts(report: dict[str, Any], me: str) -> dict[str, str]:
         "sse_disconnect_settled_or_blocking": bool(
             checks.get("sse_disconnect", {}).get("first_delta")
             and (checks["sse_disconnect"].get("records_after_close") == 0
-                 or _all_refused(checks["sse_disconnect"].get("guards_after_close")))),
+                 or _all_refused(checks["sse_disconnect"].get("guards_after_close")))
+            and (checks["sse_disconnect"].get("guards_while_upstream_drains") is None
+                 or _all_refused(checks["sse_disconnect"]["guards_while_upstream_drains"]))
+            and checks["sse_disconnect"].get("upstream_settled_after_s") is not None),
         # A graceful stop: OpenClaw attests the end (record removed) or it blocks.
         "gateway_stop_settled_or_blocking": bool(
             checks.get("gateway_stop", {}).get("held_during_turn")
@@ -794,9 +889,13 @@ def verdicts(report: dict[str, Any], me: str) -> dict[str, str]:
                     and any("incertaine" in reason for reason in
                             rows.get(p, {}).get("admission_reasons", []))
                     for p in ("crash/new-gateway-cli", "crash/new-gateway-chat.send"))
+            and checks["gateway_crash"].get("recovery_refused_while_gate_drains")
+            and checks["gateway_crash"].get("upstream_states_at_first_recovery") == ["draining"]
+            and checks["gateway_crash"].get("gate_gave_up_after_s") is not None
             and checks["gateway_crash"].get("recovery_refused_while_model_loaded")
             and checks["gateway_crash"].get("models_loaded_at_first_recovery", 0) >= 1
             and checks["gateway_crash"].get("records_after_refused_recovery") == 1
+            and checks["gateway_crash"].get("upstream_records_after_refused_recovery") == 1
             and checks["gateway_crash"].get("models_loaded_after_restart") == 0
             and checks["gateway_crash"].get("recovered_runs") == 1
             and checks["gateway_crash"].get("recovery_attestation") == ["idle"]
@@ -815,7 +914,13 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     cli, identity = probe.preflight(shutil.which("openclaw"))
-    report = run(cli, identity)
+    try:
+        report = run(cli, identity)
+    except Exception:
+        # Diagnosis of an aborted run: the gate's last decisions (no prompt, no answer).
+        for decision in probe.GATE_DECISIONS[-20:]:
+            print(json.dumps(decision, ensure_ascii=False, sort_keys=True), file=sys.stderr)
+        raise
     text = json.dumps(report, ensure_ascii=False, indent=1, sort_keys=True) + "\n"
     args.output.write_text(text)
     failed = [name for name, value in report["verdicts"].items() if value != "PASS"]

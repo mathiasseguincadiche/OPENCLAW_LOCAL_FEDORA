@@ -4,6 +4,27 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T2b — Surfaces natives, démarrage sans admission, rôle quotidien
+
+- Neutralisations du §5.1 fixées explicitement dans `openclaw_config.py` : `terminal.enabled`, `controlUi.experimental.templates`, `controlUi.experimental.customPlugins`, `controlUi.automaticallyFetchFavicons`, `controlUi.communityInvite`, `cliAgents.enabled`, `nodes.pairing.autoApproveLocal` et `nodes.pairing.sshVerify` à `false`.
+- `models.catalogRefresh.enabled: false` : plus d'appel à `catalog.openclaw.ai` au démarrage (CA-573-02).
+- Nouvelle porte d'inférence `clawfedora.inference_gate` (R02, CA-573-01), service utilisateur `clawfedora-inference-gate` requis par le Gateway : l'unique fournisseur du Gateway passe par `127.0.0.1:11435`, et une génération n'est relayée vers Ollama que pendant un tour admis par T2a dont le détenteur tient `worker.lock`. Refus explicite en `400`.
+- Porte liée au propriétaire du tour (CA-573-04) : une génération n'est relayée que si la socket appelante appartient au processus qui a demandé l'admission (Gateway ou CLI `--local`, vivant, même date de démarrage). Requête étrangère, même modèle et pendant un tour admis, ou registre ancien après un redémarrage du Gateway : refusées.
+- Génération amont suivie et drainée (CA-573-05) : registre `upstream` par génération relayée, une seule à la fois ; déconnexion du client surveillée dès l'envoi, avant les en-têtes compris ; arrêt attesté par Ollama (`keep_alive: 0` puis `/api/ps`), sinon état `uncertain` résolu par la récupération T2a. Ce registre bloque générations, worker, maintenance et profil jeux.
+- Admission atomique (CA-573-07) : la porte publie son registre `upstream`, puis vérifie la décision une seconde fois (tour, détenteur de `worker.lock`, propriétaire, socket, modèle) avant d'ouvrir la connexion vers Ollama ; sinon, elle retire le registre et refuse. Une maintenance ou un worker qui prend le verrou pendant la transition arrête la génération.
+- Récupération sûre (CA-573-08) : bail `flock` sur chaque registre `upstream` (`native_admission.lease_write`, `try_lease`), tenu par la porte tant qu'elle peut envoyer ou attendre la requête (`active`, `draining`), rendu à `uncertain` ou à sa mort. `recover()` refuse un registre sous bail, même avec `/api/ps` vide, et garde le bail jusqu'au retrait ; la réconciliation de la porte prend le même bail.
+- Même tour aux deux vérifications (CA-573-09) : la porte épingle le tour en cours à l'acceptation de la connexion et l'exige avant et après la publication du registre. Une requête tardive du tour A est refusée sous l'admission du tour B, même Gateway et même modèle.
+- Rien d'abandonné avant le relais (CA-573-10) : `prompt_bound()` ne lève plus sur un substitut Unicode isolé ; toute exception entre la publication du registre `upstream` et le relais retire le registre, rend le bail et refuse la requête sans citer le message d'erreur.
+- Inférences annexes du même Gateway pendant un tour admis mesurées (scénario `side_inferences`, verdict dédié) ; rattachement des générations à l'empreinte du message admis mesuré (`bound`) : non réalisable, OpenClaw enveloppe le message.
+- Routage exclusif par la porte (CA-573-06) : `gateway_guard.routing_problems` refuse toute configuration divergente en `ExecStartPre --before-start`, en `ExecStartPost` et à chaque tour (helper d'admission).
+- Garde `clawfedora.gateway_guard` réécrit (CA-573-02), en `ExecStartPost` avec `$MAINPID` : lecture locale de la configuration et de l'attestation `state/toolkit/hook-<pid>.json` écrite par le toolkit après l'enregistrement du hook. Aucune RPC, aucun réseau.
+- Validation `scripts/validation/check_native_surfaces.py` (hors CI) étendue : 7 défaillances du toolkit × 5 surfaces, porte arrêtée, appelants locaux, témoin réseau (`native_probe/net_witness.cjs`, validation seulement). Puis scénarios adversariaux CA-573-04/05/06 (profils `gate-adversarial`, `bypass-direct`, `bypass-extra-provider`). Preuve `docs/validation/evidence-g05-t2b/surfaces-report.json` (31 verdicts PASS). Admission T2a rejouée à travers la porte (`admission-gated-report.json`, 19 verdicts PASS).
+- `check_prompt_size.py` (job candidat de la CI) passe par la vraie porte devant son faux Ollama, avec une configuration `0600` comme en production, au lieu d'un fournisseur direct que l'admission refuse désormais.
+- Option C (R03, CA-573-03) : étude et prototype `scripts/validation/check_native_identity.py` avec proxy de substitution isolé (`run_identity_netns.sh`, `native_probe/identity_proxy.py`, `identity_client.mjs`). Preuve `identity-report.json` (13 verdicts PASS). Intégration de production non réalisée, décisions au nouveau `docs/REGISTRE_DECISIONS_ARCHITECTURE.md`.
+- `ws_client.mjs` peut lister les méthodes annoncées (`listMethods`) ; `ui_session.mjs` accepte des identifiants HTTP et plusieurs secrets à rechercher dans le stockage.
+- ADR : R02, R03, R05, R18, R20, R21 mis à jour ; §5.1 complété (terminal, appairage local, porte, catalogue de modèles, `update.run`).
+- Aucun changement de version, de modèle, de dépendance ou de workflow. Réception Fedora `NOT_RUN`.
+
 ### G-SEC-2 — domutils 3.2.2 retiré du candidat npm
 
 - Deux avis élevés sur `domutils` (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr), publiés après G-SEC-1, bloquaient de nouveau l'audit strict de `main`.
