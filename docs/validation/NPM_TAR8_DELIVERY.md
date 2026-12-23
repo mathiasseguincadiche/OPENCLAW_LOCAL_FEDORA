@@ -227,6 +227,16 @@ avec `prepare_draft_release=true` crée le nouveau brouillon privé. Une PR
 séparée y rattachera les blocs `source` et `release`, puis Mathias décidera
 d'une nouvelle approbation.
 
+## Correctif domutils — 22 décembre 2026 (G-SEC-2)
+
+Deux avis élevés sur `domutils` 3.2.2 ont de nouveau bloqué l'audit strict
+après G-SEC-1. Cette copie n'était tirée que par le `htmlparser2` 10.1.0
+imbriqué sous `linkedom`. L'override `htmlparser2` 12.0.0, la version
+qu'OpenClaw utilise déjà, retire cette chaîne des deux verrous. L'archive npm
+ne change pas. Nouveau verrou candidat `81342255…7417860`. L'audit strict
+repasse sans avis critique ou élevé. `deployment_approved` reste `false`.
+Détails : [revue du 22 décembre](../audits/2026-12-22/NPM_CANDIDATE.md#g-sec-2--domutils-322-le-même-jour).
+
 ## Avant installation physique
 
 1. Vérifier que `policy.json` est réapprouvé pour un brouillon construit

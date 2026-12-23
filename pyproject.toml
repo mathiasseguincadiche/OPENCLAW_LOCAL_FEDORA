@@ -61,7 +61,7 @@ visual = [
 # Exact versions observed green in CI on 3 November 2026: a new release of a linter, type
 # checker or test runner must arrive through a reviewed change (Dependabot), never alone.
 dev = [
-  "mypy==2.4.1",
+  "mypy==2.5.0",
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
   "ruff==0.17.7",
