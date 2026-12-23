@@ -12,8 +12,8 @@ Décisions de Mathias du 21 décembre 2026, appliquées ici :
 | --- | --- |
 | Implémenté | `src/clawfedora/native_admission.py` (tickets liés à leur surface, registre des tours en cours, fin attestée corrélée au tour, relance, récupération avec attestation d'Ollama), hooks du toolkit (`plugins/clawfedora-toolkit/index.mjs`), tickets émis par `openclaw_runner` et `native_stream`, garde de `worker_lock`, `maintenance_lock` et `claw_lock_worker`, configuration (`openclaw_config.py`) |
 | Testé en CI | Tests unitaires Python et Node (§6), dont les tests adversariaux des contre-audits CA-572 (premier et second tour). Contrôle réel `check_prompt_size.py` du job `native-openclaw`, qui exerce le vrai hook (§4) |
-| Démontré sur données synthétiques | Candidat npm/tar8 approuvé (verrou `ab3897bc…`), OpenClaw 2026.12.7, profil jetable, interface `lo` seule, utilisateur non root, faux Ollama sur le port épinglé avec la version épinglée (§3). 17 verdicts sur 17 |
-| Preuve brute | [admission-report.json](evidence-g05-t2a/admission-report.json) (SHA-256 `b95a26f5d73a3bdb3ce1bababf4671a0db6c376c8c2211e21063754f7418c2e5`) |
+| Démontré sur données synthétiques | Candidat npm/tar8 versionné (verrou `81342255…`, reconstruit le 22 décembre 2026 : G-SEC-1 et G-SEC-2 ; `deployment_approved: false`, la vérification ne dépend pas de ce champ), OpenClaw 2026.12.7, profil jetable, interface `lo` seule, utilisateur non root, faux Ollama sur le port épinglé avec la version épinglée (§3). 17 verdicts sur 17. Rejoué le 23 décembre 2026 sur ce nouveau candidat, avec le script et le code de `main` : verdicts identiques ; seuls changent les identifiants aléatoires, les numéros de processus, les durées et les empreintes du candidat |
+| Preuve brute | [admission-report.json](evidence-g05-t2a/admission-report.json) (SHA-256 `fd832dcd61f4e1ba90d8b30fc63c066ba3e6634fba6ce59eeb913d6ac121d373`) |
 | Inférence | **Simulée**. Aucun modèle, aucun GPU |
 | Qualification physique | `NOT_RUN`. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED` |
 
