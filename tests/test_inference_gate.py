@@ -5,6 +5,7 @@ request is still running or uncertain."""
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import socket
@@ -970,3 +971,199 @@ def test_ca_573_08_a_replaced_record_is_not_leased_by_a_stale_descriptor(
     free = admission.try_lease(path)
     assert free is not None
     os.close(free)
+
+
+# ------------------------------------------------- CA-573-09: one and the same turn
+
+
+def _turn(runtime: Path, run: str, name: str) -> Path:
+    """A turn of this process on MODEL: only its run and its record's name differ."""
+    path = _record(runtime, name=name)
+    value = json.loads(path.read_text(encoding="utf-8"))
+    path.unlink()
+    admission._write_private(path, {**value, "runId": run})
+    return path
+
+
+def test_ca_573_09_a_turn_replaced_between_the_two_checks_stops_the_generation(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Turn A ends and turn B is admitted between the checks: same Gateway, same model,
+    same lock holder. Each check alone would pass; the late request of A must not."""
+    runtime = _runtime(tmp_path)
+    original, turns = admission.lease_write, {}
+
+    def transition(path: Path, value: dict[str, Any]) -> int:
+        if "b" not in turns:
+            turns["a"].unlink()
+            turns["b"] = _turn(runtime, "run-b", "b" * 32)
+        return original(path, value)
+
+    monkeypatch.setattr(admission, "lease_write", transition)
+    with worker_lock(runtime), _servers(runtime) as (url, logged):
+        turns["a"] = _turn(runtime, "run-a", "a" * 32)
+        status, body = _post(url + "/api/chat", _chat())
+        assert status == 400 and "autre tour" in json.loads(body)["error"]
+        assert _generations(_Upstream.seen) == []
+        assert _kinds(runtime) == [("native", None)]  # B untouched, no upstream record
+        # B's own request, on its own connection, is served.
+        assert _post(url + "/api/chat", _chat())[0] == 200
+        assert _end(logged)["outcome"] == "completed"
+        assert len(_generations(_Upstream.seen)) == 1
+
+
+def test_ca_573_09_same_record_name_another_run_is_another_turn(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime):
+        path = _turn(runtime, "run-a", "a" * 32)
+        pinned = gate.current_turn(runtime)
+        assert gate.decide(runtime, "POST", "/api/chat", _chat(), PEER, owns=_yes,
+                           turn=pinned) is None
+        path.unlink()
+        _turn(runtime, "run-b", "a" * 32)
+        assert "autre tour" in str(gate.decide(
+            runtime, "POST", "/api/chat", _chat(), PEER, owns=_yes, turn=pinned))
+
+
+@pytest.mark.parametrize("before", ["turn-a", "no-turn"])
+def test_ca_573_09_a_request_received_before_the_turn_never_uses_it(
+    tmp_path: Path, before: str,
+) -> None:
+    """The connection of A is accepted, its body arrives only once B is admitted: both
+    checks then see B. The turn pinned at the accept refuses the request."""
+    runtime = _runtime(tmp_path)
+    body = _chat()
+    with worker_lock(runtime), _servers(runtime) as (url, _logged):
+        a = _turn(runtime, "run-a", "a" * 32) if before == "turn-a" else None
+        pinned = threading.Event()
+        original = gate.GateServer.finish_request
+
+        def accepted(self: Any, *args: Any) -> None:
+            pinned.set()  # runs in the request's thread, after the accept
+            original(self, *args)
+
+        with pytest.MonkeyPatch.context() as patch:
+            patch.setattr(gate.GateServer, "finish_request", accepted)
+            host, port = url.removeprefix("http://").split(":")
+            raw = socket.create_connection((host, int(port)), timeout=20)
+            with raw:
+                assert pinned.wait(15)
+                if a is not None:
+                    a.unlink()
+                _turn(runtime, "run-b", "b" * 32)
+                raw.sendall(b"POST /api/chat HTTP/1.1\r\nHost: x\r\nContent-Length: "
+                            + str(len(body)).encode() + b"\r\n\r\n" + body)
+                answer = b""
+                while data := raw.recv(65536):
+                    answer += data
+        assert answer.startswith(b"HTTP/1.1 400") and b"autre tour" in answer
+        assert _generations(_Upstream.seen) == []
+        assert _kinds(runtime) == [("native", None)]
+
+
+# ----------------------------------------- CA-573-10: nothing left before the relay
+
+
+def _surrogate() -> bytes:
+    return (b'{"model": "' + MODEL.encode()
+            + b'", "messages": [{"role": "user", "content": "x \\ud800 y"}]}')
+
+
+def _no_lease_left(runtime: Path) -> bool:
+    """No descriptor of this process still points into the admission folder."""
+    folder = str(runtime / "state/admission")
+    names = []
+    for fd in os.listdir("/proc/self/fd"):
+        with contextlib.suppress(OSError):
+            names.append(os.readlink(f"/proc/self/fd/{fd}"))
+    return not any(name.startswith(folder) for name in names)
+
+
+def test_ca_573_10_a_lone_surrogate_is_served_and_leaves_nothing(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime), _servers(runtime) as (url, logged):
+        path = _record(runtime)
+        value = json.loads(path.read_text(encoding="utf-8"))
+        path.unlink()
+        admission._write_private(path, {**value, "promptSha256": "0" * 64})  # compared
+        assert _post(url + "/api/chat", _surrogate())[0] == 200
+        assert _end(logged)["outcome"] == "completed"
+        assert _kinds(runtime) == [("native", None)]
+        assert _wait(lambda: _no_lease_left(runtime))
+        assert _post(url + "/api/chat", _chat())[0] == 200  # the turn goes on
+
+
+def test_ca_573_10_prompt_bound_never_raises(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    path = _record(runtime)
+    value = json.loads(path.read_text(encoding="utf-8"))
+    path.unlink()
+    # The hook hashes in Node, which writes a lone surrogate as U+FFFD.
+    digest = hashlib.sha256("x \ufffd y".encode()).hexdigest()
+    admission._write_private(path, {**value, "promptSha256": digest})
+    assert gate.prompt_bound(runtime, _surrogate()) is True
+    for body in (b'{"messages": 5}', b'{"messages": {"a": 1}}', b'{"messages": [5]}', b"[]"):
+        assert gate.prompt_bound(runtime, body) is False
+    for body in (b"{", b"\xff", b"[" * 200_000):
+        assert gate.prompt_bound(runtime, body) is None
+
+
+@pytest.mark.parametrize("step", ["second-check", "bound", "log", "connection"])
+@pytest.mark.parametrize("error", [
+    UnicodeEncodeError("utf-8", "SECRET\ud800", 6, 7, "surrogates not allowed"),
+    RuntimeError("SECRET"), OSError("SECRET")])
+def test_ca_573_10_a_failure_before_the_relay_withdraws_the_record(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str],
+    step: str, error: Exception,
+) -> None:
+    """Whatever fails between the record's publication and the relay: explicit refusal,
+    nothing sent, no record, no lease, and the turn's next request is served."""
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime), _servers(runtime) as (url, logged):
+        _record(runtime)
+        with pytest.MonkeyPatch.context() as patch:
+            if step == "second-check":
+                decide = gate.decide
+
+                def second(*args: Any, **kwargs: Any) -> str | None:
+                    if kwargs.get("own") is not None:
+                        raise error
+                    return decide(*args, **kwargs)
+
+                patch.setattr(gate, "decide", second)
+            elif step == "log":
+                log = gate._log
+
+                def broken(**fields: Any) -> None:
+                    if fields.get("decision") == "forwarded":
+                        raise error
+                    log(**fields)
+
+                patch.setattr(gate, "_log", broken)
+            else:
+                def failing(*_args: Any, **_kwargs: Any) -> Any:
+                    raise error
+
+                patch.setattr(gate, *{
+                    "bound": ("prompt_bound", failing),
+                    "connection": ("_connection", failing)}[step])
+            status, body = _post(url + "/api/chat", _chat())
+            assert status == 400 and "erreur interne" in json.loads(body)["error"]
+        assert b"SECRET" not in body
+        assert _generations(_Upstream.seen) == [] and _Upstream.unloads == []
+        assert _kinds(runtime) == [("native", None)]
+        assert _no_lease_left(runtime)
+        assert _post(url + "/api/chat", _chat())[0] == 200
+        assert "SECRET" not in json.dumps(logged) + "".join(capfd.readouterr())
+
+
+def test_ca_573_10_a_non_ascii_target_is_refused_before_any_record(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime), _servers(runtime) as (url, _logged):
+        _record(runtime)
+        host, port = url.removeprefix("http://").split(":")
+        with socket.create_connection((host, int(port)), timeout=20) as raw:
+            raw.sendall(b"POST /api/chat?x=\xe9 HTTP/1.1\r\nHost: x\r\nContent-Length: "
+                        + str(len(_chat())).encode() + b"\r\n\r\n" + _chat())
+            assert b"route non autoris" in raw.recv(65536)
+        assert _Upstream.seen == [] and _kinds(runtime) == [("native", None)]

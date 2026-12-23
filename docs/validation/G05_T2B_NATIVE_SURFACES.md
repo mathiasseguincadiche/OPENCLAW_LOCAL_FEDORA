@@ -7,6 +7,7 @@ Ce lot est la seconde PR de T2 ([ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md
 - **CA-573-03** : l'**option C** décidée par Mathias pour R03, étudiée puis prototypée sur le candidat (§5) ;
 - **CA-573-04/05/06** (second contre-audit) : une porte **liée au propriétaire du tour**, une génération amont **suivie, drainée et attestée** même interrompue avant les en-têtes, et un **routage exclusif** par la porte, vérifié avant le démarrage, après et à chaque tour (§3.6 à §3.9) ;
 - **CA-573-07/08** (troisième contre-audit) : une **admission atomique** (registre publié puis décision vérifiée à nouveau avant tout envoi) et une **récupération qui ne prend jamais une requête qu'une porte peut encore envoyer**, grâce à un bail noyau sur le registre ; inférences annexes du même Gateway mesurées (§3.10) ;
+- **CA-573-09/10** (quatrième contre-audit) : les deux vérifications portent sur **exactement le même tour**, épinglé à l'acceptation de la connexion, et **aucune exception avant le relais** ne laisse un registre ou un bail (§3.11) ;
 - la **matrice des surfaces** lue dans le candidat (§6).
 
 L'admission commune T2a est inchangée. Elle est rejouée intégralement à travers la porte (§3.4).
@@ -19,6 +20,7 @@ L'admission commune T2a est inchangée. Elle est rejouée intégralement à trav
 - **CA-573-04.** Pendant un tour admis, une requête d'un autre processus pour le même modèle est refusée et n'atteint pas Ollama ; après un plantage puis un redémarrage du Gateway, le registre laissé n'admet rien, même falsifié de trois façons (mesuré).
 - **CA-573-05.** Un arrêt avant les premiers octets d'Ollama ferme la requête amont, puis la porte attend l'arrêt attesté du modèle. Pendant ce drainage, aucun tour, aucune maintenance, aucun mode jeux. Sur tout le contrôle : une seule génération à la fois (mesuré).
 - **CA-573-07.** Une fin de tour suivie d'une prise de `worker.lock` par la maintenance pendant la transition ne laisse passer aucune génération (essais déterministes en CI). **CA-573-08.** La récupération est refusée tant que la porte tient le bail de sa requête (active, en drainage), même avec `/api/ps` vide (CI et candidat).
+- **CA-573-09.** Une requête reçue pendant le tour A, ou avant tout tour, est refusée si le tour B est admis entre-temps, même Gateway et même modèle (essais déterministes en CI). **CA-573-10.** Toute erreur entre la publication du registre et le relais retire le registre et rend le bail ; rien n'est envoyé (CI).
 - **CA-573-06.** Deux configurations qui contournent la porte sont refusées avant le démarrage, après et à chaque tour ; un `config.patch` administrateur qui envoie le fournisseur directement à Ollama est refusé au tour suivant ; dans le périmètre géré, Ollama ne reçoit de génération que de la porte (mesuré).
 
 ## 1. Niveau de preuve
@@ -255,6 +257,36 @@ Une fois la seconde vérification réussie, le registre existe jusqu'à l'arrêt
 | Plantage du Gateway pendant un tour (T2a, porte vivante qui draine) | Candidat | Récupération refusée pendant le drainage (« tient encore une requête amont ») ; puis porte en `uncertain` ; récupération refusée tant que le modèle est chargé (contrat T2a intact) ; après redémarrage d'Ollama : 1 tour et 1 requête amont archivés, rien rejoué |
 | Inférences annexes du même Gateway pendant un tour | Candidat | Voir ci-dessus ; verdict `side_inferences_of_the_gateway_serialized_during_a_turn` |
 
+### 3.11 CA-573-09/10 — Même tour aux deux vérifications, rien d'abandonné avant le relais (quatrième contre-audit)
+
+**CA-573-09 — constat (reproduit).** Chaque vérification cherchait « un tour admis valide », sans comparer lequel. Si A finissait et que B était admis entre les deux, avec le même Gateway et le même modèle, les deux passaient : la requête de A était relayée sous l'admission de B. Il en allait de même d'une requête de A acceptée avant B, mais dont le corps arrivait après.
+
+**CA-573-09 — mécanisme.**
+- La porte épingle le tour en cours **à l'acceptation de la connexion**, dans la boucle d'acceptation, avant de lire la requête. L'identité est le nom aléatoire du registre et l'empreinte de tout son contenu (`runId`, session, message, détenteur, propriétaire, date de début).
+- Les deux vérifications exigent ce tour précis. Sinon : « requête d'un autre tour que le tour admis en cours », rien n'est envoyé, B n'est pas touché.
+- Sans tour unique et lisible à l'acceptation, la requête ne correspond à aucun tour, même admis ensuite.
+- Une connexion ne sert qu'une requête : l'épingle est bien celle de la requête.
+- Une fois la seconde vérification réussie, le registre `upstream` interdit toute autre admission jusqu'à la fin attestée.
+
+**CA-573-10 — constat (reproduit).** `prompt_bound()`, une simple mesure, encodait le texte en UTF-8 strict. Un substitut Unicode isolé (`\ud800`) levait `UnicodeEncodeError` après la publication du registre et avant le relais : registre `active` et bail restaient jusqu'à l'arrêt de la porte.
+
+**CA-573-10 — mécanisme.**
+- `prompt_bound()` traite un substitut isolé comme le hook (Node l'écrit `U+FFFD`) et tolère un champ `messages` malformé ou un JSON trop imbriqué.
+- De la publication du registre à la prise en charge par le relais, **toute** exception retire le registre et rend le bail. Le relais garde ensuite sa propre clôture (`settle_upstream`).
+- L'appelant reçoit un refus `400` explicite. Le journal ne contient que le type de l'erreur, jamais son message, qui peut citer le texte.
+- Une cible HTTP non ASCII, impossible à relayer, est refusée avant tout registre.
+
+**Résidu (CA-573-09).** L'épingle couvre tout ce qui se passe à partir de l'acceptation. La porte ne peut pas reconnaître une connexion que le Gateway ouvrirait pour A **après** l'admission de B, ni une connexion encore en file du noyau à cet instant. OpenClaw 2026.12.7 n'envoie aucun identifiant de tour à Ollama : `traceparent` n'est émis qu'avec un exporteur OpenTelemetry (documentation amont), et le rattachement par contenu échoue (§3.10). B n'est toutefois admis qu'après la fin attestée de A (`agent_end`) et sans génération de A en cours. Ce cas n'a pas été observé ; il n'est pas prouvé impossible.
+
+| Essai | Niveau | Résultat |
+| --- | --- | --- |
+| A remplacé par B entre les deux vérifications (injection déterministe) | CI | Refus ; 0 génération ; registre de B intact ; la requête de B est ensuite servie |
+| Connexion acceptée pendant A, ou avant tout tour ; corps reçu après l'admission de B | CI | Refus ; 0 génération |
+| Même nom de registre, autre `runId` | CI | Autre tour |
+| Substitut isolé dans le message | CI | Requête servie ; ni registre ni bail restant ; le tour continue |
+| Échec injecté (`UnicodeEncodeError`, `RuntimeError`, `OSError`) à 4 étapes : seconde vérification, `prompt_bound`, journal, préparation de la connexion | CI | 12 cas : refus ; 0 envoi ; ni registre ni bail ; requête suivante servie ; texte de l'erreur absent de la réponse et du journal |
+| 7 mutations : épingle retirée, posée trop tard, limitée à la première vérification ou au nom ; retrait du registre supprimé aux deux endroits ; UTF-8 strict | Local | Chacune fait échouer au moins un essai |
+
 ## 4. CA-573-02 — Aucune connexion externe automatique
 
 ### 4.1 Garde de démarrage local
@@ -423,6 +455,7 @@ Familles atteignables par l'identité quotidienne (`operator.write`), classées 
   - Unités systemd et ordre de démarrage.
   - Admission atomique (CA-573-07) : fin de tour puis maintenance ou worker qui prend `worker.lock` pendant la transition, avant puis après la publication du registre, et verrou rendu sous un registre resté : aucune génération chez l'amont.
   - Récupération (CA-573-08) : refusée pour une requête active ou en drainage, même `/api/ps` vide ; acceptée une fois `uncertain` ou la porte disparue ; registre remplacé considéré comme tenu ; réconciliation qui ignore un registre sous bail.
+  - Même tour (CA-573-09) et échecs avant le relais (CA-573-10) : essais du §3.11.
 - `tests/test_gateway_guard.py` : configuration de production avec attestation vivante acceptée.
   - Routage (CA-573-06) : 15 configurations de contournement refusées avant le démarrage, par `--before-start` et après le démarrage ; fournisseur retiré à `null` accepté ; `skill-workshop` accepté, autre plugin refusé ; ligne `ExecStartPre` avant le démarrage.
   - Chaque configuration sans hook refusée : désactivé, permission absente, toolkit absent, hors chemin, plugins désactivés, refusé par `deny`, module sans hook.
@@ -456,7 +489,7 @@ Sans l'enveloppe, `--loopback-only` ne juge que la partie boucle locale. Sinon, 
 ## 9. Limites
 
 - Inférence simulée ; aucune mesure sur le poste Fedora. La porte et le garde n'ont pas été exercés sous systemd. Ils sont testés comme modules et mesurés contre un Gateway réel.
-- Limites propres à CA-573-04/05/06 : §3.9 ; à CA-573-07/08 et aux inférences annexes : §3.10.
+- Limites propres à CA-573-04/05/06 : §3.9 ; à CA-573-07/08 et aux inférences annexes : §3.10 ; à CA-573-09 : §3.11.
 - Les favicons et aperçus ne sont prouvés désactivés que par inspection du code livré.
 - L'option C n'est démontrée qu'avec un proxy de substitution de test. Le proxy réel, l'espace de noms au démarrage, le pare-feu et SELinux restent à intégrer et à qualifier.
 - Le flux de plugins ClawHub du préchauffage reste lu au démarrage (§4.3).

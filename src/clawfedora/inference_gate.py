@@ -1,4 +1,4 @@
-"""Inference gate between the OpenClaw Gateway and Ollama (G05-T2b, CA-573-01/04/05).
+"""Inference gate between the OpenClaw Gateway and Ollama (G05-T2b, CA-573-01/04/05/09/10).
 
 The Gateway's only model provider points here (``127.0.0.1:11435``), not at Ollama.
 A generation request is forwarded only when all of this holds:
@@ -12,7 +12,10 @@ A generation request is forwarded only when all of this holds:
   that process's descriptor table, and its pid and start time are the recorded ones. A
   record left by a previous Gateway (dead owner, or a reused pid) admits nothing;
 - the requested model is the turn's model;
-- CA-573-05: no earlier upstream generation is active or uncertain.
+- CA-573-05: no earlier upstream generation is active or uncertain;
+- CA-573-09: that turn is the one already in flight when the gate accepted the
+  connection. It is pinned then, and both checks require that same turn: a request of
+  turn A received or decided late never uses the admission of turn B.
 
 Each forwarded generation leaves its own record (``kind: upstream``) in the same
 in-flight folder while it runs, so the T2a checks (worker lock, tickets, native turns,
@@ -41,6 +44,7 @@ import hashlib
 import http.client
 import json
 import os
+import re
 import secrets
 import select
 import socket
@@ -51,7 +55,7 @@ import time
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from clawfedora import native_admission
 
@@ -70,6 +74,8 @@ DRAIN_S = 90.0  # budget to attest that an interrupted generation stopped
 HOP_BY_HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te",
               "trailers", "transfer-encoding", "upgrade", "content-length", "host"}
 REFUSAL = "ClawFedora : génération refusée par la porte d'inférence"
+OTHER_TURN = "requête d'un autre tour que le tour admis en cours"
+INTERNAL = "erreur interne de la porte"
 BUSY = "requête amont précédente encore active ou incertaine"
 
 Peer = tuple[str, int]
@@ -136,14 +142,43 @@ def socket_pids(client: Peer, server: Peer, *, proc: Path = Path("/proc")) -> se
 
 # ------------------------------------------------------------------- decisions
 
+class Turn(NamedTuple):
+    """One admission: its record's random name and the digest of its whole content
+    (run, session, prompt digest, holder, owner, start time...)."""
+
+    record: str
+    digest: str
+
+
+NO_TURN = Turn("", "")  # no single readable turn in flight: matches none
+
+
+def _turn(path: Path, record: dict[str, Any]) -> Turn:
+    return Turn(path.name, hashlib.sha256(
+        json.dumps(record, sort_keys=True).encode()).hexdigest())
+
+
+def current_turn(runtime: Path) -> Turn:
+    """The turn in flight now (CA-573-09), read when a connection is accepted."""
+    try:
+        turns = [_turn(path, record) for path, record in native_admission.inflight(runtime)
+                 if record is not None and record.get("kind") in TURN_KINDS]
+    except (OSError, ValueError):
+        return NO_TURN
+    return turns[0] if len(turns) == 1 else NO_TURN
+
+
 def admitted(runtime: Path, model: object, peer: Peer | None = None, *,
              server: Peer = LISTEN, locks_file: Path = Path("/proc/locks"),
-             owns: Owns = owns_socket, own: Path | None = None) -> str | None:
+             owns: Owns = owns_socket, own: Path | None = None,
+             turn: Turn | None = None) -> str | None:
     """``None`` when a generation for ``model`` from ``peer`` belongs to the admitted
     turn in flight, otherwise the reason of the refusal (never a prompt or a secret).
 
     ``own``: the upstream record this very request already published (second check,
-    CA-573-07); it does not count as a previous request."""
+    CA-573-07); it does not count as a previous request.
+    ``turn``: the turn pinned when the connection was accepted (CA-573-09); the server
+    always gives it, to both checks."""
     if not isinstance(model, str) or not model:
         return "modèle absent de la requête"
     try:
@@ -152,7 +187,7 @@ def admitted(runtime: Path, model: object, peer: Peer | None = None, *,
         return "registre d'admission illisible"
     if any(record is None for _path, record in records):
         return "registre d'admission ambigu"
-    turns = [record for _path, record in records
+    turns = [(path, record) for path, record in records
              if record is not None and record.get("kind") in TURN_KINDS]
     busy = any(record is not None and record.get("kind") == UPSTREAM_KIND
                for _path, record in records)
@@ -160,7 +195,9 @@ def admitted(runtime: Path, model: object, peer: Peer | None = None, *,
         return BUSY if busy else "aucun tour admis en cours (hook d'admission absent ou inactif)"
     if len(turns) != 1 or len(turns) + busy != len(records):
         return "registre d'admission ambigu"
-    record = turns[0]
+    path, record = turns[0]
+    if turn is not None and _turn(path, record) != turn:
+        return OTHER_TURN
     holder = record.get("holder_pid")
     if not (isinstance(holder, int) and holder > 0 and native_admission._alive(holder)):
         return "fin de tour incertaine : détenteur du tour disparu"
@@ -186,7 +223,7 @@ def admitted(runtime: Path, model: object, peer: Peer | None = None, *,
 def _model(body: bytes) -> tuple[object, str | None]:
     try:
         payload = json.loads(body or b"{}")
-    except (ValueError, UnicodeDecodeError):
+    except (ValueError, RecursionError):
         return None, "corps de requête illisible"
     return (payload.get("model") if isinstance(payload, dict) else None), None
 
@@ -196,7 +233,8 @@ def _user_texts(payload: object) -> list[str]:
     if not isinstance(payload, dict):
         return []
     texts = [payload["prompt"]] if isinstance(payload.get("prompt"), str) else []
-    for message in payload.get("messages") or []:
+    messages = payload.get("messages")
+    for message in messages if isinstance(messages, list) else []:
         if not isinstance(message, dict) or message.get("role") != "user":
             continue
         content = message.get("content")
@@ -208,6 +246,12 @@ def _user_texts(payload: object) -> list[str]:
     return texts
 
 
+def _digest(text: str) -> str:
+    """The digest the hook records: Node writes a lone surrogate as U+FFFD."""
+    return hashlib.sha256(
+        re.sub("[\ud800-\udfff]", "\ufffd", text).encode("utf-8")).hexdigest()
+
+
 def prompt_bound(runtime: Path, body: bytes) -> bool | None:
     """Whether the request carries the admitted turn's own message (its digest, as the
     hook recorded it): measured for every forwarded generation, never logged in clear.
@@ -216,29 +260,29 @@ def prompt_bound(runtime: Path, body: bytes) -> bool | None:
         turns = [record for _path, record in native_admission.inflight(runtime)
                  if record is not None and record.get("kind") in TURN_KINDS]
         payload = json.loads(body or b"{}")
-    except (OSError, ValueError, UnicodeDecodeError):
+    except (OSError, ValueError, RecursionError):
         return None
     if len(turns) != 1 or not isinstance(turns[0].get("promptSha256"), str):
         return None
-    digests = {hashlib.sha256(text.encode("utf-8")).hexdigest()
-               for text in _user_texts(payload)}
-    return turns[0]["promptSha256"] in digests
+    return turns[0]["promptSha256"] in {_digest(text) for text in _user_texts(payload)}
 
 
 def decide(runtime: Path, method: str, path: str, body: bytes, peer: Peer | None = None, *,
            server: Peer = LISTEN, locks_file: Path = Path("/proc/locks"),
-           owns: Owns = owns_socket, own: Path | None = None) -> str | None:
+           owns: Owns = owns_socket, own: Path | None = None,
+           turn: Turn | None = None) -> str | None:
     """``None`` to forward, else the refusal reason."""
     route = path.split("?", 1)[0]
     if (method, route) in METADATA:
         return None
-    if method != "POST" or route not in GENERATION:
+    # A non-ASCII target cannot be relayed: refused before any record (CA-573-10).
+    if method != "POST" or route not in GENERATION or not path.isascii():
         return "route non autorisée"
     model, problem = _model(body)
     if problem:
         return problem
     return admitted(runtime, model, peer, server=server, locks_file=locks_file, owns=owns,
-                    own=own)
+                    own=own, turn=turn)
 
 
 # ------------------------------------------------------- upstream request records
@@ -269,7 +313,8 @@ def open_upstream(runtime: Path, model: str, route: str) -> Upstream:
 
 
 def withdraw_upstream(record: Upstream) -> None:
-    """A record whose request was refused at the second check: nothing was sent."""
+    """A record whose request was refused at the second check, or failed before the
+    relay (CA-573-10): nothing was sent."""
     path, _value, lease = record
     try:
         path.unlink(missing_ok=True)
@@ -379,17 +424,37 @@ def _log(**fields: Any) -> None:
 
 # ---------------------------------------------------------------------- server
 
+def _connection(upstream: Peer) -> http.client.HTTPConnection:
+    return http.client.HTTPConnection(*upstream, timeout=UPSTREAM_TIMEOUT_S)
+
+
 class GateServer(ThreadingHTTPServer):
     daemon_threads = True
     runtime: Path
     upstream: Peer
     admission: threading.Lock
+    turns: dict[Any, Turn]  # client address -> turn in flight at the accept
+
+    def process_request(self, request: Any, client_address: Any) -> None:
+        """CA-573-09: pin the turn in the accept loop, before the request is read. The
+        gate serves one request per connection, so the pin is the request's own."""
+        self.turns[client_address] = current_turn(self.runtime)
+        super().process_request(request, client_address)
 
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "clawfedora-gate"
     server: GateServer
+    started = False  # an answer has begun
+
+    def setup(self) -> None:
+        super().setup()
+        self.turn = self.server.turns.pop(self.client_address, NO_TURN)
+
+    def send_response(self, code: int, message: str | None = None) -> None:
+        self.started = True
+        super().send_response(code, message)
 
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return  # one structured line per decision instead, without the request line
@@ -405,6 +470,52 @@ class Handler(BaseHTTPRequestHandler):
         self.close_connection = True
 
     def _handle(self) -> None:
+        self.close_connection = True  # one request per connection (CA-573-09)
+        try:
+            self._serve()
+        except (BrokenPipeError, ConnectionResetError):
+            return  # client gone
+        except Exception as exc:  # noqa: BLE001 - refused; never the message (it may quote)
+            with contextlib.suppress(OSError, ValueError, RuntimeError):
+                _log(decision="error", method=self.command, error=type(exc).__name__)
+            if not self.started:
+                with contextlib.suppress(OSError):
+                    self._refuse(400, INTERNAL)
+
+    def _decide(self, body: bytes, own: Path | None = None) -> str | None:
+        listen = self.server.server_address
+        return decide(self.server.runtime, self.command, self.path, body,
+                      (str(self.client_address[0]), int(self.client_address[1])),
+                      server=(str(listen[0]), int(listen[1])), own=own, turn=self.turn)
+
+    def _open(self, body: bytes, route: str) -> tuple[str | None, Upstream | None]:
+        """The decision and, for a generation, its published record."""
+        # One decision at a time: two requests cannot both see "no upstream running".
+        with self.server.admission:
+            reason = self._decide(body)
+            if reason is not None or route not in GENERATION:
+                return reason, None
+            try:
+                record = open_upstream(self.server.runtime, str(_model(body)[0]), route)
+            except (OSError, ValueError):
+                return "registre d'admission non inscriptible", None
+            # CA-573-07: decided again once the record is visible. A turn that ended
+            # meanwhile, a worker or a maintenance that took worker.lock meanwhile, is
+            # seen now: every lock taker checks the records after its flock, so either
+            # it saw this record and stopped, or it holds the lock and this check
+            # fails. CA-573-09: another turn admitted meanwhile is not the pinned one.
+            # Nothing has been sent to Ollama yet.
+            try:
+                reason = self._decide(body, own=record[0])
+            except BaseException:
+                withdraw_upstream(record)
+                raise
+            if reason is not None:
+                withdraw_upstream(record)
+                return reason, None
+            return None, record
+
+    def _serve(self) -> None:
         length = self.headers.get("Content-Length")
         if self.headers.get("Transfer-Encoding") or (length is not None and (
                 not length.isdigit() or int(length) > MAX_BODY)):
@@ -412,30 +523,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = self.rfile.read(int(length)) if length else b""
         route = self.path.split("?", 1)[0]
-        peer = (str(self.client_address[0]), int(self.client_address[1]))
-        listen = self.server.server_address
-        record: Upstream | None = None
-        server = (str(listen[0]), int(listen[1]))
-        # One decision at a time: two requests cannot both see "no upstream running".
-        with self.server.admission:
-            reason = decide(self.server.runtime, self.command, self.path, body, peer,
-                            server=server)
-            if reason is None and route in GENERATION:
-                try:
-                    record = open_upstream(self.server.runtime, str(_model(body)[0]), route)
-                except (OSError, ValueError):
-                    reason = "registre d'admission non inscriptible"
-            if record is not None:
-                # CA-573-07: decided again once the record is visible. A turn that ended
-                # meanwhile, a worker or a maintenance that took worker.lock meanwhile, is
-                # seen now: every lock taker checks the records after its flock, so either
-                # it saw this record and stopped, or it holds the lock and this check
-                # fails. Nothing has been sent to Ollama yet.
-                reason = decide(self.server.runtime, self.command, self.path, body, peer,
-                                server=server, own=record[0])
-                if reason is not None:
-                    withdraw_upstream(record)
-                    record = None
+        reason, record = self._open(body, route)
         if reason is not None:
             _log(decision="refused", method=self.command, route=route, reason=reason)
             # 400 on a generation route: OpenClaw then shows the reason verbatim ("LLM
@@ -443,10 +531,18 @@ class Handler(BaseHTTPRequestHandler):
             # problem and a 409 or 5xx as a transient failure (fallback, retry).
             self._refuse(400 if route in GENERATION else 403, reason)
             return
-        if record is not None:
-            _log(decision="forwarded", method=self.command, route=route,
-                 record=record[0].name, bound=prompt_bound(self.server.runtime, body))
-        self._forward(body, record)
+        # CA-573-10: until the relay owns the record, any failure withdraws it.
+        try:
+            connection = _connection(self.server.upstream)
+            done, gone = threading.Event(), threading.Event()
+            if record is not None:
+                _log(decision="forwarded", method=self.command, route=route,
+                     record=record[0].name, bound=prompt_bound(self.server.runtime, body))
+        except BaseException:
+            if record is not None:
+                withdraw_upstream(record)
+            raise
+        self._forward(body, record, connection, done, gone)
 
     def _watch(self, upstream: http.client.HTTPConnection, done: threading.Event,
                gone: threading.Event) -> None:
@@ -473,10 +569,9 @@ class Handler(BaseHTTPRequestHandler):
                     upstream.sock.shutdown(socket.SHUT_RDWR)
             return
 
-    def _forward(self, body: bytes, record: Upstream | None) -> None:
-        connection = http.client.HTTPConnection(*self.server.upstream,
-                                                timeout=UPSTREAM_TIMEOUT_S)
-        done, gone = threading.Event(), threading.Event()
+    def _forward(self, body: bytes, record: Upstream | None,
+                 connection: http.client.HTTPConnection, done: threading.Event,
+                 gone: threading.Event) -> None:
         completed, answered = False, False
         try:
             connection.connect()
@@ -534,6 +629,7 @@ def serve(runtime: Path, listen: Peer = LISTEN, upstream: Peer = UPSTREAM) -> Ga
         _log(decision="upstream_end", outcome=outcome, reconciled=True)
     server = GateServer(listen, Handler)
     server.runtime, server.upstream, server.admission = runtime, upstream, threading.Lock()
+    server.turns = {}
     return server
 
 

@@ -72,6 +72,8 @@ Le Gateway n'atteint plus Ollama directement. Son unique fournisseur pointe sur 
 
 **Atomicité et récupération (CA-573-07/08).** Le registre `upstream` est publié sous un bail noyau (`flock`) **avant** une seconde vérification complète de la décision ; rien n'est envoyé à Ollama sans elle. Tout preneur de `worker.lock` lit les registres après son `flock` : soit il voit le registre et refuse, soit il tient le verrou et la seconde vérification refuse. La porte garde le bail tant qu'elle peut envoyer ou attendre la requête (`active`, `draining`) ; la récupération T2a refuse un registre sous bail, quel que soit `/api/ps`, et le garde jusqu'au retrait.
 
+**Même tour, aucun reste (CA-573-09/10).** Le tour est épinglé à l'acceptation de la connexion ; les deux vérifications exigent ce tour précis. Toute exception avant le relais retire le registre et rend le bail. Résidu : la porte ne peut pas reconnaître une connexion que le Gateway ouvrirait pour un tour terminé **après** l'admission du suivant ; OpenClaw n'envoie aucun identifiant de tour à Ollama.
+
 **Routage exclusif (CA-573-06).** Une configuration qui contourne la porte est refusée à trois moments : avant le démarrage du Gateway (`ExecStartPre`), après son démarrage (garde `ExecStartPost`) et à chaque tour (helper d'admission, qui relit la configuration en vigueur, donc après un `config.patch`). Sont refusés : un autre fournisseur, une `baseUrl` autre que la porte, une adresse `:11434` où que ce soit, une API divergente, un modèle d'agent hors `ollama/`, un catalogue fusionné, un plugin hors du périmètre géré.
 
 | Élément | Valeur |
