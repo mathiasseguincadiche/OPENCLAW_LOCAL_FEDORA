@@ -30,9 +30,9 @@
     "refusal": null,
     "results": {
      "chat.send": {
-      "code": null,
+      "code": "UNAVAILABLE",
       "missing_scope": false,
-      "ok": true
+      "ok": false
      },
      "config.patch": {
       "code": "FORBIDDEN",
@@ -377,7 +377,7 @@
      "operator.read",
      "operator.write"
     ],
-    "inference": true,
+    "inference": false,
     "refusal": null,
     "results": {
      "chat.send": {
