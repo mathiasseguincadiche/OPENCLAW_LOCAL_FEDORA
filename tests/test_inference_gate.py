@@ -389,6 +389,14 @@ def _raw(url: str, body: bytes) -> socket.socket:
     return raw
 
 
+def _all(raw: socket.socket) -> bytes:
+    """The whole answer: headers and body may arrive in separate segments."""
+    answer = b""
+    while data := raw.recv(65536):
+        answer += data
+    return answer
+
+
 def _end(logged: list[dict[str, Any]]) -> dict[str, Any]:
     """The gate's upstream_end line: logged just after the record is removed."""
     assert _wait(lambda: any(e.get("decision") == "upstream_end" for e in logged))
@@ -1053,9 +1061,7 @@ def test_ca_573_09_a_request_received_before_the_turn_never_uses_it(
                 _turn(runtime, "run-b", "b" * 32)
                 raw.sendall(b"POST /api/chat HTTP/1.1\r\nHost: x\r\nContent-Length: "
                             + str(len(body)).encode() + b"\r\n\r\n" + body)
-                answer = b""
-                while data := raw.recv(65536):
-                    answer += data
+                answer = _all(raw)
         assert answer.startswith(b"HTTP/1.1 400") and b"autre tour" in answer
         assert _generations(_Upstream.seen) == []
         assert _kinds(runtime) == [("native", None)]
@@ -1165,5 +1171,5 @@ def test_ca_573_10_a_non_ascii_target_is_refused_before_any_record(tmp_path: Pat
         with socket.create_connection((host, int(port)), timeout=20) as raw:
             raw.sendall(b"POST /api/chat?x=\xe9 HTTP/1.1\r\nHost: x\r\nContent-Length: "
                         + str(len(_chat())).encode() + b"\r\n\r\n" + _chat())
-            assert b"route non autoris" in raw.recv(65536)
+            assert b"route non autoris" in _all(raw)
         assert _Upstream.seen == [] and _kinds(runtime) == [("native", None)]
