@@ -257,7 +257,7 @@ def test_import_tells_where_to_put_the_files(runtime: Path) -> None:
 def ended(runtime: Path, project: Path, seconds: float = 60) -> str:
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
-        line = native_missions.job_line(runtime, project.name)
+        line = native_missions.job_line(runtime, project)
         if "en cours" not in line:
             return line
         time.sleep(0.1)
@@ -301,18 +301,20 @@ def test_a_killed_job_is_told_and_never_replayed(runtime: Path) -> None:
     folder = native_missions._folder(runtime)
     fd = native_missions._lock_file(folder)
     fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    native_missions._record(folder, project.name, job="run", status="running")
-    order = {"project_id": project.name, "created_at": created, "job": "run", "fd": fd}
+    owner = {"created_at": created, "run": "a" * 32, "job": "run"}
+    os.pwrite(fd, b"a" * 32, 0)
+    native_missions._record(folder, project.name, **owner, status="running")
+    order = {"project_id": project.name, **owner, "fd": fd}
     with subprocess.Popen([sys.executable, "-c", HOLD, str(runtime), str(ROOT), json.dumps(order)],
                           pass_fds=(fd,), stdout=subprocess.PIPE) as process:
         os.close(fd)
         assert process.stdout is not None and process.stdout.readline() == b"tenu\n"
-        assert "en cours" in native_missions.job_line(runtime, project.name)
+        assert "en cours" in native_missions.job_line(runtime, project)
         with pytest.raises(ValueError, match="déjà en cours"):
             native_missions._start(runtime, project, created, "run")
         process.send_signal(signal.SIGKILL)
     before = (folder / f"{project.name}.json").read_bytes()
-    line = native_missions.job_line(runtime, project.name)
+    line = native_missions.job_line(runtime, project)
     assert "interrompu" in line and "Rien n'a été relancé" in line
     assert (folder / f"{project.name}.json").read_bytes() == before
 
@@ -335,10 +337,28 @@ def test_a_job_refuses_a_project_replaced_meanwhile(runtime: Path) -> None:
     try:
         native_missions.work(runtime, ROOT, {
             "project_id": project.name, "created_at": "2020-01-01T00:00:00Z", "job": "run",
-            "fd": fd}, lambda *_: done.append("x") or "")
+            "run": "", "fd": fd}, lambda *_: done.append("x") or "")
     finally:
         os.close(fd)
-    assert not done and "remplacé" in native_missions.job_line(runtime, project.name)
+    # Its record says why, but belongs to the old project: the new one shows nothing of it.
+    record = read_json(runtime / "state/native-missions" / f"{project.name}.json")
+    assert not done and "remplacé" in record["detail"]
+    assert native_missions.job_line(runtime, project) == ""
+
+
+def test_a_job_refuses_the_lock_of_another_run(runtime: Path) -> None:
+    project = create(runtime)
+    done: list[str] = []
+    fd = native_missions._lock_file(native_missions._folder(runtime))
+    try:
+        os.pwrite(fd, b"b" * 32, 0)
+        with pytest.raises(ValueError, match="autre traitement"):
+            native_missions.work(runtime, ROOT, {
+                "project_id": project.name, "created_at": "x", "job": "run", "run": "a" * 32,
+                "fd": fd}, lambda *_: done.append("x") or "")
+    finally:
+        os.close(fd)
+    assert not done
 
 
 def test_a_busy_or_gaming_station_starts_nothing(runtime: Path) -> None:
@@ -348,7 +368,7 @@ def test_a_busy_or_gaming_station_starts_nothing(runtime: Path) -> None:
     (runtime / "state/gaming-mode").touch()
     with pytest.raises(ValueError, match="mode jeux"):
         call(runtime, "analyser")
-    assert native_missions.job_line(runtime, project.name) == ""
+    assert native_missions.job_line(runtime, project) == ""
 
 
 def test_a_linked_or_public_state_folder_is_refused(runtime: Path, tmp_path: Path) -> None:
@@ -357,7 +377,7 @@ def test_a_linked_or_public_state_folder_is_refused(runtime: Path, tmp_path: Pat
     folder.mkdir(mode=0o755)
     folder.chmod(0o755)
     with pytest.raises(ValueError, match="non privé"):
-        native_missions.job_line(runtime, project.name)
+        native_missions.job_line(runtime, project)
     folder.rmdir()
     folder.symlink_to(tmp_path)
     with pytest.raises(ValueError, match="lié"):

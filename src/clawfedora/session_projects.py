@@ -266,7 +266,7 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
     from clawfedora.native_missions import job_line, native_text
 
     text = native_text(text)
-    if op == "projet" and (line := job_line(runtime, found[0].name)):
+    if op == "projet" and (line := job_line(runtime, found[0])):
         text += "\n" + line
     # What has no native equivalent yet does nothing in this conversation.
     return text + ("\n\nLes commandes `!…` s'emploient dans l'Atelier." if "`!" in text else "")

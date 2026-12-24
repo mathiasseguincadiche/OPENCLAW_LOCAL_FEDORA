@@ -121,5 +121,5 @@ def test_project_digest_rejects_a_foreign_workspace(tmp_path: Path) -> None:
     runtime, project = _project(tmp_path, "IN_PROGRESS")
     other = tmp_path / "different-runtime"
     with pytest.raises((ValueError, FileNotFoundError)):
-        chat_run._project_digest(other, project)
-    assert chat_run._project_digest(runtime, project)
+        chat_run._project_digest(other, project, "livraison", "x")
+    assert chat_run._project_digest(runtime, project, "livraison", "x")

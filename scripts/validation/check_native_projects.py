@@ -83,7 +83,7 @@ class Scenario:
                 answer = " ".join(texts)
                 break
             time.sleep(0.5)
-        return {"sent": sent, "answer": answer[:3000],
+        return {"sent": sent, "answer": answer[:20_000],
                 "model_requests": len(probe.FakeOllama.chats) - chats}
 
     def turn(self, key: str, arguments: dict[str, Any] | None = None,

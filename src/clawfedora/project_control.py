@@ -13,6 +13,7 @@ from typing import Any
 from clawfedora.project_common import (
     assert_no_symlinks,
     now,
+    project_identity,
     read_json,
     validate_project_id,
 )
@@ -26,7 +27,12 @@ def _marker(runtime: Path, project: Path) -> Path:
 
 
 def is_paused(runtime: Path, project: Path) -> bool:
-    return _marker(runtime, project).exists()
+    try:
+        owner = _marker(runtime, project).read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return False
+    # An empty marker comes from an earlier version. Another project's pause is not ours.
+    return not owner or owner == project_identity(project)[1]
 
 
 def request_pause(runtime: Path, project: Path) -> None:
@@ -35,6 +41,7 @@ def request_pause(runtime: Path, project: Path) -> None:
     marker = _marker(runtime, project)
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.touch(mode=0o600)
+    marker.write_text(project_identity(project)[1], encoding="utf-8")
 
 
 def clear_pause(runtime: Path, project: Path) -> None:
@@ -93,10 +100,12 @@ def write_progress(
     if path.parent.is_symlink() or path.is_symlink():
         raise ValueError("progression liée interdite")
     previous = _read_worker_status(path)
+    manifest = read_json(project / "project.json") if project else {}
     _save_worker_status(
         path,
         {
-            "project_id": read_json(project / "project.json")["project_id"] if project else "",
+            "project_id": manifest.get("project_id", ""),
+            "project_created_at": manifest.get("created_at", ""),
             "phase": phase,
             "task_id": task,
             "role": role,
@@ -130,6 +139,12 @@ def progress(runtime: Path) -> dict[str, Any]:
         {"phase": "unverified"} if path.parent.is_symlink() else _read_worker_status(path)
     )
     value["active"] = worker_active(runtime)
+    if value["active"] and isinstance(value.get("pid"), int):
+        from clawfedora.native_admission import lock_holder
+
+        # The lock is shared: a phase left by a stopped process is not its holder's (CA-581-04).
+        if lock_holder(runtime) not in (None, value["pid"]):
+            return {"phase": "other", "active": True}
     if not value["active"] and value.get("phase") in {"running", "reviewing", "preparing", "chat"}:
         value["phase"] = "interrupted"
     return value

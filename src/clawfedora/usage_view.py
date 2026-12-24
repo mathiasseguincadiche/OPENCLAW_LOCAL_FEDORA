@@ -67,6 +67,7 @@ def activity(runtime: Path) -> dict[str, Any]:
         "elapsed_seconds": elapsed,
         "elapsed_label": elapsed_label,
         "project_id": project_id if active else "",
+        "project_created_at": str(working.get("project_created_at", "")) if active else "",
         "role": working.get("role") if active and working.get("role") in AGENT_IDS else "",
         "hint": hint,
     }

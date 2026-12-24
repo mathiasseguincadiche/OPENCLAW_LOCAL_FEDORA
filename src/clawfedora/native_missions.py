@@ -8,7 +8,8 @@ single-use codes of ``chat_approvals``. No model tool reaches this module.
 
 Long work runs in one detached process, never two: it inherits an exclusive lock and
 holds it until it ends, however it ends. A record still ``running`` whose lock is free is
-therefore an interrupted job. It is reported, and nothing is ever replayed by itself.
+therefore an interrupted job; so is one whose run is not the run named in the lock, held
+by another project's job (CA-581-04). It is reported, and nothing is ever replayed by itself.
 
 Run by the toolkit as ``python -m clawfedora.native_missions``: one JSON request on stdin,
 one JSON answer on stdout. ``... native_missions work`` is the detached process.
@@ -22,6 +23,7 @@ import hashlib
 import json
 import os
 import re
+import secrets
 import stat
 import subprocess
 import sys
@@ -30,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora import (
+    approval_view,
     chat_approvals,
     chat_files,
     chat_flow,
@@ -40,7 +43,7 @@ from clawfedora import (
 )
 from clawfedora.agent_environment import AGENT_CWD
 from clawfedora.native_admission import _read_private, _write_private, repo_root
-from clawfedora.project_common import failure_message, now, validate_project_id
+from clawfedora.project_common import failure_message, now, project_identity, validate_project_id
 from clawfedora.project_engine import current_status
 from clawfedora.project_worker import run_project_tasks, worker_lock
 
@@ -83,7 +86,10 @@ OTHER = ("cette conversation prépare déjà un projet sous un autre titre : gar
 NATIVE = {name: name for name in COMMANDS} | {
     "projets": "projets", "projet": "projet", "etat": "projet", "continuer": "reprise",
     "reprendre": "lancer"}
-_BANG = re.compile(r"!(" + "|".join(sorted(NATIVE, key=len, reverse=True)) + r")\b")
+# An escaped one belongs to a quoted text: it stays as it is.
+_BANG = re.compile(r"(?<!\\)!(" + "|".join(sorted(NATIVE, key=len, reverse=True)) + r")\b")
+
+_PAGE = re.compile(r"[0-9]{1,3} [0-9A-Fa-f]{6}")  # the next page of a long content
 
 
 def native_text(text: str) -> str:
@@ -131,30 +137,39 @@ def _record(folder: Path, project_id: str, **fields: Any) -> None:
     os.replace(temporary, path)
 
 
-def job_line(runtime: Path, project_id: str) -> str:
-    """What the last native job of this project became, for ``/projet``."""
+def _holder(fd: int) -> str:
+    """The run that last took the lock: the one that holds it, when it is held."""
+    return os.pread(fd, 64, 0).decode("ascii", "replace")
+
+
+def job_line(runtime: Path, project: Path) -> str:
+    """What the last native job of this exact project became, for ``/projet``."""
+    project_id, created = project_identity(project)
     if not (runtime / "state/native-missions").exists():
         return ""
     folder = _folder(runtime)
     path = folder / f"{validate_project_id(project_id)}.json"
     if not os.path.lexists(path):
         return ""
-    record, free = _read_private(path), False
+    record, stopped = _read_private(path), False
     if record is not None and record.get("status") == "running":
         fd = _lock_file(folder)
         try:
-            free = _try_lock(fd)
+            stopped = _try_lock(fd) or _holder(fd) != record.get("run")
         finally:
             os.close(fd)
-        if free:  # the job may have written its end since the first reading
+        if stopped:  # the job may have written its end since the first reading
             record = _read_private(path)
     if record is None or record.get("project_id") != project_id:
         return "Dernier traitement : état illisible."
+    if record.get("created_at") != created:
+        return ""  # another project had this name: nothing here is about this one
     label = LABELS.get(str(record.get("job")), "traitement")
     detail = chat_projects._cell(record.get("detail", ""), 400)
     if record.get("status") == "running":
         return (f"Traitement : **{label} interrompu(e)** (arrêt ou redémarrage). Rien n'a été "
-                "relancé : retapez la commande." if free else f"Traitement : **{label} en cours**.")
+                "relancé : retapez la commande." if stopped else
+                f"Traitement : **{label} en cours**.")
     if record.get("status") == "failed":
         return f"Traitement : **{label} en échec** — {detail}"
     return f"Dernier traitement : {label}, terminé. {detail}".rstrip()
@@ -169,8 +184,12 @@ def _start(runtime: Path, project: Path, created: str, job: str, **extra: str) -
     try:
         if not _try_lock(fd):
             raise ValueError("un traitement est déjà en cours : `/projet` pour suivre")
-        _record(folder, project.name, job=job, status="running")
-        order = {"project_id": project.name, "created_at": created, "job": job, "fd": fd, **extra}
+        run = secrets.token_hex(16)
+        os.ftruncate(fd, 0)
+        os.pwrite(fd, run.encode(), 0)
+        owner = {"created_at": created, "run": run, "job": job}
+        _record(folder, project.name, **owner, status="running")
+        order = {"project_id": project.name, **owner, "fd": fd, **extra}
         try:
             # The child shares this lock: closing our copy below leaves it held.
             process = subprocess.Popen(
@@ -181,7 +200,7 @@ def _start(runtime: Path, project: Path, created: str, job: str, **extra: str) -
             process.stdin.write(json.dumps(order).encode())
             process.stdin.close()
         except OSError as exc:
-            _record(folder, project.name, job=job, status="failed", detail="démarrage impossible")
+            _record(folder, project.name, **owner, status="failed", detail="démarrage impossible")
             raise ValueError("démarrage du traitement impossible") from exc
     finally:
         os.close(fd)
@@ -223,17 +242,20 @@ def work(runtime: Path, repo: Path, order: dict[str, Any],
     held, lock = os.fstat(int(order["fd"])), os.stat(folder / "job.lock", follow_symlinks=False)
     if (held.st_dev, held.st_ino) != (lock.st_dev, lock.st_ino) or not _try_lock(order["fd"]):
         raise ValueError("verrou de traitement non hérité")
+    if _holder(int(order["fd"])) != order["run"]:
+        raise ValueError("verrou d'un autre traitement")
     os.set_inheritable(int(order["fd"]), False)  # ends with this process, not its children
-    project_id, job = str(order["project_id"]), str(order["job"])
+    project_id = str(order["project_id"])
+    owner = {key: str(order[key]) for key in ("created_at", "run", "job")}
     try:
         project, manifest = session_projects._open(runtime, project_id)
         if session_projects._identity(manifest) != (project_id, order["created_at"]):
             raise ValueError("le projet a été remplacé")
         detail = perform(repo, runtime, project, order)
     except Exception as exc:  # a job must never stay "running" while its process can speak
-        _record(folder, project_id, job=job, status="failed", detail=failure_message(exc)[:900])
+        _record(folder, project_id, **owner, status="failed", detail=failure_message(exc)[:900])
     else:
-        _record(folder, project_id, job=job, status="done", detail=detail[:900])
+        _record(folder, project_id, **owner, status="done", detail=detail[:900])
 
 
 # -------------------------------------------------------------------- creation
@@ -271,12 +293,12 @@ def _create(runtime: Path, request: dict[str, Any], args: str) -> str:
     if len(brief.encode()) > chat_flow.MAX_BRIEF_BYTES:
         raise ValueError(f"la demande dépasse {chat_flow.MAX_BRIEF_BYTES // 1000} Ko : résumez-la")
     payload = {"title": title, "brief": brief}
+    preview = approval_view.quote(brief)
     pending = chat_approvals.issue(
         runtime, _scope(request), "creation", "new",
         chat_flow._payload_digest(payload) or "", f"créer « {title} »", payload=payload)
-    preview = brief[:chat_flow.PREVIEW] + ("…" if len(brief) > chat_flow.PREVIEW else "")
-    return (f"**Créer le projet « {chat_projects._cell(title, 120)} »** avec cette demande "
-            f"({len(brief)} caractères) :\n\n> " + preview.replace("\n", "\n> ")
+    return (f"**Créer le projet « {approval_view.exact(title)} »** avec cette demande "
+            f"({len(brief)} caractères) :\n\n" + preview
             + "\n\nRien n'est encore créé. Pour confirmer, tapez exactement (valable 15 minutes, "
             f"une seule fois) :\n\n```\n/{pending.phrase()}\n```")
 
@@ -344,7 +366,8 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
     if op == "approuver":
         return native_text(_approve(runtime, repo, request, args))
     project, created = _bound(runtime, request)
-    if args and op not in ("repondre", "modifier", "pratique"):
+    paged = op in ("valider", "livrer") and _PAGE.fullmatch(args)
+    if args and not paged and op not in ("repondre", "modifier", "pratique"):
         raise ValueError(f"`/{op}` ne prend pas d'argument")
     status = current_status(project)
     if op in JOBS:
@@ -359,7 +382,7 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
                         "au plus), puis retapez `/importer`. Ils seront copiés dans le projet.")
         return _start(runtime, project, created, job)
     if op in ("questions", "repondre", "valider"):
-        flow = chat_flow.Flow(repo, runtime, project.name, None, _no_runner)
+        flow = chat_flow.Flow(repo, runtime, project.name, None, _no_runner, native=True)
         return native_text(chat_flow.run_command(flow, op, args))
     return native_text(chat_run.run_command(repo, runtime, project, op, args))
 

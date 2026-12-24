@@ -349,7 +349,7 @@ def test_an_interrupted_draft_is_reported_after_a_restart(
 ) -> None:
     talk, _, runtime, _ = flow
     project = created(talk, runtime)
-    chat_flow._record(runtime, project.name, kind="analysis", status="running", started=1.0)
+    chat_flow._record(runtime, project, kind="analysis", status="running", started=1.0)
     assert "interrompu" in talk.say("!etat")
 
 

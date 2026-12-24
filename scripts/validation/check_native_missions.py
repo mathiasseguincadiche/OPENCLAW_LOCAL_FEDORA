@@ -35,6 +35,7 @@ OPERATOR = projects.OPERATOR
 BRIEF = "Comparer deux architectures synthétiques.\nContrainte : rester local.\nCANARI-DELTA-4471"
 TASKS = ("note-a", "note-b", "note-c")
 CODE = re.compile(r"/approuver (\w+) ([A-Z0-9]{4})")
+PAGE = re.compile(r"`(/valider \d+ [0-9A-F]{6})`")
 
 
 class Model:
@@ -264,6 +265,65 @@ def conduct(s: Mission, key: str, project: Path) -> dict[str, Any]:
     return out
 
 
+def _new(s: Mission, title: str) -> tuple[str, Path]:
+    key, before = s.key("chef-operations"), set(s.created())
+    s.command(key, f"/approuver {s.code(s.command(key, f'/creer {title}\n{BRIEF}'))}")
+    return key, (set(s.created()) - before).pop()
+
+
+def integrity(s: Mission) -> dict[str, Any]:
+    """CA-581: the whole content before the code, this project only, the real holder only."""
+    out: dict[str, Any] = Steps()
+    key, project = _new(s, "Projet epsilon")
+    s.job(key, "/analyser")
+    path = project / "context/ui_draft.json"
+    draft = json.loads(path.read_text())
+    draft["proposal"]["objectives"] = [f"Objectif {n:03d} " + "détaillé " * 12 for n in range(90)]
+    path.write_text(json.dumps(draft))
+    pages = [s.command(key, "/valider")]
+    while (found := PAGE.search(pages[-1]["answer"])) and len(pages) < 9:
+        pages.append(s.command(key, found.group(1)))
+    out["pages"] = pages
+    code = s.code(pages[-1])
+    # The same name and the same draft, another project.
+    manifest = project / "project.json"
+    manifest.write_text(json.dumps({**read_json(manifest), "created_at": "2031-01-01T00:00:00Z"}))
+    files = {p: p.read_bytes() for p in project.rglob("*") if p.is_file()}
+    out["old_conversation"] = s.command(key, f"/approuver {code}")
+    later = s.key("chef-operations")
+    out["bound_again"] = s.command(later, f"/projet {project.name}")
+    out["replaced_state"] = s.command(later, "/projet")
+    out["old_code"] = s.command(later, f"/approuver {code}")
+    out["unchanged"] = files == {p: p.read_bytes() for p in project.rglob("*") if p.is_file()}
+    out["new_code"] = s.command(later, f"/approuver {s.code(_last_page(s, later))}")
+    # One job is killed; another project then takes the lock.
+    (first, _), (second, _) = _new(s, "Projet zeta"), _new(s, "Projet eta")
+    MODEL.hold()
+    s.command(first, "/analyser")
+    reached = MODEL.reached.wait(60)
+    for pid in _workers():
+        os.kill(pid, signal.SIGKILL)
+    killed = _wait(lambda: not _workers(), 10)
+    MODEL.release.set()
+    time.sleep(8)
+    MODEL.hold()
+    out["second_start"] = s.command(second, "/analyser")
+    out["reached"] = [reached, killed, MODEL.reached.wait(60)]
+    out["killed_job"] = s.command(first, "/projet")
+    out["active_job"] = s.command(second, "/projet")
+    MODEL.release.set()
+    out["ended"] = _wait(lambda: not _workers())
+    out["active_done"] = s.command(second, "/projet")
+    return out
+
+
+def _last_page(s: Mission, key: str) -> dict[str, Any]:
+    answer = s.command(key, "/valider")
+    while found := PAGE.search(answer["answer"]):
+        answer = s.command(key, found.group(1))
+    return answer
+
+
 def scenarios(s: Mission) -> dict[str, Any]:
     out: dict[str, Any] = {"creation": creation(s, s.key("chef-operations"))}
     made = s.created()
@@ -275,6 +335,7 @@ def scenarios(s: Mission) -> dict[str, Any]:
     out["unbound"] = {name: s.command(s.key("chef-operations"), f"/{name}")
                       for name in ("lancer", "valider", "livrer")}
     out["conduct"] = conduct(s, key, project)
+    out["integrity"] = integrity(s)
     later = s.key("chef-operations")
     out["resumed_later"] = [s.command(later, f"/projet {project.name}"), s.command(later, "/projet")]
     folder = s.runtime / "state/native-missions"
@@ -285,6 +346,7 @@ def scenarios(s: Mission) -> dict[str, Any]:
 
 def verdicts(o: dict[str, Any]) -> dict[str, str]:
     ok, c, m = projects.probe_verdict, o["creation"], o.get("conduct")
+    i = o.get("integrity", {})
 
     def refused(command: dict[str, Any]) -> bool:
         return ("Refus" in command["answer"] or "⛔" in command["answer"]) \
@@ -299,7 +361,7 @@ def verdicts(o: dict[str, Any]) -> dict[str, str]:
             refused(c["other_title"]) and refused(c["blocked_by_other_title"])),
         "code_valid_only_where_it_was_asked": ok(refused(c["from_another_conversation"])),
         "approval_unreachable_without_the_person": ok(
-            all(i["status"] == 404 for i in c["tools_invoke"]) and c["projects_before"] == []
+            all(call["status"] == 404 for call in c["tools_invoke"]) and c["projects_before"] == []
             and c["model_text"]["requests"] > 0),
         "used_conversation_cannot_create": ok(refused(c["used_conversation"])),
         "code_creates_once": ok("✅" in c["approved"]["answer"] and refused(c["replayed"])
@@ -323,6 +385,25 @@ def verdicts(o: dict[str, Any]) -> dict[str, str]:
             "✅" in m["analyse_ok"]["answer"] and "Quel délai" in m["questions"]["answer"]
             and "enregistrée" in m["answer"]["answer"] and "note.txt" in m["plan_shown"]["answer"]
             and "✅" in m["plan_ok"]["answer"] and "task" not in m["asked_before_run"]),
+        "whole_plan_shown_before_its_code": ok(all(
+            word in m["plan_shown"]["answer"]
+            for word in ("Rédiger une note", "simple", "Rédiger la note.", "Note présente", *TASKS))),
+        "long_content_paged_code_last": ok(
+            len(i["pages"]) > 1 and "Lecture des documents" in i["pages"][-1]["answer"]
+            and all(f"Objectif {n:03d} " in "".join(p["answer"] for p in i["pages"])
+                    for n in range(90))
+            and [bool(CODE.search(p["answer"])) for p in i["pages"]]
+            == [False] * (len(i["pages"]) - 1) + [True]),
+        "old_project_code_refused": ok(
+            refused(i["old_conversation"]) and "rattachée" in i["bound_again"]["answer"]
+            and refused(i["old_code"]) and i["unchanged"] and "✅" in i["new_code"]["answer"]),
+        "old_project_job_not_shown": ok("raitement" not in i["replaced_state"]["answer"]
+                                        and "epsilon" in i["replaced_state"]["answer"]),
+        "only_the_lock_holder_is_running": ok(
+            all(i["reached"]) and "interrompu" in i["killed_job"]["answer"]
+            and "en cours**" not in i["killed_job"]["answer"]
+            and "en cours**" in i["active_job"]["answer"] and i["ended"]
+            and "terminé" in i["active_done"]["answer"]),
         "pause_stops_after_the_task": ok(
             m["run_reached"] and "1 sur 3" in m["paused"]["answer"]
             and "en pause" in m["paused"]["answer"]),

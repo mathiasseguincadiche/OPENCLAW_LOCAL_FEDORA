@@ -8,9 +8,9 @@ Le lot T4 est livré en deux PR, comme T2. **T4b** couvre les dialogues (U01, T-
 
 | Niveau | Contenu |
 | --- | --- |
-| Implémenté | `src/clawfedora/native_missions.py`, commandes du toolkit 0.8.0 (`plugins/clawfedora-toolkit/index.mjs`) |
-| Testé automatiquement (CI) | `tests/test_native_missions.py`, `tests/test_session_projects.py` |
-| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (verrou `81342255…`, `deployment_approved: false`), Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama : 22 verdicts, [missions-report.json](evidence-g05-t4a/missions-report.json) (SHA-256 `bb18de2f36c70bed3450d6f9bdf98558fb8bcd538aacd2822571de32a1fd9965`) |
+| Implémenté | `src/clawfedora/native_missions.py`, `src/clawfedora/approval_view.py`, commandes du toolkit 0.8.0 (`plugins/clawfedora-toolkit/index.mjs`) |
+| Testé automatiquement (CI) | `tests/test_native_missions.py`, `tests/test_native_mission_integrity.py`, `tests/test_session_projects.py` |
+| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (verrou `81342255…`, `deployment_approved: false`), Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama : 27 verdicts, [missions-report.json](evidence-g05-t4a/missions-report.json) (SHA-256 `adfac4e38afa2a379ce4ea329c2b1f9ddb05a70237199dbc06b6f3239e4406aa`) |
 | Inférence | **Simulée.** Les réponses des rôles sont scriptées. Rien n'est mesuré sur la qualité d'une analyse, d'un plan ou d'un audit réels |
 | Poste physique | `NOT_RUN`. Verdict du poste inchangé : `NOT_END_TO_END_QUALIFIED` |
 
@@ -20,14 +20,14 @@ Le lot T4 est livré en deux PR, comme T2. **T4b** couvre les dialogues (U01, T-
 | --- | --- | --- |
 | `/creer <titre>`, puis la demande sur les lignes suivantes | Montre la demande et un code | `/approuver creation <CODE>` crée le projet et lui rattache la conversation |
 | `/importer` | Copie dans le projet les fichiers déposés dans son dossier d'import (chemin affiché) | — |
-| `/analyser`, `/planifier` | Brouillon rédigé par le chef d'opérations | `/valider` le montre, `/approuver analyse` ou `plan <CODE>` l'approuve |
+| `/analyser`, `/planifier` | Brouillon rédigé par le chef d'opérations | `/valider` le montre en entier (par pages s'il est long), `/approuver analyse` ou `plan <CODE>` l'approuve |
 | `/questions`, `/repondre <n°> <réponse>` | Précisions attendues | La réponse est celle de la personne |
 | `/lancer` | Démarre ou continue le plan approuvé | Plan déjà approuvé |
 | `/pause` | Arrête à la fin de la tâche en cours | — |
 | `/pratique` | Affiche l'étape guidée en attente | — |
 | `/auditer`, `/relire` | Audit puis relecture par l'auditeur | — |
-| `/modifier <tâche> <raison>` | Propose une révision et ses effets | `/approuver revision <CODE>` |
-| `/livrer` | Prépare la livraison finale | `/approuver livraison <CODE>` |
+| `/modifier <tâche> <raison>` | Montre le motif entier et les tâches touchées | `/approuver revision <CODE>` |
+| `/livrer` | Montre chaque fichier livré, son empreinte et les constats des audits | `/approuver livraison <CODE>` |
 
 `/projet` (T3) affiche en plus le traitement en cours, terminé, en échec ou interrompu. Les textes du moteur commun nomment ici les commandes natives, jamais celles de l'Atelier.
 
@@ -37,7 +37,9 @@ Les transitions d'état, le worker, les audits et l'empaquetage sont ceux du mot
 
 - Une commande exige le scope `operator.write` de la personne, vérifié par le Gateway puis par le toolkit. Un client en lecture seule est refusé.
 - Le projet est celui de la conversation. Aucune commande n'accepte un identifiant de projet.
-- Un code est à usage unique, valable 15 minutes, lié à l'action et à l'empreinte exacte de ce qui a été montré. Brouillon ou livrable modifié entre-temps : refus, état conservé (mesuré).
+- Ce qui est approuvé est montré **en entier** : tous les champs, y compris ceux que le programme ne connaît pas. Un caractère invisible est nommé (`⟨U+200B⟩`), une valeur vide aussi. Deux contenus différents ne donnent donc jamais le même affichage.
+- Un contenu de plus de 6 000 caractères est découpé en pages. Chaque page donne la commande de la suivante, et le code n'arrive qu'avec la dernière. Un texte impossible à transmettre en entier ne reçoit aucun code.
+- Un code est à usage unique, valable 15 minutes. Il est lié au projet (identifiant **et** date de création), à l'action, à la cible, à l'état du projet, à l'analyse, aux précisions, à l'index des sources et au contenu exact. Le moindre écart : refus, projet inchangé (mesuré).
 - Un code de création n'est connu que de la conversation qui l'a demandé. Tapé ailleurs, Atelier compris, il est inconnu et n'est pas dépensé.
 - La phrase d'approbation écrite par un modèle reste du texte (mesuré). `POST /tools/invoke` ne connaît aucune de ces commandes (404, mesuré). Par l'API HTTP de discussion, la phrase n'est qu'un message transmis au modèle : rien n'est créé (mesuré). `test_no_model_tool_accepts_an_approval` reste en vigueur.
 - Le worker occupé ne dépense pas le code : il peut être retapé.
@@ -53,7 +55,8 @@ Les transitions d'état, le worker, les audits et l'empaquetage sont ceux du mot
 Une commande répond vite ; un traitement dure des minutes. Le toolkit lance donc un processus détaché, sans nouveau service.
 
 - **Un seul à la fois**, tous projets confondus : verrou noyau hérité par le processus, puis `worker.lock` comme tout travail. Pendant ce temps, un tour natif est refusé (mesuré).
-- **Fin toujours visible.** Le verrou tombe avec le processus, même tué. Un état « en cours » sans verrou est donc un traitement interrompu : `/projet` le dit.
+- **Fin toujours visible.** Le verrou tombe avec le processus, même tué. Il porte le numéro du traitement qui l'a pris. Un traitement n'est « en cours » que si le verrou est tenu **et** porte son numéro ; sinon il est interrompu, et `/projet` le dit, même si un autre projet travaille (mesuré).
+- **Rien d'un ancien projet.** Chaque registre porte la date de création du projet. Un projet recréé sous le même nom n'affiche aucun traitement de l'ancien (mesuré).
 - **Aucune reprise automatique** (mesuré après un `SIGKILL` : rien n'est relancé). La personne retape `/lancer`, et les tâches déjà réussies ne sont pas refaites.
 - Le projet est revérifié (identifiant et date de création) au début du traitement.
 - Le processus reçoit l'environnement réduit du toolkit, sans jeton du Gateway.
@@ -73,7 +76,7 @@ L'arrêt du service Gateway arrête aussi ses traitements : l'unité amont décl
 | T-23 | Panne du traitement mesurée. Redémarrage du Gateway sous systemd, sauvegarde et restauration : non rejoués ici |
 | U01, U02 (dialogue), U11, U12, T-07, T-14 | **T4b** |
 
-Sonde ponctuelle dans la vraie Control UI (Chromium, sombre 1280 px et clair 420 px, hors rapport JSON) : `/creer` sur plusieurs lignes avec Maj+Entrée, puis approbation. Projet créé, réponses lisibles, pas de débordement.
+Sonde ponctuelle dans la vraie Control UI (Chromium, sombre 1280 px et clair 420 px, hors rapport JSON) : `/creer` sur plusieurs lignes avec Maj+Entrée, puis approbation. Projet créé, réponses lisibles, pas de débordement. Rejouée après CA-581 avec `/valider` : plan de deux tâches affiché en entier, code en dernier, balises et liens déguisés neutralisés. Une adresse web écrite en clair reste cliquable et visible en entier.
 
 ## 7. Limites
 
@@ -87,12 +90,31 @@ Sonde ponctuelle dans la vraie Control UI (Chromium, sombre 1280 px et clair 420
 
 Vingt protections retirées une à une : 17 détectées du premier coup. Deux manquaient en CI (conversation déjà rattachée ; relevé des titres par le plugin) ; les tests sont ajoutés et ces mutations détectées. La dernière est équivalente : un autre motif refuse déjà le même cas.
 
-Contrôles précédents rejoués sur le candidat avec le code final : projets T3 27/27, surfaces 32/32, admission 19/19, identités 13/13. `check_openclaw_schema`, `check_agent_toolkit`, `check_prompt_size` et `check_termination_contract` passent aussi.
+Contrôles précédents rejoués sur le candidat avec le code corrigé après CA-581 : projets T3 27/27, surfaces 32/32, admission 19/19, identités 13/13. `check_openclaw_schema`, `check_agent_toolkit`, `check_prompt_size` et `check_termination_contract` passent aussi.
 
-## 9. Rejouer
+## 9. Contre-audit CA-581
+
+Vingt-deux reproducteurs, tous rouges sur `8ae8b7e5`, tous verts après correction (`tests/test_native_mission_integrity.py`).
+
+| Constat | Correction |
+| --- | --- |
+| 01 — contenu partiellement invisible | Affichage intégral et fidèle (`approval_view.py`), pages, code à la fin |
+| 02 — code hérité d'un projet remplacé | Empreinte unique `chat_approvals.scoped_digest`. Le brouillon est lu une seule fois : ce qui est vérifié est ce qui est approuvé |
+| 03 — registres mélangés | Date de création dans chaque registre ; registre divergent ignoré |
+| 04 — activité déduite du verrou global | Numéro de traitement dans le verrou et dans le registre |
+
+Le même défaut existait à côté, dans le moteur que ces commandes partagent avec l'Atelier. Il est corrigé au même endroit : aperçus de création, de révision, de livraison et de proposition ; code de proposition ; registres `state/chat-jobs`, que `/projet` affiche aussi ; marqueur de pause ; phase du worker laissée par un traitement arrêté.
+
+Les registres écrits avant cette correction ne portent pas de date de création : ils ne sont plus affichés. Les codes déjà émis sont refusés ; il suffit de refaire la commande.
+
+Vingt-huit protections retirées une à une : 27 détectées. La dernière est équivalente : l'action et la cible sont déjà comparées avant l'empreinte.
+
+**Limite.** Deux lettres d'alphabets différents peuvent se ressembler à l'écran. L'affichage nomme l'invisible, pas le ressemblant.
+
+## 10. Rejouer
 
 ```bash
 python scripts/validation/check_native_missions.py --output missions-report.json
 ```
 
-Mêmes prérequis que les contrôles T2b et T3. Durée : environ six minutes. Ce contrôle n'est pas en CI (changement de workflow, décision requise).
+Mêmes prérequis que les contrôles T2b et T3. Durée : environ six minutes et demie. Ce contrôle n'est pas en CI (changement de workflow, décision requise).

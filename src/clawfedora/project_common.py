@@ -38,6 +38,15 @@ def failure_message(exc: BaseException) -> str:
     return (text or type(exc).__name__)[:1000]
 
 
+def project_identity(project: Path) -> tuple[str, str]:
+    """What makes a project itself, not another one created under the same name."""
+    manifest = read_json(project / "project.json")
+    ident, created = manifest.get("project_id"), manifest.get("created_at")
+    if ident != project.name or not isinstance(created, str) or not created:
+        raise ValueError("identité du projet incomplète")
+    return project.name, created
+
+
 def validate_project_id(value: str) -> str:
     normalized = value.strip().lower()
     if not PROJECT_ID_RE.fullmatch(normalized):

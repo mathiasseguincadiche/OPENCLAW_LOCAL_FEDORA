@@ -123,7 +123,7 @@ Une personne rattache une conversation à un projet avec `/projet <id>`. Le mod�
 
 ## D-G05-T4A-01 — La mission se conduit par commandes humaines (proposée, lot T4a)
 
-Créer, approuver, lancer, arrêter, reprendre et livrer sont des commandes tapées par une personne, jamais des outils d'un modèle. Une approbation est un code à usage unique lié à l'empreinte de ce qui a été montré. Un traitement long est un processus détaché, un seul à la fois, jamais relancé tout seul. [Rapport](validation/G05_T4A_MISSIONS.md).
+Créer, approuver, lancer, arrêter, reprendre et livrer sont des commandes tapées par une personne, jamais des outils d'un modèle. Une approbation est un code à usage unique lié au projet exact (identifiant et date de création), à son état et au contenu, montré en entier avant le code. Un traitement long est un processus détaché, un seul à la fois, jamais relancé tout seul. [Rapport](validation/G05_T4A_MISSIONS.md).
 
 | Élément | Valeur |
 | --- | --- |

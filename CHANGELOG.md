@@ -9,7 +9,8 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Commandes natives `/creer`, `/importer`, `/analyser`, `/questions`, `/repondre`, `/planifier`, `/valider`, `/approuver`, `/lancer`, `/pause`, `/pratique`, `/auditer`, `/relire`, `/modifier` et `/livrer` : traitées sans modèle, scopes de la personne vérifiés deux fois, sur le seul projet de la conversation.
 - Nouveau module `clawfedora.native_missions` : mêmes moteur, audits et codes à usage unique que l'Atelier. Un code de création n'est valable que dans sa conversation.
 - Traitements longs dans un processus détaché, un seul à la fois, sans nouveau service. Une interruption est annoncée par `/projet` et rien n'est relancé tout seul.
-- Contrôle candidat `scripts/validation/check_native_missions.py` (hors CI, 22 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T4A_MISSIONS.md).
+- Contre-audit CA-581 : le contenu à approuver est montré en entier, code après la dernière page ; un code est lié à l'identité complète du projet et à son état ; un projet recréé n'affiche rien de l'ancien ; seul le traitement qui tient le verrou est annoncé en cours. L'Atelier reçoit les mêmes corrections.
+- Contrôle candidat `scripts/validation/check_native_missions.py` (hors CI, 27 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T4A_MISSIONS.md).
 
 ### G05-T3 — Projets en lecture, une conversation par projet
 
