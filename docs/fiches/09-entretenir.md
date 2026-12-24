@@ -56,9 +56,9 @@ L'Atelier sera retiré plus tard (lot T6). Ses discussions restent alors lisible
 clawfedora-ops atelier-history check --backup /chemin/vers/l-archive.tar.gz   # depuis le venv géré
 ```
 
-Chaque discussion est copiée à l'identique dans `state/atelier-archive`, avec une version lisible (`.md`). La commande peut être relancée : elle n'ajoute que ce qui manque, et ne remplace jamais une discussion par une version plus courte ou différente. Les originaux ne sont ni modifiés ni supprimés.
+Chaque discussion est copiée à l'identique dans `state/atelier-archive`, avec une version lisible (`.md`). La commande peut être relancée : elle n'ajoute que ce qui manque, et ne remplace jamais une discussion par une version plus courte ou différente. Les originaux ne sont ni modifiés ni supprimés. Pendant l'export ou le contrôle, l'Atelier refuse les nouvelles questions : réessaie ensuite.
 
-`READY` signifie que la sauvegarde a été restaurée à part et contient exactement cette archive, à jour. Tout autre résultat interdit de supprimer l'original. Les fichiers produits par une discussion sont nommés avec leur empreinte, pas copiés. Rien n'est importé dans OpenClaw, et aucune approbation n'est transférée.
+`READY` signifie que la sauvegarde a été restaurée à part et contient exactement cette archive, à jour, avec tous les fichiers cités par les discussions. Tout autre résultat interdit de supprimer l'original. Les fichiers produits par une discussion sont nommés avec leur empreinte, pas copiés. Rien n'est importé dans OpenClaw, et aucune approbation n'est transférée.
 
 ## Mettre à niveau
 

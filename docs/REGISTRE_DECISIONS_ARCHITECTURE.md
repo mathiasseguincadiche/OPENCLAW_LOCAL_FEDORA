@@ -139,7 +139,7 @@ Les discussions de l'Atelier deviennent une archive en lecture seule, copie exac
 | Élément | Valeur |
 | --- | --- |
 | Code | `src/clawfedora/atelier_history.py` ; aucune dépendance ni service |
-| État et sauvegarde | `state/atelier-archive` (0700, fichiers 0400), sauvegardé avec `state` |
+| État et sauvegarde | `state/atelier-archive` (0700, fichiers 0400), sauvegardé avec `state`. Verrou `state/atelier-history.lock`, sans contenu |
 | Reprise | Relancer l'export. Archive altérée : refusée et nommée, l'original reste la référence |
 | Maintenance | Rejouer `check_native_dialogues.py` à chaque version d'OpenClaw : la fin d'un message (`stopReason`), les liens laissés dans `state/openclaw` et le comportement de la TUI sont des faits amont |
 

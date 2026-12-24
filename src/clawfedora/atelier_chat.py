@@ -78,6 +78,34 @@ def _save(runtime: Path, document: dict[str, Any]) -> None:
 
 
 @contextmanager
+def history_lock(runtime: Path, *, exclusive: bool = False) -> Iterator[None]:
+    """One moment for the whole history (CA-582-03): writers share it, a reader of the
+    whole (archive, check) takes it alone. Never waits; the kernel frees a dead holder.
+
+    A turn holds it from the request to its answer, so the reader never meets a turn in
+    progress: a waiting request it finds is one whose end is unknown.
+    """
+    state = runtime / "state"
+    if state.is_symlink():
+        raise ValueError("Stockage des conversations lié : accès refusé")
+    state.mkdir(exist_ok=True, mode=0o700)
+    path = state / "atelier-history.lock"
+    fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    with os.fdopen(fd, "w") as handle:
+        mode = os.fstat(handle.fileno()).st_mode
+        if not stat.S_ISREG(mode) or mode & 0o077:
+            raise ValueError("Verrou de l'historique non privé")
+        try:
+            fcntl.flock(handle, (fcntl.LOCK_EX if exclusive else fcntl.LOCK_SH) | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise ValueError(
+                "une discussion est en cours d'écriture : réessayer après sa fin" if exclusive
+                else "Un archivage des discussions est en cours : rien n'a été envoyé, "
+                     "réessayer dans un instant") from exc
+        yield
+
+
+@contextmanager
 def turn_lock(runtime: Path, identifier: str) -> Iterator[None]:
     """Serialize JSON and SSE turns for the same durable chat, never block indefinitely."""
     chat = _path(runtime, identifier)
@@ -85,7 +113,7 @@ def turn_lock(runtime: Path, identifier: str) -> Iterator[None]:
         raise ValueError("Conversation introuvable")
     lock = chat.with_suffix(".lock")
     fd = os.open(lock, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
-    with os.fdopen(fd, "w") as handle:
+    with os.fdopen(fd, "w") as handle, history_lock(runtime):
         mode = os.fstat(handle.fileno()).st_mode
         if not stat.S_ISREG(mode) or mode & 0o077:
             raise ValueError("Verrou de conversation non privé")
@@ -279,7 +307,8 @@ def create(runtime: Path, project: str | None, agent: str) -> dict[str, Any]:
         "title": "Nouvelle discussion", "created": now, "updated": now,
         "messages": [], "pending": None,
     }
-    _save(runtime, document)
+    with history_lock(runtime):
+        _save(runtime, document)
     return document
 
 

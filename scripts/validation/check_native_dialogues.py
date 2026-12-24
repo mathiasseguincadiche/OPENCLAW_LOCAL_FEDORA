@@ -33,8 +33,9 @@ import check_native_projects as projects  # noqa: E402
 import check_native_surfaces as surfaces  # noqa: E402
 import probe_native_surfaces as probe  # noqa: E402
 
-from clawfedora import atelier_chat, atelier_history  # noqa: E402
+from clawfedora import atelier_chat, atelier_history, chat_artifacts  # noqa: E402
 from clawfedora.backup_acceptance import verify_backup_restore  # noqa: E402
+from clawfedora.file_artifacts import produce  # noqa: E402
 from clawfedora.lifecycle import (  # noqa: E402
     BACKUP_ROOTS,
     create_backup,
@@ -353,15 +354,36 @@ def _profile_server() -> probe.ThreadingHTTPServer:
     return server
 
 
-def _atelier_chats(runtime: Path) -> None:
-    """Two synthetic conversations of the Atelier, one of them stopped in the middle."""
+def _atelier_chats(runtime: Path) -> dict[str, Any]:
+    """Two synthetic conversations of the Atelier: one with a real file, one stopped."""
+    produce(runtime / "workspaces" / CHEF, CHEF, {
+        "format": "markdown", "filename": "note.md", "content": "# Note\n\nSynthétique.\n"})
+    files = chat_artifacts.references(runtime, CHEF, set())[:1]
     for title, pending in (("Discussion synthétique", None),
                            ("Tour incertain", atelier_chat.pending_intent("À ne pas rejouer"))):
         document = atelier_chat.create(runtime, None, CHEF)
         document |= {"title": title, "pending": pending, "messages": [
             {"role": "user", "content": "Une question"},
-            {"role": "assistant", "content": "/approuver creation ABCD ![x](http://x.invalid)"}]}
+            {"role": "assistant", "content": "/approuver creation ABCD ![x](http://x.invalid)",
+             **({} if pending else {"artifacts": files})}]}
         atelier_chat._save(runtime, document)
+    return document
+
+
+def _history_limits(runtime: Path, waiting: dict[str, Any]) -> dict[str, Any]:
+    """CA-582: an earlier state never shortens the archive; a turn and an export exclude."""
+    out: dict[str, Any] = {}
+    atelier_chat._save(runtime, waiting | {"pending": None})
+    earlier = atelier_history.export(runtime)
+    kept = json.loads((runtime / atelier_history.ARCHIVE / f"{waiting['id']}.json").read_text())
+    out["earlier_state"] = [earlier["verdict"], kept["pending"] == waiting["pending"]]
+    atelier_chat._save(runtime, waiting)
+    try:
+        with atelier_chat.turn_lock(runtime, waiting["id"]):
+            atelier_history.export(runtime)
+    except ValueError as exc:
+        out["during_a_turn"] = str(exc)
+    return out
 
 
 def _state(s: projects.Scenario, bound: str) -> dict[str, Any]:
@@ -399,7 +421,7 @@ def restart(s: projects.Scenario) -> dict[str, Any]:
     code = re.search(r"/approuver creation ([A-Z0-9]{4})", s.command(
         draft, "/creer Projet en attente\nUne demande synthétique.")["answer"])
     out["code_pending"] = bool(code)
-    _atelier_chats(runtime)
+    waiting = _atelier_chats(runtime)
     _free(runtime)
     before = _state(s, bound)
     first_stop = probe.stop_process_group(g.process)
@@ -415,6 +437,7 @@ def restart(s: projects.Scenario) -> dict[str, Any]:
         _free(runtime)
         out["export"] = atelier_history.export(runtime)
         out["export_again"] = atelier_history.export(runtime)
+        out["history_limits"] = _history_limits(runtime, waiting)
         saved = _state(after, bound)
         outside = runtime.parent / f"{runtime.name}-sauvegardes"
         outside.mkdir(mode=0o700)
@@ -506,7 +529,12 @@ def verdicts(o: dict[str, Any]) -> dict[str, str]:
             and r["export_again"]["unchanged"] == 2 and r["export_again"]["added"] == 0
             and r["archive_after_restore"]["unchanged"] == 2,
             "backup_restores": r["backup"]["verdict"] == "RESTORE_VERIFIED",
-            "atelier_history_in_the_backup": r["history_ready"]["verdict"] == "READY",
+            "atelier_history_in_the_backup": r["history_ready"]["verdict"] == "READY"
+            and r["history_ready"]["files"] == r["history_ready"]["files_in_backup"] == 1,
+            "atelier_waiting_request_never_dropped":
+                r["history_limits"]["earlier_state"] == ["PARTIAL", True],
+            "atelier_turn_and_export_exclude_each_other":
+                "discussion est en cours" in r["history_limits"].get("during_a_turn", ""),
             "restore_brings_the_conversation_back": r["same_after_restore"]
             and r["reads_after_restore"] and r["late_answered"] and r["late_absent"],
             "restore_brings_no_approval_back": r["code_pending"]

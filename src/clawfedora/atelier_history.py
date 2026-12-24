@@ -10,7 +10,8 @@ become the context of a role, under a project whose identity the Atelier did not
 
 ``check --backup ARCHIVE`` says whether the Atelier's history could be withdrawn later
 (lot T6): every conversation archived whole, and the same bytes in a backup that has just
-been restored in a throwaway folder. It withdraws nothing itself.
+been restored in a throwaway folder, with every file these conversations refer to. It
+withdraws nothing itself.
 """
 
 from __future__ import annotations
@@ -129,11 +130,24 @@ def page(document: dict[str, Any], digest: str) -> str:
 
 
 def _continues(old: dict[str, Any], new: dict[str, Any]) -> bool:
-    """The archived conversation is the beginning of this one, not another or a longer one."""
+    """The archived conversation is the beginning of this one, not another or a longer one.
+
+    A waiting request stays as it is until a person abandons it, which writes it in the
+    recoveries (CA-582-01). Anything else is an earlier state that came back, even when the
+    same words were typed again since.
+    """
     kept, now = old["messages"], new["messages"]
     gone, records = old.get("recoveries", []), new.get("recoveries", [])
     same = all(old.get(key) == new.get(key) for key in ("id", "agent", "project", "created"))
-    return bool(same and now[:len(kept)] == kept and records[:len(gone)] == gone)
+    if not same or now[:len(kept)] != kept or records[:len(gone)] != gone:
+        return False
+    waiting = old.get("pending")
+    if waiting is None:
+        return True
+    if len(records) == len(gone):
+        return bool(new.get("pending") == waiting and now == kept)
+    closed = records[len(gone)]
+    return bool(closed["intent"] == waiting and closed["after_messages"] == len(kept))
 
 
 def _sums(folder: Path) -> dict[str, str]:
@@ -183,11 +197,40 @@ def _archived(folder: Path, name: str, sums: dict[str, str]) -> bytes | None:
 
 @contextmanager
 def _quiet(runtime: Path) -> Iterator[None]:
-    """No conversation is being written, and no other export runs."""
+    """No generation runs, no conversation is being written, and no other export runs."""
     if not (runtime / ".openclaw-fedora-runtime").is_file():
         raise ValueError("runtime géré requis")
-    with worker_lock(runtime, allow_gaming=True):
+    with worker_lock(runtime, allow_gaming=True), \
+            atelier_chat.history_lock(runtime, exclusive=True):
         yield
+
+
+def _moment(runtime: Path) -> dict[str, str]:
+    """The history and its archive as they are now, to see a program that takes no lock."""
+    found: dict[str, str] = {}
+    for folder in (SOURCE, ARCHIVE):
+        path = runtime / folder
+        for name in sorted(os.listdir(path)) if os.path.lexists(path) else []:
+            if not _COMPANION.fullmatch(name):
+                try:
+                    found[f"{folder}/{name}"] = _sha(_bytes(path / name))
+                except (OSError, ValueError):
+                    found[f"{folder}/{name}"] = "illisible"
+    return found
+
+
+def _files(document: dict[str, Any]) -> dict[tuple[str, str], dict[str, Any]]:
+    """What a conversation refers to, by role and exact reference: each is checked once."""
+    return {(document["agent"], json.dumps(item, sort_keys=True)): item
+            for message in document["messages"] for item in message.get("artifacts", [])}
+
+
+def _whole(runtime: Path, role: str, reference: dict[str, Any]) -> bool:
+    try:
+        chat_artifacts.native_bytes(runtime, role, reference)
+    except (OSError, ValueError, KeyError, TypeError):
+        return False
+    return True
 
 
 def export(runtime: Path) -> dict[str, Any]:
@@ -236,10 +279,13 @@ def export(runtime: Path) -> dict[str, Any]:
 
 
 def check(runtime: Path, backup: Path | None = None) -> dict[str, Any]:
-    """Whether each conversation is in the archive and in a restored backup, byte for byte."""
+    """Whether each conversation, and each file it refers to, is in the archive's reach and
+    in a restored backup, byte for byte."""
     problems: list[str] = []
-    missing_files = 0
+    references: dict[tuple[str, str], dict[str, Any]] = {}
+    in_backup: int | None = None
     with _quiet(runtime):
+        moment = _moment(runtime)
         folder = runtime / ARCHIVE
         idents, strays = _sources(runtime)
         problems += [f"{name} : fichier inattendu" for name in strays]
@@ -252,8 +298,10 @@ def check(runtime: Path, backup: Path | None = None) -> dict[str, Any]:
                          for name in sorted(os.listdir(folder)) if name not in known]
         for name in sorted(sums):
             try:
-                _archived(folder, name, sums)
-            except (OSError, ValueError) as exc:
+                kept = _archived(folder, name, sums)
+                if kept is not None and name.endswith(".json"):
+                    references |= _files(json.loads(kept))
+            except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
                 problems.append(f"{name} : "
                                 + ("illisible" if isinstance(exc, OSError) else str(exc)))
         for ident in idents:
@@ -266,12 +314,10 @@ def check(runtime: Path, backup: Path | None = None) -> dict[str, Any]:
             files[f"source:{name}"] = _sha(raw)
             if sums.get(name) != _sha(raw):
                 problems.append(f"{name} : absente de l'archive ou plus récente qu'elle")
-            for message in document["messages"]:
-                for item in message.get("artifacts", []):
-                    try:
-                        chat_artifacts.native_bytes(runtime, document["agent"], item)
-                    except (OSError, ValueError, KeyError, TypeError):
-                        missing_files += 1
+            references |= _files(document)
+        lost = [item for (role, _), item in references.items() if not _whole(runtime, role, item)]
+        problems += [f"{item['name']} ({item['receipt']}) : fichier absent ou invalide dans "
+                     "l'espace du rôle" for item in lost]
         if not sums and idents:
             problems.append("aucune archive : lancer l'export")
         restored = None
@@ -287,10 +333,21 @@ def check(runtime: Path, backup: Path | None = None) -> dict[str, Any]:
                         restored = False
                         problems.append(f"{plain} : absent ou différent dans la sauvegarde "
                                         f"({'conversation' if source else 'archive'})")
+                in_backup = 0
+                for (role, _), item in references.items():
+                    if _whole(target, role, item):
+                        in_backup += 1
+                        continue
+                    restored = False
+                    problems.append(f"{item['name']} ({item['receipt']}) : fichier absent ou "
+                                    "invalide dans la sauvegarde")
+        if _moment(runtime) != moment:
+            problems.append("l'historique ou l'archive a changé pendant le contrôle")
     ready = not problems and restored is True
     return {"verdict": "READY" if ready else "NOT_READY", "conversations": len(idents),
             "archived": sum(name.endswith(".json") for name in sums),
             "backup": {None: "NOT_CHECKED", True: "RESTORED_IDENTICAL",
                        False: "DIFFERENT"}[restored],
-            "files_not_found": missing_files, "problems": problems[:50],
+            "files": len(references), "files_not_found": len(lost),
+            "files_in_backup": in_backup, "problems": problems[:50],
             "problem_count": len(problems), "deleted": 0}
