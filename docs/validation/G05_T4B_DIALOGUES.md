@@ -62,7 +62,7 @@ Sonde ponctuelle dans la vraie Control UI (Chromium, hors rapport JSON) : la men
 
 Trente-quatre protections retirées une à une : 29 détectées du premier coup. Les cinq autres manquaient de test ou de mutation valide ; tests ajoutés, toutes détectées.
 
-Contrôles précédents rejoués sur le candidat avec ce code : projets T3 et missions T4a passent (27/27 chacun). Surfaces, admission et identités : rejeu en cours au moment de ce commit.
+Contrôles précédents rejoués sur le candidat avec ce code : missions 27/27, projets 27/27, surfaces 32/32, admission 19/19, identités 13/13. `check_openclaw_schema`, `check_agent_toolkit`, `check_prompt_size` et `check_termination_contract` passent aussi.
 
 ## 8. Rejouer
 
