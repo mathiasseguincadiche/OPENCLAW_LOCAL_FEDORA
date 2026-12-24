@@ -423,7 +423,7 @@ Familles atteignables par l'identité quotidienne (`operator.write`), classées 
 | Tours d'agent | `chat.send`, `sessions.send`, `sessions.create`, `agent`, `sessions.steer*` | Admission T2a + porte | Mesuré |
 | Inférence hors tour | `chat.predict`, `transcripts.summarize`, `sessions.title.prepare` | Porte : aucun tour admis, donc refus ; pendant un tour, réservée au propriétaire et sérialisée | Une génération annexe de `sessions.create`, invisible au hook, est mesurée : directe sans porte (§3.8), refusée avec elle. Les autres méthodes : par construction, non mesurées |
 | Outils et intégrations | `tools.invoke`, `mcp.app.*`, `computer.invoke`, `node.invoke` | Listes d'outils par rôle du toolkit ; nœuds non configurés | **À mesurer** (R18) |
-| Capacités des agents | `skills.library.import/upload/mutate/activate` | Aucune spécifique | **À mesurer ou refuser** : modifierait les capacités des agents |
+| Capacités des agents | `skills.library.import/upload/mutate/activate` | Aucune spécifique | Écriture de texte puis attachement : mesurés en [T5b](G05_T5B_PIECES_JOINTES.md), la compétence n'atteint aucun rôle. `import` et `mutate` : **à mesurer** |
 | Comptes de modèles | `users.authConnect.*`, `users.selectModelAccount`, `users.unlinkAuthProfile` | `models.mode: replace`, fournisseur Ollama seul | **À mesurer** |
 | Partage et diffusion | `session.publicShare.set`, `push.web.*`, `send`, `message.action` | Gateway en boucle locale ; aucun canal | **À mesurer** |
 | Projets et dépôts | `projects.add`, `projects.searchRemote`, `worktrees.create`, `sessions.github.*` | `gateway.github` (R20) | Fermé en [T5a](G05_T5A_INTEGRATIONS.md) |

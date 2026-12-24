@@ -59,6 +59,7 @@ Dans une conversation native, **toi seul** conduis un projet, par des commandes 
 
 Toujours sans modèle, dans la même conversation :
 
+- `/joindre` ajoute au projet les fichiers joints à ton message, avant l'analyse.
 - `/chercher <mots>` cite des passages du projet ; `/sources` montre ce qui a été lu.
 - `/garder` conserve la dernière réponse du rôle. `/voir 1` la relit, `/accepter 1` donne le code qui l'ajoute aux notes du projet.
 - `/livrables` et `/fichiers` listent les fichiers avec leur empreinte ; `/fichiers 1` en dépose une copie dans l'atelier.

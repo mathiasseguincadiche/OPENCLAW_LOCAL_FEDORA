@@ -1,0 +1,265 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "entries": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ },
+ "config_sha256": "76adf46a8f58636babaa3440d0d7e5c21f53d0ef06e64887e09bb3fea11df6f3",
+ "observed": {
+  "entries": {
+   "administrator_only": {
+    "agents.update": {
+     "error": "{\"code\": \"FORBIDDEN\", \"message\": \"missing scope: operator.admin\", \"details\": {\"code\": \"MISSING_SCOPE\", \"missingScope\": \"operator.admin\", \"requiredScopes\": [\"operator.admin\"]}}",
+     "ok": false,
+     "refusal_shown_live": false
+    },
+    "skills.install": {
+     "error": "{\"code\": \"FORBIDDEN\", \"message\": \"missing scope: operator.admin\", \"details\": {\"code\": \"MISSING_SCOPE\", \"missingScope\": \"operator.admin\", \"requiredScopes\": [\"operator.admin\"]}}",
+     "ok": false,
+     "refusal_shown_live": false
+    },
+    "skills.upload.begin": {
+     "error": "{\"code\": \"FORBIDDEN\", \"message\": \"missing scope: operator.admin\", \"details\": {\"code\": \"MISSING_SCOPE\", \"missingScope\": \"operator.admin\", \"requiredScopes\": [\"operator.admin\"]}}",
+     "ok": false,
+     "refusal_shown_live": false
+    },
+    "terminal.upload": {
+     "error": "{\"code\": \"FORBIDDEN\", \"message\": \"missing scope: operator.admin\", \"details\": {\"code\": \"MISSING_SCOPE\", \"missingScope\": \"operator.admin\", \"requiredScopes\": [\"operator.admin\"]}}",
+     "ok": false,
+     "refusal_shown_live": false
+    }
+   },
+   "answered": 1,
+   "companion": {
+    "content_reached_model": false,
+    "error": "null",
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "ok": true,
+    "refusal_shown_live": false
+   },
+   "create": {
+    "content_reached_model": false,
+    "error": "null",
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "ok": true,
+    "refusal_shown_live": true
+   },
+   "http_image": {
+    "content_reached_model": false,
+    "error": "{\"error\":{\"message\":\"internal error\",\"type\":\"api_error\"}}",
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "ok": false,
+    "status": 500,
+    "type": "application/json; charset=utf-8"
+   },
+   "http_text": {
+    "content_reached_model": false,
+    "head": "{\"id\":\"chatcmpl_e7fb62eb-f44e-4c91-8932-dbd6a2ed3dc1\",\"object\":\"chat.completion\",\"created\":1798140718,\"model\":\"openclaw/chef-operations\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"G05 réponse sans-nonce\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":1,\"",
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "ok": true,
+    "status": 200,
+    "type": "application/json; charset=utf-8"
+   },
+   "image": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse sans-nonce\"}]",
+    "content_reached_model": false,
+    "images": [
+     "4b0180a2abf1c38e18487ee2c95ca4e4cf5b4d48f957b2f6b22bd9486f8fe394",
+     "92c7f31bf28a7f66a23dba5fd577b3cfae2ed7e599ad6872cfde2f839b3fc082"
+    ],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "keep_after_refusal": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : la dernière réponse du rôle est incomplète ou interrompue, ou une question posée depuis n'a pas de réponse : rien n'est gardé\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "model_reads_staged": {
+    "context_sha256": "8ee92454b788b8d3d902e03e0bbf3fb5ac92122038915574564a1c1c98592793",
+    "offered": false,
+    "requests": 2,
+    "result": "[tool error] ClawFedora : fichier hors du périmètre de cette conversation. Le projet rattaché se lit avec clawfedora_project.",
+    "sent": {
+     "error": "null",
+     "ok": true
+    },
+    "tools": [
+     "agents_list",
+     "clawfedora_artifact",
+     "clawfedora_ci_report",
+     "clawfedora_github_audit",
+     "clawfedora_impact",
+     "clawfedora_notion_audit",
+     "clawfedora_notion_inventory",
+     "clawfedora_outline",
+     "clawfedora_search",
+     "clawfedora_tool_status",
+     "pdf",
+     "read",
+     "session_status",
+     "view_image",
+     "web_fetch",
+     "web_search"
+    ]
+   },
+   "model_reads_upload": {
+    "context_sha256": "ca9bc19ba8409d569b66a4598f3f5be53b8c85d88ee76bbadda4495e5f7303cf",
+    "offered": false,
+    "requests": 2,
+    "result": "[tool error] ClawFedora : fichier hors du périmètre de cette conversation. Le projet rattaché se lit avec clawfedora_project.",
+    "sent": {
+     "error": "null",
+     "ok": true
+    },
+    "tools": [
+     "agents_list",
+     "clawfedora_artifact",
+     "clawfedora_ci_report",
+     "clawfedora_github_audit",
+     "clawfedora_impact",
+     "clawfedora_notion_audit",
+     "clawfedora_notion_inventory",
+     "clawfedora_outline",
+     "clawfedora_search",
+     "clawfedora_tool_status",
+     "pdf",
+     "read",
+     "session_status",
+     "view_image",
+     "web_fetch",
+     "web_search"
+    ]
+   },
+   "other_command": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Cette commande ne prend pas de fichier. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "read_only": {
+    "answer": "",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "{\"code\": \"FORBIDDEN\", \"message\": \"missing scope: operator.write\", \"details\": {\"code\": \"MISSING_SCOPE\", \"missingScope\": \"operator.write\", \"requiredScopes\": [\"operator.write\"]}}",
+     "ok": false,
+     "refusal_shown_live": false
+    }
+   },
+   "refused_later": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "skill": {
+    "attached": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    },
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 2,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "saved": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "staged_image_found": true,
+   "stored_upload_found": true,
+   "too_many": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** 4 images au plus par question. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   }
+  }
+ },
+ "scope": "synthetic files and projects, scripted Ollama, no network, throwaway runtime",
+ "verdicts": {
+  "cleanup_complete": "PASS",
+  "companion_image_refused": "PASS",
+  "create_with_document_refused": "PASS",
+  "images_reach_the_vision_model": "PASS",
+  "library_skill_never_reaches_a_role": "PASS",
+  "model_cannot_open_an_upload": "PASS",
+  "openai_api_image_refused": "PASS",
+  "other_command_refuses_files": "PASS",
+  "other_uploads_stay_administrator_only": "PASS",
+  "read_only_client_refused": "PASS",
+  "refused_question_blocks_keep": "PASS",
+  "too_many_images_refused": "PASS"
+ }
+}

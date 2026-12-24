@@ -38,8 +38,10 @@ Une question ou un exemple : reste en discussion. Pour des fichiers à
 produire, corriger et valider en plusieurs étapes, crée un projet depuis
 le tableau de bord et approuve le plan. L'[atelier Projets](04-atelier-projets.md)
 centralise les sources, les tâches et les preuves.
-Pour utiliser des documents de référence, passe par les imports du projet ;
-les pièces jointes de l'ancienne interface ne sont pas promises dans le chat natif.
+Pour utiliser des documents de référence, ajoute-les au projet : dans sa
+conversation OpenClaw, joins-les à un message contenant seulement `/joindre`.
+Une question peut porter des images, pas des documents
+([détails](06-fichiers-et-schemas.md)).
 
 Dans un fil lié au bon projet, utilise les commandes humaines `!etat`,
 `!sources`, `!planifier` pour les opérations documentées par

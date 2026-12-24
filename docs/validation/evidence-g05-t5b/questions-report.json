@@ -1,0 +1,220 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "questions": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ },
+ "config_sha256": "76adf46a8f58636babaa3440d0d7e5c21f53d0ef06e64887e09bb3fea11df6f3",
+ "observed": {
+  "questions": {
+   "agent_image": {
+    "answer": "",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "archive": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "audio": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "blank": {
+    "error": "null",
+    "ok": true,
+    "refusal_shown_live": true
+   },
+   "docx": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "false_image": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : pièce jointe non transmise. Une question accepte des images PNG, JPEG ou WebP lisibles, avec un rôle dont le modèle lit les images. Un document s'ajoute au projet avec `/joindre`. (blocked by clawfedora-toolkit)\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "html": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "pdf": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "program": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "secrets": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "session_send": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "session_steer": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "staged_documents": [],
+   "svg": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "text": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": true
+    }
+   },
+   "text_only_role": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : pièce jointe non transmise. Une question accepte des images PNG, JPEG ou WebP lisibles, avec un rôle dont le modèle lit les images. Un document s'ajoute au projet avec `/joindre`. (blocked by clawfedora-toolkit)\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   }
+  }
+ },
+ "scope": "synthetic files and projects, scripted Ollama, no network, throwaway runtime",
+ "verdicts": {
+  "agent_image_refused": "PASS",
+  "cleanup_complete": "PASS",
+  "documents_never_reach_the_model": "PASS",
+  "documents_not_copied_to_a_role": "PASS",
+  "false_image_refused": "PASS",
+  "refusal_shown_in_a_blank_conversation": "PASS",
+  "sessions_send_refused": "PASS",
+  "sessions_steer_refused": "PASS",
+  "text_only_model_gets_no_image": "PASS"
+ }
+}

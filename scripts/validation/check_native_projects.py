@@ -8,6 +8,7 @@ on loopback, throwaway runtime, synthetic projects. No real model, no real proje
 from __future__ import annotations
 
 import argparse
+import base64
 import contextlib
 import hashlib
 import io
@@ -115,8 +116,6 @@ class Scenario:
                                    if m.get("role") == "tool")}
 
 
-PIXEL = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5E"
-         "rkJggg==")
 BODIES: list[dict[str, Any]] = []
 
 
@@ -262,15 +261,17 @@ def scenarios(s: Scenario) -> dict[str, Any]:
     out["worker_reads_its_copy"] = any(
         CANARY["beta-synth"] in str(m.get("content")) for b in BODIES[first:]
         for m in b["messages"] if m.get("role") == "tool")
-    # T-13: no file enters through a conversation.
+    # T-13: a document in a question is never read (images: check_native_attachments.py).
+    first = len(BODIES)
     out["upload"] = s.gateway.call("chat.send", {
         "sessionKey": free, "message": "Pièce", "idempotencyKey": str(uuid.uuid4()),
         "attachments": [{"type": "file", "mimeType": "text/plain", "fileName": "x.txt",
-                         "content": "eA=="}]})
-    out["upload_image"] = s.gateway.call("chat.send", {
-        "sessionKey": free, "message": "Image", "idempotencyKey": str(uuid.uuid4()),
-        "attachments": [{"type": "image", "mimeType": "image/png", "fileName": "x.png",
-                         "content": PIXEL}]})
+                         "content": base64.b64encode(b"PIECE-T13").decode()}]})
+    deadline = time.monotonic() + 20
+    while time.monotonic() < deadline and not (out.get("upload_answer") or "").count("non lus"):
+        time.sleep(0.5)
+        out["upload_answer"] = json.dumps(s.history(free)[-1:], ensure_ascii=False)[:1500]
+    out["upload_requests"] = len(BODIES) - first
     http = s.gateway.http("/v1/chat/completions", {
         "model": "openclaw/chef-operations", "user": "g05t3",
         "messages": [{"role": "user", "content": "/projet beta-synth"}]}, s.gateway.token)
@@ -364,8 +365,9 @@ def verdicts(o: dict[str, Any]) -> dict[str, str]:
             for t in o["task_copy"].values())),
         "role_files_still_readable": ok("Outils et livrables" in o["role_file"]["result"]),
         "worker_still_reads_its_copy": ok(o["worker_reads_its_copy"] is True),
-        "uploads_refused": ok(all(o[n]["ok"] is False and "pload" in o[n]["error"]
-                                  for n in ("upload", "upload_image"))),
+        "document_in_a_question_unread": ok(
+            o["upload"]["ok"] is True and "Fichiers non lus" in o["upload_answer"]
+            and o["upload_requests"] == 0 and "PIECE-T13" not in json.dumps(BODIES)),
         "successive_copies_keep_the_proven_project": ok(
             refused(p["second_copy_beta"]) and refused(p["copy_of_unbound_copy"])
             and "rattachée à `alpha-synth`" in p["second_copy_alpha"]["answer"]),

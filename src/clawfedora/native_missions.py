@@ -62,14 +62,14 @@ JOBS = {
 DIRECT = ("questions", "repondre", "valider", "pause", "modifier", "livrer", "pratique")
 COMMANDS = ("creer", "approuver", *JOBS, *DIRECT)
 # Answered by ``native_integrations`` (G05-T5a), named by the shared engine.
-KEPT = ("sources", "garder", "propositions", "voir", "accepter", "refuser")
+KEPT = ("sources", "joindre", "garder", "propositions", "voir", "accepter", "refuser")
 LABELS = {
     "import": "import des fichiers", "analysis": "rédaction de l'analyse",
     "plan": "rédaction du plan", "run": "exécution du plan", "validation": "audit de validation",
     "review": "relecture indépendante", "delivery": "livraison finale",
 }
 NEXT = {
-    "INTAKE_READY": "`/analyser` demande une analyse. Pour joindre des fichiers avant : `/importer`.",
+    "INTAKE_READY": "`/analyser` demande une analyse. Avant, `/joindre` ajoute des fichiers.",
     "CLARIFICATION_REQUIRED": "`/questions` liste les précisions attendues, `/repondre` y répond.",
     "ANALYZED": "`/planifier` demande un plan.",
     "ASSIGNED": "`/lancer` démarre le plan approuvé.",

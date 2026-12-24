@@ -115,7 +115,7 @@ Une personne rattache une conversation à un projet avec `/projet <id>`. Le mod�
 
 ## D-G05-T3-02 — Pièces jointes natives : fermées temporairement (décidée par Mathias, 24 décembre 2026)
 
-`gateway.uploads.enabled: false` est maintenu en T3. Ce n'est pas définitif : fichiers, documents, captures et images joints depuis la Control UI sont une capacité importante de la cible. Leur intégration sécurisée est le lot **T5b** de l'[ADR](ARCHITECTURE_TRANSITION_OPENCLAW.md), exigé avant T6. Aucune réouverture brute sans qualification.
+`gateway.uploads.enabled: false` est maintenu en T3. Ce n'est pas définitif : fichiers, documents, captures et images joints depuis la Control UI sont une capacité importante de la cible. Leur intégration sécurisée est le lot **T5b** de l'[ADR](ARCHITECTURE_TRANSITION_OPENCLAW.md), exigé avant T6. Aucune réouverture brute sans qualification. Suite : D-G05-T5B-01.
 
 ## D-G05-T3-03 — Compaction native : refus conservé (décidée par Mathias, 24 décembre 2026)
 
@@ -154,6 +154,18 @@ Les discussions de l'Atelier deviennent une archive en lecture seule, copie exac
 | Reprise | Copie perdue : retaper `/fichiers <n>` |
 | Retour arrière | Retirer `gateway.github` rouvre la recherche, les clones et la connexion `gh` : à ne faire que sur décision |
 | Maintenance | Rejouer `check_native_integrations.py` à chaque version d'OpenClaw : le sens de `gateway.github` et la forme des résultats d'outil sont des faits amont |
+
+## D-G05-T5B-01 — Pièces jointes natives, filtrées par le toolkit (proposée, lot T5b)
+
+`gateway.uploads.enabled` passe à `true`. La fusion de la PR par Mathias vaut décision de réouverture. OpenClaw ne contrôle rien : le toolkit transmet les images aux seuls modèles qui les lisent, remet les fichiers de `/joindre` au projet rattaché et refuse le reste sans le lire. [Rapport](validation/G05_T5B_PIECES_JOINTES.md).
+
+| Élément | Valeur |
+| --- | --- |
+| Code | `src/clawfedora/native_attachments.py`, toolkit 0.11.0, `openclaw_config.py` ; aucune dépendance ni service |
+| État et sauvegarde | Fichiers reçus : dans le projet. Copie d'OpenClaw : `state/openclaw/media/inbound`, jamais supprimée automatiquement |
+| Reprise | `/joindre` refusé : rien n'a changé, joindre de nouveau |
+| Retour arrière | `uploads.enabled: false` ferme tout ; les fichiers déjà reçus restent dans leur projet |
+| Maintenance | Rejouer `check_native_attachments.py` à chaque version d'OpenClaw : l'ordre des hooks, la forme de l'annonce des fichiers et le conflit d'historique sont des faits amont |
 
 ## À décider
 

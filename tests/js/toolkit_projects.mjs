@@ -26,7 +26,7 @@ plugin.register({
   registerTool: (factory) => factories.push(factory),
   registerCommand: (definition) => commands.set(definition.name, definition),
   on: (name, handler) => { hooks[name] = handler; },
-  runtime: { agent: { session: { getSessionEntryAsync: async ({ sessionKey }) => sessions[sessionKey] } } },
+  runtime: { state: { resolveStateDir: () => `${runtime}/state/openclaw` }, agent: { session: { getSessionEntryAsync: async ({ sessionKey }) => sessions[sessionKey] } } },
 });
 const out = [];
 for (const step of steps) {
@@ -37,6 +37,8 @@ for (const step of steps) {
     out.push(await commands.get(step.name).handler(step.ctx));
   } else if (step.kind === "guard") {
     out.push((await hooks.before_tool_call(step.event, step.ctx))?.block === true);
+  } else if (step.kind === "hook") {
+    out.push((await hooks[step.name](step.event, step.ctx ?? {})) ?? null);
   } else if (step.kind === "write") {
     out.push(hooks.before_message_write({ message: step.message }, {}) ?? null);
   } else {

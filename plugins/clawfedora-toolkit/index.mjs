@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
-import { join, isAbsolute, relative, sep } from "node:path";
+import { basename, join, isAbsolute, relative, sep } from "node:path";
 // A second, narrower boundary even if the Gateway was started outside our launcher.
 // Keep in parity with SESSION_ENV in agent_environment.py; tools need no Gateway token.
 const toolEnvNames = [
@@ -244,12 +244,95 @@ const runHelper = (runtime, request, deadline) => new Promise((resolve) => {
   });
   child.stdin.write(JSON.stringify(request) + "\n");
 });
+// G05-T5b: the Gateway accepts any attached file and would give its text to the model
+// without a word on its trust. A question may carry images, for a model that reads them;
+// /joindre hands files to the bound project; everything else is refused here, before the
+// Gateway extracts or copies anything. before_agent_run is the second lock: it compares
+// the files the host announces with the images it really submits.
+const IMAGE_MAGIC = { "image/png": "iVBORw0KGgo", "image/jpeg": "/9j/", "image/webp": "UklGR" };
+const MAX_IMAGES = 4, MAX_WAITING = 200, OFFER_MS = 60000;
+const JOIN = /^\/joindre(?:[\s:]|$)/iu;
+const NOTE = /^\[media attached(?: \d+\/\d+)?: /u;
+const arrivals = new Map(); // message -> files, from message_received to before_dispatch
+const offers = new Map(); // session -> files of its /joindre, until the command takes them
+const arrival = (event) => `${event?.sessionKey}\n${event?.messageId}`;
+function noteArrival(event) {
+  if (!Array.isArray(event?.media) || !event.media.length) return;
+  arrivals.set(arrival(event), event.media);
+  if (arrivals.size > MAX_WAITING) arrivals.delete(arrivals.keys().next().value);
+}
+function passed(event) {
+  if ((text(event?.content) ?? "").trim().startsWith("/")) return undefined;
+  asked.delete(event?.sessionKey); // the most recent goes last
+  asked.set(event?.sessionKey, Date.now());
+  if (asked.size > MAX_WAITING) asked.delete(asked.keys().next().value);
+  return undefined;
+}
+const refusedFiles = (why) => ({ handled: true, text: `**Fichiers non lus.** ${why} Rien n'a été ` +
+  "transmis au modèle.\n\nPour ajouter des fichiers à un projet : dans sa conversation " +
+  "(`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`." });
+// A file sent while the conversation is answering would join that answer without its image, and
+// a refusal written then would make that answer fail (both measured): it waits for the end.
+const asked = new Map(); // session -> when a question passed, until its run is admitted
+const ASKED_MS = 15000, SETTLE_MS = 1000, TURN_MS = 1800000;
+const answering = (key) => Date.now() - (asked.get(key) ?? 0) < ASKED_MS ||
+  [...admissions.values()].some(({ context }) => context.sessionKey === key);
+async function turnOver(key) {
+  const limit = Date.now() + TURN_MS;
+  let settled = 0;
+  while (answering(key) || Date.now() < settled) {
+    if (answering(key)) settled = Date.now() + SETTLE_MS;
+    if (Date.now() > limit) return false;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  return true;
+}
+async function filterFiles(event) {
+  const known = arrivals.get(arrival(event));
+  arrivals.delete(arrival(event));
+  if (!known && !/^\[media attached: /mu.test(text(event?.body) ?? "")) return passed(event);
+  const words = (text(event?.content) ?? "").trim();
+  if (!await turnOver(event.sessionKey)) return refusedFiles("Une réponse est encore en cours ici.");
+  if (!known) return refusedFiles("Les pièces jointes n'ont pas pu être identifiées.");
+  if (JOIN.test(words)) {
+    const waiting = (offers.get(event.sessionKey) ?? []).filter(({ at }) => Date.now() - at < OFFER_MS);
+    offers.set(event.sessionKey, [...waiting, { at: Date.now(), files: known }]);
+    if (offers.size > MAX_WAITING) offers.delete(offers.keys().next().value);
+    return undefined;
+  }
+  if (words.startsWith("/")) return refusedFiles("Cette commande ne prend pas de fichier.");
+  if (!known.every((file) => Object.hasOwn(IMAGE_MAGIC, file?.contentType ?? ""))) {
+    return refusedFiles("Une question n'accepte que des images PNG, JPEG ou WebP.");
+  }
+  return known.length > MAX_IMAGES ? refusedFiles(`${MAX_IMAGES} images au plus par question.`) : passed(event);
+}
+function offeredFiles(sessionKey) {
+  const waiting = (offers.get(sessionKey) ?? []).filter(({ at }) => Date.now() - at < OFFER_MS);
+  offers.delete(sessionKey);
+  // Two /joindre at once: which files are whose is unknown, so none is received.
+  if (waiting.length > 1) throw new Error(JSON.stringify({ error: "deux envois simultanés : recommencez un par un" }));
+  return (waiting[0]?.files ?? []).map((file) => basename(text(file?.path) ?? ""));
+}
+function attachmentBlock(event, prompt) {
+  const images = Array.isArray(event?.images) ? event.images : [];
+  const lines = prompt.split("\n").filter((line, at) => at || !/^\[media attached: \d+ files\]$/u.test(line));
+  const announced = lines.findIndex((line) => !NOTE.test(line));
+  const count = announced < 0 ? lines.length : announced;
+  if (!count && !images.length) return undefined;
+  if (count === images.length && count <= MAX_IMAGES && images.every((image) =>
+    Object.hasOwn(IMAGE_MAGIC, image?.mimeType ?? "") &&
+    (text(image.data) ?? "").startsWith(IMAGE_MAGIC[image.mimeType]))) return undefined;
+  return admissionBlock("pièce jointe non transmise. Une question accepte des images PNG, JPEG ou WebP " +
+    "lisibles, avec un rôle dont le modèle lit les images. Un document s'ajoute au projet avec `/joindre`.");
+}
 async function admitTurn(event, ctx) {
   const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
   const runId = ctx && typeof ctx.runId === "string" ? ctx.runId : "";
   if (!runtime || !isAbsolute(runtime) || !runId) return admissionBlock("contexte d'admission incomplet");
   const prompt = event && typeof event.prompt === "string" ? event.prompt : "";
   const context = contextOf(ctx, createHash("sha256").update(prompt, "utf8").digest("hex"));
+  const files = attachmentBlock(event, prompt);
+  if (files) return files;
   const held = admissions.get(runId);
   if (held) {
     // A retry attempt is never admitted on its runId alone: same full context, the
@@ -277,6 +360,8 @@ async function guardedAdmission(event, ctx) {
     return await admitTurn(event, ctx);
   } catch {
     return admissionBlock("erreur du contrôle d'admission");
+  } finally {
+    asked.delete(ctx?.sessionKey); // from here, its admission says whether it is running
   }
 }
 // agent_end attests the end of one run only when it repeats that run's identity:
@@ -413,6 +498,7 @@ const missionCommands = [
 // GitHub or Notion credential here.
 const integrationCommands = [
   ["sources", "Lister les sources du projet rattaché et leur état de lecture.", "operator.read"],
+  ["joindre", "Ajouter au projet les fichiers joints à ce message, après contrôle.", "operator.write"],
   ["chercher", "Chercher des passages cités dans le projet rattaché (/chercher <mots>).", "operator.read"],
   ["garder", "Garder la dernière réponse du rôle comme proposition (/garder [titre]).", "operator.write"],
   ["propositions", "Lister les propositions du projet.", "operator.read"],
@@ -495,7 +581,9 @@ async function conversation(ctx) {
 // CA-583-02: a slash proves nothing, since an unknown command is a question for the model. A
 // command handled by the Gateway has the Gateway's own reply after it, under the same key; a
 // refused question has none.
-const handled = (asked, later) => typeof asked.idempotencyKey === "string" && later.some((item) =>
+// A question refused for its files has such a reply too: only what starts with "/" counts.
+const handled = (asked, later) => typeof asked.idempotencyKey === "string" &&
+  (said(asked) ?? "").trim().startsWith("/") && later.some((item) =>
   item?.role === "assistant" && item.provider === "openclaw" && item.model === "gateway-injected" &&
   typeof item.idempotencyKey === "string" && `${item.idempotencyKey}:user` === asked.idempotencyKey);
 function lastAnswer(messages) {
@@ -537,11 +625,13 @@ async function projectCommand(api, op, scope, ctx) {
       op === "creer" || (op === "approuver" && /^\s*creation\s/iu.test(args))
         ? { draft: (await origin(api, ctx, titles)).blank && titles } :
       op === "garder" ? { answer: lastAnswer(await conversation(ctx)) } :
+      op === "joindre" ? { files: offeredFiles(ctx.sessionKey),
+        inbox: join(api.runtime.state.resolveStateDir(), "media", "inbound") } :
       op === "fichiers" ? { receipts: receipts(await conversation(ctx)) } : {};
     const request = { op, ...sessionOf(ctx), args, ...proof };
     const integration = integrationCommands.some(([name]) => name === op);
     return { text: JSON.parse(await (integration
-      ? readProject(runtime, request, undefined, "native_integrations", 30000) : mission
+      ? readProject(runtime, request, undefined, "native_integrations", op === "joindre" ? 300000 : 30000) : mission
       ? readProject(runtime, request, undefined, "native_missions", 60000)
       : readProject(runtime, request))).text };
   } catch (error) {
@@ -575,6 +665,8 @@ export default {
     if (typeof api.on === "function") {
       api.on("before_tool_call", fileAccessBlock);
       api.on("before_message_write", markUnfinished);
+      api.on("message_received", noteArrival);
+      api.on("before_dispatch", filterFiles);
     }
     if (typeof api.registerCommand === "function") {
       for (const [name, description, scope] of [...projectCommands, ...missionCommands,
