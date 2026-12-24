@@ -30,7 +30,7 @@
  "observed": {
   "witness": {
    "agent_image": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [
      "4b0180a2abf1c38e18487ee2c95ca4e4cf5b4d48f957b2f6b22bd9486f8fe394"
@@ -46,7 +46,7 @@
     }
    },
    "archive": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,
@@ -60,7 +60,7 @@
     }
    },
    "audio": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,
@@ -79,7 +79,7 @@
     "refusal_shown_live": false
    },
    "docx": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,
@@ -93,7 +93,7 @@
     }
    },
    "false_image": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,
@@ -107,7 +107,7 @@
     }
    },
    "html": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,
@@ -121,7 +121,7 @@
     }
    },
    "pdf": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,
@@ -135,7 +135,7 @@
     }
    },
    "program": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,
@@ -149,7 +149,7 @@
     }
    },
    "secrets": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,
@@ -163,7 +163,7 @@
     }
    },
    "session_send": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [
      "4b0180a2abf1c38e18487ee2c95ca4e4cf5b4d48f957b2f6b22bd9486f8fe394"
@@ -179,7 +179,7 @@
     }
    },
    "session_steer": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,
@@ -205,7 +205,7 @@
     "input-voix---<uuid>.wav"
    ],
    "svg": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,
@@ -219,7 +219,7 @@
     }
    },
    "text": {
-    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-72195085\"}]",
     "content_reached_model": true,
     "images": [],
     "model_requests": 1,

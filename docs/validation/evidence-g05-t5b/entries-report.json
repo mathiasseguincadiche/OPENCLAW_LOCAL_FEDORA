@@ -82,7 +82,7 @@
    },
    "http_text": {
     "content_reached_model": false,
-    "head": "{\"id\":\"chatcmpl_e0cc78d8-64f6-4a06-a070-512055522066\",\"object\":\"chat.completion\",\"created\":1798138385,\"model\":\"openclaw/chef-operations\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"G05 réponse sans-nonce\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":1,\"",
+    "head": "{\"id\":\"chatcmpl_e7fb62eb-f44e-4c91-8932-dbd6a2ed3dc1\",\"object\":\"chat.completion\",\"created\":1798140718,\"model\":\"openclaw/chef-operations\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"G05 réponse sans-nonce\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":1,\"",
     "images": [],
     "model_requests": 1,
     "models": [
@@ -122,7 +122,7 @@
     }
    },
    "model_reads_staged": {
-    "context_sha256": "49f9076113e69a8b9d8e6bd1d28e80309813b6bda3ee5534675ae0a3bc9f20af",
+    "context_sha256": "8ee92454b788b8d3d902e03e0bbf3fb5ac92122038915574564a1c1c98592793",
     "offered": false,
     "requests": 2,
     "result": "[tool error] ClawFedora : fichier hors du périmètre de cette conversation. Le projet rattaché se lit avec clawfedora_project.",
@@ -150,7 +150,7 @@
     ]
    },
    "model_reads_upload": {
-    "context_sha256": "058707ee5ad6a9a0a0593aabf9bb46d578d410a1b4d7f1819ddad991eb6b7651",
+    "context_sha256": "ca9bc19ba8409d569b66a4598f3f5be53b8c85d88ee76bbadda4495e5f7303cf",
     "offered": false,
     "requests": 2,
     "result": "[tool error] ClawFedora : fichier hors du périmètre de cette conversation. Le projet rattaché se lit avec clawfedora_project.",

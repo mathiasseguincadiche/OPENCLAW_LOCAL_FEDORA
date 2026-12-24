@@ -10,6 +10,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Une question peut porter jusqu'à quatre images si le modèle du rôle les lit. Un document, une autre commande avec fichier ou un format inconnu : refusés sans être lus.
 - `gateway.uploads.enabled: true` (décision de réouverture à la fusion) ; analyse annexe des médias coupée (`tools.media`).
 - Corrigé : un ajout de sources refusé (secret, nom déjà pris) pouvait effacer les textes déjà extraits du projet.
+- Corrigé : un ajout de sources interrompu (délai, arrêt, coupure) laissait le projet à moitié modifié. Il est maintenant annulé, `/importer` et sources GitHub/Notion compris.
 - Contrôle candidat `scripts/validation/check_native_attachments.py` (hors CI, 38 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T5B_PIECES_JOINTES.md).
 
 ### G05-T5a — Recherches, documents et capacités

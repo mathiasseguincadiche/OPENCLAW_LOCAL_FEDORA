@@ -26,13 +26,18 @@ from clawfedora.approval_view import exact
 from clawfedora.chat_document_preview import _image
 from clawfedora.core_config import core_contract
 from clawfedora.project_common import read_json, sha256_file
-from clawfedora.project_intake import _format_kind, append_intake_items
+from clawfedora.project_intake import (
+    _format_kind,
+    append_intake_items,
+    undo_interrupted_intake,
+)
 from clawfedora.project_worker import worker_lock
 
 MAX_FILES = 10
 MAX_FILE_BYTES = 20 * 1024 * 1024  # what the Gateway itself accepts for one attachment
 MAX_TOTAL_BYTES = 40 * 1024 * 1024
 MAX_NAME = 120
+MACROS = ("basic/", "scripts/", "xl/macrosheets/", "xl/dialogsheets/")  # besides VBA
 ACCEPTED = "texte, PDF, DOCX, PPTX, XLSX, ODT, PNG, JPEG ou WebP"
 # The Gateway's own name for a stored upload: "<cleaned name>---<uuid><extension>".
 _STORED = re.compile(r"(?:(?P<stem>[\w.-]{1,200})---)?[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"
@@ -95,7 +100,7 @@ def _check(name: str, data: bytes, policy: dict[str, Any]) -> None:
                 members = {item.casefold() for item in archive.namelist()}
         except (zipfile.BadZipFile, ValueError, OSError):
             members = set()
-        if any(item.endswith("vbaproject.bin") for item in members):
+        if any(item.endswith("vbaproject.bin") or item.startswith(MACROS) for item in members):
             raise ValueError(f"{name} : document avec macros refusé")
         valid = ("[content_types].xml" if kind == "office" else "mimetype") in members
     else:
@@ -147,6 +152,7 @@ def attach(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
         if found is None:
             raise ValueError("le projet n'est plus rattaché à cette conversation")
         project = found[0]
+        undo_interrupted_intake(project)
         intake = project / "intake"
         known = {sha256_file(path): path.name for path in intake.iterdir() if path.is_file()}
         taken = {path.name.casefold() for path in intake.iterdir()}
@@ -184,7 +190,8 @@ def _report(project: Path, added: dict[str, str], already: list[str], indexed: b
     for name, digest in added.items():
         entry = entries[f"intake/{name}"]
         if entry["sha256"] != digest:
-            raise ValueError(f"{name} : la copie du projet diffère du fichier joint")
+            raise ValueError(f"{name} : ajouté, mais la copie du projet diffère du fichier "
+                             "joint : à vérifier avant l'analyse")
         rows.append(f"| {exact(name)} | {entry['size']} | {exact(digest[:16])} | "
                     f"{READING.get(entry['status'], 'inconnue')} |")
     if already:

@@ -139,7 +139,43 @@ def _inventory(root: Path) -> dict[str, Any]:
     }
 
 
+def _journal(project: Path) -> Path:
+    return project / "context" / ".chat-intake-journal.json"
+
+
+def undo_interrupted_intake(project: Path) -> bool:
+    """Bring back the sources as they were before an addition that did not finish.
+
+    The caller holds the worker lock: the journal belongs to nobody any more.
+    """
+    path = _journal(project)
+    if not path.is_file() or path.is_symlink():
+        return False
+    before = read_json(path)
+    kept = {Path(item["path"]).parts[0] for item in before["inventory"]["files"]}
+    for name in before["names"]:
+        if not isinstance(name, str) or Path(name).name != name or name in kept:
+            raise ValueError("journal d'ajout de sources invalide")
+        target = project / "intake" / name
+        if target.is_dir() and not target.is_symlink():
+            shutil.rmtree(target)
+        else:
+            target.unlink(missing_ok=True)
+    write_json(project / "evidence/intake/inventory.json", before["inventory"])
+    write_json(project / "project.json", before["manifest"])
+    # The previous extracted texts are still in place until they are set aside.
+    ingestion, aside = project / "context/ingestion", project / "context/.ingestion-before-chat"
+    if aside.exists() or not before["ingestion"]:
+        shutil.rmtree(ingestion, ignore_errors=True)
+    if aside.exists():
+        aside.rename(ingestion)
+    path.unlink()
+    return True
+
+
 def validate_input_integrity(project: Path) -> list[str]:
+    if _journal(project).exists():
+        return ["ajout de fichiers en cours ou interrompu : ajoutez-les de nouveau"]
     failures: list[str] = []
     for label in ("intake", "sources"):
         root = project / label
@@ -426,6 +462,8 @@ def append_intake_items(
             "les sources sont figées après le début de l'analyse; créer un nouveau projet "
             "ou réviser le périmètre avant d'ajouter des fichiers"
         )
+    if undo_interrupted_intake(project):
+        payload = read_json(manifest_path)
     failures = validate_input_integrity(project)
     if failures:
         raise ValueError("intégrité des sources invalide: " + "; ".join(failures))
@@ -443,13 +481,11 @@ def append_intake_items(
         shutil.rmtree(staging)
     staging.mkdir(parents=True)
     copied: list[str] = []
-    moved: list[Path] = []
     ingestion = project / "context" / "ingestion"
     ingestion_old = project / "context" / ".ingestion-before-chat"
     inventory_path = project / "evidence/intake/inventory.json"
-    old_inventory = inventory_path.read_bytes()
-    old_manifest = manifest_path.read_bytes()
-    rebuilt = False
+    before = {"inventory": read_json(inventory_path), "manifest": read_json(manifest_path),
+              "ingestion": ingestion.exists()}
     try:
         copied = _copy_inputs(
             items,
@@ -459,16 +495,16 @@ def append_intake_items(
             max_total=max_total - current_total,
         )
         for name in copied:
-            target = project / "intake" / name
-            if target.exists():
+            if (project / "intake" / name).exists():
                 raise ValueError(f"pièce jointe: nom déjà présent: {name}")
-            shutil.move(str(staging / name), str(target))
-            moved.append(target)
         if ingestion_old.exists():
             shutil.rmtree(ingestion_old)
+        # From here until its removal, the journal undoes everything, even after a kill.
+        write_json(_journal(project), {**before, "names": copied})
+        for name in copied:
+            shutil.move(str(staging / name), str(project / "intake" / name))
         if ingestion.exists():
             ingestion.rename(ingestion_old)
-        rebuilt = True
         write_json(inventory_path, _inventory(project / "intake"))
         build_ingestion_index(project, repo_root)
         existing = payload.get("intake_items", [])
@@ -478,24 +514,13 @@ def append_intake_items(
         payload["updated_at"] = now()
         write_json(manifest_path, payload)
         chmod_read_only_files(project / "intake")
-        if ingestion_old.exists():
-            shutil.rmtree(ingestion_old)
-        return copied
-    except Exception:
-        for path in moved:
-            try:
-                path.chmod(0o600)
-                path.unlink()
-            except OSError:
-                pass
-        inventory_path.write_bytes(old_inventory)
-        manifest_path.write_bytes(old_manifest)
-        # Before that point the extracted texts are still the project's own: keep them.
-        if rebuilt:
-            shutil.rmtree(ingestion, ignore_errors=True)
-            if ingestion_old.exists():
-                ingestion_old.rename(ingestion)
+        _journal(project).unlink()
+    except BaseException:
+        undo_interrupted_intake(project)
         raise
+    else:
+        shutil.rmtree(ingestion_old, ignore_errors=True)
+        return copied
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 

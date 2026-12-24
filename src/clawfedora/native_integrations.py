@@ -28,6 +28,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import stat
 import sys
 from pathlib import Path
@@ -422,7 +423,13 @@ def handle(runtime: Path, repo: Path, request: dict[str, Any]) -> dict[str, Any]
     return {"text": command(runtime, repo, request)}
 
 
+def _stopped(*_: Any) -> None:
+    raise SystemExit(3)
+
+
 def main() -> int:
+    # The toolkit's time limit: unwind, so that a started addition is undone.
+    signal.signal(signal.SIGTERM, _stopped)
     try:
         raw = sys.stdin.buffer.read(MAX_REQUEST_BYTES + 1)
         if len(raw) > MAX_REQUEST_BYTES:

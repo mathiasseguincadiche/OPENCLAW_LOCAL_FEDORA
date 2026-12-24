@@ -631,7 +631,7 @@ async function projectCommand(api, op, scope, ctx) {
     const request = { op, ...sessionOf(ctx), args, ...proof };
     const integration = integrationCommands.some(([name]) => name === op);
     return { text: JSON.parse(await (integration
-      ? readProject(runtime, request, undefined, "native_integrations", op === "joindre" ? 60000 : 30000) : mission
+      ? readProject(runtime, request, undefined, "native_integrations", op === "joindre" ? 300000 : 30000) : mission
       ? readProject(runtime, request, undefined, "native_missions", 60000)
       : readProject(runtime, request))).text };
   } catch (error) {

@@ -7,6 +7,9 @@ import hashlib
 import io
 import json
 import os
+import signal
+import subprocess
+import sys
 import uuid
 import zipfile
 from pathlib import Path
@@ -120,6 +123,9 @@ def test_a_same_name_never_replaces_and_a_same_content_is_not_added(runtime: Pat
     ("faux.docx", zipped(x="y"), "ne correspond pas"),
     ("faux.odt", zipped(types="x"), "ne correspond pas"),
     ("macro.docx", zipped(types="x", macro="x"), "macros"),
+    ("macro.odt", zipped(mimetype="x", **{"Basic/Standard/M.xml": "Sub"}), "macros"),
+    ("script.odt", zipped(mimetype="x", **{"Scripts/python/x.py": "x"}), "macros"),
+    ("ancienne.xlsx", zipped(types="x", **{"xl/macrosheets/s.xml": "x"}), "macros"),
     ("binaire.txt", b"a\0b", "ne correspond pas"),
     ("latin.txt", "é".encode("latin-1"), "UTF-8"),
     ("vide.txt", b"", "vide"),
@@ -224,6 +230,62 @@ def test_a_failed_reception_keeps_what_the_project_had(runtime: Path,
     with pytest.raises(ValueError, match="extraction"):
         project_intake.append_intake_items(ROOT, runtime, project, [source])
     assert content(runtime) == before
+
+
+# Every write of an addition, as (module attribute, how many calls pass before the stop).
+STOPS = [("write_json", n) for n in range(4)] + [
+    ("build_ingestion_index", 0), ("chmod_read_only_files", 0)]
+
+
+@pytest.mark.parametrize("sig", [signal.SIGKILL, signal.SIGTERM])
+@pytest.mark.parametrize(("step", "passed"), STOPS)
+def test_an_interrupted_addition_is_undone(runtime: Path, step: str, passed: int,
+                                           sig: signal.Signals) -> None:
+    """The process dies: at once undone (time limit) or by the next addition (power cut)."""
+    bind(runtime, "alpha")
+    project, before = runtime / "projects/alpha", content(runtime)
+    stored = upload(runtime, "note.md", b"note")
+    script = f"""
+import os, sys
+from clawfedora import native_integrations, project_intake
+real, left = project_intake.{step}, [{passed}]
+def stop(*args):
+    left[0] -= 1
+    if left[0] == -1:
+        os.kill(os.getpid(), {int(sig)})
+    return real(*args)
+project_intake.{step} = stop
+sys.exit(native_integrations.main())
+"""
+    request = session(op="joindre", args="", files=[stored],
+                      inbox=str(runtime / "state/openclaw/media/inbound"))
+    done = subprocess.run([sys.executable, "-c", script], input=json.dumps(request), text=True,
+                          capture_output=True, check=False, env={
+                              **os.environ, "OPENCLAW_LOCAL_FEDORA_ROOT": str(runtime)})
+    assert done.returncode == (-9 if sig == signal.SIGKILL else 3), done.stderr
+    if sig == signal.SIGTERM:
+        assert content(runtime) == before
+    elif project_intake.validate_input_integrity(project):
+        assert "interrompu" in project_intake.validate_input_integrity(project)[0]
+    assert "1 fichier(s) ajouté(s)" in join(runtime, stored)
+    assert project_intake.validate_input_integrity(project) == []
+    assert sorted(p.name for p in (project / "context").iterdir() if p.name[0] == ".") == []
+
+
+def test_a_failed_folder_import_leaves_nothing(runtime: Path,
+                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    project, before = runtime / "projects/alpha", content(runtime)
+    folder = runtime / "GitHub-x"
+    folder.mkdir()
+    (folder / "a.md").write_text("a")
+
+    def broken(*_: Any) -> None:
+        raise ValueError("extraction")
+
+    monkeypatch.setattr(project_intake, "build_ingestion_index", broken)
+    with pytest.raises(ValueError, match="extraction"):
+        project_intake.append_intake_items(ROOT, runtime, project, [folder])
+    assert content(runtime) == before and not (project / "intake/GitHub-x").exists()
 
 
 def test_a_copy_that_differs_is_said(runtime: Path, monkeypatch: pytest.MonkeyPatch) -> None:

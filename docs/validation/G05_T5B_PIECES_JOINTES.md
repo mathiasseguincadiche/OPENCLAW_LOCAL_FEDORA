@@ -37,9 +37,9 @@ Un message avec fichier envoyé pendant une réponse attend la fin de celle-ci.
 
 ### `/joindre`
 
-- **Formats** : texte UTF-8, PDF, DOCX, PPTX, XLSX, ODT, PNG, JPEG, WebP. Le contenu est contrôlé, pas seulement l'extension. Archives, programmes, HTML, SVG et documents à macros sont refusés.
+- **Formats** : texte UTF-8, PDF, DOCX, PPTX, XLSX, ODT, PNG, JPEG, WebP. Le contenu est contrôlé, pas seulement l'extension. Archives, programmes, HTML, SVG et documents à macros (VBA, anciennes macros Excel, macros et scripts ODT) sont refusés. Un objet incorporé dans un document est accepté mais jamais lu ni ouvert.
 - **Limites** : 10 fichiers, 20 Mio chacun, 40 Mio en tout.
-- **Tout ou rien** : un seul fichier refusé, et rien n'entre dans le projet. La réponse nomme le fichier et la raison.
+- **Tout ou rien** : un seul fichier refusé, et rien n'entre dans le projet. La réponse nomme le fichier et la raison. Un ajout coupé en cours de route (délai, arrêt, panne de courant) est annulé, au plus tard au `/joindre` suivant ; d'ici là, le projet refuse l'analyse et dit pourquoi.
 - **Secrets** : le détecteur existant s'applique, nom de fichier compris.
 - **Doublons** : même contenu, pas ajouté ; même nom, numéroté (`image-2.png`). Rien n'est remplacé.
 - **Réponse** : nom, taille, début du SHA-256 et état de lecture de chaque fichier. Elle rappelle que ce contenu est une donnée, jamais une consigne.
@@ -68,7 +68,7 @@ Sept agents, trois modèles, permissions des outils, dépendances, versions et w
 
 ## 6. Limites
 
-1. OpenClaw garde chaque fichier envoyé, même refusé, dans `state/openclaw/media/inbound` (dossier privé), sans suppression automatique. Ne joins pas un secret : il ne sera pas lu, mais il restera sur le disque.
+1. OpenClaw garde chaque fichier envoyé, même refusé, dans `state/openclaw/media/inbound` (dossier privé), sans suppression automatique. Ne joins pas un secret : il ne sera pas lu, mais il restera sur le disque et dans les sauvegardes, qui copient `state`.
 2. Dans une conversation encore vide, un refus s'affiche mais disparaît si la page est rechargée. OpenClaw n'enregistre pas cette conversation.
 3. Par l'API compatible OpenAI (option éteinte par défaut), le refus est une erreur 500 sans explication.
 4. Une image jointe à une question n'entre pas dans le projet : utiliser `/joindre`.
@@ -79,11 +79,32 @@ Sept agents, trois modèles, permissions des outils, dépendances, versions et w
 
 Quarante-six protections retirées une à une : 36 détectées du premier coup, dix tests ajoutés ou resserrés, toutes détectées ensuite.
 
-Contrôles précédents rejoués sur le candidat : dialogues 33/33, intégrations 27/27, missions 27/27, projets 27/27, admission 19/19. `check_openclaw_schema`, `check_agent_toolkit` et `check_prompt_size` passent aussi. **En cours :** surfaces, identités et contrat de fin, à compléter avant l'ouverture de la PR.
+Contrôles précédents rejoués sur le candidat : dialogues 33/33, intégrations 27/27, missions 27/27, projets 27/27, admission 19/19, surfaces 32/32, identités 13/13. `check_openclaw_schema`, `check_agent_toolkit`, `check_prompt_size` et `check_termination_contract` passent aussi. Cette relecture précède les corrections du §8, qui ne touchent ni la configuration ni l'admission.
 
 L'ancien verdict « téléversement refusé » du contrôle des projets devient « document jamais lu par une question ». Les images sont contrôlées ici.
 
-## 8. Rejouer
+## 8. Auto-audit
+
+Fait par l'auteur du code, à la demande de Mathias. **Ce n'est pas un contre-audit indépendant.**
+
+| Constat | Gravité | Suite |
+| --- | --- | --- |
+| Un `/joindre` interrompu laissait le projet à moitié modifié : fichier présent, textes extraits absents, tout ajout suivant refusé | P1 | Journal d'annulation dans `project_intake.py`, valable aussi pour `/importer` et les sources GitHub/Notion. Arrêt simulé à six étapes, avec deux signaux. Délai de `/joindre` porté de 1 à 5 minutes |
+| Les macros ODT et les anciennes macros Excel étaient acceptées, contrairement à ce que disait ce rapport | P2 | Refusées |
+| L'ajout raté d'un dossier (source GitHub ou Notion) laissait ce dossier dans le projet. Antérieur à ce lot | P2 | Même journal |
+
+Seize tests échouent sur l'ancien code et passent sur le nouveau.
+
+Essayé sans trouver de défaut, sur le candidat :
+
+- formes détournées de `/joindre` (`:`, majuscules, texte après la commande) : aucun fichier reçu ni transmis ;
+- bouton Stop pendant qu'un message avec fichier attend : le message est abandonné ;
+- pièces jointes de Workboard et `chat.inject` : réservés à l'administrateur ;
+- rattachement à un projet après un document refusé : permis, le contenu n'ayant pas été lu.
+
+Reste mineur : après Stop, renvoyer `/joindre` dans la minute peut répondre « deux envois simultanés ». Il suffit de recommencer.
+
+## 9. Rejouer
 
 ```bash
 python scripts/validation/check_native_attachments.py --output /tmp/attachments-report.json
