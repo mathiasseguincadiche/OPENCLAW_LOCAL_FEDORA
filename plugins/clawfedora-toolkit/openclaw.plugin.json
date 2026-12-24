@@ -1,7 +1,7 @@
 {
   "id": "clawfedora-toolkit",
   "name": "ClawFedora OPS Toolkit",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "activation": {
     "onStartup": true
   },
@@ -65,6 +65,9 @@
     },
     "clawfedora_browser_proposal": {
       "optional": true
+    },
+    "clawfedora_project": {
+      "optional": true
     }
   },
   "configSchema": {
@@ -93,7 +96,8 @@
       "clawfedora_notion_studio_check",
       "clawfedora_notion_audit",
       "clawfedora_github_audit",
-      "clawfedora_browser_proposal"
+      "clawfedora_browser_proposal",
+      "clawfedora_project"
     ]
   }
 }

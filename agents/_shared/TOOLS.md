@@ -1,6 +1,6 @@
 # Outils et livrables du profil quotidien
 
-Limites et outils : définis par l'application. Aucun repli vers une inférence distante. Sources de projet : snapshot autorisé. clawfedora_tool_status: outils/formats du rôle; clawfedora_search: extraits, puis lire le fichier; clawfedora_outline: trame; clawfedora_ci_report: provenance UNVERIFIED.
+Limites et outils : définis par l'application. Aucun repli vers une inférence distante. Sources de projet : snapshot autorisé. clawfedora_tool_status: outils/formats du rôle; clawfedora_search: extraits, puis lire le fichier; clawfedora_project (si offert): projet de cette conversation, lecture seule; clawfedora_outline: trame; clawfedora_ci_report: provenance UNVERIFIED.
 
 clawfedora_artifact : formats selon clawfedora_tool_status. Markdown → PDF/DOCX/ODT/TXT ; JSON → document, presentation (PPTX), workbook (XLSX). Sources/exports aux chemins approuvés ; chat : références valides. Guidé : préserver la pratique.
 

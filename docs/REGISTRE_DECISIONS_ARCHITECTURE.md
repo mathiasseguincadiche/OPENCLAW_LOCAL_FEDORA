@@ -102,6 +102,25 @@ Le périmètre de plugins géré comprend `skill-workshop`, plugin fourni avec l
 
 C'est une défense complémentaire : la porte d'inférence est le contrôle.
 
+## D-G05-T3-01 — Une conversation native, un projet (proposée, lot T3)
+
+Une personne rattache une conversation à un projet avec `/projet <id>`. Le modèle ne choisit jamais le projet. Le rattachement dure autant que la conversation, y compris après `/new` ; une copie n'accepte que le projet exact de sa source exacte. Un premier rattachement exige une conversation dont l'historique OpenClaw est démontré vierge (CA-580). Hors d'un tour du worker, un rôle ne lit que ses propres documents et le projet rattaché. [Rapport](validation/G05_T3_PROJECTS_READ.md).
+
+| Élément | Valeur |
+| --- | --- |
+| Code | `src/clawfedora/session_projects.py`, toolkit 0.7.0 ; aucune dépendance ni service |
+| État et sauvegarde | `state/session-projects/<empreinte>.json` (0600), un fichier par conversation. Perdu : la conversation ne lit plus rien et n'accepte plus aucun projet ; en ouvrir une nouvelle |
+| Reprise | Fichier altéré : lecture refusée. Rouvrir une conversation et rattacher |
+| Maintenance | Rejouer `check_native_projects.py` à chaque version d'OpenClaw : la conservation de l'identifiant et de l'historique par `/new`, la marque de copie (`forkSource`) et la forme des événements de session sont des faits amont. Un changement de forme produit un refus, pas une ouverture |
+
+## D-G05-T3-02 — Pièces jointes natives : fermées temporairement (décidée par Mathias, 24 décembre 2026)
+
+`gateway.uploads.enabled: false` est maintenu en T3. Ce n'est pas définitif : fichiers, documents, captures et images joints depuis la Control UI sont une capacité importante de la cible. Leur intégration sécurisée est le lot **T5b** de l'[ADR](ARCHITECTURE_TRANSITION_OPENCLAW.md), exigé avant T6. Aucune réouverture brute sans qualification.
+
+## D-G05-T3-03 — Compaction native : refus conservé (décidée par Mathias, 24 décembre 2026)
+
+`/compact` reste refusé par la porte T2b. Sa qualification est le lot **T5c** de l'ADR, exigé avant T6 : les conversations longues et la reprise de projets sont des usages essentiels.
+
 ## À décider
 
 | Sujet | Constat | Options |

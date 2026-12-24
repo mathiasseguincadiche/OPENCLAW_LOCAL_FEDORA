@@ -101,7 +101,7 @@ def test_hooks_are_registered_within_the_gateway_budget(tmp_path: Path) -> None:
     registered = result["registered"]
     assert isinstance(registered, dict)
     # No gateway_stop release: stopping the Gateway is not an attested end.
-    assert set(registered) == {"before_agent_run", "agent_end"}
+    assert set(registered) == {"before_agent_run", "agent_end", "before_tool_call"}
     assert registered["before_agent_run"] == {"timeoutMs": 14000}
 
 
