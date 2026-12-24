@@ -389,6 +389,7 @@ const projectCommands = [
   ["projets", "Lister les projets ClawFedora ; un mot filtre la liste.", "operator.read"],
   ["projet", "Rattacher un projet à cette conversation (/projet <id>) ou afficher son état.", "operator.write"],
   ["reprise", "Résumer où en est le projet rattaché. Rien n'est relancé.", "operator.read"],
+  ["etat", "Afficher l'état de l'atelier : Gateway, modèles, travail en cours, mode privé.", "operator.read"],
 ];
 // G05-T4a: the person conducts the mission. Same rules; no model tool reaches these.
 const missionCommands = [
@@ -421,8 +422,8 @@ const said = (message) => typeof message?.content === "string" ? message.content
 // Blank: only this toolkit's commands, answered by the Gateway, none of which bound a project.
 // Draft: also the requests of a project not yet created (G05-T4a). They belong to that
 // project only: a draft conversation takes the project it creates, under one title, or none.
-const NEUTRAL = /^\/(projets|projet|reprise)(?:\s+(.*))?$/su;
-const DRAFT = /^\/(projets|projet|reprise|creer|approuver)(?:\s+(.*))?$/su;
+const NEUTRAL = /^\/(projets|projet|reprise|etat)(?:\s+(.*))?$/su;
+const DRAFT = /^\/(projets|projet|reprise|etat|creer|approuver)(?:\s+(.*))?$/su;
 const REFUSED = new RegExp(`^/(${missionCommands.map(([name]) => name).join("|")})$`, "u");
 function blankHistory(events, titles) {
   let waiting;
@@ -438,7 +439,7 @@ function blankHistory(events, titles) {
       if (title && !titles.includes(title)) titles.push(title);
     } else if (message?.role === "assistant" && waiting && message.provider === "openclaw" &&
         message.model === "gateway-injected" && words !== undefined) {
-      const neutral = ["projets", "reprise"].includes(waiting[1]) ||
+      const neutral = ["projets", "reprise", "etat"].includes(waiting[1]) ||
         (waiting[1] === "projet" && !waiting[2]) || (titles && waiting[1] === "creer");
       if (!neutral && !words.startsWith("Refusé : ")) return false;
       waiting = undefined;
@@ -486,6 +487,19 @@ async function projectCommand(api, op, scope, ctx) {
     return { text: `Refusé : ${message}` };
   }
 }
+// T-07: the host keeps an answer cut at the length limit, or by a failure, without telling
+// the reader. The mention is written with the message itself, so every client shows it.
+const UNFINISHED = {
+  length: "⚠ **Réponse incomplète** : le modèle a atteint sa limite de longueur.",
+  error: "⚠ **Réponse interrompue** : la génération a échoué avant la fin.",
+};
+function markUnfinished({ message }) {
+  const mention = message?.role === "assistant" && Object.hasOwn(UNFINISHED, message.stopReason ?? "")
+    ? UNFINISHED[message.stopReason] : undefined;
+  if (!mention || !Array.isArray(message.content) ||
+      !message.content.some((part) => part?.type === "text" && part.text?.trim())) return undefined;
+  return { message: { ...message, content: [...message.content, { type: "text", text: `\n\n${mention}` }] } };
+}
 export default {
   id: "clawfedora-toolkit", name: "ClawFedora OPS Toolkit",
   register(api) {
@@ -495,7 +509,10 @@ export default {
       // No release on gateway_stop: a stop is not an attested end of a run.
       api.on("agent_end", (event, ctx) => endTurn(event, ctx).catch(() => undefined));
     }
-    if (typeof api.on === "function") api.on("before_tool_call", fileAccessBlock);
+    if (typeof api.on === "function") {
+      api.on("before_tool_call", fileAccessBlock);
+      api.on("before_message_write", markUnfinished);
+    }
     if (typeof api.registerCommand === "function") {
       for (const [name, description, scope] of [...projectCommands, ...missionCommands]) {
         api.registerCommand({ name, description, acceptsArgs: true, requireAuth: true,

@@ -4,6 +4,16 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T4b — Dialogues, terminal et historique
+
+- Corrigé : la sauvegarde, donc la mise à niveau et la réparation, était refusée dès que le Gateway OpenClaw 2026.12.7 avait tourné (liens symboliques de son dossier temporaire).
+- Corrigé : une réponse native arrêtée à la limite de longueur ou par une panne porte maintenant une mention visible, dans la Control UI comme dans le terminal.
+- Commande native `/etat` (toolkit 0.9.0) : état de l'atelier en lecture seule, sans modèle.
+- `./menu.sh --action terminal` et `scripts/linux/26_terminal.sh` : conversation OpenClaw dans un terminal, approuvé une fois par identifiant exact.
+- `./menu.sh --action uncertain-status` et `uncertain-recover` : récupération d'une fin incertaine, sans rien relancer.
+- `clawfedora-ops atelier-history export|check` : archive en lecture seule et rejouable des discussions de l'Atelier, contrôlée contre une sauvegarde restaurée. Aucune suppression, aucun import.
+- Contrôle candidat `scripts/validation/check_native_dialogues.py` (hors CI, 31 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T4B_DIALOGUES.md).
+
 ### G05-T4a — Missions depuis une conversation native
 
 - Commandes natives `/creer`, `/importer`, `/analyser`, `/questions`, `/repondre`, `/planifier`, `/valider`, `/approuver`, `/lancer`, `/pause`, `/pratique`, `/auditer`, `/relire`, `/modifier` et `/livrer` : traitées sans modèle, scopes de la personne vérifiés deux fois, sur le seul projet de la conversation.

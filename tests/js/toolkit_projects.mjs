@@ -37,6 +37,8 @@ for (const step of steps) {
     out.push(await commands.get(step.name).handler(step.ctx));
   } else if (step.kind === "guard") {
     out.push((await hooks.before_tool_call(step.event, step.ctx))?.block === true);
+  } else if (step.kind === "write") {
+    out.push(hooks.before_message_write({ message: step.message }, {}) ?? null);
   } else {
     const tool = factories.map((f) => f(step.ctx)).find((t) => t?.name === "clawfedora_project");
     if (!tool) { out.push("absent"); continue; }

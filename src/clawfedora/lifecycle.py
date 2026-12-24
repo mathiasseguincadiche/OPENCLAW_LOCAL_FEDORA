@@ -294,6 +294,9 @@ def _sha256(path: Path) -> str:
 # outstanding one-use chat approvals are deliberately excluded; regenerate after restore.
 SECRET_BACKUP_SUFFIXES = {".key", ".token", ".tmp"}
 BACKUP_ROOTS = ("state", "projects", "proofs", "workspaces", "runtime/generated")
+# G05-T4b: OpenClaw's own scratch and rebuilt link index. They hold links to the installed
+# package, so any backup made after the Gateway had run was refused. Nothing else is skipped.
+BACKUP_SCRATCH = ("state/openclaw/tmp", "state/openclaw/plugin-skills")
 
 
 def _is_backup_secret(relative: Path) -> bool:
@@ -377,8 +380,11 @@ def create_backup(runtime_root: Path, output_dir: Path | None = None) -> Path:
             if marker.is_file():
                 manifest[RUNTIME_MARKER] = _sha256(marker)
                 tar.add(marker, arcname=RUNTIME_MARKER, recursive=False)
+            scratch = [runtime / name for name in BACKUP_SCRATCH]
             for source in sources:
                 for path in sorted(source.rglob("*")):
+                    if any(root == path or root in path.parents for root in scratch):
+                        continue
                     if path.is_symlink():
                         raise ValueError(f"backup: symlink interdit: {path}")
                     if path.is_dir():

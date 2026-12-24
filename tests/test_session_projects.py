@@ -450,8 +450,9 @@ def test_commands_need_the_scope_of_a_person(runtime: Path) -> None:
     assert all(a["text"].startswith("Commande réservée") for a in answers)
     assert not (runtime / "state/session-projects").exists()
     shown = {d["name"]: d["requiredScopes"] for d in definitions}
-    assert {name: shown[name] for name in ("projets", "projet", "reprise")} == {
-        "projets": ["operator.read"], "projet": ["operator.write"], "reprise": ["operator.read"]}
+    assert {name: shown[name] for name in ("projets", "projet", "reprise", "etat")} == {
+        "projets": ["operator.read"], "projet": ["operator.write"], "reprise": ["operator.read"],
+        "etat": ["operator.read"]}
     assert all(d["requireAuth"] is True for d in definitions)
 
 
@@ -493,6 +494,8 @@ HISTORIES: dict[str, tuple[bool, dict[str, Any]]] = {
     "refused-then-again": (True, {"events": [
         *LISTED, said("user", "/projet zzz"), said("assistant", "Refusé : projet introuvable")]}),
     "model-chosen": (True, {"events": [HEAD, {"type": "model_change"}]}),
+    "state-read": (True, {"events": [
+        HEAD, said("user", "/etat"), said("assistant", "- **Ollama** : répond")]}),
     "turn": (False, {"events": [HEAD, *TURN]}),
     "turn-then-new": (False, {"events": [HEAD, *TURN, {"type": "reset", "reason": "new"}]}),
     "turn-in-progress": (False, {"events": [HEAD, said("user", "Bonjour")]}),
@@ -585,3 +588,31 @@ def test_no_model_tool_accepts_an_approval(runtime: Path) -> None:
     assert "operation" in names and "scope" in names  # the pattern does read parameters
     forbidden = re.compile(r"approv|confirm|^apply|token|consent", re.IGNORECASE)
     assert not [name for name in names if forbidden.search(name)]
+
+
+# ------------------------------------------------- T-07, an unfinished answer says so
+
+def answer(reason: Any, *parts: Any) -> dict[str, Any]:
+    return {"role": "assistant", "stopReason": reason, "content": list(parts)}
+
+
+TEXT = {"type": "text", "text": "Le début"}
+
+
+@pytest.mark.parametrize(("reason", "words"), [
+    ("length", "Réponse incomplète"), ("error", "Réponse interrompue")])
+def test_an_unfinished_answer_is_marked(runtime: Path, reason: str, words: str) -> None:
+    (marked,) = drive(runtime, [{"kind": "write", "message": {**answer(reason, TEXT), "api": "x"}}])
+    message = marked["message"]
+    assert message["content"][0] == TEXT and words in message["content"][1]["text"]
+    assert {k: v for k, v in message.items() if k != "content"} == {
+        "role": "assistant", "stopReason": reason, "api": "x"}
+
+
+@pytest.mark.parametrize("message", [
+    answer("stop", TEXT), answer("toolUse", TEXT), answer("aborted", TEXT), answer(None, TEXT),
+    answer("constructor", TEXT), answer("error"), answer("length", {"type": "text", "text": " "}),
+    answer("error", {"type": "toolCall", "name": "x"}), {**answer("length"), "content": "x"},
+    {**answer("length", TEXT), "role": "user"}, None])
+def test_any_other_message_is_left_alone(runtime: Path, message: Any) -> None:
+    assert drive(runtime, [{"kind": "write", "message": message}]) == [None]

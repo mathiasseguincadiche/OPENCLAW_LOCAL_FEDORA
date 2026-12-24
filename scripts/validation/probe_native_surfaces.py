@@ -420,6 +420,9 @@ class FakeOllama(BaseHTTPRequestHandler):
     tool_calls: dict[str, dict[str, Any]] = {}
     # G05-T4a: what the scripted model answers to a mission's own request (None: default).
     script: Callable[[list[dict[str, Any]]], str | None] | None = None
+    # G05-T4b: how the answer of a given nonce ends: a done_reason, or "cut" (the
+    # connection breaks before Ollama says it is done).
+    endings: dict[str, str] = {}
 
     @classmethod
     def restart(cls) -> None:
@@ -528,8 +531,9 @@ class FakeOllama(BaseHTTPRequestHandler):
         if call is not None:
             frames = [{"model": model, "message": {"role": "assistant", "content": "",
                        "tool_calls": [{"function": call}]}, "done": False}]
+        ending = cls.endings.get(str(nonce), "stop")
         frames.append({"model": model, "message": {"role": "assistant", "content": ""},
-                       "done": True, "done_reason": "stop", "prompt_eval_count": 5,
+                       "done": True, "done_reason": ending, "prompt_eval_count": 5,
                        "eval_count": len(pieces)})
         with cls.usage:
             cls.active[model] = cls.active.get(model, 0) + 1
@@ -550,6 +554,9 @@ class FakeOllama(BaseHTTPRequestHandler):
             self.send_header("Transfer-Encoding", "chunked")
             self.end_headers()
             for frame in frames:
+                if ending == "cut" and frame["done"]:
+                    self.close_connection = True
+                    return
                 data = json.dumps(frame).encode() + b"\n"
                 self.wfile.write(f"{len(data):x}\r\n".encode() + data + b"\r\n")
                 self.wfile.flush()

@@ -44,6 +44,22 @@ La destination doit être un dossier vide, privé et distinct du runtime actif, 
 
 Pour la réception, vérifier séparément un projet, une discussion et un reçu de fichier restaurés, ainsi que les permissions. Ne pas déplacer la copie restaurée à la place de `/data/IA/Openclaw` : les sources, les modèles et le runtime Python n'y figurent pas. Une récupération après sinistre exige une procédure opérateur distincte, des services arrêtés, un inventaire et une sauvegarde de l'état existant, puis une reconstruction à partir de la référence Git et des composants qualifiés. Aucun basculement automatique du runtime n'est fourni. Voir la [recette de restauration](../RECETTE_GLOBALE.md#6-sauvegarde-et-restauration).
 
+Une sauvegarde contient aussi les appareils approuvés d'OpenClaw à sa date. Après une récupération, relis-les avec `./menu.sh --action terminal-devices` : un appareil retiré depuis serait de nouveau accepté.
+
+## Archiver les discussions de l'Atelier
+
+L'Atelier sera retiré plus tard (lot T6). Ses discussions restent alors lisibles dans une archive :
+
+```bash
+./menu.sh --action atelier-history-export
+./menu.sh --action backup
+clawfedora-ops atelier-history check --backup /chemin/vers/l-archive.tar.gz   # depuis le venv géré
+```
+
+Chaque discussion est copiée à l'identique dans `state/atelier-archive`, avec une version lisible (`.md`). La commande peut être relancée : elle n'ajoute que ce qui manque, et ne remplace jamais une discussion par une version plus courte ou différente. Les originaux ne sont ni modifiés ni supprimés.
+
+`READY` signifie que la sauvegarde a été restaurée à part et contient exactement cette archive, à jour. Tout autre résultat interdit de supprimer l'original. Les fichiers produits par une discussion sont nommés avec leur empreinte, pas copiés. Rien n'est importé dans OpenClaw, et aucune approbation n'est transférée.
+
 ## Mettre à niveau
 
 Quand une nouvelle référence est approuvée, hors recette en cours, conserver le SHA et les réglages locaux, contrôler la copie externe et sa restauration, puis examiner les changements du dépôt et sélectionner le commit qualifié. Préparer le candidat npm/tar approuvé correspondant, selon le [contrat de livraison](../validation/NPM_TAR8_DELIVERY.md), avant toute mise à niveau.

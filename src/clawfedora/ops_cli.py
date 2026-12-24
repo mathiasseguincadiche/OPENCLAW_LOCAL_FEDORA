@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import subprocess
+import tarfile
 from pathlib import Path
 
 from clawfedora import ollama_api
@@ -86,6 +87,10 @@ def build_parser() -> argparse.ArgumentParser:
     restore = sub.add_parser("restore")
     restore.add_argument("archive")
     restore.add_argument("destination")
+    history = sub.add_parser(
+        "atelier-history", help="archiver en lecture seule les discussions de l'Atelier")
+    history.add_argument("action", choices=("export", "check"))
+    history.add_argument("--backup", type=Path, help="sauvegarde à restaurer pour comparaison")
     cleanup = sub.add_parser("cleanup")
     cleanup.add_argument("--apply", action="store_true")
     cleanup.add_argument("--purge-data", action="store_true")
@@ -107,7 +112,8 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     repo_root = _root(args.root)
     runtime_root = resolve_runtime_root(args.runtime_root)
-    if getattr(args, "apply", False) or args.command in {"backup", "restore", "health"}:
+    if getattr(args, "apply", False) or args.command in {
+            "backup", "restore", "health", "atelier-history"}:
         try:
             require_storage(runtime_root, load_settings(repo_root))
         except (OSError, ValueError) as exc:
@@ -150,6 +156,19 @@ def main(argv: list[str] | None = None) -> int:
             print(f"WEB_ACCESS_RESULT=REFUSED error={exc}")
             return 2
         return 0
+    if args.command == "atelier-history":
+        from clawfedora import atelier_history
+
+        try:
+            if args.action == "export" and args.backup:
+                raise ValueError("--backup ne sert qu'à check")
+            result = (atelier_history.export(runtime_root) if args.action == "export"
+                      else atelier_history.check(runtime_root, args.backup))
+        except (OSError, ValueError, EOFError, tarfile.TarError) as exc:
+            print(f"ATELIER_HISTORY=REFUSED: {exc}")
+            return 2
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0 if result["verdict"] in {"ARCHIVED", "READY"} else 2
     if args.command == "health":
         if args.probe:
             from clawfedora.project_worker import maintenance_lock

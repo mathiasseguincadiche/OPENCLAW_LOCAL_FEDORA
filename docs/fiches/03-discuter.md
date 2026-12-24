@@ -65,6 +65,30 @@ Un fichier, un schéma ou un PASS statique ne prouve pas un déploiement.
   `state/atelier-chats/` ; suivre les [sauvegardes](09-entretenir.md).
 - Les modèles peuvent se tromper : demander des sources et vérifier sur la cible.
 
+## Discuter dans un terminal
+
+En préparation : ce mode dépend du candidat OpenClaw, pas encore déployé ni qualifié sur le poste.
+
+```bash
+./menu.sh --action terminal                              # mentor
+scripts/linux/26_terminal.sh open auditeur-qualite       # un autre rôle
+```
+
+**La première fois**, le terminal affiche « device pairing required » et n'envoie rien. Dans un second terminal, lis la liste, vérifie que la demande est bien la tienne, puis approuve cet identifiant exact :
+
+```bash
+./menu.sh --action terminal-devices
+scripts/linux/26_terminal.sh approve IDENTIFIANT
+```
+
+Cette approbation donne à ce compte Fedora l'accès d'administration d'OpenClaw. Elle vaut pour les fois suivantes.
+
+- `Échap` arrête la réponse ; ce qui est déjà écrit reste.
+- `/new` ouvre une conversation vide. `/agent` change de rôle, avec son propre contexte.
+- `/etat` montre l'état du Gateway, d'Ollama, du modèle, du travail en cours et de la dernière sauvegarde, sans interroger de modèle.
+- `/projets`, `/projet` et les commandes de mission sont celles de la conversation graphique, avec les mêmes codes d'approbation.
+- Fermer le terminal n'arrête pas une réponse en cours : elle est gardée dans la conversation.
+
 ## Limites du contexte natif
 
 Le message est limité à 8 000 octets. Le sélecteur d'historique dispose
