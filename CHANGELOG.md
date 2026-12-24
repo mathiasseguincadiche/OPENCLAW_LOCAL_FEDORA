@@ -13,7 +13,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `./menu.sh --action uncertain-status` et `uncertain-recover` : récupération d'une fin incertaine, sans rien relancer.
 - `clawfedora-ops atelier-history export|check` : archive en lecture seule et rejouable des discussions de l'Atelier, contrôlée contre une sauvegarde restaurée. Aucune suppression, aucun import.
 - Contre-audit CA-582 : une demande en attente ne quitte l'archive que par son abandon enregistré ; `READY` exige chaque fichier cité, vérifié dans la sauvegarde restaurée ; l'Atelier, l'export et le contrôle s'excluent par un verrou commun.
-- Contrôle candidat `scripts/validation/check_native_dialogues.py` (hors CI, 31 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T4B_DIALOGUES.md).
+- Contrôle candidat `scripts/validation/check_native_dialogues.py` (hors CI, 33 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T4B_DIALOGUES.md).
 
 ### G05-T4a — Missions depuis une conversation native
 

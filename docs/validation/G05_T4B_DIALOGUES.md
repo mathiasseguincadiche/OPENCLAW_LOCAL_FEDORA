@@ -10,7 +10,7 @@ L'Atelier n'est pas retiré : c'est le lot T6.
 | --- | --- |
 | Implémenté | `src/clawfedora/native_status.py`, `src/clawfedora/atelier_history.py`, toolkit 0.9.0 (`/etat`, mention des réponses inachevées), `scripts/linux/26_terminal.sh`, actions de `menu.sh`, correction de la sauvegarde (`lifecycle.py`) |
 | Testé automatiquement (CI) | `tests/test_native_status.py`, `tests/test_atelier_history.py`, `tests/test_atelier_history_integrity.py`, ajouts dans `test_session_projects.py`, `test_native_missions.py` et `test_linux_scripts.py` |
-| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (`deployment_approved: false`), vraie TUI dans un pseudo-terminal, Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama : 31 verdicts, [dialogues-report.json](evidence-g05-t4b/dialogues-report.json) (SHA-256 `393510ef3bd346bf00ff1b336121ce922ddb4abdd26c3f6ec2031b45b45166ef`) |
+| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (`deployment_approved: false`), vraie TUI dans un pseudo-terminal, Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama : 33 verdicts, [dialogues-report.json](evidence-g05-t4b/dialogues-report.json) (SHA-256 `22fdcd6d7c3ab60ad9d9e2b258771c3cdd0e76abf108aabcc04b05ada1f3edfa`) |
 | Inférence | **Simulée.** Aucune mesure de qualité, de vitesse ni de carte graphique |
 | Poste physique | `NOT_RUN`. Verdict du poste inchangé : `NOT_END_TO_END_QUALIFIED` |
 
@@ -82,7 +82,7 @@ Le verrou garantit aussi le constat 01 : l'export ne voit jamais une demande don
 
 Vingt et une protections retirées une à une : 17 détectées du premier coup ; tests ajoutés pour les quatre autres, toutes détectées.
 
-**Rejeu sur le candidat après correction : en cours au moment de ce commit.** Les résultats des §1 et §7 sont ceux de `cb2b2b95`.
+Tout a été rejoué sur le candidat avec le code corrigé : dialogues 33/33 (deux verdicts ajoutés : demande en attente gardée, exclusion entre un tour et l'export) et les contrôles du §7. Les résultats des §1 et §7 sont ceux de ce rejeu.
 
 **Limite.** Une copie à la main dans `state/atelier-chats` ne prend pas le verrou. Le contrôle la voit si elle survient pendant qu'il tourne ; l'export suivant applique les règles ci-dessus. Après une mise à jour, redémarrer l'Atelier : un ancien processus ne connaît pas ce verrou.
 
