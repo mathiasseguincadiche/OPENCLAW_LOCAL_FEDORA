@@ -235,6 +235,10 @@ def test_ca_583_01_a_document_is_shown_exactly(runtime: Path, op: str) -> None:
     shown = pages(runtime, op)
     assert len(shown) > 2 and all(len(page) < 8000 for page in shown)
     assert restored(shown) == HOSTILE.strip()
+    # The announcement of a code is the interface's, and only where a code follows.
+    ends = [page.endswith("Le code d'approbation est donné après la dernière page.")
+            for page in shown[:-1]]
+    assert ends == [op == "accepter"] * len(ends)
     phrases = [page for page in shown if "```\n/approuver " in page]
     assert phrases == (shown[-1:] if op == "accepter" else [])
 
@@ -269,6 +273,21 @@ def test_ca_583_01_the_code_covers_all_that_was_shown(runtime: Path, field: str)
     before = tree(runtime / "projects")
     assert "✅" not in approve(runtime, phrase)
     assert tree(runtime / "projects") == before
+
+
+def test_ca_583_01_acceptance_checks_again_what_was_shown(runtime: Path) -> None:
+    """The last control, even when the text is the approved one."""
+    bind(runtime, "alpha")
+    call(runtime, "garder", "Titre lu", answer=ANSWER)
+    project = runtime / "projects/alpha"
+    record = chat_proposals.get(runtime, project, 1)
+    seen = chat_proposals.shown_digest({**record, "title": "Autre"})
+    before = tree(runtime / "projects")
+    with pytest.raises(ValueError, match="a changé"):
+        chat_proposals.accept(runtime, project, 1, record["sha256"], seen)
+    assert tree(runtime / "projects") == before
+    chat_proposals.accept(
+        runtime, project, 1, record["sha256"], chat_proposals.shown_digest(record))
 
 
 def test_ca_583_01_a_page_of_another_version_is_refused(runtime: Path) -> None:
@@ -347,6 +366,21 @@ def test_a_changed_or_foreign_file_is_never_copied(runtime: Path) -> None:
     for bad in (None, ["../x"], ["a" * 32] * 41, [3]):
         with pytest.raises(ValueError):
             call(runtime, "fichiers", receipts=bad)
+
+
+def test_ca_583_03_a_file_changed_after_its_check_is_not_listed(
+        runtime: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ident, real = produced(runtime), file_artifacts.read_artifact
+
+    def then_changed(*args: Any) -> Any:
+        path, proof = real(*args)
+        path.chmod(0o600)
+        path.write_text("# Autre")
+        return path, proof
+
+    monkeypatch.setattr(file_artifacts, "read_artifact", then_changed)
+    listed = call(runtime, "fichiers", receipts=[ident])
+    assert "non vérifié" in listed and "octets" not in listed
 
 
 def test_a_linked_copy_folder_is_refused(runtime: Path, tmp_path: Path) -> None:
@@ -580,6 +614,7 @@ def test_the_toolkit_keeps_the_last_answer_of_the_model(runtime: Path) -> None:
     [said("user", "Q"), model("Avant"), said("user", "/etats du réseau ?"),
      said("user", "/garder")],
     [said("user", "Q"), model("Avant"), said("user", "/garder"), said("user", "/garder")],
+    [said("user", "Q"), model("Avant"), refused_turn("Q2")[0], *handled("/etat")],
     [said("user", "Q"), model("Avant"), *refused_turn("Q2")],
     [said("user", "Q"), model("Avant"), *refused_turn("/inconnue"), said("user", "/garder")],
     [said("user", "Q"), model("Avant"), *reversed(handled("/etat"))],

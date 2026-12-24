@@ -95,6 +95,8 @@ Essais ajoutés sur le candidat : un document de plusieurs pages imitant l'inter
 
 La correction de CA-583-01 est faite dans le code partagé. Elle protège donc aussi l'affichage des analyses et des plans (T4a), et l'Atelier annonce maintenant `!lancer` après l'accord d'un plan.
 
+Vingt-trois protections de ces corrections retirées une à une : 19 détectées du premier coup, quatre tests ajoutés, toutes détectées ensuite.
+
 **Limite.** Le document d'essai est écrit par le moteur de `/garder`, car le modèle simulé ne sait pas le produire. Le rendu visuel du Markdown par le navigateur n'est pas contrôlé ici : la comparaison porte sur le texte reçu par le client.
 
 ## 9. Rejouer
