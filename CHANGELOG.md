@@ -7,12 +7,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 ### G05-T3 — Projets en lecture, une conversation par projet
 
 - Commandes natives `/projets`, `/projet` et `/reprise` : exécutées par le Gateway sans modèle, scopes de la personne vérifiés deux fois.
-- Nouveau module `clawfedora.session_projects` : rattachement privé d'une session (rôle, clé, identifiant fixés par le Gateway) à un projet canonique, à vie. Une copie de conversation n'accepte que le projet de sa source.
+- Nouveau module `clawfedora.session_projects` : rattachement privé d'une session (rôle, clé, identifiant fixés par le Gateway) à un projet canonique, à vie. Une copie de conversation n'accepte que le projet exact de sa source exacte (identifiant et date de création, CA-580-01).
 - Nouvel outil `clawfedora_project` (toolkit 0.7.0), en lecture seule et sans paramètre de projet, offert seulement dans une session rattachée.
 - Fuite fermée : hors d'un tour du worker, un rôle ne lit plus les copies de tâches laissées dans son espace (`before_tool_call`, liste d'autorisation).
-- Téléversements du Gateway désactivés (`gateway.uploads.enabled: false`).
-- Contrôle candidat `scripts/validation/check_native_projects.py` (hors CI, 21 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T3_PROJECTS_READ.md).
-- Constat : la compaction manuelle d'une conversation native est refusée par la porte d'inférence T2b (échec sûr, à décider).
+- Rattachement en échec fermé (CA-580-02) : un premier projet exige une conversation dont l'historique OpenClaw est démontré vierge. Rattachement perdu, conversation déjà utilisée ou session du worker : refus.
+- `/projets <mot>` filtre avant de limiter et annonce toute troncature (CA-580-03).
+- Téléversements du Gateway désactivés temporairement (`gateway.uploads.enabled: false`) ; intégration sécurisée prévue au lot T5b, avant T6.
+- Contrôle candidat `scripts/validation/check_native_projects.py` (hors CI, 27 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T3_PROJECTS_READ.md).
+- Constat : la compaction manuelle d'une conversation native est refusée par la porte d'inférence T2b (échec sûr, conservé) ; qualification prévue au lot T5c, avant T6.
 - Aucun changement de version, de modèle, de dépendance ou de workflow. Réception Fedora `NOT_RUN`.
 
 ### G05-T2b — Surfaces natives, démarrage sans admission, rôle quotidien

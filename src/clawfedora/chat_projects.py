@@ -37,6 +37,7 @@ BRIDGE_PLACEHOLDER = "(réponse du pont, non transmise au modèle)"
 APPROVAL_PLACEHOLDER = "(approbation opérateur, non transmise au modèle)"
 MAX_CONTEXT_BYTES = 7000
 MAX_LISTED = 50
+MAX_EXPLORED = 1000  # manifests read by one search
 FLOW_COMMANDS = ("creer", "analyser", "planifier", "valider", "questions", "repondre")
 RUN_COMMANDS = (
     "lancer", "pause", "reprendre", "auditer", "relire", "livrer", "modifier", "pratique",
@@ -263,25 +264,44 @@ def _manifest(project: Path) -> dict[str, Any]:
         return {}
 
 
+def _project_row(runtime: Path, path: Path, words: list[str]) -> dict[str, str] | None:
+    """One listed project, or ``None`` when unreadable or without every word."""
+    if path.is_symlink() or path.parent.is_symlink():
+        return None
+    project = open_project(runtime, path.parent.name)
+    manifest = _manifest(project) if project else {}
+    if project is None or not manifest.get("project_id"):
+        return None
+    status = str(manifest.get("status", ""))
+    row = {"id": str(manifest["project_id"]), "title": str(manifest.get("title", "")),
+           "state": STATES.get(status, status)}
+    text = _fold(" ".join(row.values()))
+    return row if all(word in text for word in words) else None
+
+
+def _with_tasks(path: Path, row: dict[str, str]) -> dict[str, str]:
+    tasks = _tasks(path.parent)
+    return {**row, "done": f"{sum(t['status'] == 'PASS' for t in tasks)}/{len(tasks)}"}
+
+
 def list_projects(repo_root: Path, runtime: Path) -> list[dict[str, str]]:
-    rows: list[dict[str, str]] = []
-    for path in sorted((runtime / "projects").glob("*/project.json"))[:MAX_LISTED]:
-        if path.is_symlink() or path.parent.is_symlink():
-            continue
-        project = open_project(runtime, path.parent.name)
-        manifest = _manifest(project) if project else {}
-        if project is None or not manifest.get("project_id"):
-            continue
-        tasks = _tasks(project)
-        rows.append(
-            {
-                "id": str(manifest["project_id"]),
-                "title": str(manifest.get("title", "")),
-                "state": STATES.get(str(manifest.get("status", "")), str(manifest.get("status", ""))),
-                "done": f"{sum(t['status'] == 'PASS' for t in tasks)}/{len(tasks)}",
-            }
-        )
-    return rows
+    paths = sorted((runtime / "projects").glob("*/project.json"))[:MAX_LISTED]
+    return [_with_tasks(path, row) for path in paths
+            if (row := _project_row(runtime, path, [])) is not None]
+
+
+def find_projects(runtime: Path, words: list[str]) -> tuple[list[dict[str, str]], int, int]:
+    """Filter first, then limit: the rows to show, how many matched, how many were not read.
+
+    ``words`` are folded. Identifiers that match are read first, so a search by identifier
+    does not depend on the exploration bound."""
+    paths = sorted((runtime / "projects").glob("*/project.json"))
+    if words and len(paths) > MAX_EXPLORED:
+        paths.sort(key=lambda path: not all(w in _fold(path.parent.name) for w in words))
+    found = [(path, row) for path in paths[:MAX_EXPLORED]
+             if (row := _project_row(runtime, path, words)) is not None]
+    return ([_with_tasks(path, row) for path, row in found[:MAX_LISTED]], len(found),
+            max(0, len(paths) - MAX_EXPLORED))
 
 
 def status_text(repo_root: Path, runtime: Path, project: Path) -> str:

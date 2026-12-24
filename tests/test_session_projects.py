@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import os
@@ -9,12 +10,13 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
 import pytest
 
-from clawfedora import agent_tools, session_projects
+from clawfedora import agent_tools, chat_projects, session_projects
 from clawfedora.agents import deploy_workspaces
 from clawfedora.knowledge import build_index
 from clawfedora.project_intake import create_project
@@ -40,9 +42,12 @@ def session(role: str = "chef-operations", name: str = "s1", ident: str = "sessi
     return {"agent": role, "session_key": f"agent:{role}:{name}", "session_id": ident, **extra}
 
 
-def bind(runtime: Path, project: str, *, fork: str | None = None, **where: Any) -> str:
+def bind(runtime: Path, project: str, *, fork: str | None = None,
+         fork_id: str | None = "session-0001", blank: bool = True, **where: Any) -> str:
+    source = None if fork is None else {"session_key": fork, "session_id": fork_id}
     return str(session_projects.handle(runtime, ROOT, session(
-        **where, op="projet", args=project, fork_source=fork))["text"])
+        **where, op="projet", args=project,
+        origin={"fork": source, "blank": blank and fork is None}))["text"])
 
 
 def read(runtime: Path, params: dict[str, Any], **where: Any) -> dict[str, Any]:
@@ -54,6 +59,7 @@ def tree(root: Path) -> dict[str, tuple[str, int]]:
             for p in root.rglob("*") if p.is_file()}
 
 
+BLANK = {"fork": None, "blank": True}
 OPERATIONS: list[dict[str, Any]] = [
     {"operation": "state"}, {"operation": "resume"}, {"operation": "files"},
     {"operation": "search", "query": "canari"}]
@@ -106,7 +112,7 @@ def test_forged_project_identifiers_bind_nothing(runtime: Path, project: str) ->
     {"session_key": None}, {"session_id": None}, {"session_id": "../../x"},
     {"session_key": "agent:chef-operations:a/../b"}])
 def test_an_unidentified_session_is_refused(runtime: Path, changes: dict[str, Any]) -> None:
-    request = {**session(op="projet", args="alpha", fork_source=None), **changes}
+    request = {**session(op="projet", args="alpha", origin=BLANK), **changes}
     with pytest.raises(ValueError, match="non identifiée"):
         session_projects.handle(runtime, ROOT, request)
 
@@ -132,9 +138,163 @@ def test_a_copied_conversation_only_takes_the_project_of_its_source(runtime: Pat
     for unknown in ("agent:chef-operations:libre", "inconnue"):
         with pytest.raises(ValueError, match="copie"):
             bind(runtime, "alpha", name="copy2", fork=unknown)
-    request = session(name="copy3", op="projet", args="alpha")
-    with pytest.raises(ValueError, match="origine"):
-        session_projects.handle(runtime, ROOT, request)
+    # An origin the toolkit did not fully report proves nothing.
+    for missing in ({}, {"origin": None}, {"origin": {"fork": None}}, {"origin": {"blank": True}},
+                    {"origin": {"fork": None, "blank": 1}}, {"fork_source": None}):
+        with pytest.raises(ValueError, match="origine|prouvé"):
+            session_projects.handle(runtime, ROOT, session(
+                name="copy3", op="projet", args="alpha", **missing))
+
+
+def replace_project(runtime: Path, name: str, created: Any = "2020-01-01T00:00:00Z") -> None:
+    """Another project under the same name: only its creation date tells them apart."""
+    path = runtime / f"projects/{name}/project.json"
+    manifest = json.loads(path.read_text())
+    manifest["created_at"] = created
+    path.write_text(json.dumps(manifest))
+
+
+def test_a_copy_checks_the_whole_identity_of_its_source(runtime: Path) -> None:
+    """CA-580-01: same name is not same project, same key is not same conversation."""
+    source = "agent:chef-operations:s1"
+    bind(runtime, "alpha")
+    for ident in ("session-0002", None, ""):
+        with pytest.raises(ValueError, match="copie"):
+            bind(runtime, "alpha", name="copy", fork=source, fork_id=ident)
+    replace_project(runtime, "alpha")
+    for where in ({}, {"name": "copy", "fork": source}, {"ident": "session-0002"}):
+        with pytest.raises(ValueError, match="remplacé|copie"):
+            bind(runtime, "alpha", **where)
+    assert len(list((runtime / "state/session-projects").glob("*.json"))) == 1
+    # The new project remains usable, from a new conversation.
+    assert "rattachée à `alpha`" in bind(runtime, "alpha", name="neuve")
+
+
+@pytest.mark.parametrize("created", [None, "", 3])
+def test_a_project_without_a_creation_date_is_not_bound(runtime: Path, created: Any) -> None:
+    replace_project(runtime, "alpha", created)
+    with pytest.raises(ValueError, match="identité"):
+        bind(runtime, "alpha")
+
+
+def test_successive_copies_need_each_link_proven(runtime: Path) -> None:
+    bind(runtime, "alpha")
+    names = ["s1", "c1", "c2", "c3"]
+    keys = [f"agent:chef-operations:{name}" for name in names]
+    with pytest.raises(ValueError, match="copie"):  # c1 is not bound yet
+        bind(runtime, "alpha", name="c2", fork=keys[1])
+    for index in (1, 2, 3):
+        with pytest.raises(ValueError, match="copie"):
+            bind(runtime, "beta", name=names[index], fork=keys[index - 1])
+        assert "alpha" in bind(runtime, "alpha", name=names[index], fork=keys[index - 1])
+    replace_project(runtime, "alpha")
+    with pytest.raises(ValueError, match="copie"):
+        bind(runtime, "alpha", name="c4", fork=keys[3])
+
+
+def test_a_lost_binding_fails_closed(runtime: Path) -> None:
+    """CA-580-02: without our record, only the host's history can speak."""
+    bind(runtime, "alpha")
+    folder = runtime / "state/session-projects"
+    for lose in (lambda: next(folder.glob("*.json")).unlink(), lambda: shutil.rmtree(folder)):
+        lose()
+        with pytest.raises(ValueError, match="aucun projet rattaché"):
+            read(runtime, {"operation": "state"})
+        for project in ("beta", "alpha"):
+            with pytest.raises(ValueError, match="ne peut pas être prouvé"):
+                bind(runtime, project, blank=False)
+            with pytest.raises(ValueError, match="copie"):
+                bind(runtime, project, name="copy", fork="agent:chef-operations:s1")
+        assert not list(folder.glob("*.json"))
+        bind(runtime, "alpha", name="autre")
+    # The other half restored: our record is there, the conversation is not.
+    bind(runtime, "alpha", name="s7")
+    with pytest.raises(ValueError, match="rattachée à `alpha`"):
+        bind(runtime, "beta", name="s7", ident="session-0009")
+
+
+def test_a_worker_session_is_never_bound(runtime: Path) -> None:
+    with pytest.raises(ValueError, match="session interne"):
+        bind(runtime, "alpha", name="explicit:7c0e4f2a-0000-4000-8000-000000000000")
+
+
+def test_concurrent_bindings_keep_one_project(runtime: Path) -> None:
+    """Separate processes, as the Gateway runs them."""
+    for attempt in range(4):
+        running = [subprocess.Popen(
+            [sys.executable, "-m", "clawfedora.session_projects"], stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE, text=True,
+            env={**os.environ, "OPENCLAW_LOCAL_FEDORA_ROOT": str(runtime)}) for _ in range(6)]
+        for index, process in enumerate(running):
+            assert process.stdin is not None
+            process.stdin.write(json.dumps(session(
+                name=f"r{attempt}", op="projet", args=("alpha", "beta")[index % 2],
+                origin=BLANK)))
+            process.stdin.flush()
+        answers = [json.loads(process.communicate(timeout=60)[0]) for process in running]
+        project = read(runtime, {"operation": "state"}, name=f"r{attempt}")["project_id"]
+        for index, answer in enumerate(answers):
+            assert ("text" in answer) is (("alpha", "beta")[index % 2] == project), answer
+
+
+def test_the_check_and_the_write_are_one_step(
+    runtime: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """While one command checks the origin, another for the same session must wait."""
+    second_entered = threading.Event()
+    entered: list[str] = []
+    prove = session_projects._prove_origin
+
+    def slow(where: Path, request: dict[str, Any], project: tuple[str, str]) -> None:
+        entered.append(project[0])
+        if len(entered) == 1:
+            second_entered.wait(1.0)  # expires: the lock keeps the other one out
+        else:
+            second_entered.set()
+        prove(where, request, project)
+
+    def attempt(name: str) -> None:
+        with contextlib.suppress(ValueError):
+            bind(runtime, name)
+
+    monkeypatch.setattr(session_projects, "_prove_origin", slow)
+    threads = [threading.Thread(target=attempt, args=(name,)) for name in CANARY]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(30)
+    assert len(entered) == 1
+    assert read(runtime, {"operation": "state"})["project_id"] == entered[0]
+
+
+def many(runtime: Path, count: int) -> None:
+    for index in range(count):
+        folder = runtime / f"projects/lot-{index:04}"
+        folder.mkdir()
+        (folder / "project.json").write_text(json.dumps({
+            "project_id": folder.name, "title": f"Dossier {index}", "status": "INTAKE",
+            "created_at": "2026-01-01T00:00:00Z"}))
+
+
+def test_a_search_goes_past_the_first_fifty_projects(
+    runtime: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """CA-580-03: filter, then limit, and say what is missing."""
+    many(runtime, 58)  # 60 with alpha and beta
+
+    def say(args: str) -> str:
+        return str(session_projects.handle(runtime, ROOT, session(op="projets", args=args))["text"])
+
+    for query in ("lot-0057", "Dossier 57"):
+        assert "`lot-0057`" in say(query) and "tronquée" not in say(query)
+    everything = say("")
+    assert everything.count("\n- `") + 1 == 50 and "50 projets affichés sur 60" in everything
+    assert "ne correspond" in say("introuvable")
+    # Bounded exploration: never "nothing matches" when some were not read.
+    monkeypatch.setattr(chat_projects, "MAX_EXPLORED", 10)
+    assert "50 projets n'ont pas été examinés" in say("introuvable")
+    assert "ne correspond" not in say("introuvable")
+    assert "`lot-0057`" in say("lot-0057") and "Recherche incomplète" in say("lot-0057")
 
 
 def test_a_project_replaced_under_the_same_name_is_not_served(runtime: Path) -> None:
@@ -236,7 +396,7 @@ def test_the_helper_answers_one_bounded_json_line(runtime: Path) -> None:
         return done.returncode, json.loads(done.stdout)
 
     assert run(json.dumps(session(op="projets")).encode())[0] == 0
-    unknown = session(op="projet", args="inconnu", fork_source=None)
+    unknown = session(op="projet", args="inconnu", origin=BLANK)
     assert run(json.dumps(unknown).encode()) == (2, {"error": "projet introuvable"})
     for raw in (b"[]", b"{", b"\xff", b"{}", b" " * 20_000):
         code, answer = run(raw)
@@ -280,7 +440,7 @@ WRITE = {**CONTEXT, "gatewayClientScopes": ["operator.write"]}
 
 
 def test_commands_need_the_scope_of_a_person(runtime: Path) -> None:
-    entry = {KEY: {"sessionId": "session-0001"}}
+    entry = {KEY: {"sessionId": "session-0001", "events": []}}
     refused = [{**CONTEXT, "args": "alpha", **scopes} for scopes in (
         {}, {"gatewayClientScopes": []}, {"gatewayClientScopes": ["operator.read"]},
         {"gatewayClientScopes": "operator.write"})]
@@ -296,9 +456,9 @@ def test_commands_need_the_scope_of_a_person(runtime: Path) -> None:
 
 def test_the_plugin_binds_then_offers_the_tool(runtime: Path) -> None:
     copy = "agent:chef-operations:copy"
-    sessions = {KEY: {"sessionId": "session-0001"},
+    sessions = {KEY: {"sessionId": "session-0001", "events": []},
                 copy: {"sessionId": "session-0002", "forkedFromParent": True,
-                       "forkSource": {"sessionKey": KEY}}}
+                       "forkSource": {"sessionKey": KEY, "sessionId": "session-0001"}}}
     tool = {"kind": "tool", "ctx": CONTEXT, "params": {"operation": "state"}}
     forked = {**WRITE, "sessionKey": copy, "sessionId": "session-0002"}
     before, bound, after, forged, mixed, stale, after_reset = drive(runtime, [
@@ -315,6 +475,53 @@ def test_the_plugin_binds_then_offers_the_tool(runtime: Path) -> None:
     assert forged.startswith("refused") and "beta" not in forged
     assert mixed["text"].startswith("Refusé") and "copie" in mixed["text"]
     assert stale["text"].startswith("Refusé")
+
+
+def said(role: str, text: str, provider: str = "openclaw") -> dict[str, Any]:
+    return {"type": "message", "message": {
+        "role": role, "content": text if role == "user" else [{"type": "text", "text": text}],
+        **({} if role == "user" else {"provider": provider, "model": "gateway-injected"})}}
+
+
+HEAD = {"type": "session", "version": 4, "id": "session-0001"}
+LISTED = [HEAD, said("user", "/projets"), said("assistant", "- `alpha`")]
+TURN = [said("user", "Bonjour"), said("assistant", "Réponse", "ollama")]
+HISTORIES: dict[str, tuple[bool, dict[str, Any]]] = {
+    "new": (True, {"events": []}),
+    "listed": (True, {"events": LISTED}),
+    "refused-then-again": (True, {"events": [
+        *LISTED, said("user", "/projet zzz"), said("assistant", "Refusé : projet introuvable")]}),
+    "model-chosen": (True, {"events": [HEAD, {"type": "model_change"}]}),
+    "turn": (False, {"events": [HEAD, *TURN]}),
+    "turn-then-new": (False, {"events": [HEAD, *TURN, {"type": "reset", "reason": "new"}]}),
+    "turn-in-progress": (False, {"events": [HEAD, said("user", "Bonjour")]}),
+    "bound-then-lost": (False, {"events": [
+        *LISTED, said("user", "/projet beta"),
+        said("assistant", "Conversation rattachée à `beta`")]}),
+    "bind-unanswered": (False, {"events": [*LISTED, said("user", "/projet beta")]}),
+    "command-answered-by-a-model": (False, {"events": [
+        HEAD, said("user", "/projets"), said("assistant", "x", "ollama")]}),
+    "injected": (False, {"events": [*LISTED, said("assistant", "Données de beta")]}),
+    "compacted": (False, {"events": [HEAD, {"type": "compaction", "summary": "beta"}]}),
+    "tool-result": (False, {"events": [HEAD, said("toolResult", "beta")]}),
+    "imported-copy": (False, {"events": [{**HEAD, "parentSession": "x"}]}),
+    "copy-without-source": (False, {"events": [], "forkedFromParent": True}),
+    "too-long": (False, {"events": [HEAD, *LISTED[1:] * 150]}),
+    "history-lost-marks-kept": (False, {"events": [], "startedAt": 1}),
+    "history-unreadable": (False, {}),
+    "another-id": (False, {"events": [], "sessionId": "session-0002"}),
+}
+
+
+@pytest.mark.parametrize("case", HISTORIES)
+def test_only_a_blank_conversation_takes_a_first_project(runtime: Path, case: str) -> None:
+    """CA-580-02: the plugin reads the host's own history, an unknown event is a refusal."""
+    accepted, entry = HISTORIES[case]
+    answer, = drive(runtime, [{"kind": "command", "name": "projet",
+                               "ctx": {**WRITE, "args": "alpha"}}],
+                    {KEY: {"sessionId": "session-0001", **entry}})
+    assert answer["text"].startswith("Conversation rattachée" if accepted else "Refusé : "), answer
+    assert bool(list((runtime / "state").glob("session-projects/*.json"))) is accepted
 
 
 def test_task_copies_are_readable_only_by_the_run_the_runner_issued(runtime: Path) -> None:

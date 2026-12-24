@@ -104,21 +104,27 @@ C'est une défense complémentaire : la porte d'inférence est le contrôle.
 
 ## D-G05-T3-01 — Une conversation native, un projet (proposée, lot T3)
 
-Une personne rattache une conversation à un projet avec `/projet <id>`. Le modèle ne choisit jamais le projet. Le rattachement dure autant que la conversation, y compris après `/new` ; une copie n'accepte que le projet de sa source. Hors d'un tour du worker, un rôle ne lit que ses propres documents et le projet rattaché. [Rapport](validation/G05_T3_PROJECTS_READ.md).
+Une personne rattache une conversation à un projet avec `/projet <id>`. Le modèle ne choisit jamais le projet. Le rattachement dure autant que la conversation, y compris après `/new` ; une copie n'accepte que le projet exact de sa source exacte. Un premier rattachement exige une conversation dont l'historique OpenClaw est démontré vierge (CA-580). Hors d'un tour du worker, un rôle ne lit que ses propres documents et le projet rattaché. [Rapport](validation/G05_T3_PROJECTS_READ.md).
 
 | Élément | Valeur |
 | --- | --- |
 | Code | `src/clawfedora/session_projects.py`, toolkit 0.7.0 ; aucune dépendance ni service |
-| État et sauvegarde | `state/session-projects/<empreinte>.json` (0600), un fichier par conversation. Perdu : la conversation redevient libre ; il faut alors en ouvrir une nouvelle pour un autre projet, car son historique garde les données du premier |
+| État et sauvegarde | `state/session-projects/<empreinte>.json` (0600), un fichier par conversation. Perdu : la conversation ne lit plus rien et n'accepte plus aucun projet ; en ouvrir une nouvelle |
 | Reprise | Fichier altéré : lecture refusée. Rouvrir une conversation et rattacher |
-| Maintenance | Rejouer `check_native_projects.py` à chaque version d'OpenClaw : la conservation de l'identifiant par `/new` et la marque de copie (`forkSource`) sont des faits amont |
+| Maintenance | Rejouer `check_native_projects.py` à chaque version d'OpenClaw : la conservation de l'identifiant et de l'historique par `/new`, la marque de copie (`forkSource`) et la forme des événements de session sont des faits amont. Un changement de forme produit un refus, pas une ouverture |
+
+## D-G05-T3-02 — Pièces jointes natives : fermées temporairement (décidée par Mathias, 24 décembre 2026)
+
+`gateway.uploads.enabled: false` est maintenu en T3. Ce n'est pas définitif : fichiers, documents, captures et images joints depuis la Control UI sont une capacité importante de la cible. Leur intégration sécurisée est le lot **T5b** de l'[ADR](ARCHITECTURE_TRANSITION_OPENCLAW.md), exigé avant T6. Aucune réouverture brute sans qualification.
+
+## D-G05-T3-03 — Compaction native : refus conservé (décidée par Mathias, 24 décembre 2026)
+
+`/compact` reste refusé par la porte T2b. Sa qualification est le lot **T5c** de l'ADR, exigé avant T6 : les conversations longues et la reprise de projets sont des usages essentiels.
 
 ## À décider
 
 | Sujet | Constat | Options |
 | --- | --- | --- |
-| Compaction d'une conversation native | `/compact` est refusé par la porte T2b : le résumé est une génération hors tour admis (mesuré, échec sûr) | Admettre la compaction comme un tour borné, dans un lot dédié ; ou garder le refus et ouvrir une nouvelle conversation |
-| Téléversements du Gateway | Désactivés en T3 : pas de fichier ni d'image joints dans la Control UI | Garder la réception contrôlée seule ; ou les rouvrir avec un contrôle dédié |
 | Intégration de l'option C (D-G05-R03) | Démontrée sur le candidat ; quatre décisions d'infrastructure listées ci-dessus | Valider les composants, puis une PR d'intégration dédiée |
 | Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
 | Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le laisser tel quel ; ou le désactiver explicitement après audit (changement de comportement des agents) |

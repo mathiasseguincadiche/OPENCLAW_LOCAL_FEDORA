@@ -11,9 +11,13 @@ nowhere to go (R08, T-12).
 A conversation keeps its project for life, because its history may hold that project's
 data. On the pinned candidate ``/new`` and ``/reset`` empty the history but keep the
 session's key and id, so they keep the project too; another project needs another
-conversation. A copied conversation (fork) carries its source's history: it can only take
-the project of its source. A session deleted then recreated under the same key reads
-nothing until a person binds it again, to the same project.
+conversation. A session deleted then recreated under the same key reads nothing until a
+person binds it again, to the same project.
+
+A first binding needs proof of what the conversation already holds (CA-580), read by the
+toolkit from the host's session: either it is blank, or it is a copy (fork) whose exact
+source session is bound to this exact project. Anything else is refused: a lost binding, a
+used conversation, a worker's session, an incomplete restore.
 
 Nothing here writes to a project, starts a task, approves or resumes anything.
 
@@ -110,6 +114,18 @@ def _open(runtime: Path, project_id: str) -> tuple[Path, dict[str, Any]]:
     return project, manifest
 
 
+def _identity(manifest: dict[str, Any]) -> tuple[str, str]:
+    """What makes a project itself, not another one created under the same name."""
+    ident, created = manifest.get("project_id"), manifest.get("created_at")
+    if not isinstance(ident, str) or not ident or not isinstance(created, str) or not created:
+        raise ValueError("identité du projet incomplète")
+    return ident, created
+
+
+def _bound_identity(record: dict[str, Any]) -> tuple[Any, Any]:
+    return record.get("project_id"), record.get("project_created_at")
+
+
 def _record(runtime: Path, key: str) -> dict[str, Any] | None:
     try:
         folder = _folder(runtime, create=False)
@@ -134,26 +150,45 @@ def bound_project(runtime: Path, request: dict[str, Any]) -> tuple[Path, dict[st
     if record is None or record.get("session_id") != ident:
         return None
     project, manifest = _open(runtime, str(record.get("project_id")))
-    if record.get("project_created_at") != manifest.get("created_at"):
+    if _bound_identity(record) != _identity(manifest):
         raise ValueError("le projet rattaché a été remplacé : ouvrez une nouvelle conversation")
     return project, manifest
+
+
+def _prove_origin(runtime: Path, request: dict[str, Any], project: tuple[str, str]) -> None:
+    """Refuse unless what this session already holds can only come from ``project``.
+
+    The toolkit reads the origin from the host's own session, never from our records: a
+    lost record must not make a used conversation look new."""
+    origin = request.get("origin")
+    if not isinstance(origin, dict) or set(origin) != {"fork", "blank"}:
+        raise ValueError("origine de la conversation inconnue")
+    source = origin["fork"]
+    if source is None:
+        if origin["blank"] is not True:
+            raise ValueError(
+                "cette conversation contient déjà des échanges dont le projet ne peut pas être "
+                "prouvé : ouvrez une nouvelle conversation et rattachez-la avant d'écrire")
+        return
+    key, ident = (source.get("session_key"), source.get("session_id")) if isinstance(
+        source, dict) else (None, None)
+    record = _record(runtime, key) if isinstance(key, str) and _KEY.fullmatch(key) else None
+    if (record is None or not isinstance(ident, str) or record.get("session_id") != ident
+            or _bound_identity(record) != project):
+        raise ValueError("cette conversation est la copie d'une autre et n'accepte que "
+                         "son projet : ouvrez une nouvelle conversation")
 
 
 def bind(runtime: Path, request: dict[str, Any], project_id: str) -> tuple[Path, dict[str, Any]]:
     """Bind this session once; asking again for the same project changes nothing."""
     agent, key, ident = _session(request)
-    project, manifest = _open(runtime, project_id)
-    if "fork_source" not in request:
-        raise ValueError("origine de la conversation inconnue")
-    source = request["fork_source"]
-    if source is not None:
-        origin = _record(runtime, source) if isinstance(source, str) and _KEY.fullmatch(
-            source) else None
-        if origin is None or origin.get("project_id") != project.name:
-            raise ValueError("cette conversation est la copie d'une autre et n'accepte que "
-                             "son projet : ouvrez une nouvelle conversation")
+    if key.split(":")[2] == "explicit":  # the worker's own runs: any project's task
+        raise ValueError("session interne : ouvrez une nouvelle conversation")
+    _open(runtime, project_id)  # an unknown project creates nothing
     folder = _folder(runtime, create=True)
     with _exclusive(folder):
+        project, manifest = _open(runtime, project_id)
+        identity = _identity(manifest)
         known = _record(runtime, key)
         if known is not None and known.get("project_id") != project.name:
             raise ValueError(
@@ -162,12 +197,15 @@ def bind(runtime: Path, request: dict[str, Any], project_id: str) -> tuple[Path,
         current = bound_project(runtime, request)
         if current is not None:
             return current
+        if known is not None and _bound_identity(known) != identity:
+            raise ValueError("le projet rattaché a été remplacé : ouvrez une nouvelle conversation")
+        _prove_origin(runtime, request, identity)
         path = folder / binding_name(key)
         temporary = path.with_name(path.name + ".tmp")
         temporary.unlink(missing_ok=True)
         _write_private(temporary, {
             "v": 1, "agent": agent, "session_key": key, "session_id": ident,
-            "project_id": project.name, "project_created_at": manifest.get("created_at"),
+            "project_id": identity[0], "project_created_at": identity[1],
             "bound_at": time.time()})
         os.replace(temporary, path)
     return project, manifest
@@ -183,17 +221,21 @@ def _updated(manifest: dict[str, Any]) -> str:
 
 def _listing(repo: Path, runtime: Path, query: str) -> str:
     words = chat_projects._fold(query).split()
-    rows = [row for row in chat_projects.list_projects(repo, runtime)
-            if all(word in chat_projects._fold(f"{row['id']} {row['title']} {row['state']}")
-                   for word in words)]
+    rows, matching, unread = chat_projects.find_projects(runtime, words)
+    # Never "no project" when some were not read.
+    partial = (f"Recherche incomplète : {unread} projets n'ont pas été examinés. "
+               "`/projet <id>` accepte directement un identifiant exact." if unread else "")
     if not rows:
-        return "Aucun projet" + (" ne correspond." if words else " pour l'instant.")
+        return partial or "Aucun projet" + (" ne correspond." if words else " pour l'instant.")
     cell = chat_projects._cell
     lines = [f"- `{row['id']}` · {cell(row['title'])} · {cell(row['state'], 40)} · "
              f"tâches {row['done']} · modifié le {_updated(_open(runtime, row['id'])[1])}"
              for row in rows]
-    if len(rows) >= chat_projects.MAX_LISTED:
-        lines.append("Liste limitée : précisez `/projets <mot>`.")
+    if matching > len(rows):
+        lines.append(f"\nListe tronquée : {len(rows)} projets affichés sur {matching}. "
+                     "Précisez `/projets <mot>`.")
+    if partial:
+        lines.append("\n" + partial)
     return "\n".join([*lines, "", "`/projet <id>` rattache un projet à cette conversation."])
 
 

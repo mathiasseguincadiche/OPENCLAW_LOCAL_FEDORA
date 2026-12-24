@@ -394,13 +394,48 @@ const projectCommands = [
 // without Gateway scopes (an agent turn, a channel) gets nothing.
 const holds = (scopes, wanted) => Array.isArray(scopes) && (scopes.includes("operator.admin") ||
   scopes.includes(wanted) || (wanted === "operator.read" && scopes.includes("operator.write")));
-// A copy of a conversation holds what its source read: it may only take the same project.
-async function forkSource(api, ctx) {
+// CA-580: what the conversation already holds, read from the host's own session. The host
+// keeps every event, /new included, so a lost binding never makes a used session look new.
+const MAX_EVENTS = 200, MAX_EVENT_BYTES = 1000000;
+const said = (message) => typeof message?.content === "string" ? message.content :
+  Array.isArray(message?.content) && message.content.every((part) => part?.type === "text")
+    ? message.content.map((part) => part.text).join("") : undefined;
+// Blank: only this toolkit's commands, answered by the Gateway, none of which bound a project.
+function blankHistory(events) {
+  let waiting;
+  for (const event of events) {
+    if (event?.type === "session" && !event.parentSession) continue;
+    if (["model_change", "thinking_level_change"].includes(event?.type)) continue;
+    if (event?.type !== "message") return false;
+    const message = event.message, words = said(message);
+    if (message?.role === "user" && waiting === undefined && words !== undefined) {
+      waiting = /^\/(projets|projet|reprise)(?:\s+(.*))?$/su.exec(words.trim());
+      if (!waiting) return false;
+    } else if (message?.role === "assistant" && waiting && message.provider === "openclaw" &&
+        message.model === "gateway-injected" && words !== undefined) {
+      if (waiting[1] === "projet" && waiting[2] && !words.startsWith("Refusé : ")) return false;
+      waiting = undefined;
+    } else return false;
+  }
+  return waiting === undefined;
+}
+async function origin(api, ctx) {
+  const target = { sessionKey: ctx.sessionKey, agentId: ctx.agentId, sessionId: ctx.sessionId };
   const entry = await api.runtime.agent.session.getSessionEntryAsync(
     { sessionKey: ctx.sessionKey, agentId: ctx.agentId, readConsistency: "latest" });
   if (!entry || entry.sessionId !== ctx.sessionId) throw new Error("session");
-  return entry.forkSource || entry.forkedFromParent
-    ? text(entry.forkSource?.sessionKey ?? entry.parentSessionKey) ?? "inconnue" : null;
+  if (entry.forkSource || entry.forkedFromParent) {
+    return { blank: false, fork: { session_key: text(entry.forkSource?.sessionKey) ?? null,
+      session_id: text(entry.forkSource?.sessionId) ?? null } };
+  }
+  // A turn also leaves its marks on the session itself, should its history be missing.
+  if (entry.startedAt || entry.systemSent || entry.totalTokens || entry.compactionCount) {
+    return { blank: false, fork: null };
+  }
+  const store = await import("openclaw/plugin-sdk/session-store-runtime");
+  const stats = await store.readTranscriptStatsAsync(target);
+  const small = stats.eventCount <= MAX_EVENTS && stats.sizeBytes <= MAX_EVENT_BYTES;
+  return { blank: small && blankHistory(await store.loadTranscriptEvents(target)), fork: null };
 }
 async function projectCommand(api, op, scope, ctx) {
   const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
@@ -409,8 +444,8 @@ async function projectCommand(api, op, scope, ctx) {
   }
   try {
     const args = text(ctx.args) ?? "";
-    const fork = op === "projet" && args.trim() ? { fork_source: await forkSource(api, ctx) } : {};
-    return { text: JSON.parse(await readProject(runtime, { op, ...sessionOf(ctx), args, ...fork })).text };
+    const proof = op === "projet" && args.trim() ? { origin: await origin(api, ctx) } : {};
+    return { text: JSON.parse(await readProject(runtime, { op, ...sessionOf(ctx), args, ...proof })).text };
   } catch (error) {
     let message = "contrôle indisponible";
     try { message = JSON.parse(error.message).error; } catch { /* keep the generic message */ }

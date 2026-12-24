@@ -35,6 +35,7 @@ TOOL = "clawfedora_project"
 OPERATOR = ["operator.read", "operator.write"]
 COPY = "projects/beta-synth/T1/S1/note.md"
 CANARY = {"alpha-synth": "CANARI-ALPHA-7319", "beta-synth": "CANARI-BETA-8246"}
+REPLACED = "gamma-synth"  # replaced under the same name during the check (CA-580-01)
 
 
 def _tree(root: Path) -> dict[str, str]:
@@ -112,7 +113,80 @@ class Scenario:
                                    if m.get("role") == "tool")}
 
 
+PIXEL = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5E"
+         "rkJggg==")
 BODIES: list[dict[str, Any]] = []
+
+
+def _fork(s: Scenario, key: str) -> str:
+    made = s.gateway.call("sessions.create", {
+        "agentId": key.split(":")[1], "parentSessionKey": key, "fork": True})
+    return str((made.get("payload") or {}).get("key"))
+
+
+def provenance(s: Scenario, free: str, chef: str, copied: str) -> dict[str, Any]:
+    """CA-580: what a conversation holds must be proven before it takes a project."""
+    out: dict[str, Any] = {}
+    folder = s.runtime / "state/session-projects"
+
+    def record(key: str) -> Path:
+        return folder / (hashlib.sha256(key.encode()).hexdigest() + ".json")
+
+    def bound(key: str) -> str | None:
+        path = record(key)
+        return json.loads(path.read_text())["project_id"] if path.exists() else None
+
+    # Successive copies: the direct source must itself be proven.
+    second = _fork(s, copied)
+    out["second_copy_beta"] = s.command(second, "/projet beta-synth")
+    orphan = _fork(s, second)
+    out["copy_of_unbound_copy"] = s.command(orphan, "/projet alpha-synth")
+    out["second_copy_alpha"] = s.command(second, "/projet alpha-synth")
+    # A conversation that already held a turn, never bound.
+    out["used_conversation"] = s.command(free, "/projet alpha-synth")
+    # The session of the worker's own run.
+    rows = (s.gateway.call("sessions.list", {"limit": 100}).get("payload") or {})["sessions"]
+    worker = next(row["key"] for row in rows if ":explicit:" in row["key"])
+    out["worker_session"] = s.command(worker, "/projet alpha-synth")
+    # The binding is lost (incomplete restore), the history is not.
+    lost, unread = s.key("chef-operations"), s.key("chef-operations")
+    out["lost_bind"] = s.command(lost, "/projet beta-synth")
+    out["lost_read"] = s.turn(lost, {"operation": "search", "query": "canari"})
+    s.command(unread, "/projet beta-synth")
+    record(lost).unlink()
+    record(unread).unlink()
+    out["lost_turn"] = s.turn(lost, {"operation": "state"})
+    out["lost_other"] = s.command(lost, "/projet alpha-synth")
+    out["lost_same"] = s.command(lost, "/projet beta-synth")
+    out["lost_before_any_turn"] = s.command(unread, "/projet alpha-synth")
+    out["lost_copy"] = s.command(_fork(s, lost), "/projet alpha-synth")
+    out["lost_bound"] = [bound(lost), bound(unread)]
+    # Two people's commands at once: one project, never two.
+    raced = s.key("chef-operations")
+    threads = [threading.Thread(target=s.send, args=(raced, f"/projet {name}"))
+               for name in CANARY]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    time.sleep(8)
+    answers = json.dumps(s.history(raced), ensure_ascii=False)
+    out["race"] = {"project": bound(raced), "accepted": answers.count("Conversation rattachée à"),
+                   "refused": answers.count("Refusé : ")}
+    # The project is replaced under the same name.
+    first = s.key("chef-operations")
+    out["replaced_bind"] = s.command(first, f"/projet {REPLACED}")
+    s.turn(first, {"operation": "state"})
+    copy = _fork(s, first)
+    path = s.runtime / "projects" / REPLACED / "project.json"
+    manifest = json.loads(path.read_text())
+    manifest["created_at"] = "2020-01-01T00:00:00Z"
+    path.chmod(0o600)
+    path.write_text(json.dumps(manifest))
+    out["replaced_original"] = s.command(first, f"/projet {REPLACED}")
+    out["replaced_copy"] = s.command(copy, f"/projet {REPLACED}")
+    out["replaced_copy_bound"] = bound(copy)
+    return out
 
 
 class RecordingOllama(probe.FakeOllama):
@@ -191,6 +265,10 @@ def scenarios(s: Scenario) -> dict[str, Any]:
         "sessionKey": free, "message": "Pièce", "idempotencyKey": str(uuid.uuid4()),
         "attachments": [{"type": "file", "mimeType": "text/plain", "fileName": "x.txt",
                          "content": "eA=="}]})
+    out["upload_image"] = s.gateway.call("chat.send", {
+        "sessionKey": free, "message": "Image", "idempotencyKey": str(uuid.uuid4()),
+        "attachments": [{"type": "image", "mimeType": "image/png", "fileName": "x.png",
+                         "content": PIXEL}]})
     http = s.gateway.http("/v1/chat/completions", {
         "model": "openclaw/chef-operations", "user": "g05t3",
         "messages": [{"role": "user", "content": "/projet beta-synth"}]}, s.gateway.token)
@@ -216,6 +294,7 @@ def scenarios(s: Scenario) -> dict[str, Any]:
     out["other_bind"] = s.command(other, "/projet beta-synth")
     out["other_turn"] = s.turn(other, {"operation": "search", "query": "canari"})
     out["projects_unchanged"] = _tree(s.runtime / "projects") == before
+    out["provenance"] = provenance(s, free, chef, copied)
     out["private"] = {p.name: f"{p.stat().st_mode & 0o777:o}"
                       for p in [bindings, *bindings.iterdir()]}
     return out
@@ -229,7 +308,11 @@ def verdicts(o: dict[str, Any]) -> dict[str, str]:
                                "after_new_switch", "other_bind")]
     reads = {n: {op: o[f"{n}_{op}"] for op in ("search", "state", "resume", "files")}
              for n in ("alpha", "beta")}
-    invoke = o["tools_invoke"]
+    invoke, p = o["tools_invoke"], o["provenance"]
+
+    def refused(command: dict[str, Any]) -> bool:
+        return "Refus" in command["answer"] and command["model_requests"] == 0
+
     return {
         "commands_answer_without_a_model": ok(all(
             c["answer"] and c["model_requests"] == 0 for c in commands)),
@@ -279,7 +362,26 @@ def verdicts(o: dict[str, Any]) -> dict[str, str]:
             for t in o["task_copy"].values())),
         "role_files_still_readable": ok("Outils et livrables" in o["role_file"]["result"]),
         "worker_still_reads_its_copy": ok(o["worker_reads_its_copy"] is True),
-        "uploads_refused": ok(o["upload"]["ok"] is False and "pload" in o["upload"]["error"]),
+        "uploads_refused": ok(all(o[n]["ok"] is False and "pload" in o[n]["error"]
+                                  for n in ("upload", "upload_image"))),
+        "successive_copies_keep_the_proven_project": ok(
+            refused(p["second_copy_beta"]) and refused(p["copy_of_unbound_copy"])
+            and "rattachée à `alpha-synth`" in p["second_copy_alpha"]["answer"]),
+        "used_conversation_cannot_be_bound": ok(refused(p["used_conversation"])),
+        "worker_session_cannot_be_bound": ok(refused(p["worker_session"])),
+        "lost_binding_fails_closed": ok(
+            b in p["lost_read"]["result"]
+            # The host may show the tool again; its call must return nothing.
+            and p["lost_turn"]["requests"] and "Données du projet" not in p["lost_turn"]["result"]
+            and all(refused(p[n]) for n in ("lost_other", "lost_same", "lost_before_any_turn",
+                                            "lost_copy"))
+            and p["lost_bound"] == [None, None]),
+        "concurrent_bindings_keep_one_project": ok(
+            p["race"]["project"] in CANARY and p["race"]["accepted"] == 1),
+        "replaced_project_refused_in_copies": ok(
+            f"rattachée à `{REPLACED}`" in p["replaced_bind"]["answer"]
+            and refused(p["replaced_original"]) and refused(p["replaced_copy"])
+            and p["replaced_copy_bound"] is None),
         "projects_unchanged": ok(o["projects_unchanged"] is True),
         "bindings_private": ok(all(m in ("700", "600") for m in o["private"].values())),
     }
@@ -300,7 +402,7 @@ def _trim(value: Any) -> None:
 
 
 def _projects(config: dict[str, Any], runtime: Path) -> None:
-    for name, canary in CANARY.items():
+    for name, canary in {**CANARY, REPLACED: "CANARI-GAMMA-5527"}.items():
         with tempfile.TemporaryDirectory() as folder:
             note = Path(folder) / "note.md"
             note.write_text(f"# Note\n\nLe canari de ce projet synthétique est {canary}.\n")
