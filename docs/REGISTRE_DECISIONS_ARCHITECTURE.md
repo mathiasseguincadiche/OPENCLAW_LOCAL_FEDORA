@@ -121,7 +121,7 @@ Une personne rattache une conversation à un projet avec `/projet <id>`. Le mod�
 
 `/compact` reste refusé par la porte T2b. Sa qualification est le lot **T5c** de l'ADR, exigé avant T6 : les conversations longues et la reprise de projets sont des usages essentiels.
 
-## D-G05-T4A-01 — La mission se conduit par commandes humaines (proposée, lot T4a)
+## D-G05-T4A-01 — La mission se conduit par commandes humaines (en vigueur, PR #581)
 
 Créer, approuver, lancer, arrêter, reprendre et livrer sont des commandes tapées par une personne, jamais des outils d'un modèle. Une approbation est un code à usage unique lié au projet exact (identifiant et date de création), à son état et au contenu, montré en entier avant le code. Un traitement long est un processus détaché, un seul à la fois, jamais relancé tout seul. [Rapport](validation/G05_T4A_MISSIONS.md).
 
@@ -131,6 +131,17 @@ Créer, approuver, lancer, arrêter, reprendre et livrer sont des commandes tap�
 | État et sauvegarde | `state/native-missions/<projet>.json` (0600) : dernier traitement. Sauvegardé avec `state`. Perdu : `/projet` n'affiche plus ce dernier traitement, le projet est intact. Les codes en attente ne sont jamais sauvegardés |
 | Reprise | Traitement interrompu : retaper la commande affichée. Fin incertaine d'un tour : récupération T2a |
 | Maintenance | Rejouer `check_native_missions.py` à chaque version d'OpenClaw |
+
+## D-G05-T4B-01 — L'historique de l'Atelier est archivé, jamais importé (proposée, lot T4b)
+
+Les discussions de l'Atelier deviennent une archive en lecture seule, copie exacte et page lisible. Elles n'entrent pas dans les conversations OpenClaw : leur projet n'y est connu que par son nom. Rien n'est supprimé ; le retrait de l'Atelier (T6) exige `READY`. [Rapport](validation/G05_T4B_DIALOGUES.md).
+
+| Élément | Valeur |
+| --- | --- |
+| Code | `src/clawfedora/atelier_history.py` ; aucune dépendance ni service |
+| État et sauvegarde | `state/atelier-archive` (0700, fichiers 0400), sauvegardé avec `state`. Verrou `state/atelier-history.lock`, sans contenu |
+| Reprise | Relancer l'export. Archive altérée : refusée et nommée, l'original reste la référence |
+| Maintenance | Rejouer `check_native_dialogues.py` à chaque version d'OpenClaw : la fin d'un message (`stopReason`), les liens laissés dans `state/openclaw` et le comportement de la TUI sont des faits amont |
 
 ## À décider
 

@@ -152,6 +152,35 @@ ollama --version
 - Le mode jeu est actif : `./menu.sh --action daily --apply`.
 - Sinon : `./menu.sh --action health`, puis `journalctl --user -u clawfedora-dashboard.service -n 100 --no-pager`.
 
+## Fin incertaine
+
+Une génération s'est arrêtée sans que sa fin soit attestée, par exemple après un plantage du Gateway. ClawFedora refuse alors toute nouvelle question, car l'ancienne génération peut encore tourner dans Ollama. Dans une conversation OpenClaw, `/etat` le signale.
+
+Pendant une génération normale, ce signal peut apparaître un instant. S'il dure plus de deux minutes :
+
+```bash
+./menu.sh --action uncertain-status
+```
+
+`settled` : rien à faire. `uncertain` : arrête le Gateway, puis récupère.
+
+```bash
+systemctl --user stop openclaw-gateway.service
+./menu.sh --action uncertain-recover --apply
+systemctl --user start openclaw-gateway.service
+```
+
+La récupération est refusée tant que le Gateway fautif vit, ou tant qu'Ollama garde un modèle chargé : attends environ trois minutes et recommence. **Rien n'est relancé.** La trace est archivée dans `state/admission/recovered.jsonl`. Vérifie ensuite le projet concerné avant de reprendre. Ne supprime pas les fichiers de `state/admission/` à la main.
+
+## Le terminal demande une approbation
+
+« device pairing required » : ce terminal n'a pas encore été autorisé. Voir [Discuter dans un terminal](03-discuter.md#discuter-dans-un-terminal). Si tu n'as rien ouvert, n'approuve pas.
+
+## « Réponse incomplète » ou « Réponse interrompue »
+
+- **Incomplète** : le modèle a atteint sa limite de longueur. Demande la suite, ou une question plus étroite.
+- **Interrompue** : la génération a échoué avant la fin. OpenClaw réessaie seul, de plus en plus lentement, et chaque essai laisse son début de réponse. Seule une réponse sans mention est complète. Pour arrêter les essais : `Échap` dans le terminal, ou le bouton d'arrêt. Puis voir [Ollama ne répond pas](#ollama-ne-répond-pas).
+
 ## Le chat ne s'ouvre pas
 
 ```bash

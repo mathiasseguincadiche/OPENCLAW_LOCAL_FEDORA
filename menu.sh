@@ -39,6 +39,8 @@ Installer et utiliser:
   atelier-install        Installer l'interface unique native
   atelier-start|atelier-stop|atelier-status  Piloter l'interface Atelier
   atelier-key            Afficher la clé de session (terminal opérateur uniquement)
+  terminal               Discuter avec un rôle dans ce terminal (OpenClaw)
+  terminal-devices       Appareils qui demandent l'accès, et appareils déjà approuvés
   web-status             Mode Web désiré (ne certifie pas le réseau)
   web-private            Couper la recherche Web des sept rôles, appliquer et vérifier
   web-connected          Réactiver volontairement la recherche Web des rôles
@@ -48,6 +50,10 @@ Installer et utiliser:
 
 Entretenir:
   backup                 Sauvegarder l'état, les projets et les workspaces
+  atelier-history-export Copier les discussions de l'Atelier dans une archive en lecture seule
+  atelier-history-check  Contrôler cette archive, sans rien modifier
+  uncertain-status       Générations dont la fin n'est pas attestée
+  uncertain-recover      Les archiver sans rien relancer (Gateway arrêté, --apply)
   upgrade                Passer aux versions prévues par le dépôt
   night-watch            Veille en lecture seule : versions, disque, preuves (--apply enregistre)
   night-watch-install    Programmer la veille chaque nuit à 03:30 (minuteur utilisateur)
@@ -189,6 +195,20 @@ case "$ACTION" in
     args=("${ACTION#atelier-}")
     ((APPLY == 0)) || { claw_require_storage "$(claw_runtime_root)"; args+=(--apply); }
     bash "$LINUX/21_atelier.sh" "${args[@]}"
+    ;;
+  terminal) bash "$LINUX/26_terminal.sh" open ;;
+  terminal-devices) bash "$LINUX/26_terminal.sh" devices ;;
+  atelier-history-export|atelier-history-check)
+    run_ops --runtime-root "$(claw_runtime_root)" atelier-history "${ACTION#atelier-history-}"
+    ;;
+  uncertain-status|uncertain-recover)
+    RUNTIME_ROOT="$(claw_runtime_root)"
+    claw_require_storage "$RUNTIME_ROOT"
+    VERB=status
+    if [[ "$ACTION" == uncertain-recover && "$APPLY" == 1 ]]; then VERB=recover; fi
+    OPENCLAW_LOCAL_FEDORA_ROOT="$RUNTIME_ROOT" \
+      PYTHONPATH="$REPO_ROOT/src${PYTHONPATH:+:$PYTHONPATH}" \
+      "$PYTHON" -m clawfedora.native_admission "$VERB"
     ;;
   web-status|web-private|web-connected)
     args=()

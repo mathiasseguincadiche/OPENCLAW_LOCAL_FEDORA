@@ -1,0 +1,240 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "gateway": {
+   "exit_code": 0,
+   "forced_kill": false,
+   "group_empty": true
+  },
+  "gateway_port_listeners_after_stop": []
+ },
+ "observed": {
+  "commands": {
+   "agent_approval_done": true,
+   "bound": true,
+   "code_given": true,
+   "created": true,
+   "local_refused": true,
+   "model_requests": 0,
+   "nothing_created": true,
+   "projects_listed": true,
+   "session": "agent:chef-operations:t4b-commandes",
+   "state_shown": true,
+   "unbound_refused": true,
+   "wrong_code_refused": true
+  },
+  "dialogue": {
+   "admitted": [
+    false
+   ],
+   "answered": true,
+   "busy_requests": 0,
+   "busy_screen": "Pendant G05-N-ed23e622 ⠋ sending • 0s | connected agent chef-operations (Mentor infrastructure/OPS) | session t4b-un | qwen3.5:9b-q4_K_M | deliver:off | tokens 680/33k (2%) ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ⠙ sending • 0s | connecte",
+   "busy_shown": true,
+   "chunks_at_stop": 4,
+   "connected": true,
+   "disconnect_answer_whole": true,
+   "disconnect_interrupted": false,
+   "disconnect_requests": 1,
+   "free_after_disconnect": true,
+   "free_after_stop": true,
+   "history_shown": true,
+   "new_answered": true,
+   "new_context_clean": true,
+   "partial_kept": true,
+   "partial_whole": false,
+   "progressive": true,
+   "progressive_before_end": true,
+   "role_answered": true,
+   "role_changed": true,
+   "role_context_clean": true,
+   "same_context_back": true,
+   "sessions": [
+    "agent:chef-operations:t4b-un",
+    "agent:architecte-solutions:t4b-deux"
+   ],
+   "stop_shown": true,
+   "upstream_closed": true
+  },
+  "endings": {
+   "cut": {
+    "answers": 4,
+    "first_marked": true,
+    "free_after": true,
+    "last_marked": false,
+    "requests": 4
+   },
+   "length": {
+    "answers": 1,
+    "first_marked": true,
+    "free_after": true,
+    "last_marked": true,
+    "requests": 1,
+    "terminal_shows": true
+   },
+   "stop": {
+    "answers": 1,
+    "first_marked": false,
+    "free_after": true,
+    "last_marked": false,
+    "requests": 1
+   }
+  },
+  "flood": {
+   "accepted": 6,
+   "each_message_once": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "free_after": true,
+   "max_active": 1,
+   "opened": true,
+   "repeated_requests": 1
+  },
+  "pairing": {
+   "approved": 0,
+   "asked": true,
+   "connected": true,
+   "model_requests": 0,
+   "not_sent": true,
+   "pending": [
+    {
+     "clientId": "openclaw-tui",
+     "role": "operator",
+     "scopes": [
+      "operator.admin",
+      "operator.read",
+      "operator.write",
+      "operator.approvals"
+     ]
+    }
+   ]
+  },
+  "restart": {
+   "archive_after_restore": {
+    "added": 0,
+    "archive": "state/atelier-archive",
+    "conversations": 2,
+    "deleted": 0,
+    "extended": 0,
+    "refused": [],
+    "unchanged": 2,
+    "verdict": "ARCHIVED"
+   },
+   "backup": {
+    "sqlite_databases_checked": 14,
+    "verdict": "RESTORE_VERIFIED"
+   },
+   "bound": true,
+   "code_pending": true,
+   "continues_after_restart": true,
+   "export": {
+    "added": 2,
+    "archive": "state/atelier-archive",
+    "conversations": 2,
+    "deleted": 0,
+    "extended": 0,
+    "refused": [],
+    "unchanged": 0,
+    "verdict": "ARCHIVED"
+   },
+   "export_again": {
+    "added": 0,
+    "archive": "state/atelier-archive",
+    "conversations": 2,
+    "deleted": 0,
+    "extended": 0,
+    "refused": [],
+    "unchanged": 2,
+    "verdict": "ARCHIVED"
+   },
+   "history_limits": {
+    "during_a_turn": "une discussion est en cours d'écriture : réessayer après sa fin",
+    "earlier_state": [
+     "PARTIAL",
+     true
+    ]
+   },
+   "history_ready": {
+    "archived": 2,
+    "backup": "RESTORED_IDENTICAL",
+    "conversations": 2,
+    "deleted": 0,
+    "files": 1,
+    "files_in_backup": 1,
+    "files_not_found": 0,
+    "problem_count": 0,
+    "problems": [],
+    "verdict": "READY"
+   },
+   "late_absent": true,
+   "late_answered": true,
+   "old_code": "[{\"type\": \"text\", \"text\": \"Refusé : Code inconnu, expiré ou déjà utilisé. Refaites la commande pour en obtenir un.\"}]",
+   "old_code_creates_nothing": true,
+   "project_read": true,
+   "reads_after_restore": true,
+   "restart_asks_no_model": true,
+   "restore_asks_no_model": true,
+   "same_after_restart": true,
+   "same_after_restore": true,
+   "state_after_restore": "[{\"type\": \"text\", \"text\": \"- **Gateway OpenClaw** : répond, c'est lui qui affiche ce message.\\n- **Porte d'inférence** : à l'écoute.\\n- **Ollama** : répond, version 0.40.19.\\n- **Modèle chargé** : aucun, il le sera à la prochaine question. Rien à mesurer sur la carte graphique.\\n- **Rôles, modèles et versions** : conformes au dépôt.\\n- **Carte graphique** : réservée à l'atelier (profil quotidien).\\n- **Travail en cours** : aucun.\\n- **Mode privé** : Connectée · requêtes hors du PC.\\n- **Sauvegarde** : aucune dans le dossier habituel.\\n\\nLu à l'instant, sans modèle : rien n'est lancé ni réparé. Diagnostic complet dans un terminal : `./menu.sh --action health`.\"}]",
+   "stopped": true
+  }
+ },
+ "scope": "synthetic projects, scripted Ollama, throwaway runtime, no systemd",
+ "verdicts": {
+  "agent_message_is_never_a_command": "PASS",
+  "answer_shown_while_written": "PASS",
+  "approved_terminal_connects": "PASS",
+  "atelier_history_archived_once": "PASS",
+  "atelier_history_in_the_backup": "PASS",
+  "atelier_turn_and_export_exclude_each_other": "PASS",
+  "atelier_waiting_request_never_dropped": "PASS",
+  "backup_restores": "PASS",
+  "busy_machine_refuses_the_terminal": "PASS",
+  "cleanup_complete": "PASS",
+  "disconnected_terminal_loses_nothing": "PASS",
+  "failed_answer_says_so": "PASS",
+  "flood_keeps_each_message_once": "PASS",
+  "flood_one_generation_at_a_time": "PASS",
+  "local_terminal_refused": "PASS",
+  "new_conversation_starts_empty": "PASS",
+  "new_terminal_waits_for_approval": "PASS",
+  "previous_conversation_found_again": "PASS",
+  "repeated_message_sent_once": "PASS",
+  "restart_keeps_the_conversation": "PASS",
+  "restart_replays_nothing": "PASS",
+  "restore_brings_no_approval_back": "PASS",
+  "restore_brings_the_conversation_back": "PASS",
+  "role_change_opens_its_own_context": "PASS",
+  "stop_ends_the_generation": "PASS",
+  "stopped_answer_kept_partial": "PASS",
+  "terminal_approval_needs_the_code": "PASS",
+  "terminal_commands_ask_no_model": "PASS",
+  "terminal_has_the_commands": "PASS",
+  "terminal_question_admitted_and_answered": "PASS",
+  "truncated_answer_says_so": "PASS",
+  "unfinished_answers_free_the_machine": "PASS",
+  "whole_answer_not_marked": "PASS"
+ }
+}

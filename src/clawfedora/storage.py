@@ -15,7 +15,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 SENSITIVE_DIRECTORIES = (
     "models", "models/ollama", "projects", "workspaces",
     "state", "state/openclaw", "state/cloud",
-    "state/web-access", "state/atelier-chats", "state/performance",
+    "state/web-access", "state/atelier-chats", "state/atelier-archive", "state/performance",
     "runtime", "runtime/venv", "runtime/generated",
     "runtime/extensions", "runtime/downloads", "proofs", "backups",
 )

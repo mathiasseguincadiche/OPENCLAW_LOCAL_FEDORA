@@ -248,6 +248,12 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
     args = args.strip()
     if op == "projets":
         return _listing(repo, runtime, args)
+    if op == "etat":
+        if args:
+            raise ValueError("`/etat` ne prend pas d'argument")
+        from clawfedora import native_status
+
+        return native_status.text(runtime, repo)
     if op == "projet" and args:
         project, manifest = bind(runtime, request, args)
         return (f"Conversation rattachée à `{project.name}` · "
@@ -351,7 +357,7 @@ def tool(runtime: Path, repo: Path, request: dict[str, Any]) -> dict[str, Any]:
 def handle(runtime: Path, repo: Path, request: dict[str, Any]) -> dict[str, Any]:
     if request.get("op") == "tool":
         return tool(runtime, repo, request)
-    if request.get("op") in ("projets", "projet", "reprise"):
+    if request.get("op") in ("projets", "projet", "reprise", "etat"):
         _session(request)
         return {"text": command(runtime, repo, request)}
     raise ValueError("opération inconnue")

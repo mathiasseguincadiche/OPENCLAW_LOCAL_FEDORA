@@ -5,6 +5,7 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -565,3 +566,65 @@ if claw_pin openclaw version; then exit 99; else exit "$?"; fi
     )
     assert result.returncode == 39
     assert result.stdout == ""
+
+
+@pytest.fixture
+def terminal(tmp_path: Path) -> Any:
+    """The real script and boundary, with a CLI that only prints what it received."""
+    repo = tmp_path / "repo"
+    shutil.copytree(ROOT / "scripts", repo / "scripts")
+    (repo / "src").symlink_to(ROOT / "src")
+    helper = repo / "scripts/linux/lib/runtime.sh"
+    helper.write_text(helper.read_text() + f"""
+claw_repo_root() {{ printf '%s\\n' {repo}; }}
+claw_runtime_root() {{ printf '%s\\n' {tmp_path}/runtime; }}
+claw_require_storage() {{ :; }}
+""")
+    (tmp_path / "runtime/state/openclaw").mkdir(parents=True)
+    cli = tmp_path / "home/.openclaw/bin/openclaw"
+    cli.parent.mkdir(parents=True)
+    cli.write_text('#!/bin/sh\necho "CLI $* STATE=$OPENCLAW_STATE_DIR FOREIGN=$FOREIGN"\n')
+    cli.chmod(0o755)
+    script = repo / "scripts/linux/26_terminal.sh"
+    if os.geteuid() == 0:  # the script refuses root; everything else stays the same
+        script.write_text(script.read_text().replace("((EUID != 0))", "((1))"))
+
+    def run(*args: str) -> tuple[int, str]:
+        done = subprocess.run(
+            ["bash", str(script), *args], capture_output=True, text=True, timeout=30, check=False,
+            env={"HOME": str(tmp_path / "home"), "PATH": os.environ["PATH"], "FOREIGN": "leak",
+                 "OPENCLAW_STATE_DIR": "/elsewhere"})
+        return done.returncode, done.stdout + done.stderr
+    return run
+
+
+def test_the_terminal_opens_the_managed_instance_through_the_gateway(terminal: Any) -> None:
+    code, text = terminal()
+    assert code == 0 and "CLI tui --session agent:chef-operations:main STATE=" in text
+    assert "/runtime/state/openclaw FOREIGN=\n" in text and "--local" not in text
+    assert "agent:auditeur-qualite:main" in terminal("open", "auditeur-qualite")[1]
+    assert "CLI devices list" in terminal("devices")[1]
+    ident = "acf1a175-d2fc-46bd-b25c-e16e6122a43d"
+    assert f"CLI devices approve {ident} " in terminal("approve", ident)[1]
+
+
+@pytest.mark.parametrize("args", [
+    ("approve",), ("approve", "latest"), ("approve", "--latest"), ("approve", "acf1a175"),
+    ("open", "inconnu"), ("open", "--local"), ("devices", "x"), ("tui",),
+    ("open", "chef-operations", "--local")])
+def test_the_terminal_refuses_anything_else(terminal: Any, args: tuple[str, ...]) -> None:
+    code, text = terminal(*args)
+    assert code == 2 and "CLI" not in text
+
+
+def test_the_terminal_knows_the_seven_roles() -> None:
+    from clawfedora.core_config import AGENT_IDS
+
+    text = _read("scripts/linux/26_terminal.sh")
+    assert set(re.findall(r"[a-z]+-[a-z]+(?=[|)])", text)) == set(AGENT_IDS)
+
+
+def test_the_menu_recovers_an_uncertain_end_only_when_asked() -> None:
+    text = _read("menu.sh")
+    assert 'if [[ "$ACTION" == uncertain-recover && "$APPLY" == 1 ]]; then VERB=recover; fi' in text
+    assert text.count("VERB=") == 2 and "    VERB=status\n" in text
