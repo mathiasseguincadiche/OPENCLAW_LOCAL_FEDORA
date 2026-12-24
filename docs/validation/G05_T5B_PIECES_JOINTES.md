@@ -79,7 +79,7 @@ Sept agents, trois modèles, permissions des outils, dépendances, versions et w
 
 Quarante-six protections retirées une à une : 36 détectées du premier coup, dix tests ajoutés ou resserrés, toutes détectées ensuite.
 
-**En cours, à compléter avant l'ouverture de la PR.** Relecture des contrôles précédents sur le candidat : dialogues et intégrations passent. Restent admission, missions, projets, surfaces, identités, schéma, outils natifs, taille des prompts et contrat de fin. Les parties `entries`, `join` et `witness` sont à rejouer sur le code final : elles ont réussi avant la dernière correction du toolkit.
+Contrôles précédents rejoués sur le candidat : dialogues 33/33, intégrations 27/27, missions 27/27, projets 27/27, admission 19/19. `check_openclaw_schema`, `check_agent_toolkit` et `check_prompt_size` passent aussi. **En cours :** surfaces, identités et contrat de fin, à compléter avant l'ouverture de la PR.
 
 L'ancien verdict « téléversement refusé » du contrôle des projets devient « document jamais lu par une question ». Les images sont contrôlées ici.
 

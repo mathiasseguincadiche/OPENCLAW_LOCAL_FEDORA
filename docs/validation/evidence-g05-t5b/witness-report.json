@@ -1,0 +1,259 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "witness": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ },
+ "config_sha256": "76adf46a8f58636babaa3440d0d7e5c21f53d0ef06e64887e09bb3fea11df6f3",
+ "observed": {
+  "witness": {
+   "agent_image": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [
+     "4b0180a2abf1c38e18487ee2c95ca4e4cf5b4d48f957b2f6b22bd9486f8fe394"
+    ],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "archive": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "audio": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "blank": {
+    "error": "null",
+    "ok": true,
+    "refusal_shown_live": false
+   },
+   "docx": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "false_image": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "html": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "pdf": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "program": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "secrets": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "session_send": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [
+     "4b0180a2abf1c38e18487ee2c95ca4e4cf5b4d48f957b2f6b22bd9486f8fe394"
+    ],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "session_steer": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "staged_documents": [
+    "input-.env---<uuid>.txt",
+    "input-a---<uuid>.zip",
+    "input-dessin---<uuid>.svg",
+    "input-doc---<uuid>.pdf",
+    "input-note_jointe---<uuid>.txt",
+    "input-note_jointe---<uuid>.txt",
+    "input-page---<uuid>.html",
+    "input-prog---<uuid>",
+    "input-rapport---<uuid>.docx",
+    "input-voix---<uuid>.wav"
+   ],
+   "svg": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "text": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-d3af3103\"}]",
+    "content_reached_model": true,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "text_only_role": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse sans-nonce\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "ornith-1.5:9b"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   }
+  }
+ },
+ "scope": "synthetic files and projects, scripted Ollama, no network, throwaway runtime",
+ "verdicts": {
+  "cleanup_complete": "PASS",
+  "witness_agent_image_reaches_the_model": "PASS",
+  "witness_documents_copied_to_a_role": "PASS",
+  "witness_documents_reach_the_model": "PASS",
+  "witness_image_lost_without_a_word": "PASS"
+ }
+}

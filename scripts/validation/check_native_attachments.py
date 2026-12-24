@@ -267,7 +267,7 @@ def join(s: Session) -> dict[str, Any]:
     key = s.key(CHEF)
     out["unbound"] = s.attach(s.started(CHEF), "/joindre", "text")
     s.command(key, "/projet alpha-synth")
-    out["nothing"] = s.command(key, "/joindre")
+    out["nothing"] = s.attach(key, "/joindre")
     for name in ("archive", "html", "program", "macro", "secrets", "token", "false_image"):
         out[f"refused_{name}"] = s.attach(key, "/joindre", "markdown", name)
     out["unchanged_after_refusals"] = projects._tree(project) == start
