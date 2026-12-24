@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T4a — Missions depuis une conversation native
+
+- Commandes natives `/creer`, `/importer`, `/analyser`, `/questions`, `/repondre`, `/planifier`, `/valider`, `/approuver`, `/lancer`, `/pause`, `/pratique`, `/auditer`, `/relire`, `/modifier` et `/livrer` : traitées sans modèle, scopes de la personne vérifiés deux fois, sur le seul projet de la conversation.
+- Nouveau module `clawfedora.native_missions` : mêmes moteur, audits et codes à usage unique que l'Atelier. Un code de création n'est valable que dans sa conversation.
+- Traitements longs dans un processus détaché, un seul à la fois, sans nouveau service. Une interruption est annoncée par `/projet` et rien n'est relancé tout seul.
+- Contrôle candidat `scripts/validation/check_native_missions.py` (hors CI, 22 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T4A_MISSIONS.md).
+
 ### G05-T3 — Projets en lecture, une conversation par projet
 
 - Commandes natives `/projets`, `/projet` et `/reprise` : exécutées par le Gateway sans modèle, scopes de la personne vérifiés deux fois.

@@ -46,6 +46,8 @@ def _tree(root: Path) -> dict[str, str]:
 
 
 class Scenario:
+    wait = 3000  # ms a client listens after its message
+
     def __init__(self, gateway: probe.Probe, runtime: Path):
         self.gateway, self.runtime = gateway, runtime
         self.bodies: list[dict[str, Any]] = []
@@ -55,7 +57,7 @@ class Scenario:
 
     def send(self, key: str, text: str, scopes: list[str] | None = None) -> dict[str, Any]:
         rows = self.gateway.ws([{"label": "chat.send", "method": "chat.send", "nonce": text,
-                                 "wait": 3000, "params": {
+                                 "wait": self.wait, "params": {
                                      "sessionKey": key, "message": text,
                                      "idempotencyKey": str(uuid.uuid4())}}],
                                OPERATOR if scopes is None else scopes)

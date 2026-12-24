@@ -378,9 +378,9 @@ function fileAccessBlock(event, ctx) {
     return ticketedRun(runtime, ctx) ? undefined : refuse;
   } catch { return refuse; }
 }
-const readProject = (runtime, request, signal) => new Promise((resolve, reject) => {
-  const child = execFile(join(runtime, "runtime/venv/bin/python"), ["-m", "clawfedora.session_projects"],
-    { timeout: 10000, maxBuffer: 32000, signal, env: toolEnvironment() },
+const readProject = (runtime, request, signal, module = "session_projects", timeout = 10000) => new Promise((resolve, reject) => {
+  const child = execFile(join(runtime, "runtime/venv/bin/python"), ["-m", `clawfedora.${module}`],
+    { timeout, maxBuffer: 32000, signal, env: toolEnvironment() },
     (error, stdout) => error ? reject(new Error(stdout || "Lecture du projet refusée")) : resolve(stdout));
   child.stdin.on("error", () => { /* surfaced through exit */ });
   child.stdin.end(JSON.stringify(request));
@@ -389,6 +389,24 @@ const projectCommands = [
   ["projets", "Lister les projets ClawFedora ; un mot filtre la liste.", "operator.read"],
   ["projet", "Rattacher un projet à cette conversation (/projet <id>) ou afficher son état.", "operator.write"],
   ["reprise", "Résumer où en est le projet rattaché. Rien n'est relancé.", "operator.read"],
+];
+// G05-T4a: the person conducts the mission. Same rules; no model tool reaches these.
+const missionCommands = [
+  ["creer", "Créer un projet : le titre, puis la demande sur les lignes suivantes.", "operator.write"],
+  ["importer", "Ajouter au projet les fichiers déposés dans son dossier d'import.", "operator.write"],
+  ["analyser", "Demander une analyse de la demande au chef d'opérations.", "operator.write"],
+  ["questions", "Lister les précisions attendues.", "operator.read"],
+  ["repondre", "Répondre à une précision (/repondre <n°> <réponse>).", "operator.write"],
+  ["planifier", "Demander un plan au chef d'opérations.", "operator.write"],
+  ["valider", "Relire le brouillon prêt et obtenir le code qui l'approuve.", "operator.write"],
+  ["approuver", "Confirmer avec le code affiché (/approuver <action> <CODE>).", "operator.write"],
+  ["lancer", "Démarrer ou continuer le plan approuvé.", "operator.write"],
+  ["pause", "Arrêter le travail à la fin de la tâche en cours.", "operator.write"],
+  ["pratique", "Afficher l'étape guidée qui attend votre travail.", "operator.read"],
+  ["auditer", "Demander l'audit de validation.", "operator.write"],
+  ["relire", "Demander la relecture indépendante.", "operator.write"],
+  ["modifier", "Proposer une révision (/modifier <tâche> <raison>).", "operator.write"],
+  ["livrer", "Préparer la livraison finale, à confirmer par un code.", "operator.write"],
 ];
 // ADR 3.3: the operator scope is checked again here, on the caller's own scopes. A caller
 // without Gateway scopes (an agent turn, a channel) gets nothing.
@@ -401,7 +419,12 @@ const said = (message) => typeof message?.content === "string" ? message.content
   Array.isArray(message?.content) && message.content.every((part) => part?.type === "text")
     ? message.content.map((part) => part.text).join("") : undefined;
 // Blank: only this toolkit's commands, answered by the Gateway, none of which bound a project.
-function blankHistory(events) {
+// Draft: also the requests of a project not yet created (G05-T4a). They belong to that
+// project only: a draft conversation takes the project it creates, under one title, or none.
+const NEUTRAL = /^\/(projets|projet|reprise)(?:\s+(.*))?$/su;
+const DRAFT = /^\/(projets|projet|reprise|creer|approuver)(?:\s+(.*))?$/su;
+const REFUSED = new RegExp(`^/(${missionCommands.map(([name]) => name).join("|")})$`, "u");
+function blankHistory(events, titles) {
   let waiting;
   for (const event of events) {
     if (event?.type === "session" && !event.parentSession) continue;
@@ -409,17 +432,21 @@ function blankHistory(events) {
     if (event?.type !== "message") return false;
     const message = event.message, words = said(message);
     if (message?.role === "user" && waiting === undefined && words !== undefined) {
-      waiting = /^\/(projets|projet|reprise)(?:\s+(.*))?$/su.exec(words.trim());
+      waiting = (titles ? DRAFT : NEUTRAL).exec(words.trim()) ?? REFUSED.exec(words.trim());
       if (!waiting) return false;
+      const title = waiting[1] === "creer" && waiting[2]?.split("\n", 1)[0].trim().slice(0, 200);
+      if (title && !titles.includes(title)) titles.push(title);
     } else if (message?.role === "assistant" && waiting && message.provider === "openclaw" &&
         message.model === "gateway-injected" && words !== undefined) {
-      if (waiting[1] === "projet" && waiting[2] && !words.startsWith("Refusé : ")) return false;
+      const neutral = ["projets", "reprise"].includes(waiting[1]) ||
+        (waiting[1] === "projet" && !waiting[2]) || (titles && waiting[1] === "creer");
+      if (!neutral && !words.startsWith("Refusé : ")) return false;
       waiting = undefined;
     } else return false;
   }
   return waiting === undefined;
 }
-async function origin(api, ctx) {
+async function origin(api, ctx, titles) {
   const target = { sessionKey: ctx.sessionKey, agentId: ctx.agentId, sessionId: ctx.sessionId };
   const entry = await api.runtime.agent.session.getSessionEntryAsync(
     { sessionKey: ctx.sessionKey, agentId: ctx.agentId, readConsistency: "latest" });
@@ -435,7 +462,7 @@ async function origin(api, ctx) {
   const store = await import("openclaw/plugin-sdk/session-store-runtime");
   const stats = await store.readTranscriptStatsAsync(target);
   const small = stats.eventCount <= MAX_EVENTS && stats.sizeBytes <= MAX_EVENT_BYTES;
-  return { blank: small && blankHistory(await store.loadTranscriptEvents(target)), fork: null };
+  return { blank: small && blankHistory(await store.loadTranscriptEvents(target), titles), fork: null };
 }
 async function projectCommand(api, op, scope, ctx) {
   const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
@@ -444,8 +471,15 @@ async function projectCommand(api, op, scope, ctx) {
   }
   try {
     const args = text(ctx.args) ?? "";
-    const proof = op === "projet" && args.trim() ? { origin: await origin(api, ctx) } : {};
-    return { text: JSON.parse(await readProject(runtime, { op, ...sessionOf(ctx), args, ...proof })).text };
+    const mission = missionCommands.some(([name]) => name === op);
+    const titles = [];
+    const proof = op === "projet" && args.trim() ? { origin: await origin(api, ctx) } :
+      op === "creer" || (op === "approuver" && /^\s*creation\s/iu.test(args))
+        ? { draft: (await origin(api, ctx, titles)).blank && titles } : {};
+    const request = { op, ...sessionOf(ctx), args, ...proof };
+    return { text: JSON.parse(await (mission
+      ? readProject(runtime, request, undefined, "native_missions", 60000)
+      : readProject(runtime, request))).text };
   } catch (error) {
     let message = "contrôle indisponible";
     try { message = JSON.parse(error.message).error; } catch { /* keep the generic message */ }
@@ -463,7 +497,7 @@ export default {
     }
     if (typeof api.on === "function") api.on("before_tool_call", fileAccessBlock);
     if (typeof api.registerCommand === "function") {
-      for (const [name, description, scope] of projectCommands) {
+      for (const [name, description, scope] of [...projectCommands, ...missionCommands]) {
         api.registerCommand({ name, description, acceptsArgs: true, requireAuth: true,
           requiredScopes: [scope], handler: (ctx) => projectCommand(api, name, scope, ctx) });
       }

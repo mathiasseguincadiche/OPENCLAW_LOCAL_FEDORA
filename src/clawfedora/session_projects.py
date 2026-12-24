@@ -263,7 +263,12 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
     text = (chat_projects.status_text(repo, runtime, found[0]) if op == "projet" else
             project_resume.render(project_resume.overview(
                 runtime, found[0], check_evidence=True, repo_root=repo)))
-    # The shared engine suggests Atelier commands, which do nothing in this conversation.
+    from clawfedora.native_missions import job_line, native_text
+
+    text = native_text(text)
+    if op == "projet" and (line := job_line(runtime, found[0].name)):
+        text += "\n" + line
+    # What has no native equivalent yet does nothing in this conversation.
     return text + ("\n\nLes commandes `!…` s'emploient dans l'Atelier." if "`!" in text else "")
 
 
