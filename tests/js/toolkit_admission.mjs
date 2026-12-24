@@ -20,6 +20,7 @@ const ctx = (runId, extra = {}) => ({
   runId, agentId: "chef-operations", sessionKey: "agent:chef-operations:main",
   sessionId: "s-" + runId, modelProviderId: "ollama", modelId: "m", trigger: "user", ...extra,
 });
+const sent = {};
 const results = { registered: Object.fromEntries(
   Object.entries(hooks).map(([name, hook]) => [name, hook.options ?? null])) };
 for (const step of JSON.parse(scenarios)) {
@@ -33,6 +34,16 @@ for (const step of JSON.parse(scenarios)) {
     await hooks.agent_end.handler(event, ctx(step.runId, step.ctx ?? {}));
     await wait(300);
     outcome = null;
+  } else if (step.action === "message") {
+    // G05-T5b: the host's two events for one message; "wait" gives how long it was held.
+    const event = { messageId: step.name, sessionKey: step.sessionKey ?? "agent:chef-operations:main",
+      content: step.content, body: step.content };
+    if (step.media) await hooks.message_received.handler({ ...event, media: step.media });
+    sent[step.name] = Promise.resolve(hooks.before_dispatch.handler(event)).then((answer) =>
+      ({ text: answer?.text ?? null, ms: Date.now() - started }));
+    outcome = null;
+  } else if (step.action === "answered") {
+    outcome = await Promise.race([sent[step.of], wait(step.ms ?? 100).then(() => "waiting")]);
   } else if (step.action === "pause") {
     await wait(step.ms ?? 300);
     outcome = null;

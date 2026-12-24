@@ -36,12 +36,15 @@ def test_ollama_patch_has_seven_agents_and_strict_tools(tmp_path: Path) -> None:
         },
         "cliAgents": {"enabled": False},
         "terminal": {"enabled": False},
-        "uploads": {"enabled": False},
+        "uploads": {"enabled": True},
         "nodes": {"pairing": {"autoApproveLocal": False, "sshVerify": False}},
         # G05-T5a (R07, R20): loopback answers no search, no clone and no `gh` login.
         "github": {"host": "127.0.0.1", "apiBaseUrl": "https://127.0.0.1/api/v3"},
         "http": {"endpoints": {"chatCompletions": {"enabled": False}}},
     }
+    # G05-T5b: no model reads an attachment outside the admitted turn.
+    assert patch["tools"]["media"] == {
+        kind: {"enabled": False} for kind in ("image", "audio", "video")}
     assert patch["cron"] == {"enabled": False}
     assert patch["update"] == {"checkOnStart": False, "auto": {"enabled": False}}
     assert patch["telemetry"] == {"enabled": False}

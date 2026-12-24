@@ -23,7 +23,15 @@ Dans l'ancien Open WebUI (historique), le chat local acceptait jusqu'à quatre p
 
 Dans un projet, les sources DOCX, PPTX et XLSX sont lues avec le même lecteur XML durci que le chat et l'ODT : un document contenant une DTD, des entités ou des références externes est marqué illisible avec sa raison, et la taille de ses parties XML est contrôlée avant décompression. Une partie XML abîmée est ignorée mais signalée dans l'index des sources.
 
-Pour **apporter des sources** à un projet dans l'atelier natif, utilise les imports du tableau de bord avant l'analyse. Les sources sont figées après le début de l'analyse. Les anciennes pièces jointes WebUI ne constituent pas une fonction promise dans le chat natif.
+Pour **apporter des sources** à un projet dans l'atelier natif, utilise les imports du tableau de bord avant l'analyse. Les sources sont figées après le début de l'analyse.
+
+Dans une conversation OpenClaw rattachée au projet (`/projet <id>`) :
+
+1. Ajoute les fichiers avec le trombone, ou colle une capture.
+2. Écris seulement `/joindre`, puis envoie.
+3. Lis la réponse : elle nomme chaque fichier reçu, ou la raison du refus. Un seul refus, et rien n'est ajouté.
+
+Formats : texte, PDF, DOCX, PPTX, XLSX, ODT, PNG, JPEG, WebP ; 10 fichiers, 20 Mio chacun, 40 Mio en tout. Une question peut aussi porter jusqu'à quatre images, avec un rôle dont le modèle les lit. Ne joins jamais un mot de passe ou un jeton : même refusé, le fichier reste sur ton disque.
 
 Plan B : copie le fichier dans
 `/data/IA/Openclaw/state/chat-import/inbox/<projet>/` puis tape `!importer`.

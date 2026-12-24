@@ -72,7 +72,7 @@ Un hook `before_tool_call` ferme ce chemin par **liste d'autorisation**. Hors d'
 
 ## 6. Fichiers (T-13)
 
-- **Téléversements désactivés** (`gateway.uploads.enabled: false`). Un fichier entre dans un projet par la réception contrôlée (taille, type, empreinte), pas par une conversation. Refus du Gateway mesuré pour un fichier et pour une image (`UPLOADS_DISABLED`). L'Atelier n'emploie pas cette voie. **Décision de Mathias (24 décembre 2026) : maintien temporaire, pas définitif.** Les pièces jointes de la Control UI sont une capacité importante de la cible ; leur intégration sécurisée est le lot T5b de l'ADR, avant T6. Pas de réouverture brute sans qualification.
+- **Téléversements désactivés** (`gateway.uploads.enabled: false`). Un fichier entre dans un projet par la réception contrôlée (taille, type, empreinte), pas par une conversation. Refus du Gateway mesuré pour un fichier et pour une image (`UPLOADS_DISABLED`). L'Atelier n'emploie pas cette voie. **Décision de Mathias (24 décembre 2026) : maintien temporaire, pas définitif.** Les pièces jointes de la Control UI sont une capacité importante de la cible ; leur intégration sécurisée est le lot T5b de l'ADR, avant T6. Pas de réouverture brute sans qualification. Suite : [rapport T5b](G05_T5B_PIECES_JOINTES.md).
 - Lien ou fichier spécial dans le projet : lecture refusée. Source modifiée après réception : passages retenus et `UNVERIFIED_CHANGED` affiché.
 - Projets inchangés, empreintes et modes comparés avant et après tout le contrôle (mesuré).
 

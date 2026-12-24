@@ -449,6 +449,7 @@ def append_intake_items(
     inventory_path = project / "evidence/intake/inventory.json"
     old_inventory = inventory_path.read_bytes()
     old_manifest = manifest_path.read_bytes()
+    rebuilt = False
     try:
         copied = _copy_inputs(
             items,
@@ -467,6 +468,7 @@ def append_intake_items(
             shutil.rmtree(ingestion_old)
         if ingestion.exists():
             ingestion.rename(ingestion_old)
+        rebuilt = True
         write_json(inventory_path, _inventory(project / "intake"))
         build_ingestion_index(project, repo_root)
         existing = payload.get("intake_items", [])
@@ -488,10 +490,11 @@ def append_intake_items(
                 pass
         inventory_path.write_bytes(old_inventory)
         manifest_path.write_bytes(old_manifest)
-        if ingestion.exists():
+        # Before that point the extracted texts are still the project's own: keep them.
+        if rebuilt:
             shutil.rmtree(ingestion, ignore_errors=True)
-        if ingestion_old.exists():
-            ingestion_old.rename(ingestion)
+            if ingestion_old.exists():
+                ingestion_old.rename(ingestion)
         raise
     finally:
         shutil.rmtree(staging, ignore_errors=True)

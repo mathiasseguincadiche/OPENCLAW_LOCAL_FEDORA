@@ -170,9 +170,10 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
         # environment: neither belongs to the seven-agent roster.
         "cliAgents": {"enabled": False},
         "terminal": {"enabled": False},
-        # G05-T3 (T-13): a file enters a project through the controlled intake (size,
-        # type, digest), never through a conversation. The Gateway refuses the bytes.
-        "uploads": {"enabled": False},
+        # G05-T5b (T-13): files may be attached in the Control UI. The Gateway checks
+        # nothing; the toolkit decides what becomes of them: images to a model that reads
+        # them, ``/joindre`` into the bound project, anything else refused unread.
+        "uploads": {"enabled": True},
         # No silent same-host pairing or scope upgrade, and no SSH-verified node
         # approval: every new device or broader access needs an explicit approval.
         "nodes": {"pairing": {"autoApproveLocal": False, "sshVerify": False}},
@@ -285,6 +286,9 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
                 "mode": str(global_tools.get("exec_mode", "ask")),
                 "applyPatch": {"workspaceOnly": True},
             },
+            # G05-T5b: no side analysis of an attachment, which would call a model before
+            # (and outside) the admission of the turn. Images go to the role's own model.
+            "media": {kind: {"enabled": False} for kind in ("image", "audio", "video")},
             "elevated": {"enabled": bool(global_tools.get("elevated_enabled", False))},
             "web": {
                 "search": {

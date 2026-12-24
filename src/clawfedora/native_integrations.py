@@ -10,6 +10,8 @@ credential, and remote writes stay in the Atelier.
   of the role, as the toolkit reads it from the host's transcript, kept in the bound
   project by the existing engine and accepted with a single-use code;
 * ``/livrables``: the bound project's deliverables, with their digests;
+* ``/joindre``: the files attached to that message, received by the bound project
+  (``native_attachments``, G05-T5b);
 * ``/fichiers``: the files the role produced in this conversation. The receipts come from
   the host's own tool results, never from what a model wrote;
 * ``/capacites``: what is configured here. A setting is not a qualification.
@@ -41,6 +43,7 @@ from clawfedora import (
     devops_sandbox,
     file_artifacts,
     knowledge,
+    native_attachments,
     session_projects,
     web_access,
 )
@@ -57,7 +60,7 @@ MAX_FILES = 40
 MAX_PREVIEW_BYTES = 200_000
 PREVIEW_CHARS = 5_000  # the host's history keeps 8000 characters of a message
 NEED_PROJECT = ("sources", "chercher", "garder", "propositions", "voir", "accepter", "refuser",
-                "livrables")
+                "livrables", "joindre")
 COMMANDS = (*NEED_PROJECT, "fichiers", "capacites")
 # No physical reception of these functions has been recorded for this project yet.
 PHYSICAL = "NOT_RUN"
@@ -389,7 +392,7 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
     if not isinstance(args, str) or len(args) > MAX_ARGS:
         raise ValueError("argument de commande trop long")
     args = args.strip()
-    if args and op in ("sources", "propositions", "capacites"):
+    if args and op in ("sources", "propositions", "capacites", "joindre"):
         raise ValueError(f"`/{op}` ne prend pas d'argument")
     if op == "capacites":
         return _capabilities(runtime, str(request["agent"]))
@@ -399,6 +402,8 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
     if found is None:
         raise ValueError(UNBOUND)
     project = found[0]
+    if op == "joindre":
+        return native_attachments.attach(runtime, repo, request)
     if op == "chercher":
         return _search(repo, project, args)
     if op == "livrables":

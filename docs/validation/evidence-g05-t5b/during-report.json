@@ -1,0 +1,103 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "during": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ },
+ "config_sha256": "76adf46a8f58636babaa3440d0d7e5c21f53d0ef06e64887e09bb3fea11df6f3",
+ "observed": {
+  "during": {
+   "document": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Fichiers non lus.** Une question n'accepte que des images PNG, JPEG ou WebP. Rien n'a été transmis au modèle.\\n\\nPour ajouter des fichiers à un projet : dans sa conversation (`/projet <id>`), joignez-les de nouveau à un message contenant seulement `/joindre`.\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "reply_kept": true,
+    "running": true,
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "image": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse G05-N-acd8db7c\"}]",
+    "content_reached_model": false,
+    "images": [
+     "4b0180a2abf1c38e18487ee2c95ca4e4cf5b4d48f957b2f6b22bd9486f8fe394"
+    ],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "reply_kept": true,
+    "running": true,
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "join": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : aucun projet n'est rattaché à cette conversation (`/projets`, `/projet <id>`, `/creer`)\"}]",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "reply_kept": true,
+    "running": true,
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "text_only_role": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : pièce jointe non transmise. Une question accepte des images PNG, JPEG ou WebP lisibles, avec un rôle dont le modèle lit les images. Un document s'ajoute au projet avec `/joindre`. (blocked by clawfedora-toolkit)\"}] \"Your request couldn't be completed.\"",
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 0,
+    "models": [],
+    "reply_kept": true,
+    "running": true,
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   }
+  }
+ },
+ "scope": "synthetic files and projects, scripted Ollama, no network, throwaway runtime",
+ "verdicts": {
+  "cleanup_complete": "PASS",
+  "document_during_a_reply_refused": "PASS",
+  "image_during_a_reply_is_seen": "PASS",
+  "image_during_a_reply_refused_without_vision": "PASS",
+  "join_during_a_reply_gets_its_file": "PASS",
+  "running_reply_is_kept": "PASS"
+ }
+}
