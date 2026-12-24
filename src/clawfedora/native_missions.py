@@ -49,7 +49,7 @@ from clawfedora.project_worker import run_project_tasks, worker_lock
 
 MAX_REQUEST_BYTES = 40_000
 MAX_ARGS = 14_000
-ACTIONS = ("creation", "analyse", "plan", "revision", "livraison")
+ACTIONS = ("creation", "analyse", "plan", "revision", "livraison", "proposition")
 # Command -> (job, states of the project that allow it).
 JOBS = {
     "importer": ("import", {"INTAKE_READY"}),
@@ -61,6 +61,8 @@ JOBS = {
 }
 DIRECT = ("questions", "repondre", "valider", "pause", "modifier", "livrer", "pratique")
 COMMANDS = ("creer", "approuver", *JOBS, *DIRECT)
+# Answered by ``native_integrations`` (G05-T5a), named by the shared engine.
+KEPT = ("sources", "garder", "propositions", "voir", "accepter", "refuser")
 LABELS = {
     "import": "import des fichiers", "analysis": "rédaction de l'analyse",
     "plan": "rédaction du plan", "run": "exécution du plan", "validation": "audit de validation",
@@ -83,11 +85,12 @@ USED = ("cette conversation contient déjà des échanges ou un projet : ouvrez 
 OTHER = ("cette conversation prépare déjà un projet sous un autre titre : gardez ce titre, ou "
          "ouvrez une nouvelle conversation")
 # Atelier commands named by the shared engine -> their native equivalent.
-NATIVE = {name: name for name in COMMANDS} | {
+NATIVE = {name: name for name in (*COMMANDS, *KEPT)} | {
     "projets": "projets", "projet": "projet", "etat": "projet", "continuer": "reprise",
     "reprendre": "lancer"}
-# An escaped one belongs to a quoted text: it stays as it is.
-_BANG = re.compile(r"(?<!\\)!(" + "|".join(sorted(NATIVE, key=len, reverse=True)) + r")\b")
+# Only the engine writes a bare backtick: ``exact`` escapes those of a document and ``_cell``
+# removes them. So the words of a document, a title or a plan are never rewritten (CA-583-01).
+_BANG = re.compile(r"(?<!\\)`!(" + "|".join(sorted(NATIVE, key=len, reverse=True)) + r")\b")
 
 _PAGE = re.compile(r"[0-9]{1,3} [0-9A-Fa-f]{6}")  # the next page of a long content
 
@@ -96,10 +99,8 @@ def native_text(text: str) -> str:
     """The shared engine's words, with the commands that exist in this conversation."""
     if text.startswith((chat_projects.PROJECT_MARKER, chat_projects.NO_PROJECT)):
         text = text.partition("\n\n")[2]
-    for atelier in (chat_flow.NEXT_STEP["ASSIGNED"], chat_flow.NEXT_STEP["PLANNED"]):
-        text = text.replace(atelier, NEXT["ASSIGNED"])
     text = text.replace("```\napprouver ", "```\n/approuver ")
-    return _BANG.sub(lambda match: "/" + NATIVE[match.group(1)], text)
+    return _BANG.sub(lambda match: "`/" + NATIVE[match.group(1)], text)
 
 
 # ------------------------------------------------------------------------ jobs
@@ -340,6 +341,8 @@ def _approve(runtime: Path, repo: Path, request: dict[str, Any], args: str) -> s
             for item in chat_approvals.pending_for(runtime, project.name)):
         # Packaging can outlast a command. The code is spent by the job, under the worker lock.
         return _start(runtime, project, created, "delivery", code=code)
+    if action == "proposition":
+        return chat_projects.apply_approval(runtime, action, code, project.name)
     if action in ("revision", "livraison"):
         return chat_run.apply_approval(repo, runtime, project, action, code)
     return chat_flow.apply_approval(repo, runtime, action, code, project.name)

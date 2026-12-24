@@ -595,7 +595,7 @@ def _proposal_command(
         current,
         f"**Accepter la proposition {number}** : "
         f"« {approval_view.exact(record['title'], markdown=False)} » "
-        f"({record['size'] // 1000 + 1} Ko, empreinte `{sha[:12]}`).\n\n"
+        f"({record['size'] // 1000 + 1} Ko, empreinte `{record['sha256'][:12]}`).\n\n"
         f"{text}\n\n"
         "Elle sera ajoutée aux **notes** du projet (pas aux livrables). Pour confirmer, tapez "
         "exactement, comme message à part (valable 15 minutes, une seule fois) :\n\n"
@@ -637,8 +637,10 @@ def apply_approval(
 
             outcome = chat_approvals.consume(runtime, current, action, code, content)
             if outcome.ok and outcome.pending is not None:
+                number = int(outcome.pending.target)
                 record = chat_proposals.accept(
-                    runtime, project, int(outcome.pending.target), seen["sha"]
+                    runtime, project, number,
+                    str(chat_proposals.get(runtime, project, number)["sha256"]), seen["sha"]
                 )
                 return bridge_reply(
                     current,

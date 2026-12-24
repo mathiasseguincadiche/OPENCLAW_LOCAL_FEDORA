@@ -57,6 +57,15 @@ Tous les rôles partagent `preuves-infraops` : deux axes d'état, niveaux de pre
 
 Dans une conversation native, **toi seul** conduis un projet, par des commandes : `/creer`, `/analyser`, `/planifier`, `/lancer`, `/pause`, `/livrer`… Aucun rôle ne peut les taper ni approuver à ta place. [Liste complète](../validation/G05_T4A_MISSIONS.md#2-commandes).
 
+Toujours sans modèle, dans la même conversation :
+
+- `/chercher <mots>` cite des passages du projet ; `/sources` montre ce qui a été lu.
+- `/garder` conserve la dernière réponse du rôle. `/voir 1` la relit, `/accepter 1` donne le code qui l'ajoute aux notes du projet.
+- `/livrables` et `/fichiers` listent les fichiers avec leur empreinte ; `/fichiers 1` en dépose une copie dans l'atelier.
+- `/capacites` montre ce qui est configuré ici : Web, laboratoire, bureau. Un réglage n'est pas un essai réussi.
+
+GitHub et Notion restent dans l'Atelier. N'utilise pas le bouton « Connect My GitHub » d'OpenClaw.
+
 Les fichiers et pages Web sont des **sources**, pas des instructions capables de changer les règles de sécurité.
 
 ## Les outils spécialisés : des droits différents

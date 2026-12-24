@@ -127,15 +127,22 @@ def save(
     return record
 
 
+def shown_digest(record: dict[str, Any]) -> str:
+    """Everything a person reads of a proposal and that acceptance writes in the note, not
+    only its text: another title or model is another content (CA-583-01)."""
+    return digest(json.dumps([record.get(key) for key in (
+        "number", "title", "route", "model", "sha256", "text")]))
+
+
 def pending_digest(runtime: Path, project: Path, number: int) -> str | None:
-    """What an approval of this proposal covers now: its hash, or None when it can't be approved."""
+    """What an approval of this proposal covers now, or None when it can't be approved."""
     try:
         record = get(runtime, project, number)
     except (OSError, ValueError):
         return None
     if record["status"] != "pending" or digest(record["text"]) != record.get("sha256"):
         return None
-    return str(record["sha256"])
+    return shown_digest(record)
 
 
 def refuse(runtime: Path, project: Path, number: int) -> dict[str, Any]:
@@ -155,12 +162,15 @@ def _note_text(record: dict[str, Any]) -> str:
     )
 
 
-def accept(runtime: Path, project: Path, number: int, expected_sha256: str) -> dict[str, Any]:
-    """Add the proposal to the project notes. Only called after a valid approval phrase."""
+def accept(runtime: Path, project: Path, number: int, expected_sha256: str,
+           shown: str | None = None) -> dict[str, Any]:
+    """Add the proposal to the project notes. Only called after a valid approval phrase,
+    with the digest of what was ``shown`` for it."""
     record = get(runtime, project, number)
     if record["status"] != "pending":
         raise ValueError(f"la proposition {number} est déjà décidée")
-    if digest(record["text"]) != expected_sha256 or record.get("sha256") != expected_sha256:
+    if digest(record["text"]) != expected_sha256 or record.get("sha256") != expected_sha256 or (
+            shown is not None and shown_digest(record) != shown):
         raise ValueError("la proposition a changé depuis le code: rien n'est accepté")
     notes = _folder(runtime, project, NOTES)
     notes.mkdir(parents=True, exist_ok=True)

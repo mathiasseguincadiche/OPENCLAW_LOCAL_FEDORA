@@ -1,4 +1,6 @@
 [run]
+# Same lines measured with much less overhead: the "quality" job has a time limit.
+core = sysmon
 # Legacy OpenRouter implementation is deliberately unreachable in local-only mode.
 # It remains temporarily for safe migration of historical state and is excluded
 # from ACTIVE CODE coverage; the 80% coverage gate is unchanged.

@@ -16,6 +16,7 @@ from typing import Any
 
 PAGE_CHARS = 6000  # the host's history keeps 8000 characters of a message
 MAX_QUOTE_BYTES = 28_000  # below the toolkit's 32 000 byte buffer
+CUT = "⟨suite⟩"  # starts the rest of a line that was cut
 _MARKUP = frozenset("\\`*_[]<>|#!~&$")
 # Letters and symbols that are drawn as nothing.
 _BLANK = frozenset("\u115f\u1160\u2800\u3164\uffa0")
@@ -67,12 +68,15 @@ def _name(key: str) -> str:
     return exact(key).replace("»", "⟨U+00BB⟩")
 
 
+def quoted(text: str) -> list[str]:
+    """One quoted row per line of the text: no list or title comes from the text."""
+    return ["> " + re.sub(r"^([0-9]*)([-+=.)])", r"\1\\\2", exact(row))
+            for row in text.split("\n")]
+
+
 def quote(text: str) -> str:
     """A text typed or kept with its own lines, shown whole."""
-    rows = [exact(row) for row in text.split("\n")]
-    # No list or title from the text; one line of the text is one line on screen.
-    rows = [re.sub(r"^([0-9]*)([-+=.)])", r"\1\\\2", row) for row in rows]
-    shown = "\\\n".join(f"> {row}" for row in rows)
+    shown = "\\\n".join(quoted(text))  # one line of the text is one line on screen
     if len(json.dumps(shown, ensure_ascii=False).encode()) > MAX_QUOTE_BYTES:
         raise ValueError("ce texte contient trop de caractères spéciaux pour être montré en "
                          "entier : simplifiez-le")
@@ -99,8 +103,11 @@ def lines(value: Any, *, depth: int = 0) -> list[str]:
 
 def _split(row: str) -> list[str]:
     """Parts of at most a page. A cut steps back by less than one escape, from at least
-    half a page: each turn removes much more than the mark it adds, so it always ends."""
-    parts = []
+    half a page: each turn removes much more than the mark it adds, so it always ends.
+    The mark cannot come from the text (``exact`` names ⟨); a space follows it only when the
+    cut fell on one. Spaces at the end of a row are a line break, never a place to cut."""
+    parts, ending = [], row[len(row.rstrip(" ")):]
+    row = row.rstrip(" ")
     while len(row) > PAGE_CHARS:
         cut = row.rfind(" ", PAGE_CHARS // 2, PAGE_CHARS) + 1 or PAGE_CHARS
         head = row[:cut]
@@ -109,17 +116,19 @@ def _split(row: str) -> list[str]:
         elif opened := re.search(r"⟨[^⟨⟩]{0,10}$", head):  # a character's name, unfinished
             cut = opened.start()
         parts.append(row[:cut])
-        row = "(suite) " + row[cut:]
-    return [*parts, row]
+        row = (CUT + " " if row[cut - 1] == " " else CUT) + row[cut:]
+    return [*parts, row + ending]
 
 
 def _word(digest: str, number: int) -> str:
     return hashlib.sha256(f"{digest}:{number}".encode()).hexdigest()[:6].upper()
 
 
-def page(rows: list[str], digest: str, args: str, command: str) -> tuple[str, bool]:
+def page(rows: list[str], digest: str, args: str, command: str, *, sign: str = "!",
+         coded: bool = True) -> tuple[str, bool]:
     """The page asked by ``args`` and whether it is the last one. A page after the first is
-    opened by the word the previous page gave, for this exact content."""
+    opened by the word the previous page gave, for this exact content. ``sign`` starts a
+    command here; ``coded`` tells that a code follows: nobody has to edit the result."""
     pages: list[list[str]] = [[]]
     for part in (part for row in rows for part in _split(row)):
         if pages[-1] and sum(len(r) + 1 for r in pages[-1]) + len(part) > PAGE_CHARS:
@@ -131,7 +140,7 @@ def page(rows: list[str], digest: str, args: str, command: str) -> tuple[str, bo
         if (len(words) != 2 or not 2 <= number <= len(pages)
                 or words[1].upper() != _word(digest, number)):
             raise ValueError("cette page ne correspond pas au contenu actuel : reprenez depuis "
-                             f"`!{command}`")
+                             f"`{sign}{command}`")
     text = "\n".join(pages[number - 1])
     if len(pages) == 1:
         return text, True
@@ -139,5 +148,5 @@ def page(rows: list[str], digest: str, args: str, command: str) -> tuple[str, bo
     if number == len(pages):
         return text, True
     following = f"{number + 1} {_word(digest, number + 1)}"
-    return (f"{text}\n\nLa suite : `!{command} {following}`. Le code d'approbation est donné "
-            "après la dernière page."), False
+    return (f"{text}\n\nLa suite : `{sign}{command} {following}`."
+            + (" Le code d'approbation est donné après la dernière page." if coded else "")), False

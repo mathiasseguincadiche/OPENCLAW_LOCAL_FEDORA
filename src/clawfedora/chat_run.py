@@ -119,7 +119,7 @@ def wait_idle(timeout: float = 10.0) -> None:
 
 def _start(runtime: Path, project: Path, kind: str, action: Callable[[], str]) -> str:
     if worker_active(runtime):
-        raise ValueError("Une tâche ou discussion est déjà active; utilisez !etat.")
+        raise ValueError("Une tâche ou discussion est déjà active; utilisez `!etat`.")
     key = project.name
     with _guard:
         if (thread := _threads.get(key)) is not None and thread.is_alive():
@@ -284,12 +284,12 @@ def run_command(
         return (
             f"✅ {len(names)} fichier(s) importé(s) depuis le dossier de secours : "
             + ", ".join(names)
-            + ". Lancez !analyser quand les sources sont complètes."
+            + ". Lancez `!analyser` quand les sources sont complètes."
         )
     if name == "modifier":
         task_id, _, reason = args.strip().partition(" ")
         if not task_id or not reason.strip():
-            raise ValueError("Usage : !modifier <tâche> <raison précise>.")
+            raise ValueError("Usage : `!modifier <tâche> <raison précise>`.")
         if len(reason.strip()) > MAX_REASON:
             raise ValueError(f"motif trop long ({MAX_REASON} caractères au plus)")
         affected = impact(project, task_id)

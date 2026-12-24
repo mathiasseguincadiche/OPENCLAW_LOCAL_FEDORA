@@ -21,6 +21,7 @@ from clawfedora import (
     chat_approvals,
     chat_flow,
     chat_run,
+    native_integrations,
     native_missions,
     project_ui,
     session_projects,
@@ -442,17 +443,19 @@ def test_only_a_blank_conversation_creates(runtime: Path, case: str) -> None:
 def test_the_plugin_and_the_engine_know_the_same_commands(runtime: Path) -> None:
     definitions, = drive(runtime, [{"kind": "definitions"}])
     scopes = {d["name"]: d["requiredScopes"] for d in definitions}
-    assert set(scopes) == {*native_missions.COMMANDS, "projets", "projet", "reprise", "etat"}
+    assert set(scopes) == {*native_missions.COMMANDS, *native_integrations.COMMANDS,
+                           "projets", "projet", "reprise", "etat"}
     assert {name for name, wanted in scopes.items() if wanted == ["operator.read"]} == {
-        "projets", "reprise", "etat", "questions", "pratique"}
+        "projets", "reprise", "etat", "questions", "pratique",
+        "sources", "chercher", "propositions", "voir", "livrables", "capacites"}
 
 
 def test_shared_texts_name_native_commands_only() -> None:
     texts = [*chat_flow.NEXT_STEP.values(), *chat_flow.REFUSALS.values(),
-             "`!etat` `!continuer` !reprendre", "```\napprouver plan AB12\n```"]
+             "`!etat` `!continuer` `!reprendre`", "```\napprouver plan AB12\n```"]
     shown = "\n".join(native_missions.native_text(t) for t in texts)
     assert "!" not in shown and "/approuver plan AB12" in shown
-    assert "`/projet` `/reprise` /lancer" in shown
+    assert "`/projet` `/reprise` `/lancer`" in shown
 
 
 def test_a_binding_never_comes_from_the_job_folder(runtime: Path) -> None:
