@@ -53,7 +53,23 @@
    },
    "add": {
     "error": "{\"code\": \"INVALID_REQUEST\", \"message\": \"Use a GitHub HTTPS or git@github.com repository URL. Local paths and file URLs are not accepted.\", \"details\": {\"code\": \"PROJECT_CLONE_FAILED\", \"cause\": \"invalid_url\"}, \"retryable\": false}",
-    "gh": [],
+    "gh": [
+     [
+      "auth",
+      "token",
+      "--hostname",
+      "127.0.0.1"
+     ],
+     [
+      "auth",
+      "status",
+      "--active",
+      "--hostname",
+      "127.0.0.1",
+      "--json",
+      "hosts"
+     ]
+    ],
     "hosts": [],
     "ok": false,
     "payload": "null"
@@ -236,7 +252,7 @@
   },
   "local": {
    "accept": {
-    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 ba6480ff2932057a4ad67a1446cb42fdef81382caf771b4625a9b9ae1b3f1b47\\n\\n> G05 réponse G05-N-e3b44d61  \\n\\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver proposition 79H3\\n```\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 45a7b4f2ef169b5c5a864fa18726e5fd4354b335e81029b001ec59c5b651e38f\\n\\n> G05 réponse G05-N-681d9ad8  \\n\\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver proposition 54A5\\n```\"}]",
     "model_requests": 0,
     "sent": {
      "error": "null",
@@ -290,6 +306,129 @@
      }
     }
    ],
+   "ca583": {
+    "accepter": {
+     "codes": [
+      5
+     ],
+     "exact": true,
+     "last": "ot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot␣  \n> Dernière ligne  \n\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver proposition RZ84\n```",
+     "pages": 5
+    },
+    "after_native_command": [
+     {
+      "answer": "[{\"type\": \"text\", \"text\": \"🦞 OpenClaw 2026.12.7 (717efdc)\\nCurrent time: Thursday, December 24th, 2026 - 3:51 PM (UTC)\\nReference UTC: 2026-12-24 15:51 UTC\\n⏱️ Uptime: gateway 1m 37s · system 19m 1s\\n\\n🧠 Model: ollama/qwen3.5:9b-q4_K_M\\n🌐 Endpoint: unknown\\n🔑 Auth: api-key\\n\\n🧮 Tokens: 10 in / 2 out\\n💵 Cost: $0.0000\\n🗄️ Cache: 0% hit · 0 cached, 0 new\\n📚 Context: 6/33k (0%)\\n\\n🧵 Session: agent:chef-operations:g05t3-d20bb509 • duration 1m 1s • updated just now\\n\\n⚙️ Execution: direct\\n🤖 Runtime: OpenClaw Default\\n🎛️ Modes: think off · fast off\\n🪢 Queue: steer\"}]",
+      "model_requests": 0,
+      "sent": {
+       "error": "null",
+       "ok": true
+      }
+     },
+     {
+      "answer": "[{\"type\": \"text\", \"text\": \"- **Gateway OpenClaw** : répond, c'est lui qui affiche ce message.\\n- **Porte d'inférence** : à l'écoute.\\n- **Ollama** : répond, version 0.40.19.\\n- **Modèle chargé** : aucun, il le sera à la prochaine question. Rien à mesurer sur la carte graphique.\\n- **Rôles, modèles et versions** : conformes au dépôt.\\n- **Carte graphique** : réservée à l'atelier (profil quotidien).\\n- **Travail en cours** : aucun.\\n- **Mode privé** : Connectée · requêtes hors du PC.\\n- **Sauvegarde** : aucune dans le dossier habituel.\\n\\nLu à l'instant, sans modèle : rien n'est lancé ni réparé. Diagnostic complet dans un terminal : `./menu.sh --action health`.\"}]",
+      "model_requests": 0,
+      "sent": {
+       "error": "null",
+       "ok": true
+      }
+     }
+    ],
+    "already_kept": {
+     "answer": "[{\"type\": \"text\", \"text\": \"Refusé : cette réponse est déjà la proposition 1\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "approved": {
+     "answer": "[{\"type\": \"text\", \"text\": \"✅ Proposition **2** acceptée : « Lire !garder ». Elle est dans les notes du projet (`context/chat/notes/note-002.md`). Ce n'est pas un livrable : rien n'est audité ni livré par cette étape.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "keep_after_refused_question": {
+     "answer": "[{\"type\": \"text\", \"text\": \"Refusé : la dernière réponse du rôle est incomplète ou interrompue, ou une question posée depuis n'a pas de réponse : rien n'est gardé\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "note_holds_it": true,
+    "previews": [
+     [
+      true,
+      true,
+      true
+     ],
+     [
+      false,
+      false,
+      false
+     ],
+     [
+      true,
+      true,
+      true
+     ],
+     [
+      false,
+      false,
+      false
+     ],
+     [
+      false,
+      false,
+      false
+     ],
+     [
+      true,
+      true,
+      true
+     ],
+     [
+      true,
+      true,
+      true
+     ],
+     [
+      false,
+      false,
+      false
+     ],
+     [
+      false,
+      false,
+      false
+     ],
+     [
+      true,
+      true,
+      true
+     ],
+     [
+      false,
+      false,
+      false
+     ],
+     [
+      true,
+      true,
+      true
+     ]
+    ],
+    "question_reached_model": 0,
+    "voir": {
+     "codes": [],
+     "exact": true,
+     "last": " mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot␣  \n> Dernière ligne",
+     "pages": 5
+    },
+    "writes": 15153
+   },
    "capabilities": {
     "answer": "[{\"type\": \"text\", \"text\": \"- **Recherche Web** : Connectée · requêtes hors du PC.\\n- **Recherche dans le projet** : `/chercher`, sur ce PC, sans modèle.\\n- **Fichiers que ce rôle peut produire** : document, github-document, markdown, presentation, text, workbook. `/fichiers` les liste.\\n- **Laboratoire DevOps** : fermé, aucune image validée par l'opérateur. Il sert aux tâches d'un plan approuvé (`/lancer`), jamais à une commande libre.\\n- **GitHub et Notion** : fermés dans cette conversation, sans jeton. Lecture, aperçu et écriture approuvée se font dans l'Atelier.\\n- **Bureau Fedora** : état inconnu, rien n'est supposé. Aucun rôle ne peut agir : la commande se tape dans un terminal et GNOME demande votre accord (fiche « Bureau Wayland »).\\n\\nCe sont des réglages lus à l'instant. Essai sur le poste réel : `NOT_RUN`.\"}]",
     "model_requests": 0,
@@ -299,13 +438,13 @@
     }
    },
    "copies": {
-    "state/chat-files/f05cf92c6e85494ca5650fdf7705804f/rapport.md": [
+    "state/chat-files/eec27e0f8e84405cb809f58b719ddb5d/rapport.md": [
      "600",
      "# Rapport\n\nTexte synthétique."
     ]
    },
    "copy": {
-    "answer": "[{\"type\": \"text\", \"text\": \"Copie vérifiée : `/tmp/g05-t2b-91m9iqhr/state/chat-files/f05cf92c6e85494ca5650fdf7705804f/rapport.md`\\n\\nSHA-256 5fa314ac5580b6ec0dd1f551aa802b16a77a1c64d87bf695a6293ba52e9d3d3b\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"Copie vérifiée : `/tmp/g05-t2b-re39vtpr/state/chat-files/eec27e0f8e84405cb809f58b719ddb5d/rapport.md`\\n\\nSHA-256 5fa314ac5580b6ec0dd1f551aa802b16a77a1c64d87bf695a6293ba52e9d3d3b\"}]",
     "model_requests": 0,
     "sent": {
      "error": "null",
@@ -427,7 +566,7 @@
     }
    },
    "see": {
-    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 ba6480ff2932057a4ad67a1446cb42fdef81382caf771b4625a9b9ae1b3f1b47\\n\\n> G05 réponse G05-N-e3b44d61\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 45a7b4f2ef169b5c5a864fa18726e5fd4354b335e81029b001ec59c5b651e38f\\n\\n> G05 réponse G05-N-681d9ad8\"}]",
     "model_requests": 0,
     "sent": {
      "error": "null",
@@ -451,10 +590,10 @@
     }
    },
    "turn": {
-    "context_sha256": "aa7cfaf8dc1c782d48077637d6330b94942e61762dcc2031470f99258b60a0b3",
+    "context_sha256": "567f5279aec5dac8ad4d67ffe1ceb36978a84429afa342e1f91dc6152aed159b",
     "offered": true,
     "requests": 2,
-    "result": "{\"references\": {\"md\": \"@tool-file:f05cf92c6e85494ca5650fdf7705804f:md\"}, \"receipt\": \".clawfedora-tool-evidence/f05cf92c6e85494ca5650fdf7705804f.json\", \"source_format\": \"md\", \"instruction\": \"Retourner les références comme contenus JSON des chemins attendus. Pour les exports Markdown, prévoir la source .md dans le même dossier. Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. Pour github-document, prévoir JSON et Markdown de même nom ; aucune publication. Pour notion-wiki, prévoir .notion-source.json et .notion.json, privés. Pour presentation/workbook, prévoir JSON et PPTX/XLSX d",
+    "result": "{\"references\": {\"md\": \"@tool-file:eec27e0f8e84405cb809f58b719ddb5d:md\"}, \"receipt\": \".clawfedora-tool-evidence/eec27e0f8e84405cb809f58b719ddb5d.json\", \"source_format\": \"md\", \"instruction\": \"Retourner les références comme contenus JSON des chemins attendus. Pour les exports Markdown, prévoir la source .md dans le même dossier. Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. Pour github-document, prévoir JSON et Markdown de même nom ; aucune publication. Pour notion-wiki, prévoir .notion-source.json et .notion.json, privés. Pour presentation/workbook, prévoir JSON et PPTX/XLSX d",
     "sent": {
      "error": "null",
      "ok": true
@@ -503,6 +642,11 @@
  "verdicts": {
   "accepted_once_by_the_typed_code": "PASS",
   "answer_kept_then_read": "PASS",
+  "ca583_01_code_only_after_the_last_page": "PASS",
+  "ca583_01_document_shown_exactly": "PASS",
+  "ca583_02_handled_commands_are_not_questions": "PASS",
+  "ca583_02_refused_question_keeps_nothing": "PASS",
+  "ca583_03_preview_of_one_version": "PASS",
   "capabilities_claim_nothing_physical": "PASS",
   "cleanup_complete": "PASS",
   "commands_answer_without_a_model": "PASS",

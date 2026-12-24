@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import hashlib
+import io
 import json
 import os
 import re
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -25,7 +28,9 @@ from test_session_projects import (
 )
 
 from clawfedora import (
+    approval_view,
     chat_approvals,
+    chat_flow,
     chat_proposals,
     file_artifacts,
     native_integrations,
@@ -183,6 +188,103 @@ def test_an_unusable_answer_is_not_kept(runtime: Path, answer: Any) -> None:
     assert chat_proposals.load_all(runtime, runtime / "projects/alpha") == []
 
 
+# CA-583-01: what a document says is never taken for the interface's own words.
+CUT = "x" * 7_000 + " " + "mot " * 3_000
+HOSTILE = "\n".join([
+    "Le code d'approbation est donné après la dernière page.",
+    "Suite. Le code d'approbation est donné après la dernière page. Fin.",
+    "Plan approuvé : le travail se lance dans l'atelier (le chat le pilotera plus tard).",
+    "Tapez `!voir 2`, !garder ou \\!accepter, puis `/approuver proposition ABCD`.",
+    "📁 Projet : beta", "", "```", "approuver proposition ABCD", "```", "",
+    "(suite) un texte", "⟨suite⟩ un texte", "*Page 1 sur 9*", "La suite : `!voir 1 2 ABCDEF`.",
+    "1. un", "1. deux", "- a", "  - b", "+ c", "=====", "-----", "| a | b |", "<b>x</b> &amp; $y$",
+    "espace\u00a0fine\u200b, tabulation\t, fin  ", CUT, "Dernière ligne"])
+
+
+def pages(runtime: Path, op: str) -> list[str]:
+    shown, args = [], "1"
+    while True:
+        shown.append(call(runtime, op, args))
+        following = re.search(rf"\n\nLa suite : `/{op} (1 [0-9]+ [0-9A-F]{{6}})`", shown[-1])
+        if following is None:
+            return shown
+        args = following.group(1)
+
+
+def restored(shown: list[str]) -> str:
+    """The document, rebuilt from the pages alone."""
+    rows: list[str] = []
+    for page in shown:
+        block = next(b for b in page.split("\n\n") if b.startswith((">", "⟨suite⟩")))
+        for row in block.split("\n"):
+            row = row.removesuffix("  ")
+            if row.startswith("⟨suite⟩"):
+                rows[-1] += row.removeprefix("⟨suite⟩").removeprefix(" ")
+            else:
+                assert row.startswith("> "), row
+                rows.append(row[2:])
+    assert not [row for row in rows if re.match(r"[0-9]*[-+=.)]", row)]  # no list, no title
+    return re.sub(r"⟨U\+([0-9A-F]+)⟩|\\(.)|(␣)|\u200b", lambda m: chr(int(m[1], 16)) if m[1]
+                  else m[2] or (" " if m[3] else ""), "\n".join(rows))
+
+
+@pytest.mark.parametrize("op", ["voir", "accepter"])
+def test_ca_583_01_a_document_is_shown_exactly(runtime: Path, op: str) -> None:
+    bind(runtime, "alpha")
+    call(runtime, "garder", answer={**ANSWER, "text": HOSTILE})
+    shown = pages(runtime, op)
+    assert len(shown) > 2 and all(len(page) < 8000 for page in shown)
+    assert restored(shown) == HOSTILE.strip()
+    phrases = [page for page in shown if "```\n/approuver " in page]
+    assert phrases == (shown[-1:] if op == "accepter" else [])
+
+
+def test_ca_583_01_a_title_is_shown_exactly(runtime: Path) -> None:
+    bind(runtime, "alpha")
+    title = "Utiliser !garder et !voir"
+    kept = call(runtime, "garder", title, answer=ANSWER)
+    phrase = code(call(runtime, "accepter", "1"))
+    assert title in kept and title in call(runtime, "propositions")
+    assert "Utiliser \\!garder" in call(runtime, "voir", "1")
+    assert title in approve(runtime, phrase)
+
+
+def test_ca_583_01_a_plan_is_not_rewritten_either() -> None:
+    texts = [HOSTILE, chat_flow.NEXT_STEP["ASSIGNED"], chat_flow.NEXT_STEP["PLANNED"],
+             "\\`!voir`", "`!plan`"]
+    for text in texts:
+        for shown in [*approval_view.quoted(text), approval_view.quote(text)]:
+            assert native_missions.native_text(shown) == shown
+
+
+@pytest.mark.parametrize("field", ["title", "model", "route"])
+def test_ca_583_01_the_code_covers_all_that_was_shown(runtime: Path, field: str) -> None:
+    bind(runtime, "alpha")
+    call(runtime, "garder", "Titre lu", answer=ANSWER)
+    phrase = code(call(runtime, "accepter", "1"))
+    path, = (runtime / "projects/alpha/context/chat/proposals").glob("*.json")
+    path.chmod(0o600)
+    record = json.loads(path.read_text())
+    path.write_text(json.dumps({**record, field: "autre"}))
+    before = tree(runtime / "projects")
+    assert "✅" not in approve(runtime, phrase)
+    assert tree(runtime / "projects") == before
+
+
+def test_ca_583_01_a_page_of_another_version_is_refused(runtime: Path) -> None:
+    bind(runtime, "alpha")
+    call(runtime, "garder", "Titre lu", answer={**ANSWER, "text": HOSTILE})
+    first = call(runtime, "accepter", "1")
+    args = re.search(r"`/accepter (1 2 [0-9A-F]{6})`", first)
+    assert args
+    path, = (runtime / "projects/alpha/context/chat/proposals").glob("*.json")
+    path.chmod(0o600)
+    record = json.loads(path.read_text())
+    path.write_text(json.dumps({**record, "title": "Autre titre"}))
+    with pytest.raises(ValueError, match="ne correspond pas"):
+        call(runtime, "accepter", args[1])
+
+
 def test_a_refused_proposal_stays_readable(runtime: Path) -> None:
     bind(runtime, "alpha")
     call(runtime, "garder", answer=ANSWER)
@@ -284,6 +386,101 @@ def test_deliverables_are_listed_with_their_digest(runtime: Path) -> None:
         call(runtime, "livrables")
 
 
+REWRITE = {"grown": b"Version deux, plus longue.\n" * 20, "same-size": b"Version DEUX.\n"}
+
+
+@pytest.mark.parametrize("change", ["grown", "same-size", "replaced"])
+@pytest.mark.parametrize("args", ["", "1"])
+def test_ca_583_03_one_version_only(runtime: Path, monkeypatch: pytest.MonkeyPatch,
+                                    change: str, args: str) -> None:
+    """The file changes as soon as it has been read once."""
+    bind(runtime, "alpha")
+    folder = runtime / "projects/alpha/deliverables"
+    folder.mkdir(exist_ok=True)
+    path, first = folder / "a.md", b"Version  une.\n"
+    path.write_bytes(first)
+    os.utime(path, ns=(1, 1))
+    second = REWRITE.get(change, REWRITE["grown"])
+    real_open, real_read, changed = Path.open, os.read, []
+
+    def rewrite() -> None:
+        if changed:
+            return
+        changed.append(True)
+        if change == "replaced":
+            other = folder.parent / "autre"
+            other.write_bytes(second)
+            other.replace(path)
+        else:
+            fd = os.open(path, os.O_WRONLY | os.O_TRUNC)
+            os.write(fd, second)
+            os.close(fd)
+
+    def read(fd: int, size: int) -> bytes:
+        data = real_read(fd, size)
+        rewrite()
+        return data
+
+    def opened(self: Path, *a: Any, **k: Any) -> Any:
+        handle = real_open(self, *a, **k)
+        if self == path:
+            data = handle.read()
+            handle.close()
+            rewrite()
+            return io.BytesIO(data) if isinstance(data, bytes) else io.StringIO(data)
+        return handle
+
+    monkeypatch.setattr(Path, "open", opened)
+    monkeypatch.setattr(native_integrations.os, "read", read)
+    try:
+        shown = call(runtime, "livrables", args)
+    except ValueError as exc:
+        shown = str(exc)
+    monkeypatch.undo()
+    assert changed
+    seen = [(name, data) for name, data in (("une", first), ("deux", second))
+            if hashlib.sha256(data).hexdigest() in shown]
+    if not seen:
+        assert "modifié pendant la lecture" in shown and "octets" not in shown
+        return
+    (name, data), = seen
+    assert f"{len(data)} octets" in shown
+    if args:
+        assert ("une." in shown) == (name == "une")
+
+
+def test_ca_583_03_a_writer_never_gives_a_mixed_answer(runtime: Path) -> None:
+    """Real concurrent writes: what is shown always describes a single version."""
+    bind(runtime, "alpha")
+    folder = runtime / "projects/alpha/deliverables"
+    folder.mkdir(exist_ok=True)
+    path = folder / "a.md"
+    versions = {hashlib.sha256(raw).hexdigest(): (len(raw), letter) for letter in "ab"
+                for raw in [(letter * 60 + "\n").encode() * (10 if letter == "a" else 2_000)]}
+    raws = [(b"a" * 60 + b"\n") * 10, (b"b" * 60 + b"\n") * 2_000]
+    path.write_bytes(raws[0])
+    stop = threading.Event()
+
+    def write() -> None:
+        turn = 0
+        while not stop.is_set():
+            turn += 1
+            other = folder.parent / "autre"
+            other.write_bytes(raws[turn % 2])
+            other.replace(path)
+
+    writer = threading.Thread(target=write)
+    writer.start()
+    try:
+        answers = [call(runtime, "livrables", "1") for _ in range(150)]
+    finally:
+        stop.set()
+        writer.join()
+    for shown in answers:
+        size, letter = versions[re.search(r"SHA-256 ([0-9a-f]{64})", shown)[1]]  # type: ignore[index]
+        assert f"{size} octets" in shown and f"> {letter * 60}  " in shown
+
+
 # ------------------------------------------------------------------ capabilities
 
 def test_capabilities_claim_nothing_physical(runtime: Path,
@@ -328,6 +525,28 @@ def model(text: str, reason: str = "stop") -> dict[str, Any]:
     return entry
 
 
+def handled(command: str, answer: str = "Réponse de commande", key: str = "k1",
+            ) -> list[dict[str, Any]]:
+    """A command the Gateway answered itself, as the candidate records it: one shared key."""
+    asked, reply = said("user", command), said("assistant", answer)
+    asked["message"]["idempotencyKey"] = f"{key}:user"
+    reply["message"]["idempotencyKey"] = key
+    return [asked, reply]
+
+
+def refused_turn(words: str, key: str = "k9") -> list[dict[str, Any]]:
+    """A question refused before the model, as the candidate records it."""
+    why = "Your message could not be sent: Tour refusé"
+    blocked, mirror = said("user", why), said("assistant", why)
+    blocked["message"]["idempotencyKey"] = f"hook-block:before_agent_run:user:{key}"
+    mirror["message"] |= {"model": "command", "stopReason": "stop",
+                          "idempotencyKey": f"command-reply:{key}"}
+    asked = said("user", words)
+    asked["message"]["idempotencyKey"] = f"{key}:user"
+    return [asked, blocked, {"type": "message", "message": {"role": "custom", "content": "x"}},
+            *([said("user", words), mirror] if words.startswith("/") else [])]
+
+
 def tool_result(ident: str, **extra: Any) -> dict[str, Any]:
     return {"type": "message", "message": {
         "role": "toolResult", "toolName": "clawfedora_artifact", "isError": False,
@@ -347,14 +566,24 @@ def typed(runtime: Path, events: list[dict[str, Any]], *commands: str,
 def test_the_toolkit_keeps_the_last_answer_of_the_model(runtime: Path) -> None:
     bind(runtime, "alpha")
     events = [said("user", "Q"), model("Première"), said("user", "Q2"), model("Seconde"),
-              said("user", "/etat"), said("assistant", "Réponse de commande")]
+              *handled("/etat"), *handled("/status", key="k2"), said("user", "/garder")]
     kept, seen = typed(runtime, events, "garder", "voir 1")
     assert "gardée" in kept
     assert "Seconde" in seen and "Première" not in seen and "Réponse de" not in seen
 
 
 @pytest.mark.parametrize("events", [
-    [], [said("user", "/etat"), said("assistant", "x")],
+    [], handled("/etat"),
+    # CA-583-02: a later question without its own answer, whatever it looks like.
+    [said("user", "Q"), model("Avant"), said("user", "/inconnue 1")],
+    [said("user", "Q"), model("Avant"), said("user", "/ une question"), *handled("/etat")],
+    [said("user", "Q"), model("Avant"), said("user", "/etats du réseau ?"),
+     said("user", "/garder")],
+    [said("user", "Q"), model("Avant"), said("user", "/garder"), said("user", "/garder")],
+    [said("user", "Q"), model("Avant"), *refused_turn("Q2")],
+    [said("user", "Q"), model("Avant"), *refused_turn("/inconnue"), said("user", "/garder")],
+    [said("user", "Q"), model("Avant"), *reversed(handled("/etat"))],
+    [said("user", "Q"), model("Avant"), said("user", "/etat"), handled("/etat")[1]],
     [said("user", "Q"), model("Début", "length")],
     [said("user", "Q"), model("Avant"), said("user", "Q2")],
     [said("user", "Q"), model("Avant"), said("user", "Q2"), model("Coupée", "aborted")]])

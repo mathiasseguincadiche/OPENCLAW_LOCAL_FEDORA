@@ -6,6 +6,7 @@ import random
 import re
 import signal
 from collections.abc import Iterator
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +17,7 @@ from test_native_missions import runtime as runtime
 from clawfedora import approval_view as view
 
 PAGE = view.PAGE_CHARS
-SUITE = "(suite) "
+SUITE = view.CUT
 # An escaped character, a named one or an ordinary one: never half of the first two.
 WHOLE = re.compile(r"(?:\\[^\n]|⟨[^⟨⟩]*⟩|[^\\⟨])*", re.DOTALL)
 
@@ -36,7 +37,8 @@ def bounded() -> Iterator[None]:
 
 def check(row: str) -> list[str]:
     parts = view._split(row)
-    assert parts[0] + "".join(part.removeprefix(SUITE) for part in parts[1:]) == row
+    assert parts[0] + "".join(part.removeprefix(SUITE).removeprefix(
+        " " if before.endswith(" ") else "") for before, part in pairwise(parts)) == row
     assert all(part.startswith(SUITE) and len(part) > len(SUITE) for part in parts[1:])
     assert all(len(part) <= PAGE and WHOLE.fullmatch(part) for part in parts)
     assert len(parts) <= len(row) // (PAGE // 2 - 2 * len(SUITE)) + 1  # bounded
@@ -80,7 +82,7 @@ def test_all_the_pages_open_and_give_the_whole_text() -> None:
         if found is None:
             break
         args = found.group(1)
-    assert last and shown.replace(SUITE, "") == row
+    assert last and re.sub(f"{SUITE} ?", "", shown) == row
 
 
 def test_an_escaped_plan_reaches_its_code(runtime: Path) -> None:

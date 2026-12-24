@@ -143,9 +143,9 @@ Les discussions de l'Atelier deviennent une archive en lecture seule, copie exac
 | Reprise | Relancer l'export. Archive altérée : refusée et nommée, l'original reste la référence |
 | Maintenance | Rejouer `check_native_dialogues.py` à chaque version d'OpenClaw : la fin d'un message (`stopReason`), les liens laissés dans `state/openclaw` et le comportement de la TUI sont des faits amont |
 
-## D-G05-T5A-01 — Aucun accès GitHub par le Gateway (proposée, lot T5a)
+## D-G05-T5A-01 — Aucune reprise automatique de l'accès GitHub par le Gateway (proposée, lot T5a)
 
-`gateway.github` désigne `127.0.0.1`. Sans cela, OpenClaw prend la connexion personnelle de `gh`, cherche et clone sur GitHub. Les documents, propositions et fichiers se gèrent par des commandes locales tapées par une personne. [Rapport](validation/G05_T5A_INTEGRATIONS.md).
+`gateway.github` désigne `127.0.0.1`. Sans cela, OpenClaw prend la connexion personnelle de `gh`, cherche et clone sur GitHub. Risque résiduel ouvert (R07) : la connexion volontaire « Connect My GitHub » n'est ni fermée ni qualifiée ; la fermeture intégrale n'est pas démontrée. Les documents, propositions et fichiers se gèrent par des commandes locales tapées par une personne. [Rapport](validation/G05_T5A_INTEGRATIONS.md).
 
 | Élément | Valeur |
 | --- | --- |

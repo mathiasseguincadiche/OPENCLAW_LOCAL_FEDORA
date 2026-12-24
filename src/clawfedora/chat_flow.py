@@ -44,8 +44,8 @@ NEXT_STEP = {
     "INTAKE_READY": "`!analyser` demande une analyse au rôle chef d'opérations.",
     "CLARIFICATION_REQUIRED": "`!questions` liste les précisions attendues, `!repondre` y répond.",
     "ANALYZED": "`!planifier` demande un plan au rôle chef d'opérations.",
-    "PLANNED": "Plan approuvé : le travail se lance dans l'atelier (le chat le pilotera plus tard).",
-    "ASSIGNED": "Plan approuvé : le travail se lance dans l'atelier (le chat le pilotera plus tard).",
+    "PLANNED": "`!lancer` démarre le plan approuvé.",
+    "ASSIGNED": "`!lancer` démarre le plan approuvé.",
 }
 
 

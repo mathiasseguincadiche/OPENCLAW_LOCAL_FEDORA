@@ -492,16 +492,26 @@ async function conversation(ctx) {
   return (await store.loadTranscriptEvents(target))
     .filter((event) => event?.type === "message").map((event) => event.message);
 }
-const injected = (message) => message.provider === "openclaw" && message.model === "gateway-injected";
+// CA-583-02: a slash proves nothing, since an unknown command is a question for the model. A
+// command handled by the Gateway has the Gateway's own reply after it, under the same key; a
+// refused question has none.
+const handled = (asked, later) => typeof asked.idempotencyKey === "string" && later.some((item) =>
+  item?.role === "assistant" && item.provider === "openclaw" && item.model === "gateway-injected" &&
+  typeof item.idempotencyKey === "string" && `${item.idempotencyKey}:user` === asked.idempotencyKey);
 function lastAnswer(messages) {
-  const message = messages.findLast((item) => item?.role === "assistant" && !injected(item));
-  if (!message) return null;
+  // What the host writes itself (replies to commands, refusals) carries its own provider.
+  const at = messages.findLastIndex((item) => item?.role === "assistant" && item.provider !== "openclaw");
+  if (at < 0) return null;
+  const message = messages[at], since = messages.slice(at + 1);
+  // The running /garder has no reply yet: it can only be the very last thing asked.
+  const last = since.findLastIndex((item) => item?.role === "user");
+  const running = last >= 0 && /^\/garder(?:[\s:]|$)/iu.test((said(since[last]) ?? "").trim()) ? last : -1;
   const parts = Array.isArray(message.content) ? message.content : [];
   const words = parts.filter((part) => part?.type === "text" && typeof part.text === "string");
   return { text: words.map((part) => part.text).join("\n"), model: text(message.model) ?? "inconnu",
-    // A question asked since then has no answer yet: the previous one is not "the last".
-    complete: message.stopReason === "stop" && !messages.slice(messages.indexOf(message) + 1)
-      .some((item) => item?.role === "user" && !/^\s*\//u.test(said(item) ?? "")) };
+    // A question asked since then has no answer: the previous one is not "the last".
+    complete: message.stopReason === "stop" && since.every((item, index) =>
+      item?.role !== "user" || index === running || handled(item, since.slice(index + 1))) };
 }
 function receipts(messages) {
   const found = new Set();

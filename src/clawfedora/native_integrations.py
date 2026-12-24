@@ -21,6 +21,7 @@ stdin, one JSON answer on stdout.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -47,7 +48,7 @@ from clawfedora.approval_view import exact
 from clawfedora.devops_lab import LabRefusal
 from clawfedora.native_admission import repo_root
 from clawfedora.native_missions import UNBOUND, _busy, native_text
-from clawfedora.project_common import assert_no_symlinks, read_json, sha256_file
+from clawfedora.project_common import assert_no_symlinks, read_json
 
 MAX_REQUEST_BYTES = 200_000  # an answer to keep is at most 100 000 bytes, plus JSON escapes
 MAX_ARGS = 1_000
@@ -60,6 +61,7 @@ NEED_PROJECT = ("sources", "chercher", "garder", "propositions", "voir", "accept
 COMMANDS = (*NEED_PROJECT, "fichiers", "capacites")
 # No physical reception of these functions has been recorded for this project yet.
 PHYSICAL = "NOT_RUN"
+CHANGING = "modifié pendant la lecture, recommencez"
 COPIES = Path("state/chat-files")
 CITATION = {
     "HASH_MATCHED_NOT_FETCH_VERIFIED": "passage conforme à son empreinte, page non revérifiée",
@@ -118,7 +120,7 @@ def _proposal(runtime: Path, project: Path, number: int) -> dict[str, Any]:
 
 def _rows(text: str) -> list[str]:
     """One quoted line per line of the text, exact; two spaces end a line in Markdown."""
-    return [f"> {exact(row)}  " for row in text.split("\n")]
+    return [row + "  " for row in approval_view.quoted(text)]
 
 
 def _shown(runtime: Path, project: Path, op: str, args: str) -> str:
@@ -133,21 +135,20 @@ def _shown(runtime: Path, project: Path, op: str, args: str) -> str:
         if record["status"] != "pending":
             raise ValueError(f"la proposition {number} est déjà décidée")
     digest = chat_approvals.scoped_digest(
-        project, "proposition", str(number), str(record["sha256"]))
-    body, last = approval_view.page(_rows(record["text"]), digest, page, f"{op} {number}")
+        project, "proposition", str(number), chat_proposals.shown_digest(record))
+    body, last = approval_view.page(_rows(record["text"]), digest, page, f"{op} {number}",
+                                    sign="/", coded=op == "accepter")
     head = (f"**Proposition {number}** : {exact(str(record['title']))} · "
             f"{chat_projects.PROPOSAL_ICONS[record['status']]} · écrite par "
             f"{exact(str(record['model']))} · SHA-256 {record['sha256']}\n\n")
-    if op == "voir":
-        return head + body.replace(" Le code d'approbation est donné après la dernière page.", "")
-    if not last:
+    if op == "voir" or not last:
         return head + body
     pending = chat_approvals.issue(
         runtime, project.name, "proposition", str(number), digest,
         f"proposition {number} : {record['title']}")
     return (f"{head}{body}\n\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour "
             "confirmer, tapez exactement (valable 15 minutes, une seule fois) :\n\n"
-            f"```\n{pending.phrase()}\n```")
+            f"```\n/{pending.phrase()}\n```")
 
 
 def _keep(runtime: Path, project: Path, request: dict[str, Any], title: str) -> str:
@@ -156,8 +157,8 @@ def _keep(runtime: Path, project: Path, request: dict[str, Any], title: str) -> 
             or not isinstance(answer["text"], str) or not isinstance(answer["model"], str)):
         raise ValueError("aucune réponse du rôle à garder dans cette conversation")
     if answer["complete"] is not True:
-        raise ValueError("la dernière réponse du rôle est incomplète ou interrompue : rien "
-                         "n'est gardé")
+        raise ValueError("la dernière réponse du rôle est incomplète ou interrompue, ou une "
+                         "question posée depuis n'a pas de réponse : rien n'est gardé")
     digest = chat_proposals.digest(answer["text"].strip())
     for record in chat_proposals.load_all(runtime, project):
         if record.get("sha256") == digest and record["status"] != "refused":
@@ -183,6 +184,39 @@ def _deliverables(project: Path) -> list[Path]:
     return found
 
 
+def _snapshot(path: Path) -> tuple[int, str, bytes]:
+    """Size, digest and first bytes of one version of a file: a single opening and a single
+    reading give the three, and a change during that reading is refused (CA-583-03)."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError("fichier spécial dans les livrables : lecture refusée")
+        size, digest, start = 0, hashlib.sha256(), b""
+        while chunk := os.read(fd, 1 << 20):
+            size += len(chunk)
+            digest.update(chunk)
+            if len(start) <= MAX_PREVIEW_BYTES:
+                start += chunk
+        after = os.fstat(fd)
+    finally:
+        os.close(fd)
+    if size != before.st_size or any(
+            getattr(before, name) != getattr(after, name)
+            for name in ("st_size", "st_mtime_ns")):
+        raise ValueError(CHANGING)
+    return size, digest.hexdigest(), start
+
+
+def _described(project: Path, path: Path) -> str:
+    name = exact(path.relative_to(project).as_posix())
+    try:
+        size, digest, _start = _snapshot(path)
+    except (OSError, ValueError):  # a task may be writing it: the others are still listed
+        return f"{name} · **non lu** : {CHANGING}"
+    return f"{name} · {size} octets · SHA-256 {digest}"
+
+
 def _audits(project: Path) -> str:
     rows = []
     for kind, label in (("validation", "audit de validation"), ("review", "relecture")):
@@ -197,8 +231,7 @@ def _delivered(project: Path, args: str) -> str:
     if not args:
         if not files:
             return "Ce projet n'a encore aucun livrable."
-        rows = [f"{number}. {exact(path.relative_to(project).as_posix())} · "
-                f"{path.stat().st_size} octets · SHA-256 {sha256_file(path)}"
+        rows = [f"{number}. {_described(project, path)}"
                 for number, path in enumerate(files[:MAX_LISTED], 1)]
         if len(files) > MAX_LISTED:
             rows.append(f"\nListe tronquée : {MAX_LISTED} fichiers affichés sur {len(files)}.")
@@ -208,13 +241,14 @@ def _delivered(project: Path, args: str) -> str:
     if number is None or number > len(files):
         raise ValueError("numéro de livrable inconnu : `/livrables` les liste")
     path = files[number - 1]
-    head = (f"**{exact(path.relative_to(project).as_posix())}** · {path.stat().st_size} octets · "
-            f"SHA-256 {sha256_file(path)}\n\n")
+    size, digest, start = _snapshot(path)
+    head = (f"**{exact(path.relative_to(project).as_posix())}** · {size} octets · "
+            f"SHA-256 {digest}\n\n")
     where = f"Fichier complet : `{path}`."
-    if path.stat().st_size > MAX_PREVIEW_BYTES:
+    if size > MAX_PREVIEW_BYTES:
         return f"{head}Trop volumineux pour un aperçu. {where}"
     try:
-        text = path.read_text(encoding="utf-8")
+        text = start.decode("utf-8")
     except UnicodeDecodeError:
         return f"{head}Ce format n'a pas d'aperçu dans la conversation. {where}"
     if "\0" in text:
@@ -250,9 +284,12 @@ def _produced(runtime: Path, request: dict[str, Any]) -> list[dict[str, Any]]:
             try:
                 path, proof = file_artifacts.read_artifact(workspace, role, ident, extension)
                 kept = proof["artifacts"][extension]
+                size, digest, _start = _snapshot(path)
+                if digest != kept["sha256"]:
+                    raise ValueError(CHANGING)
                 found.append(chat_artifacts.validate_reference({
                     "receipt": ident, "format": extension, "name": kept["download_name"],
-                    "sha256": kept["sha256"], "size": path.stat().st_size}))
+                    "sha256": kept["sha256"], "size": size}))
             except (OSError, ValueError, KeyError, TypeError):
                 found.append({"receipt": ident, "problem": "fichier modifié ou absent"})
     return found
@@ -367,7 +404,7 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
     if op == "livrables":
         return _delivered(project, args)
     if op in ("voir", "accepter"):
-        return native_text(_shown(runtime, project, op, args))
+        return _shown(runtime, project, op, args)  # a document: nothing rewrites it
     if op == "garder":
         return native_text(_keep(runtime, project, request, args))
     return native_text(chat_projects.run_command(repo, runtime, op, args, project.name))

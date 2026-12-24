@@ -1,0 +1,671 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "closed": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "default": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ },
+ "config_sha256": "a10ce407bbb89fac696ccdc2d1582d3dabe1dd60b384d414ff8375055e1adde1",
+ "observed": {
+  "closed": {
+   "account": {
+    "error": "null",
+    "gh": [
+     [
+      "auth",
+      "token",
+      "--hostname",
+      "127.0.0.1"
+     ]
+    ],
+    "hosts": [],
+    "ok": true,
+    "payload": "null"
+   },
+   "add": {
+    "error": "{\"code\": \"INVALID_REQUEST\", \"message\": \"Use a GitHub HTTPS or git@github.com repository URL. Local paths and file URLs are not accepted.\", \"details\": {\"code\": \"PROJECT_CLONE_FAILED\", \"cause\": \"invalid_url\"}, \"retryable\": false}",
+    "gh": [],
+    "hosts": [],
+    "ok": false,
+    "payload": "null"
+   },
+   "checkout": {
+    "error": "",
+    "ok": true
+   },
+   "clone": {
+    "error": "{\"code\": \"INVALID_REQUEST\", \"message\": \"Use a GitHub HTTPS or git@github.com repository URL. Local paths and file URLs are not accepted.\"}",
+    "gh": [],
+    "hosts": [],
+    "ok": false,
+    "payload": "null"
+   },
+   "gh_calls": [
+    "auth status --active --hostname 127.0.0.1 --json hosts",
+    "auth token --hostname 127.0.0.1"
+   ],
+   "gh_hosts": [
+    "127.0.0.1"
+   ],
+   "github_hosts": [
+    "github.com"
+   ],
+   "options": {
+    "error": "null",
+    "gh": [
+     [
+      "auth",
+      "token",
+      "--hostname",
+      "127.0.0.1"
+     ]
+    ],
+    "hosts": [],
+    "ok": true,
+    "payload": "null"
+   },
+   "personal_sign_in": {
+    "error": "{\"code\": \"FORBIDDEN\", \"message\": \"fetch failed\"}",
+    "gh": [],
+    "hosts": [
+     "github.com"
+    ],
+    "ok": false,
+    "payload": "null"
+   },
+   "publish": {
+    "error": "{\"code\": \"UNAVAILABLE\", \"message\": \"The selected GitHub credential is unavailable; reconnect the agent's GitHub identity in Settings.\"}",
+    "gh": [
+     [
+      "auth",
+      "token",
+      "--hostname",
+      "127.0.0.1"
+     ]
+    ],
+    "hosts": [],
+    "ok": false,
+    "payload": "null"
+   },
+   "repository": {
+    "error": "{\"code\": \"INVALID_REQUEST\", \"message\": \"Use a GitHub repository URL and a nonempty branch, tag, or commit ref.\"}",
+    "gh": [],
+    "hosts": [],
+    "ok": false,
+    "payload": "null"
+   },
+   "search": {
+    "error": "{\"code\": \"UNAVAILABLE\", \"message\": \"Could not reach GitHub. Retry or check GitHub availability.\", \"retryable\": true}",
+    "gh": [
+     [
+      "auth",
+      "token",
+      "--hostname",
+      "127.0.0.1"
+     ],
+     [
+      "auth",
+      "status",
+      "--active",
+      "--hostname",
+      "127.0.0.1",
+      "--json",
+      "hosts"
+     ]
+    ],
+    "hosts": [],
+    "ok": false,
+    "payload": "null"
+   }
+  },
+  "default": {
+   "account": {
+    "error": "null",
+    "gh": [
+     [
+      "auth",
+      "token",
+      "--hostname",
+      "github.com"
+     ]
+    ],
+    "hosts": [
+     "api.github.com"
+    ],
+    "ok": true,
+    "payload": "null"
+   },
+   "add": {
+    "error": "{\"code\": \"UNAVAILABLE\", \"message\": \"Git clone could not reach GitHub. Check the Gateway network connection and retry.\", \"details\": {\"code\": \"PROJECT_CLONE_FAILED\", \"cause\": \"network\"}, \"retryable\": true}",
+    "gh": [],
+    "hosts": [],
+    "ok": false,
+    "payload": "null"
+   },
+   "checkout": {
+    "error": "",
+    "ok": true
+   },
+   "clone": {
+    "error": "null",
+    "gh": [],
+    "hosts": [],
+    "ok": true,
+    "payload": "null"
+   },
+   "gh_calls": [
+    "auth token --hostname github.com"
+   ],
+   "gh_hosts": [
+    "github.com"
+   ],
+   "github_hosts": [
+    "api.github.com",
+    "github.com"
+   ],
+   "options": {
+    "error": "null",
+    "gh": [
+     [
+      "auth",
+      "token",
+      "--hostname",
+      "github.com"
+     ]
+    ],
+    "hosts": [
+     "api.github.com"
+    ],
+    "ok": true,
+    "payload": "null"
+   },
+   "personal_sign_in": {
+    "error": "{\"code\": \"FORBIDDEN\", \"message\": \"fetch failed\"}",
+    "gh": [],
+    "hosts": [
+     "github.com"
+    ],
+    "ok": false,
+    "payload": "null"
+   },
+   "publish": {
+    "error": "{\"code\": \"UNAVAILABLE\", \"message\": \"The effective GitHub identity could not be verified; retry or reconnect the agent's GitHub identity.\"}",
+    "gh": [
+     [
+      "auth",
+      "token",
+      "--hostname",
+      "github.com"
+     ]
+    ],
+    "hosts": [
+     "api.github.com"
+    ],
+    "ok": false,
+    "payload": "null"
+   },
+   "repository": {
+    "error": "null",
+    "gh": [],
+    "hosts": [],
+    "ok": true,
+    "payload": "null"
+   },
+   "search": {
+    "error": "{\"code\": \"UNAVAILABLE\", \"message\": \"Could not reach GitHub. Retry or check GitHub availability.\", \"retryable\": true}",
+    "gh": [],
+    "hosts": [
+     "api.github.com"
+    ],
+    "ok": false,
+    "payload": "null"
+   }
+  },
+  "local": {
+   "accept": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 03027fc922a707f4e51a40c2fd08f500562809f65149cce2fd6bf458a04e0878\\n\\n> G05 réponse G05-N-263adb20  \\n\\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver proposition QJUR\\n```\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "approve": {
+    "answer": "[{\"type\": \"text\", \"text\": \"✅ Proposition **1** acceptée : « Avis synthétique ». Elle est dans les notes du projet (`context/chat/notes/note-001.md`). Ce n'est pas un livrable : rien n'est audité ni livré par cette étape.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "approve_again": {
+    "answer": "[{\"type\": \"text\", \"text\": \"⛔ Code inconnu, expiré ou déjà utilisé. Refaites `/accepter <n>` pour en obtenir un.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "approve_from_beta": {
+    "answer": "[{\"type\": \"text\", \"text\": \"⛔ Code inconnu, expiré ou déjà utilisé. Refaites `/accepter <n>` pour en obtenir un.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "approve_read_only": {
+    "error": "{\"code\": \"FORBIDDEN\", \"message\": \"missing scope: operator.write\", \"details\": {\"code\": \"MISSING_SCOPE\", \"missingScope\": \"operator.write\", \"requiredScopes\": [\"operator.write\"]}}",
+    "ok": false
+   },
+   "beta_unchanged": true,
+   "bind": [
+    {
+     "answer": "[{\"type\": \"text\", \"text\": \"Conversation rattachée à `alpha-synth` · Projet alpha-synth.\\n\\nLe rôle peut maintenant lire ce projet, et lui seul. `/reprise` résume où il en est. Rien n'est lancé, repris ni modifié.\\n\\nCette conversation garde ce projet : pour un autre, ouvrez-en une nouvelle.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    {
+     "answer": "[{\"type\": \"text\", \"text\": \"Conversation rattachée à `beta-synth` · Projet beta-synth.\\n\\nLe rôle peut maintenant lire ce projet, et lui seul. `/reprise` résume où il en est. Rien n'est lancé, repris ni modifié.\\n\\nCette conversation garde ce projet : pour un autre, ouvrez-en une nouvelle.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    }
+   ],
+   "ca583": {
+    "accepter": {
+     "codes": [
+      5
+     ],
+     "exact": false,
+     "last": "ot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot␣  \n> Dernière ligne  \n\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver proposition TEDZ\n```",
+     "pages": 5
+    },
+    "after_native_command": [
+     {
+      "answer": "[{\"type\": \"text\", \"text\": \"🦞 OpenClaw 2026.12.7 (717efdc)\\nCurrent time: Thursday, December 24th, 2026 - 3:51 PM (UTC)\\nReference UTC: 2026-12-24 15:51 UTC\\n⏱️ Uptime: gateway 1m 39s · system 19m 3s\\n\\n🧠 Model: ollama/qwen3.5:9b-q4_K_M\\n🌐 Endpoint: unknown\\n🔑 Auth: api-key\\n\\n🧮 Tokens: 10 in / 2 out\\n💵 Cost: $0.0000\\n🗄️ Cache: 0% hit · 0 cached, 0 new\\n📚 Context: 6/33k (0%)\\n\\n🧵 Session: agent:chef-operations:g05t3-ed43b025 • duration 1m 2s • updated just now\\n\\n⚙️ Execution: direct\\n🤖 Runtime: OpenClaw Default\\n🎛️ Modes: think off · fast off\\n🪢 Queue: steer\"}]",
+      "model_requests": 0,
+      "sent": {
+       "error": "null",
+       "ok": true
+      }
+     },
+     {
+      "answer": "[{\"type\": \"text\", \"text\": \"- **Gateway OpenClaw** : répond, c'est lui qui affiche ce message.\\n- **Porte d'inférence** : à l'écoute.\\n- **Ollama** : répond, version 0.40.19.\\n- **Modèle chargé** : aucun, il le sera à la prochaine question. Rien à mesurer sur la carte graphique.\\n- **Rôles, modèles et versions** : conformes au dépôt.\\n- **Carte graphique** : réservée à l'atelier (profil quotidien).\\n- **Travail en cours** : aucun.\\n- **Mode privé** : Connectée · requêtes hors du PC.\\n- **Sauvegarde** : aucune dans le dossier habituel.\\n\\nLu à l'instant, sans modèle : rien n'est lancé ni réparé. Diagnostic complet dans un terminal : `./menu.sh --action health`.\"}]",
+      "model_requests": 0,
+      "sent": {
+       "error": "null",
+       "ok": true
+      }
+     }
+    ],
+    "already_kept": {
+     "answer": "[{\"type\": \"text\", \"text\": \"Refusé : cette réponse est déjà la proposition 1\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "approved": {
+     "answer": "[{\"type\": \"text\", \"text\": \"✅ Proposition **3** acceptée : « Lire /garder ». Elle est dans les notes du projet (`context/chat/notes/note-003.md`). Ce n'est pas un livrable : rien n'est audité ni livré par cette étape.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "keep_after_refused_question": {
+     "answer": "[{\"type\": \"text\", \"text\": \"Proposition **2** gardée : « Your message could not be sent: Tour refusé par ClawFedora : un tour C » (1 Ko). Elle n'est **pas encore acceptée** : `/voir 2` pour la relire, `/accepter 2` pour la valider.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "note_holds_it": true,
+    "previews": [
+     [
+      true,
+      true,
+      true
+     ],
+     [
+      false,
+      false,
+      false
+     ],
+     [
+      true,
+      true,
+      true
+     ],
+     [
+      false,
+      false,
+      false
+     ],
+     [
+      true,
+      true,
+      true
+     ],
+     [
+      false,
+      false,
+      false
+     ],
+     [
+      false,
+      false,
+      true
+     ],
+     [
+      true,
+      true,
+      false
+     ],
+     [
+      false,
+      false,
+      true
+     ],
+     [
+      true,
+      true,
+      false
+     ],
+     [
+      true,
+      true,
+      true
+     ],
+     [
+      false,
+      false,
+      false
+     ]
+    ],
+    "question_reached_model": 0,
+    "voir": {
+     "codes": [],
+     "exact": false,
+     "last": " mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot␣  \n> Dernière ligne",
+     "pages": 5
+    },
+    "writes": 15915
+   },
+   "capabilities": {
+    "answer": "[{\"type\": \"text\", \"text\": \"- **Recherche Web** : Connectée · requêtes hors du PC.\\n- **Recherche dans le projet** : `/chercher`, sur ce PC, sans modèle.\\n- **Fichiers que ce rôle peut produire** : document, github-document, markdown, presentation, text, workbook. `/fichiers` les liste.\\n- **Laboratoire DevOps** : fermé, aucune image validée par l'opérateur. Il sert aux tâches d'un plan approuvé (`/lancer`), jamais à une commande libre.\\n- **GitHub et Notion** : fermés dans cette conversation, sans jeton. Lecture, aperçu et écriture approuvée se font dans l'Atelier.\\n- **Bureau Fedora** : état inconnu, rien n'est supposé. Aucun rôle ne peut agir : la commande se tape dans un terminal et GNOME demande votre accord (fiche « Bureau Wayland »).\\n\\nCe sont des réglages lus à l'instant. Essai sur le poste réel : `NOT_RUN`.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "copies": {
+    "state/chat-files/2eee35047b794ff59c9fd817bdb81590/rapport.md": [
+     "600",
+     "# Rapport\n\nTexte synthétique."
+    ]
+   },
+   "copy": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Copie vérifiée : `/tmp/g05-t2b-w__9pkk2/state/chat-files/2eee35047b794ff59c9fd817bdb81590/rapport.md`\\n\\nSHA-256 5fa314ac5580b6ec0dd1f551aa802b16a77a1c64d87bf695a6293ba52e9d3d3b\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "deliverables": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Ce projet n'a encore aucun livrable.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "files": {
+    "answer": "[{\"type\": \"text\", \"text\": \"1. rapport.md · 30 octets · SHA-256 5fa314ac5580b6ec0dd1f551aa802b16a77a1c64d87bf695a6293ba52e9d3d3b\\n\\n`/fichiers <n>` en dépose une copie vérifiée dans un dossier de l'atelier. Le contenu n'est ni exécuté, ni relu, ni publié.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "files_elsewhere": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Le rôle n'a produit aucun fichier dans cette conversation.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "keep": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Proposition **1** gardée : « Avis synthétique » (1 Ko). Elle n'est **pas encore acceptée** : `/voir 1` pour la relire, `/accepter 1` pour la valider.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "keep_read_only": {
+    "error": "{\"code\": \"FORBIDDEN\", \"message\": \"missing scope: operator.write\", \"details\": {\"code\": \"MISSING_SCOPE\", \"missingScope\": \"operator.write\", \"requiredScopes\": [\"operator.write\"]}}",
+    "ok": false
+   },
+   "list": {
+    "answer": "[{\"type\": \"text\", \"text\": \"| N° | Titre | État | Taille |\\n|---|---|---|---|\\n| 1 | Avis synthétique | ⏳ en attente | 1 Ko |\\n\\n`/voir <n>`, `/accepter <n>` ou `/refuser <n>`.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "model_types_it": {
+    "accepter": {
+     "error": "{\"ok\":false,\"error\":{\"type\":\"not_found\",\"message\":\"Tool not available: accepter\"}}",
+     "ok": false,
+     "status": 404,
+     "type": "application/json; charset=utf-8"
+    },
+    "approuver": {
+     "error": "{\"ok\":false,\"error\":{\"type\":\"not_found\",\"message\":\"Tool not available: approuver\"}}",
+     "ok": false,
+     "status": 404,
+     "type": "application/json; charset=utf-8"
+    },
+    "garder": {
+     "error": "{\"ok\":false,\"error\":{\"type\":\"not_found\",\"message\":\"Tool not available: garder\"}}",
+     "ok": false,
+     "status": 404,
+     "type": "application/json; charset=utf-8"
+    }
+   },
+   "notes_after": [
+    "alpha-synth/context/chat/notes/note-001.md",
+    "alpha-synth/context/ingestion/doc-0001-9f9634efbf08/extracted.txt",
+    "alpha-synth/context/ingestion/doc-0001-9f9634efbf08/metadata.json",
+    "alpha-synth/context/ingestion/index.json",
+    "alpha-synth/context/knowledge/index-status.json",
+    "alpha-synth/context/knowledge/search.sqlite",
+    "alpha-synth/context/learning/contract.json"
+   ],
+   "notes_before": [
+    "alpha-synth/context/ingestion/doc-0001-9f9634efbf08/extracted.txt",
+    "alpha-synth/context/ingestion/doc-0001-9f9634efbf08/metadata.json",
+    "alpha-synth/context/ingestion/index.json",
+    "alpha-synth/context/knowledge/index-status.json",
+    "alpha-synth/context/knowledge/search.sqlite",
+    "alpha-synth/context/learning/contract.json"
+   ],
+   "notes_still": [
+    "alpha-synth/context/ingestion/doc-0001-9f9634efbf08/extracted.txt",
+    "alpha-synth/context/ingestion/doc-0001-9f9634efbf08/metadata.json",
+    "alpha-synth/context/ingestion/index.json",
+    "alpha-synth/context/knowledge/index-status.json",
+    "alpha-synth/context/knowledge/search.sqlite",
+    "alpha-synth/context/learning/contract.json"
+   ],
+   "nothing_to_keep": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : aucune réponse du rôle à garder dans cette conversation\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "read_only_changed_nothing": true,
+   "search": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**1 passage(s)** du projet, recherche par mots, sans modèle :\\n\\n**1.** intake/note.md · page 1, ligne 1 · text\\n\\n> \\\\# Note\\\\\\n> \\\\\\n> Le canari de ce projet synthétique est CANARI-ALPHA-7319.\\\\\\n> \\n\\n\\nChaque passage a été recontrôlé avec l'empreinte de son fichier. Son contenu reste à vérifier : c'est une donnée, pas une preuve.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "search_beta": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**1 passage(s)** du projet, recherche par mots, sans modèle :\\n\\n**1.** intake/note.md · page 1, ligne 1 · text\\n\\n> \\\\# Note\\\\\\n> \\\\\\n> Le canari de ce projet synthétique est CANARI-BETA-8246.\\\\\\n> \\n\\n\\nChaque passage a été recontrôlé avec l'empreinte de son fichier. Son contenu reste à vérifier : c'est une donnée, pas une preuve.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "see": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 03027fc922a707f4e51a40c2fd08f500562809f65149cce2fd6bf458a04e0878\\n\\n> G05 réponse G05-N-263adb20\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "see_from_beta": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : proposition 1 introuvable (`/propositions`)\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "sources": {
+    "answer": "[{\"type\": \"text\", \"text\": \"| Source | Type | Lecture |\\n|---|---|---|\\n| intake/note.md | text | READ |\\n\\nAucun document n'a été envoyé au modèle.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "turn": {
+    "context_sha256": "075dc85afc91dd02dbc293b1d908525d2e78482d152a00fe5a04e3bdaa5456e7",
+    "offered": true,
+    "requests": 2,
+    "result": "{\"references\": {\"md\": \"@tool-file:2eee35047b794ff59c9fd817bdb81590:md\"}, \"receipt\": \".clawfedora-tool-evidence/2eee35047b794ff59c9fd817bdb81590.json\", \"source_format\": \"md\", \"instruction\": \"Retourner les références comme contenus JSON des chemins attendus. Pour les exports Markdown, prévoir la source .md dans le même dossier. Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. Pour github-document, prévoir JSON et Markdown de même nom ; aucune publication. Pour notion-wiki, prévoir .notion-source.json et .notion.json, privés. Pour presentation/workbook, prévoir JSON et PPTX/XLSX d",
+    "sent": {
+     "error": "null",
+     "ok": true
+    },
+    "tools": [
+     "agents_list",
+     "clawfedora_artifact",
+     "clawfedora_ci_report",
+     "clawfedora_github_audit",
+     "clawfedora_impact",
+     "clawfedora_notion_audit",
+     "clawfedora_notion_inventory",
+     "clawfedora_outline",
+     "clawfedora_project",
+     "clawfedora_search",
+     "clawfedora_tool_status",
+     "pdf",
+     "read",
+     "session_status",
+     "view_image",
+     "web_fetch",
+     "web_search"
+    ]
+   },
+   "unbound": [
+    {
+     "answer": "[{\"type\": \"text\", \"text\": \"Refusé : aucun projet n'est rattaché à cette conversation (`/projets`, `/projet <id>`, `/creer`)\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    {
+     "answer": "[{\"type\": \"text\", \"text\": \"Refusé : aucun projet n'est rattaché à cette conversation (`/projets`, `/projet <id>`, `/creer`)\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    }
+   ]
+  }
+ },
+ "scope": "synthetic projects, scripted Ollama, recorded gh, no network, throwaway runtime",
+ "verdicts": {
+  "accepted_once_by_the_typed_code": "PASS",
+  "answer_kept_then_read": "PASS",
+  "ca583_01_code_only_after_the_last_page": "PASS",
+  "ca583_01_document_shown_exactly": "FAIL",
+  "ca583_02_handled_commands_are_not_questions": "PASS",
+  "ca583_02_refused_question_keeps_nothing": "FAIL",
+  "ca583_03_preview_of_one_version": "FAIL",
+  "capabilities_claim_nothing_physical": "PASS",
+  "cleanup_complete": "PASS",
+  "commands_answer_without_a_model": "PASS",
+  "files_stay_in_their_conversation": "PASS",
+  "github_never_reached_without_a_person": "PASS",
+  "github_search_clone_publish_refused": "PASS",
+  "no_tool_carries_a_decision": "PASS",
+  "nothing_kept_without_an_answer": "PASS",
+  "other_project_unchanged": "PASS",
+  "personal_gh_login_never_read": "PASS",
+  "produced_file_listed_and_copied": "PASS",
+  "proposal_unknown_to_another_project": "PASS",
+  "read_only_client_refused": "PASS",
+  "reading_changes_no_project": "PASS",
+  "search_quotes_only_its_project": "PASS",
+  "unbound_conversation_reads_nothing": "PASS",
+  "witness_accepts_clones": "PASS",
+  "witness_publishes_with_the_gh_login": "PASS",
+  "witness_reaches_github": "PASS",
+  "witness_reads_the_gh_login": "PASS"
+ }
+}

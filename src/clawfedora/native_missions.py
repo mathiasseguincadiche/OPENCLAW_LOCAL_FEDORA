@@ -88,8 +88,9 @@ OTHER = ("cette conversation prépare déjà un projet sous un autre titre : gar
 NATIVE = {name: name for name in (*COMMANDS, *KEPT)} | {
     "projets": "projets", "projet": "projet", "etat": "projet", "continuer": "reprise",
     "reprendre": "lancer"}
-# An escaped one belongs to a quoted text: it stays as it is.
-_BANG = re.compile(r"(?<!\\)!(" + "|".join(sorted(NATIVE, key=len, reverse=True)) + r")\b")
+# Only the engine writes a bare backtick: ``exact`` escapes those of a document and ``_cell``
+# removes them. So the words of a document, a title or a plan are never rewritten (CA-583-01).
+_BANG = re.compile(r"(?<!\\)`!(" + "|".join(sorted(NATIVE, key=len, reverse=True)) + r")\b")
 
 _PAGE = re.compile(r"[0-9]{1,3} [0-9A-Fa-f]{6}")  # the next page of a long content
 
@@ -98,10 +99,8 @@ def native_text(text: str) -> str:
     """The shared engine's words, with the commands that exist in this conversation."""
     if text.startswith((chat_projects.PROJECT_MARKER, chat_projects.NO_PROJECT)):
         text = text.partition("\n\n")[2]
-    for atelier in (chat_flow.NEXT_STEP["ASSIGNED"], chat_flow.NEXT_STEP["PLANNED"]):
-        text = text.replace(atelier, NEXT["ASSIGNED"])
     text = text.replace("```\napprouver ", "```\n/approuver ")
-    return _BANG.sub(lambda match: "/" + NATIVE[match.group(1)], text)
+    return _BANG.sub(lambda match: "`/" + NATIVE[match.group(1)], text)
 
 
 # ------------------------------------------------------------------------ jobs

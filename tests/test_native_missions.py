@@ -452,10 +452,10 @@ def test_the_plugin_and_the_engine_know_the_same_commands(runtime: Path) -> None
 
 def test_shared_texts_name_native_commands_only() -> None:
     texts = [*chat_flow.NEXT_STEP.values(), *chat_flow.REFUSALS.values(),
-             "`!etat` `!continuer` !reprendre", "```\napprouver plan AB12\n```"]
+             "`!etat` `!continuer` `!reprendre`", "```\napprouver plan AB12\n```"]
     shown = "\n".join(native_missions.native_text(t) for t in texts)
     assert "!" not in shown and "/approuver plan AB12" in shown
-    assert "`/projet` `/reprise` /lancer" in shown
+    assert "`/projet` `/reprise` `/lancer`" in shown
 
 
 def test_a_binding_never_comes_from_the_job_folder(runtime: Path) -> None:

@@ -10,7 +10,7 @@ Première partie du lot T5 de l'[ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md
 | --- | --- |
 | Implémenté | `src/clawfedora/native_integrations.py`, toolkit 0.10.0 (dix commandes), fermeture de GitHub dans `openclaw_config.py`, action `proposition` de `/approuver` |
 | Testé automatiquement (CI) | `tests/test_native_integrations.py`, `tests/test_openclaw_config.py` |
-| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (`deployment_approved: false`), Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama, faux `gh` : 22 verdicts, [integrations-report.json](evidence-g05-t5a/integrations-report.json) (SHA-256 `5f95f2b69612fe0015d2a76d077b43a31e76b0055dd963fc6dcfaf040b06692b`) |
+| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (`deployment_approved: false`), Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama, faux `gh` : 27 verdicts, [integrations-report.json](evidence-g05-t5a/integrations-report.json) (SHA-256 `51022c734b4acc9dcb78380a6cad9bcbdeb6af77e09597d3f985ad0b7b389e38`) |
 | Inférence | **Simulée.** Aucune mesure de qualité ni de vitesse |
 | GitHub, Notion, Wayland, Podman réels | `NOT_RUN` |
 | Poste physique | `NOT_RUN`. Verdict du poste inchangé : `NOT_END_TO_END_QUALIFIED` |
@@ -28,7 +28,9 @@ Première partie du lot T5 de l'[ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md
 | État du compte, options de publication | Lit la connexion `gh`, contacte `api.github.com` | Répond sans la lire, aucun contact |
 | Publier (« Publish PR »), depuis une copie de travail | Lit la connexion `gh`, contacte `api.github.com` | Refusé : aucun identifiant disponible |
 
-**Résidu.** `users.github.authorize.start` (« Connect My GitHub ») contacte toujours `github.com` : aucun réglage ne le coupe. Il ne donne rien sans une personne qui saisit un code sur le site de GitHub. Une publication faite avec une telle connexion n'a **pas** été mesurée. **Ne pas utiliser ce bouton.**
+**Risque résiduel, ouvert (réserve du contre-audit CA-583).** `users.github.authorize.start` (« Connect My GitHub ») contacte toujours `github.com` : aucun réglage ne le coupe. Il faut qu'une personne saisisse un code sur le site de GitHub. Ce qu'une telle connexion volontaire permettrait ensuite, publication comprise, n'est **ni mesuré ni qualifié**.
+
+La fermeture **intégrale** de l'accès GitHub n'est donc pas démontrée. Seuls le sont les refus du tableau, sans connexion volontaire. **Ne pas utiliser ce bouton.** R07 reste ouvert sur ce point.
 
 ## 3. Commandes
 
@@ -38,7 +40,7 @@ Tapées par une personne, traitées par le Gateway sans modèle. Aucun outil de 
 | --- | --- |
 | `/sources` | Sources du projet rattaché et état de lecture |
 | `/chercher <mots>` | Passages cités : fichier, page, ligne, péremption. Chaque passage est recontrôlé avec l'empreinte du fichier ; un fichier modifié n'est plus cité. Pour une note de recherche : sources, dates, couverture, indépendance, contradictions |
-| `/garder [titre]` | Garde la dernière réponse du rôle comme proposition. Refusé si elle est incomplète, interrompue ou suivie d'une question sans réponse |
+| `/garder [titre]` | Garde la dernière réponse du rôle comme proposition. Refusé si elle est incomplète, interrompue ou suivie d'une question sans réponse (question refusée ou commande inconnue comprises) |
 | `/propositions`, `/voir <n>` | Liste et relecture intégrale, page par page |
 | `/accepter <n>` | Relecture intégrale, puis code à taper : `/approuver proposition <CODE>`. La proposition rejoint les notes du projet, pas les livrables |
 | `/refuser <n>` | Écarte la proposition, qui reste lisible |
@@ -51,7 +53,9 @@ Sauf `/fichiers` et `/capacites`, toutes exigent une conversation rattachée par
 ## 4. Protections
 
 - `/garder` et `/fichiers` lisent la conversation enregistrée par OpenClaw, pas ce qu'on leur dicte. Un reçu recopié dans un message ne fait apparaître aucun fichier : seul un résultat d'outil compte.
-- Une proposition altérée n'est ni affichée ni acceptée. Un code sert une fois, pour ce projet, cette proposition et ce contenu.
+- Une proposition altérée n'est ni affichée ni acceptée. Un code sert une fois, pour ce projet, cette proposition et tout ce qui a été montré : numéro, titre, modèle, provenance et texte.
+- Le texte d'un document n'est jamais retouché par l'interface. Un caractère invisible ou une coupure est nommé entre `⟨ ⟩`, signes que le document lui-même ne peut pas produire.
+- Taille, empreinte et aperçu d'un livrable viennent d'une seule lecture. Un fichier qui change pendant cette lecture est refusé.
 - Une copie n'écrase jamais un fichier différent, et un dossier lié est refusé.
 - `/fichiers` rend la conversation inutilisable pour un premier rattachement : un fichier peut contenir des données de n'importe quelle origine.
 
@@ -77,7 +81,23 @@ Contrôles précédents rejoués sur le candidat avec ce code : dialogues 33/33,
 
 Le contrôle des identités avait d'abord donné 12/13, lancé en même temps que d'autres : la première requête du modèle n'était pas encore arrivée quand la sonde a regardé, après 4 s fixes. Relancé seul, sans changement de code : 13/13.
 
-## 8. Rejouer
+## 8. Contre-audit CA-583
+
+Tests écrits et lancés avant toute correction : 19 échecs. Après : tous verts. Le même contrôle du candidat a aussi été lancé sur l'ancien code ([rapport avant](evidence-g05-t5a/integrations-report-avant-ca583.json)) : 24 verdicts sur 27, les trois échecs étant ceux des trois constats (SHA-256 `6d56e4511551b62518484a9d5327c286919e161b31b8b4a8848159da8dffba70`).
+
+| Constat | Cause reproduite | Correction |
+| --- | --- | --- |
+| CA-583-01 (P1) | Des remplacements de texte, faits pour l'interface, portaient aussi sur le document : une phrase était supprimée par `/voir`, une autre remplacée, un `!garder` dans un titre devenait `/garder`. Une liste « 1. 1. » pouvait s'afficher « 1. 2. ». Le titre et le modèle affichés n'étaient pas couverts par le code | Aucun remplacement ne touche plus un document. Seules les commandes écrites par le programme sont traduites. Le code et le mot de chaque page couvrent tout ce qui est montré |
+| CA-583-02 (P2) | Tout message commençant par `/` passait pour une commande. Après une question refusée, `/garder` conservait même le message de refus d'OpenClaw | Une commande n'est reconnue que si le Gateway y a répondu lui-même, avec la même clé d'enregistrement. Les messages écrits par OpenClaw ne sont plus pris pour une réponse du rôle |
+| CA-583-03 (P2) | Taille, empreinte et texte venaient de trois lectures | Une ouverture et une lecture uniques, contrôlées avant et après. `/fichiers` suit la même règle |
+
+Essais ajoutés sur le candidat : un document de plusieurs pages imitant l'interface est reconstitué à l'identique depuis `/voir` et `/accepter`, puis retrouvé dans la note ; une question refusée bloque `/garder`, `/status` et `/etat` ne le bloquent pas ; un fichier est remplacé en continu pendant ses aperçus.
+
+La correction de CA-583-01 est faite dans le code partagé. Elle protège donc aussi l'affichage des analyses et des plans (T4a), et l'Atelier annonce maintenant `!lancer` après l'accord d'un plan.
+
+**Limite.** Le document d'essai est écrit par le moteur de `/garder`, car le modèle simulé ne sait pas le produire. Le rendu visuel du Markdown par le navigateur n'est pas contrôlé ici : la comparaison porte sur le texte reçu par le client.
+
+## 9. Rejouer
 
 ```bash
 python scripts/validation/check_native_integrations.py --output /tmp/integrations-report.json
