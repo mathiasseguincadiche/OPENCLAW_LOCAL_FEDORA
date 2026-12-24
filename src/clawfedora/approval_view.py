@@ -98,11 +98,16 @@ def lines(value: Any, *, depth: int = 0) -> list[str]:
 
 
 def _split(row: str) -> list[str]:
+    """Parts of at most a page. A cut steps back by less than one escape, from at least
+    half a page: each turn removes much more than the mark it adds, so it always ends."""
     parts = []
     while len(row) > PAGE_CHARS:
         cut = row.rfind(" ", PAGE_CHARS // 2, PAGE_CHARS) + 1 or PAGE_CHARS
-        while row[cut - 1] == "\\":
+        head = row[:cut]
+        if (len(head) - len(head.rstrip("\\"))) % 2:  # the character it escapes comes next
             cut -= 1
+        elif opened := re.search(r"⟨[^⟨⟩]{0,10}$", head):  # a character's name, unfinished
+            cut = opened.start()
         parts.append(row[:cut])
         row = "(suite) " + row[cut:]
     return [*parts, row]

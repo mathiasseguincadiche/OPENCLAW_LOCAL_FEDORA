@@ -9,8 +9,8 @@ Le lot T4 est livré en deux PR, comme T2. **T4b** couvre les dialogues (U01, T-
 | Niveau | Contenu |
 | --- | --- |
 | Implémenté | `src/clawfedora/native_missions.py`, `src/clawfedora/approval_view.py`, commandes du toolkit 0.8.0 (`plugins/clawfedora-toolkit/index.mjs`) |
-| Testé automatiquement (CI) | `tests/test_native_missions.py`, `tests/test_native_mission_integrity.py`, `tests/test_session_projects.py` |
-| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (verrou `81342255…`, `deployment_approved: false`), Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama : 27 verdicts, [missions-report.json](evidence-g05-t4a/missions-report.json) (SHA-256 `adfac4e38afa2a379ce4ea329c2b1f9ddb05a70237199dbc06b6f3239e4406aa`) |
+| Testé automatiquement (CI) | `tests/test_native_missions.py`, `tests/test_native_mission_integrity.py`, `tests/test_approval_view.py`, `tests/test_session_projects.py` |
+| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (verrou `81342255…`, `deployment_approved: false`), Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama : 27 verdicts, [missions-report.json](evidence-g05-t4a/missions-report.json) (SHA-256 `b9833d82231d29dafc6c98a6f80ab80b8b9ae4e54bc074cb56c4d8b6ffe3e11d`) |
 | Inférence | **Simulée.** Les réponses des rôles sont scriptées. Rien n'est mesuré sur la qualité d'une analyse, d'un plan ou d'un audit réels |
 | Poste physique | `NOT_RUN`. Verdict du poste inchangé : `NOT_END_TO_END_QUALIFIED` |
 
@@ -108,6 +108,8 @@ Le même défaut existait à côté, dans le moteur que ces commandes partagent 
 Les registres écrits avant cette correction ne portent pas de date de création : ils ne sont plus affichés. Les codes déjà émis sont refusés ; il suffit de refaire la commande.
 
 Vingt-huit protections retirées une à une : 27 détectées. La dernière est équivalente : l'action et la cible sont déjà comparées avant l'empreinte.
+
+**CA-581-05 — découpage bloqué.** Sur une longue suite de caractères échappés, le découpage en pages reculait jusqu'à ne plus avancer. Il recule maintenant de moins d'un échappement, depuis au moins une demi-page : chaque tour avance et le nombre de morceaux est borné. Un caractère échappé ou nommé n'est jamais coupé en deux, et rien n'est perdu. 21 tests (`tests/test_approval_view.py`), dont 10 rouges sur `37a50936` ; six mutations du découpage, toutes détectées. Sur le candidat, l'analyse paginée contient 3 999 barres obliques inverses et arrive à son code. Seule la sonde T4a a été rejouée pour ce point : le reste du code n'a pas changé.
 
 **Limite.** Deux lettres d'alphabets différents peuvent se ressembler à l'écran. L'affichage nomme l'invisible, pas le ressemblant.
 

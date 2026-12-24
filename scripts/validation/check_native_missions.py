@@ -279,6 +279,7 @@ def integrity(s: Mission) -> dict[str, Any]:
     path = project / "context/ui_draft.json"
     draft = json.loads(path.read_text())
     draft["proposal"]["objectives"] = [f"Objectif {n:03d} " + "détaillé " * 12 for n in range(90)]
+    draft["proposal"]["constraints"] = ["\\" * 3_999 + " FIN-BARRES"]  # CA-581-05
     path.write_text(json.dumps(draft))
     pages = [s.command(key, "/valider")]
     while (found := PAGE.search(pages[-1]["answer"])) and len(pages) < 9:
@@ -392,6 +393,7 @@ def verdicts(o: dict[str, Any]) -> dict[str, str]:
             len(i["pages"]) > 1 and "Lecture des documents" in i["pages"][-1]["answer"]
             and all(f"Objectif {n:03d} " in "".join(p["answer"] for p in i["pages"])
                     for n in range(90))
+            and "FIN-BARRES" in "".join(p["answer"] for p in i["pages"])
             and [bool(CODE.search(p["answer"])) for p in i["pages"]]
             == [False] * (len(i["pages"]) - 1) + [True]),
         "old_project_code_refused": ok(
