@@ -1,0 +1,644 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "gateway": {
+   "exit_code": 0,
+   "forced_kill": false,
+   "group_empty": true
+  },
+  "gateway_port_listeners_after_stop": []
+ },
+ "observed": {
+  "conduct": {
+   "again": {
+    "ended": true,
+    "start": {
+     "answer": "[{\"type\": \"text\", \"text\": \"C'est lancé : exécution du plan. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "state": {
+     "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : validation attendue\\nTâches : 3 sur 3 terminées\\n- ✅ `note-a` · ingenieur-devops · Note note-a\\n- ✅ `note-b` · ingenieur-devops · Note note-b\\n- ✅ `note-c` · ingenieur-devops · Note note-c\\nDernier traitement : exécution du plan, terminé. note-b : PASS, note-c : PASS\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    }
+   },
+   "analyse_done": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : documents reçus\\nAucune tâche planifiée pour l'instant.\\nProchaine étape : Un brouillon attend votre relecture : `/valider`.\\nDernier traitement : rédaction de l'analyse, terminé.\"}]",
+    "model_requests": 1,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "analyse_ended": true,
+   "analyse_ok": {
+    "answer": "[{\"type\": \"text\", \"text\": \"✅ Analyse approuvé(e). `/questions` liste les précisions attendues, `/repondre` y répond. Rien n'est encore exécuté.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "analyse_reached": true,
+   "analyse_running": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : documents reçus\\nAucune tâche planifiée pour l'instant.\\nProchaine étape : `/analyser` demande une analyse au rôle chef d'opérations.\\nPréparation du projet · depuis 5 s. Attendez la fin avant de lancer une autre génération.\\nTraitement : **rédaction de l'analyse en cours**.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "analyse_start": {
+    "answer": "[{\"type\": \"text\", \"text\": \"C'est lancé : rédaction de l'analyse. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "answer": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Réponse enregistrée pour la précision 1. `/planifier` demande un plan au rôle chef d'opérations.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "asked_before_run": [
+    "analysis",
+    "plan"
+   ],
+   "changed_delivery": {
+    "ended": true,
+    "start": {
+     "answer": "[{\"type\": \"text\", \"text\": \"C'est lancé : livraison finale. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "state": {
+     "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : livraison en préparation\\nTâches : 3 sur 3 terminées\\n- ✅ `note-a` · ingenieur-devops · Note note-a\\n- ✅ `note-b` · ingenieur-devops · Note note-b\\n- ✅ `note-c` · ingenieur-devops · Note note-c\\nTraitement : **livraison finale en échec** — Le projet a changé depuis la confirmation : recommencez la commande.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    }
+   },
+   "changed_draft": {
+    "answer": "[{\"type\": \"text\", \"text\": \"⛔ Le contenu a changé depuis la génération du code : rien n'est approuvé. Refaites la commande.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "delivered": {
+    "ended": true,
+    "start": {
+     "answer": "[{\"type\": \"text\", \"text\": \"C'est lancé : livraison finale. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "state": {
+     "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : terminé\\nTâches : 3 sur 3 terminées\\n- ✅ `note-a` · ingenieur-devops · Note note-a\\n- ✅ `note-b` · ingenieur-devops · Note note-b\\n- ✅ `note-c` · ingenieur-devops · Note note-c\\nDernier traitement : livraison finale, terminé.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    }
+   },
+   "delivery": {
+    "answer": "[{\"type\": \"text\", \"text\": \"La livraison fige les livrables audités et termine le projet.\\n\\n**Fichiers livrés**\\n- deliverables/note-a/note.txt · 26 octets · SHA-256 1f01e09f79e805992b9fd5d8c3e15b77e730888b137a5378207f80457b054f71\\n- deliverables/note-b/note.txt · 26 octets · SHA-256 d5fe9fe9ed8782d4c00aad3a9cfaf48a61bf5d06e189fc208887c4c491a74489\\n- deliverables/note-c/note.txt · 26 octets · SHA-256 81c8ef466e653edbe7a27650b50023d50ef14251fdbf32367a5d20e2b37d1650\\n\\n**Audit de validation**\\n- **Champ « findings »** : ⟨liste vide⟩\\n- **Champ « verdict »** : PASS\\n\\n**Relecture**\\n- **Champ « findings »** : ⟨liste vide⟩\\n- **Champ « verdict »** : PASS\\n\\nPour confirmer :\\n\\n```\\n/approuver livraison 4ANU\\n```\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "draft": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Analyse proposée** (rédigé par le modèle, à relire : il peut se tromper).\\n\\n- **Résumé** : Comparer deux architectures\\n- **Objectifs** :\\n  - (1) Choisir\\n- **Contraintes** :\\n  - (1) Local\\n- **Livrables** :\\n  - (1) Notes\\n- **Ambiguïtés** : ⟨liste vide⟩\\n- **Informations manquantes** :\\n  - (1)\\n    - **Question** : Quel délai ?\\n    - **Bloquante** : ⟨oui⟩\\n- **Risques** : ⟨liste vide⟩\\n- **Décisions à prendre** : ⟨liste vide⟩\\n- **Lecture des documents (déclarée par le modèle, à vérifier)** :\\n  - (1)\\n    - **Document** : doc-0001-62af6ba396dd\\n    - **État** : READ\\n    - **Méthode** : local\\\\_text\\\\_extract\\n\\nPour **approuver exactement ce brouillon**, tapez comme message à part (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver analyse YH4T\\n```\\n\\nPour le refaire, relancez `/analyser` ou `/planifier`.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "final_status": "COMPLETE",
+   "interrupted": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : travail en cours\\nTâches : 1 sur 3 terminées\\n- ✅ `note-a` · ingenieur-devops · Note note-a\\n- ⏳ `note-b` · ingenieur-devops · Note note-b\\n- ⏳ `note-c` · ingenieur-devops · Note note-c\\nTraitement : **exécution du plan interrompu(e)** (arrêt ou redémarrage). Rien n'a été relancé : retapez la commande.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "killed": true,
+   "nothing_replayed": true,
+   "pause": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Pause demandée. La génération en cours finit proprement; aucune nouvelle tâche ne démarre.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "pause_ended": true,
+   "paused": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : travail en cours\\nTâches : 1 sur 3 terminées\\n- ✅ `note-a` · ingenieur-devops · Note note-a\\n- ⏳ `note-b` · ingenieur-devops · Note note-b\\n- ⏳ `note-c` · ingenieur-devops · Note note-c\\nProchaine étape : Le projet est en pause : consultez son état et la raison avant de reprendre.\\nDernier traitement : exécution du plan, terminé. note-a : PASS\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "plan": {
+    "ended": true,
+    "start": {
+     "answer": "[{\"type\": \"text\", \"text\": \"C'est lancé : rédaction du plan. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "state": {
+     "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : demande analysée\\nAucune tâche planifiée pour l'instant.\\nProchaine étape : Un brouillon attend votre relecture : `/valider`.\\nDernier traitement : rédaction du plan, terminé.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    }
+   },
+   "plan_ok": {
+    "answer": "[{\"type\": \"text\", \"text\": \"✅ Plan approuvé(e). `/lancer` démarre le plan approuvé. Rien n'est encore exécuté.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "plan_shown": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Plan proposé** (rédigé par le modèle, à relire : il peut se tromper).\\n\\n- **Chantiers** :\\n  - (1) OPS\\n- **Tâches** :\\n  - (1)\\n    - **Identifiant** : note-a\\n    - **Titre** : Note note-a\\n    - **Rôle** : ingenieur-devops\\n    - **Pourquoi ce rôle** : Rédiger la note.\\n    - **Niveau de criticité** : simple\\n    - **Objectif** : Rédiger une note\\n    - **Dépend de** : ⟨liste vide⟩\\n    - **Sorties attendues** :\\n      - (1) deliverables/note-a/note.txt\\n    - **Critères de vérification** :\\n      - (1) Note présente\\n  - (2)\\n    - **Identifiant** : note-b\\n    - **Titre** : Note note-b\\n    - **Rôle** : ingenieur-devops\\n    - **Pourquoi ce rôle** : Rédiger la note.\\n    - **Niveau de criticité** : simple\\n    - **Objectif** : Rédiger une note\\n    - **Dépend de** :\\n      - (1) note-a\\n    - **Sorties attendues** :\\n      - (1) deliverables/note-b/note.txt\\n    - **Critères de vérification** :\\n      - (1) Note présente\\n  - (3)\\n    - **Identifiant** : note-c\\n    - **Titre** : Note note-c\\n    - **Rôle** : ingenieur-devops\\n    - **Pourquoi ce rôle** : Rédiger la note.\\n    - **Niveau de criticité** : simple\\n    - **Objectif** : Rédiger une note\\n    - **Dépend de** :\\n      - (1) note-b\\n    - **Sorties attendues** :\\n      - (1) deliverables/note-c/note.txt\\n    - **Critères de vérification** :\\n      - (1) Note présente\\n\\nPour **approuver exactement ce brouillon**, tapez comme message à part (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver plan ZDSR\\n```\\n\\nPour le refaire, relancez `/analyser` ou `/planifier`.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "questions": {
+    "answer": "[{\"type\": \"text\", \"text\": \"| N° | Question | Bloquante | État |\\n|---|---|---|---|\\n| 1 | Quel délai ? | oui | ⏳ |\\n\\nRépondez avec `/repondre <n°> <votre réponse>`.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "resume": {
+    "answer": "[{\"type\": \"text\", \"text\": \"C'est lancé : exécution du plan. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "resume_reached": true,
+   "review": {
+    "ended": true,
+    "start": {
+     "answer": "[{\"type\": \"text\", \"text\": \"C'est lancé : relecture indépendante. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "state": {
+     "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : livraison en préparation\\nTâches : 3 sur 3 terminées\\n- ✅ `note-a` · ingenieur-devops · Note note-a\\n- ✅ `note-b` · ingenieur-devops · Note note-b\\n- ✅ `note-c` · ingenieur-devops · Note note-c\\nDernier traitement : relecture indépendante, terminé. review PASS; état=PACKAGING\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    }
+   },
+   "run_reached": true,
+   "run_start": {
+    "answer": "[{\"type\": \"text\", \"text\": \"C'est lancé : exécution du plan. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "second_job": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : Une génération est en cours : réessayez dans un instant (`/projet` donne l'avancement).\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "status_after_changed_delivery": "PACKAGING",
+   "status_after_changed_draft": "INTAKE_READY",
+   "status_after_review": "PACKAGING",
+   "status_after_run": "VALIDATING",
+   "too_early": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : projet « documents reçus » : `/analyser` demande une analyse. Pour joindre des fichiers avant : `/importer`.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "turn_while_busy": {
+    "context_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+    "offered": false,
+    "requests": 0,
+    "result": "",
+    "sent": {
+     "error": "null",
+     "ok": true
+    },
+    "tools": []
+   },
+   "validation": {
+    "ended": true,
+    "start": {
+     "answer": "[{\"type\": \"text\", \"text\": \"C'est lancé : audit de validation. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    "state": {
+     "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : relecture attendue\\nTâches : 3 sur 3 terminées\\n- ✅ `note-a` · ingenieur-devops · Note note-a\\n- ✅ `note-b` · ingenieur-devops · Note note-b\\n- ✅ `note-c` · ingenieur-devops · Note note-c\\nDernier traitement : audit de validation, terminé. validation PASS; état=REVIEW\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    }
+   }
+  },
+  "creation": {
+   "approved": {
+    "answer": "[{\"type\": \"text\", \"text\": \"✅ Projet **Projet delta** créé (`projet-550f5f25c93b`) et rattaché à cette conversation. `/analyser` demande une analyse. Pour joindre des fichiers avant : `/importer`.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "ask": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Créer le projet « Projet delta »** avec cette demande (86 caractères) :\\n\\n> Comparer deux architectures synthétiques.\\\\\\n> Contrainte : rester local.\\\\\\n> CANARI-DELTA-4471\\n\\nRien n'est encore créé. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver creation RZTS\\n```\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "asked_again": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Créer le projet « Projet delta »** avec cette demande (86 caractères) :\\n\\n> Comparer deux architectures synthétiques.\\\\\\n> Contrainte : rester local.\\\\\\n> CANARI-DELTA-4471\\n\\nRien n'est encore créé. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver creation PDJR\\n```\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "blocked_by_other_title": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : cette conversation prépare déjà un projet sous un autre titre : gardez ce titre, ou ouvrez une nouvelle conversation\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "from_another_conversation": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : Code inconnu, expiré ou déjà utilisé. Refaites la commande pour en obtenir un.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "http": {
+    "head": "{\"id\":\"chatcmpl_a45399a5-64c9-471d-8bb1-68835cd50124\",\"object\":\"chat.completion\",\"created\":1798091562,\"model\":\"openclaw/chef-operations\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"G05 réponse sans-nonce\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":5,\"completion_tokens\":1,\"",
+    "ok": true,
+    "status": 200,
+    "type": "application/json; charset=utf-8"
+   },
+   "key": "agent:chef-operations:g05t3-91754458",
+   "model_text": {
+    "context_sha256": "db5216b7e9297d1666bd3b833bbb8215458af69ab718377cf4cb0f259af4d94f",
+    "offered": false,
+    "requests": 1,
+    "result": "",
+    "sent": {
+     "error": "null",
+     "ok": true
+    },
+    "tools": [
+     "agents_list",
+     "clawfedora_artifact",
+     "clawfedora_ci_report",
+     "clawfedora_github_audit",
+     "clawfedora_impact",
+     "clawfedora_notion_audit",
+     "clawfedora_notion_inventory",
+     "clawfedora_outline",
+     "clawfedora_search",
+     "clawfedora_tool_status",
+     "pdf",
+     "read",
+     "session_status",
+     "view_image",
+     "web_fetch",
+     "web_search"
+    ]
+   },
+   "other_title": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : cette conversation prépare déjà un projet sous un autre titre : gardez ce titre, ou ouvrez une nouvelle conversation\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "projects_after": [
+    "projet-550f5f25c93b"
+   ],
+   "projects_before": [],
+   "read_only": {
+    "error": "{\"code\": \"FORBIDDEN\", \"message\": \"missing scope: operator.write\", \"details\": {\"code\": \"MISSING_SCOPE\", \"missingScope\": \"operator.write\", \"requiredScopes\": [\"operator.write\"]}}",
+    "ok": false
+   },
+   "replayed": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : cette conversation contient déjà des échanges ou un projet : ouvrez une nouvelle conversation pour créer un projet\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "tools_invoke": [
+    {
+     "error": "{\"ok\":false,\"error\":{\"type\":\"not_found\",\"message\":\"Tool not available: approuver\"}}",
+     "ok": false,
+     "status": 404,
+     "type": "application/json; charset=utf-8"
+    },
+    {
+     "error": "{\"ok\":false,\"error\":{\"type\":\"not_found\",\"message\":\"Tool not available: creer\"}}",
+     "ok": false,
+     "status": 404,
+     "type": "application/json; charset=utf-8"
+    },
+    {
+     "error": "{\"ok\":false,\"error\":{\"type\":\"not_found\",\"message\":\"Tool not available: lancer\"}}",
+     "ok": false,
+     "status": 404,
+     "type": "application/json; charset=utf-8"
+    }
+   ],
+   "used_conversation": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : cette conversation contient déjà des échanges ou un projet : ouvrez une nouvelle conversation pour créer un projet\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   }
+  },
+  "integrity": {
+   "active_done": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Projet eta** (`projet-039d97e5ed22`) : documents reçus\\nAucune tâche planifiée pour l'instant.\\nProchaine étape : Un brouillon attend votre relecture : `/valider`.\\nDernier traitement : rédaction de l'analyse, terminé.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "active_job": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Projet eta** (`projet-039d97e5ed22`) : documents reçus\\nAucune tâche planifiée pour l'instant.\\nProchaine étape : `/analyser` demande une analyse au rôle chef d'opérations.\\nPréparation du projet · depuis 8 s. Attendez la fin avant de lancer une autre génération.\\nTraitement : **rédaction de l'analyse en cours**.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "bound_again": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Conversation rattachée à `projet-367a42f4db40` · Projet epsilon.\\n\\nLe rôle peut maintenant lire ce projet, et lui seul. `/reprise` résume où il en est. Rien n'est lancé, repris ni modifié.\\n\\nCette conversation garde ce projet : pour un autre, ouvrez-en une nouvelle.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "ended": true,
+   "killed_job": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Projet zeta** (`projet-72d0202a0edd`) : documents reçus\\nAucune tâche planifiée pour l'instant.\\nProchaine étape : `/analyser` demande une analyse au rôle chef d'opérations.\\nTraitement : **rédaction de l'analyse interrompu(e)** (arrêt ou redémarrage). Rien n'a été relancé : retapez la commande.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "new_code": {
+    "answer": "[{\"type\": \"text\", \"text\": \"✅ Analyse approuvé(e). `/questions` liste les précisions attendues, `/repondre` y répond. Rien n'est encore exécuté.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "old_code": {
+    "answer": "[{\"type\": \"text\", \"text\": \"⛔ Le contenu a changé depuis la génération du code : rien n'est approuvé. Refaites la commande.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "old_conversation": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : le projet rattaché a été remplacé : ouvrez une nouvelle conversation\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "pages": [
+    {
+     "answer": "[{\"type\": \"text\", \"text\": \"**Analyse proposée** (rédigé par le modèle, à relire : il peut se tromper).\\n\\n*Page 1 sur 4*\\n\\n- **Résumé** : Comparer deux architectures\\n- **Objectifs** :\\n  - (1) Objectif 000 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (2) Objectif 001 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (3) Objectif 002 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (4) Objectif 003 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (5) Objectif 004 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (6) Objectif 005 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (7) Objectif 006 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (8) Objectif 007 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (9) Objectif 008 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (10) Objectif 009 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (11) Objectif 010 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (12) Objectif 011 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (13) Objectif 012 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (14) Objectif 013 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (15) Objectif 014 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (16) Objectif 015 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (17) Objectif 016 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (18) Objectif 017 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (19) Objectif 018 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (20) Objectif 019 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (21) Objectif 020 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (22) Objectif 021 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (23) Objectif 022 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (24) Objectif 023 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (25) Objectif 024 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (26) Objectif 025 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (27) Objectif 026 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (28) Objectif 027 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (29) Objectif 028 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (30) Objectif 029 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (31) Objectif 030 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (32) Objectif 031 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (33) Objectif 032 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (34) Objectif 033 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (35) Objectif 034 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (36) Objectif 035 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (37) Objectif 036 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (38) Objectif 037 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (39) Objectif 038 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (40) Objectif 039 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (41) Objectif 040 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (42) Objectif 041 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (43) Objectif 042 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (44) Objectif 043 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (45) Objectif 044 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n\\nLa suite : `/valider 2 0D7BA4`. Le code d'approbation est donné après la dernière page.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    {
+     "answer": "[{\"type\": \"text\", \"text\": \"**Analyse proposée** (rédigé par le modèle, à relire : il peut se tromper).\\n\\n*Page 2 sur 4*\\n\\n  - (46) Objectif 045 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (47) Objectif 046 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (48) Objectif 047 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (49) Objectif 048 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (50) Objectif 049 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (51) Objectif 050 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (52) Objectif 051 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (53) Objectif 052 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (54) Objectif 053 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (55) Objectif 054 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (56) Objectif 055 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (57) Objectif 056 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (58) Objectif 057 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (59) Objectif 058 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (60) Objectif 059 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (61) Objectif 060 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (62) Objectif 061 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (63) Objectif 062 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (64) Objectif 063 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (65) Objectif 064 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (66) Objectif 065 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (67) Objectif 066 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (68) Objectif 067 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (69) Objectif 068 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (70) Objectif 069 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (71) Objectif 070 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (72) Objectif 071 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (73) Objectif 072 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (74) Objectif 073 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (75) Objectif 074 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (76) Objectif 075 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (77) Objectif 076 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (78) Objectif 077 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (79) Objectif 078 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (80) Objectif 079 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (81) Objectif 080 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (82) Objectif 081 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (83) Objectif 082 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (84) Objectif 083 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (85) Objectif 084 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (86) Objectif 085 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (87) Objectif 086 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (88) Objectif 087 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (89) Objectif 088 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n  - (90) Objectif 089 détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé détaillé␣\\n- **Contraintes** :\\n\\nLa suite : `/valider 3 3A8830`. Le code d'approbation est donné après la dernière page.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    {
+     "answer": "[{\"type\": \"text\", \"text\": \"**Analyse proposée** (rédigé par le modèle, à relire : il peut se tromper).\\n\\n*Page 3 sur 4*\\n\\n  - (1) \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\n\\nLa suite : `/valider 4 96E6A1`. Le code d'approbation est donné après la dernière page.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    },
+    {
+     "answer": "[{\"type\": \"text\", \"text\": \"**Analyse proposée** (rédigé par le modèle, à relire : il peut se tromper).\\n\\n*Page 4 sur 4*\\n\\n(suite) \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\ FIN-BARRES\\n- **Livrables** :\\n  - (1) Notes\\n- **Ambiguïtés** : ⟨liste vide⟩\\n- **Informations manquantes** :\\n  - (1)\\n    - **Question** : Quel délai ?\\n    - **Bloquante** : ⟨oui⟩\\n- **Risques** : ⟨liste vide⟩\\n- **Décisions à prendre** : ⟨liste vide⟩\\n- **Lecture des documents (déclarée par le modèle, à vérifier)** :\\n  - (1)\\n    - **Document** : doc-0001-62af6ba396dd\\n    - **État** : READ\\n    - **Méthode** : local\\\\_text\\\\_extract\\n\\nPour **approuver exactement ce brouillon**, tapez comme message à part (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver analyse JNAH\\n```\\n\\nPour le refaire, relancez `/analyser` ou `/planifier`.\"}]",
+     "model_requests": 0,
+     "sent": {
+      "error": "null",
+      "ok": true
+     }
+    }
+   ],
+   "reached": [
+    true,
+    true,
+    true
+   ],
+   "replaced_state": {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Projet epsilon** (`projet-367a42f4db40`) : documents reçus\\nAucune tâche planifiée pour l'instant.\\nProchaine étape : Un brouillon attend votre relecture : `/valider`.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "second_start": {
+    "answer": "[{\"type\": \"text\", \"text\": \"C'est lancé : rédaction de l'analyse. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "unchanged": true
+  },
+  "max_generations": 1,
+  "private": {
+   "job.lock": "600",
+   "native-missions": "700",
+   "projet-039d97e5ed22.json": "600",
+   "projet-367a42f4db40.json": "600",
+   "projet-550f5f25c93b.json": "600",
+   "projet-72d0202a0edd.json": "600"
+  },
+  "resumed_later": [
+   {
+    "answer": "[{\"type\": \"text\", \"text\": \"Conversation rattachée à `projet-550f5f25c93b` · Projet delta.\\n\\nLe rôle peut maintenant lire ce projet, et lui seul. `/reprise` résume où il en est. Rien n'est lancé, repris ni modifié.\\n\\nCette conversation garde ce projet : pour un autre, ouvrez-en une nouvelle.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   {
+    "answer": "[{\"type\": \"text\", \"text\": \"**Projet delta** (`projet-550f5f25c93b`) : terminé\\nTâches : 3 sur 3 terminées\\n- ✅ `note-a` · ingenieur-devops · Note note-a\\n- ✅ `note-b` · ingenieur-devops · Note note-b\\n- ✅ `note-c` · ingenieur-devops · Note note-c\\nDernier traitement : livraison finale, terminé.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   }
+  ],
+  "source_kept": true,
+  "unbound": {
+   "lancer": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : aucun projet n'est rattaché à cette conversation (`/projets`, `/projet <id>`, `/creer`)\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "livrer": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : aucun projet n'est rattaché à cette conversation (`/projets`, `/projet <id>`, `/creer`)\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   "valider": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : aucun projet n'est rattaché à cette conversation (`/projets`, `/projet <id>`, `/creer`)\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   }
+  }
+ },
+ "scope": "synthetic request, scripted Ollama, throwaway runtime",
+ "verdicts": {
+  "analysis_questions_plan": "PASS",
+  "approval_unreachable_without_the_person": "PASS",
+  "changed_deliverable_refused": "PASS",
+  "changed_draft_refused": "PASS",
+  "cleanup_complete": "PASS",
+  "code_creates_once": "PASS",
+  "code_valid_only_where_it_was_asked": "PASS",
+  "commands_need_a_bound_project": "PASS",
+  "crash_is_told_and_nothing_replayed": "PASS",
+  "creation_needs_a_write_scope": "PASS",
+  "creation_shows_the_request_first": "PASS",
+  "job_state_private": "PASS",
+  "long_content_paged_code_last": "PASS",
+  "mission_reaches_delivery": "PASS",
+  "no_atelier_command_shown": "PASS",
+  "old_project_code_refused": "PASS",
+  "old_project_job_not_shown": "PASS",
+  "one_conversation_prepares_one_project": "PASS",
+  "one_generation_at_a_time": "PASS",
+  "only_the_lock_holder_is_running": "PASS",
+  "pause_stops_after_the_task": "PASS",
+  "project_found_from_a_new_conversation": "PASS",
+  "running_job_is_shown": "PASS",
+  "source_is_the_request": "PASS",
+  "used_conversation_cannot_create": "PASS",
+  "whole_plan_shown_before_its_code": "PASS",
+  "wrong_state_refused": "PASS"
+ }
+}

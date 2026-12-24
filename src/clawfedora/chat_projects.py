@@ -21,7 +21,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from clawfedora import chat_approvals, chat_proposals, project_resume
+from clawfedora import approval_view, chat_approvals, chat_proposals, project_resume
 from clawfedora.github_refresh import inspect as github_updates
 from clawfedora.knowledge import search
 from clawfedora.milestone_evidence import report as milestone_evidence_report
@@ -351,10 +351,10 @@ def status_text(repo_root: Path, runtime: Path, project: Path) -> str:
         )
     from clawfedora import chat_flow, chat_run
 
-    job = chat_flow.job_line(runtime, project.name)
+    job = chat_flow.job_line(runtime, project)
     if job:
         lines.append(job)
-    run_job = chat_run.job_line(runtime, project.name)
+    run_job = chat_run.job_line(runtime, project)
     if run_job:
         lines.append(run_job)
     from clawfedora.usage_view import activity, project_hint
@@ -363,7 +363,8 @@ def status_text(repo_root: Path, runtime: Path, project: Path) -> str:
     if step:
         lines.append(f"Prochaine étape : {step}")
     working = activity(runtime)
-    if working.get("active") and working.get("project_id") == project.name:
+    if (working.get("active") and working.get("project_id") == project.name
+            and working.get("project_created_at") == manifest.get("created_at")):
         elapsed = " · depuis " + working["elapsed_label"] if working["elapsed_label"] else ""
         lines.append(working["label"] + elapsed + ". " + working["hint"])
     return "\n".join(lines)
@@ -505,8 +506,6 @@ def project_context(
 # -- command answers ------------------------------------------------------------------
 PROPOSAL_COMMANDS = ("garder", "propositions", "voir", "accepter", "refuser")
 BUSY = "Une génération est en cours : réessayez dans un instant (`!etat` donne l'avancement)."
-PREVIEW_CHARS = 600
-VIEW_CHARS = 6000
 PROPOSAL_ICONS = {"pending": "⏳ en attente", "accepted": "✅ acceptée", "refused": "🚫 refusée"}
 
 
@@ -566,17 +565,11 @@ def _proposal_command(
     try:
         record = chat_proposals.get(runtime, project, number)
         if name == "voir":
-            shown = record["text"][:VIEW_CHARS]
-            cut = (
-                "\n\n*(texte coupé à l'affichage; l'original est conservé dans le projet)*"
-                if len(record["text"]) > VIEW_CHARS
-                else ""
-            )
             state = PROPOSAL_ICONS[record["status"]]
             return bridge_reply(
                 current,
                 f"**Proposition {number}** : {_cell(record['title'])} — {state}\n\n"
-                f"---\n\n{shown}{cut}",
+                f"---\n\n{record['text']}",
             )
         if name == "refuser":
             with worker_lock(runtime, allow_gaming=True):
@@ -590,18 +583,20 @@ def _proposal_command(
         if sha is None:
             raise ValueError("proposition altérée ou illisible")
         pending = chat_approvals.issue(
-            runtime, current, "proposition", str(number), sha,
+            runtime, current, "proposition", str(number),
+            chat_approvals.scoped_digest(project, "proposition", str(number), sha),
             f"proposition {number} : {record['title']}",
         )
     except ValueError as exc:
         return bridge_reply(current, BUSY if _is_busy(exc) else f"Impossible : {exc}.")
-    preview = record["text"][:PREVIEW_CHARS]
-    more = "…" if len(record["text"]) > PREVIEW_CHARS else ""
+    text = "\n".join(f"> {approval_view.exact(row, markdown=False)}"
+                     for row in record["text"].split("\n"))
     return bridge_reply(
         current,
-        f"**Accepter la proposition {number}** : « {_cell(record['title'])} » "
+        f"**Accepter la proposition {number}** : "
+        f"« {approval_view.exact(record['title'], markdown=False)} » "
         f"({record['size'] // 1000 + 1} Ko, empreinte `{sha[:12]}`).\n\n"
-        f"> {preview.replace(chr(10), chr(10) + '> ')}{more}\n\n"
+        f"{text}\n\n"
         "Elle sera ajoutée aux **notes** du projet (pas aux livrables). Pour confirmer, tapez "
         "exactement, comme message à part (valable 15 minutes, une seule fois) :\n\n"
         f"```\n{pending.phrase()}\n```",
@@ -631,13 +626,19 @@ def apply_approval(
         # The lock comes first: when busy, the code is not spent and can be typed again.
         with worker_lock(runtime, allow_gaming=True):
             _assert_open(project)
-            outcome = chat_approvals.consume(
-                runtime, current, action, code,
-                lambda p: chat_proposals.pending_digest(runtime, project, int(p.target)),
-            )
+            seen: dict[str, str] = {}
+
+            def content(item: chat_approvals.Pending) -> str | None:
+                sha = chat_proposals.pending_digest(runtime, project, int(item.target))
+                if sha is None:
+                    return None
+                seen["sha"] = sha
+                return chat_approvals.scoped_digest(project, action, item.target, sha)
+
+            outcome = chat_approvals.consume(runtime, current, action, code, content)
             if outcome.ok and outcome.pending is not None:
                 record = chat_proposals.accept(
-                    runtime, project, int(outcome.pending.target), outcome.pending.digest
+                    runtime, project, int(outcome.pending.target), seen["sha"]
                 )
                 return bridge_reply(
                     current,

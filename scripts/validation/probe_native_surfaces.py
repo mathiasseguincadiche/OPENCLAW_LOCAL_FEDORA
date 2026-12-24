@@ -418,6 +418,8 @@ class FakeOllama(BaseHTTPRequestHandler):
     peers: list[dict[str, Any]] = []
     # G05-T3: tool call the scripted model makes once in the turn of a given nonce.
     tool_calls: dict[str, dict[str, Any]] = {}
+    # G05-T4a: what the scripted model answers to a mission's own request (None: default).
+    script: Callable[[list[dict[str, Any]]], str | None] | None = None
 
     @classmethod
     def restart(cls) -> None:
@@ -518,6 +520,9 @@ class FakeOllama(BaseHTTPRequestHandler):
         model, shown = str(body.get("model")), nonce or "sans-nonce"
         pieces = ([f"G05 flux {shown} {i} " for i in range(40)] if record["stream"]
                   else [f"G05 réponse {shown}"])
+        scripted = cls.script(messages or []) if cls.script else None
+        if scripted is not None:
+            pieces = [scripted]
         frames = [{"model": model, "message": {"role": "assistant", "content": piece},
                    "done": False} for piece in pieces]
         if call is not None:

@@ -24,6 +24,7 @@ def _project(tmp_path: Path) -> tuple[Path, Path]:
     runtime = tmp_path / "runtime"
     project = runtime / "projects/demo-project"
     project.mkdir(parents=True)
+    write_json(project / "project.json", {"project_id": project.name, "created_at": "t0"})
     return runtime, project
 
 
@@ -49,7 +50,7 @@ def test_chat_job_ends_failed_instead_of_running_for_ever(
 
     chat_run._start(runtime, project, "run", action)
     chat_run.wait_idle()
-    line = chat_run.job_line(runtime, project.name)
+    line = chat_run.job_line(runtime, project)
     assert "en échec" in line and expected in line
     assert "en cours" not in line
 
@@ -61,8 +62,9 @@ def test_chat_job_left_running_by_a_dead_process_is_reported_interrupted(
     path = runtime / "state/chat-jobs/demo-project.json"
     path.parent.mkdir(parents=True)
     # What a crash or restart leaves behind: "running" and no thread in this process.
-    write_json(path, {"project_id": "demo-project", "kind": "validation", "status": "running"})
-    line = chat_run.job_line(runtime, project.name)
+    write_json(path, {"project_id": "demo-project", "kind": "validation", "status": "running",
+                      "created_at": "t0"})
+    line = chat_run.job_line(runtime, project)
     assert "interrompu" in line and "relancez" in line
 
 
@@ -73,11 +75,11 @@ def test_chat_job_still_running_is_reported_running(tmp_path: Path) -> None:
     release = threading.Event()
     chat_run._start(runtime, project, "run", lambda: release.wait(5) and "ok")
     try:
-        assert "en cours" in chat_run.job_line(runtime, project.name)
+        assert "en cours" in chat_run.job_line(runtime, project)
     finally:
         release.set()
         chat_run.wait_idle()
-    assert "terminé" in chat_run.job_line(runtime, project.name)
+    assert "terminé" in chat_run.job_line(runtime, project)
 
 
 def test_chat_draft_timeout_is_a_visible_failure(
@@ -92,7 +94,7 @@ def test_chat_draft_timeout_is_a_visible_failure(
     monkeypatch.setattr(chat_flow.project_ui, "propose", timed_out)
     flow = chat_flow.Flow(tmp_path, runtime, project.name, None, lambda **_k: {})
     chat_flow._draft_job(flow, project, "analysis")
-    line = chat_flow.job_line(runtime, project.name)
+    line = chat_flow.job_line(runtime, project)
     assert line is not None and "a échoué" in line and "délai dépassé" in line
 
 

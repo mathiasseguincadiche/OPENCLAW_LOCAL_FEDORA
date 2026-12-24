@@ -11,6 +11,7 @@ code was issued. The record lives in ``state/chat-approvals`` and is removed on 
 from __future__ import annotations
 
 import fcntl
+import json
 import os
 import re
 import secrets
@@ -18,10 +19,17 @@ import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from clawfedora.project_common import read_json, validate_project_id, write_json
+from clawfedora.project_common import (
+    project_identity,
+    read_json,
+    sha256_file,
+    validate_project_id,
+    write_json,
+)
 
 TTL_SECONDS = 15 * 60
 MAX_FAILURES = 5
@@ -61,6 +69,21 @@ class Outcome:
     ok: bool
     reason: str
     pending: Pending | None = None
+
+
+# What a draft was written from: a code does not survive a change of these files.
+CONTEXT = ("project_analysis.json", "clarifications.json", "ingestion/index.json")
+
+
+def scoped_digest(project: Path, action: str, target: str, content: str) -> str:
+    """What a code approves (CA-581-02): this content, for this action and target, in this
+    exact project and in the state the person saw. Another project under the same name, or
+    the same project gone further, gives another digest."""
+    files = {name: sha256_file(project / "context" / name)
+             if (project / "context" / name).is_file() else None for name in CONTEXT}
+    raw = json.dumps([project_identity(project), read_json(project / "project.json").get("status"),
+                      files, action, target, content])
+    return sha256(raw.encode()).hexdigest()
 
 
 def phrase(action: str, code: str) -> str:

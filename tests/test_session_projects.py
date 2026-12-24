@@ -449,7 +449,8 @@ def test_commands_need_the_scope_of_a_person(runtime: Path) -> None:
         {"kind": "definitions"}], entry)
     assert all(a["text"].startswith("Commande réservée") for a in answers)
     assert not (runtime / "state/session-projects").exists()
-    assert {d["name"]: d["requiredScopes"] for d in definitions} == {
+    shown = {d["name"]: d["requiredScopes"] for d in definitions}
+    assert {name: shown[name] for name in ("projets", "projet", "reprise")} == {
         "projets": ["operator.read"], "projet": ["operator.write"], "reprise": ["operator.read"]}
     assert all(d["requireAuth"] is True for d in definitions)
 

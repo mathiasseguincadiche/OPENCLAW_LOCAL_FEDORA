@@ -102,13 +102,13 @@ Le périmètre de plugins géré comprend `skill-workshop`, plugin fourni avec l
 
 C'est une défense complémentaire : la porte d'inférence est le contrôle.
 
-## D-G05-T3-01 — Une conversation native, un projet (proposée, lot T3)
+## D-G05-T3-01 — Une conversation native, un projet (en vigueur, PR #580)
 
 Une personne rattache une conversation à un projet avec `/projet <id>`. Le modèle ne choisit jamais le projet. Le rattachement dure autant que la conversation, y compris après `/new` ; une copie n'accepte que le projet exact de sa source exacte. Un premier rattachement exige une conversation dont l'historique OpenClaw est démontré vierge (CA-580). Hors d'un tour du worker, un rôle ne lit que ses propres documents et le projet rattaché. [Rapport](validation/G05_T3_PROJECTS_READ.md).
 
 | Élément | Valeur |
 | --- | --- |
-| Code | `src/clawfedora/session_projects.py`, toolkit 0.7.0 ; aucune dépendance ni service |
+| Code | `src/clawfedora/session_projects.py`, toolkit ≥ 0.7.0 ; aucune dépendance ni service |
 | État et sauvegarde | `state/session-projects/<empreinte>.json` (0600), un fichier par conversation. Perdu : la conversation ne lit plus rien et n'accepte plus aucun projet ; en ouvrir une nouvelle |
 | Reprise | Fichier altéré : lecture refusée. Rouvrir une conversation et rattacher |
 | Maintenance | Rejouer `check_native_projects.py` à chaque version d'OpenClaw : la conservation de l'identifiant et de l'historique par `/new`, la marque de copie (`forkSource`) et la forme des événements de session sont des faits amont. Un changement de forme produit un refus, pas une ouverture |
@@ -120,6 +120,17 @@ Une personne rattache une conversation à un projet avec `/projet <id>`. Le mod�
 ## D-G05-T3-03 — Compaction native : refus conservé (décidée par Mathias, 24 décembre 2026)
 
 `/compact` reste refusé par la porte T2b. Sa qualification est le lot **T5c** de l'ADR, exigé avant T6 : les conversations longues et la reprise de projets sont des usages essentiels.
+
+## D-G05-T4A-01 — La mission se conduit par commandes humaines (proposée, lot T4a)
+
+Créer, approuver, lancer, arrêter, reprendre et livrer sont des commandes tapées par une personne, jamais des outils d'un modèle. Une approbation est un code à usage unique lié au projet exact (identifiant et date de création), à son état et au contenu, montré en entier avant le code. Un traitement long est un processus détaché, un seul à la fois, jamais relancé tout seul. [Rapport](validation/G05_T4A_MISSIONS.md).
+
+| Élément | Valeur |
+| --- | --- |
+| Code | `src/clawfedora/native_missions.py`, toolkit 0.8.0 ; aucune dépendance ni service |
+| État et sauvegarde | `state/native-missions/<projet>.json` (0600) : dernier traitement. Sauvegardé avec `state`. Perdu : `/projet` n'affiche plus ce dernier traitement, le projet est intact. Les codes en attente ne sont jamais sauvegardés |
+| Reprise | Traitement interrompu : retaper la commande affichée. Fin incertaine d'un tour : récupération T2a |
+| Maintenance | Rejouer `check_native_missions.py` à chaque version d'OpenClaw |
 
 ## À décider
 

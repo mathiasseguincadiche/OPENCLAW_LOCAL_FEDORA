@@ -15,7 +15,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from clawfedora import chat_approvals, chat_files
+from clawfedora import approval_view, chat_approvals, chat_files, chat_flow
 from clawfedora.learning import awaiting, pending_feedback
 from clawfedora.project_common import (
     assert_no_symlinks,
@@ -39,6 +39,7 @@ COMMANDS = (
     "lancer", "pause", "reprendre", "auditer", "relire", "livrer", "modifier",
     "pratique", "importer",
 )
+MAX_REASON = 2000  # what ``project_revision.revise`` accepts
 _threads: dict[str, threading.Thread] = {}
 _guard = threading.Lock()
 
@@ -58,19 +59,23 @@ def _record(runtime: Path, project: Path, kind: str, status: str, detail: str = 
             "kind": kind,
             "status": status,
             "detail": detail[:1000],
+            **chat_flow.job_owner(project),
         },
     )
     path.chmod(0o600)
 
 
-def job_line(runtime: Path, project_id: str) -> str:
-    path = _job_path(runtime, project_id)
+def job_line(runtime: Path, project: Path) -> str:
+    path = _job_path(runtime, project.name)
     if not path.is_file():
         return ""
     try:
         item = read_json(path)
     except (OSError, ValueError):
         return "Traitement chat : état illisible."
+    # The same file holds the drafts of ``chat_flow``, which tells its own.
+    if item.get("kind") in chat_flow.KINDS or not chat_flow.job_is_ours(item, project):
+        return ""
     labels = {
         "run": "exécution",
         "feedback": "retour pédagogique",
@@ -83,8 +88,7 @@ def job_line(runtime: Path, project_id: str) -> str:
     if status in {"queued", "running"}:
         # The state file outlives the thread: after a restart or a crash nothing runs any more.
         with _guard:
-            thread = _threads.get(project_id)
-            alive = thread is not None and thread.is_alive()
+            alive = chat_flow.job_alive(item, _threads.get(project.name))
         if not alive:
             return (
                 f"Traitement chat : **{label} interrompu** (service redémarré ou arrêt "
@@ -138,7 +142,8 @@ def _start(runtime: Path, project: Path, kind: str, action: Callable[[], str]) -
 
 
 def _project_digest(
-    runtime: Path, project: Path, *, extra: dict[str, Any] | None = None
+    runtime: Path, project: Path, action: str, target: str, *,
+    extra: dict[str, Any] | None = None,
 ) -> str:
     """Hash only a project under the verified workspace root, never an arbitrary path."""
     root = os.path.realpath(os.fspath(runtime / "projects"))
@@ -161,6 +166,7 @@ def _project_digest(
     records: list[tuple[str, str]] = []
     for relative in (
         "project.json",
+        "context/project_plan.json",
         "context/task_assignments.json",
         "evidence/validation_report.json",
         "evidence/review_report.json",
@@ -175,7 +181,8 @@ def _project_digest(
         for path in sorted(base.rglob("*")):
             if path.is_file() and not path.is_symlink():
                 records.append((path.relative_to(project).as_posix(), sha256_file(path)))
-    raw = json.dumps({"records": records, "extra": extra or {}}, sort_keys=True).encode()
+    raw = json.dumps({"records": records, "action": action, "target": target,
+                      "extra": extra or {}}, sort_keys=True).encode()
     return sha256(raw).hexdigest()
 
 
@@ -194,6 +201,25 @@ def _audit(repo: Path, runtime: Path, project: Path, kind: str) -> str:
             reason=f"chat_{kind}_passed",
         )
     return f"{kind} PASS; état={target}"
+
+
+def _delivery_lines(project: Path) -> list[str]:
+    """What a delivery freezes: every file with its digest, and what the audits found."""
+    rows = ["**Fichiers livrés**"]
+    for root in ("deliverables", "diagrams"):
+        for path in sorted((project / root).rglob("*")):
+            if path.is_file():
+                name = approval_view.exact(path.relative_to(project).as_posix())
+                rows.append(f"- {name} · {path.stat().st_size} octets · "
+                            f"SHA-256 {sha256_file(path)}")
+    if len(rows) == 1:
+        rows.append("- aucun")
+    for kind, label in (("validation", "Audit de validation"), ("review", "Relecture")):
+        path = project / f"evidence/{kind}_report.json"
+        report = read_json(path) if path.is_file() else {}
+        rows += ["", f"**{label}**", *approval_view.lines(
+            {key: report.get(key) for key in ("verdict", "findings")})]
+    return rows
 
 
 def _practice(project: Path, task_id: str) -> str:
@@ -264,9 +290,12 @@ def run_command(
         task_id, _, reason = args.strip().partition(" ")
         if not task_id or not reason.strip():
             raise ValueError("Usage : !modifier <tâche> <raison précise>.")
+        if len(reason.strip()) > MAX_REASON:
+            raise ValueError(f"motif trop long ({MAX_REASON} caractères au plus)")
         affected = impact(project, task_id)
+        motive = approval_view.quote(reason.strip())
         payload = {"task_id": task_id, "reason": reason.strip(), "affected": affected}
-        digest = _project_digest(runtime, project, extra=payload)
+        digest = _project_digest(runtime, project, "revision", task_id, extra=payload)
         pending = chat_approvals.issue(
             runtime,
             project.name,
@@ -278,12 +307,18 @@ def run_command(
         )
         return (
             f"Révision proposée pour **{task_id}**. Tâches affectées : "
-            f"{', '.join(affected)}. Pour confirmer :\n\n```\n{pending.phrase()}\n```"
+            f"{', '.join(affected)}.\n\nMotif :\n\n{motive}\n\nPour confirmer :\n\n"
+            f"```\n{pending.phrase()}\n```"
         )
     if name == "livrer":
         if status != "PACKAGING":
             raise ValueError("La livraison finale exige l'état PACKAGING après les deux audits PASS.")
-        digest = _project_digest(runtime, project)
+        digest = _project_digest(runtime, project, "livraison", project.name)
+        body, last = approval_view.page(
+            _delivery_lines(project), digest, args, "livrer")
+        body = f"La livraison fige les livrables audités et termine le projet.\n\n{body}"
+        if not last:
+            return body
         pending = chat_approvals.issue(
             runtime,
             project.name,
@@ -293,8 +328,7 @@ def run_command(
             "générer le paquet final et marquer le projet COMPLETE",
         )
         return (
-            "La livraison fige les livrables audités et termine le projet. Pour confirmer :\n\n"
-            f"```\n{pending.phrase()}\n```"
+            f"{body}\n\nPour confirmer :\n\n```\n{pending.phrase()}\n```"
         )
     raise ValueError(f"commande de conduite inconnue: {name}")
 
@@ -314,9 +348,8 @@ def apply_approval(
             project.name,
             action,
             code,
-            lambda pending: _project_digest(runtime, project, extra=pending.payload)
-            if action == "revision"
-            else _project_digest(runtime, project),
+            lambda pending: _project_digest(
+                runtime, project, action, pending.target, extra=pending.payload),
         )
         if not outcome.ok or outcome.pending is None:
             reasons = {
