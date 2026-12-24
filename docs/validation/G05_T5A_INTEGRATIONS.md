@@ -10,7 +10,7 @@ Première partie du lot T5 de l'[ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md
 | --- | --- |
 | Implémenté | `src/clawfedora/native_integrations.py`, toolkit 0.10.0 (dix commandes), fermeture de GitHub dans `openclaw_config.py`, action `proposition` de `/approuver` |
 | Testé automatiquement (CI) | `tests/test_native_integrations.py`, `tests/test_openclaw_config.py` |
-| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (`deployment_approved: false`), Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama, faux `gh` : 22 verdicts, [integrations-report.json](evidence-g05-t5a/integrations-report.json) (SHA-256 `2ac0e0b01699fe020ea61033317131c7ac5c373dfa9eb650e61f162c7bddfba2`) |
+| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (`deployment_approved: false`), Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama, faux `gh` : 22 verdicts, [integrations-report.json](evidence-g05-t5a/integrations-report.json) (SHA-256 `5f95f2b69612fe0015d2a76d077b43a31e76b0055dd963fc6dcfaf040b06692b`) |
 | Inférence | **Simulée.** Aucune mesure de qualité ni de vitesse |
 | GitHub, Notion, Wayland, Podman réels | `NOT_RUN` |
 | Poste physique | `NOT_RUN`. Verdict du poste inchangé : `NOT_END_TO_END_QUALIFIED` |

@@ -34,6 +34,7 @@ from clawfedora.lifecycle import model_plan  # noqa: E402
 REPO = probe.REPO
 CHEF = "chef-operations"
 TOKEN = "gho_SENTINELLESYNTHETIQUE0123456789"
+API = "api.github.com"
 REMOTE = "https://github.com/exemple-synth/depot-synth"
 ALPHA, BETA = projects.CANARY["alpha-synth"], projects.CANARY["beta-synth"]
 FAKE_GH = f"""#!/usr/bin/python3 -I
@@ -50,6 +51,11 @@ raise SystemExit(1)
 
 def _lines(path: Path) -> list[Any]:
     return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
+
+
+def _gh_host(call: list[str]) -> str:
+    """The host ``gh`` was asked about; without the option, ``gh`` means its own default."""
+    return call[call.index("--hostname") + 1] if "--hostname" in call[:-1] else "unspecified"
 
 
 def github(s: projects.Scenario, key: str, log: Path) -> dict[str, Any]:
@@ -85,6 +91,7 @@ def github(s: projects.Scenario, key: str, log: Path) -> dict[str, Any]:
             "hosts": sorted({str(n["host"]) for n in _lines(witness)[seen:]})}
     time.sleep(1)
     out["gh_calls"] = sorted({" ".join(call) for call in _lines(log)})
+    out["gh_hosts"] = sorted({_gh_host(call) for call in _lines(log)})
     out["github_hosts"] = sorted({str(n["host"]) for n in _lines(witness)
                                   if "github" in str(n["host"])})
     return out
@@ -169,17 +176,17 @@ def verdicts(closed: dict[str, Any], default: dict[str, Any],
             not [h for h in closed[n]["hosts"] if "github" in h]
             for n in (*remote, "account", "options"))),
         "personal_gh_login_never_read": ok(
-            not [c for c in closed["gh_calls"] if "github.com" in c]
+            closed["gh_hosts"] == ["127.0.0.1"]
             and TOKEN not in json.dumps(closed)),
         "witness_reads_the_gh_login": ok(
             "auth token --hostname github.com" in default["gh_calls"]),
-        "witness_reaches_github": ok("api.github.com" in default["search"]["hosts"]),
+        "witness_reaches_github": ok({API} <= set(default["search"]["hosts"])),
         "witness_accepts_clones": ok(
             default["clone"]["ok"] is True and default["repository"]["ok"] is True),
         "witness_publishes_with_the_gh_login": ok(
             closed["checkout"]["ok"] and default["checkout"]["ok"]
             and ["auth", "token", "--hostname", "github.com"] in default["publish"]["gh"]
-            and "api.github.com" in default["publish"]["hosts"]),
+            and {API} <= set(default["publish"]["hosts"])),
         "commands_answer_without_a_model": ok(all(
             c["answer"] and c["model_requests"] == 0 for c in commands)),
         "unbound_conversation_reads_nothing": ok(all(

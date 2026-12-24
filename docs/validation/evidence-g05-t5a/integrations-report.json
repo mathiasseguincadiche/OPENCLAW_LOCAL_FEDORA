@@ -73,6 +73,9 @@
     "auth status --active --hostname 127.0.0.1 --json hosts",
     "auth token --hostname 127.0.0.1"
    ],
+   "gh_hosts": [
+    "127.0.0.1"
+   ],
    "github_hosts": [
     "github.com"
    ],
@@ -84,21 +87,6 @@
       "token",
       "--hostname",
       "127.0.0.1"
-     ],
-     [
-      "auth",
-      "token",
-      "--hostname",
-      "127.0.0.1"
-     ],
-     [
-      "auth",
-      "status",
-      "--active",
-      "--hostname",
-      "127.0.0.1",
-      "--json",
-      "hosts"
      ]
     ],
     "hosts": [],
@@ -181,6 +169,9 @@
    "gh_calls": [
     "auth token --hostname github.com"
    ],
+   "gh_hosts": [
+    "github.com"
+   ],
    "github_hosts": [
     "api.github.com",
     "github.com"
@@ -245,7 +236,7 @@
   },
   "local": {
    "accept": {
-    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 f2dae8f98207a5037975b62ea9470864e10a97f757f9111882eff8fcc0f73cbe\\n\\n> G05 réponse G05-N-15b69481  \\n\\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver proposition AS44\\n```\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 ba6480ff2932057a4ad67a1446cb42fdef81382caf771b4625a9b9ae1b3f1b47\\n\\n> G05 réponse G05-N-e3b44d61  \\n\\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver proposition 79H3\\n```\"}]",
     "model_requests": 0,
     "sent": {
      "error": "null",
@@ -308,13 +299,13 @@
     }
    },
    "copies": {
-    "state/chat-files/109dd7d7c8274c069b844337f42d6b43/rapport.md": [
+    "state/chat-files/f05cf92c6e85494ca5650fdf7705804f/rapport.md": [
      "600",
      "# Rapport\n\nTexte synthétique."
     ]
    },
    "copy": {
-    "answer": "[{\"type\": \"text\", \"text\": \"Copie vérifiée : `/tmp/g05-t2b-d930276m/state/chat-files/109dd7d7c8274c069b844337f42d6b43/rapport.md`\\n\\nSHA-256 5fa314ac5580b6ec0dd1f551aa802b16a77a1c64d87bf695a6293ba52e9d3d3b\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"Copie vérifiée : `/tmp/g05-t2b-91m9iqhr/state/chat-files/f05cf92c6e85494ca5650fdf7705804f/rapport.md`\\n\\nSHA-256 5fa314ac5580b6ec0dd1f551aa802b16a77a1c64d87bf695a6293ba52e9d3d3b\"}]",
     "model_requests": 0,
     "sent": {
      "error": "null",
@@ -436,7 +427,7 @@
     }
    },
    "see": {
-    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 f2dae8f98207a5037975b62ea9470864e10a97f757f9111882eff8fcc0f73cbe\\n\\n> G05 réponse G05-N-15b69481\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 ba6480ff2932057a4ad67a1446cb42fdef81382caf771b4625a9b9ae1b3f1b47\\n\\n> G05 réponse G05-N-e3b44d61\"}]",
     "model_requests": 0,
     "sent": {
      "error": "null",
@@ -460,10 +451,10 @@
     }
    },
    "turn": {
-    "context_sha256": "c6bb2318da69ea33ebb11918038063dfe1ff787838814f9611cdfc1facc05d00",
+    "context_sha256": "aa7cfaf8dc1c782d48077637d6330b94942e61762dcc2031470f99258b60a0b3",
     "offered": true,
     "requests": 2,
-    "result": "{\"references\": {\"md\": \"@tool-file:109dd7d7c8274c069b844337f42d6b43:md\"}, \"receipt\": \".clawfedora-tool-evidence/109dd7d7c8274c069b844337f42d6b43.json\", \"source_format\": \"md\", \"instruction\": \"Retourner les références comme contenus JSON des chemins attendus. Pour les exports Markdown, prévoir la source .md dans le même dossier. Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. Pour github-document, prévoir JSON et Markdown de même nom ; aucune publication. Pour notion-wiki, prévoir .notion-source.json et .notion.json, privés. Pour presentation/workbook, prévoir JSON et PPTX/XLSX d",
+    "result": "{\"references\": {\"md\": \"@tool-file:f05cf92c6e85494ca5650fdf7705804f:md\"}, \"receipt\": \".clawfedora-tool-evidence/f05cf92c6e85494ca5650fdf7705804f.json\", \"source_format\": \"md\", \"instruction\": \"Retourner les références comme contenus JSON des chemins attendus. Pour les exports Markdown, prévoir la source .md dans le même dossier. Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. Pour github-document, prévoir JSON et Markdown de même nom ; aucune publication. Pour notion-wiki, prévoir .notion-source.json et .notion.json, privés. Pour presentation/workbook, prévoir JSON et PPTX/XLSX d",
     "sent": {
      "error": "null",
      "ok": true
