@@ -1,0 +1,86 @@
+# G05-T5a — Recherches, documents et capacités depuis une conversation native
+
+Première partie du lot T5 de l'[ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md). Elle couvre ce qui reste sur le PC : recherche dans le projet (U06), documents et fichiers (U07), affichage des capacités du laboratoire et du bureau (U08, U10). Elle ferme aussi l'accès GitHub que le Gateway prenait seul (R07, R20).
+
+**Les écritures GitHub et Notion depuis une conversation native ne sont pas dans cette PR.** Elles forment le lot T5d proposé : voir §5.
+
+## 1. Niveau de preuve
+
+| Niveau | Contenu |
+| --- | --- |
+| Implémenté | `src/clawfedora/native_integrations.py`, toolkit 0.10.0 (dix commandes), fermeture de GitHub dans `openclaw_config.py`, action `proposition` de `/approuver` |
+| Testé automatiquement (CI) | `tests/test_native_integrations.py`, `tests/test_openclaw_config.py` |
+| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (`deployment_approved: false`), Gateway jetable, utilisateur non root, boucle locale seule, faux Ollama, faux `gh` : 22 verdicts, [integrations-report.json](evidence-g05-t5a/integrations-report.json) (SHA-256 `2ac0e0b01699fe020ea61033317131c7ac5c373dfa9eb650e61f162c7bddfba2`) |
+| Inférence | **Simulée.** Aucune mesure de qualité ni de vitesse |
+| GitHub, Notion, Wayland, Podman réels | `NOT_RUN` |
+| Poste physique | `NOT_RUN`. Verdict du poste inchangé : `NOT_END_TO_END_QUALIFIED` |
+
+## 2. GitHub fermé dans le Gateway (R07, R20)
+
+**Constat, plus large que prévu.** R07 supposait un jeton repris de l'environnement. L'environnement du Gateway n'en contient pas, mais OpenClaw exécute aussi `gh auth token --hostname github.com` : il prend donc la connexion personnelle de `gh`, si elle existe sur le poste. Il s'en sert pour lire et pour « Publish PR ».
+
+**Correction.** `gateway.github` désigne la boucle locale (`127.0.0.1`), où rien ne répond. Ce réglage amont décide à la fois de la recherche publique, des clones par adresse et de la connexion `gh` utilisée. Aucun composant ajouté.
+
+| Demande d'un appareil quotidien | Réglage amont par défaut (témoin) | ClawFedora |
+| --- | --- | --- |
+| Recherche de dépôts | Contacte `api.github.com` | Refusée, aucun contact |
+| Clone par adresse GitHub, dépôt de session | Accepté | Refusé : adresse non reconnue |
+| État du compte, options de publication | Lit la connexion `gh`, contacte `api.github.com` | Répond sans la lire, aucun contact |
+| Publier (« Publish PR »), depuis une copie de travail | Lit la connexion `gh`, contacte `api.github.com` | Refusé : aucun identifiant disponible |
+
+**Résidu.** `users.github.authorize.start` (« Connect My GitHub ») contacte toujours `github.com` : aucun réglage ne le coupe. Il ne donne rien sans une personne qui saisit un code sur le site de GitHub. Une publication faite avec une telle connexion n'a **pas** été mesurée. **Ne pas utiliser ce bouton.**
+
+## 3. Commandes
+
+Tapées par une personne, traitées par le Gateway sans modèle. Aucun outil de modèle ajouté, aucune permission changée.
+
+| Commande | Effet |
+| --- | --- |
+| `/sources` | Sources du projet rattaché et état de lecture |
+| `/chercher <mots>` | Passages cités : fichier, page, ligne, péremption. Chaque passage est recontrôlé avec l'empreinte du fichier ; un fichier modifié n'est plus cité. Pour une note de recherche : sources, dates, couverture, indépendance, contradictions |
+| `/garder [titre]` | Garde la dernière réponse du rôle comme proposition. Refusé si elle est incomplète, interrompue ou suivie d'une question sans réponse |
+| `/propositions`, `/voir <n>` | Liste et relecture intégrale, page par page |
+| `/accepter <n>` | Relecture intégrale, puis code à taper : `/approuver proposition <CODE>`. La proposition rejoint les notes du projet, pas les livrables |
+| `/refuser <n>` | Écarte la proposition, qui reste lisible |
+| `/livrables [n]` | Livrables du projet, empreintes, verdicts d'audit ; aperçu d'un texte |
+| `/fichiers [n]` | Fichiers produits par le rôle dans **cette** conversation ; `<n>` en dépose une copie vérifiée dans `state/chat-files` |
+| `/capacites` | Ce qui est configuré : Web, fichiers, laboratoire, GitHub/Notion, bureau. Un réglage n'est pas une réception : `NOT_RUN` est affiché |
+
+Sauf `/fichiers` et `/capacites`, toutes exigent une conversation rattachée par `/projet <id>`.
+
+## 4. Protections
+
+- `/garder` et `/fichiers` lisent la conversation enregistrée par OpenClaw, pas ce qu'on leur dicte. Un reçu recopié dans un message ne fait apparaître aucun fichier : seul un résultat d'outil compte.
+- Une proposition altérée n'est ni affichée ni acceptée. Un code sert une fois, pour ce projet, cette proposition et ce contenu.
+- Une copie n'écrase jamais un fichier différent, et un dossier lié est refusé.
+- `/fichiers` rend la conversation inutilisable pour un premier rattachement : un fichier peut contenir des données de n'importe quelle origine.
+
+## 5. Reste du lot T5
+
+**T5d, proposé — GitHub et Notion depuis une conversation native.** Il manque une décision de Mathias : quel processus détient le jeton. Le Gateway n'en a volontairement aucun (règle §3.3 n° 4 de l'ADR). D'ici là, lecture, aperçu, approbation et écriture limitée restent dans l'Atelier, sans changement. T5d est nécessaire avant T6, sinon U09 disparaîtrait avec l'Atelier.
+
+Laboratoire DevOps : il s'utilise par une tâche d'un plan approuvé (`/lancer`), comme avant. Bureau : `/capacites` lit seulement ce que le portail annonce ; l'action se lance dans un terminal, avec le consentement de GNOME.
+
+## 6. Limites
+
+1. `gh`, GitHub et Ollama sont simulés. Sur le poste, la fermeture reste à vérifier avec une vraie connexion `gh`.
+2. `/chercher` est une recherche par mots, pas une recherche de sens. Un fichier ajouté depuis l'indexation n'est pas trouvé.
+3. Les listes s'arrêtent à 40 fichiers ; une conversation de plus de 8 Mo n'est pas relue par `/garder` et `/fichiers`.
+4. Les copies de `state/chat-files` ne sont jamais supprimées automatiquement.
+5. Pièces jointes (T5b) et compaction (T5c) : fermées, inchangées.
+
+## 7. Mutations et non-régression
+
+Vingt-quatre protections retirées une à une : 20 détectées du premier coup. Trois manquaient de test ; tests ajoutés, toutes détectées. La dernière est doublée par un second contrôle : seule, elle n'ouvre rien.
+
+Contrôles précédents rejoués sur le candidat avec ce code : dialogues 33/33, missions 27/27, projets 27/27, surfaces 32/32, admission 19/19, identités 13/13. `check_openclaw_schema`, `check_agent_toolkit`, `check_prompt_size` et `check_termination_contract` passent aussi.
+
+Le contrôle des identités avait d'abord donné 12/13, lancé en même temps que d'autres : la première requête du modèle n'était pas encore arrivée quand la sonde a regardé, après 4 s fixes. Relancé seul, sans changement de code : 13/13.
+
+## 8. Rejouer
+
+```bash
+python scripts/validation/check_native_integrations.py --output /tmp/integrations-report.json
+```
+
+À lancer avec un compte non root, dans un espace réseau limité à la boucle locale, avec le candidat dans le `PATH`.

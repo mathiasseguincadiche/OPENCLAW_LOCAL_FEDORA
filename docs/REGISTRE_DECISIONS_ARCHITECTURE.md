@@ -132,7 +132,7 @@ Créer, approuver, lancer, arrêter, reprendre et livrer sont des commandes tap�
 | Reprise | Traitement interrompu : retaper la commande affichée. Fin incertaine d'un tour : récupération T2a |
 | Maintenance | Rejouer `check_native_missions.py` à chaque version d'OpenClaw |
 
-## D-G05-T4B-01 — L'historique de l'Atelier est archivé, jamais importé (proposée, lot T4b)
+## D-G05-T4B-01 — L'historique de l'Atelier est archivé, jamais importé (en vigueur, PR #582)
 
 Les discussions de l'Atelier deviennent une archive en lecture seule, copie exacte et page lisible. Elles n'entrent pas dans les conversations OpenClaw : leur projet n'y est connu que par son nom. Rien n'est supprimé ; le retrait de l'Atelier (T6) exige `READY`. [Rapport](validation/G05_T4B_DIALOGUES.md).
 
@@ -143,6 +143,18 @@ Les discussions de l'Atelier deviennent une archive en lecture seule, copie exac
 | Reprise | Relancer l'export. Archive altérée : refusée et nommée, l'original reste la référence |
 | Maintenance | Rejouer `check_native_dialogues.py` à chaque version d'OpenClaw : la fin d'un message (`stopReason`), les liens laissés dans `state/openclaw` et le comportement de la TUI sont des faits amont |
 
+## D-G05-T5A-01 — Aucun accès GitHub par le Gateway (proposée, lot T5a)
+
+`gateway.github` désigne `127.0.0.1`. Sans cela, OpenClaw prend la connexion personnelle de `gh`, cherche et clone sur GitHub. Les documents, propositions et fichiers se gèrent par des commandes locales tapées par une personne. [Rapport](validation/G05_T5A_INTEGRATIONS.md).
+
+| Élément | Valeur |
+| --- | --- |
+| Code | `openclaw_config.py`, `src/clawfedora/native_integrations.py`, toolkit 0.10.0 ; aucune dépendance ni service |
+| État et sauvegarde | `state/chat-files` (0700) : copies vérifiées, sauvegardées avec `state`. Propositions : dans le projet |
+| Reprise | Copie perdue : retaper `/fichiers <n>` |
+| Retour arrière | Retirer `gateway.github` rouvre la recherche, les clones et la connexion `gh` : à ne faire que sur décision |
+| Maintenance | Rejouer `check_native_integrations.py` à chaque version d'OpenClaw : le sens de `gateway.github` et la forme des résultats d'outil sont des faits amont |
+
 ## À décider
 
 | Sujet | Constat | Options |
@@ -150,5 +162,6 @@ Les discussions de l'Atelier deviennent une archive en lecture seule, copie exac
 | Intégration de l'option C (D-G05-R03) | Démontrée sur le candidat ; quatre décisions d'infrastructure listées ci-dessus | Valider les composants, puis une PR d'intégration dédiée |
 | Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
 | Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le laisser tel quel ; ou le désactiver explicitement après audit (changement de comportement des agents) |
+| T5d — jeton GitHub/Notion pour les conversations natives | Le Gateway n'a volontairement aucun jeton ; l'Atelier en a un. T6 retire l'Atelier | Traitement détaché séparé qui lit le jeton au moment d'une écriture approuvée (recommandé) ; ou garder ces écritures dans un outil opérateur hors conversation |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
 | AN-10 (avertissement Node 24.18.0), D09 (G04-8) | Inchangés | Décision de Mathias |

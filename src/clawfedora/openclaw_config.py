@@ -53,6 +53,7 @@ def _agent_tools(agent_id: str, policy: dict[str, Any]) -> dict[str, Any]:
     return tools
 
 
+GITHUB_CLOSED = "127.0.0.1"
 INFERENCE_GATE_URL = "http://127.0.0.1:11435"
 
 
@@ -175,6 +176,12 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
         # No silent same-host pairing or scope upgrade, and no SSH-verified node
         # approval: every new device or broader access needs an explicit approval.
         "nodes": {"pairing": {"autoApproveLocal": False, "sshVerify": False}},
+        # G05-T5a (R07, R20): no GitHub from the Gateway. Upstream has no switch, and a
+        # clean environment is not enough: the Gateway also runs ``gh auth token``, so it
+        # takes the login of the person's own ``gh``. Its host setting decides the public
+        # search, the clones by address and that login; loopback, where nothing listens,
+        # answers none of them. GitHub stays with the operator's approved commands.
+        "github": {"host": GITHUB_CLOSED, "apiBaseUrl": f"https://{GITHUB_CLOSED}/api/v3"},
     }
     # Set explicit False on rollback: OpenClaw config patch is a merge, so
     # simply omitting the field would leave a previous privileged API enabled.

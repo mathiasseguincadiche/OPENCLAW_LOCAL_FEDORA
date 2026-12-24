@@ -409,6 +409,20 @@ const missionCommands = [
   ["modifier", "Proposer une révision (/modifier <tâche> <raison>).", "operator.write"],
   ["livrer", "Préparer la livraison finale, à confirmer par un code.", "operator.write"],
 ];
+// G05-T5a: local integrations, answered by clawfedora.native_integrations. No network, no
+// GitHub or Notion credential here.
+const integrationCommands = [
+  ["sources", "Lister les sources du projet rattaché et leur état de lecture.", "operator.read"],
+  ["chercher", "Chercher des passages cités dans le projet rattaché (/chercher <mots>).", "operator.read"],
+  ["garder", "Garder la dernière réponse du rôle comme proposition (/garder [titre]).", "operator.write"],
+  ["propositions", "Lister les propositions du projet.", "operator.read"],
+  ["voir", "Relire une proposition en entier (/voir <n>).", "operator.read"],
+  ["accepter", "Relire une proposition et obtenir le code qui l'accepte (/accepter <n>).", "operator.write"],
+  ["refuser", "Écarter une proposition (/refuser <n>).", "operator.write"],
+  ["livrables", "Lister les livrables du projet, ou en montrer un aperçu (/livrables <n>).", "operator.read"],
+  ["fichiers", "Lister les fichiers produits ici, ou en déposer une copie vérifiée (/fichiers <n>).", "operator.write"],
+  ["capacites", "Afficher ce qui est configuré : Web, fichiers, laboratoire, bureau.", "operator.read"],
+];
 // ADR 3.3: the operator scope is checked again here, on the caller's own scopes. A caller
 // without Gateway scopes (an agent turn, a channel) gets nothing.
 const holds = (scopes, wanted) => Array.isArray(scopes) && (scopes.includes("operator.admin") ||
@@ -422,9 +436,9 @@ const said = (message) => typeof message?.content === "string" ? message.content
 // Blank: only this toolkit's commands, answered by the Gateway, none of which bound a project.
 // Draft: also the requests of a project not yet created (G05-T4a). They belong to that
 // project only: a draft conversation takes the project it creates, under one title, or none.
-const NEUTRAL = /^\/(projets|projet|reprise|etat)(?:\s+(.*))?$/su;
-const DRAFT = /^\/(projets|projet|reprise|etat|creer|approuver)(?:\s+(.*))?$/su;
-const REFUSED = new RegExp(`^/(${missionCommands.map(([name]) => name).join("|")})$`, "u");
+const NEUTRAL = /^\/(projets|projet|reprise|etat|capacites)(?:\s+(.*))?$/su;
+const DRAFT = /^\/(projets|projet|reprise|etat|capacites|creer|approuver)(?:\s+(.*))?$/su;
+const REFUSED = new RegExp(`^/(${[...missionCommands, ...integrationCommands].map(([name]) => name).join("|")})$`, "u");
 function blankHistory(events, titles) {
   let waiting;
   for (const event of events) {
@@ -439,7 +453,7 @@ function blankHistory(events, titles) {
       if (title && !titles.includes(title)) titles.push(title);
     } else if (message?.role === "assistant" && waiting && message.provider === "openclaw" &&
         message.model === "gateway-injected" && words !== undefined) {
-      const neutral = ["projets", "reprise", "etat"].includes(waiting[1]) ||
+      const neutral = ["projets", "reprise", "etat", "capacites"].includes(waiting[1]) ||
         (waiting[1] === "projet" && !waiting[2]) || (titles && waiting[1] === "creer");
       if (!neutral && !words.startsWith("Refusé : ")) return false;
       waiting = undefined;
@@ -465,6 +479,41 @@ async function origin(api, ctx, titles) {
   const small = stats.eventCount <= MAX_EVENTS && stats.sizeBytes <= MAX_EVENT_BYTES;
   return { blank: small && blankHistory(await store.loadTranscriptEvents(target), titles), fork: null };
 }
+// What /garder and /fichiers read: the host's own record of this conversation, never what a
+// person or a model types about it.
+const MAX_READ_BYTES = 8000000, MAX_RECEIPTS = 40;
+const FILE_TOOLS = ["clawfedora_artifact", "clawfedora_diagram"];
+async function conversation(ctx) {
+  const target = { sessionKey: ctx.sessionKey, agentId: ctx.agentId, sessionId: ctx.sessionId };
+  const store = await import("openclaw/plugin-sdk/session-store-runtime");
+  if ((await store.readTranscriptStatsAsync(target)).sizeBytes > MAX_READ_BYTES) {
+    throw new Error(JSON.stringify({ error: "conversation trop longue pour être relue : ouvrez-en une nouvelle" }));
+  }
+  return (await store.loadTranscriptEvents(target))
+    .filter((event) => event?.type === "message").map((event) => event.message);
+}
+const injected = (message) => message.provider === "openclaw" && message.model === "gateway-injected";
+function lastAnswer(messages) {
+  const message = messages.findLast((item) => item?.role === "assistant" && !injected(item));
+  if (!message) return null;
+  const parts = Array.isArray(message.content) ? message.content : [];
+  const words = parts.filter((part) => part?.type === "text" && typeof part.text === "string");
+  return { text: words.map((part) => part.text).join("\n"), model: text(message.model) ?? "inconnu",
+    // A question asked since then has no answer yet: the previous one is not "the last".
+    complete: message.stopReason === "stop" && !messages.slice(messages.indexOf(message) + 1)
+      .some((item) => item?.role === "user" && !/^\s*\//u.test(said(item) ?? "")) };
+}
+function receipts(messages) {
+  const found = new Set();
+  for (const item of messages) {
+    if (item?.role !== "toolResult" || item.isError || !FILE_TOOLS.includes(item.toolName)) continue;
+    let value;
+    try { value = JSON.parse(said(item) ?? ""); } catch { continue; }
+    const ident = /(?:^|\/)([0-9a-f]{32})\.json$/u.exec(text(value?.receipt) ?? "")?.[1];
+    if (ident) found.add(ident);
+  }
+  return [...found].slice(-MAX_RECEIPTS);
+}
 async function projectCommand(api, op, scope, ctx) {
   const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
   if (!runtime || !isAbsolute(runtime) || !holds(ctx?.gatewayClientScopes, scope)) {
@@ -476,9 +525,13 @@ async function projectCommand(api, op, scope, ctx) {
     const titles = [];
     const proof = op === "projet" && args.trim() ? { origin: await origin(api, ctx) } :
       op === "creer" || (op === "approuver" && /^\s*creation\s/iu.test(args))
-        ? { draft: (await origin(api, ctx, titles)).blank && titles } : {};
+        ? { draft: (await origin(api, ctx, titles)).blank && titles } :
+      op === "garder" ? { answer: lastAnswer(await conversation(ctx)) } :
+      op === "fichiers" ? { receipts: receipts(await conversation(ctx)) } : {};
     const request = { op, ...sessionOf(ctx), args, ...proof };
-    return { text: JSON.parse(await (mission
+    const integration = integrationCommands.some(([name]) => name === op);
+    return { text: JSON.parse(await (integration
+      ? readProject(runtime, request, undefined, "native_integrations", 30000) : mission
       ? readProject(runtime, request, undefined, "native_missions", 60000)
       : readProject(runtime, request))).text };
   } catch (error) {
@@ -514,7 +567,8 @@ export default {
       api.on("before_message_write", markUnfinished);
     }
     if (typeof api.registerCommand === "function") {
-      for (const [name, description, scope] of [...projectCommands, ...missionCommands]) {
+      for (const [name, description, scope] of [...projectCommands, ...missionCommands,
+        ...integrationCommands]) {
         api.registerCommand({ name, description, acceptsArgs: true, requireAuth: true,
           requiredScopes: [scope], handler: (ctx) => projectCommand(api, name, scope, ctx) });
       }

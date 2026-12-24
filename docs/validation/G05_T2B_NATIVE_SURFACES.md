@@ -426,7 +426,7 @@ Familles atteignables par l'identité quotidienne (`operator.write`), classées 
 | Capacités des agents | `skills.library.import/upload/mutate/activate` | Aucune spécifique | **À mesurer ou refuser** : modifierait les capacités des agents |
 | Comptes de modèles | `users.authConnect.*`, `users.selectModelAccount`, `users.unlinkAuthProfile` | `models.mode: replace`, fournisseur Ollama seul | **À mesurer** |
 | Partage et diffusion | `session.publicShare.set`, `push.web.*`, `send`, `message.action` | Gateway en boucle locale ; aucun canal | **À mesurer** |
-| Projets et dépôts | `projects.add`, `projects.searchRemote`, `worktrees.create`, `sessions.github.*` | Aucune option pour `searchRemote` (R20) | Ouvert, T5 |
+| Projets et dépôts | `projects.add`, `projects.searchRemote`, `worktrees.create`, `sessions.github.*` | `gateway.github` (R20) | Fermé en [T5a](G05_T5A_INTEGRATIONS.md) |
 | Présentation | `themes.*`, `tts.*`, `board.*`, `progressCard.*` | — | Sans effet de sécurité identifié |
 
 | Surface (§5.1) | État après T2b |

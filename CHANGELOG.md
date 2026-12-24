@@ -4,6 +4,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T5a — Recherches, documents et capacités
+
+- Corrigé (R07, R20) : le Gateway pouvait prendre la connexion personnelle de `gh`, chercher et cloner sur GitHub. `gateway.github` désigne maintenant la boucle locale.
+- Commandes natives `/sources`, `/chercher`, `/garder`, `/propositions`, `/voir`, `/accepter`, `/refuser`, `/livrables`, `/fichiers` et `/capacites` (toolkit 0.10.0) : traitées sans modèle, scopes de la personne vérifiés deux fois.
+- `/approuver proposition <CODE>` : une réponse gardée rejoint les notes du projet après relecture intégrale.
+- Écritures GitHub et Notion inchangées, dans l'Atelier (lot T5d proposé).
+- Contrôle candidat `scripts/validation/check_native_integrations.py` (hors CI, 22 verdicts PASS, inférence et `gh` simulés). [Rapport](docs/validation/G05_T5A_INTEGRATIONS.md).
+
 ### G05-T4b — Dialogues, terminal et historique
 
 - Corrigé : la sauvegarde, donc la mise à niveau et la réparation, était refusée dès que le Gateway OpenClaw 2026.12.7 avait tourné (liens symboliques de son dossier temporaire).

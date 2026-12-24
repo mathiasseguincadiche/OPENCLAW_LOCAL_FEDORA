@@ -38,6 +38,8 @@ def test_ollama_patch_has_seven_agents_and_strict_tools(tmp_path: Path) -> None:
         "terminal": {"enabled": False},
         "uploads": {"enabled": False},
         "nodes": {"pairing": {"autoApproveLocal": False, "sshVerify": False}},
+        # G05-T5a (R07, R20): loopback answers no search, no clone and no `gh` login.
+        "github": {"host": "127.0.0.1", "apiBaseUrl": "https://127.0.0.1/api/v3"},
         "http": {"endpoints": {"chatCompletions": {"enabled": False}}},
     }
     assert patch["cron"] == {"enabled": False}
