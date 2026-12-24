@@ -77,9 +77,9 @@ Laboratoire DevOps : il s'utilise par une tâche d'un plan approuvé (`/lancer`)
 
 Vingt-quatre protections retirées une à une : 20 détectées du premier coup. Trois manquaient de test ; tests ajoutés, toutes détectées. La dernière est doublée par un second contrôle : seule, elle n'ouvre rien.
 
-Contrôles précédents rejoués sur le candidat avec ce code : dialogues 33/33, missions 27/27, projets 27/27, surfaces 32/32, admission 19/19, identités 13/13. `check_openclaw_schema`, `check_agent_toolkit`, `check_prompt_size` et `check_termination_contract` passent aussi.
+Contrôles précédents rejoués sur le candidat, à nouveau après les corrections CA-583 : dialogues 33/33, missions 27/27, projets 27/27, surfaces 32/32, admission 19/19, identités 13/13. `check_openclaw_schema`, `check_agent_toolkit`, `check_prompt_size` et `check_termination_contract` passent aussi.
 
-Le contrôle des identités avait d'abord donné 12/13, lancé en même temps que d'autres : la première requête du modèle n'était pas encore arrivée quand la sonde a regardé, après 4 s fixes. Relancé seul, sans changement de code : 13/13.
+Lors du premier passage, avant CA-583, le contrôle des identités avait d'abord donné 12/13, lancé en même temps que d'autres : la première requête du modèle n'était pas encore arrivée quand la sonde a regardé, après 4 s fixes. Relancé seul, sans changement de code : 13/13.
 
 ## 8. Contre-audit CA-583
 
@@ -96,6 +96,8 @@ Essais ajoutés sur le candidat : un document de plusieurs pages imitant l'inter
 La correction de CA-583-01 est faite dans le code partagé. Elle protège donc aussi l'affichage des analyses et des plans (T4a), et l'Atelier annonce maintenant `!lancer` après l'accord d'un plan.
 
 Vingt-trois protections de ces corrections retirées une à une : 19 détectées du premier coup, quatre tests ajoutés, toutes détectées ensuite.
+
+CI : `quality` a été annulé une fois à sa limite de 15 minutes, sans test en échec, sur une machine plus lente. La couverture est maintenant mesurée avec `sys.monitoring` (`.coveragerc`) : mêmes tests, même seuil, même workflow.
 
 **Limite.** Le document d'essai est écrit par le moteur de `/garder`, car le modèle simulé ne sait pas le produire. Le rendu visuel du Markdown par le navigateur n'est pas contrôlé ici : la comparaison porte sur le texte reçu par le client.
 

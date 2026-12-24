@@ -87,10 +87,6 @@ python_version = "3.12"
 strict = true
 packages = ["clawfedora"]
 
-[tool.coverage.run]
-# Same lines measured, much less overhead: the "quality" job must stay under its time limit.
-core = "sysmon"
-
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-ra"
