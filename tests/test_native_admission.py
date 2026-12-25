@@ -909,6 +909,7 @@ def test_a_compaction_takes_the_same_lock_and_ends_when_the_plugin_says_so(
     assert record is not None and record["kind"] == "compaction"
     assert (record["modelProviderId"], record["agentId"]) == ("ollama", ROLE)
     assert record["modelId"] == admission.role_runtime_id(ROOT, ROLE)
+    assert admission.unsettled(runtime) == admission.inflight(runtime)  # running: shown
     # Neither a turn nor a worker runs meanwhile.
     turn = _helper(runtime, _request())
     assert "déjà en cours" in _answer(turn)["message"]
@@ -941,12 +942,66 @@ def test_a_running_generation_keeps_the_compaction_open_up_to_its_ceiling(
     child = _helper(runtime, COMPACT, idle=0.4, ceiling=ceiling)
     assert _answer(child)["decision"] == "compaction"
     upstream = admission._record_path(admission._admission_dir(runtime, create=True), "e" * 32)
-    admission._write_private(upstream, {"v": 1, "kind": "upstream"})
+    lease = admission.lease_write(upstream, {"v": 1, "kind": "upstream", "state": "active"})
     time.sleep(1.5)
     assert (child.poll() is None) is held
     upstream.unlink()
+    os.close(lease)
     assert child.wait(timeout=10) == 0
     assert _records(runtime) == []
+
+
+@pytest.mark.parametrize("state", ["active", "uncertain"])
+def test_a_request_the_gate_no_longer_follows_does_not_keep_a_compaction_open(
+    tmp_path: Path, state: str,
+) -> None:
+    # Gate gone, or stop not attested: nobody holds the lease. Kept open up to the ceiling,
+    # the compaction would refuse the operator's recovery all that time.
+    runtime = _runtime(tmp_path)
+    child = _helper(runtime, COMPACT, idle=0.4)
+    assert _answer(child)["decision"] == "compaction"
+    upstream = admission._record_path(admission._admission_dir(runtime, create=True), "e" * 32)
+    admission._write_private(upstream, {"v": 1, "kind": "upstream", "state": state})
+    assert child.wait(timeout=5) == 0
+    assert _records(runtime) == [{"v": 1, "kind": "upstream", "state": state}]
+
+
+@pytest.mark.parametrize("beside", [None, "native", "upstream"])
+def test_a_killed_compaction_blocks_nothing_but_hides_nothing_else(
+    tmp_path: Path, beside: str | None,
+) -> None:
+    # A service stop kills the Gateway and its helper together: no cleanup runs.
+    runtime = _runtime(tmp_path)
+    child = _helper(runtime, COMPACT)
+    assert _answer(child)["decision"] == "compaction"
+    if beside:
+        admission._write_private(
+            admission._record_path(admission._admission_dir(runtime, create=True), "e" * 32),
+            {"v": 1, "kind": beside})
+    child.kill()
+    child.wait(timeout=10)
+    assert "compaction" in [(record or {}).get("kind") for record in _records(runtime)]
+    # The operator's status names only what needs a decision.
+    assert [(record or {}).get("kind") for _path, record in admission.unsettled(runtime)] == (
+        [beside] if beside else [])
+    if beside:
+        with pytest.raises(ValueError, match="incertaine"), worker_lock(runtime):
+            pass
+        assert [(record or {}).get("kind") for record in _records(runtime)] == [beside]
+        return
+    with worker_lock(runtime):
+        assert _records(runtime) == []
+
+
+def test_recovery_does_not_wait_for_the_gateway_because_of_a_killed_compaction(
+    tmp_path: Path,
+) -> None:
+    runtime = _runtime(tmp_path)
+    child = _helper(runtime, COMPACT)  # owned by this process, which stays alive
+    assert _answer(child)["decision"] == "compaction"
+    child.kill()
+    child.wait(timeout=10)
+    assert admission.recover(runtime) == [] and _records(runtime) == []
 
 
 def test_a_compaction_is_refused_like_a_turn(tmp_path: Path) -> None:

@@ -31,8 +31,8 @@ same checks, no tool (the inference gate refuses them). OpenClaw reports the end
 compaction only when it succeeds, so this admission also closes by itself once no
 generation has run for ``COMPACTION_IDLE_S``. Closing it too early is safe: the gate
 refuses the next request, OpenClaw drops the summary and the history stays as it was.
-A generation still running keeps its own upstream record. Only a killed helper leaves
-its record behind, for the same operator recovery as a turn.
+A generation still running keeps its own upstream record. A killed helper leaves its
+record behind; whoever takes the lock next discards it (:func:`discard_compactions`).
 
 Anything else, including an error, a timeout or a malformed request, refuses the
 turn before any model call.
@@ -306,8 +306,35 @@ def inflight(runtime: Path) -> list[tuple[Path, dict[str, Any] | None]]:
     ]
 
 
+def unsettled(runtime: Path) -> list[tuple[Path, dict[str, Any] | None]]:
+    """The records in flight, without those of a compaction whose helper is gone.
+
+    That helper holds ``worker.lock`` as long as its record exists: once the lock is free,
+    the record is only a leftover of a killed helper (G05-T5c).
+    """
+    records = inflight(runtime)
+    if lock_holder(runtime) is not None:
+        return records
+    return [item for item in records if (item[1] or {}).get("kind") != "compaction"]
+
+
+def discard_compactions(runtime: Path) -> None:
+    """Remove the leftovers above. For the holder of ``worker.lock`` only.
+
+    Unlike a turn, a compaction calls no tool, and OpenClaw drops a summary that was cut:
+    nothing is uncertain. A generation still running in Ollama has its own upstream record,
+    left in place.
+    """
+    for path, record in inflight(runtime):
+        if record is not None and record.get("kind") == "compaction":
+            path.unlink(missing_ok=True)
+
+
 def assert_settled(runtime: Path) -> None:
-    """Refuse any new generation, maintenance or gaming while an end is uncertain."""
+    """Refuse any new generation, maintenance or gaming while an end is uncertain.
+
+    Called with ``worker.lock`` held."""
+    discard_compactions(runtime)
     if inflight(runtime):
         raise ValueError(UNCERTAIN_MESSAGE)
 
@@ -733,6 +760,7 @@ def recover(runtime: Path) -> list[dict[str, Any]]:
 
     with worker_lock(runtime, allow_gaming=True, allow_uncertain=True), \
             contextlib.ExitStack() as leases:
+        discard_compactions(runtime)
         records = inflight(runtime)
         gone: list[Path] = []
         # Turn owners first (the clearer refusal while a Gateway still runs), leases next.
@@ -821,6 +849,15 @@ def _wait_end(record: dict[str, Any]) -> bool:
                 return True
 
 
+def _followed(upstream: Path) -> bool:
+    """The inference gate still sends or waits for this request (it holds the lease)."""
+    fd = try_lease(upstream)
+    if fd is None:
+        return True  # held, or just settled
+    os.close(fd)
+    return False
+
+
 def _wait_compaction(runtime: Path) -> None:
     """Until the plugin closes the pipe (compaction over, or Gateway gone), or no
     generation has run for a while, or the ceiling is reached."""
@@ -829,7 +866,8 @@ def _wait_compaction(runtime: Path) -> None:
     while time.monotonic() < min(limit, quiet):
         if select.select([sys.stdin.fileno()], [], [], 0.1)[0]:
             return
-        if any((record or {}).get("kind") == "upstream" for _path, record in inflight(runtime)):
+        if any(_followed(path) for path, record in inflight(runtime)
+               if (record or {}).get("kind") == "upstream"):
             quiet = time.monotonic() + COMPACTION_IDLE_S
 
 
@@ -846,7 +884,7 @@ def _operator(command: str) -> int:
         runtime = _runtime()
         entries: list[dict[str, Any]]
         if command == "status":
-            entries = [{"file": path.name, "record": record} for path, record in inflight(runtime)]
+            entries = [{"file": path.name, "record": record} for path, record in unsettled(runtime)]
         else:
             entries = recover(runtime)
     except (OSError, ValueError, KeyError) as exc:

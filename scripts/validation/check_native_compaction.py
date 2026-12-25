@@ -11,7 +11,9 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import shutil
+import signal
 import sys
 import threading
 import time
@@ -253,6 +255,58 @@ def failures(s: Talk) -> dict[str, Any]:
     return out
 
 
+def limits(s: Talk) -> dict[str, Any]:
+    out: dict[str, Any] = {}
+    # Asked while the same conversation is answering, on a request that then ends normally.
+    key = s.key(CHEF)
+    s.long(key)
+    seen, logged = len(s.history(key)), len(LOG)
+    s.ask("chat.send", {"sessionKey": key, "idempotencyKey": str(uuid.uuid4()),
+                        "message": f"Lent {probe.new_nonce()} {probe.STREAM_MARKER}"}, wait=2500)
+    s.say(key, "/compact", 1)
+    deadline = time.monotonic() + 40
+    while time.monotonic() < deadline and not any(row["summary"] for row in LOG[logged:]):
+        time.sleep(0.3)
+    time.sleep(1.5)
+    out["same_log"] = [(row["summary"], row["under"]) for row in LOG[logged:]]
+    out["same_reply"] = [json.dumps(r.get("content"))[-60:] for r in s.history(key)[seen:]
+                         if r.get("role") == "assistant" and r.get("stopReason") == "stop"][:1]
+    # The answer given before a summary can still be kept.
+    kept = s.key(CHEF)
+    s.say(kept, "/projet alpha-synth")
+    s.long(kept)
+    out["kept_compact"], out["kept"] = s.say(kept, "/compact"), s.say(kept, "/garder")
+    # An image already asked about is not shown again; the next one still arrives.
+    seer = s.key(CHEF)
+    out["image"] = s.attach(seer, "Que montre cette image ?", "png", model=True)
+    s.long(seer)
+    first = len(projects.BODIES)
+    out["image_compact"] = s.say(seer, "/compact")
+    out["image_summary"] = s.received(first)
+    out["image_next"] = s.attach(seer, "Et celle-ci ?", "jpeg", model=True)
+    # A service stop kills the Gateway and its helper together, in the middle of a summary.
+    s.long(key, 2)
+    HOLD[0], first = 6.0, len(projects.BODIES)
+    threading.Thread(target=lambda: s.ask("chat.send", {
+        "sessionKey": key, "message": "/compact", "idempotencyKey": str(uuid.uuid4())}),
+        daemon=True).start()
+    deadline = time.monotonic() + 20
+    while len(projects.BODIES) == first and time.monotonic() < deadline:
+        time.sleep(0.05)
+    out["killed_during"] = [(r or {}).get("kind") for _p, r in inflight(s.runtime)]
+    os.killpg(s.gateway.process.pid, signal.SIGKILL)
+    out["free_after_kill"], start = None, time.monotonic()
+    while out["free_after_kill"] is None and time.monotonic() - start < 20:
+        try:
+            with worker_lock(s.runtime):
+                out["free_after_kill"] = round(time.monotonic() - start, 1)
+        except ValueError:
+            time.sleep(0.2)
+    HOLD[0] = 0.0
+    out["left"] = [(r or {}).get("kind") for _p, r in inflight(s.runtime)]
+    return out
+
+
 def surfaces_post() -> dict[str, Any]:
     """A process that is not the Gateway, during a compaction."""
     import http.client
@@ -338,6 +392,21 @@ def failure_checks(f: dict[str, Any]) -> dict[str, bool]:
     }
 
 
+def limit_checks(x: dict[str, Any]) -> dict[str, bool]:
+    return {
+        "asked_during_an_answer_waits_for_it": [row[0] for row in x["same_log"]][:1] == [False]
+        and [row[1] for row in x["same_log"] if row[0]] == [["compaction"]]
+        and bool(x["same_reply"]) and " 39 " in x["same_reply"][0],
+        "last_answer_kept_after_summary": _done(x["kept_compact"])
+        and "gardée" in x["kept"]["answer"],
+        "images_unaffected": len(x["image"]["images"]) == 1 and _done(x["image_compact"])
+        and x["image_summary"]["images"] == [] and len(x["image_next"]["images"]) == 1
+        and x["image"]["images"] != x["image_next"]["images"],
+        "killed_gateway_blocks_nothing": "compaction" in x["killed_during"]
+        and x["free_after_kill"] is not None and x["left"] == [],
+    }
+
+
 def witness_checks(w: dict[str, Any]) -> dict[str, bool]:
     return {"witness_refused_without_admission": "génération refusée" in w["compact"]["answer"]
             and not w["compact"]["requests"] and "G05" in w["next"]["answer"]}
@@ -346,7 +415,8 @@ def witness_checks(w: dict[str, Any]) -> dict[str, bool]:
 STEPS: dict[str, tuple[Callable[[Talk], dict[str, Any]],
                        Callable[[dict[str, Any]], dict[str, bool]]]] = {
     "manual": (manual, manual_checks), "automatic": (automatic, automatic_checks),
-    "failures": (failures, failure_checks), "witness": (witness, witness_checks)}
+    "failures": (failures, failure_checks), "limits": (limits, limit_checks),
+    "witness": (witness, witness_checks)}
 
 
 def _unhook(config: dict[str, Any], runtime: Path) -> None:

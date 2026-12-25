@@ -17,9 +17,9 @@ from clawfedora.core_config import root_contract
 from clawfedora.native_admission import (
     _read_private,
     check_routing,
-    inflight,
     lock_holder,
     native_checks,
+    unsettled,
 )
 from clawfedora.project_common import project_path
 from clawfedora.usage_view import activity
@@ -65,10 +65,10 @@ def _models(repo: Path) -> list[str]:
 
 
 def _work(runtime: Path) -> str:
-    waiting = {path.name for path, _ in inflight(runtime)}
+    waiting = {path.name for path, _ in unsettled(runtime)}
     if lock_holder(runtime) is None:
         # Read twice: a turn that ends between the two readings is not uncertain.
-        if waiting & {path.name for path, _ in inflight(runtime)}:
+        if waiting & {path.name for path, _ in unsettled(runtime)}:
             return "**Travail en cours** : " + UNSETTLED + "."
         return "**Travail en cours** : aucun."
     now = activity(runtime)

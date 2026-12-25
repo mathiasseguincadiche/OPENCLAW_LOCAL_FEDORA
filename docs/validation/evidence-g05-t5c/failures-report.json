@@ -47,7 +47,7 @@
       "aborted": true,
       "ok": true,
       "runIds": [
-       "e22c2e1c-7d43-4c86-8440-0d99a507a331"
+       "0355796a-8151-4c14-a070-bdb51ce186b7"
       ]
      }
     }
@@ -60,7 +60,7 @@
      "summary",
      "summary"
     ],
-    "seconds": 9.9,
+    "seconds": 9.6,
     "summary_tools": 0,
     "under": [
      [
@@ -73,21 +73,21 @@
    },
    "busy_log": [
     {
-     "at": 2066.2,
+     "at": 4367.6,
      "summary": false,
      "under": [
       "native"
      ]
     },
     {
-     "at": 2076.9,
+     "at": 4378.3,
      "summary": true,
      "under": [
       "compaction"
      ]
     },
     {
-     "at": 2077.0,
+     "at": 4378.4,
      "summary": true,
      "under": [
       "compaction"
@@ -105,7 +105,7 @@
      "summary",
      "summary"
     ],
-    "seconds": 2.9,
+    "seconds": 3.0,
     "summary_tools": 0,
     "under": [
      [
@@ -128,7 +128,7 @@
     "requests": [
      "turn"
     ],
-    "seconds": 1.0,
+    "seconds": 1.1,
     "summary_tools": 0,
     "under": []
    },
@@ -139,7 +139,7 @@
     "requests": [
      "turn"
     ],
-    "seconds": 1.1,
+    "seconds": 1.4,
     "summary_tools": 0,
     "under": []
    },
@@ -158,7 +158,7 @@
     "error": "null",
     "ok": true,
     "requests": [],
-    "seconds": 6.2,
+    "seconds": 6.3,
     "summary_tools": 0,
     "under": []
    },
@@ -174,11 +174,11 @@
     "requests": [
      "turn"
     ],
-    "seconds": 1.0,
+    "seconds": 1.1,
     "summary_tools": 0,
     "under": []
    },
-   "stopped_settled": 8.4
+   "stopped_settled": 8.3
   }
  },
  "scope": "synthetic conversations, scripted Ollama and summaries, no network, throwaway runtime",
