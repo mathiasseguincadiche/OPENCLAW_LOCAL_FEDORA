@@ -116,6 +116,22 @@ def test_the_admitted_turn_from_its_owner_holding_the_lock_is_forwarded(tmp_path
         assert "illisible" in str(_decide(runtime, b"{"))
 
 
+def test_a_compaction_generates_on_its_model_and_never_with_tools(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    tools = json.dumps({"model": MODEL, "messages": [], "tools": [{"type": "function"}]}).encode()
+    with worker_lock(runtime):
+        record = _record(runtime, kind=gate.COMPACTION_KIND)
+        assert gate.current_turn(runtime) != gate.NO_TURN
+        assert _decide(runtime, _chat()) is None
+        assert "aucun outil" in str(_decide(runtime, tools))
+        assert "aucun outil" in str(_decide(runtime, tools, route="/v1/chat/completions"))
+        assert "modèle différent" in str(_decide(runtime, _chat("autre:1b")))
+        assert "connexion étrangère" in str(_decide(runtime, _chat(), owns=_no))
+        record.unlink()
+        _record(runtime)
+        assert _decide(runtime, tools) is None  # a turn keeps its tools
+
+
 def test_ca_573_04_a_connection_of_another_process_is_refused(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with worker_lock(runtime):

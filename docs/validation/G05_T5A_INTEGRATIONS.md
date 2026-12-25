@@ -71,7 +71,7 @@ Laboratoire DevOps : il s'utilise par une tâche d'un plan approuvé (`/lancer`)
 2. `/chercher` est une recherche par mots, pas une recherche de sens. Un fichier ajouté depuis l'indexation n'est pas trouvé.
 3. Les listes s'arrêtent à 40 fichiers ; une conversation de plus de 8 Mo n'est pas relue par `/garder` et `/fichiers`.
 4. Les copies de `state/chat-files` ne sont jamais supprimées automatiquement.
-5. Pièces jointes (T5b) et compaction (T5c) : fermées, inchangées.
+5. Pièces jointes ([T5b](G05_T5B_PIECES_JOINTES.md)) et compaction ([T5c](G05_T5C_COMPACTION.md)) : fermées dans ce lot, traitées ensuite.
 
 ## 7. Mutations et non-régression
 

@@ -41,6 +41,10 @@ if mode == "refused":
     reply("refused", "un tour est déjà en cours"); sys.exit(2)
 if mode == "native-dies":
     reply("native"); sys.exit(9)  # the helper is killed right after admission
+if request.get("op") == "compact":
+    if mode == "busy-once" and not os.path.exists(os.path.join(runtime, "tried")):
+        log("tried", "x"); reply("refused", "un tour ClawFedora est déjà en cours"); sys.exit(2)
+    reply("compaction"); sys.stdin.read(); log("eof", request["sessionKey"]); sys.exit(0)
 reply(mode)
 if mode == "native":
     for line in sys.stdin:
@@ -103,7 +107,7 @@ def test_hooks_are_registered_within_the_gateway_budget(tmp_path: Path) -> None:
     # No gateway_stop release: stopping the Gateway is not an attested end.
     assert set(registered) == {
         "before_agent_run", "agent_end", "before_tool_call", "before_message_write",
-        "message_received", "before_dispatch"}
+        "message_received", "before_dispatch", "before_compaction", "after_compaction"}
     assert registered["before_agent_run"] == {"timeoutMs": 14000}
 
 
@@ -282,3 +286,62 @@ def test_a_silent_helper_is_killed_and_the_turn_blocked_before_the_hook_budget(
     result = _run(tmp_path, [{"name": "turn", "runId": "r1", "mode": "hang"}])
     assert _blocked(result["turn"])
     assert 9000 <= result["turn"]["ms"] < 14000
+
+
+MAIN, OTHER = "agent:chef-operations:main", "agent:chef-operations:autre"
+
+
+def _step(name: str, action: str = "compaction", mode: str = "native",
+          **extra: object) -> dict[str, object]:
+    return {"name": name, "action": action, "mode": mode, **extra}
+
+
+def _ops(tmp_path: Path) -> list[object]:
+    return [item["request"].get("op") for item in _requests(tmp_path)]  # type: ignore[attr-defined]
+
+
+def test_a_compaction_outside_a_turn_is_admitted_until_it_is_over(tmp_path: Path) -> None:
+    result = _run(tmp_path, [
+        _step("open"), _step("idle", "pause"), _step("other", hook="after_compaction",
+                                                     sessionKey=OTHER),
+        _step("done", hook="after_compaction")])
+    (request,) = _requests(tmp_path)
+    assert request["request"] == {"op": "compact", "agentId": "chef-operations",
+                                  "sessionKey": MAIN, "sessionId": "s-1"}
+    assert result["idle"]["eof"] == result["other"]["eof"] == []  # type: ignore[index]
+    assert result["done"]["eof"] == [MAIN]  # type: ignore[index]
+
+
+def test_the_next_turn_of_the_conversation_closes_a_failed_compaction(tmp_path: Path) -> None:
+    # The host says nothing when a compaction fails.
+    result = _run(tmp_path, [_step("open"), _step("turn", "run", runId="r1")])
+    assert result["turn"]["outcome"] is None  # type: ignore[index]
+    assert result["turn"]["eof"] == [MAIN]  # type: ignore[index]
+    assert _ops(tmp_path) == ["compact", "admit"]
+
+
+def test_a_compaction_during_a_turn_runs_under_that_turn(tmp_path: Path) -> None:
+    result = _run(tmp_path, [
+        _step("turn", "run", runId="r1"), _step("inside"),
+        _step("after", hook="after_compaction"), _step("other", sessionKey=OTHER)])
+    assert _ops(tmp_path) == ["admit", "compact"]
+    assert result["after"]["eof"] == []  # type: ignore[index]
+
+
+def test_a_compaction_waits_for_the_lock_but_not_after_another_refusal(tmp_path: Path) -> None:
+    _run(tmp_path, [_step("open", mode="busy-once")])
+    assert _ops(tmp_path) == ["compact", "compact"]
+
+
+def test_a_refused_or_broken_compaction_admission_admits_nothing(tmp_path: Path) -> None:
+    result = _run(tmp_path, [_step("crash", mode="crash"), _step("garbage", mode="garbage"),
+                             _step("done", hook="after_compaction")])
+    assert _ops(tmp_path) == ["compact", "compact"]  # one try each: only a busy lock is retried
+    assert result["done"]["eof"] == []  # type: ignore[index]
+
+
+def test_a_second_compaction_replaces_the_failed_one(tmp_path: Path) -> None:
+    # The failed one would otherwise keep the lock the second needs.
+    result = _run(tmp_path, [_step("first"), _step("second")])
+    assert _ops(tmp_path) == ["compact", "compact"]
+    assert result["second"]["eof"] == [MAIN]  # type: ignore[index]

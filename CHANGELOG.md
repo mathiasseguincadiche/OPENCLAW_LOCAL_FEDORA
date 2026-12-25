@@ -4,6 +4,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T5c — Compaction des conversations
+
+- `/compact` fonctionne dans une conversation native (toolkit 0.12.0) : le résumé est admis comme une réponse, sous le même verrou, sans aucun outil. Décision d'activation à la fusion.
+- En cas d'échec, d'arrêt ou d'atelier occupé : historique intact et verrou rendu. Le projet de la conversation ne change pas.
+- Contrôle candidat `scripts/validation/check_native_compaction.py` (hors CI, 28 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T5C_COMPACTION.md).
+
 ### G05-T5b — Pièces jointes
 
 - Commande native `/joindre` (toolkit 0.11.0) : les fichiers joints entrent dans le projet rattaché, après contrôle du contenu, tout ou rien, sans modèle.

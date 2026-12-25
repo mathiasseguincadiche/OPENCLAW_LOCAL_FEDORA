@@ -25,6 +25,15 @@ operator recovers (``python -m clawfedora.native_admission recover``) once the
 owning Gateway has stopped and Ollama attests that no model is loaded (so no
 generation can still run). Nothing is replayed.
 
+A summary of the conversation outside any turn (``/compact``, or OpenClaw's own
+compaction before or after a turn, G05-T5c) is admitted by ``op: compact``: same lock,
+same checks, no tool (the inference gate refuses them). OpenClaw reports the end of a
+compaction only when it succeeds, so this admission also closes by itself once no
+generation has run for ``COMPACTION_IDLE_S``. Closing it too early is safe: the gate
+refuses the next request, OpenClaw drops the summary and the history stays as it was.
+A generation still running keeps its own upstream record. Only a killed helper leaves
+its record behind, for the same operator recovery as a turn.
+
 Anything else, including an error, a timeout or a malformed request, refuses the
 turn before any model call.
 """
@@ -39,6 +48,7 @@ import json
 import os
 import re
 import secrets
+import select
 import shutil
 import stat
 import sys
@@ -79,6 +89,9 @@ SURFACES = ("cli", "http")
 # Longer than OpenClaw's agent_end hook budget (30 s) plus a helper start.
 SETTLE_S = 40.0
 WITHDRAW_S = 5.0
+# G05-T5c: between two requests of one compaction only a few milliseconds pass.
+COMPACTION_IDLE_S = 10.0
+COMPACTION_MAX_S = 1800.0  # OpenClaw's own ceiling: ten times its 180 s without progress
 UNCERTAIN_MESSAGE = (
     "fin de tour OpenClaw incertaine : génération, maintenance et mode jeux refusés "
     "jusqu'à la récupération (arrêter le Gateway, attendre qu'Ollama n'ait plus de "
@@ -495,7 +508,7 @@ def parse_request(raw: bytes) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise ValueError("admission: requête invalide")
     op = value.get("op", "admit")
-    if op not in ("admit", "renew", "end"):
+    if op not in ("admit", "renew", "end", "compact"):
         raise ValueError("admission: opération inconnue")
     request: dict[str, Any] = {"op": op}
     for key in ("agentId", "sessionKey", "sessionId", "runId", "modelProviderId", "modelId"):
@@ -508,6 +521,11 @@ def parse_request(raw: bytes) -> dict[str, Any]:
             raise ValueError("admission: origine du tour invalide")
         origin[key] = item
     request["surface"] = classify_surface(origin)
+    if op == "compact":
+        # The summary has no message or run of its own: only its session is known.
+        if request["agentId"] not in AGENT_IDS or request["sessionKey"] is None:
+            raise ValueError("admission: rôle ou session de la compaction non identifié")
+        return {**request, "runId": None, "promptSha256": None}
     sha = value.get("promptSha256")
     if not isinstance(sha, str) or not _SHA.fullmatch(sha):
         raise ValueError("admission: empreinte du message absente")
@@ -519,12 +537,16 @@ def parse_request(raw: bytes) -> dict[str, Any]:
     return request
 
 
-def check_model(repo: Path, request: dict[str, Any]) -> None:
-    """The turn runs on its role's pinned local model, never another provider."""
+def role_runtime_id(repo: Path, agent: str) -> str:
     from clawfedora.core_config import role_model
 
     catalog = root_contract(repo, "model_catalog.yaml")["models"]
-    expected = str(catalog[role_model(repo, request["agentId"])]["runtime_id"])
+    return str(catalog[role_model(repo, agent)]["runtime_id"])
+
+
+def check_model(repo: Path, request: dict[str, Any]) -> None:
+    """The turn runs on its role's pinned local model, never another provider."""
+    expected = role_runtime_id(repo, request["agentId"])
     if request["modelProviderId"] != "ollama" or request["modelId"] != expected:
         raise ValueError("admission: modèle hors routage local du rôle")
 
@@ -799,6 +821,18 @@ def _wait_end(record: dict[str, Any]) -> bool:
                 return True
 
 
+def _wait_compaction(runtime: Path) -> None:
+    """Until the plugin closes the pipe (compaction over, or Gateway gone), or no
+    generation has run for a while, or the ceiling is reached."""
+    limit = time.monotonic() + COMPACTION_MAX_S
+    quiet = time.monotonic() + COMPACTION_IDLE_S
+    while time.monotonic() < min(limit, quiet):
+        if select.select([sys.stdin.fileno()], [], [], 0.1)[0]:
+            return
+        if any((record or {}).get("kind") == "upstream" for _path, record in inflight(runtime)):
+            quiet = time.monotonic() + COMPACTION_IDLE_S
+
+
 def _runtime() -> Path:
     runtime = Path(os.environ["OPENCLAW_LOCAL_FEDORA_ROOT"])
     if not runtime.is_absolute():
@@ -853,6 +887,20 @@ def main(argv: list[str] | None = None) -> int:
         if request["op"] == "renew":
             renew(runtime, repo, request)
             _reply("renewed")
+            return 0
+        if request["op"] == "compact":
+            request |= {"modelProviderId": "ollama",
+                        "modelId": role_runtime_id(repo, request["agentId"])}
+            with worker_lock(runtime):
+                native_checks(runtime, repo)
+                record = _record_path(
+                    _admission_dir(runtime, create=True), secrets.token_hex(16))
+                _write_private(record, _record("compaction", request, os.getpid()))
+                try:
+                    _reply("compaction")
+                    _wait_compaction(runtime)
+                finally:
+                    record.unlink(missing_ok=True)
             return 0
         if decide(runtime, repo, request) == "internal":
             _reply("internal")

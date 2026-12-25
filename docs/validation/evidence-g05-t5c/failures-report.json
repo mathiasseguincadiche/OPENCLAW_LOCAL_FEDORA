@@ -1,0 +1,196 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "failures": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ },
+ "observed": {
+  "failures": {
+   "abort": [
+    {
+     "counts": {
+      "agent:lifecycle": 3,
+      "agent:run_status": 3,
+      "chat:aborted": 1,
+      "chat:error": 1,
+      "chat:status": 2
+     },
+     "error": null,
+     "kind": "step",
+     "label": "stop",
+     "markerEvents": 0,
+     "nonceInDeltas": true,
+     "ok": true,
+     "payload": {
+      "aborted": true,
+      "ok": true,
+      "runIds": [
+       "e22c2e1c-7d43-4c86-8440-0d99a507a331"
+      ]
+     }
+    }
+   ],
+   "busy": {
+    "answer": "[{\"type\": \"text\", \"text\": \"⚙️ Compacted (18k → 5.2k) • Context 5.2k/33k (16%)\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [
+     "summary",
+     "summary"
+    ],
+    "seconds": 9.9,
+    "summary_tools": 0,
+    "under": [
+     [
+      "compaction"
+     ],
+     [
+      "compaction"
+     ]
+    ]
+   },
+   "busy_log": [
+    {
+     "at": 2066.2,
+     "summary": false,
+     "under": [
+      "native"
+     ]
+    },
+    {
+     "at": 2076.9,
+     "summary": true,
+     "under": [
+      "compaction"
+     ]
+    },
+    {
+     "at": 2077.0,
+     "summary": true,
+     "under": [
+      "compaction"
+     ]
+    }
+   ],
+   "busy_max_active": 1,
+   "busy_settled": 0.0,
+   "empty": {
+    "answer": "[{\"type\": \"text\", \"text\": \"⚙️ Compaction failed: Compaction safeguard could not summarize the session: Summarization failed for 2 messages: Summarization failed: model returned no summary text | summarization_failed • Context 17k/33k (52%)\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [
+     "summary",
+     "summary",
+     "summary"
+    ],
+    "seconds": 2.9,
+    "summary_tools": 0,
+    "under": [
+     [
+      "compaction"
+     ],
+     [
+      "compaction"
+     ],
+     [
+      "compaction"
+     ]
+    ]
+   },
+   "empty_context": true,
+   "empty_history": true,
+   "empty_next": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse sans-nonce\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [
+     "turn"
+    ],
+    "seconds": 1.0,
+    "summary_tools": 0,
+    "under": []
+   },
+   "empty_next_now": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse sans-nonce\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [
+     "turn"
+    ],
+    "seconds": 1.1,
+    "summary_tools": 0,
+    "under": []
+   },
+   "empty_settled": 0.0,
+   "foreign": {
+    "body": "{\"error\": \"ClawFedora : génération refusée par la porte d'inférence : connexion étrangère au tour admis\"}",
+    "status": 400
+   },
+   "held": [
+    "upstream",
+    "compaction"
+   ],
+   "log_before_busy": 8,
+   "other_refused": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : un tour ClawFedora est déjà en cours : réessayer après sa fin (blocked by clawfedora-toolkit)\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [],
+    "seconds": 6.2,
+    "summary_tools": 0,
+    "under": []
+   },
+   "stopped": {
+    "answer": "[]"
+   },
+   "stopped_context": true,
+   "stopped_history": true,
+   "stopped_next": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse sans-nonce\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [
+     "turn"
+    ],
+    "seconds": 1.0,
+    "summary_tools": 0,
+    "under": []
+   },
+   "stopped_settled": 8.4
+  }
+ },
+ "scope": "synthetic conversations, scripted Ollama and summaries, no network, throwaway runtime",
+ "toolkit_sha256": "3b1bea8d14cef5d23ccaebc6fa82420c68d7d3d3489d0cca1b1671a8740f3a35",
+ "verdicts": {
+  "admission_held_while_summarizing": "PASS",
+  "cleanup_complete": "PASS",
+  "conversation_goes_on_at_once": "PASS",
+  "empty_summary_changes_nothing": "PASS",
+  "one_generation_at_a_time": "PASS",
+  "other_conversation_told_to_wait": "PASS",
+  "other_process_refused": "PASS",
+  "stop_changes_nothing": "PASS"
+ }
+}

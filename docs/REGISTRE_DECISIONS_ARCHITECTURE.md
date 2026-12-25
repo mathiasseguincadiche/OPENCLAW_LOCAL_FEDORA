@@ -119,7 +119,7 @@ Une personne rattache une conversation à un projet avec `/projet <id>`. Le mod�
 
 ## D-G05-T3-03 — Compaction native : refus conservé (décidée par Mathias, 24 décembre 2026)
 
-`/compact` reste refusé par la porte T2b. Sa qualification est le lot **T5c** de l'ADR, exigé avant T6 : les conversations longues et la reprise de projets sont des usages essentiels.
+`/compact` reste refusé par la porte T2b. Sa qualification est le lot **T5c** de l'ADR, exigé avant T6 : les conversations longues et la reprise de projets sont des usages essentiels. Suite : D-G05-T5C-01.
 
 ## D-G05-T4A-01 — La mission se conduit par commandes humaines (en vigueur, PR #581)
 
@@ -155,9 +155,9 @@ Les discussions de l'Atelier deviennent une archive en lecture seule, copie exac
 | Retour arrière | Retirer `gateway.github` rouvre la recherche, les clones et la connexion `gh` : à ne faire que sur décision |
 | Maintenance | Rejouer `check_native_integrations.py` à chaque version d'OpenClaw : le sens de `gateway.github` et la forme des résultats d'outil sont des faits amont |
 
-## D-G05-T5B-01 — Pièces jointes natives, filtrées par le toolkit (proposée, lot T5b)
+## D-G05-T5B-01 — Pièces jointes natives, filtrées par le toolkit (en vigueur, PR #584)
 
-`gateway.uploads.enabled` passe à `true`. La fusion de la PR par Mathias vaut décision de réouverture. OpenClaw ne contrôle rien : le toolkit transmet les images aux seuls modèles qui les lisent, remet les fichiers de `/joindre` au projet rattaché et refuse le reste sans le lire. [Rapport](validation/G05_T5B_PIECES_JOINTES.md).
+`gateway.uploads.enabled` passe à `true`. La fusion de la PR par Mathias a valu décision de réouverture. OpenClaw ne contrôle rien : le toolkit transmet les images aux seuls modèles qui les lisent, remet les fichiers de `/joindre` au projet rattaché et refuse le reste sans le lire. [Rapport](validation/G05_T5B_PIECES_JOINTES.md).
 
 | Élément | Valeur |
 | --- | --- |
@@ -166,6 +166,18 @@ Les discussions de l'Atelier deviennent une archive en lecture seule, copie exac
 | Reprise | `/joindre` refusé : rien n'a changé, joindre de nouveau |
 | Retour arrière | `uploads.enabled: false` ferme tout ; les fichiers déjà reçus restent dans leur projet |
 | Maintenance | Rejouer `check_native_attachments.py` à chaque version d'OpenClaw : l'ordre des hooks, la forme de l'annonce des fichiers et le conflit d'historique sont des faits amont |
+
+## D-G05-T5C-01 — Compaction native admise comme une réponse (proposée, lot T5c)
+
+OpenClaw garde son résumeur. Hors d'une réponse, le toolkit demande une admission bornée : même verrou, mêmes contrôles, aucun outil. La fusion de la PR par Mathias vaut décision d'activation et met fin à D-G05-T3-03. Écarté : un résumeur propre au projet (`registerCompactionProvider`), qui ne connaît pas la conversation et perd le contrôle de qualité d'OpenClaw. [Rapport](validation/G05_T5C_COMPACTION.md).
+
+| Élément | Valeur |
+| --- | --- |
+| Code | `native_admission.py`, `inference_gate.py`, toolkit 0.12.0 ; aucune dépendance ni service |
+| État et sauvegarde | Résumé et messages d'origine : dans la conversation OpenClaw, sauvegardée avec `state` |
+| Reprise | Compaction échouée : rien n'a changé, recommencer `/compact` |
+| Retour arrière | Retirer les deux hooks : `/compact` est de nouveau refusé, historique intact |
+| Maintenance | Rejouer `check_native_compaction.py` à chaque version d'OpenClaw : l'annonce des compactions et leur silence en cas d'échec sont des faits amont |
 
 ## À décider
 

@@ -42,6 +42,11 @@ for (const step of JSON.parse(scenarios)) {
     sent[step.name] = Promise.resolve(hooks.before_dispatch.handler(event)).then((answer) =>
       ({ text: answer?.text ?? null, ms: Date.now() - started }));
     outcome = null;
+  } else if (step.action === "compaction") {
+    // G05-T5c: the host awaits both hooks; "after" comes only when a summary was made.
+    outcome = await hooks[step.hook ?? "before_compaction"].handler({ messageCount: 9 }, {
+      agentId: "chef-operations", sessionId: "s-1",
+      sessionKey: step.sessionKey ?? "agent:chef-operations:main" });
   } else if (step.action === "answered") {
     outcome = await Promise.race([sent[step.of], wait(step.ms ?? 100).then(() => "waiting")]);
   } else if (step.action === "pause") {
