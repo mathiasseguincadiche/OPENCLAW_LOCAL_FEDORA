@@ -424,6 +424,9 @@ class FakeOllama(BaseHTTPRequestHandler):
     # connection breaks before Ollama says it is done).
     endings: dict[str, str] = {}
 
+    # G05-T5c: how full the context is, as Ollama reports it (None: always five tokens).
+    prompt_tokens: Callable[[dict[str, Any]], int] | None = None
+
     @classmethod
     def restart(cls) -> None:
         """What restarting Ollama does to /api/ps: no model stays loaded."""
@@ -533,7 +536,8 @@ class FakeOllama(BaseHTTPRequestHandler):
                        "tool_calls": [{"function": call}]}, "done": False}]
         ending = cls.endings.get(str(nonce), "stop")
         frames.append({"model": model, "message": {"role": "assistant", "content": ""},
-                       "done": True, "done_reason": ending, "prompt_eval_count": 5,
+                       "done": True, "done_reason": ending, "prompt_eval_count":
+                       cls.prompt_tokens(body) if cls.prompt_tokens else 5,
                        "eval_count": len(pieces)})
         with cls.usage:
             cls.active[model] = cls.active.get(model, 0) + 1

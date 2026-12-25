@@ -88,6 +88,7 @@ Cette approbation donne à ce compte Fedora l'accès d'administration d'OpenClaw
 - `Échap` arrête la réponse ; ce qui est déjà écrit reste.
 - `/new` ouvre une conversation vide. `/agent` change de rôle, avec son propre contexte.
 - `/etat` montre l'état du Gateway, d'Ollama, du modèle, du travail en cours et de la dernière sauvegarde, sans interroger de modèle.
+- `/compact` résume le début d'une longue conversation pour libérer du contexte. `/compact Garde les ports` précise ce qu'il faut retenir. Les anciens messages restent lisibles, mais le modèle ne voit plus que le résumé et les derniers échanges : garde l'important dans le projet avec `/garder`. En cas d'échec, rien n'est perdu.
 - `/projets`, `/projet` et les commandes de mission sont celles de la conversation graphique, avec les mêmes codes d'approbation.
 - Fermer le terminal n'arrête pas une réponse en cours : elle est gardée dans la conversation.
 

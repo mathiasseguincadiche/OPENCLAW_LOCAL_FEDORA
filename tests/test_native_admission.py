@@ -656,10 +656,15 @@ HELPER = (
 )
 
 
-def _helper(runtime: Path, request: dict[str, Any]) -> subprocess.Popen[str]:
+def _helper(runtime: Path, request: dict[str, Any], *,
+            idle: float | None = None, ceiling: float | None = None) -> subprocess.Popen[str]:
+    program = HELPER
+    for name, value in (("COMPACTION_IDLE_S", idle), ("COMPACTION_MAX_S", ceiling)):
+        if value is not None:
+            program = program.replace("raise", f"a.{name} = {value}\nraise")
     env = {**os.environ, "OPENCLAW_LOCAL_FEDORA_ROOT": str(runtime)}
     child = subprocess.Popen(
-        [sys.executable, "-c", HELPER], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        [sys.executable, "-c", program], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
         text=True, env=env,
     )
     assert child.stdin is not None
@@ -885,3 +890,148 @@ def test_ca_573_05_an_upstream_record_of_the_gate_blocks_every_new_turn(tmp_path
     assert child.wait(timeout=10) == 2
     with pytest.raises(ValueError, match="incertaine"), worker_lock(runtime):
         pass
+
+
+# --------------------------------------------------- compaction outside a turn (G05-T5c)
+
+COMPACT = {"op": "compact", "agentId": ROLE, "sessionKey": f"agent:{ROLE}:main",
+           "sessionId": "s-1"}
+
+
+def test_a_compaction_takes_the_same_lock_and_ends_when_the_plugin_says_so(
+    tmp_path: Path,
+) -> None:
+    runtime = _runtime(tmp_path)
+    child = _helper(runtime, COMPACT)
+    assert _answer(child)["decision"] == "compaction"
+    assert admission.lock_holder(runtime) == child.pid
+    (record,) = _records(runtime)
+    assert record is not None and record["kind"] == "compaction"
+    assert (record["modelProviderId"], record["agentId"]) == ("ollama", ROLE)
+    assert record["modelId"] == admission.role_runtime_id(ROOT, ROLE)
+    assert admission.unsettled(runtime) == admission.inflight(runtime)  # running: shown
+    # Neither a turn nor a worker runs meanwhile.
+    turn = _helper(runtime, _request())
+    assert "déjà en cours" in _answer(turn)["message"]
+    assert turn.wait(timeout=10) == 2
+    with pytest.raises(ValueError, match="déjà actif"), worker_lock(runtime, allow_gaming=True):
+        pass
+    assert child.stdin is not None
+    child.stdin.close()
+    # At once, well before the idle delay.
+    assert child.wait(timeout=admission.COMPACTION_IDLE_S / 2) == 0
+    # Unlike a turn, nothing is uncertain: a summary has no other effect.
+    assert _records(runtime) == []
+    with worker_lock(runtime):
+        pass
+
+
+def test_a_compaction_without_generation_closes_by_itself(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    child = _helper(runtime, COMPACT, idle=0.4)
+    assert _answer(child)["decision"] == "compaction"
+    assert child.wait(timeout=10) == 0
+    assert _records(runtime) == [] and admission.lock_holder(runtime) is None
+
+
+@pytest.mark.parametrize(("ceiling", "held"), [(None, True), (0.8, False)])
+def test_a_running_generation_keeps_the_compaction_open_up_to_its_ceiling(
+    tmp_path: Path, ceiling: float | None, held: bool,
+) -> None:
+    runtime = _runtime(tmp_path)
+    child = _helper(runtime, COMPACT, idle=0.4, ceiling=ceiling)
+    assert _answer(child)["decision"] == "compaction"
+    upstream = admission._record_path(admission._admission_dir(runtime, create=True), "e" * 32)
+    lease = admission.lease_write(upstream, {"v": 1, "kind": "upstream", "state": "active"})
+    time.sleep(1.5)
+    assert (child.poll() is None) is held
+    upstream.unlink()
+    os.close(lease)
+    assert child.wait(timeout=10) == 0
+    assert _records(runtime) == []
+
+
+@pytest.mark.parametrize("state", ["active", "uncertain"])
+def test_a_request_the_gate_no_longer_follows_does_not_keep_a_compaction_open(
+    tmp_path: Path, state: str,
+) -> None:
+    # Gate gone, or stop not attested: nobody holds the lease. Kept open up to the ceiling,
+    # the compaction would refuse the operator's recovery all that time.
+    runtime = _runtime(tmp_path)
+    child = _helper(runtime, COMPACT, idle=0.4)
+    assert _answer(child)["decision"] == "compaction"
+    upstream = admission._record_path(admission._admission_dir(runtime, create=True), "e" * 32)
+    admission._write_private(upstream, {"v": 1, "kind": "upstream", "state": state})
+    assert child.wait(timeout=5) == 0
+    assert _records(runtime) == [{"v": 1, "kind": "upstream", "state": state}]
+
+
+@pytest.mark.parametrize("beside", [None, "native", "upstream"])
+def test_a_killed_compaction_blocks_nothing_but_hides_nothing_else(
+    tmp_path: Path, beside: str | None,
+) -> None:
+    # A service stop kills the Gateway and its helper together: no cleanup runs.
+    runtime = _runtime(tmp_path)
+    child = _helper(runtime, COMPACT)
+    assert _answer(child)["decision"] == "compaction"
+    if beside:
+        admission._write_private(
+            admission._record_path(admission._admission_dir(runtime, create=True), "e" * 32),
+            {"v": 1, "kind": beside})
+    child.kill()
+    child.wait(timeout=10)
+    assert "compaction" in [(record or {}).get("kind") for record in _records(runtime)]
+    # The operator's status names only what needs a decision.
+    assert [(record or {}).get("kind") for _path, record in admission.unsettled(runtime)] == (
+        [beside] if beside else [])
+    if beside:
+        with pytest.raises(ValueError, match="incertaine"), worker_lock(runtime):
+            pass
+        assert [(record or {}).get("kind") for record in _records(runtime)] == [beside]
+        return
+    with worker_lock(runtime):
+        assert _records(runtime) == []
+
+
+def test_recovery_does_not_wait_for_the_gateway_because_of_a_killed_compaction(
+    tmp_path: Path,
+) -> None:
+    runtime = _runtime(tmp_path)
+    child = _helper(runtime, COMPACT)  # owned by this process, which stays alive
+    assert _answer(child)["decision"] == "compaction"
+    child.kill()
+    child.wait(timeout=10)
+    assert admission.recover(runtime) == [] and _records(runtime) == []
+
+
+def test_a_compaction_is_refused_like_a_turn(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    for bad in ({"agentId": "main"}, {"sessionKey": None}):
+        child = _helper(runtime, {**COMPACT, **bad})
+        assert _answer(child)["decision"] == "refused" and child.wait(timeout=10) == 2
+    with worker_lock(runtime):
+        child = _helper(runtime, COMPACT)
+        assert "déjà en cours" in _answer(child)["message"] and child.wait(timeout=10) == 2
+    (runtime / "state/gaming-mode").touch()
+    child = _helper(runtime, COMPACT)
+    assert "mode jeux" in _answer(child)["message"] and child.wait(timeout=10) == 2
+    (runtime / "state/gaming-mode").unlink()
+    # An uncertain turn end blocks a summary too.
+    stale = admission._record_path(admission._admission_dir(runtime, create=True), "d" * 32)
+    admission._write_private(stale, {"v": 1, "kind": "native"})
+    child = _helper(runtime, COMPACT)
+    assert "incertaine" in _answer(child)["message"] and child.wait(timeout=10) == 2
+
+
+def test_a_compaction_runs_the_turn_checks(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    child = subprocess.Popen(
+        [sys.executable, "-c", HELPER.replace("None\n", "(_ for _ in ()).throw("
+                                              "ValueError('divergent'))\n")],
+        stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
+        env={**os.environ, "OPENCLAW_LOCAL_FEDORA_ROOT": str(runtime)})
+    assert child.stdin is not None
+    child.stdin.write(json.dumps(COMPACT) + "\n")
+    child.stdin.flush()
+    assert _answer(child) == {"decision": "refused", "message": "divergent"}
+    assert child.wait(timeout=10) == 2 and _records(runtime) == []

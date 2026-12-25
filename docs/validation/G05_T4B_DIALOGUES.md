@@ -50,7 +50,7 @@ L'export et le contrôle s'excluent avec les écritures de l'Atelier (`state/ate
 ## 5. Ce qui reste ouvert
 
 - **Endpoint `chatCompletions`** : le streaming natif suffit pour les dialogues natifs. Il est gardé parce que l'Atelier s'en sert encore ; son retrait suit celui de l'Atelier (T6). Il en va de même du transport `chat_gateway`.
-- Pièces jointes (T5b) et compaction (T5c) : fermées, inchangées.
+- Pièces jointes ([T5b](G05_T5B_PIECES_JOINTES.md)) et compaction ([T5c](G05_T5C_COMPACTION.md)) : fermées dans ce lot, traitées ensuite.
 
 ## 6. Limites
 

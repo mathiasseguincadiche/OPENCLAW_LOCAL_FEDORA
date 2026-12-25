@@ -1,0 +1,59 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "witness": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ },
+ "observed": {
+  "witness": {
+   "compact": {
+    "answer": "[{\"type\": \"text\", \"text\": \"⚙️ Compaction failed: Compaction safeguard could not summarize the session: Summarization failed for 2 messages: Summarization failed: 400 {\\\"error\\\": \\\"ClawFedora : génération refusée par la porte d'inférence : aucun tour admis en cours (un autre traitement occupe l'atelier : réessayer après sa fin ; sinon, hook d'admission absent ou inactif)\\\"} | summarization_failed • Context 17k/33k (52%)\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [],
+    "seconds": 1.6,
+    "summary_tools": 0,
+    "under": []
+   },
+   "next": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse sans-nonce\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [
+     "turn"
+    ],
+    "seconds": 1.1,
+    "summary_tools": 0,
+    "under": []
+   }
+  }
+ },
+ "scope": "synthetic conversations, scripted Ollama and summaries, no network, throwaway runtime",
+ "toolkit_sha256": "3b1bea8d14cef5d23ccaebc6fa82420c68d7d3d3489d0cca1b1671a8740f3a35",
+ "verdicts": {
+  "cleanup_complete": "PASS",
+  "witness_refused_without_admission": "PASS"
+ }
+}

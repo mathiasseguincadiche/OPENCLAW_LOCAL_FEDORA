@@ -90,7 +90,7 @@ Un hook `before_tool_call` ferme ce chemin par **liste d'autorisation**. Hors d'
 
 ## 8. Constats et limites
 
-1. **Compaction refusée (constat hors lot).** `/compact` et `sessions.compact` échouent : leur résumé est une génération hors tour admis, que la porte T2b refuse. L'échec est sûr et l'historique intact, mais une longue conversation native ne peut pas être compactée à la main. La compaction automatique pendant un tour n'a pas été mesurée. **Décision de Mathias (24 décembre 2026) : le refus est conservé** ; la qualification de la compaction est le lot T5c de l'ADR, avant la bascule T6.
+1. **Compaction refusée (constat hors lot).** `/compact` et `sessions.compact` échouent : leur résumé est une génération hors tour admis, que la porte T2b refuse. L'échec est sûr et l'historique intact, mais une longue conversation native ne peut pas être compactée à la main. La compaction automatique pendant un tour n'a pas été mesurée. **Décision de Mathias (24 décembre 2026) : le refus est conservé** ; la qualification de la compaction est le lot T5c de l'ADR, avant la bascule T6. Suite : [rapport T5c](G05_T5C_COMPACTION.md).
 2. Les groupes de sessions natifs (option B du §3.1 de l'ADR) ne sont pas automatisés. Ils sont un classement visuel, pas une frontière.
 3. Les Projets natifs et Worktrees restent réservés aux dépôts Git (R13). Un projet métier n'y est pas enregistré.
 4. Dans une copie, OpenClaw réaffiche l'outil de la source mais refuse son appel ; aucune donnée ne sort (mesuré).

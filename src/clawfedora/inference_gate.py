@@ -66,7 +66,8 @@ METADATA = {("GET", "/api/version"), ("GET", "/api/tags"), ("GET", "/api/ps"),
             ("POST", "/api/show"), ("GET", "/"), ("HEAD", "/")}
 GENERATION = {"/api/chat", "/api/generate", "/api/embed", "/api/embeddings",
               "/v1/chat/completions", "/v1/completions", "/v1/embeddings"}
-TURN_KINDS = ("native", "internal")
+COMPACTION_KIND = "compaction"  # G05-T5c: a summary outside any turn, never with tools
+TURN_KINDS = ("native", "internal", COMPACTION_KIND)
 UPSTREAM_KIND = "upstream"
 MAX_BODY = 64 * 1024 * 1024  # vision turns carry base64 images
 UPSTREAM_TIMEOUT_S = 660.0  # beyond the provider's 600 s
@@ -171,7 +172,7 @@ def current_turn(runtime: Path) -> Turn:
 def admitted(runtime: Path, model: object, peer: Peer | None = None, *,
              server: Peer = LISTEN, locks_file: Path = Path("/proc/locks"),
              owns: Owns = owns_socket, own: Path | None = None,
-             turn: Turn | None = None) -> str | None:
+             turn: Turn | None = None, tools: bool = False) -> str | None:
     """``None`` when a generation for ``model`` from ``peer`` belongs to the admitted
     turn in flight, otherwise the reason of the refusal (never a prompt or a secret).
 
@@ -192,7 +193,9 @@ def admitted(runtime: Path, model: object, peer: Peer | None = None, *,
     busy = any(record is not None and record.get("kind") == UPSTREAM_KIND
                for _path, record in records)
     if not turns:
-        return BUSY if busy else "aucun tour admis en cours (hook d'admission absent ou inactif)"
+        return BUSY if busy else (
+            "aucun tour admis en cours (un autre traitement occupe l'atelier : réessayer "
+            "après sa fin ; sinon, hook d'admission absent ou inactif)")
     if len(turns) != 1 or len(turns) + busy != len(records):
         return "registre d'admission ambigu"
     path, record = turns[0]
@@ -215,17 +218,22 @@ def admitted(runtime: Path, model: object, peer: Peer | None = None, *,
         return "connexion étrangère au tour admis"
     if record.get("modelProviderId") != "ollama" or record.get("modelId") != model:
         return "modèle différent de celui du tour admis"
+    if record.get("kind") == COMPACTION_KIND and tools:
+        return "une compaction n'utilise aucun outil"
     if busy:
         return BUSY
     return None
 
 
-def _model(body: bytes) -> tuple[object, str | None]:
+def _model(body: bytes) -> tuple[object, bool, str | None]:
+    """The model of a request, whether it offers tools, and why it is unreadable."""
     try:
         payload = json.loads(body or b"{}")
     except (ValueError, RecursionError):
-        return None, "corps de requête illisible"
-    return (payload.get("model") if isinstance(payload, dict) else None), None
+        return None, False, "corps de requête illisible"
+    if not isinstance(payload, dict):
+        return None, False, None
+    return payload.get("model"), bool(payload.get("tools")), None
 
 
 def _user_texts(payload: object) -> list[str]:
@@ -278,11 +286,11 @@ def decide(runtime: Path, method: str, path: str, body: bytes, peer: Peer | None
     # A non-ASCII target cannot be relayed: refused before any record (CA-573-10).
     if method != "POST" or route not in GENERATION or not path.isascii():
         return "route non autorisée"
-    model, problem = _model(body)
+    model, tools, problem = _model(body)
     if problem:
         return problem
     return admitted(runtime, model, peer, server=server, locks_file=locks_file, owns=owns,
-                    own=own, turn=turn)
+                    own=own, turn=turn, tools=tools)
 
 
 # ------------------------------------------------------- upstream request records

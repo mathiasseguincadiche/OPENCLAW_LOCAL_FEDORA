@@ -1,0 +1,144 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "limits": {
+   "gateway": {
+    "exit_code": -9,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ },
+ "observed": {
+  "limits": {
+   "free_after_kill": 0.2,
+   "image": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse sans-nonce\"}]",
+    "content_reached_model": false,
+    "images": [
+     "4b0180a2abf1c38e18487ee2c95ca4e4cf5b4d48f957b2f6b22bd9486f8fe394"
+    ],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "image_compact": {
+    "answer": "[{\"type\": \"text\", \"text\": \"⚙️ Compacted (18k → 6.6k) • Context 6.6k/33k (20%)\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [
+     "summary"
+    ],
+    "seconds": 1.0,
+    "summary_tools": 0,
+    "under": [
+     [
+      "compaction"
+     ]
+    ]
+   },
+   "image_next": {
+    "answer": "[{\"type\": \"text\", \"text\": \"G05 réponse sans-nonce\"}]",
+    "content_reached_model": false,
+    "images": [
+     "92c7f31bf28a7f66a23dba5fd577b3cfae2ed7e599ad6872cfde2f839b3fc082"
+    ],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ],
+    "sent": {
+     "error": "null",
+     "ok": true,
+     "refusal_shown_live": false
+    }
+   },
+   "image_summary": {
+    "content_reached_model": false,
+    "images": [],
+    "model_requests": 1,
+    "models": [
+     "qwen3.5:9b-q4_K_M"
+    ]
+   },
+   "kept": {
+    "answer": "[{\"type\": \"text\", \"text\": \"Proposition **1** gardée : « G05 réponse sans-nonce » (1 Ko). Elle n'est **pas encore acceptée** : `/voir 1` pour la relire, `/accepter 1` pour la valider.\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [],
+    "seconds": 0.7,
+    "summary_tools": 0,
+    "under": []
+   },
+   "kept_compact": {
+    "answer": "[{\"type\": \"text\", \"text\": \"⚙️ Compacted (17k → 6.7k) • Context 6.7k/33k (20%)\"}]",
+    "error": "null",
+    "ok": true,
+    "requests": [
+     "summary"
+    ],
+    "seconds": 1.3,
+    "summary_tools": 0,
+    "under": [
+     [
+      "compaction"
+     ]
+    ]
+   },
+   "killed_during": [
+    "compaction",
+    "upstream"
+   ],
+   "left": [],
+   "same_log": [
+    [
+     false,
+     [
+      "native"
+     ]
+    ],
+    [
+     true,
+     [
+      "compaction"
+     ]
+    ]
+   ],
+   "same_reply": [
+    "37 G05 flux G05-N-6f6a7329 38 G05 flux G05-N-6f6a7329 39 \"}]"
+   ]
+  }
+ },
+ "scope": "synthetic conversations, scripted Ollama and summaries, no network, throwaway runtime",
+ "toolkit_sha256": "3b1bea8d14cef5d23ccaebc6fa82420c68d7d3d3489d0cca1b1671a8740f3a35",
+ "verdicts": {
+  "asked_during_an_answer_waits_for_it": "PASS",
+  "cleanup_complete": "PASS",
+  "images_unaffected": "PASS",
+  "killed_gateway_blocks_nothing": "PASS",
+  "last_answer_kept_after_summary": "PASS"
+ }
+}

@@ -203,7 +203,7 @@ const admissionBlock = (message) => ({
 const admissions = new Map();
 const sameContext = (a, b) => CONTEXT_KEYS.every(key => a[key] === b[key]);
 const running = (child) => child && child.exitCode === null && child.signalCode === null;
-const DECISIONS = ["internal", "native", "refused", "renewed", "ended"];
+const DECISIONS = ["internal", "native", "refused", "renewed", "ended", "compaction"];
 const runHelper = (runtime, request, deadline) => new Promise((resolve) => {
   let child;
   try {
@@ -239,7 +239,8 @@ const runHelper = (runtime, request, deadline) => new Promise((resolve) => {
       return;
     }
     const message = typeof answer.message === "string" ? answer.message : "";
-    const keep = answer.decision === "native" && request.op === "admit";
+    const keep = (answer.decision === "native" && request.op === "admit") ||
+      (answer.decision === "compaction" && request.op === "compact");
     finish({ decision: answer.decision, message, child }, keep);
   });
   child.stdin.write(JSON.stringify(request) + "\n");
@@ -325,6 +326,36 @@ function attachmentBlock(event, prompt) {
   return admissionBlock("pièce jointe non transmise. Une question accepte des images PNG, JPEG ou WebP " +
     "lisibles, avec un rôle dont le modèle lit les images. Un document s'ajoute au projet avec `/joindre`.");
 }
+// G05-T5c: a compaction inside an admitted turn runs under that turn. Outside one
+// (/compact, or before or after a turn), the host summarizes with no admission and the
+// inference gate refuses. This hook, which the host awaits, asks for one. It cannot veto:
+// without an admission the gate refuses, and the host keeps the history untouched.
+const compactions = new Map(); // sessionKey -> helper that holds the lock
+const COMPACT_WAIT_MS = 15000;
+async function openCompaction(_event, ctx) {
+  const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT, key = text(ctx?.sessionKey);
+  if (!runtime || !isAbsolute(runtime) || !key) return;
+  if ([...admissions.values()].some(({ context }) => context.sessionKey === key)) return;
+  await closeCompaction(key);
+  const request = { op: "compact", agentId: text(ctx.agentId), sessionKey: key, sessionId: text(ctx.sessionId) };
+  for (const limit = Date.now() + COMPACT_WAIT_MS; ;) {
+    const answer = await runHelper(runtime, request, ADMISSION_DEADLINE_MS);
+    if (answer.decision === "compaction") { compactions.set(key, answer.child); return; }
+    // The previous turn may still be releasing the lock.
+    if (!answer.message?.includes("déjà en cours") || Date.now() > limit) return;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+async function closeCompaction(key) {
+  const child = compactions.get(key);
+  compactions.delete(key);
+  if (!running(child)) return;
+  await new Promise((resolve) => {
+    const timer = setTimeout(resolve, 5000);
+    child.on("close", () => { clearTimeout(timer); resolve(); });
+    child.stdin.end();
+  });
+}
 async function admitTurn(event, ctx) {
   const runtime = process.env.OPENCLAW_LOCAL_FEDORA_ROOT;
   const runId = ctx && typeof ctx.runId === "string" ? ctx.runId : "";
@@ -333,6 +364,7 @@ async function admitTurn(event, ctx) {
   const context = contextOf(ctx, createHash("sha256").update(prompt, "utf8").digest("hex"));
   const files = attachmentBlock(event, prompt);
   if (files) return files;
+  await closeCompaction(ctx.sessionKey); // a turn starts here: its compaction is over
   const held = admissions.get(runId);
   if (held) {
     // A retry attempt is never admitted on its runId alone: same full context, the
@@ -663,6 +695,8 @@ export default {
       api.on("agent_end", (event, ctx) => endTurn(event, ctx).catch(() => undefined));
     }
     if (typeof api.on === "function") {
+      api.on("before_compaction", openCompaction);
+      api.on("after_compaction", (_event, ctx) => closeCompaction(ctx?.sessionKey));
       api.on("before_tool_call", fileAccessBlock);
       api.on("before_message_write", markUnfinished);
       api.on("message_received", noteArrival);
