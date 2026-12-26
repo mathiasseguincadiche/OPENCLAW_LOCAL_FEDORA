@@ -106,7 +106,7 @@ Tout est `NOT_RUN`. Le [carnet E00](EXCELLENCE_E00_CARNET.md#openclaw-au-quotidi
 
 ## 7. Auto-audit
 
-Fait par l'auteur du lot, à la demande de Mathias, sur `17de414e`. **Ce n'est pas un contre-audit indépendant.**
+Fait par l'auteur du lot, à la demande de Mathias, sur `17de414e`. **Ce n'est pas un contre-audit indépendant.** Mathias a choisi de le retenir, sans attendre celui de ChatGPT.
 
 | Gravité | Constat | Correction |
 | --- | --- | --- |
