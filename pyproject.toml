@@ -65,7 +65,7 @@ dev = [
   "pytest==9.2.0",
   "pytest-cov==7.1.0",
   "ruff==0.17.8",
-  "types-PyYAML==6.0.12.20261206",
+  "types-PyYAML==6.0.12.20261223",
   "types-defusedxml==0.7.0.20260504",
 ]
 
