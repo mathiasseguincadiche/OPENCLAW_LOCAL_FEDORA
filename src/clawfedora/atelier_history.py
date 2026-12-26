@@ -32,7 +32,7 @@ from typing import Any
 from clawfedora import atelier_chat, chat_artifacts
 from clawfedora.approval_view import _BLANK, exact
 from clawfedora.lifecycle import restore_backup
-from clawfedora.project_worker import worker_lock
+from clawfedora.project_worker import maintenance_lock
 
 SOURCE, ARCHIVE = "state/atelier-chats", "state/atelier-archive"
 SUMS = "SHA256SUMS"
@@ -200,7 +200,8 @@ def _quiet(runtime: Path) -> Iterator[None]:
     """No generation runs, no conversation is being written, and no other export runs."""
     if not (runtime / ".openclaw-fedora-runtime").is_file():
         raise ValueError("runtime géré requis")
-    with worker_lock(runtime, allow_gaming=True), \
+    # Reused when 29_bascule.sh already holds it for the export, the backup and the check.
+    with maintenance_lock(runtime), \
             atelier_chat.history_lock(runtime, exclusive=True):
         yield
 

@@ -45,6 +45,9 @@ Installer et utiliser:
   relay-status           Relais du navigateur : activé ou non (deux identités séparées)
   relay-enable           L'activer : Caddy, réseau privé, mots de passe (plan sans --apply)
   relay-disable          Revenir au jeton du Gateway, sans supprimer de données
+  bascule-status         Interface de tous les jours : Atelier, ou OpenClaw seul
+  bascule-enable         OpenClaw seul : archive et sauvegarde vérifiées, Atelier arrêté
+  bascule-disable        Revenir à l'Atelier, avec ses discussions
   web-status             Mode Web désiré (ne certifie pas le réseau)
   web-private            Couper la recherche Web des sept rôles, appliquer et vérifier
   web-connected          Réactiver volontairement la recherche Web des rôles
@@ -208,6 +211,12 @@ case "$ACTION" in
     args=("${ACTION#relay-}")
     ((APPLY == 0)) || args+=(--apply)
     bash "$LINUX/28_relay.sh" "${args[@]}"
+    ;;
+  bascule-status) bash "$LINUX/29_bascule.sh" status ;;
+  bascule-enable|bascule-disable)
+    args=("${ACTION#bascule-}")
+    ((APPLY == 0)) || args+=(--apply)
+    bash "$LINUX/29_bascule.sh" "${args[@]}"
     ;;
   atelier-history-export|atelier-history-check)
     run_ops --runtime-root "$(claw_runtime_root)" atelier-history "${ACTION#atelier-history-}"

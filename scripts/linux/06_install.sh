@@ -10,6 +10,8 @@ REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 LINUX="$REPO_ROOT/scripts/linux"
 # shellcheck source=scripts/linux/lib/runtime.sh
 source "$LINUX/lib/runtime.sh"
+# shellcheck source=scripts/linux/lib/relay.sh
+source "$LINUX/lib/relay.sh"
 
 APPLY=0
 ENABLE_LINGER=0
@@ -34,7 +36,7 @@ INSTALL_PLAN Fedora=45 GNOME=51 runtime=$RUNTIME_ROOT
   5. consignes des sept rôles et configuration OpenClaw
   6. service OpenClaw (Gateway) du compte utilisateur
   7. contrôle de santé avec une courte génération
-  8. interface Atelier native sur 127.0.0.1:18890
+  8. interface Atelier native sur 127.0.0.1:18890, sauf si OpenClaw est la seule interface
 EOF
 
 if ((APPLY == 0)); then
@@ -127,7 +129,17 @@ else
 fi
 
 claw_retire_webui
-bash "$LINUX/21_atelier.sh" install --apply
+# G05-T6b: an installation or an upgrade keeps the daily interface that was chosen.
+SURFACE="$(claw_daily_py state "$RUNTIME_ROOT")"
+if [[ "$SURFACE" == native ]]; then
+  echo "ATELIER=RETIRED interface quotidienne : OpenClaw (navigateur et terminal)"
+  # An uninstallation removes the relay, not this choice, which belongs to the data.
+  if [[ "$(claw_relay_py state "$RUNTIME_ROOT")" != on ]]; then
+    echo "ATTENTION: relais inactif, donc pas de navigateur : ./menu.sh --action relay-enable --apply, ou retour à l'Atelier : ./menu.sh --action bascule-disable --apply" >&2
+  fi
+else
+  bash "$LINUX/21_atelier.sh" install --apply
+fi
 echo "INSTALL_RESULT=PASS"
 echo "OLLAMA_VERSION=$ollama_version"
 echo "OPENCLAW_VERSION=$OPENCLAW_VERSION"

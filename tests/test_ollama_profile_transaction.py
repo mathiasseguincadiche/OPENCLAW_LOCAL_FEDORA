@@ -198,6 +198,7 @@ def test_install_fails_explicitly_without_compatible_ollama(
     (linux / "lib").mkdir(parents=True)
     (repo / "scripts/validation").mkdir()
     shutil.copy2(ROOT / "scripts/linux/06_install.sh", linux)
+    shutil.copy2(ROOT / "scripts/linux/lib/relay.sh", linux / "lib")  # loaded, never called
     # Copy the actual detection and version parsing; replace unrelated host
     # preparation with fixture-only no-ops.
     runtime = (ROOT / "scripts/linux/lib/runtime.sh").read_text()

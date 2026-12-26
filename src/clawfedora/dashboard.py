@@ -18,6 +18,7 @@ from clawfedora import (
     atelier_chat,
     atelier_chat_stream,
     chat_github,
+    daily_surface,
     desktop_portal,
     github_pr,
     github_quality,
@@ -144,6 +145,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
         with suppress(ClientDisconnected, BrokenPipeError, ConnectionResetError, TimeoutError):
             super().handle()
 
+    def _retired(self) -> bool:
+        """An Atelier opened by hand before the switch, on any port, stops answering too."""
+        try:
+            retired = daily_surface.native_only(self.server.runtime)
+        except (OSError, ValueError):
+            retired = True  # an altered choice is neither one nor the other
+        if retired:
+            self.close_connection = True
+            self._send(410, {"error": "OpenClaw est la seule interface quotidienne"})
+        return retired
+
     def _project(self, project_id: str) -> Path:
         # Select a path found on disk; request values never form filesystem paths.
         root = self.server.runtime / "projects"
@@ -251,6 +263,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     })
 
     def do_GET(self) -> None:
+        if self._retired():
+            return
         if not self._valid_host():
             self._send(403, {"error": "hôte local requis"})
             return
@@ -383,6 +397,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send(400, {"error": str(exc)})
 
     def do_POST(self) -> None:
+        if self._retired():
+            return
         if not self._valid_host() or self.headers.get_all("Origin") != [self._origin()]:
             self._send(403, {"error": "origine locale requise"})
             return
@@ -782,6 +798,10 @@ def make_server(repo_root: Path, runtime: Path, port: int = 18890) -> DashboardS
 
 
 def serve(repo_root: Path, runtime: Path, port: int = 18890) -> None:
+    if daily_surface.native_only(runtime):
+        raise ValueError("OpenClaw est la seule interface quotidienne ; pour revenir à "
+                         "l'Atelier : ./menu.sh --action bascule-disable --apply")
+
     def terminate(_signum: int, _frame: Any) -> None:
         # shutdown() from the serve_forever thread would deadlock. Unwind the
         # context managers instead, just as Ctrl-C does.

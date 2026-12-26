@@ -61,7 +61,8 @@ claw_uninstall_gateway "$STATE_ROOT" || {
   echo "UNINSTALL_RESULT=FAIL Gateway OpenClaw non arrêté de façon vérifiée; données intactes" >&2
   exit 2
 }
-rm -f "$HOME/.local/share/applications/clawfedora-atelier.desktop"
+rm -f "$HOME/.local/share/applications/clawfedora-atelier.desktop" \
+  "$HOME/.local/share/applications/clawfedora-openclaw.desktop"
 
 PYTHON="$(claw_python)"
 ops() {

@@ -14,6 +14,7 @@ from urllib.parse import urlencode
 from verify_web_config import verify_file
 
 from clawfedora.core_config import role_model
+from clawfedora.daily_surface import native_only
 from clawfedora.lifecycle import model_plan
 from clawfedora.operator_access import authorization, read_key
 from clawfedora.storage import load_settings, require_storage
@@ -116,6 +117,8 @@ def main() -> int:
         require_storage(args.runtime_root, load_settings(args.root))
         if not (args.runtime_root / ".openclaw-fedora-runtime").is_file():
             raise ValueError("Atelier géré requis")
+        if native_only(args.runtime_root):
+            raise ValueError("Atelier arrêté : OpenClaw est la seule interface quotidienne")
         verify_file(args.runtime_root / "state/openclaw/openclaw.json", private=True)
         for unit in ("openclaw-gateway.service", "clawfedora-dashboard.service"):
             if subprocess.run(

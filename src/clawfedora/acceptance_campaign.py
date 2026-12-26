@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from clawfedora.contracts import validate_repository
+from clawfedora.daily_surface import native_checks, native_only
 from clawfedora.fedora_acceptance import fixed_command
 from clawfedora.hardware_gate import collect_hardware_gate
 from clawfedora.lifecycle import collect_health
@@ -201,12 +202,21 @@ def campaign(
             ))
     except (OSError, ValueError, KeyError, TypeError):
         checks.extend(_row(name, "FAIL") for name in HEALTH_IDS)
+    try:
+        native = native_only(runtime)
+        checks.append(_row("daily-surface", "PASS"))
+    except (OSError, ValueError):
+        native = False
+        checks.append(_row("daily-surface", "FAIL"))
     for name, flags, unit in SERVICES:
+        if native and name == "atelier":  # G05-T6b: checked as stopped below
+            continue
         for action in ("is-active", "is-enabled"):
             ok = fixed_command(["systemctl", *flags, action, "--quiet", unit])
             checks.append(_row(f"{name}-{action}", "PASS" if ok else "FAIL"))
-    for name, path in PAGES.items():
-        checks.append(_row(f"page-{name}", "PASS" if _page(path) else "FAIL"))
+    pages = native_checks() if native else {
+        f"page-{name}": _page(path) for name, path in PAGES.items()}
+    checks.extend(_row(name, "PASS" if ok else "FAIL") for name, ok in pages.items())
     report["precheck"] = (
         "READY_FOR_MANUAL_TESTS" if all(row["status"] == "PASS" for row in checks)
         else "REVIEW_REQUIRED"

@@ -1,0 +1,157 @@
+{
+ "back": {
+  "archive_kept": 2,
+  "atelier": {
+   "conversations": [
+    "53e1618a525f4d1bb8f32fb7ecf64c47",
+    "5bd06c693eaf4d73ad149999d2d21ace"
+   ],
+   "page": 200,
+   "read": [
+    200,
+    200
+   ],
+   "running": true
+  },
+  "conversation_kept": true,
+  "owned_changes": []
+ },
+ "before": {
+  "conversations": [
+   "53e1618a525f4d1bb8f32fb7ecf64c47",
+   "5bd06c693eaf4d73ad149999d2d21ace"
+  ],
+  "page": 200,
+  "read": [
+   200,
+   200
+  ],
+  "running": true
+ },
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": [
+  {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  {
+   "gateway": {
+    "exit_code": -9,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  }
+ ],
+ "crash": {
+  "after_kill": true,
+  "after_restart": true,
+  "answers": true,
+  "asks_no_model": true,
+  "project": true,
+  "relay_tells": true,
+  "surface": true
+ },
+ "native": {
+  "atelier": {
+   "exit": 1,
+   "page": "ConnectionRefusedError",
+   "told": true
+  },
+  "browser": {
+   "answers": true,
+   "daily": true
+  },
+  "checks": {
+   "atelier-stopped": true,
+   "openclaw-relay": true
+  },
+  "http_chat": [
+   404,
+   403
+  ],
+  "project": true,
+  "terminal_answers": true,
+  "terminal_refused_without_password": true,
+  "worker": {
+   "inference": true,
+   "ok": true
+  }
+ },
+ "relay_on": true,
+ "restore": {
+  "archive_whole": true,
+  "checks": {
+   "atelier-stopped": true,
+   "openclaw-relay": true
+  },
+  "conversation": true,
+  "owned_changes": [],
+  "surface": true
+ },
+ "scope": "synthetic conversations and projects, scripted Ollama, throwaway runtime",
+ "switch": {
+  "export": "ARCHIVED",
+  "ready": [
+   "READY",
+   2,
+   1
+  ],
+  "surface_before": false
+ },
+ "verdicts": {
+  "atelier_served_before": "PASS",
+  "backup_brings_the_same_choice_back": "PASS",
+  "browser_and_terminal_answer": "PASS",
+  "cleanup_complete": "PASS",
+  "history_archived_and_restorable": "PASS",
+  "no_other_portal": "PASS",
+  "restart_and_kill_lose_nothing": "PASS",
+  "way_back_loses_nothing": "PASS",
+  "worker_and_projects_kept": "PASS"
+ }
+}

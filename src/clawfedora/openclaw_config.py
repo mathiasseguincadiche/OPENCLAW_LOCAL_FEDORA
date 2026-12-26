@@ -150,6 +150,7 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
     web = _mapping(web_policy.get("nominal_path"))
     global_tools = _mapping(tools.get("security_defaults"))
 
+    from clawfedora.daily_surface import native_only
     from clawfedora.native_stream import opted_in
 
     gateway: dict[str, Any] = {
@@ -187,7 +188,9 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
     # Set explicit False on rollback: OpenClaw config patch is a merge, so
     # simply omitting the field would leave a previous privileged API enabled.
     gateway["http"] = {
-        "endpoints": {"chatCompletions": {"enabled": opted_in(runtime_root)}}
+        # Only the Atelier uses it: closed once OpenClaw is the only interface (G05-T6b).
+        "endpoints": {"chatCompletions": {
+            "enabled": not native_only(runtime_root) and opted_in(runtime_root)}}
     }
 
     return {

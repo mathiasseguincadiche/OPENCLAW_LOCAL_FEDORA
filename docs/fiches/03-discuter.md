@@ -69,6 +69,8 @@ Un fichier, un schéma ou un PASS statique ne prouve pas un déploiement.
 
 ## Discuter dans un terminal
 
+Pour n'utiliser que le terminal et le navigateur OpenClaw, sans l'Atelier : [entretenir](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier).
+
 En préparation : ce mode dépend du candidat OpenClaw, pas encore déployé ni qualifié sur le poste.
 
 ```bash

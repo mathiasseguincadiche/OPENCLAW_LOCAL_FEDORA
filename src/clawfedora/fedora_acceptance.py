@@ -16,6 +16,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from clawfedora.daily_surface import native_checks, native_only
+
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """A local /health response must never send a readiness probe to the internet."""
@@ -27,10 +29,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-SERVICES = (
-    "openclaw-gateway.service",
-    "clawfedora-dashboard.service",
-)
+ATELIER = "clawfedora-dashboard.service"
+SERVICES = ("openclaw-gateway.service", ATELIER)
 LOOPBACK = {
     "dashboard": "http://127.0.0.1:18890/health",
 }
@@ -68,6 +68,7 @@ def readiness(
     *,
     command: Callable[[list[str]], bool] = fixed_command,
     health: Callable[[str], bool] = loopback_health,
+    native: Callable[[], dict[str, bool]] = native_checks,
 ) -> dict[str, Any]:
     """Safe precheck, not evidence of real streaming/GPU/backup/cloud success."""
     if not (repo_root / "config/runtime_versions.yaml").is_file():
@@ -77,15 +78,18 @@ def readiness(
             raise ValueError("Chemin relatif ou lien symbolique interdit")
     if not (runtime / ".openclaw-fedora-runtime").is_file():
         raise ValueError("Runtime Fedora géré absent")
+    only_native = native_only(runtime)  # G05-T6b: then the Atelier must be stopped
+    expected = tuple(s for s in SERVICES if not only_native or s != ATELIER)
     services = {
         service: command(["systemctl", "--user", "is-active", "--quiet", service])
-        for service in SERVICES
+        for service in expected
     }
     enabled = {
         service: command(["systemctl", "--user", "is-enabled", "--quiet", service])
-        for service in SERVICES
+        for service in expected
     }
-    loopback = {key: health(url) for key, url in LOOPBACK.items()}
+    loopback = native() if only_native else {
+        key: health(url) for key, url in LOOPBACK.items()}
     local_model = command(["systemctl", "is-active", "--quiet", "ollama.service"])
     local_model_enabled = command(["systemctl", "is-enabled", "--quiet", "ollama.service"])
     checks = {

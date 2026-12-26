@@ -60,6 +60,6 @@ ws.onmessage = async (event) => {
 ws.onerror = (error) => out({ kind: "ws_error", message: String(error.message ?? "error").slice(0, 160) });
 ws.onclose = (event) => {
   out({ kind: "close", code: event.code, reason: String(event.reason).slice(0, 160) });
-  process.exit(0);
+  process.stdout.write("", () => process.exit(0));  // a long answer is flushed first
 };
 setTimeout(() => { out({ kind: "timeout" }); process.exit(0); }, plan.timeoutMs ?? 30000);

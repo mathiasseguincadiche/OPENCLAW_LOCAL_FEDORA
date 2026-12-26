@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -581,9 +584,14 @@ claw_runtime_root() {{ printf '%s\\n' {tmp_path}/runtime; }}
 claw_require_storage() {{ :; }}
 """)
     (tmp_path / "runtime/state/openclaw").mkdir(parents=True)
+    python = tmp_path / "runtime/runtime/venv/bin/python"  # the managed one, as installed
+    python.parent.mkdir(parents=True)
+    python.write_text(f'#!/bin/sh\nexec {shlex.quote(sys.executable)} "$@"\n')
+    python.chmod(0o755)
     cli = tmp_path / "home/.openclaw/bin/openclaw"
     cli.parent.mkdir(parents=True)
-    cli.write_text('#!/bin/sh\necho "CLI $* STATE=$OPENCLAW_STATE_DIR FOREIGN=$FOREIGN"\n')
+    cli.write_text('#!/bin/sh\necho "CLI $* STATE=$OPENCLAW_STATE_DIR FOREIGN=$FOREIGN"\n'
+                   'echo "PASSWORD=${OPENCLAW_GATEWAY_PASSWORD:-none}"\n')
     cli.chmod(0o755)
     script = repo / "scripts/linux/26_terminal.sh"
     if os.geteuid() == 0:  # the script refuses root; everything else stays the same
@@ -606,6 +614,24 @@ def test_the_terminal_opens_the_managed_instance_through_the_gateway(terminal: A
     assert "CLI devices list" in terminal("devices")[1]
     ident = "acf1a175-d2fc-46bd-b25c-e16e6122a43d"
     assert f"CLI devices approve {ident} " in terminal("approve", ident)[1]
+
+
+def test_the_terminal_gets_the_local_password_of_the_relay(terminal: Any, tmp_path: Path
+                                                          ) -> None:
+    """G05-T6b: with the relay on, the TUI was refused; the CLI reads the password itself."""
+    from clawfedora import relay
+
+    path = tmp_path / "runtime/state/openclaw/openclaw.json"
+    for mode, expected in (("token", False), ("relay", True)):
+        gateway = relay._enabled() if mode == "relay" else {"auth": {"mode": "token"}}
+        gateway["auth"]["password" if mode == "relay" else "token"] = "f" * 64
+        path.write_text(json.dumps({"gateway": gateway}))
+        path.chmod(0o600)
+        code, text = terminal()
+        assert code == 0 and ("PASSWORD=" + "f" * 64 in text) is expected
+        tui = next(row for row in text.splitlines() if row.startswith("CLI tui"))
+        assert "f" * 64 not in tui  # never an argument
+        assert "PASSWORD=none" in terminal("devices")[1]
 
 
 @pytest.mark.parametrize("args", [

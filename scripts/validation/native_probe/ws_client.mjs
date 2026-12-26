@@ -86,7 +86,7 @@ ws.onmessage = (message) => {
 };
 ws.onclose = (event) => {
   out({ kind: "close", code: event.code, reason: String(event.reason).slice(0, 200) });
-  process.exit(0);
+  process.stdout.write("", () => process.exit(0));  // a long answer is flushed first
 };
 ws.onerror = () => out({ kind: "ws_error" });
 setTimeout(() => { out({ kind: "timeout" }); process.exit(3); }, plan.timeoutMs ?? 60000);
