@@ -236,7 +236,7 @@
   },
   "local": {
    "accept": {
-    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 e568290212f98e11e5c0bc5c7f13cc151ccda4a3ea052e521b4fd7dee25be8a4\\n\\n> G05 réponse G05-N-d12a90a0  \\n\\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver proposition RKM9\\n```\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 eea9f2c80ffe4fa7abe64a94ac7e38efaeaa73bca66ecab991b1233a2d783f4f\\n\\n> G05 réponse G05-N-da7dd86f  \\n\\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\\n\\n```\\n/approuver proposition NMZ5\\n```\"}]",
     "model_requests": 0,
     "sent": {
      "error": "null",
@@ -296,12 +296,12 @@
       5
      ],
      "exact": true,
-     "last": "ot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot␣  \n> Dernière ligne  \n\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver proposition G9CC\n```",
+     "last": "ot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot␣  \n> Dernière ligne  \n\nElle sera ajoutée aux **notes** du projet, pas aux livrables. Pour confirmer, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver proposition RGPW\n```",
      "pages": 5
     },
     "after_native_command": [
      {
-      "answer": "[{\"type\": \"text\", \"text\": \"🦞 OpenClaw 2026.12.21 (65b513a)\\nCurrent time: Saturday, December 26th, 2026 - 3:03 PM (UTC)\\nReference UTC: 2026-12-26 15:03 UTC\\n⏱️ Uptime: gateway 1m 12s · system 2h 20m\\n\\n🧠 Model: ollama/qwen3.5:9b-q4_K_M\\n🌐 Endpoint: unknown\\n🔑 Auth: api-key\\n\\n🧮 Tokens: 10 in / 2 out\\n💵 Cost: $0.0000\\n📚 Context: 6/33k (0%)\\n\\n🧵 Session: agent:chef-operations:g05t3-ca0b481b • duration 52s • updated just now\\n\\n⚙️ Execution: direct\\n🤖 Runtime: OpenClaw Default\\n🎛️ Modes: think off · fast off\\n🪢 Queue: steer\"}]",
+      "answer": "[{\"type\": \"text\", \"text\": \"🦞 OpenClaw 2026.12.21 (65b513a)\\nCurrent time: Saturday, December 26th, 2026 - 7:04 PM (UTC)\\nReference UTC: 2026-12-26 19:04 UTC\\n⏱️ Uptime: gateway 1m 51s · system 5m 29s\\n\\n🧠 Model: ollama/qwen3.5:9b-q4_K_M\\n🌐 Endpoint: unknown\\n🔑 Auth: api-key\\n\\n🧮 Tokens: 10 in / 2 out\\n💵 Cost: $0.0000\\n📚 Context: 6/33k (0%)\\n\\n🧵 Session: agent:chef-operations:g05t3-2e1e1280 • duration 1m 7s • updated just now\\n\\n⚙️ Execution: direct\\n🤖 Runtime: OpenClaw Default\\n🎛️ Modes: think off · fast off\\n🪢 Queue: steer\"}]",
       "model_requests": 0,
       "sent": {
        "error": "null",
@@ -364,11 +364,6 @@
       true
      ],
      [
-      false,
-      false,
-      false
-     ],
-     [
       true,
       true,
       true
@@ -377,41 +372,6 @@
       false,
       false,
       false
-     ],
-     [
-      true,
-      true,
-      true
-     ],
-     [
-      false,
-      false,
-      false
-     ],
-     [
-      true,
-      true,
-      true
-     ],
-     [
-      false,
-      false,
-      false
-     ],
-     [
-      true,
-      true,
-      true
-     ],
-     [
-      false,
-      false,
-      false
-     ],
-     [
-      true,
-      true,
-      true
      ],
      [
       false,
@@ -432,6 +392,16 @@
       false,
       false,
       false
+     ],
+     [
+      false,
+      false,
+      false
+     ],
+     [
+      true,
+      true,
+      true
      ]
     ],
     "question_reached_model": 0,
@@ -441,7 +411,7 @@
      "last": " mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot mot␣  \n> Dernière ligne",
      "pages": 5
     },
-    "writes": 20124
+    "writes": 15382
    },
    "capabilities": {
     "answer": "[{\"type\": \"text\", \"text\": \"- **Recherche Web** : Connectée · requêtes hors du PC.\\n- **Recherche dans le projet** : `/chercher`, sur ce PC, sans modèle.\\n- **Fichiers que ce rôle peut produire** : document, github-document, markdown, presentation, text, workbook. `/fichiers` les liste.\\n- **Laboratoire DevOps** : fermé, aucune image validée par l'opérateur. Il sert aux tâches d'un plan approuvé (`/lancer`), jamais à une commande libre.\\n- **GitHub et Notion** : aucun rôle n'y accède, OpenClaw est sans jeton. `/depot` et `/page` préparent une opération ; un traitement séparé l'exécute après ton code.\\n- **Bureau Fedora** : état inconnu, rien n'est supposé. Aucun rôle ne peut agir : la commande se tape dans un terminal et GNOME demande votre accord (fiche « Bureau Wayland »).\\n\\nCe sont des réglages lus à l'instant. Essai sur le poste réel : `NOT_RUN`.\"}]",
@@ -452,13 +422,13 @@
     }
    },
    "copies": {
-    "state/chat-files/ae7ae09364c040ac87bd24fedba01740/rapport.md": [
+    "state/chat-files/da81a62d3a7b46bca89bd35e1836516f/rapport.md": [
      "600",
      "# Rapport\n\nTexte synthétique."
     ]
    },
    "copy": {
-    "answer": "[{\"type\": \"text\", \"text\": \"Copie vérifiée : `/tmp/g05-t2b-7geahx_1/state/chat-files/ae7ae09364c040ac87bd24fedba01740/rapport.md`\\n\\nSHA-256 5fa314ac5580b6ec0dd1f551aa802b16a77a1c64d87bf695a6293ba52e9d3d3b\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"Copie vérifiée : `/tmp/g05-t2b-4ylhxqin/state/chat-files/da81a62d3a7b46bca89bd35e1836516f/rapport.md`\\n\\nSHA-256 5fa314ac5580b6ec0dd1f551aa802b16a77a1c64d87bf695a6293ba52e9d3d3b\"}]",
     "model_requests": 0,
     "sent": {
      "error": "null",
@@ -580,7 +550,7 @@
     }
    },
    "see": {
-    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 e568290212f98e11e5c0bc5c7f13cc151ccda4a3ea052e521b4fd7dee25be8a4\\n\\n> G05 réponse G05-N-d12a90a0\"}]",
+    "answer": "[{\"type\": \"text\", \"text\": \"**Proposition 1** : Avis synthétique · ⏳ en attente · écrite par qwen3.5:9b-q4\\\\_K\\\\_M · SHA-256 eea9f2c80ffe4fa7abe64a94ac7e38efaeaa73bca66ecab991b1233a2d783f4f\\n\\n> G05 réponse G05-N-da7dd86f\"}]",
     "model_requests": 0,
     "sent": {
      "error": "null",
@@ -604,10 +574,10 @@
     }
    },
    "turn": {
-    "context_sha256": "76e389bb8e15c91c71f2639c5db3ac7d2c4a80ba22b11f21982999515f2711b7",
+    "context_sha256": "c1052b7a167c7af5fc2efee5bfe6494d661daaae2d2282cc7c1826db0ae29645",
     "offered": true,
     "requests": 2,
-    "result": "{\"references\": {\"md\": \"@tool-file:ae7ae09364c040ac87bd24fedba01740:md\"}, \"receipt\": \".clawfedora-tool-evidence/ae7ae09364c040ac87bd24fedba01740.json\", \"source_format\": \"md\", \"instruction\": \"Retourner les références comme contenus JSON des chemins attendus. Pour les exports Markdown, prévoir la source .md dans le même dossier. Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. Pour github-document, prévoir JSON et Markdown de même nom ; aucune publication. Pour notion-wiki, prévoir .notion-source.json et .notion.json, privés. Pour presentation/workbook, prévoir JSON et PPTX/XLSX d",
+    "result": "{\"references\": {\"md\": \"@tool-file:da81a62d3a7b46bca89bd35e1836516f:md\"}, \"receipt\": \".clawfedora-tool-evidence/da81a62d3a7b46bca89bd35e1836516f.json\", \"source_format\": \"md\", \"instruction\": \"Retourner les références comme contenus JSON des chemins attendus. Pour les exports Markdown, prévoir la source .md dans le même dossier. Pour document Premium, prévoir JSON et DOCX/PDF/ODT de même nom. Pour github-document, prévoir JSON et Markdown de même nom ; aucune publication. Pour notion-wiki, prévoir .notion-source.json et .notion.json, privés. Pour presentation/workbook, prévoir JSON et PPTX/XLSX d",
     "sent": {
      "error": "null",
      "ok": true
