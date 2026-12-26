@@ -24,7 +24,7 @@
   },
   "gateway_port_listeners_after_stop": []
  },
- "module_sha256": "771449b13329e8711971200b90f961061d4fe38dbff89d0532d1d36772c1fec9",
+ "module_sha256": "112e00b853f32c3e9a49911a96ba5236d3ac23fe798100276a23ee8eff62ee53",
  "observed": {
   "beta_unchanged": true,
   "detached": [
@@ -66,8 +66,8 @@
   "read": {
    "calls_before_code": 0,
    "end": "Dernier traitement : lecture distante, terminé. 2 fichier(s) ajouté(s) aux sources du projet",
-   "phrase": "/approuver lecture 3AT3",
-   "shown": "**Lire un dépôt GitHub**  \n- Dépôt : exemple-synth/depot-synth\n- Commit : aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nRien n'est encore lu. Cette lecture ne modifie rien à distance. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver lecture 3AT3\n```",
+   "phrase": "/approuver lecture FQYT",
+   "shown": "**Lire un dépôt GitHub**  \n- Dépôt : exemple-synth/depot-synth\n- Commit : aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nRien n'est encore lu. Cette lecture ne modifie rien à distance. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver lecture FQYT\n```",
    "started": "C'est lancé : lecture distante. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.",
    "tokens": [
     "github-lecture"

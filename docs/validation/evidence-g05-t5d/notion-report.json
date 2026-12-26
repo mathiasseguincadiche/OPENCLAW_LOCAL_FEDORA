@@ -24,7 +24,7 @@
   },
   "gateway_port_listeners_after_stop": []
  },
- "module_sha256": "771449b13329e8711971200b90f961061d4fe38dbff89d0532d1d36772c1fec9",
+ "module_sha256": "112e00b853f32c3e9a49911a96ba5236d3ac23fe798100276a23ee8eff62ee53",
  "observed": {
   "beta_unchanged": true,
   "blocks": {
@@ -38,8 +38,8 @@
   "compare": {
    "calls_before_code": 0,
    "end": "Dernier traitement : lecture distante, terminé. comparaison prête : /page relire la montre et donne le code qui écrit",
-   "phrase": "/approuver lecture EE63",
-   "shown": "**Lire un bloc Notion pour le comparer**  \n- Page : 11111111111111111111111111111111\n- Bloc : 22222222222222222222222222222222\n\n**Nouveau texte proposé** :  \n> Texte corrigé  \n\nRien n'est encore lu. Cette lecture ne modifie rien à distance. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver lecture EE63\n```",
+   "phrase": "/approuver lecture NTYR",
+   "shown": "**Lire un bloc Notion pour le comparer**  \n- Page : 11111111111111111111111111111111\n- Bloc : 22222222222222222222222222222222\n\n**Nouveau texte proposé** :  \n> Texte corrigé  \n\nRien n'est encore lu. Cette lecture ne modifie rien à distance. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver lecture NTYR\n```",
    "started": "C'est lancé : lecture distante. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.",
    "tokens": [
     "notion-lecture"
@@ -63,8 +63,8 @@
   "write": {
    "calls_before_code": 0,
    "end": "Dernier traitement : publication, terminé. bloc 22222222222222222222222222222222 remplacé, puis relu à l'identique",
-   "phrase": "/approuver publication SW8E",
-   "shown": "**Remplacer un bloc Notion**  \n- Page : 11111111111111111111111111111111\n- Bloc : 22222222222222222222222222222222\n\n**Texte actuel** :  \n> Texte initial  \n\n**Texte qui le remplacera** :  \n> Texte corrigé  \n\nRien n'est encore envoyé. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver publication SW8E\n```",
+   "phrase": "/approuver publication WN6M",
+   "shown": "**Remplacer un bloc Notion**  \n- Page : 11111111111111111111111111111111\n- Bloc : 22222222222222222222222222222222\n\n**Texte actuel** :  \n> Texte initial  \n\n**Texte qui le remplacera** :  \n> Texte corrigé  \n\nRien n'est encore envoyé. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver publication WN6M\n```",
    "started": "C'est lancé : publication. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.",
    "tokens": [
     "notion-ecriture",

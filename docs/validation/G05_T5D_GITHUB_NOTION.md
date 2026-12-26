@@ -84,11 +84,15 @@ Les moteurs sont ceux de l'Atelier, avec leurs refus : PR brouillon sur une nouv
 
 ## 7. Mutations et non-régression
 
-Vingt-sept protections retirées une à une : toutes détectées. Contrôles des lots précédents : voir la PR.
+Vingt-sept protections retirées une à une : toutes détectées. 
+
+Contrôles précédents rejoués sur le candidat, tous réussis : admission 19, surfaces 32, projets 27, missions 27, dialogues 33, intégrations 27, identités 13, pièces jointes et compaction (cinq parties chacune), contrat de fin, schéma, outils natifs et taille des prompts. Missions et intégrations ont été rejouées après les corrections du §8, comme les 44 verdicts de ce lot.
+
+Un essai n'a pas démarré du premier coup : le Gateway du témoin de compaction n'était pas prêt après 120 secondes, sans aucun verdict. Relancé seul, il a réussi en 45 secondes. Cause non établie ; la lenteur de la machine d'essai est l'hypothèse retenue.
 
 ## 8. Auto-audit
 
-Fait par l'auteur du code, à la demande de Mathias. **Ce n'est pas un contre-audit indépendant.** Chaque constat a été reproduit par un test rouge, puis corrigé.
+Fait par l'auteur du code, à la demande de Mathias. **Ce n'est pas un contre-audit indépendant.** Mathias a choisi de le retenir, sans attendre celui de ChatGPT. Chaque constat a été reproduit par un test rouge, puis corrigé.
 
 | Constat | Gravité | Suite |
 | --- | --- | --- |

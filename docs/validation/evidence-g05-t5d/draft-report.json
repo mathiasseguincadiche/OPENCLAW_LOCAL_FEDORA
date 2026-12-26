@@ -24,7 +24,7 @@
   },
   "gateway_port_listeners_after_stop": []
  },
- "module_sha256": "771449b13329e8711971200b90f961061d4fe38dbff89d0532d1d36772c1fec9",
+ "module_sha256": "112e00b853f32c3e9a49911a96ba5236d3ac23fe798100276a23ee8eff62ee53",
  "observed": {
   "beta_unchanged": true,
   "calls_after_done": 0,
@@ -56,7 +56,7 @@
    "clawhub.ai"
   ],
   "model_reads_token": {
-   "context_sha256": "2eed54a739c229343f6511103f5a4a64f6381dec6697daac3d2af01788329b46",
+   "context_sha256": "ffe103d21ad3df845caf801bbec47b3af3718a42ec49bcaee949de481f2867a8",
    "offered": true,
    "requests": 2,
    "result": "[tool error] ClawFedora : fichier hors du périmètre de cette conversation. Le projet rattaché se lit avec clawfedora_project.",
