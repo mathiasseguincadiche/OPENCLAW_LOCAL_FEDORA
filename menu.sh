@@ -42,6 +42,9 @@ Installer et utiliser:
   terminal               Discuter avec un rôle dans ce terminal (OpenClaw)
   terminal-devices       Appareils qui demandent l'accès, et appareils déjà approuvés
   remote-tokens          Jetons GitHub et Notion : présents ou absents, sans les lire
+  relay-status           Relais du navigateur : activé ou non (deux identités séparées)
+  relay-enable           L'activer : Caddy, réseau privé, mots de passe (plan sans --apply)
+  relay-disable          Revenir au jeton du Gateway, sans supprimer de données
   web-status             Mode Web désiré (ne certifie pas le réseau)
   web-private            Couper la recherche Web des sept rôles, appliquer et vérifier
   web-connected          Réactiver volontairement la recherche Web des rôles
@@ -200,6 +203,12 @@ case "$ACTION" in
   terminal) bash "$LINUX/26_terminal.sh" open ;;
   terminal-devices) bash "$LINUX/26_terminal.sh" devices ;;
   remote-tokens) bash "$LINUX/27_remote_tokens.sh" status ;;
+  relay-status) bash "$LINUX/28_relay.sh" status ;;
+  relay-enable|relay-disable)
+    args=("${ACTION#relay-}")
+    ((APPLY == 0)) || args+=(--apply)
+    bash "$LINUX/28_relay.sh" "${args[@]}"
+    ;;
   atelier-history-export|atelier-history-check)
     run_ops --runtime-root "$(claw_runtime_root)" atelier-history "${ACTION#atelier-history-}"
     ;;

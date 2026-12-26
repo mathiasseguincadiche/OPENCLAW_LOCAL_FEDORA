@@ -46,9 +46,27 @@ Pour la réception, vérifier séparément un projet, une discussion et un reçu
 
 Une sauvegarde contient aussi les appareils approuvés d'OpenClaw à sa date. Après une récupération, relis-les avec `./menu.sh --action terminal-devices` : un appareil retiré depuis serait de nouveau accepté.
 
+## Séparer les droits dans le navigateur
+
+En préparation : dépend du candidat OpenClaw, pas encore déployé ni essayé sur le poste. Facultatif et désactivé par défaut.
+
+```bash
+./menu.sh --action relay-enable            # plan, sans rien changer
+./menu.sh --action relay-enable --apply    # demande deux mots de passe
+./menu.sh --action relay-status
+./menu.sh --action relay-disable --apply   # retour à l'état précédent
+```
+
+| Adresse | Identifiant | Pour |
+| --- | --- | --- |
+| `http://10.77.0.2:18790` | `quotidien` | Discuter, conduire les projets, approuver |
+| `http://10.77.0.3:18791` | `admin` | Régler OpenClaw, seulement au besoin |
+
+Ces adresses n'existent que sur ce poste. Le terminal et le worker gardent les droits d'administration : la séparation concerne le navigateur. Pour changer les mots de passe : `scripts/linux/28_relay.sh passwords --apply`.
+
 ## Archiver les discussions de l'Atelier
 
-L'Atelier sera retiré plus tard (lot T6). Ses discussions restent alors lisibles dans une archive :
+L'Atelier sera retiré plus tard (lot T6b). Ses discussions restent alors lisibles dans une archive :
 
 ```bash
 ./menu.sh --action atelier-history-export

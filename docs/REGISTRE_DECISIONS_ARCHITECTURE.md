@@ -12,7 +12,7 @@ Statuts employés :
 
 `plugins.entries.clawfedora-toolkit.hooks.allowConversationAccess: true`, pour le toolkit seulement. Le hook `before_agent_run` voit ainsi chaque tour (G05-T2a, [rapport](validation/G05_T2A_NATIVE_ADMISSION.md)).
 
-## D-G05-R03 — Usage quotidien de la Control UI native (décidée, intégration à décider)
+## D-G05-R03 — Usage quotidien de la Control UI native (décidée, intégration en lot T6a)
 
 **Décision, texte exact :**
 
@@ -20,7 +20,7 @@ Statuts employés :
 
 Les options A (pas d'usage quotidien de la Control UI) et B (Control UI administrateur au quotidien) sont écartées.
 
-**État au 21 décembre 2026 : démontrée, non intégrée.** Rapport : [G05-T2b §4](validation/G05_T2B_NATIVE_SURFACES.md).
+**État au 26 décembre 2026 : intégrée en lot T6a, désactivée par défaut** ([D-G05-T6A-01](#d-g05-t6a-01--relais-local-de-la-control-ui-décidée-lot-t6a-en-revue)). Ce qui suit est le constat du 21 décembre. Rapport : [G05-T2b §4](validation/G05_T2B_NATIVE_SURFACES.md).
 
 Faits mesurés sur OpenClaw 2026.12.7 avec des données synthétiques :
 
@@ -42,7 +42,7 @@ Faits mesurés sur OpenClaw 2026.12.7 avec des données synthétiques :
 
 La preuve a été faite avec un **proxy de substitution de test** (`scripts/validation/native_probe/identity_proxy.py`), jamais installé.
 
-**Composants d'une intégration de production** (non réalisée, chacun demande une décision explicite) :
+**Composants d'une intégration de production** (liste établie en T2b ; réalisation et écarts : D-G05-T6A-01) :
 
 | Composant | Rôle | Dépendance et version | Décision nécessaire |
 | --- | --- | --- | --- |
@@ -179,7 +179,7 @@ OpenClaw garde son résumeur. Hors d'une réponse, le toolkit demande une admiss
 | Retour arrière | Retirer les deux hooks : `/compact` est de nouveau refusé, historique intact |
 | Maintenance | Rejouer `check_native_compaction.py` à chaque version d'OpenClaw : l'annonce des compactions et leur silence en cas d'échec sont des faits amont |
 
-## D-G05-T5D-01 — Jetons GitHub et Notion lus par un processus détaché (décidée, lot T5d en revue)
+## D-G05-T5D-01 — Jetons GitHub et Notion lus par un processus détaché (en vigueur, PR #586)
 
 Décision de Mathias du 26 décembre 2026 : le jeton est lu par un programme séparé, au moment d'une opération approuvée. Le Gateway et les modèles ne le reçoivent pas. Le traitement détaché de T4a sert de programme séparé : aucun nouveau service. Étendu aux lectures, qui exigent aussi un jeton : extension à confirmer. Écarté : le jeton dans l'environnement du Gateway, ou des écritures hors conversation seulement. [Rapport](validation/G05_T5D_GITHUB_NOTION.md).
 
@@ -191,13 +191,29 @@ Décision de Mathias du 26 décembre 2026 : le jeton est lu par un programme sé
 | Retour arrière | `27_remote_tokens.sh remove NOM` ferme l'opération ; révoquer aussi le jeton chez GitHub ou Notion |
 | Maintenance | Rejouer `check_native_remote.py` à chaque version d'OpenClaw : une compétence amont du même nom prendrait la commande |
 
+## D-G05-T6A-01 — Relais local de la Control UI (décidée, lot T6a en revue)
+
+Décisions de Mathias du 26 décembre 2026 : le relais d'abord, dans sa propre PR, désactivé par défaut ; composant : Caddy, du dépôt Fedora. Les mots de passe sont vérifiés par Caddy, seul dans un réseau privé. Écarté : un module Python maison à maintenir, ou `allowLoopback`. [Rapport](validation/G05_T6A_RELAIS.md).
+
+| Élément | Valeur |
+| --- | --- |
+| Code | `relay.py`, `config/relay/`, `28_relay.sh`, `lib/relay.sh` |
+| Dépendance | Paquet Fedora `caddy`, installé à l'activation seulement, mis à jour par Fedora, non épinglé |
+| Écarts avec la liste de T2b | Le Gateway reste en boucle locale : une règle propre au lien privé remplace `bind: custom` et la modification de firewalld. Une adresse par identité, et non un port |
+| État et sauvegarde | Empreintes des mots de passe : `/etc/clawfedora-relay`, jamais sauvegardées. Mot de passe local du Gateway : configuration OpenClaw, comme le jeton avant lui |
+| Reprise | `28_relay.sh disable --apply` peut être relancé après un échec |
+| Retour arrière | La même commande : nouveau jeton, services, règle et étiquettes retirés ; données et paquet Caddy conservés |
+| Maintenance | Rejouer `check_native_relay.py` à chaque version d'OpenClaw : deux comportements amont sont contournés par des étapes explicites (rapport §4) |
+
+## D-G05-T6-02 — Fonctions GitHub et Notion hors conversation (décidée le 26 décembre 2026)
+
+Création de dépôt, protections, lots de blocs, texte mis en forme, tableaux et images Notion restent en ligne de commande. Aucun lot supplémentaire.
+
 ## À décider
 
 | Sujet | Constat | Options |
 | --- | --- | --- |
-| Intégration de l'option C (D-G05-R03) | Démontrée sur le candidat ; quatre décisions d'infrastructure listées ci-dessus | Valider les composants, puis une PR d'intégration dédiée |
 | Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
 | Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le laisser tel quel ; ou le désactiver explicitement après audit (changement de comportement des agents) |
-| Fonctions GitHub et Notion encore hors conversation | Création de dépôt, protections, lots de blocs, texte mis en forme, tableaux et images Notion : Atelier ou ligne de commande | À trancher avant T6 : ligne de commande seule (recommandé), ou un lot de plus |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
 | AN-10 (avertissement Node 24.18.0), D09 (G04-8) | Inchangés | Décision de Mathias |

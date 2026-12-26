@@ -1,0 +1,50 @@
+# G05-T6a, D-G05-R03 option C : relais local de la Control UI, une adresse par identité.
+# Installé tel quel dans /etc/clawfedora-relay par scripts/linux/28_relay.sh. Les empreintes
+# des mots de passe sont dans deux fichiers voisins, jamais dans le dépôt.
+{
+	admin off
+	persist_config off
+	auto_https off
+	skip_install_trust
+}
+
+# Arguments : identité, adresse, port. Deux adresses et non deux ports : un navigateur
+# partage ses cookies entre les ports d'une même adresse.
+(identite) {
+	bind {args[1]}
+
+	# Only the page of this very address may write or open a WebSocket.
+	@etranger {
+		header Origin *
+		not header Origin http://{args[1]}:{args[2]}
+	}
+
+	# HTTP APIs that the Control UI does not use: scopes there are declared by the client.
+	@api path /v1 /v1/* /tools /tools/* /hooks /hooks/*
+
+	route {
+		basic_auth bcrypt "ClawFedora {args[0]}" {
+			import {args[0]}.auth
+		}
+		respond @etranger 403
+		respond @api 403
+		reverse_proxy 10.77.0.1:18789 {
+			# Nothing the browser says about identity, rights or origin address goes through.
+			header_up -Authorization
+			header_up -Proxy-Authorization
+			header_up -Forwarded
+			header_up -X-Real-Ip
+			header_up -X-Openclaw-*
+			header_up -X-Occ-*
+			header_up X-Clawfedora-User {args[0]}
+		}
+	}
+}
+
+http://10.77.0.2:18790 {
+	import identite quotidien 10.77.0.2 18790
+}
+
+http://10.77.0.3:18791 {
+	import identite admin 10.77.0.3 18791
+}

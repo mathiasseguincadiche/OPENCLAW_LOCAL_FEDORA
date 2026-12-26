@@ -9,6 +9,8 @@ set -Eeuo pipefail
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 # shellcheck source=scripts/linux/lib/runtime.sh
 source "$REPO_ROOT/scripts/linux/lib/runtime.sh"
+# shellcheck source=scripts/linux/lib/relay.sh
+source "$REPO_ROOT/scripts/linux/lib/relay.sh"
 
 APPLY=0
 PURGE=0
@@ -29,6 +31,7 @@ STATE_ROOT="$RUNTIME_ROOT/state/openclaw"
 cat <<EOF
 UNINSTALL_PLAN runtime=$RUNTIME_ROOT
   service Atelier (et anciens services WebUI/voix s'ils existent): stop verified
+  relais du navigateur, s'il est installé: Gateway remis au jeton, services et règle retirés
   gateway service (managed CLI + state): stop verified, then uninstall
   managed workspaces: remove
   managed venv: remove
@@ -46,6 +49,11 @@ claw_lock_worker
 # Stop the former WebUI stack and the native Atelier before any deletion.
 if ! claw_retire_webui || ! claw_retire_units clawfedora-dashboard.service; then
   echo "UNINSTALL_RESULT=FAIL arrêt des unités non confirmé; rien n'a été supprimé" >&2
+  exit 2
+fi
+# The relay's system parts need the Gateway configuration and CLI: remove them first.
+if claw_relay_present && ! claw_relay_disable "$RUNTIME_ROOT"; then
+  echo "UNINSTALL_RESULT=FAIL relais non retiré; données intactes" >&2
   exit 2
 fi
 # Managed CLI + managed state, stop proven before the first deletion (A02).
