@@ -84,7 +84,7 @@ sudo scripts/validation/run_relay_netns.sh UTILISATEUR /chemin/caddy /chemin/ven
 
 ## 7. Auto-audit
 
-Fait par Claude, auteur du lot : **il n'est pas indépendant**. Les scripts d'audit ne sont pas versionnés.
+Fait par Claude, auteur du lot : **il n'est pas indépendant**. Mathias a choisi de le retenir, sans attendre celui de ChatGPT. Les scripts d'audit ne sont pas versionnés.
 
 | Point | Résultat |
 | --- | --- |
