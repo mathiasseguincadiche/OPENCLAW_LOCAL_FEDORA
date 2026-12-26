@@ -546,7 +546,7 @@ def test_a_summary_leaves_without_the_tools_and_a_turn_keeps_them(tmp_path: Path
 
 def test_a_summary_asked_during_a_turn_leaves_without_the_tools(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
-    ask = {"role": "user", "content": gate.SUMMARY_REQUEST + " It replaces the conversation."}
+    ask = {"role": "user", "content": f"Ma question{gate.SUMMARY_REQUEST} except the"}
     tools = {"tools": [{"type": "function"}]}
 
     def body(*messages: dict[str, Any]) -> bytes:
@@ -558,9 +558,9 @@ def test_a_summary_asked_during_a_turn_leaves_without_the_tools(tmp_path: Path) 
         assert _Upstream.bodies == [{"model": MODEL, "messages": [ask]}]
     parts = {"role": "user", "content": [{"type": "text", "text": ask["content"]}]}
     assert gate.asks_for_a_summary(body(parts))
-    # A turn keeps its tools: the sentence quoted, older, or written by the model.
+    # A turn keeps its tools: the sentence older, written by the model, or only its beginning.
     answer = {"role": "assistant", "content": ask["content"]}
-    question = {"role": "user", "content": f"Que veut dire « {gate.SUMMARY_REQUEST} » ?"}
+    question = {"role": "user", "content": "Que veut dire « context checkpoint » ?"}
     for messages in ((ask, question), (ask, answer), (question,), ()):
         assert not gate.asks_for_a_summary(body(*messages))
     for raw in (b"", b"{", b"[]", b'{"messages": [1]}', b'{"messages": [{"role": "user"}]}'):

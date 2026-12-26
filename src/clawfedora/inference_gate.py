@@ -79,7 +79,9 @@ REFUSAL = "ClawFedora : génération refusée par la porte d'inférence"
 OTHER_TURN = "requête d'un autre tour que le tour admis en cours"
 INTERNAL = "erreur interne de la porte"
 BUSY = "requête amont précédente encore active ou incertaine"
-SUMMARY_REQUEST = "Write the context checkpoint for this session now."  # OpenClaw's own words
+# OpenClaw's own words, which it adds to the end of the question when a turn is running.
+SUMMARY_REQUEST = ("Write the context checkpoint for this session now. "
+                   "It replaces the conversation above")
 TITLE = "titre automatique de conversation : la place est gardée pour la question"
 
 Peer = tuple[str, int]
@@ -281,9 +283,9 @@ def asks_for_a_summary(body: bytes) -> bool:
         return False
     content = last.get("content")
     if isinstance(content, list):
-        content = next((part.get("text") for part in content if isinstance(part, dict)
-                        and part.get("type") == "text"), None)
-    return isinstance(content, str) and content.startswith(SUMMARY_REQUEST)
+        content = "\n".join(part["text"] for part in content if isinstance(part, dict)
+                            and isinstance(part.get("text"), str))
+    return isinstance(content, str) and SUMMARY_REQUEST in content
 
 
 def _user_texts(payload: object) -> list[str]:
