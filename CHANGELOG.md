@@ -4,6 +4,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T6b — OpenClaw seul au quotidien
+
+- `./menu.sh --action bascule-status|bascule-enable|bascule-disable` : OpenClaw devient la seule interface de tous les jours (navigateur par le relais, et terminal), ou l'Atelier revient. L'Atelier reste le défaut.
+- La bascule archive d'abord les discussions et vérifie leur sauvegarde. Rien n'est supprimé, un échec remet l'état précédent.
+- Installation, mise à niveau, désinstallation et contrôles de réception respectent l'interface choisie.
+- Correction : avec le relais, le terminal OpenClaw était refusé (« unauthorized ») tant que le worker n'avait pas travaillé.
+- Contrôle candidat `scripts/validation/check_native_bascule.py` (hors CI, 9 verdicts PASS, inférence simulée). [Rapport](docs/validation/G05_T6B_BASCULE.md).
+
 ### G05-T6a — Relais local du navigateur
 
 - `scripts/linux/28_relay.sh` active, retire ou montre un relais local (Caddy) devant la Control UI : une adresse `quotidien` sans droit d'administration, une adresse `admin`. Désactivé par défaut ; `./menu.sh --action relay-status|relay-enable|relay-disable`.

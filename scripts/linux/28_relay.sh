@@ -59,6 +59,10 @@ if [[ "$ACTION" == disable ]]; then
     exit 1
   }
   echo "RELAY_RESULT=PASS action=disable"
+  if [[ "$(claw_daily_py state "$RUNTIME_ROOT" 2>/dev/null || true)" == native ]]; then
+    echo "OpenClaw est la seule interface quotidienne : sans relais, utiliser le terminal," >&2
+    echo "ou revenir à l'Atelier : ./menu.sh --action bascule-disable --apply" >&2
+  fi
   exit 0
 fi
 

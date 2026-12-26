@@ -42,7 +42,15 @@ OPENCLAW="$(claw_openclaw_bin)" || { echo "OpenClaw absent : ./menu.sh --action 
 # Same environment boundary as the worker. No --local: every turn goes through the Gateway,
 # so through the admission and the human approvals.
 case "$ACTION" in
-  open) claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" tui --session "agent:$VALUE:main" ;;
+  # Relay on: the TUI, unlike the CLI, does not read the local password in the configuration
+  # (measured on 2026.12.7, G05-T6b). OpenClaw documents this variable for it.
+  open)
+    PASSWORD="$(PYTHONPATH="$(claw_repo_root)/src" "$(claw_python)" -m clawfedora.relay \
+      local-password "$RUNTIME_ROOT")"
+    [[ -z "$PASSWORD" ]] || export OPENCLAW_GATEWAY_PASSWORD="$PASSWORD"
+    unset PASSWORD
+    claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" tui --session "agent:$VALUE:main"
+    ;;
   devices) claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" devices list ;;
   approve) claw_agent_exec "$RUNTIME_ROOT" "$OPENCLAW" devices approve "$VALUE" ;;
 esac

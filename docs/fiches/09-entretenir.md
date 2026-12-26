@@ -64,9 +64,26 @@ En préparation : dépend du candidat OpenClaw, pas encore déployé ni essayé 
 
 Ces adresses n'existent que sur ce poste. Le terminal et le worker gardent les droits d'administration : la séparation concerne le navigateur. Pour changer les mots de passe : `scripts/linux/28_relay.sh passwords --apply`.
 
+## Utiliser OpenClaw seul, ou revenir à l'Atelier
+
+En préparation, comme le relais, qui doit être actif. L'Atelier reste l'interface par défaut.
+
+```bash
+./menu.sh --action bascule-enable            # plan, sans rien changer
+./menu.sh --action bascule-enable --apply    # archive les discussions, puis arrête l'Atelier
+```
+
+Le navigateur (`http://10.77.0.2:18790`) et `./menu.sh --action terminal` deviennent les seules interfaces. Rien n'est supprimé, et un échec remet l'état précédent. Pour retrouver l'Atelier et ses discussions :
+
+```bash
+./menu.sh --action bascule-disable --apply
+```
+
+Seul l'Atelier permet encore de modifier ton profil d'accompagnement, de reprendre une revue d'image et de mettre en forme une page Notion : reviens-y au besoin.
+
 ## Archiver les discussions de l'Atelier
 
-L'Atelier sera retiré plus tard (lot T6b). Ses discussions restent alors lisibles dans une archive :
+La bascule ci-dessus le fait elle-même. Pour le faire à part :
 
 ```bash
 ./menu.sh --action atelier-history-export

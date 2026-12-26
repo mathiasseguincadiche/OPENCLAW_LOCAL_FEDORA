@@ -337,6 +337,26 @@ claw_port_listening() {
 # OPENCLAW_CONFIG_PATH would target another instance. Returns 2 before any removal when the
 # stop cannot be confirmed, so callers must not delete anything after a failure.
 # Usage: claw_uninstall_gateway STATE_DIR [PORT]   (port: config/platform.yaml default_port)
+# G05-T6b: the interface used every day ("atelier" or "native"); fails on an altered choice.
+claw_daily_py() {
+  local repo_root python
+  repo_root="$(claw_repo_root)" || return $?
+  python="$(claw_python)" || return $?
+  PYTHONPATH="$repo_root/src${PYTHONPATH:+:$PYTHONPATH}" "$python" -m clawfedora.daily_surface "$@"
+}
+claw_atelier_launcher() {
+  mkdir -p "$HOME/.local/share/applications" || return 1
+  cat > "$HOME/.local/share/applications/clawfedora-atelier.desktop" <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Atelier IA Fedora
+Comment=Discussions, agents, projets et outils locaux
+Exec=xdg-open http://127.0.0.1:18890
+Icon=applications-development
+Terminal=false
+Categories=Development;
+DESKTOP
+}
 claw_uninstall_gateway() {
   local state_dir="$1" port="${2:-18789}" unit="openclaw-gateway.service"
   local cli="" unit_known=0 cli_rc=0 waited=0

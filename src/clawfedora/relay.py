@@ -123,6 +123,16 @@ def patch_off(runtime: Path) -> dict[str, Any]:
     }}
 
 
+def local_password(runtime: Path) -> str:
+    """The password the TUI needs with the relay, which it does not read by itself; empty
+    otherwise, and then nothing changes for it. Same account, same right as the token."""
+    try:
+        config = _private_config(runtime)
+    except FileNotFoundError:
+        return ""
+    return str(config["gateway"]["auth"]["password"]) if state(config) == "on" else ""
+
+
 def pairing_request(answer: str) -> str:
     """The request number that OpenClaw gave to our own CLI call, or ``paired``.
 
@@ -185,7 +195,8 @@ PATCHES = {"patch-on": patch_on, "patch-password": patch_password, "patch-off": 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="clawfedora.relay")
-    parser.add_argument("action", choices=("state", *PATCHES, "accounts", "pairing"))
+    parser.add_argument("action", choices=(
+        "state", *PATCHES, "accounts", "pairing", "local-password"))
     parser.add_argument("target", type=Path, nargs="?", default=Path("/"),
                         help="runtime géré ; accounts : dossier privé")
     parser.add_argument("--caddy", default="/usr/bin/caddy")
@@ -200,7 +211,10 @@ def main(argv: list[str] | None = None) -> int:
         else:
             if sys.stdout.isatty():
                 raise ValueError("ce réglage contient un secret : il ne s'affiche pas")
-            json.dump(PATCHES[args.action](args.target), sys.stdout)
+            if args.action == "local-password":
+                print(local_password(args.target))
+            else:
+                json.dump(PATCHES[args.action](args.target), sys.stdout)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"ERREUR: {exc}", file=sys.stderr)
         return 2

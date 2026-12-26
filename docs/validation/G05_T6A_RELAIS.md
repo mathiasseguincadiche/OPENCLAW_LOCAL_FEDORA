@@ -74,7 +74,7 @@ Après un retour arrière, cette approbation reste enregistrée, comme celles de
 | Identité `admin` | Droit d'administration effectif |
 | Pages HTTP du Gateway | Arrêter une session : refusé à `quotidien`, permis à `admin` |
 | Chromium, après rechargement | Mêmes droits ; aucun secret dans le stockage du navigateur ; aucun site externe contacté |
-| Worker et terminal | Fonctionnent dans les deux modes |
+| Worker et ligne de commande | Fonctionnent dans les deux modes. **Rectificatif (T6b)** : le terminal de discussion n'avait pas été essayé et était refusé ; [corrigé en T6b](G05_T6B_BASCULE.md) |
 | Retour arrière | Nouveau jeton ; relais et mot de passe local refusés ; aucun autre réglage du Gateway changé |
 | Journal du relais | Aucun mot de passe ni jeton |
 

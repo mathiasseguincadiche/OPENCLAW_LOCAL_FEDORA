@@ -12,7 +12,7 @@ Statuts employés :
 
 `plugins.entries.clawfedora-toolkit.hooks.allowConversationAccess: true`, pour le toolkit seulement. Le hook `before_agent_run` voit ainsi chaque tour (G05-T2a, [rapport](validation/G05_T2A_NATIVE_ADMISSION.md)).
 
-## D-G05-R03 — Usage quotidien de la Control UI native (décidée, intégration en lot T6a)
+## D-G05-R03 — Usage quotidien de la Control UI native (décidée, intégrée en lot T6a, PR #587)
 
 **Décision, texte exact :**
 
@@ -20,7 +20,7 @@ Statuts employés :
 
 Les options A (pas d'usage quotidien de la Control UI) et B (Control UI administrateur au quotidien) sont écartées.
 
-**État au 26 décembre 2026 : intégrée en lot T6a, désactivée par défaut** ([D-G05-T6A-01](#d-g05-t6a-01--relais-local-de-la-control-ui-décidée-lot-t6a-en-revue)). Ce qui suit est le constat du 21 décembre. Rapport : [G05-T2b §4](validation/G05_T2B_NATIVE_SURFACES.md).
+**État au 26 décembre 2026 : intégrée en lot T6a, désactivée par défaut** ([D-G05-T6A-01](#d-g05-t6a-01--relais-local-de-la-control-ui-en-vigueur-pr-587)). Ce qui suit est le constat du 21 décembre. Rapport : [G05-T2b §4](validation/G05_T2B_NATIVE_SURFACES.md).
 
 Faits mesurés sur OpenClaw 2026.12.7 avec des données synthétiques :
 
@@ -191,7 +191,7 @@ Décision de Mathias du 26 décembre 2026 : le jeton est lu par un programme sé
 | Retour arrière | `27_remote_tokens.sh remove NOM` ferme l'opération ; révoquer aussi le jeton chez GitHub ou Notion |
 | Maintenance | Rejouer `check_native_remote.py` à chaque version d'OpenClaw : une compétence amont du même nom prendrait la commande |
 
-## D-G05-T6A-01 — Relais local de la Control UI (décidée, lot T6a en revue)
+## D-G05-T6A-01 — Relais local de la Control UI (en vigueur, PR #587)
 
 Décisions de Mathias du 26 décembre 2026 : le relais d'abord, dans sa propre PR, désactivé par défaut ; composant : Caddy, du dépôt Fedora. Les mots de passe sont vérifiés par Caddy, seul dans un réseau privé. Écarté : un module Python maison à maintenir, ou `allowLoopback`. [Rapport](validation/G05_T6A_RELAIS.md).
 
@@ -209,10 +209,23 @@ Décisions de Mathias du 26 décembre 2026 : le relais d'abord, dans sa propre P
 
 Création de dépôt, protections, lots de blocs, texte mis en forme, tableaux et images Notion restent en ligne de commande. Aucun lot supplémentaire.
 
+## D-G05-T6B-01 — OpenClaw seul au quotidien, réversible (lot T6b, en revue)
+
+Une commande choisit l'interface de tous les jours. L'Atelier reste le défaut ; il est arrêté, jamais supprimé. [Rapport](validation/G05_T6B_BASCULE.md).
+
+| Point | Choix |
+| --- | --- |
+| Code | `daily_surface.py`, `29_bascule.sh`, `lib/bascule.sh` |
+| Préalable | Relais actif (R03) et archive des discussions `READY` (D-G05-T4B-01) |
+| Une seule interface | L'Atelier refuse de démarrer, l'API `chatCompletions` reste fermée |
+| Retour | `bascule-disable --apply`, sans suppression de données |
+| Écarté | Supprimer l'Atelier dans le même lot : plus de retour arrière, et des fonctions sans équivalent (rapport §5) |
+
 ## À décider
 
 | Sujet | Constat | Options |
 | --- | --- | --- |
+| Retrait définitif de l'Atelier | Préparé et réversible (T6b). Reste seul à offrir : profil d'accompagnement, reprise d'une revue d'image, page des mesures, éditions riches de Notion | GO de Mathias après usage réel ; pour chaque fonction, la remplacer ou l'abandonner |
 | Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
 | Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le laisser tel quel ; ou le désactiver explicitement après audit (changement de comportement des agents) |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |

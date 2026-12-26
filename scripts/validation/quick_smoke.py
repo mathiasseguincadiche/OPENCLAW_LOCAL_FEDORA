@@ -10,6 +10,7 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
+from clawfedora.daily_surface import native_checks, native_only
 from clawfedora.lifecycle import collect_health
 from clawfedora.project_worker import worker_lock
 from clawfedora.storage import load_settings, require_storage
@@ -46,7 +47,9 @@ def report(repo: Path, runtime: Path) -> dict[str, Any]:
     with worker_lock(runtime):
         health = collect_health(repo, runtime, probe=True)
     health_checks = {c.id: c.status == "PASS" for c in health.checks}
-    endpoints = {key: local_ok(url) for key, url in ENDPOINTS.items()}
+    native = native_only(runtime)  # G05-T6b: then the Atelier must be stopped
+    endpoints = native_checks() if native else {
+        key: local_ok(url) for key, url in ENDPOINTS.items()}
     projects = (runtime / "projects").is_dir()
     all_good = health.ok and all(endpoints.values()) and projects
     return {
@@ -56,6 +59,7 @@ def report(repo: Path, runtime: Path) -> dict[str, Any]:
         "gpu_observations": {
             c.id: c.detail for c in health.checks if c.id.startswith("model-gpu-probe-")
         },
+        "daily_surface": "native" if native else "atelier",
         "interfaces": endpoints,
         "projects_directory": projects,
         "remote_cloud_tested": False,
@@ -81,7 +85,10 @@ def main(argv: list[str] | None = None) -> int:
     for name, detail in payload["gpu_observations"].items():
         print(f"GPU_OBSERVATION {name}: {detail}")
     print("RECEPTION=" + str(payload["verdict"]))
-    print("ATELIER_CHAT_PATH=NOT_TESTED (voir acceptance-atelier)")
+    if payload["daily_surface"] == "native":
+        print("OPENCLAW_CHAT_PATH=NOT_TESTED (poser une question dans le navigateur)")
+    else:
+        print("ATELIER_CHAT_PATH=NOT_TESTED (voir acceptance-atelier)")
     print("CLOUD=RETIRED (local only) GPU_STRESS=NOT_TESTED (optional)")
     return 0 if payload["verdict"] == "READY_FOR_FIRST_PROJECT" else 1
 

@@ -38,6 +38,13 @@ claw_require_storage "$RUNTIME_ROOT"
 [[ -f "$RUNTIME_ROOT/.openclaw-fedora-runtime" ]] || {
   echo "Runtime de l'atelier absent" >&2; exit 2;
 }
+# G05-T6b: once OpenClaw is the only daily interface, nothing starts the Atelier again but
+# the way back itself (29_bascule.sh). An altered choice is refused.
+SURFACE="$(claw_daily_py state "$RUNTIME_ROOT")"
+[[ "$SURFACE" == atelier ]] || {
+  echo "OpenClaw est la seule interface quotidienne; pour revenir à l'Atelier : ./menu.sh --action bascule-disable --apply" >&2
+  exit 2
+}
 if [[ "$ACTION" == install ]]; then
   # shellcheck disable=SC1091
   source /etc/os-release
@@ -51,17 +58,7 @@ if [[ "$ACTION" == install ]]; then
     -m clawfedora.atelier_setup --root "$REPO_ROOT" \
     --runtime-root "$RUNTIME_ROOT" \
     --unit-root "$HOME/.config/systemd/user"
-  mkdir -p "$HOME/.local/share/applications"
-  cat > "$HOME/.local/share/applications/clawfedora-atelier.desktop" <<'DESKTOP'
-[Desktop Entry]
-Type=Application
-Name=Atelier IA Fedora
-Comment=Discussions, agents, projets et outils locaux
-Exec=xdg-open http://127.0.0.1:18890
-Icon=applications-development
-Terminal=false
-Categories=Development;
-DESKTOP
+  claw_atelier_launcher
   systemctl --user daemon-reload
   systemctl --user enable --now "$UNIT"
 else

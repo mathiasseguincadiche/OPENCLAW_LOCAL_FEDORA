@@ -18,6 +18,7 @@ from clawfedora import (
     atelier_chat,
     atelier_chat_stream,
     chat_github,
+    daily_surface,
     desktop_portal,
     github_pr,
     github_quality,
@@ -782,6 +783,10 @@ def make_server(repo_root: Path, runtime: Path, port: int = 18890) -> DashboardS
 
 
 def serve(repo_root: Path, runtime: Path, port: int = 18890) -> None:
+    if daily_surface.native_only(runtime):
+        raise ValueError("OpenClaw est la seule interface quotidienne ; pour revenir à "
+                         "l'Atelier : ./menu.sh --action bascule-disable --apply")
+
     def terminate(_signum: int, _frame: Any) -> None:
         # shutdown() from the serve_forever thread would deadlock. Unwind the
         # context managers instead, just as Ctrl-C does.
