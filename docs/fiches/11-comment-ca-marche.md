@@ -44,6 +44,20 @@ Le [secrétariat documentaire](../SOCLE_EDITORIAL.md#secrétariat-documentaire) 
 
 Les ports écoutent **en boucle locale** : ce dépôt n'ouvre aucun accès depuis une autre machine.
 
+### Sans l'Atelier (en préparation)
+
+```text
+Toi → navigateur → relais local → Gateway OpenClaw → porte d'inférence → Ollama
+Toi → terminal ────────────────→ Gateway OpenClaw → porte d'inférence → Ollama
+```
+
+- **Le relais** donne deux adresses au navigateur : `quotidien`, sans droit de réglage, et `admin`.
+- **L'admission** contrôle chaque question avant tout calcul : verrou libre, rôle et modèle prévus.
+- **La porte** refuse toute génération qui n'a pas été admise. Une seule à la fois.
+- **Tes commandes** en `/` ne passent par aucun modèle. Le worker et les projets restent les mêmes.
+
+Démontré avec des données fictives et des réponses de modèle simulées, jamais encore sur le PC : [ce qui est prouvé et ce qui manque](../validation/G05_T7_CONSOLIDATION.md).
+
 ## Parcours n° 1 : « Explique-moi ce fichier Terraform »
 
 ```text

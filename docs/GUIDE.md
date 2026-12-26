@@ -29,11 +29,11 @@ L'atelier est conçu pour apprendre **en comprenant**. Tu peux demander une rép
 
 ![Atelier natif, worker et moteurs locaux](diagrams/atelier-architecture.svg)
 
-La demande arrive dans **l'atelier natif unique** (`127.0.0.1:18890`) : Discussions, Projets, GitHub et Notion. Le worker sélectionne le rôle autorisé, qui utilise Qwen, Ornith ou Gemma via Ollama. Les fichiers générés ne constituent pas des preuves d'exécution.
+La demande arrive dans **l'Atelier natif**, l'interface par défaut (`127.0.0.1:18890`) : Discussions, Projets, GitHub et Notion. Le worker sélectionne le rôle autorisé, qui utilise Qwen, Ornith ou Gemma via Ollama. Les fichiers générés ne constituent pas des preuves d'exécution.
 
 | Partie | Rôle dans le système |
 |---|---|
-| **Atelier natif** | Interface unique Discussions · Projets · GitHub · Notion |
+| **Atelier natif** | Interface par défaut : Discussions · Projets · GitHub · Notion |
 | **OpenClaw + worker** | Missions, permissions, orchestration et confirmations |
 | **Ollama / Qwen** | Compréhension, mentorat et vision | 
 | **Ollama / Gemma** | Recherche, architecture, sécurité, rédaction et audit |
@@ -69,6 +69,8 @@ Pour une application Linux à déployer, l'intérêt est de ne pas mélanger arc
 **Règle pratique :** si tu as déjà un fichier `.tf` et veux seulement comprendre son contenu, **ne crée pas un projet**. Pour un extrait court sans secret, colle le texte utile dans le fil ; pour les documents de référence, utilise les imports du projet.
 
 → [Parcours DevOps commenté, du besoin au livrable](EXEMPLE_PARCOURS_DEVOPS.md) · [Piloter les projets](fiches/04-atelier-projets.md).
+
+**Et OpenClaw directement ?** Tu pourras faire la même chose dans le navigateur OpenClaw ou un terminal, sans l'Atelier. C'est en préparation : développé et testé, pas encore essayé sur ton PC. → [Discuter dans OpenClaw](fiches/03-discuter.md#discuter-dans-openclaw) · [Conduire un projet](fiches/04-atelier-projets.md#conduire-un-projet-dans-openclaw).
 
 ## 5. Quel rôle choisir ?
 

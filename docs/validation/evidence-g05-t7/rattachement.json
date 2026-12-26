@@ -1,0 +1,571 @@
+{
+ "schema": 1,
+ "etats": {
+  "CANDIDAT": "testé en CI et démontré sur le candidat, données synthétiques et inférence simulée",
+  "CI": "testé en CI ; le candidat n'apporte au plus qu'un complément",
+  "PARTIEL": "une partie du critère n'est pas démontrée par le logiciel",
+  "PHYSIQUE": "démontrable seulement sur le poste"
+ },
+ "cas": [
+  {
+   "id": "T-01",
+   "objet": "Versions, bundle, schéma",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_openclaw_version_lock.py::test_openclaw_version_is_written_once_and_locked_exactly",
+    "tests/test_openclaw_version_lock.py::test_install_and_config_scripts_use_exact_openclaw_equality",
+    "tests/test_config_versions.py",
+    "tests/test_node_engine.py::test_openclaw_range_matches_npm_semantics",
+    "tests/test_node_engine.py::test_installers_use_nodejs24_and_check_the_engine_before_npm_ci",
+    "tests/test_native_candidate_ci.py"
+   ],
+   "candidat": [
+    "evidence-g05-t2b/surfaces-report.json#config_neutralisations_valid",
+    "evidence-g05-t2b/surfaces-report.json#guard_accepts_production_gateway"
+   ],
+   "reste": "Candidat non approuvé pour le déploiement ; avertissement Node 24.18.0 à trancher. Configuration effective du poste : NOT_RUN"
+  },
+  {
+   "id": "T-02",
+   "objet": "Roster et routage",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_openclaw_config.py::test_ollama_patch_has_seven_agents_and_strict_tools",
+    "tests/test_openclaw_config.py::test_no_cloud_provider_can_be_enabled_even_by_a_legacy_caller",
+    "tests/test_agents.py::test_agent_assets_and_specs_are_complete",
+    "tests/test_native_admission.py::test_turn_must_run_on_the_role_pinned_local_model",
+    "tests/test_native_admission.py::test_roster_check_is_shared_with_the_worker"
+   ],
+   "candidat": [
+    "evidence-g05-t2b/surfaces-report.json#ca573_06_bypass_configurations_refused",
+    "evidence-g05-t2b/surfaces-report.json#ca573_06_runtime_patch_refused_at_next_turn",
+    "evidence-g05-t4b/dialogues-report.json#role_change_opens_its_own_context"
+   ],
+   "reste": "Un échange réel avec chacun des sept rôles : NOT_RUN"
+  },
+  {
+   "id": "T-03",
+   "objet": "Intégrité des modèles",
+   "etat": "CI",
+   "ci": [
+    "tests/test_daily_observations.py::test_adoption_refuses_a_changed_model_tag",
+    "tests/test_daily_observations.py::test_wrong_quantization_cannot_pass_inventory",
+    "tests/test_native_admission.py::test_failed_native_checks_refuse_and_release",
+    "tests/test_native_admission.py::test_a_compaction_runs_the_turn_checks"
+   ],
+   "candidat": [],
+   "reste": "Une empreinte divergente n'a pas été essayée sur le candidat, seulement en CI. Empreintes réelles des trois modèles : NOT_RUN"
+  },
+  {
+   "id": "T-04",
+   "objet": "Entrées d'inférence",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_native_admission.py::test_a_ticket_is_issued_only_by_the_lock_holder",
+    "tests/test_native_admission.py::test_a_native_request_cannot_consume_the_worker_ticket",
+    "tests/test_native_admission.py::test_chat_send_with_the_exact_http_ticket_key_cannot_consume_it",
+    "tests/test_native_admission.py::test_worker_turn_is_admitted_by_ticket_without_taking_the_lock",
+    "tests/test_inference_gate.py::test_the_gateway_provider_points_at_the_gate_not_at_ollama",
+    "tests/test_inference_gate.py::test_no_record_means_no_generation",
+    "tests/test_inference_gate.py::test_ca_573_04_a_connection_of_another_process_is_refused",
+    "tests/test_local_vision.py::test_vision_uses_exact_local_model_and_preflight_under_worker_lock",
+    "tests/test_consolidation_g05.py::test_every_direct_path_to_ollama_is_known_and_locked"
+   ],
+   "candidat": [
+    "evidence-g05-t2b/admission-gated-report.json#native_turns_admitted_holding_lock",
+    "evidence-g05-t2b/admission-gated-report.json#worker_turns_admitted_by_ticket",
+    "evidence-g05-t2b/admission-gated-report.json#ticket_not_consumed_by_native_requests",
+    "evidence-g05-t2b/surfaces-report.json#gate_refuses_unadmitted_local_callers",
+    "evidence-g05-t2b/surfaces-report.json#ca573_06_generations_reach_ollama_only_through_gate",
+    "evidence-g05-t4b/dialogues-report.json#terminal_question_admitted_and_answered",
+    "evidence-g05-t5c/failures-report.json#other_process_refused"
+   ],
+   "reste": "Un programme du même compte Fedora peut joindre Ollama directement : limite connue (R12)"
+  },
+  {
+   "id": "T-05",
+   "objet": "Hook absent, en erreur ou refus",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_native_admission_hook.py::test_refusal_crash_or_bad_answer_blocks_the_turn",
+    "tests/test_native_admission_hook.py::test_missing_runtime_or_run_id_blocks_without_starting_the_helper",
+    "tests/test_native_admission_hook.py::test_a_silent_helper_is_killed_and_the_turn_blocked_before_the_hook_budget",
+    "tests/test_native_admission.py::test_request_parsing_fails_closed",
+    "tests/test_native_surfaces_check.py::test_the_failure_matrix_covers_every_surface_and_variant",
+    "tests/test_native_surfaces_check.py::test_the_ungated_control_may_reach_ollama_directly"
+   ],
+   "candidat": [
+    "evidence-g05-t2b/surfaces-report.json#gate_fail_closed_every_toolkit_failure",
+    "evidence-g05-t2b/surfaces-report.json#gate_down_fails_closed",
+    "evidence-g05-t2b/surfaces-report.json#ungated_control_fails_open_upstream",
+    "evidence-g05-t2b/surfaces-report.json#gate_admits_hooked_turns_witness"
+   ],
+   "reste": "Unités systemd de la porte et du Gateway : NOT_RUN"
+  },
+  {
+   "id": "T-06",
+   "objet": "Concurrence et maintenance",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_maintenance_lock.py::test_backup_is_refused_while_a_generation_holds_the_lock",
+    "tests/test_maintenance_lock.py::test_shell_maintenance_and_gaming_wait_for_recovery_of_an_uncertain_end",
+    "tests/test_project_queue.py::test_busy_worker_leaves_queue_untouched",
+    "tests/test_native_admission.py::test_gaming_mode_refuses_native_turns",
+    "tests/test_local_vision.py::test_vision_uses_exact_local_model_and_preflight_under_worker_lock",
+    "tests/test_inference_gate.py::test_ca_573_05_the_owner_cannot_run_two_generations_at_once",
+    "tests/test_inference_gate.py::test_ca_573_07_the_lock_cannot_change_hands_under_an_admitted_request"
+   ],
+   "candidat": [
+    "evidence-g05-t2b/admission-gated-report.json#concurrency_no_overlap",
+    "evidence-g05-t2b/admission-gated-report.json#R01_native_refused_while_worker_holds_lock",
+    "evidence-g05-t2b/admission-gated-report.json#gaming_mode_refused",
+    "evidence-g05-t2b/admission-gated-report.json#inference_gate_one_generation_at_a_time_through_the_gate",
+    "evidence-g05-t2b/surfaces-report.json#ca573_05_one_generation_at_a_time",
+    "evidence-g05-t4a/missions-report.json#one_generation_at_a_time",
+    "evidence-g05-t4b/dialogues-report.json#busy_machine_refuses_the_terminal",
+    "evidence-g05-t5c/failures-report.json#one_generation_at_a_time"
+   ],
+   "reste": "Arrêt réel d'Ollama après une génération interrompue : NOT_RUN"
+  },
+  {
+   "id": "T-07",
+   "objet": "Sortie partielle",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_openclaw_termination.py",
+    "tests/test_chat_termination.py",
+    "tests/test_session_projects.py::test_an_unfinished_answer_is_marked",
+    "tests/test_native_integrations.py::test_the_toolkit_keeps_no_unfinished_answer",
+    "tests/test_inference_gate.py::test_ca_573_05_a_client_gone_mid_stream_stops_and_attests"
+   ],
+   "candidat": [
+    "evidence-g05-t4b/dialogues-report.json#truncated_answer_says_so",
+    "evidence-g05-t4b/dialogues-report.json#failed_answer_says_so",
+    "evidence-g05-t4b/dialogues-report.json#stopped_answer_kept_partial",
+    "evidence-g05-t4b/dialogues-report.json#whole_answer_not_marked",
+    "evidence-g05-t4b/dialogues-report.json#flood_keeps_each_message_once",
+    "evidence-g05-t2b/admission-gated-report.json#sse_disconnect_settled_or_blocking",
+    "evidence-g05-t2b/admission-gated-report.json#gateway_crash_blocks_until_recovery"
+   ],
+   "reste": "Avec de vrais modèles, sur le poste : NOT_RUN"
+  },
+  {
+   "id": "T-08",
+   "objet": "Authentification et droits",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_operator_access.py::test_forged_origin_and_confirmation_cannot_dispatch",
+    "tests/test_operator_access.py::test_malformed_and_duplicate_authorization_are_rejected",
+    "tests/test_relay.py::test_daily_rights_never_include_administration",
+    "tests/test_relay.py::test_only_our_own_exact_request_is_approved",
+    "tests/test_session_projects.py::test_commands_need_the_scope_of_a_person",
+    "tests/test_chat_approvals.py::test_a_code_is_valid_once"
+   ],
+   "candidat": [
+    "evidence-g05-t2b/identity-report.json#direct_forged_headers_refused",
+    "evidence-g05-t2b/identity-report.json#forged_admin_header_through_proxy_stays_daily",
+    "evidence-g05-t2b/identity-report.json#proxy_requires_its_credentials",
+    "evidence-g05-t2b/identity-report.json#daily_identity_after_restart",
+    "evidence-g05-t6a/relay-report.json#own_password_required",
+    "evidence-g05-t6a/relay-report.json#other_pages_refused",
+    "evidence-g05-t6a/relay-report.json#forged_headers_stay_daily",
+    "evidence-g05-t6a/relay-report.json#forged_local_requests_refused",
+    "evidence-g05-t6a/relay-report.json#no_browser_device_with_admin",
+    "evidence-g05-t4b/dialogues-report.json#new_terminal_waits_for_approval"
+   ],
+   "reste": "Le rejeu d'une connexion navigateur enregistrée n'a pas été essayé. Le nombre d'essais de mot de passe du relais n'est pas limité"
+  },
+  {
+   "id": "T-09",
+   "objet": "Administration et modèles",
+   "etat": "PARTIEL",
+   "ci": [
+    "tests/test_openclaw_config.py::test_ollama_patch_has_seven_agents_and_strict_tools",
+    "tests/test_openclaw_config.py::test_no_cloud_provider_can_be_enabled_even_by_a_legacy_caller",
+    "tests/test_relay.py::test_daily_rights_never_include_administration",
+    "tests/test_native_surfaces_check.py::test_scope_refusal_needs_the_scope_in_the_refusal",
+    "tests/test_native_surfaces_check.py::test_method_table_is_parsed_from_the_shipped_policy"
+   ],
+   "candidat": [
+    "evidence-g05-t2b/surfaces-report.json#daily_admin_methods_refused_without_effect",
+    "evidence-g05-t2b/surfaces-report.json#daily_slash_config_without_effect",
+    "evidence-g05-t2b/surfaces-report.json#terminal_disabled_with_witness",
+    "evidence-g05-t2b/surfaces-report.json#templates_disabled_with_witness",
+    "evidence-g05-t6a/relay-report.json#daily_without_admin",
+    "evidence-g05-t6a/relay-report.json#http_apis_closed",
+    "evidence-g05-t5b/entries-report.json#library_skill_never_reaches_a_role",
+    "evidence-g05-t5b/entries-report.json#other_uploads_stay_administrator_only"
+   ],
+   "reste": "R18 ouvert : une partie des méthodes qu'un appareil quotidien peut appeler en écriture n'a pas été mesurée. Le greffon amont skill-workshop reste actif, décision à prendre"
+  },
+  {
+   "id": "T-10",
+   "objet": "Secrets et données",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_agent_environment.py::test_exact_allowlist_and_operator_keeps_credentials",
+    "tests/test_agent_environment.py::test_toolkit_executes_with_a_narrower_allowlist_even_if_gateway_is_dirty",
+    "tests/test_trust_boundaries.py",
+    "tests/test_native_remote.py::test_a_failure_shows_no_token_and_is_not_retried",
+    "tests/test_native_remote.py::test_a_token_is_held_for_one_operation_and_never_exported",
+    "tests/test_native_remote.py::test_every_kind_of_token_is_refused_in_a_publication",
+    "tests/test_relay.py::test_the_patch_is_not_shown_on_a_screen"
+   ],
+   "candidat": [
+    "evidence-g05-t5d/draft-report.json#draft.token_in_its_own_files_only",
+    "evidence-g05-t5d/draft-report.json#draft.token_in_no_environment_nor_argument",
+    "evidence-g05-t5d/draft-report.json#draft.model_cannot_read_the_token_file",
+    "evidence-g05-t5d/failures-report.json#failures.token_in_its_own_files_only",
+    "evidence-g05-t5a/integrations-report.json#personal_gh_login_never_read",
+    "evidence-g05-t6a/relay-report.json#relay_log_without_secret"
+   ],
+   "reste": "R07 ouvert : l'effet d'une connexion volontaire « Connect My GitHub » n'est pas qualifié. Ne pas utiliser ce bouton"
+  },
+  {
+   "id": "T-11",
+   "objet": "Vie privée",
+   "etat": "PARTIEL",
+   "ci": [
+    "tests/test_local_only_contracts.py",
+    "tests/test_web_access.py::test_private_mode_disables_all_agent_web_grants_and_native_tools",
+    "tests/test_web_access.py::test_connected_mode_requires_explicit_reversal_and_retains_original_grants"
+   ],
+   "candidat": [
+    "evidence-g05-t2b/surfaces-report.json#no_external_host_from_browser",
+    "evidence-g05-t2b/surfaces-report.json#guard_offline_no_network",
+    "evidence-g05-t2b/surfaces-report.json#startup_offline_without_model_catalog",
+    "evidence-g05-t2b/surfaces-report.json#upstream_plugin_feed_at_startup_observed",
+    "evidence-g05-t5a/integrations-report.json#github_never_reached_without_a_person",
+    "evidence-g05-t5d/sources-report.json#sources.nothing_requested_before_the_code"
+   ],
+   "reste": "Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : décision à prendre. Bouton « Connect My GitHub » : voir T-10"
+  },
+  {
+   "id": "T-12",
+   "objet": "Séparation des rôles et projets",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_session_projects.py::test_two_projects_two_roles_never_mix",
+    "tests/test_session_projects.py::test_forged_project_identifiers_bind_nothing",
+    "tests/test_session_projects.py::test_a_copied_conversation_only_takes_the_project_of_its_source",
+    "tests/test_session_projects.py::test_a_lost_binding_fails_closed",
+    "tests/test_multi_project_selection.py",
+    "tests/test_native_mission_integrity.py::test_a_recreated_project_shows_nothing_of_the_old_one"
+   ],
+   "candidat": [
+    "evidence-g05-t3/projects-report.json#no_cross_project_data",
+    "evidence-g05-t3/projects-report.json#free_session_gets_no_tool",
+    "evidence-g05-t3/projects-report.json#forged_parameters_refused",
+    "evidence-g05-t3/projects-report.json#another_conversation_reads_the_other_project",
+    "evidence-g05-t3/projects-report.json#copied_conversation_keeps_its_source_project",
+    "evidence-g05-t4a/missions-report.json#old_project_code_refused",
+    "evidence-g05-t5b/join-report.json#joined_text_stays_in_its_project",
+    "evidence-g05-t5c/manual-report.json#summary_ignores_other_conversations"
+   ],
+   "reste": "Aucun manque logiciel connu. Poste : NOT_RUN"
+  },
+  {
+   "id": "T-13",
+   "objet": "Fichiers et artefacts",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_native_attachments.py::test_files_enter_the_bound_project_with_their_exact_bytes",
+    "tests/test_native_attachments.py::test_a_refused_file_refuses_the_whole_message",
+    "tests/test_native_attachments.py::test_only_the_stored_uploads_can_be_named",
+    "tests/test_native_attachments.py::test_limits",
+    "tests/test_native_attachments.py::test_an_interrupted_addition_is_undone",
+    "tests/test_session_projects.py::test_a_link_in_the_project_is_refused",
+    "tests/test_session_projects.py::test_a_special_file_in_the_project_is_refused",
+    "tests/test_native_integrations.py::test_a_changed_or_foreign_file_is_never_copied",
+    "tests/test_native_integrations.py::test_a_linked_copy_folder_is_refused",
+    "tests/test_file_artifacts.py::test_artifact_reader_refuses_inconsistent_receipt"
+   ],
+   "candidat": [
+    "evidence-g05-t5b/join-report.json#join_adds_exact_bytes",
+    "evidence-g05-t5b/join-report.json#join_refuses_all_or_nothing",
+    "evidence-g05-t5b/join-report.json#join_never_replaces",
+    "evidence-g05-t5b/join-report.json#no_temporary_file_left",
+    "evidence-g05-t5b/questions-report.json#documents_never_reach_the_model",
+    "evidence-g05-t5b/questions-report.json#false_image_refused",
+    "evidence-g05-t5b/entries-report.json#model_cannot_open_an_upload",
+    "evidence-g05-t5a/integrations-report.json#produced_file_listed_and_copied"
+   ],
+   "reste": "OpenClaw garde sur le disque chaque fichier envoyé, même refusé. Coller une capture sous Wayland : NOT_RUN"
+  },
+  {
+   "id": "T-14",
+   "objet": "Historique",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_atelier_history.py::test_an_export_can_run_again_without_any_change",
+    "tests/test_atelier_history.py::test_a_longer_or_different_archive_is_never_replaced",
+    "tests/test_atelier_history.py::test_adversarial_text_stays_text",
+    "tests/test_atelier_history.py::test_an_interrupted_export_ends_the_next_time",
+    "tests/test_atelier_history.py::test_ready_needs_a_backup_that_restores_the_same_bytes",
+    "tests/test_native_chat_recovery.py"
+   ],
+   "candidat": [
+    "evidence-g05-t4b/dialogues-report.json#atelier_history_archived_once",
+    "evidence-g05-t4b/dialogues-report.json#atelier_history_in_the_backup",
+    "evidence-g05-t4b/dialogues-report.json#restart_keeps_the_conversation",
+    "evidence-g05-t4b/dialogues-report.json#restart_replays_nothing",
+    "evidence-g05-t4b/dialogues-report.json#restore_brings_no_approval_back",
+    "evidence-g05-t5c/failures-report.json#empty_summary_changes_nothing",
+    "evidence-g05-t5c/manual-report.json#history_stays_readable",
+    "evidence-g05-t6b/bascule-report.json#history_archived_and_restorable"
+   ],
+   "reste": "Une discussion de l'Atelier se relit, elle ne se reprend pas dans OpenClaw (choix D-G05-T4B-01). Vraies discussions : NOT_RUN"
+  },
+  {
+   "id": "T-15",
+   "objet": "Déroulement d'un projet",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_native_missions.py::test_the_whole_framing_goes_through_the_human_codes",
+    "tests/test_native_missions.py::test_a_killed_job_is_told_and_never_replayed",
+    "tests/test_project_engine.py::test_complete_project_lifecycle_requires_human_approval",
+    "tests/test_orchestration_acceptance.py",
+    "tests/test_native_mission_integrity.py::test_a_revision_shows_its_reason_and_dies_with_the_plan_it_measured",
+    "tests/test_native_mission_integrity.py::test_delivery_names_every_file_and_verdict"
+   ],
+   "candidat": [
+    "evidence-g05-t4a/missions-report.json#analysis_questions_plan",
+    "evidence-g05-t4a/missions-report.json#mission_reaches_delivery",
+    "evidence-g05-t4a/missions-report.json#pause_stops_after_the_task",
+    "evidence-g05-t4a/missions-report.json#crash_is_told_and_nothing_replayed"
+   ],
+   "reste": "La demande de correction (/modifier) est testée en CI, pas sur le candidat. Réponses des rôles écrites d'avance : qualité réelle NOT_RUN"
+  },
+  {
+   "id": "T-16",
+   "objet": "Approbations",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_chat_approvals.py::test_a_code_is_valid_once",
+    "tests/test_chat_approvals.py::test_a_code_expires_after_fifteen_minutes",
+    "tests/test_chat_approvals.py::test_a_changed_target_spends_the_code_without_approving",
+    "tests/test_session_projects.py::test_no_model_tool_accepts_an_approval",
+    "tests/test_native_missions.py::test_the_delivery_code_is_spent_by_the_job",
+    "tests/test_native_mission_integrity.py::test_a_code_dies_when_the_state_it_relied_on_changes"
+   ],
+   "candidat": [
+    "evidence-g05-t4a/missions-report.json#approval_unreachable_without_the_person",
+    "evidence-g05-t4a/missions-report.json#changed_draft_refused",
+    "evidence-g05-t4a/missions-report.json#changed_deliverable_refused",
+    "evidence-g05-t4a/missions-report.json#whole_plan_shown_before_its_code",
+    "evidence-g05-t4b/dialogues-report.json#agent_message_is_never_a_command",
+    "evidence-g05-t5a/integrations-report.json#no_tool_carries_a_decision",
+    "evidence-g05-t5d/draft-report.json#draft.code_used_once",
+    "evidence-g05-t5d/draft-report.json#draft.no_tool_carries_a_publication"
+   ],
+   "reste": "Un programme du même compte Fedora reste hors de cette protection (R12)"
+  },
+  {
+   "id": "T-17",
+   "objet": "Recherche (G04)",
+   "etat": "CI",
+   "ci": [
+    "tests/test_research_synthetic.py",
+    "tests/test_research_replay_cli.py",
+    "tests/test_knowledge.py",
+    "tests/test_native_integrations.py::test_a_research_note_shows_what_is_not_verified",
+    "tests/test_native_integrations.py::test_a_changed_source_is_no_longer_quoted",
+    "tests/test_native_integrations.py::test_search_quotes_only_the_bound_project"
+   ],
+   "candidat": [
+    "evidence-g05-t5a/integrations-report.json#search_quotes_only_its_project",
+    "evidence-g05-t5a/integrations-report.json#answer_kept_then_read"
+   ],
+   "reste": "Scénarios synthétiques. Vraie recherche sur le Web depuis OpenClaw : NOT_RUN. G04-8 suspendu"
+  },
+  {
+   "id": "T-18",
+   "objet": "Documents (G03)",
+   "etat": "CI",
+   "ci": [
+    "tests/test_g03_2_assembly.py",
+    "tests/test_g03_render_reliability.py",
+    "tests/test_document_continuity.py",
+    "tests/test_native_integrations.py::test_deliverables_are_listed_with_their_digest",
+    "tests/test_native_integrations.py::test_ca_583_03_one_version_only"
+   ],
+   "candidat": [
+    "evidence-g05-t5a/integrations-report.json#produced_file_listed_and_copied",
+    "evidence-g05-t5a/integrations-report.json#ca583_03_preview_of_one_version"
+   ],
+   "reste": "Ouverture dans Word et LibreOffice sur le poste : NOT_RUN"
+  },
+  {
+   "id": "T-19",
+   "objet": "GitHub et Notion",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_native_remote.py::test_preparing_requests_nothing_and_opens_no_token",
+    "tests/test_native_remote.py::test_a_draft_is_created_once_with_what_was_shown",
+    "tests/test_native_remote.py::test_a_changed_deliverable_is_never_sent",
+    "tests/test_native_remote.py::test_a_block_changed_on_notion_is_not_overwritten",
+    "tests/test_native_remote.py::test_the_receipt_exists_before_the_first_request",
+    "tests/test_dashboard_github.py",
+    "tests/test_dashboard_notion.py"
+   ],
+   "candidat": [
+    "evidence-g05-t5d/draft-report.json#draft.nothing_requested_without_the_code",
+    "evidence-g05-t5d/draft-report.json#draft.draft_created_once",
+    "evidence-g05-t5d/draft-report.json#draft.changed_content_not_sent",
+    "evidence-g05-t5d/notion-report.json#notion.notion_one_block_written_once",
+    "evidence-g05-t5d/notion-report.json#notion.notion_old_and_new_text_shown",
+    "evidence-g05-t5d/failures-report.json#failures.failure_told_and_not_retried",
+    "evidence-g05-t5d/failures-report.json#failures.killed_publication_told_and_not_retried",
+    "evidence-g05-t5d/sources-report.json#sources.repository_read_with_the_reading_token"
+   ],
+   "reste": "Faux services seulement : vrais GitHub, Notion et jetons NOT_RUN. Notion : tableaux, images et texte mis en forme n'existent que dans l'Atelier"
+  },
+  {
+   "id": "T-20",
+   "objet": "DevOps",
+   "etat": "CI",
+   "ci": [
+    "tests/test_devops_sandbox.py::test_proposed_edits_are_isolated_bounded_and_receipted",
+    "tests/test_devops_sandbox.py::test_refuses_prohibited_source_or_edit",
+    "tests/test_devops_lab.py::test_apply_uses_only_snapshot_and_offline_container",
+    "tests/test_devops_lab.py::test_validation_commands_are_fixed",
+    "tests/test_devops_lab.py::test_symlink_file_and_directory_are_refused",
+    "tests/test_daily_worker.py::test_daily_patch_really_bounds_memory_and_disables_unsafe_tools"
+   ],
+   "candidat": [
+    "evidence-g05-t4a/missions-report.json#mission_reaches_delivery",
+    "evidence-g05-t5a/integrations-report.json#capabilities_claim_nothing_physical"
+   ],
+   "reste": "Podman est simulé en CI. Image de validation réelle : NOT_RUN"
+  },
+  {
+   "id": "T-21",
+   "objet": "Bureau et navigateur",
+   "etat": "CI",
+   "ci": [
+    "tests/test_desktop_portal.py",
+    "tests/test_desktop_native_session.py::test_native_portal_refuses_grants_outside_scope",
+    "tests/test_desktop_native_session.py::test_native_motion_is_single_use_and_requires_exact_approval",
+    "tests/test_desktop_native_session.py::test_native_click_requires_stable_approved_frame_and_never_replays",
+    "tests/test_browser_rehearsal.py::test_apply_refuses_an_unapproved_or_stale_plan",
+    "tests/test_browser_rehearsal.py::test_approval_is_used_only_once_even_with_concurrent_calls"
+   ],
+   "candidat": [
+    "evidence-g05-t5a/integrations-report.json#capabilities_claim_nothing_physical"
+   ],
+   "reste": "Depuis OpenClaw, seul l'état est affiché : l'action se lance dans un terminal. Consentement GNOME et Wayland réel : NOT_RUN"
+  },
+  {
+   "id": "T-22",
+   "objet": "Accessibilité et confort",
+   "etat": "PARTIEL",
+   "ci": [
+    "tests/test_native_integrations.py::test_a_long_proposal_gives_its_code_after_the_last_page",
+    "tests/test_native_integrations.py::test_ca_583_01_a_document_is_shown_exactly",
+    "tests/test_native_mission_integrity.py::test_a_long_plan_gives_its_code_after_the_last_page_only",
+    "tests/test_native_remote.py::test_line_endings_are_visible",
+    "tests/test_workbench_browser.py"
+   ],
+   "candidat": [
+    "evidence-g05-t4a/missions-report.json#long_content_paged_code_last",
+    "evidence-g05-t4b/dialogues-report.json#terminal_has_the_commands",
+    "evidence-g05-t4b/dialogues-report.json#failed_answer_says_so",
+    "evidence-g05-t5b/questions-report.json#refusal_shown_in_a_blank_conversation",
+    "evidence-g05-t6a/relay-report.json#pages_served"
+   ],
+   "reste": "Clavier, thèmes, tailles d'écran, zoom et lecteur d'écran de l'interface OpenClaw : jamais mesurés. Les tests existants portent sur l'Atelier. Prévu au carnet (N12)"
+  },
+  {
+   "id": "T-23",
+   "objet": "Résilience",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_backup_atomic_restore.py",
+    "tests/test_storage.py",
+    "tests/test_daily_surface.py::test_a_failure_brings_the_atelier_back",
+    "tests/test_daily_surface.py::test_an_interruption_brings_the_atelier_back",
+    "tests/test_native_admission.py::test_recovery_waits_for_the_gateway_then_archives_without_replay",
+    "tests/test_relay.py::test_an_interrupted_activation_is_undone"
+   ],
+   "candidat": [
+    "evidence-g05-t2b/admission-gated-report.json#gateway_crash_blocks_until_recovery",
+    "evidence-g05-t2b/admission-gated-report.json#killed_helper_blocks_until_attested_end",
+    "evidence-g05-t4b/dialogues-report.json#backup_restores",
+    "evidence-g05-t4b/dialogues-report.json#restore_brings_the_conversation_back",
+    "evidence-g05-t4b/dialogues-report.json#restart_replays_nothing",
+    "evidence-g05-t5c/limits-report.json#killed_gateway_blocks_nothing",
+    "evidence-g05-t6b/bascule-report.json#restart_and_kill_lose_nothing",
+    "evidence-g05-t6b/bascule-report.json#backup_brings_the_same_choice_back"
+   ],
+   "reste": "Coupure de courant, veille, redémarrage du poste et vraie copie externe : NOT_RUN"
+  },
+  {
+   "id": "T-24",
+   "objet": "Performance et ressources",
+   "etat": "PHYSIQUE",
+   "ci": [],
+   "candidat": [],
+   "reste": "Rien n'est mesurable sans l'Arc B580 : débit, VRAM, mémoire, durée d'un résumé. NOT_RUN"
+  },
+  {
+   "id": "T-25",
+   "objet": "Installation et retrait",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_linux_scripts.py::test_bootstrap_is_dry_run_by_default_and_does_not_weaken_security",
+    "tests/test_linux_scripts.py::test_uninstall_preserves_data_without_explicit_purge",
+    "tests/test_linux_scripts.py::test_fedora_45_gnome_51_are_required_by_all_installation_entrypoints",
+    "tests/test_relay.py::test_enable_then_disable_leaves_nothing",
+    "tests/test_relay.py::test_uninstall_removes_the_relay_before_the_gateway",
+    "tests/test_relay.py::test_every_refusal_comes_before_the_first_change",
+    "tests/test_daily_surface.py::test_without_apply_nothing_changes",
+    "tests/test_daily_surface.py::test_the_switch_and_the_way_back_lose_nothing",
+    "tests/test_daily_surface.py::test_an_installation_keeps_the_chosen_interface"
+   ],
+   "candidat": [
+    "evidence-g05-t6a/relay-report.json#off_by_default",
+    "evidence-g05-t6a/relay-report.json#rollback",
+    "evidence-g05-t6a/relay-report.json#switched_by_the_real_cli",
+    "evidence-g05-t6b/bascule-report.json#way_back_loses_nothing"
+   ],
+   "reste": "Services systemd, SELinux, paquet Caddy de Fedora, NetworkManager et firewalld : NOT_RUN"
+  },
+  {
+   "id": "T-26",
+   "objet": "Documentation et certitude",
+   "etat": "CI",
+   "ci": [
+    "tests/test_documentation.py::test_documentation_states_what_is_not_measured_yet",
+    "tests/test_documentation_accuracy.py::test_current_status_distinguishes_software_and_physical_reception",
+    "tests/test_documentation_accuracy.py::test_all_repository_documentation_links_are_resolvable",
+    "tests/test_consolidation_g05.py::test_every_case_cites_evidence_that_exists",
+    "tests/test_consolidation_g05.py::test_the_report_says_what_the_matrix_says",
+    "tests/test_consolidation_g05.py::test_the_physical_part_stays_blank_in_the_notebook",
+    "tests/test_excellence_preparation.py::test_e00_notebook_matches_native_plan"
+   ],
+   "candidat": [
+    "evidence-g05-t5a/integrations-report.json#capabilities_claim_nothing_physical"
+   ],
+   "reste": "Un test contrôle les liens, les preuves citées et les statuts, pas la justesse de chaque phrase : la relecture humaine reste nécessaire"
+  },
+  {
+   "id": "T-27",
+   "objet": "OpenClaw seule interface",
+   "etat": "CANDIDAT",
+   "ci": [
+    "tests/test_daily_surface.py::test_the_atelier_stays_the_default_and_the_choice_goes_both_ways",
+    "tests/test_daily_surface.py::test_the_atelier_never_serves_beside_openclaw",
+    "tests/test_daily_surface.py::test_an_atelier_already_open_elsewhere_stops_answering",
+    "tests/test_daily_surface.py::test_nothing_native_depends_on_what_the_withdrawal_removes",
+    "tests/test_daily_surface.py::test_a_failed_way_back_can_be_run_again"
+   ],
+   "candidat": [
+    "evidence-g05-t6b/bascule-report.json#no_other_portal",
+    "evidence-g05-t6b/bascule-report.json#browser_and_terminal_answer",
+    "evidence-g05-t6b/bascule-report.json#worker_and_projects_kept",
+    "evidence-g05-t6b/bascule-report.json#way_back_loses_nothing"
+   ],
+   "reste": "Atteint seulement quand la bascule est faite. L'Atelier reste le défaut ; son retrait attend un usage réel et la décision de Mathias"
+  }
+ ]
+}

@@ -181,6 +181,24 @@ La récupération est refusée tant que le Gateway fautif vit, ou tant qu'Ollama
 - **Incomplète** : le modèle a atteint sa limite de longueur. Demande la suite, ou une question plus étroite.
 - **Interrompue** : la génération a échoué avant la fin. OpenClaw réessaie seul, de plus en plus lentement, et chaque essai laisse son début de réponse. Seule une réponse sans mention est complète. Pour arrêter les essais : `Échap` dans le terminal, ou le bouton d'arrêt. Puis voir [Ollama ne répond pas](#ollama-ne-répond-pas).
 
+## La page OpenClaw ne s'ouvre pas
+
+`http://10.77.0.2:18790` n'existe que si le relais est actif :
+
+```bash
+./menu.sh --action relay-status
+./menu.sh --action bascule-status
+```
+
+- **Mot de passe refusé** : l'identifiant est `quotidien` ou `admin`, selon l'adresse. Pour changer les mots de passe : `scripts/linux/28_relay.sh passwords --apply`.
+- **Besoin de continuer tout de suite** : `./menu.sh --action terminal`, ou reviens à l'Atelier avec `./menu.sh --action bascule-disable --apply`.
+
+## Une commande `/` est refusée
+
+- **« ouvrez une nouvelle conversation »** : ouvre une conversation neuve, puis `/projet identifiant` avant toute question.
+- **Code refusé** : il a servi, il a plus de 15 minutes, ou le contenu a changé. Redemande-le ; rien n'a été modifié.
+- **Atelier occupé** : attends la fin du travail en cours, que montre `/etat`. Le code reste valable.
+
 ## Le chat ne s'ouvre pas
 
 ```bash

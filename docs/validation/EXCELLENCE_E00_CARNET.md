@@ -104,7 +104,9 @@ synthétiques ; conserver une copie sur support distinct protégé.
 4. C12 : dérouler les essais actifs du tableau, en suivant les guides
    spécialisés. Réaliser sauvegarde externe/restauration avant les
    données importantes. Ne pas utiliser une ressource de production.
-5. Relire les preuves et décider humainement. Le premier projet
+5. Si OpenClaw doit remplacer l'Atelier au quotidien, dérouler ensuite
+   les [essais complémentaires](#openclaw-au-quotidien--essais-complémentaires).
+6. Relire les preuves et décider humainement. Le premier projet
    InfraOps intervient seulement après réception du socle.
 
 Après installation et avec le venv géré disponible, depuis le dépôt
@@ -162,6 +164,43 @@ chemin relatif de la preuve et SHA-256 si fichier, limites,
 conserver aussi la première observation. Ne jamais écraser une
 preuve en échec par un résultat ultérieur.
 
+## OpenClaw au quotidien : essais complémentaires
+
+Ces essais s'ajoutent aux 21 étapes et n'en remplacent aucune. Ils
+qualifient l'usage d'OpenClaw sans l'Atelier (G05). Ne les commencer que si :
+
+- le candidat OpenClaw est approuvé pour le déploiement ;
+- C11 est passé et une sauvegarde a été restaurée ailleurs avec succès ;
+- les décisions encore ouvertes sont prises : méthodes d'écriture non
+  mesurées (R18), greffon `skill-workshop`, catalogue ClawHub
+  ([rapport G05-T7](G05_T7_CONSOLIDATION.md#3-ce-qui-manque-encore)).
+
+Suivre l'ordre du tableau et s'arrêter au premier échec. Projet fictif,
+dépôt et page de test seulement. Dans la copie privée, remplacer
+NOT_RUN comme pour les 21 étapes.
+
+| Essai | Objet | Cas G05 | Guide | À observer | Résultat | Référence privée |
+| --- | --- | --- | --- | --- | --- | --- |
+| N01 | Services | T-01, T-05, T-25 | [Entretenir](../fiches/09-entretenir.md) | Après un redémarrage du PC : porte d'inférence puis Gateway démarrés seuls ; porte arrêtée, toute question est refusée | NOT_RUN | — |
+| N02 | Relais du navigateur | T-08, T-25 | [Entretenir](../fiches/09-entretenir.md#séparer-les-droits-dans-le-navigateur) | Paquet Caddy de Fedora, SELinux resté Enforcing et sans refus, firewalld et NetworkManager inchangés, démarrage automatique ; adresses injoignables depuis une autre machine | NOT_RUN | — |
+| N03 | Deux identités | T-08, T-09 | [Entretenir](../fiches/09-entretenir.md#séparer-les-droits-dans-le-navigateur) | `quotidien` ne peut ni changer un réglage ni mettre à jour OpenClaw ; `admin` le peut ; un mauvais mot de passe est refusé | NOT_RUN | — |
+| N04 | Terminal | T-04, T-08 | [Discuter](../fiches/03-discuter.md#discuter-dans-un-terminal) | Première ouverture en attente, approbation de l'identifiant exact, question, arrêt avec Échap, conversation retrouvée | NOT_RUN | — |
+| N05 | Modèles | T-02, T-03 | [Recette](../RECETTE_GLOBALE.md) | Un échange natif par rôle, bon modèle affiché par `/etat` ; empreintes conformes au verrou local. Refus sur divergence : décrire la méthode, sans abîmer un modèle utile | NOT_RUN | — |
+| N06 | Une génération à la fois | T-06, T-07 | [Dépanner](../fiches/10-depanner.md#fin-incertaine) | Deuxième question refusée ou en attente ; réponse arrêtée signalée ; après un arrêt, Ollama ne calcule plus ; récupération d'une fin incertaine | NOT_RUN | — |
+| N07 | Projet complet | T-12, T-15, T-16 | [Projets](../fiches/04-atelier-projets.md#conduire-un-projet-dans-openclaw) | De `/creer` à `/livrer` avec de vrais modèles, une pause, une correction par `/modifier`, un code périmé refusé, aucun mélange avec un second projet | NOT_RUN | — |
+| N08 | Pièces jointes | T-13 | [Fichiers](../fiches/06-fichiers-et-schemas.md) | PDF, DOCX et capture collée sous Wayland ajoutés par `/joindre` ; un format refusé n'ajoute rien ; image réellement décrite par le mentor | NOT_RUN | — |
+| N09 | Longue conversation | T-14, T-24 | [Discuter](../fiches/03-discuter.md#discuter-dans-un-terminal) | `/compact` : durée, fidélité relue par une personne, anciens messages encore lisibles, suite de la conversation | NOT_RUN | — |
+| N10 | Recherche et documents | T-10, T-11, T-17, T-18 | [Rôles](../fiches/07-roles-et-outils.md) | Mode privé sans aucun appel Web ; mode connecté avec sources datées ; `/garder` puis `/accepter` ; livrables ouverts dans LibreOffice | NOT_RUN | — |
+| N11 | GitHub et Notion | T-10, T-19 | [Rôles](../fiches/07-roles-et-outils.md#github-et-notion) | Dépôt et page de test, jetons limités : rien avant le code, une seule PR brouillon, un seul bloc modifié, jeton absent des journaux | NOT_RUN | — |
+| N12 | Confort et accessibilité | T-22 | [Discuter](../fiches/03-discuter.md) | Firefox : tout au clavier avec focus visible, thème clair et sombre, zoom 200 %, petite et grande fenêtre, lecteur d'écran Orca, messages d'erreur compréhensibles | NOT_RUN | — |
+| N13 | Laboratoire et bureau | T-20, T-21 | [Bureau](../BUREAU_WAYLAND.md) | `/capacites` dit vrai ; validateurs isolés dans une tâche approuvée ; action de bureau seulement après le consentement de GNOME | NOT_RUN | — |
+| N14 | Bascule et retour | T-23, T-25, T-27 | [Entretenir](../fiches/09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) | Archive `READY`, Atelier arrêté, plusieurs jours d'usage réel, puis retour : discussions, projets et réglages intacts | NOT_RUN | — |
+| N15 | Panne et reprise | T-23 | [Entretenir](../fiches/09-entretenir.md) | Gateway tué, veille, redémarrage : rien n'est relancé tout seul ; restauration sur un dossier vide, appareils approuvés relus | NOT_RUN | — |
+| N16 | Performance | T-24 | [Profils GPU](../PROFILS_GPU_EXPERIMENTAUX.md) | Premier mot, durée, débit et VRAM par la voie native, comparés à la voie directe ; aucun débordement silencieux vers le processeur | NOT_RUN | — |
+
+Ne pas utiliser le bouton « Connect My GitHub » pendant ces essais : son
+effet n'est pas qualifié (R07).
+
 ## Référence de performance
 
 Mesurer séparément chaque modèle, à contexte effectivement constaté.
@@ -190,6 +229,7 @@ le poste avec l'opérateur, avant de comparer.
 | C12 physique | NOT_RUN |
 | Réception E00 | NOT_RUN |
 | Qualification de l'Atelier | NOT_END_TO_END_QUALIFIED |
+| Qualification d'OpenClaw au quotidien | NOT_END_TO_END_QUALIFIED |
 
 Décision humaine, date, capacités explicitement reportées et limites :
 non renseignées. Aucun champ prérempli ne vaut validation.

@@ -43,6 +43,59 @@ INTAKE_READY → ANALYZED → PLANNED → ASSIGNED → IN_PROGRESS
              → VALIDATING → REVIEW → PACKAGING → COMPLETE
 ```
 
+## Conduire un projet dans OpenClaw
+
+En préparation : dépend du candidat OpenClaw, pas encore déployé ni essayé sur le poste. Le moteur est le même que dans l'Atelier ; seules les commandes changent. Tape-les toi-même, dans le navigateur ou le [terminal](03-discuter.md#discuter-dans-un-terminal). Aucun modèle ne peut les lancer ni approuver à ta place.
+
+**1. Ouvre une conversation neuve**, puis crée ou rattache un projet. Une conversation ne sert qu'un projet.
+
+| Commande | Effet |
+| --- | --- |
+| `/creer Titre`, puis ta demande sur les lignes suivantes | Montre la demande et un code |
+| `/projets` | Liste les projets |
+| `/projet identifiant` | Rattache un projet ; seul, `/projet` affiche son état |
+
+**2. Ajoute tes documents, avant l'analyse.**
+
+| Commande | Effet |
+| --- | --- |
+| `/joindre` avec des fichiers | Les ajoute, tous ou aucun ([formats](06-fichiers-et-schemas.md)) |
+| `/importer` | Ajoute ceux déposés dans le dossier d'import |
+| `/sources` | Montre ce qui a été reçu et lu |
+
+**3. Cadre et approuve.**
+
+| Commande | Effet |
+| --- | --- |
+| `/analyser`, puis `/planifier` | Demande un brouillon au mentor |
+| `/questions`, `/repondre 1 ta réponse` | Précise ce qui manque |
+| `/valider` | Montre le brouillon entier, puis un code |
+| `/approuver plan CODE` | Approuve ce contenu exact, une seule fois, dans les 15 minutes |
+
+**4. Exécute et contrôle.**
+
+| Commande | Effet |
+| --- | --- |
+| `/lancer`, `/pause` | Démarre ou reprend ; arrête après la tâche en cours |
+| `/reprise`, `/etat` | Où en est le projet ; état de l'atelier |
+| `/pratique` | Montre l'étape guidée qui t'attend |
+| `/auditer`, puis `/relire` | Audit, puis relecture indépendante |
+| `/modifier tâche raison` | Reprend une tâche, après un code |
+| `/livrer` | Montre les fichiers et leurs empreintes, puis un code |
+
+**5. Garde et retrouve.**
+
+| Commande | Effet |
+| --- | --- |
+| `/chercher mots` | Cite des passages du projet |
+| `/garder`, `/propositions`, `/voir 1` | Garde la dernière réponse, liste et relit |
+| `/accepter 1`, `/refuser 1` | Ajoute aux notes du projet après un code, ou écarte |
+| `/livrables`, `/fichiers` | Liste les livrables et les fichiers de la conversation |
+| `/capacites` | Ce qui est configuré sur ce poste |
+| `/depot`, `/page` | GitHub et Notion ([détails](07-roles-et-outils.md#github-et-notion)) |
+
+Un traitement long continue si tu fermes la page. S'il est interrompu, `/projet` le dit et rien ne repart tout seul : retape la commande.
+
 ## Transmission entre les tâches
 
 Avant d'appeler un agent, le worker vérifie les contributions prévues

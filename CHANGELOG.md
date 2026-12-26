@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T7 — Consolidation
+
+- Les 27 cas de test de G05 sont reliés à leurs preuves, avec leur niveau et ce qui manque ; `tests/test_consolidation_g05.py` contrôle ces liens. [Rapport](docs/validation/G05_T7_CONSOLIDATION.md).
+- Carnet E00 : 16 essais propres à OpenClaw, tous `NOT_RUN`. Les 21 étapes existantes ne changent pas.
+- Guides : discuter, conduire un projet et dépanner dans OpenClaw, annoncé « en préparation ». L'Atelier y est « l'interface par défaut ».
+- Un test vérifie que les appels directs à Ollama prennent le verrou commun (R17). Aucun code de l'application modifié.
+
 ### G05-T6b — OpenClaw seul au quotidien
 
 - `./menu.sh --action bascule-status|bascule-enable|bascule-disable` : OpenClaw devient la seule interface de tous les jours (navigateur par le relais, et terminal), ou l'Atelier revient. L'Atelier reste le défaut.

@@ -74,7 +74,7 @@ complète active normalement le service. Sur une installation plus ancienne :
 ./menu.sh --action atelier-install --apply
 ```
 
-L'Atelier natif est la seule interface : Open WebUI a été retiré.
+L'Atelier natif est l'interface par défaut ; Open WebUI a été retiré. [OpenClaw seul](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) est en préparation : ne l'active pas pendant l'installation.
 
 ## Ce que fait l'installation, dans l'ordre
 
@@ -88,7 +88,7 @@ L'Atelier natif est la seule interface : Open WebUI a été retiré.
 | 6. Configuration | Application de la configuration OpenClaw générée par le dépôt | `./menu.sh --action configure-openclaw --apply` |
 | 7. Service | Démarrage du Gateway OpenClaw comme service de ton compte | — |
 | 8. Vérification | Contrôle de santé avec une courte génération | `./menu.sh --action quick-check` |
-| 9. Atelier natif | Démarrage de l’interface unique avec les sept agents | `./menu.sh --action atelier-status` |
+| 9. Atelier natif | Démarrage de l’interface par défaut avec les sept agents | `./menu.sh --action atelier-status` |
 
 Les versions attendues sont écrites dans `config/runtime_versions.yaml`. L'installateur converge vers ces versions après vérification des composants et refuse de poursuivre si la version obtenue diffère. Voir [Réglages](08-reglages.md) et le [contrat de livraison](../validation/NPM_TAR8_DELIVERY.md).
 
