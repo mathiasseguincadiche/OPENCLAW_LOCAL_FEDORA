@@ -20,10 +20,10 @@
     "tests/test_native_candidate_ci.py"
    ],
    "candidat": [
-    "evidence-g05-t2b/surfaces-report.json#config_neutralisations_valid",
-    "evidence-g05-t2b/surfaces-report.json#guard_accepts_production_gateway"
+    "evidence-g05-2026-12-21/surfaces-report.json#config_neutralisations_valid",
+    "evidence-g05-2026-12-21/surfaces-report.json#guard_accepts_production_gateway"
    ],
-   "reste": "Candidat non approuvé pour le déploiement. Configuration effective du poste : NOT_RUN"
+   "reste": "Candidat non approuvé pour le déploiement ; avertissement Node 24.18.0 à trancher. Configuration effective du poste : NOT_RUN"
   },
   {
    "id": "T-02",
@@ -37,9 +37,9 @@
     "tests/test_native_admission.py::test_roster_check_is_shared_with_the_worker"
    ],
    "candidat": [
-    "evidence-g05-t2b/surfaces-report.json#ca573_06_bypass_configurations_refused",
-    "evidence-g05-t2b/surfaces-report.json#ca573_06_runtime_patch_refused_at_next_turn",
-    "evidence-g05-t4b/dialogues-report.json#role_change_opens_its_own_context"
+    "evidence-g05-2026-12-21/surfaces-report.json#ca573_06_bypass_configurations_refused",
+    "evidence-g05-2026-12-21/surfaces-report.json#ca573_06_runtime_patch_refused_at_next_turn",
+    "evidence-g05-2026-12-21/dialogues-report.json#role_change_opens_its_own_context"
    ],
    "reste": "Un échange réel avec chacun des sept rôles : NOT_RUN"
   },
@@ -72,12 +72,12 @@
     "tests/test_consolidation_g05.py::test_every_direct_path_to_ollama_is_known_and_locked"
    ],
    "candidat": [
-    "evidence-g05-t2b/admission-gated-report.json#native_turns_admitted_holding_lock",
-    "evidence-g05-t2b/admission-gated-report.json#worker_turns_admitted_by_ticket",
-    "evidence-g05-t2b/admission-gated-report.json#ticket_not_consumed_by_native_requests",
-    "evidence-g05-t2b/surfaces-report.json#gate_refuses_unadmitted_local_callers",
-    "evidence-g05-t2b/surfaces-report.json#ca573_06_generations_reach_ollama_only_through_gate",
-    "evidence-g05-t4b/dialogues-report.json#terminal_question_admitted_and_answered",
+    "evidence-g05-2026-12-21/admission-gated-report.json#native_turns_admitted_holding_lock",
+    "evidence-g05-2026-12-21/admission-gated-report.json#worker_turns_admitted_by_ticket",
+    "evidence-g05-2026-12-21/admission-gated-report.json#ticket_not_consumed_by_native_requests",
+    "evidence-g05-2026-12-21/surfaces-report.json#gate_refuses_unadmitted_local_callers",
+    "evidence-g05-2026-12-21/surfaces-report.json#ca573_06_generations_reach_ollama_only_through_gate",
+    "evidence-g05-2026-12-21/dialogues-report.json#terminal_question_admitted_and_answered",
     "evidence-g05-t5c/failures-report.json#other_process_refused"
    ],
    "reste": "Un programme du même compte Fedora peut joindre Ollama directement : limite connue (R12)"
@@ -95,10 +95,10 @@
     "tests/test_native_surfaces_check.py::test_the_ungated_control_may_reach_ollama_directly"
    ],
    "candidat": [
-    "evidence-g05-t2b/surfaces-report.json#gate_fail_closed_every_toolkit_failure",
-    "evidence-g05-t2b/surfaces-report.json#gate_down_fails_closed",
-    "evidence-g05-t2b/surfaces-report.json#ungated_control_fails_open_upstream",
-    "evidence-g05-t2b/surfaces-report.json#gate_admits_hooked_turns_witness"
+    "evidence-g05-2026-12-21/surfaces-report.json#gate_fail_closed_every_toolkit_failure",
+    "evidence-g05-2026-12-21/surfaces-report.json#gate_down_fails_closed",
+    "evidence-g05-2026-12-21/surfaces-report.json#ungated_control_fails_open_upstream",
+    "evidence-g05-2026-12-21/surfaces-report.json#gate_admits_hooked_turns_witness"
    ],
    "reste": "Unités systemd de la porte et du Gateway : NOT_RUN"
   },
@@ -116,13 +116,13 @@
     "tests/test_inference_gate.py::test_ca_573_07_the_lock_cannot_change_hands_under_an_admitted_request"
    ],
    "candidat": [
-    "evidence-g05-t2b/admission-gated-report.json#concurrency_no_overlap",
-    "evidence-g05-t2b/admission-gated-report.json#R01_native_refused_while_worker_holds_lock",
-    "evidence-g05-t2b/admission-gated-report.json#gaming_mode_refused",
-    "evidence-g05-t2b/admission-gated-report.json#inference_gate_one_generation_at_a_time_through_the_gate",
-    "evidence-g05-t2b/surfaces-report.json#ca573_05_one_generation_at_a_time",
-    "evidence-g05-t4a/missions-report.json#one_generation_at_a_time",
-    "evidence-g05-t4b/dialogues-report.json#busy_machine_refuses_the_terminal",
+    "evidence-g05-2026-12-21/admission-gated-report.json#concurrency_no_overlap",
+    "evidence-g05-2026-12-21/admission-gated-report.json#R01_native_refused_while_worker_holds_lock",
+    "evidence-g05-2026-12-21/admission-gated-report.json#gaming_mode_refused",
+    "evidence-g05-2026-12-21/admission-gated-report.json#inference_gate_one_generation_at_a_time_through_the_gate",
+    "evidence-g05-2026-12-21/surfaces-report.json#ca573_05_one_generation_at_a_time",
+    "evidence-g05-2026-12-21/missions-report.json#one_generation_at_a_time",
+    "evidence-g05-2026-12-21/dialogues-report.json#busy_machine_refuses_the_terminal",
     "evidence-g05-t5c/failures-report.json#one_generation_at_a_time"
    ],
    "reste": "Arrêt réel d'Ollama après une génération interrompue : NOT_RUN"
@@ -139,13 +139,13 @@
     "tests/test_inference_gate.py::test_ca_573_05_a_client_gone_mid_stream_stops_and_attests"
    ],
    "candidat": [
-    "evidence-g05-t4b/dialogues-report.json#truncated_answer_says_so",
-    "evidence-g05-t4b/dialogues-report.json#failed_answer_says_so",
-    "evidence-g05-t4b/dialogues-report.json#stopped_answer_kept_partial",
-    "evidence-g05-t4b/dialogues-report.json#whole_answer_not_marked",
-    "evidence-g05-t4b/dialogues-report.json#flood_keeps_each_message_once",
-    "evidence-g05-t2b/admission-gated-report.json#sse_disconnect_settled_or_blocking",
-    "evidence-g05-t2b/admission-gated-report.json#gateway_crash_blocks_until_recovery"
+    "evidence-g05-2026-12-21/dialogues-report.json#truncated_answer_says_so",
+    "evidence-g05-2026-12-21/dialogues-report.json#failed_answer_says_so",
+    "evidence-g05-2026-12-21/dialogues-report.json#stopped_answer_kept_partial",
+    "evidence-g05-2026-12-21/dialogues-report.json#whole_answer_not_marked",
+    "evidence-g05-2026-12-21/dialogues-report.json#flood_keeps_each_message_once",
+    "evidence-g05-2026-12-21/admission-gated-report.json#sse_disconnect_settled_or_blocking",
+    "evidence-g05-2026-12-21/admission-gated-report.json#gateway_crash_blocks_until_recovery"
    ],
    "reste": "Avec de vrais modèles, sur le poste : NOT_RUN"
   },
@@ -162,18 +162,18 @@
     "tests/test_chat_approvals.py::test_a_code_is_valid_once"
    ],
    "candidat": [
-    "evidence-g05-t2b/identity-report.json#direct_forged_headers_refused",
-    "evidence-g05-t2b/identity-report.json#forged_admin_header_through_proxy_stays_daily",
-    "evidence-g05-t2b/identity-report.json#proxy_requires_its_credentials",
-    "evidence-g05-t2b/identity-report.json#daily_identity_after_restart",
-    "evidence-g05-t6a/relay-report.json#own_password_required",
-    "evidence-g05-t6a/relay-report.json#other_pages_refused",
-    "evidence-g05-t6a/relay-report.json#forged_headers_stay_daily",
-    "evidence-g05-t6a/relay-report.json#forged_local_requests_refused",
-    "evidence-g05-t6a/relay-report.json#no_browser_device_with_admin",
-    "evidence-g05-t4b/dialogues-report.json#new_terminal_waits_for_approval"
+    "evidence-g05-2026-12-21/identity-report.json#direct_forged_headers_refused",
+    "evidence-g05-2026-12-21/identity-report.json#forged_admin_header_through_proxy_stays_daily",
+    "evidence-g05-2026-12-21/identity-report.json#proxy_requires_its_credentials",
+    "evidence-g05-2026-12-21/identity-report.json#daily_identity_after_restart",
+    "evidence-g05-2026-12-21/relay-report.json#own_password_required",
+    "evidence-g05-2026-12-21/relay-report.json#other_pages_refused",
+    "evidence-g05-2026-12-21/relay-report.json#forged_headers_stay_daily",
+    "evidence-g05-2026-12-21/relay-report.json#forged_local_requests_refused",
+    "evidence-g05-2026-12-21/relay-report.json#no_browser_device_with_admin",
+    "evidence-g05-2026-12-21/dialogues-report.json#new_terminal_waits_for_approval"
    ],
-   "reste": "Le rejeu d'une connexion navigateur enregistrée n'a pas été essayé. Le nombre d'essais de mot de passe du relais n'est pas limité"
+   "reste": "La clé que le navigateur garde est refusée sans son mot de passe, à l'autre adresse et en direct. Le nombre d'essais de mot de passe du relais n'est pas limité"
   },
   {
    "id": "T-09",
@@ -187,20 +187,20 @@
     "tests/test_native_surfaces_check.py::test_method_table_is_parsed_from_the_shipped_policy"
    ],
    "candidat": [
-    "evidence-g05-t2b/surfaces-report.json#daily_admin_methods_refused_without_effect",
-    "evidence-g05-t2b/surfaces-report.json#daily_slash_config_without_effect",
-    "evidence-g05-t2b/surfaces-report.json#terminal_disabled_with_witness",
-    "evidence-g05-t2b/surfaces-report.json#templates_disabled_with_witness",
-    "evidence-g05-t6a/relay-report.json#daily_without_admin",
-    "evidence-g05-t6a/relay-report.json#http_apis_closed",
+    "evidence-g05-2026-12-21/surfaces-report.json#daily_admin_methods_refused_without_effect",
+    "evidence-g05-2026-12-21/surfaces-report.json#daily_slash_config_without_effect",
+    "evidence-g05-2026-12-21/surfaces-report.json#terminal_disabled_with_witness",
+    "evidence-g05-2026-12-21/surfaces-report.json#templates_disabled_with_witness",
+    "evidence-g05-2026-12-21/relay-report.json#daily_without_admin",
+    "evidence-g05-2026-12-21/relay-report.json#http_apis_closed",
     "evidence-g05-t5b/entries-report.json#library_skill_never_reaches_a_role",
     "evidence-g05-t5b/entries-report.json#other_uploads_stay_administrator_only",
-    "evidence-g05-r18/rights-report.json#administration_refused",
-    "evidence-g05-r18/rights-report.json#writes_outside_its_conversations_refused",
-    "evidence-g05-r18/rights-report.json#announced_methods_limited_to_answers",
-    "evidence-g05-r18/rights-report.json#approved_upgrade_changes_nothing"
+    "evidence-g05-2026-12-21/rights-report.json#administration_refused",
+    "evidence-g05-2026-12-21/rights-report.json#writes_outside_its_conversations_refused",
+    "evidence-g05-2026-12-21/rights-report.json#announced_methods_limited_to_answers",
+    "evidence-g05-2026-12-21/rights-report.json#approved_upgrade_changes_nothing"
    ],
-   "reste": "Le greffon amont skill-workshop est coupé depuis le 26 décembre 2026. Poste : NOT_RUN"
+   "reste": "Le greffon amont skill-workshop reste actif, réservé à l'administrateur ; décision à prendre"
   },
   {
    "id": "T-10",
@@ -216,12 +216,12 @@
     "tests/test_relay.py::test_the_patch_is_not_shown_on_a_screen"
    ],
    "candidat": [
-    "evidence-g05-t5d/draft-report.json#draft.token_in_its_own_files_only",
-    "evidence-g05-t5d/draft-report.json#draft.token_in_no_environment_nor_argument",
-    "evidence-g05-t5d/draft-report.json#draft.model_cannot_read_the_token_file",
-    "evidence-g05-t5d/failures-report.json#failures.token_in_its_own_files_only",
-    "evidence-g05-t5a/integrations-report.json#personal_gh_login_never_read",
-    "evidence-g05-t6a/relay-report.json#relay_log_without_secret"
+    "evidence-g05-2026-12-21/draft-report.json#draft.token_in_its_own_files_only",
+    "evidence-g05-2026-12-21/draft-report.json#draft.token_in_no_environment_nor_argument",
+    "evidence-g05-2026-12-21/draft-report.json#draft.model_cannot_read_the_token_file",
+    "evidence-g05-2026-12-21/remote-failures-report.json#failures.token_in_its_own_files_only",
+    "evidence-g05-2026-12-21/integrations-report.json#personal_gh_login_never_read",
+    "evidence-g05-2026-12-21/relay-report.json#relay_log_without_secret"
    ],
    "reste": "R07 ouvert pour l'administrateur : l'effet d'une connexion volontaire « Connect My GitHub » n'est pas qualifié ; elle est refusée à quotidien. Ne pas utiliser ce bouton"
   },
@@ -235,13 +235,13 @@
     "tests/test_web_access.py::test_connected_mode_requires_explicit_reversal_and_retains_original_grants"
    ],
    "candidat": [
-    "evidence-g05-t2b/surfaces-report.json#no_external_host_from_browser",
-    "evidence-g05-t2b/surfaces-report.json#guard_offline_no_network",
-    "evidence-g05-t2b/surfaces-report.json#startup_offline_without_model_catalog",
-    "evidence-g05-t5a/integrations-report.json#github_never_reached_without_a_person",
-    "evidence-g05-t5d/sources-report.json#sources.nothing_requested_before_the_code"
+    "evidence-g05-2026-12-21/surfaces-report.json#no_external_host_from_browser",
+    "evidence-g05-2026-12-21/surfaces-report.json#guard_offline_no_network",
+    "evidence-g05-2026-12-21/surfaces-report.json#startup_offline_without_model_catalog",
+    "evidence-g05-2026-12-21/integrations-report.json#github_never_reached_without_a_person",
+    "evidence-g05-2026-12-21/sources-report.json#sources.nothing_requested_before_the_code"
    ],
-   "reste": "Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : accepté par Mathias. Bouton « Connect My GitHub » : voir T-10"
+   "reste": "Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : décision à prendre. Bouton « Connect My GitHub » : voir T-10"
   },
   {
    "id": "T-12",
@@ -256,12 +256,12 @@
     "tests/test_native_mission_integrity.py::test_a_recreated_project_shows_nothing_of_the_old_one"
    ],
    "candidat": [
-    "evidence-g05-t3/projects-report.json#no_cross_project_data",
-    "evidence-g05-t3/projects-report.json#free_session_gets_no_tool",
-    "evidence-g05-t3/projects-report.json#forged_parameters_refused",
-    "evidence-g05-t3/projects-report.json#another_conversation_reads_the_other_project",
-    "evidence-g05-t3/projects-report.json#copied_conversation_keeps_its_source_project",
-    "evidence-g05-t4a/missions-report.json#old_project_code_refused",
+    "evidence-g05-2026-12-21/projects-report.json#no_cross_project_data",
+    "evidence-g05-2026-12-21/projects-report.json#free_session_gets_no_tool",
+    "evidence-g05-2026-12-21/projects-report.json#forged_parameters_refused",
+    "evidence-g05-2026-12-21/projects-report.json#another_conversation_reads_the_other_project",
+    "evidence-g05-2026-12-21/projects-report.json#copied_conversation_keeps_its_source_project",
+    "evidence-g05-2026-12-21/missions-report.json#old_project_code_refused",
     "evidence-g05-t5b/join-report.json#joined_text_stays_in_its_project",
     "evidence-g05-t5c/manual-report.json#summary_ignores_other_conversations"
    ],
@@ -291,7 +291,7 @@
     "evidence-g05-t5b/questions-report.json#documents_never_reach_the_model",
     "evidence-g05-t5b/questions-report.json#false_image_refused",
     "evidence-g05-t5b/entries-report.json#model_cannot_open_an_upload",
-    "evidence-g05-t5a/integrations-report.json#produced_file_listed_and_copied"
+    "evidence-g05-2026-12-21/integrations-report.json#produced_file_listed_and_copied"
    ],
    "reste": "OpenClaw garde sur le disque chaque fichier envoyé, même refusé. Coller une capture sous Wayland : NOT_RUN"
   },
@@ -308,14 +308,14 @@
     "tests/test_native_chat_recovery.py"
    ],
    "candidat": [
-    "evidence-g05-t4b/dialogues-report.json#atelier_history_archived_once",
-    "evidence-g05-t4b/dialogues-report.json#atelier_history_in_the_backup",
-    "evidence-g05-t4b/dialogues-report.json#restart_keeps_the_conversation",
-    "evidence-g05-t4b/dialogues-report.json#restart_replays_nothing",
-    "evidence-g05-t4b/dialogues-report.json#restore_brings_no_approval_back",
+    "evidence-g05-2026-12-21/dialogues-report.json#atelier_history_archived_once",
+    "evidence-g05-2026-12-21/dialogues-report.json#atelier_history_in_the_backup",
+    "evidence-g05-2026-12-21/dialogues-report.json#restart_keeps_the_conversation",
+    "evidence-g05-2026-12-21/dialogues-report.json#restart_replays_nothing",
+    "evidence-g05-2026-12-21/dialogues-report.json#restore_brings_no_approval_back",
     "evidence-g05-t5c/failures-report.json#empty_summary_changes_nothing",
     "evidence-g05-t5c/manual-report.json#history_stays_readable",
-    "evidence-g05-t6b/bascule-report.json#history_archived_and_restorable"
+    "evidence-g05-2026-12-21/bascule-report.json#history_archived_and_restorable"
    ],
    "reste": "Une discussion de l'Atelier se relit, elle ne se reprend pas dans OpenClaw (choix D-G05-T4B-01). Vraies discussions : NOT_RUN"
   },
@@ -332,10 +332,10 @@
     "tests/test_native_mission_integrity.py::test_delivery_names_every_file_and_verdict"
    ],
    "candidat": [
-    "evidence-g05-t4a/missions-report.json#analysis_questions_plan",
-    "evidence-g05-t4a/missions-report.json#mission_reaches_delivery",
-    "evidence-g05-t4a/missions-report.json#pause_stops_after_the_task",
-    "evidence-g05-t4a/missions-report.json#crash_is_told_and_nothing_replayed"
+    "evidence-g05-2026-12-21/missions-report.json#analysis_questions_plan",
+    "evidence-g05-2026-12-21/missions-report.json#mission_reaches_delivery",
+    "evidence-g05-2026-12-21/missions-report.json#pause_stops_after_the_task",
+    "evidence-g05-2026-12-21/missions-report.json#crash_is_told_and_nothing_replayed"
    ],
    "reste": "La demande de correction (/modifier) est testée en CI, pas sur le candidat. Réponses des rôles écrites d'avance : qualité réelle NOT_RUN"
   },
@@ -352,14 +352,14 @@
     "tests/test_native_mission_integrity.py::test_a_code_dies_when_the_state_it_relied_on_changes"
    ],
    "candidat": [
-    "evidence-g05-t4a/missions-report.json#approval_unreachable_without_the_person",
-    "evidence-g05-t4a/missions-report.json#changed_draft_refused",
-    "evidence-g05-t4a/missions-report.json#changed_deliverable_refused",
-    "evidence-g05-t4a/missions-report.json#whole_plan_shown_before_its_code",
-    "evidence-g05-t4b/dialogues-report.json#agent_message_is_never_a_command",
-    "evidence-g05-t5a/integrations-report.json#no_tool_carries_a_decision",
-    "evidence-g05-t5d/draft-report.json#draft.code_used_once",
-    "evidence-g05-t5d/draft-report.json#draft.no_tool_carries_a_publication"
+    "evidence-g05-2026-12-21/missions-report.json#approval_unreachable_without_the_person",
+    "evidence-g05-2026-12-21/missions-report.json#changed_draft_refused",
+    "evidence-g05-2026-12-21/missions-report.json#changed_deliverable_refused",
+    "evidence-g05-2026-12-21/missions-report.json#whole_plan_shown_before_its_code",
+    "evidence-g05-2026-12-21/dialogues-report.json#agent_message_is_never_a_command",
+    "evidence-g05-2026-12-21/integrations-report.json#no_tool_carries_a_decision",
+    "evidence-g05-2026-12-21/draft-report.json#draft.code_used_once",
+    "evidence-g05-2026-12-21/draft-report.json#draft.no_tool_carries_a_publication"
    ],
    "reste": "Un programme du même compte Fedora reste hors de cette protection (R12)"
   },
@@ -376,8 +376,8 @@
     "tests/test_native_integrations.py::test_search_quotes_only_the_bound_project"
    ],
    "candidat": [
-    "evidence-g05-t5a/integrations-report.json#search_quotes_only_its_project",
-    "evidence-g05-t5a/integrations-report.json#answer_kept_then_read"
+    "evidence-g05-2026-12-21/integrations-report.json#search_quotes_only_its_project",
+    "evidence-g05-2026-12-21/integrations-report.json#answer_kept_then_read"
    ],
    "reste": "Scénarios synthétiques. Vraie recherche sur le Web depuis OpenClaw : NOT_RUN. G04-8 suspendu"
   },
@@ -393,8 +393,8 @@
     "tests/test_native_integrations.py::test_ca_583_03_one_version_only"
    ],
    "candidat": [
-    "evidence-g05-t5a/integrations-report.json#produced_file_listed_and_copied",
-    "evidence-g05-t5a/integrations-report.json#ca583_03_preview_of_one_version"
+    "evidence-g05-2026-12-21/integrations-report.json#produced_file_listed_and_copied",
+    "evidence-g05-2026-12-21/integrations-report.json#ca583_03_preview_of_one_version"
    ],
    "reste": "Ouverture dans Word et LibreOffice sur le poste : NOT_RUN"
   },
@@ -412,14 +412,14 @@
     "tests/test_dashboard_notion.py"
    ],
    "candidat": [
-    "evidence-g05-t5d/draft-report.json#draft.nothing_requested_without_the_code",
-    "evidence-g05-t5d/draft-report.json#draft.draft_created_once",
-    "evidence-g05-t5d/draft-report.json#draft.changed_content_not_sent",
-    "evidence-g05-t5d/notion-report.json#notion.notion_one_block_written_once",
-    "evidence-g05-t5d/notion-report.json#notion.notion_old_and_new_text_shown",
-    "evidence-g05-t5d/failures-report.json#failures.failure_told_and_not_retried",
-    "evidence-g05-t5d/failures-report.json#failures.killed_publication_told_and_not_retried",
-    "evidence-g05-t5d/sources-report.json#sources.repository_read_with_the_reading_token"
+    "evidence-g05-2026-12-21/draft-report.json#draft.nothing_requested_without_the_code",
+    "evidence-g05-2026-12-21/draft-report.json#draft.draft_created_once",
+    "evidence-g05-2026-12-21/draft-report.json#draft.changed_content_not_sent",
+    "evidence-g05-2026-12-21/notion-report.json#notion.notion_one_block_written_once",
+    "evidence-g05-2026-12-21/notion-report.json#notion.notion_old_and_new_text_shown",
+    "evidence-g05-2026-12-21/remote-failures-report.json#failures.failure_told_and_not_retried",
+    "evidence-g05-2026-12-21/remote-failures-report.json#failures.killed_publication_told_and_not_retried",
+    "evidence-g05-2026-12-21/sources-report.json#sources.repository_read_with_the_reading_token"
    ],
    "reste": "Faux services seulement : vrais GitHub, Notion et jetons NOT_RUN. Notion : tableaux, images et texte mis en forme n'existent que dans l'Atelier"
   },
@@ -436,7 +436,7 @@
     "tests/test_daily_worker.py::test_daily_patch_really_bounds_memory_and_disables_unsafe_tools"
    ],
    "candidat": [
-    "evidence-g05-t5a/integrations-report.json#capabilities_claim_nothing_physical"
+    "evidence-g05-2026-12-21/integrations-report.json#capabilities_claim_nothing_physical"
    ],
    "reste": "Podman est simulé en CI. Image de validation réelle : NOT_RUN"
   },
@@ -453,7 +453,7 @@
     "tests/test_browser_rehearsal.py::test_approval_is_used_only_once_even_with_concurrent_calls"
    ],
    "candidat": [
-    "evidence-g05-t5a/integrations-report.json#capabilities_claim_nothing_physical"
+    "evidence-g05-2026-12-21/integrations-report.json#capabilities_claim_nothing_physical"
    ],
    "reste": "Depuis OpenClaw, seul l'état est affiché : l'action se lance dans un terminal. Consentement GNOME et Wayland réel : NOT_RUN"
   },
@@ -469,20 +469,12 @@
     "tests/test_workbench_browser.py"
    ],
    "candidat": [
-    "evidence-g05-t4a/missions-report.json#long_content_paged_code_last",
-    "evidence-g05-t4b/dialogues-report.json#terminal_has_the_commands",
-    "evidence-g05-t4b/dialogues-report.json#failed_answer_says_so",
-    "evidence-g05-t5b/questions-report.json#refusal_shown_in_a_blank_conversation",
-    "evidence-g05-confort/comfort-report.json#only_known_rule_defects",
-    "evidence-g05-confort/comfort-report.json#both_themes_follow_the_desktop",
-    "evidence-g05-confort/comfort-report.json#no_sideways_scrolling",
-    "evidence-g05-confort/comfort-report.json#message_field_usable_at_every_size",
-    "evidence-g05-confort/comfort-report.json#conversation_without_a_mouse",
-    "evidence-g05-confort/comfort-report.json#whole_page_reached_with_tab",
-    "evidence-g05-confort/comfort-report.json#every_control_named_and_focus_visible",
-    "evidence-g05-confort/comfort-report.json#outage_said_on_the_page"
+    "evidence-g05-2026-12-21/missions-report.json#long_content_paged_code_last",
+    "evidence-g05-2026-12-21/dialogues-report.json#terminal_has_the_commands",
+    "evidence-g05-2026-12-21/dialogues-report.json#failed_answer_says_so",
+    "evidence-g05-t5b/questions-report.json#refusal_shown_in_a_blank_conversation"
    ],
-   "reste": "Interface OpenClaw mesurée avec Chromium seulement. Firefox, lecteur d'écran Orca et avis d'une personne : NOT_RUN, prévus au carnet (N12)"
+   "reste": "Clavier, thèmes, tailles d'écran, zoom et lecteur d'écran de l'interface OpenClaw : jamais mesurés. Les tests existants portent sur l'Atelier. Prévu au carnet (N12)"
   },
   {
    "id": "T-23",
@@ -497,14 +489,14 @@
     "tests/test_relay.py::test_an_interrupted_activation_is_undone"
    ],
    "candidat": [
-    "evidence-g05-t2b/admission-gated-report.json#gateway_crash_blocks_until_recovery",
-    "evidence-g05-t2b/admission-gated-report.json#killed_helper_blocks_until_attested_end",
-    "evidence-g05-t4b/dialogues-report.json#backup_restores",
-    "evidence-g05-t4b/dialogues-report.json#restore_brings_the_conversation_back",
-    "evidence-g05-t4b/dialogues-report.json#restart_replays_nothing",
+    "evidence-g05-2026-12-21/admission-gated-report.json#gateway_crash_blocks_until_recovery",
+    "evidence-g05-2026-12-21/admission-gated-report.json#killed_helper_blocks_until_attested_end",
+    "evidence-g05-2026-12-21/dialogues-report.json#backup_restores",
+    "evidence-g05-2026-12-21/dialogues-report.json#restore_brings_the_conversation_back",
+    "evidence-g05-2026-12-21/dialogues-report.json#restart_replays_nothing",
     "evidence-g05-t5c/limits-report.json#killed_gateway_blocks_nothing",
-    "evidence-g05-t6b/bascule-report.json#restart_and_kill_lose_nothing",
-    "evidence-g05-t6b/bascule-report.json#backup_brings_the_same_choice_back"
+    "evidence-g05-2026-12-21/bascule-report.json#restart_and_kill_lose_nothing",
+    "evidence-g05-2026-12-21/bascule-report.json#backup_brings_the_same_choice_back"
    ],
    "reste": "Coupure de courant, veille, redémarrage du poste et vraie copie externe : NOT_RUN"
   },
@@ -532,10 +524,10 @@
     "tests/test_daily_surface.py::test_an_installation_keeps_the_chosen_interface"
    ],
    "candidat": [
-    "evidence-g05-t6a/relay-report.json#off_by_default",
-    "evidence-g05-t6a/relay-report.json#rollback",
-    "evidence-g05-t6a/relay-report.json#switched_by_the_real_cli",
-    "evidence-g05-t6b/bascule-report.json#way_back_loses_nothing"
+    "evidence-g05-2026-12-21/relay-report.json#off_by_default",
+    "evidence-g05-2026-12-21/relay-report.json#rollback",
+    "evidence-g05-2026-12-21/relay-report.json#switched_by_the_real_cli",
+    "evidence-g05-2026-12-21/bascule-report.json#way_back_loses_nothing"
    ],
    "reste": "Services systemd, SELinux, paquet Caddy de Fedora, NetworkManager et firewalld : NOT_RUN"
   },
@@ -553,7 +545,7 @@
     "tests/test_excellence_preparation.py::test_e00_notebook_matches_native_plan"
    ],
    "candidat": [
-    "evidence-g05-t5a/integrations-report.json#capabilities_claim_nothing_physical"
+    "evidence-g05-2026-12-21/integrations-report.json#capabilities_claim_nothing_physical"
    ],
    "reste": "Un test contrôle les liens, les preuves citées et les statuts, pas la justesse de chaque phrase : la relecture humaine reste nécessaire"
   },
@@ -569,10 +561,10 @@
     "tests/test_daily_surface.py::test_a_failed_way_back_can_be_run_again"
    ],
    "candidat": [
-    "evidence-g05-t6b/bascule-report.json#no_other_portal",
-    "evidence-g05-t6b/bascule-report.json#browser_and_terminal_answer",
-    "evidence-g05-t6b/bascule-report.json#worker_and_projects_kept",
-    "evidence-g05-t6b/bascule-report.json#way_back_loses_nothing"
+    "evidence-g05-2026-12-21/bascule-report.json#no_other_portal",
+    "evidence-g05-2026-12-21/bascule-report.json#browser_and_terminal_answer",
+    "evidence-g05-2026-12-21/bascule-report.json#worker_and_projects_kept",
+    "evidence-g05-2026-12-21/bascule-report.json#way_back_loses_nothing"
    ],
    "reste": "Atteint seulement quand la bascule est faite. L'Atelier reste le défaut ; son retrait attend un usage réel et la décision de Mathias"
   }

@@ -8,7 +8,7 @@ Dernier lot de l'[ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md). Il n'ajoute 
 
 | Niveau | Sens |
 | --- | --- |
-| `CANDIDAT` | Testé en CI et démontré sur OpenClaw 2026.12.7, avec des données fictives et des réponses de modèle simulées |
+| `CANDIDAT` | Testé en CI et démontré sur OpenClaw 2026.12.21 ([mise à jour](G05_MISE_A_JOUR_2026_12_21.md)), avec des données fictives et des réponses de modèle simulées |
 | `CI` | Testé en CI. Le candidat n'apporte au plus qu'un complément |
 | `PARTIEL` | Une partie du critère n'est pas démontrée par le logiciel |
 | `PHYSIQUE` | Démontrable seulement sur le poste |
@@ -28,7 +28,7 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 | T-05 | Hook absent, en erreur ou refus | `CANDIDAT` | 6 · 4 | Unités systemd de la porte et du Gateway : NOT_RUN |
 | T-06 | Concurrence et maintenance | `CANDIDAT` | 7 · 8 | Arrêt réel d'Ollama après une génération interrompue : NOT_RUN |
 | T-07 | Sortie partielle | `CANDIDAT` | 5 · 7 | Avec de vrais modèles, sur le poste : NOT_RUN |
-| T-08 | Authentification et droits | `CANDIDAT` | 6 · 10 | Le rejeu d'une connexion navigateur enregistrée n'a pas été essayé. Le nombre d'essais de mot de passe du relais n'est pas limité |
+| T-08 | Authentification et droits | `CANDIDAT` | 6 · 10 | La clé que le navigateur garde est refusée sans son mot de passe, à l'autre adresse et en direct. Le nombre d'essais de mot de passe du relais n'est pas limité |
 | T-09 | Administration et modèles | `CANDIDAT` | 5 · 12 | Le greffon amont skill-workshop est coupé depuis le 26 décembre 2026. Poste : NOT_RUN |
 | T-10 | Secrets et données | `CANDIDAT` | 7 · 6 | R07 ouvert pour l'administrateur : l'effet d'une connexion volontaire « Connect My GitHub » n'est pas qualifié ; elle est refusée à quotidien. Ne pas utiliser ce bouton |
 | T-11 | Vie privée | `PARTIEL` | 3 · 5 | Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : accepté par Mathias. Bouton « Connect My GitHub » : voir T-10 |
