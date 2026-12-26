@@ -40,6 +40,7 @@ import uuid
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import check_native_admission as admission
 import check_native_surfaces as surfaces
@@ -176,7 +177,7 @@ def _basic(route: dict[str, Any], password: str | None = None) -> str:
 def _browser(gateway: probe.Probe, route: dict[str, Any], origin: str, playwright: str,
              secret_values: list[str]) -> dict[str, Any]:
     nonce = probe.new_nonce()
-    plan = {"localHosts": [PROXY], "steps": [
+    plan = {"localHosts": [urlsplit(origin).hostname], "steps": [
                 {"goto": origin + "/"}, {"wait": 12000},
                 {"label": "config_patch", "rpc": "config.patch", "params": {"raw": "{}"}},
                 {"label": "composer", "fill": "textarea", "value": f"Bonjour {nonce}",

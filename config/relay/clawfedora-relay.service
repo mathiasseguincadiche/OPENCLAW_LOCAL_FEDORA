@@ -1,0 +1,35 @@
+[Unit]
+Description=ClawFedora : relais local de la Control UI (Caddy)
+After=clawfedora-relay-net.service
+BindsTo=clawfedora-relay-net.service
+
+[Service]
+User=caddy
+Group=caddy
+NetworkNamespacePath=/run/netns/clawrelay
+Environment=HOME=/run/clawfedora-relay
+RuntimeDirectory=clawfedora-relay
+RuntimeDirectoryMode=0700
+ExecStart=/usr/bin/caddy run --adapter caddyfile --config /etc/clawfedora-relay/Caddyfile
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

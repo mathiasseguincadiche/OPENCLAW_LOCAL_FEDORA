@@ -1,0 +1,9 @@
+[Unit]
+Description=ClawFedora : reseau prive du relais local
+Before=clawfedora-relay.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/libexec/clawfedora-relay-net up
+ExecStop=/usr/local/libexec/clawfedora-relay-net down

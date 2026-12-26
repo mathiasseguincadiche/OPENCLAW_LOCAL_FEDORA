@@ -1,0 +1,74 @@
+# G05-T6a, D-G05-R03 option C : relais local de la Control UI, une adresse par identité.
+# Installé tel quel dans /etc/clawfedora-relay par scripts/linux/28_relay.sh. Les empreintes
+# des mots de passe sont dans deux fichiers voisins, jamais dans le dépôt.
+{
+	admin off
+	persist_config off
+	auto_https off
+	skip_install_trust
+}
+
+# Nothing the browser says about identity, rights or origin address goes through.
+(sans_identite) {
+	request_header -Authorization
+	request_header -Proxy-Authorization
+	request_header -Forwarded
+	request_header -X-Real-Ip
+	request_header -X-Clawfedora-User
+	request_header -X-Openclaw-*
+	request_header -X-Occ-*
+}
+
+# Arguments : identité, adresse, port, droits. Deux adresses et non deux ports : un
+# navigateur partage ses cookies entre les ports d'une même adresse.
+(identite) {
+	bind {args[1]}
+
+	# Only the page of this very address may write or open a WebSocket.
+	@etranger {
+		header Origin *
+		not header Origin http://{args[1]}:{args[2]}
+	}
+
+	# HTTP APIs that the Control UI does not use.
+	@api path /v1 /v1/* /tools /tools/* /hooks /hooks/*
+
+	# Lets 28_relay.sh see that the Gateway is reached. Read-only, says nothing but "live".
+	@sante {
+		method GET
+		path /healthz
+		not header Upgrade *
+	}
+	handle @sante {
+		route {
+			import sans_identite
+			rewrite * /healthz?
+			reverse_proxy 10.77.0.1:18789
+		}
+	}
+
+	handle {
+		route {
+			basic_auth bcrypt "ClawFedora {args[0]}" {
+				import {args[0]}.auth
+			}
+			respond @etranger 403
+			respond @api 403
+			import sans_identite
+			reverse_proxy 10.77.0.1:18789 {
+				header_up X-Clawfedora-User {args[0]}
+				# The Gateway's rights per identity cover the WebSocket only. Over HTTP, a
+				# request that names no rights gets them all, administration included.
+				header_up X-Openclaw-Scopes {args[3]}
+			}
+		}
+	}
+}
+
+http://10.77.0.2:18790 {
+	import identite quotidien 10.77.0.2 18790 operator.read,operator.write,operator.approvals,operator.questions
+}
+
+http://10.77.0.3:18791 {
+	import identite admin 10.77.0.3 18791 operator.admin
+}

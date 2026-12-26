@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T6a — Relais local du navigateur
+
+- `scripts/linux/28_relay.sh` active, retire ou montre un relais local (Caddy) devant la Control UI : une adresse `quotidien` sans droit d'administration, une adresse `admin`. Désactivé par défaut ; `./menu.sh --action relay-status|relay-enable|relay-disable`.
+- Le Gateway reste en boucle locale. Le relais vit seul dans un réseau privé, invisible depuis le réseau local.
+- Retour arrière en une commande, sans supprimer de données ; la désinstallation le fait d'abord.
+- Contrôle candidat `scripts/validation/check_native_relay.py` (hors CI, 21 verdicts PASS, vrai Caddy, inférence simulée). [Rapport](docs/validation/G05_T6A_RELAIS.md).
+
 ### G05-T5d — GitHub et Notion depuis une conversation
 
 - Commandes natives `/depot` et `/page` (toolkit 0.13.0) : lire un dépôt ou une page, préparer une PR brouillon, remplacer un bloc Notion. Contenu montré en entier, puis `/approuver lecture|publication <CODE>`.
