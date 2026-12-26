@@ -1,0 +1,461 @@
+{
+ "source": "https://registry.npmjs.org/-/npm/v1/security/advisories/bulk",
+ "date": "2026-12-26",
+ "locks": {
+  "config/npm-runtime": [
+   {
+    "package": "glob",
+    "locked": [
+     "13.0.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=9.0.0 <13.0.7",
+    "advisory": "GHSA-3g3m-2fjr-6pw4",
+    "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal"
+   },
+   {
+    "package": "glob",
+    "locked": [
+     "13.0.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=13.0.5 <=14.0.5",
+    "advisory": "GHSA-qxr8-q827-836c",
+    "title": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`"
+   },
+   {
+    "package": "hono",
+    "locked": [
+     "4.13.24"
+    ],
+    "severity": "low",
+    "vulnerable": "<4.13.26",
+    "advisory": "GHSA-fchq-xxfc-3c5m",
+    "title": "Hono: AWS Lambda adapters put the `Host` header into the request URL without a check, leading to path confusion behind an Application Load Balancer"
+   },
+   {
+    "package": "ip-address",
+    "locked": [
+     "10.7.2",
+     "10.7.7"
+    ],
+    "severity": "moderate",
+    "vulnerable": "<=10.7.3",
+    "advisory": "GHSA-rxp7-6hxx-x8q5",
+    "title": "ip-address: Address6 matches a zone identifier in quadratic time ahead of its length limit, allowing a single long string to stall the process"
+   },
+   {
+    "package": "minimatch",
+    "locked": [
+     "10.2.5",
+     "10.2.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=7.0.0 <11.0.1",
+    "advisory": "GHSA-g3hv-75wg-m249",
+    "title": "minimatch has potential denial of service via globparts amplification"
+   },
+   {
+    "package": "minimatch",
+    "locked": [
+     "10.2.5",
+     "10.2.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=7.4.0 <=11.0.7",
+    "advisory": "GHSA-c859-jr93-m5j4",
+    "title": "minimatch: minimatch.escape() output matches more or less than the literal input"
+   },
+   {
+    "package": "postcss-selector-parser",
+    "locked": [
+     "7.1.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=7.0.0 <7.1.8",
+    "advisory": "GHSA-67xj-gfww-g738",
+    "title": "postcss-selector-parser: Quadratic complexity in selector parsing allows CPU exhaustion"
+   },
+   {
+    "package": "promzard",
+    "locked": [
+     "4.0.0"
+    ],
+    "severity": "high",
+    "vulnerable": "<=4.0.0",
+    "advisory": "GHSA-fc4x-77cm-c82f",
+    "title": "promzard context property names allow JavaScript code injection"
+   },
+   {
+    "package": "semver",
+    "locked": [
+     "7.8.5"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=7.0.0 <7.8.6",
+    "advisory": "GHSA-rfgr-cjwv-66j6",
+    "title": "node-semver has Regular Expression Denial of Service (ReDoS) in range parsing"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": ">=7.5.22 <8.0.0",
+    "advisory": "GHSA-25mm-r35j-6hgm",
+    "title": "node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance)"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-wpwg-r92p-fjjh",
+    "title": "node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": ">=7.5.0 <8.0.0",
+    "advisory": "GHSA-rgjp-p5j7-w36x",
+    "title": "node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-qv2w-fc3h-pm27",
+    "title": "node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=7.0.0 <8.0.0",
+    "advisory": "GHSA-p96f-8xj2-g85p",
+    "title": "node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling "
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-mpg7-vg3p-wc3m",
+    "title": "node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows)"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-mhqm-9wj8-w7r4",
+    "title": "node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check)"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": ">=7.5.5 <8.0.0",
+    "advisory": "GHSA-jmj2-9c5q-vw73",
+    "title": "node-tar: Symlink linkpath containment bypass via entry paths ending in '/.'"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-hqgx-p3r3-2cfg",
+    "title": "node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-gvrf-jx37-rjv5",
+    "title": "node-tar: Symlink linkpath escape check is lexical: '..' after an in-archive symlink creates symlinks outside the extraction directory"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": ">=7.5.22 <8.0.0",
+    "advisory": "GHSA-6wwr-g865-f46r",
+    "title": "node-tar: Nested symlink target can escape node-tar extraction root"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": ">=7.5.5 <8.0.0",
+    "advisory": "GHSA-4pf9-5fpx-xmr6",
+    "title": "node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": ">=7.5.5 <8.0.0",
+    "advisory": "GHSA-3wwj-8j6r-q339",
+    "title": "node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5)"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": ">=7.5.22 <8.0.0",
+    "advisory": "GHSA-98v3-7xjr-fg83",
+    "title": "node-tar async extraction deadlocks permanently when an entry's linkpath is a hierarchical relative of its own path"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-ffhw-4r4q-5cwv",
+    "title": "node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.2",
+    "advisory": "GHSA-7c32-79xj-j3jp",
+    "title": "node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": ">=7.5.22 <8.0.0",
+    "advisory": "GHSA-72fp-85cc-g945",
+    "title": "node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": ">=7.0.0 <7.5.24",
+    "advisory": "GHSA-ph3c-p786-j4rp",
+    "title": "node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception when re-packing"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-xm6h-2993-3ch9",
+    "title": "node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-9hmx-4f52-v64x",
+    "title": "node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-5qxq-cgm8-6j7r",
+    "title": "node-tar async extract: deep symlink linkpath reaches quadratic getDirs, causing uncatchable heap-exhaustion DoS"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-343g-5v7x-x325",
+    "title": "node-tar: Uncapped linkpath drives quadratic getDirs in async path reservation causing uncatchable OOM DoS"
+   },
+   {
+    "package": "tar",
+    "locked": [
+     "7.5.22"
+    ],
+    "severity": "high",
+    "vulnerable": "<8.0.0",
+    "advisory": "GHSA-9239-v992-p74f",
+    "title": "node-tar: Denial of service via unbounded memory allocation bypassing maxDecompressionRatio"
+   },
+   {
+    "package": "undici",
+    "locked": [
+     "6.29.0",
+     "8.14.1"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=6.5.0 <6.29.1",
+    "advisory": "GHSA-4qv8-2p9j-2685",
+    "title": "undici vulnerable to Denial of Service via unbounded memory in the EventSource parser"
+   },
+   {
+    "package": "undici",
+    "locked": [
+     "6.29.0",
+     "8.14.1"
+    ],
+    "severity": "high",
+    "vulnerable": ">=6.23.0 <6.29.1",
+    "advisory": "GHSA-xjj6-f33q-929c",
+    "title": "undici vulnerable to Denial of Service via unhandled error on excessive content-encodings"
+   },
+   {
+    "package": "undici",
+    "locked": [
+     "6.29.0",
+     "8.14.1"
+    ],
+    "severity": "high",
+    "vulnerable": ">=4.0.0 <6.29.1",
+    "advisory": "GHSA-2m5v-pch6-74hx",
+    "title": "undici vulnerable to TLS certificate validation bypass via dropped tls options in Agent"
+   },
+   {
+    "package": "undici",
+    "locked": [
+     "6.29.0",
+     "8.14.1"
+    ],
+    "severity": "high",
+    "vulnerable": ">=4.2.1 <6.29.1",
+    "advisory": "GHSA-qrxm-fqhp-jwvm",
+    "title": "undici vulnerable to Denial of Service via TLS 1.2 certificate-changing renegotiation"
+   },
+   {
+    "package": "undici",
+    "locked": [
+     "6.29.0",
+     "8.14.1"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=5.15.0 <6.29.1",
+    "advisory": "GHSA-9fm3-97px-rjf6",
+    "title": "undici WebSocket client vulnerable to Denial of Service via unbounded automatic PONG buffering"
+   }
+  ],
+  "config/npm-tar8-candidate": [
+   {
+    "package": "glob",
+    "locked": [
+     "13.0.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=9.0.0 <13.0.7",
+    "advisory": "GHSA-3g3m-2fjr-6pw4",
+    "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal"
+   },
+   {
+    "package": "glob",
+    "locked": [
+     "13.0.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=13.0.5 <=14.0.5",
+    "advisory": "GHSA-qxr8-q827-836c",
+    "title": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`"
+   },
+   {
+    "package": "hono",
+    "locked": [
+     "4.13.24"
+    ],
+    "severity": "low",
+    "vulnerable": "<4.13.26",
+    "advisory": "GHSA-fchq-xxfc-3c5m",
+    "title": "Hono: AWS Lambda adapters put the `Host` header into the request URL without a check, leading to path confusion behind an Application Load Balancer"
+   },
+   {
+    "package": "minimatch",
+    "locked": [
+     "10.2.5",
+     "10.2.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=7.0.0 <11.0.1",
+    "advisory": "GHSA-g3hv-75wg-m249",
+    "title": "minimatch has potential denial of service via globparts amplification"
+   },
+   {
+    "package": "minimatch",
+    "locked": [
+     "10.2.5",
+     "10.2.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=7.4.0 <=11.0.7",
+    "advisory": "GHSA-c859-jr93-m5j4",
+    "title": "minimatch: minimatch.escape() output matches more or less than the literal input"
+   },
+   {
+    "package": "postcss-selector-parser",
+    "locked": [
+     "7.1.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=7.0.0 <7.1.8",
+    "advisory": "GHSA-67xj-gfww-g738",
+    "title": "postcss-selector-parser: Quadratic complexity in selector parsing allows CPU exhaustion"
+   },
+   {
+    "package": "semver",
+    "locked": [
+     "7.8.5",
+     "7.8.6"
+    ],
+    "severity": "moderate",
+    "vulnerable": ">=7.0.0 <7.8.6",
+    "advisory": "GHSA-rfgr-cjwv-66j6",
+    "title": "node-semver has Regular Expression Denial of Service (ReDoS) in range parsing"
+   }
+  ]
+ }
+}

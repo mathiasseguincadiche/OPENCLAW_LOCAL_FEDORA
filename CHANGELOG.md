@@ -4,6 +4,10 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Revue des alertes de sécurité — 26 décembre 2026
+
+- Les 45 alertes GitHub sont rattachées à leur source : aucune alerte élevée dans la version à installer. Aucune version changée. [Revue](docs/audits/2026-12-26/README.md).
+
 ### G05-R18 — Droits de l'identité quotidienne
 
 - `quotidien` passe de `operator.read`/`operator.write` à `operator.sessions.read`/`operator.sessions.write` : ses conversations, et rien d'autre. Les commandes du toolkit demandent ces droits.
