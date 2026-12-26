@@ -445,9 +445,30 @@
     403,
     403
    ],
+   "health": [
+    [
+     200,
+     "{\"ok\":true,\"status\":\"live\"}"
+    ],
+    [
+     200,
+     "{\"ok\":true,\"status\":\"live\"}"
+    ]
+   ],
+   "health_abuse": [
+    401,
+    401,
+    401,
+    401
+   ],
    "page": [
     200,
     200
+   ],
+   "stop_session": [
+    403,
+    403,
+    404
    ],
    "without_password": [
     401,
@@ -472,8 +493,10 @@
   "daily_without_admin": "PASS",
   "forged_headers_stay_daily": "PASS",
   "forged_local_requests_refused": "PASS",
+  "gateway_reached_through_the_relay": "PASS",
   "gateway_stays_on_loopback": "PASS",
   "http_apis_closed": "PASS",
+  "http_rights_named": "PASS",
   "no_browser_device_with_admin": "PASS",
   "off_by_default": "PASS",
   "other_pages_refused": "PASS",

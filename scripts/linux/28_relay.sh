@@ -68,6 +68,7 @@ if [[ "$ACTION" == passwords ]]; then
 else
   [[ "$GATEWAY_STATE" == off ]] || {
     echo "Relais déjà activé, ou authentification du Gateway inattendue (état : $GATEWAY_STATE); rien n'a été changé" >&2
+    echo "Pour revenir à l'état précédent : 28_relay.sh disable --apply" >&2
     exit 2
   }
   # shellcheck disable=SC1091
@@ -99,19 +100,11 @@ fi
 # The installed Caddy must understand this very configuration, before any system change.
 install -m 0600 -- "$(claw_repo_root)/config/relay/Caddyfile" "$ACCOUNTS/Caddyfile"
 /usr/bin/caddy validate --adapter caddyfile --config "$ACCOUNTS/Caddyfile" >/dev/null 2>&1 || {
-  echo "Cette version de Caddy refuse la configuration du relais (2.8 ou plus récente requise); rien n'a été changé" >&2
+  echo "Cette version de Caddy refuse la configuration du relais (2.8 ou plus récente requise); rien n'a été activé" >&2
   exit 2
 }
 
-if ! claw_relay_enable "$RUNTIME_ROOT" "$ACCOUNTS"; then
-  echo "Activation impossible : retour à l'état précédent" >&2
-  if claw_relay_disable "$RUNTIME_ROOT"; then
-    echo "RELAY_RESULT=FAIL état précédent rétabli" >&2
-  else
-    echo "RELAY_RESULT=FAIL retour arrière incomplet; relancer : 28_relay.sh disable --apply" >&2
-  fi
-  exit 1
-fi
+claw_relay_enable_or_undo "$RUNTIME_ROOT" "$ACCOUNTS" || exit 1
 echo "RELAY_RESULT=PASS action=enable"
 echo "  tous les jours : http://10.77.0.2:18790  (identifiant : quotidien)"
 echo "  administrateur : http://10.77.0.3:18791  (identifiant : admin)"

@@ -10,7 +10,7 @@ Décisions de Mathias du 26 décembre 2026 : le relais d'abord, désactivé par 
 | --- | --- |
 | Implémenté | `relay.py`, `config/relay/` (Caddyfile, réseau privé, deux services), `28_relay.sh`, `lib/relay.sh`, désinstallation |
 | Testé automatiquement (CI) | `tests/test_relay.py` : réglages, mots de passe, activation, échecs et retour arrière, avec de fausses commandes système |
-| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (`deployment_approved: false`), son vrai client, Caddy 2.11.9 compilé depuis ses sources, vrai réseau privé, Chromium : 19 verdicts, [rapport](evidence-g05-t6a/relay-report.json) |
+| Démontré sur le candidat, données synthétiques | OpenClaw 2026.12.7 (`deployment_approved: false`), son vrai client, Caddy 2.11.9 compilé depuis ses sources, vrai réseau privé, Chromium : 21 verdicts, [rapport](evidence-g05-t6a/relay-report.json) |
 | Services systemd, SELinux, firewalld, NetworkManager, paquet `caddy` de Fedora 45 | `NOT_RUN` |
 | Poste physique | `NOT_RUN`. Verdict inchangé : `NOT_END_TO_END_QUALIFIED` |
 
@@ -32,7 +32,7 @@ navigateur ── mot de passe ──> Caddy (seul dans le réseau « clawrelay 
 - **Le Gateway croit une adresse, pas un en-tête.** Il n'accepte une identité que venant de 10.77.0.2. Aucun autre programme du poste ne peut prendre cette adresse sans être root.
 - **Le relais ne mène nulle part ailleurs.** Ni au reste du poste, ni au réseau, ni à Internet.
 - **Le réseau local ne voit rien.** Le Gateway n'écoute toujours que sur la boucle locale. Un paquet venu d'une autre machine vers ces adresses est jeté.
-- **Caddy retire ce que le navigateur prétend** (identité, droits, adresse d'origine) et écrit l'identité de l'adresse utilisée.
+- **Caddy retire ce que le navigateur prétend** (identité, droits, adresse d'origine) et écrit l'identité de l'adresse utilisée, avec ses droits.
 - **Une autre page Web ne peut rien envoyer** à ces adresses, même avec le mot de passe mémorisé par le navigateur.
 - **Les API HTTP restent fermées** (`/v1`, `/tools`, `/hooks`) : la Control UI ne s'en sert pas.
 
@@ -49,7 +49,9 @@ Deux écarts avec la liste de T2b, tous deux plus stricts. Le Gateway n'a pas be
 
 Les mots de passe sont tapés dans le terminal, jamais affichés ni passés en argument. Seules leurs empreintes sont écrites, dans un dossier lisible par root et Caddy.
 
-L'activation refuse de commencer si le streaming de l'Atelier est actif (il exige le jeton), si l'authentification du Gateway n'est pas celle attendue, ou hors de Fedora 45 avec SELinux `Enforcing`. En cas d'échec en cours de route, elle revient seule en arrière. Si SELinux interdit à Caddy de joindre le Gateway, elle s'arrête et donne le réglage : c'est à Mathias de le décider.
+L'activation n'annonce un succès qu'après avoir joint le Gateway à travers chaque adresse. Elle passe pour cela par `/healthz`, seule page servie sans mot de passe : elle répond « live » et rien d'autre.
+
+L'activation refuse de commencer si le streaming de l'Atelier est actif (il exige le jeton), si l'authentification du Gateway n'est pas celle attendue, ou hors de Fedora 45 avec SELinux `Enforcing`. En cas d'échec ou d'interruption (Ctrl+C), elle revient seule en arrière. Si SELinux interdit à Caddy de joindre le Gateway, elle s'arrête et donne le réglage : c'est à Mathias de le décider.
 
 ## 4. Découvert avec le vrai client
 
@@ -58,7 +60,7 @@ Le prototype de T2b utilisait un client de test. Le vrai client d'OpenClaw a ré
 1. **Le mot de passe local disparaît.** `openclaw config patch` l'efface de toute écriture qui choisit aussi le mode relais, alors que la documentation d'OpenClaw prévoit ce réglage. L'activation écrit donc en deux fois. Un arrêt entre les deux est reconnu, et le retour arrière reste possible.
 2. **Le terminal et le worker étaient refusés.** Avec un relais, OpenClaw veut approuver une fois ce compte comme appareil. L'activation approuve la demande que son propre appel vient de créer, par son numéro exact, Gateway arrêté. Ce compte avait déjà les droits d'administration par le jeton : il n'en gagne pas.
 
-Après un retour arrière, cette approbation reste enregistrée. `./menu.sh --action terminal-devices` la montre.
+Après un retour arrière, cette approbation reste enregistrée, comme celles des navigateurs ouverts par le relais (droits de tous les jours seulement). `./menu.sh --action terminal-devices` les montre.
 
 ## 5. Résultats sur le candidat
 
@@ -70,6 +72,7 @@ Après un retour arrière, cette approbation reste enregistrée. `./menu.sh --ac
 | Autre page Web, ou page de l'autre identité | Refusée |
 | Identité `quotidien` | Lire, écrire, approuver, répondre aux questions. Réglages, mise à jour et appareils refusés, même avec de faux en-têtes d'administrateur |
 | Identité `admin` | Droit d'administration effectif |
+| Pages HTTP du Gateway | Arrêter une session : refusé à `quotidien`, permis à `admin` |
 | Chromium, après rechargement | Mêmes droits ; aucun secret dans le stockage du navigateur ; aucun site externe contacté |
 | Worker et terminal | Fonctionnent dans les deux modes |
 | Retour arrière | Nouveau jeton ; relais et mot de passe local refusés ; aucun autre réglage du Gateway changé |
@@ -78,6 +81,7 @@ Après un retour arrière, cette approbation reste enregistrée. `./menu.sh --ac
 ## 6. Limites
 
 - La TUI, la CLI et le worker restent administrateurs. La séparation concerne le navigateur, pas le compte Fedora, qui peut lire le mot de passe local comme il lisait le jeton.
+- Rien ne limite le nombre d'essais de mot de passe. Seuls les programmes de ce poste peuvent essayer ; choisir des mots de passe longs.
 - Les échanges avec le relais sont en HTTP, sans chiffrement. Ils ne quittent pas le poste.
 - Une sauvegarde contient le mot de passe local du Gateway, comme elle contenait le jeton. Après une restauration sur un poste sans relais, `disable --apply` remet le jeton.
 - Le premier essai réel devra vérifier SELinux, le démarrage automatique et la cohabitation avec NetworkManager et firewalld.
@@ -92,3 +96,17 @@ sudo scripts/validation/run_relay_netns.sh UTILISATEUR /chemin/caddy /chemin/ven
 ```
 
 Le candidat doit être dans le `PATH`. Tout se passe dans des réseaux privés, supprimés à la fin.
+
+## 8. Auto-audit
+
+Fait par l'auteur du code, à la demande de Mathias, sur `a88034bc`. **Ce n'est pas un contre-audit indépendant.** Chaque constat a été reproduit avant correction.
+
+| Gravité | Constat | Correction |
+| --- | --- | --- |
+| Élevée | `quotidien` avait les droits d'administration sur les pages HTTP du Gateway. Les droits par identité d'OpenClaw ne valent que pour le WebSocket ; une requête HTTP sans droits annoncés les reçoit tous, et Caddy retirait cette annonce. Mesuré : `POST /sessions/…/kill`, réservé à l'administrateur, était accepté | Caddy annonce toujours les droits de l'identité |
+| Moyenne | L'activation annonçait un succès même si Caddy ne joignait pas le Gateway, par exemple à cause de SELinux ou du pare-feu | Le chemin complet est vérifié à chaque adresse |
+| Moyenne | Sans configuration OpenClaw lisible, ni le retour arrière ni la désinstallation ne retiraient le relais | Le relais est toujours retiré ; une configuration illisible reste signalée et n'est pas modifiée |
+| Faible | Une activation interrompue (Ctrl+C) laissait un état intermédiaire | Retour arrière automatique |
+| Faible | Documentation : navigateurs encore approuvés après un retour arrière, essais de mot de passe non limités | Ajoutés |
+
+Vérifié sans défaut : réparation, diagnostic et nouvelle configuration d'OpenClaw relais actif, qui le laissent en place ; un programme ordinaire qui tente de prendre l'adresse du relais.

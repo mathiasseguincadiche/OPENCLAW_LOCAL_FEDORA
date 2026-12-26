@@ -65,6 +65,20 @@ def _http(user: str, path: str = "/", *, headers: dict[str, str] | None = None,
         connection.close()
 
 
+def _health(user: str) -> list[Any]:
+    """What 28_relay.sh asks, without a password: the Gateway is reached, nothing more."""
+    host, port = PORTS[user]
+    connection = http.client.HTTPConnection(host, port, timeout=20)
+    try:
+        connection.request("GET", "/healthz?detail=1", headers=FORGED)
+        answer = connection.getresponse()
+        return [answer.status, answer.read(4096).decode(errors="replace")]
+    except OSError as exc:
+        return [type(exc).__name__, ""]
+    finally:
+        connection.close()
+
+
 def _open(host: str, port: int) -> bool:
     try:
         socket.create_connection((host, port), timeout=3).close()
@@ -214,6 +228,22 @@ def _scenario(report: dict[str, Any], cli: str, tool_dirs: list[str],
                 "foreign_origin_post": [
                     _http(user, method="POST", password=passwords[user],
                           headers={"Origin": "http://exemple.invalid"}) for user in PORTS],
+                # Administrator only, for a session that does not exist: 403 is a refusal of
+                # the right, 404 means that the right was granted. Daily, daily forged, admin.
+                "stop_session": [
+                    _http(user, "/sessions/agent%3Achef-operations%3Ag05-absente/kill",
+                          method="POST", password=passwords[user],
+                          headers={"Origin": ORIGINS[user], **forged})
+                    for user, forged in (("quotidien", {}), ("quotidien", FORGED), ("admin", {}))],
+                "health": [_health(user) for user in PORTS],
+                "health_abuse": [
+                    _http("quotidien", "/healthz", method="POST"),
+                    _http("quotidien", "/healthz/"),
+                    _http("quotidien", "/healthz/../sessions/x/history"),
+                    _http("quotidien", "/healthz", headers={
+                        "Connection": "Upgrade", "Upgrade": "websocket",
+                        "Sec-WebSocket-Version": "13",
+                        "Sec-WebSocket-Key": base64.b64encode(b"0" * 16).decode()})],
             }
             # The host reaches the Gateway on loopback only; the link leads nowhere else.
             phase["gateway_on_link_address"] = _open(HOST, port)
@@ -282,6 +312,10 @@ def verdicts(report: dict[str, Any]) -> dict[str, str]:
         "pages_served": web.get("page") == [200, 200],
         "http_apis_closed": len(web.get("api", [])) == 16
         and all(code in (400, 403, 404) for code in web["api"]),
+        "http_rights_named": web.get("stop_session") == [403, 403, 404],
+        "gateway_reached_through_the_relay": web.get("health")
+        == [[200, '{"ok":true,"status":"live"}']] * 2
+        and web.get("health_abuse") == [401, 401, 401, 401],
         "gateway_stays_on_loopback": on.get("gateway_on_link_address") is False,
         "worker_and_cli_kept": on.get("cli") is True and on.get("worker") == worker
         and "operator.admin" in (c.get("local_password", {}).get("hello_scopes") or []),

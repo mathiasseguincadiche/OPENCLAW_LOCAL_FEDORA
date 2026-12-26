@@ -76,6 +76,23 @@ claw_relay_answers() {
   done
 }
 
+# The way through: Caddy, the private network and the rule. The password page alone would
+# answer even if SELinux or the firewall kept Caddy away from the Gateway.
+claw_relay_reaches_gateway() {
+  local url code _
+  for url in http://10.77.0.2:18790/healthz http://10.77.0.3:18791/healthz; do
+    for _ in {1..10}; do
+      code="$(curl --noproxy '*' -s -o /dev/null -m 5 -w '%{http_code}' "$url" || true)"
+      [[ "$code" != 200 ]] || break
+      sleep 1
+    done
+    [[ "$code" == 200 ]] || {
+      echo "ERREUR: le relais ne joint pas le Gateway ($url : $code); voir SELinux et le pare-feu" >&2
+      return 1
+    }
+  done
+}
+
 claw_relay_install_accounts() {
   local name
   for name in quotidien admin; do
@@ -107,7 +124,32 @@ claw_relay_enable() {
   claw_relay_gateway "$runtime" patch-on patch-password || return 1
   claw_relay_pair_cli "$runtime" || return 1
   claw_relay_gateway_answers "$runtime" || return 1
+  claw_relay_reaches_gateway || return 1
   [[ "$(claw_relay_py state "$runtime")" == on ]]
+}
+
+# A failure or an interruption (Ctrl+C, closed terminal) brings the former state back.
+claw_relay_enable_or_undo() {
+  local undo
+  printf -v undo 'claw_relay_undo %q; exit 130' "$1"
+  # shellcheck disable=SC2064  # the path is written now
+  trap "$undo" INT TERM HUP
+  if claw_relay_enable "$1" "$2"; then
+    trap - INT TERM HUP
+    return 0
+  fi
+  claw_relay_undo "$1"
+  return 1
+}
+
+claw_relay_undo() {
+  trap '' INT TERM HUP
+  echo "Activation impossible ou interrompue : retour à l'état précédent" >&2
+  if claw_relay_disable "$1"; then
+    echo "RELAY_RESULT=FAIL état précédent rétabli" >&2
+  else
+    echo "RELAY_RESULT=FAIL retour arrière incomplet; relancer : 28_relay.sh disable --apply" >&2
+  fi
 }
 
 # Label added by us (semanage lists local additions with -C).
@@ -157,7 +199,11 @@ claw_relay_remove() {
 # relay without its Gateway opens nothing. Safe to run again.
 claw_relay_disable() {
   local runtime="$1" state failed=0
-  state="$(claw_relay_py state "$runtime")" || return 1
+  if [[ -e "$runtime/state/openclaw/openclaw.json" ]]; then
+    state="$(claw_relay_py state "$runtime")" || state=unreadable
+  else
+    state=off  # no configuration left: nothing to put back
+  fi
   if [[ "$state" == on || "$state" == partial ]]; then
     { claw_relay_gateway "$runtime" patch-off && claw_relay_gateway_answers "$runtime"; } || failed=1
   elif [[ "$state" != off ]]; then

@@ -222,16 +222,25 @@ def test_the_patch_is_not_shown_on_a_screen(runtime: Path, capsys: pytest.Captur
 def test_the_relay_files_agree_with_the_gateway_settings() -> None:
     caddy = (CONFIG / "Caddyfile").read_text(encoding="utf-8")
     net = (CONFIG / "relay-net.sh").read_text(encoding="utf-8")
-    assert re.findall(r"^(http://\S+) \{\n\timport identite (\S+)", caddy, re.M) == [
-        (relay.DAILY_ORIGIN, "quotidien"), (relay.ADMIN_ORIGIN, "admin")]
-    assert caddy.count("reverse_proxy") == 1 and "reverse_proxy 10.77.0.1:18789" in caddy
+    sites = re.findall(r"^(http://\S+) \{\n\timport identite (\S+) \S+ \d+ (\S+)\n", caddy, re.M)
+    # The rights are sent too: over HTTP, a request without them gets every right.
+    assert [(url, user, scopes.split(",")) for url, user, scopes in sites] == [
+        (relay.DAILY_ORIGIN, "quotidien", relay.IDENTITIES["quotidien"]),
+        (relay.ADMIN_ORIGIN, "admin", relay.IDENTITIES["admin"])]
+    assert set(re.findall(r"reverse_proxy (\S+)", caddy)) == {"10.77.0.1:18789"}
     # Authentication first, in a ``route`` block that keeps the written order.
-    order = [caddy.index(word) for word in ("route {", "basic_auth", "respond @etranger",
-                                            "respond @api", "reverse_proxy")]
+    order = [caddy.rindex(word) for word in (
+        "\thandle {\n\t\troute {\n\t\t\tbasic_auth", "respond @etranger", "respond @api", "import sans_identite",
+        "reverse_proxy", "header_up X-Clawfedora-User {args[0]}")]
     assert order == sorted(order)
-    for line in ("admin off", "auto_https off", "header_up -Authorization",
-                 "header_up -X-Openclaw-*", "header_up -X-Occ-*",
-                 "header_up X-Clawfedora-User {args[0]}"):
+    # The only page without a password: read-only, no WebSocket, no claimed identity.
+    health = caddy[caddy.index("@sante {"):caddy.index("basic_auth")]
+    for line in ("method GET", "path /healthz", "not header Upgrade *", "import sans_identite",
+                 "rewrite * /healthz?"):
+        assert line in health
+    for line in ("admin off", "auto_https off", "request_header -Authorization",
+                 "request_header -X-Clawfedora-User", "request_header -X-Openclaw-*",
+                 "request_header -X-Occ-*", "header_up X-Openclaw-Scopes {args[3]}"):
         assert line in caddy
     assert "$2" not in caddy  # no hash in the repository
     assert f"ip saddr {relay.RELAY} ip daddr 10.77.0.1 tcp dport 18789 dnat ip to 127.0.0.1" in net
@@ -269,7 +278,8 @@ STUBS = {
     "semanage": 'case "$2" in -l) cat "$LABELS";; '
                 '-a) echo "http_port_t  tcp  ${*: -1}" >> "$LABELS";; '
                 '-d) sed -i "/ ${*: -1}\\$/d" "$LABELS";; esac\n',
-    "curl": 'printf "%s" "${CODE:-401}"\n',
+    "curl": 'case "$*" in */healthz*) printf "%s" "${HEALTH:-200}";; '
+            '*) printf "%s" "${CODE:-401}";; esac\n',
     "sleep": "exit 0\n",
 }
 # A CLI with the two behaviours that matter: merge, and the password dropped with the mode.
@@ -412,7 +422,7 @@ def test_a_label_already_there_is_kept_once(host: dict[str, Path]) -> None:
 
 @pytest.mark.parametrize("env", [
     {"FAIL": "semanage port -a"}, {"FAIL": "restart clawfedora-relay-net"}, {"CODE": "200"},
-    {"CODE": "000"}, {"FAIL": "--user restart openclaw-gateway"},
+    {"CODE": "000"}, {"FAIL": "--user restart openclaw-gateway"}, {"HEALTH": "502"},
 ])
 def test_a_failed_activation_can_always_be_undone(host: dict[str, Path], env: dict[str, str]
                                                   ) -> None:
@@ -441,6 +451,40 @@ def test_a_service_that_does_not_stop_keeps_its_files(host: dict[str, Path]) -> 
     assert _disable(host, FAIL="systemctl stop clawfedora-relay.service").returncode != 0
     assert (host["systemd"] / "clawfedora-relay-net.service").exists() and host["net"].exists()
     assert _disable(host).returncode == 0 and not _traces(host)
+
+
+def test_activation_needs_the_relay_to_reach_the_gateway(host: dict[str, Path]) -> None:
+    """The password page alone says nothing of what is behind it."""
+    done = _enable(host, HEALTH="502")
+    assert done.returncode != 0 and "ne joint pas le Gateway" in done.stderr
+
+
+@pytest.mark.parametrize("content", [None, "{illisible"])
+def test_a_lost_configuration_does_not_keep_the_relay(host: dict[str, Path],
+                                                      content: str | None) -> None:
+    assert _enable(host).returncode == 0
+    path = host["runtime"] / "state/openclaw/openclaw.json"
+    path.unlink()
+    if content is not None:
+        path.write_text(content)
+        path.chmod(0o600)
+    done = _disable(host)
+    # Nothing to put back when the file is gone; an unreadable one is reported.
+    assert (done.returncode == 0) is (content is None)
+    assert not _traces(host) and host["labels"].read_text() == ""
+    assert content is None or path.read_text() == content
+
+
+@pytest.mark.parametrize("env", [{}, {"FAIL": "restart clawfedora-relay-net"}])
+def test_an_interrupted_activation_is_undone(host: dict[str, Path], env: dict[str, str]) -> None:
+    (host["stubs"] / "sleep").write_text("#!/bin/bash\nkill -TERM $PPID\n")
+    # TERM and not INT: a test suite started in the background ignores INT, bash with it.
+    if not env:  # interrupted while the Gateway is awaited, once it already trusts the relay
+        (host["home"] / "gateway-broken").touch()
+    done = _shell(host, f"claw_relay_enable_or_undo {host['runtime']} {host['accounts']}", **env)
+    assert done.returncode == (1 if env else 130), done.stderr
+    assert "état précédent rétabli" in done.stderr
+    assert relay.state(_read(host["runtime"])) == "off" and not _traces(host)
 
 
 def test_unexpected_authentication_is_left_alone(host: dict[str, Path]) -> None:
@@ -495,7 +539,7 @@ def evidence() -> dict[str, Any]:
 def test_the_evidence_supports_its_verdicts(check: dict[str, Any], evidence: dict[str, Any]
                                             ) -> None:
     assert check["verdicts"](evidence) == evidence["verdicts"]
-    assert set(evidence["verdicts"].values()) == {"PASS"} and len(evidence["verdicts"]) == 19
+    assert set(evidence["verdicts"].values()) == {"PASS"} and len(evidence["verdicts"]) == 21
     text = json.dumps(evidence)
     assert "/home/" not in text and "$2a$" not in text
 
@@ -509,6 +553,10 @@ def test_the_evidence_supports_its_verdicts(check: dict[str, Any], evidence: dic
     ("enabled.http.without_password", [401, 200], "own_password_required"),
     ("enabled.http.foreign_origin_post", [403, 200], "other_pages_refused"),
     ("enabled.http.api", [200] * 16, "http_apis_closed"),
+    ("enabled.http.stop_session", [404, 404, 404], "http_rights_named"),
+    ("enabled.http.stop_session", [403, 403, 403], "http_rights_named"),
+    ("enabled.http.health", [[200, "live"], [502, ""]], "gateway_reached_through_the_relay"),
+    ("enabled.http.health_abuse", [401, 401, 401, 200], "gateway_reached_through_the_relay"),
     ("enabled.gateway_on_link_address", True, "gateway_stays_on_loopback"),
     ("enabled.paired", "autre", "account_approved_once_by_exact_request"),
     ("enabled.browser_quotidien.secret_in_storage", True, "browser_daily_without_admin"),

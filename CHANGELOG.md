@@ -9,7 +9,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `scripts/linux/28_relay.sh` active, retire ou montre un relais local (Caddy) devant la Control UI : une adresse `quotidien` sans droit d'administration, une adresse `admin`. Désactivé par défaut ; `./menu.sh --action relay-status|relay-enable|relay-disable`.
 - Le Gateway reste en boucle locale. Le relais vit seul dans un réseau privé, invisible depuis le réseau local.
 - Retour arrière en une commande, sans supprimer de données ; la désinstallation le fait d'abord.
-- Contrôle candidat `scripts/validation/check_native_relay.py` (hors CI, 19 verdicts PASS, vrai Caddy, inférence simulée). [Rapport](docs/validation/G05_T6A_RELAIS.md).
+- Contrôle candidat `scripts/validation/check_native_relay.py` (hors CI, 21 verdicts PASS, vrai Caddy, inférence simulée). [Rapport](docs/validation/G05_T6A_RELAIS.md).
 
 ### G05-T5d — GitHub et Notion depuis une conversation
 
