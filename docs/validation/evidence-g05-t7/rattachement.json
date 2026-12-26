@@ -23,7 +23,7 @@
     "evidence-g05-2026-12-21/surfaces-report.json#config_neutralisations_valid",
     "evidence-g05-2026-12-21/surfaces-report.json#guard_accepts_production_gateway"
    ],
-   "reste": "Candidat non approuvé pour le déploiement ; avertissement Node 24.18.0 à trancher. Configuration effective du poste : NOT_RUN"
+   "reste": "Candidat non approuvé pour le déploiement. Configuration effective du poste : NOT_RUN"
   },
   {
    "id": "T-02",
@@ -78,7 +78,7 @@
     "evidence-g05-2026-12-21/surfaces-report.json#gate_refuses_unadmitted_local_callers",
     "evidence-g05-2026-12-21/surfaces-report.json#ca573_06_generations_reach_ollama_only_through_gate",
     "evidence-g05-2026-12-21/dialogues-report.json#terminal_question_admitted_and_answered",
-    "evidence-g05-t5c/failures-report.json#other_process_refused"
+    "evidence-g05-2026-12-21/compaction-report.json#other_process_refused"
    ],
    "reste": "Un programme du même compte Fedora peut joindre Ollama directement : limite connue (R12)"
   },
@@ -123,7 +123,7 @@
     "evidence-g05-2026-12-21/surfaces-report.json#ca573_05_one_generation_at_a_time",
     "evidence-g05-2026-12-21/missions-report.json#one_generation_at_a_time",
     "evidence-g05-2026-12-21/dialogues-report.json#busy_machine_refuses_the_terminal",
-    "evidence-g05-t5c/failures-report.json#one_generation_at_a_time"
+    "evidence-g05-2026-12-21/compaction-report.json#one_generation_at_a_time"
    ],
    "reste": "Arrêt réel d'Ollama après une génération interrompue : NOT_RUN"
   },
@@ -193,14 +193,14 @@
     "evidence-g05-2026-12-21/surfaces-report.json#templates_disabled_with_witness",
     "evidence-g05-2026-12-21/relay-report.json#daily_without_admin",
     "evidence-g05-2026-12-21/relay-report.json#http_apis_closed",
-    "evidence-g05-t5b/entries-report.json#library_skill_never_reaches_a_role",
-    "evidence-g05-t5b/entries-report.json#other_uploads_stay_administrator_only",
+    "evidence-g05-2026-12-21/attachments-report.json#library_skill_never_reaches_a_role",
+    "evidence-g05-2026-12-21/attachments-report.json#other_uploads_stay_administrator_only",
     "evidence-g05-2026-12-21/rights-report.json#administration_refused",
     "evidence-g05-2026-12-21/rights-report.json#writes_outside_its_conversations_refused",
     "evidence-g05-2026-12-21/rights-report.json#announced_methods_limited_to_answers",
     "evidence-g05-2026-12-21/rights-report.json#approved_upgrade_changes_nothing"
    ],
-   "reste": "Le greffon amont skill-workshop reste actif, réservé à l'administrateur ; décision à prendre"
+   "reste": "Le greffon amont skill-workshop est coupé depuis le 26 décembre 2026. Poste : NOT_RUN"
   },
   {
    "id": "T-10",
@@ -241,7 +241,7 @@
     "evidence-g05-2026-12-21/integrations-report.json#github_never_reached_without_a_person",
     "evidence-g05-2026-12-21/sources-report.json#sources.nothing_requested_before_the_code"
    ],
-   "reste": "Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : décision à prendre. Bouton « Connect My GitHub » : voir T-10"
+   "reste": "Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : accepté par Mathias. Bouton « Connect My GitHub » : voir T-10"
   },
   {
    "id": "T-12",
@@ -262,8 +262,8 @@
     "evidence-g05-2026-12-21/projects-report.json#another_conversation_reads_the_other_project",
     "evidence-g05-2026-12-21/projects-report.json#copied_conversation_keeps_its_source_project",
     "evidence-g05-2026-12-21/missions-report.json#old_project_code_refused",
-    "evidence-g05-t5b/join-report.json#joined_text_stays_in_its_project",
-    "evidence-g05-t5c/manual-report.json#summary_ignores_other_conversations"
+    "evidence-g05-2026-12-21/attachments-report.json#joined_text_stays_in_its_project",
+    "evidence-g05-2026-12-21/compaction-report.json#summary_ignores_other_conversations"
    ],
    "reste": "Aucun manque logiciel connu. Poste : NOT_RUN"
   },
@@ -284,13 +284,13 @@
     "tests/test_file_artifacts.py::test_artifact_reader_refuses_inconsistent_receipt"
    ],
    "candidat": [
-    "evidence-g05-t5b/join-report.json#join_adds_exact_bytes",
-    "evidence-g05-t5b/join-report.json#join_refuses_all_or_nothing",
-    "evidence-g05-t5b/join-report.json#join_never_replaces",
-    "evidence-g05-t5b/join-report.json#no_temporary_file_left",
-    "evidence-g05-t5b/questions-report.json#documents_never_reach_the_model",
-    "evidence-g05-t5b/questions-report.json#false_image_refused",
-    "evidence-g05-t5b/entries-report.json#model_cannot_open_an_upload",
+    "evidence-g05-2026-12-21/attachments-report.json#join_adds_exact_bytes",
+    "evidence-g05-2026-12-21/attachments-report.json#join_refuses_all_or_nothing",
+    "evidence-g05-2026-12-21/attachments-report.json#join_never_replaces",
+    "evidence-g05-2026-12-21/attachments-report.json#no_temporary_file_left",
+    "evidence-g05-2026-12-21/attachments-report.json#documents_never_reach_the_model",
+    "evidence-g05-2026-12-21/attachments-report.json#false_image_refused",
+    "evidence-g05-2026-12-21/attachments-report.json#model_cannot_open_an_upload",
     "evidence-g05-2026-12-21/integrations-report.json#produced_file_listed_and_copied"
    ],
    "reste": "OpenClaw garde sur le disque chaque fichier envoyé, même refusé. Coller une capture sous Wayland : NOT_RUN"
@@ -313,8 +313,8 @@
     "evidence-g05-2026-12-21/dialogues-report.json#restart_keeps_the_conversation",
     "evidence-g05-2026-12-21/dialogues-report.json#restart_replays_nothing",
     "evidence-g05-2026-12-21/dialogues-report.json#restore_brings_no_approval_back",
-    "evidence-g05-t5c/failures-report.json#empty_summary_changes_nothing",
-    "evidence-g05-t5c/manual-report.json#history_stays_readable",
+    "evidence-g05-2026-12-21/compaction-report.json#empty_summary_changes_nothing",
+    "evidence-g05-2026-12-21/compaction-report.json#history_stays_readable",
     "evidence-g05-2026-12-21/bascule-report.json#history_archived_and_restorable"
    ],
    "reste": "Une discussion de l'Atelier se relit, elle ne se reprend pas dans OpenClaw (choix D-G05-T4B-01). Vraies discussions : NOT_RUN"
@@ -472,9 +472,17 @@
     "evidence-g05-2026-12-21/missions-report.json#long_content_paged_code_last",
     "evidence-g05-2026-12-21/dialogues-report.json#terminal_has_the_commands",
     "evidence-g05-2026-12-21/dialogues-report.json#failed_answer_says_so",
-    "evidence-g05-t5b/questions-report.json#refusal_shown_in_a_blank_conversation"
+    "evidence-g05-2026-12-21/attachments-report.json#refusal_shown_in_a_blank_conversation",
+    "evidence-g05-2026-12-21/comfort-report.json#only_known_rule_defects",
+    "evidence-g05-2026-12-21/comfort-report.json#both_themes_follow_the_desktop",
+    "evidence-g05-2026-12-21/comfort-report.json#no_sideways_scrolling",
+    "evidence-g05-2026-12-21/comfort-report.json#message_field_usable_at_every_size",
+    "evidence-g05-2026-12-21/comfort-report.json#conversation_without_a_mouse",
+    "evidence-g05-2026-12-21/comfort-report.json#whole_page_reached_with_tab",
+    "evidence-g05-2026-12-21/comfort-report.json#every_control_named_and_focus_visible",
+    "evidence-g05-2026-12-21/comfort-report.json#outage_said_on_the_page"
    ],
-   "reste": "Clavier, thèmes, tailles d'écran, zoom et lecteur d'écran de l'interface OpenClaw : jamais mesurés. Les tests existants portent sur l'Atelier. Prévu au carnet (N12)"
+   "reste": "Interface OpenClaw mesurée avec Chromium seulement. Firefox, lecteur d'écran Orca et avis d'une personne : NOT_RUN, prévus au carnet (N12)"
   },
   {
    "id": "T-23",
@@ -494,7 +502,7 @@
     "evidence-g05-2026-12-21/dialogues-report.json#backup_restores",
     "evidence-g05-2026-12-21/dialogues-report.json#restore_brings_the_conversation_back",
     "evidence-g05-2026-12-21/dialogues-report.json#restart_replays_nothing",
-    "evidence-g05-t5c/limits-report.json#killed_gateway_blocks_nothing",
+    "evidence-g05-2026-12-21/compaction-report.json#killed_gateway_blocks_nothing",
     "evidence-g05-2026-12-21/bascule-report.json#restart_and_kill_lose_nothing",
     "evidence-g05-2026-12-21/bascule-report.json#backup_brings_the_same_choice_back"
    ],

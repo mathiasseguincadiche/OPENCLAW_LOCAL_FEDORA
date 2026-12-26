@@ -45,9 +45,9 @@
    ],
    "answered": true,
    "busy_requests": 0,
-   "busy_screen": "Pendant G05-N-d5a1c5ea ⠋ sending • 0s | connected agent chef-operations (Mentor infrastructure/OPS) | session t4b-un | qwen3.5:9b-q4_K_M | deliver:off | tokens 688/33k (2%) ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ⠙ sending • 0s | connecte",
+   "busy_screen": "Pendant G05-N-73d8759a ⠋ sending • 0s | connected agent chef-operations (Mentor infrastructure/OPS) | session t4b-un | qwen3.5:9b-q4_K_M | deliver:off | tokens 688/33k (2%) ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── ⠋ hobnobbing… • 0s | conn",
    "busy_shown": true,
-   "chunks_at_stop": 4,
+   "chunks_at_stop": 5,
    "connected": true,
    "disconnect_answer_whole": true,
    "disconnect_interrupted": false,
@@ -74,11 +74,11 @@
   },
   "endings": {
    "cut": {
-    "answers": 3,
+    "answers": 4,
     "first_marked": true,
     "free_after": true,
     "last_marked": false,
-    "requests": 3
+    "requests": 4
    },
    "length": {
     "answers": 2,
