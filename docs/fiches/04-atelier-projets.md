@@ -4,7 +4,7 @@
 
 L'atelier, à l'adresse `http://127.0.0.1:18890`, sert aux travaux qui dépassent une simple conversation : plusieurs documents en entrée, plusieurs étapes, des fichiers à livrer et une trace de ce qui a été décidé.
 
-L'Atelier natif est la seule interface. Si son service est installé mais arrêté, relance-le avec `./menu.sh --action atelier-start --apply`.
+L'Atelier natif est l'interface par défaut ([OpenClaw seul](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) est en préparation). Si son service est installé mais arrêté, relance-le avec `./menu.sh --action atelier-start --apply`.
 
 ## Se repérer dans l’atelier
 

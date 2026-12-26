@@ -145,6 +145,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
         with suppress(ClientDisconnected, BrokenPipeError, ConnectionResetError, TimeoutError):
             super().handle()
 
+    def _retired(self) -> bool:
+        """An Atelier opened by hand before the switch, on any port, stops answering too."""
+        try:
+            retired = daily_surface.native_only(self.server.runtime)
+        except (OSError, ValueError):
+            retired = True  # an altered choice is neither one nor the other
+        if retired:
+            self.close_connection = True
+            self._send(410, {"error": "OpenClaw est la seule interface quotidienne"})
+        return retired
+
     def _project(self, project_id: str) -> Path:
         # Select a path found on disk; request values never form filesystem paths.
         root = self.server.runtime / "projects"
@@ -252,6 +263,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
                     })
 
     def do_GET(self) -> None:
+        if self._retired():
+            return
         if not self._valid_host():
             self._send(403, {"error": "hôte local requis"})
             return
@@ -384,6 +397,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             self._send(400, {"error": str(exc)})
 
     def do_POST(self) -> None:
+        if self._retired():
+            return
         if not self._valid_host() or self.headers.get_all("Origin") != [self._origin()]:
             self._send(403, {"error": "origine locale requise"})
             return

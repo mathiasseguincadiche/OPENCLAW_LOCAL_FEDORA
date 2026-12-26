@@ -16,6 +16,7 @@ import hashlib
 import http.client
 import json
 import os
+import shlex
 import shutil
 import signal
 import sqlite3
@@ -40,7 +41,7 @@ from clawfedora.openclaw_config import build_openclaw_patch  # noqa: E402
 from clawfedora.project_worker import worker_lock  # noqa: E402
 
 CHEF = dialogues.CHEF
-TALK, BOUND = f"agent:{CHEF}:t6b-terminal", f"agent:{CHEF}:t6b-projet"
+TALK, BOUND = f"agent:{CHEF}:main", f"agent:{CHEF}:t6b-projet"
 OWNED = (atelier_history.SOURCE, "projects", "workspaces")
 # The key goes to /run/user, absent here: everything else is the served Atelier.
 SERVE = """
@@ -137,9 +138,19 @@ def _conversation(gateway: probe.Probe) -> list[list[str]]:
 
 @contextlib.contextmanager
 def _terminal(gateway: probe.Probe, key: str) -> Iterator[dialogues.Terminal]:
-    """As ``26_terminal.sh`` opens it: the local password in this environment alone."""
-    env = {**gateway.env, "OPENCLAW_GATEWAY_PASSWORD": relay.local_password(gateway.runtime)}
-    opened = probe.Probe(gateway.cli, gateway.runtime, env, gateway.port, "", None)
+    """The daily conversation through the very command of ``26_terminal.sh``; it knows no
+    other, so the one bound to a project gets the same variable here."""
+    if key == TALK:
+        cli = gateway.runtime.parent / f"{gateway.runtime.name}-terminal"
+        cli.write_text("#!/bin/sh\nexec " + shlex.join([
+            sys.executable, "-m", "clawfedora.relay", "terminal", str(gateway.runtime),
+            "--openclaw", gateway.cli, "--agent", CHEF]) + "\n")
+        cli.chmod(0o700)
+        env = {**gateway.env, "PYTHONPATH": str(probe.REPO / "src")}
+    else:
+        cli = Path(gateway.cli)
+        env = {**gateway.env, "OPENCLAW_GATEWAY_PASSWORD": relay.local_password(gateway.runtime)}
+    opened = probe.Probe(str(cli), gateway.runtime, env, gateway.port, "", None)
     with dialogues.terminal(opened, "--session", key) as tui:
         tui.wait("gateway connected", budget=30)
         yield tui
@@ -257,6 +268,7 @@ def _scenario(report: dict[str, Any], cli: str, tool_dirs: list[str], daily: str
             report["back"] = after
         finally:
             shutil.rmtree(outside, ignore_errors=True)
+            (runtime.parent / f"{runtime.name}-terminal").unlink(missing_ok=True)
 
 
 def verdicts(r: dict[str, Any]) -> dict[str, str]:

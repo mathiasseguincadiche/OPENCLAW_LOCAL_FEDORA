@@ -96,6 +96,11 @@ def _connect(gateway: probe.Probe, url: str, headers: dict[str, str], client: di
         "steps": _steps(nonce), "timeoutMs": 30000}, timeout=60,
         extra_env=_secret_env(password, authorization))
     time.sleep(4)  # chat.send starts its run after replying
+    if any(r.get("label") == "chat.send" and r.get("ok") for r in rows):
+        deadline = time.monotonic() + 20  # accepted: a loaded machine only takes longer
+        while time.monotonic() < deadline and not any(
+                chat.get("nonce") == nonce for chat in probe.FakeOllama.chats):
+            time.sleep(0.5)
     hello = next((r for r in rows if r.get("kind") == "hello"), None)
     refused = next((r for r in rows if r.get("kind") in ("connect_error", "ws_error")), None)
     return {

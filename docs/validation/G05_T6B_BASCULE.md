@@ -87,7 +87,7 @@ Conditions de l'[ADR §5](../ARCHITECTURE_TRANSITION_OPENCLAW.md), et où elles 
 
 ## 7. Mutations
 
-37 modifications volontaires du code, une à une : 37 détectées par les tests. Une première passe en laissait échapper une (relais répondant en erreur) ; un test a été ajouté.
+42 modifications volontaires du code, une à une, toutes détectées par les tests, dont 6 sur les corrections de l'auto-audit. Une première passe en laissait échapper une (relais répondant en erreur) ; un test a été ajouté.
 
 ## 8. Rejouer
 
@@ -97,3 +97,19 @@ sudo scripts/validation/run_relay_netns.sh UTILISATEUR /chemin/caddy /chemin/ven
 ```
 
 Le candidat doit être dans le `PATH`. Tout se passe dans des réseaux privés, supprimés à la fin.
+
+## 9. Auto-audit
+
+Fait par l'auteur du code, à la demande de Mathias, sur `0b6dc46a`. **Ce n'est pas un contre-audit indépendant.** Chaque constat a été reproduit avant correction.
+
+| Gravité | Constat | Correction |
+| --- | --- | --- |
+| Moyenne | Un Atelier ouvert à la main sur un autre port que 18890 échappait à la bascule et continuait de répondre à côté d'OpenClaw | Il refuse chaque demande dès la bascule, quel que soit son port |
+| Moyenne | Désinstaller retire le relais mais garde les données, donc le choix. Une réinstallation réussissait alors sans navigateur ni Atelier, sans le dire | L'installation avertit et donne les deux commandes possibles |
+| Faible | Un retour arrière qui échouait avait déjà retiré le raccourci d'OpenClaw, sans avoir remis celui de l'Atelier | Le raccourci n'est retiré qu'une fois l'Atelier remis |
+| Faible | La preuve sur le candidat datait d'avant la correction signalée par CodeQL et n'ouvrait pas le terminal par sa vraie commande | Contrôle refait avec cette commande : 9 verdicts PASS |
+| Faible | Deux outils de contrôle pouvaient échouer à tort sur une machine chargée (attente fixe, réponse longue coupée) | Attente jusqu'à la réponse ; réponse envoyée en entier |
+
+Vérifié sans défaut : plus aucun mot de passe affiché ou passé en argument ; mise à niveau, réparation, veille de nuit et profil quotidien, qui ne relancent pas l'Atelier ; choix altéré.
+
+Reste connu : le terminal d'OpenClaw permet de lancer une commande du poste avec `!`. Cette commande, tapée par la personne, hérite du mot de passe local. Elle s'exécute sous le compte Fedora, qui peut déjà le lire.

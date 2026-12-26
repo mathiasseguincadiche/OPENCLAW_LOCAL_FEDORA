@@ -10,6 +10,8 @@ REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 LINUX="$REPO_ROOT/scripts/linux"
 # shellcheck source=scripts/linux/lib/runtime.sh
 source "$LINUX/lib/runtime.sh"
+# shellcheck source=scripts/linux/lib/relay.sh
+source "$LINUX/lib/relay.sh"
 
 APPLY=0
 ENABLE_LINGER=0
@@ -131,6 +133,10 @@ claw_retire_webui
 SURFACE="$(claw_daily_py state "$RUNTIME_ROOT")"
 if [[ "$SURFACE" == native ]]; then
   echo "ATELIER=RETIRED interface quotidienne : OpenClaw (navigateur et terminal)"
+  # An uninstallation removes the relay, not this choice, which belongs to the data.
+  if [[ "$(claw_relay_py state "$RUNTIME_ROOT")" != on ]]; then
+    echo "ATTENTION: relais inactif, donc pas de navigateur : ./menu.sh --action relay-enable --apply, ou retour à l'Atelier : ./menu.sh --action bascule-disable --apply" >&2
+  fi
 else
   bash "$LINUX/21_atelier.sh" install --apply
 fi

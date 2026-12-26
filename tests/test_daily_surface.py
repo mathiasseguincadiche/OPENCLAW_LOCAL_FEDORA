@@ -20,6 +20,7 @@ import subprocess
 import sys
 import threading
 import time
+from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any
@@ -148,6 +149,34 @@ def test_the_atelier_never_serves_beside_openclaw(
     daily_surface.set_atelier(runtime)
     with pytest.raises(RuntimeError, match="démarré"):
         dashboard.serve(ROOT, runtime)
+
+
+def test_an_atelier_already_open_elsewhere_stops_answering(runtime: Path) -> None:
+    """Opened by hand on another port, it is not seen by the switch (audit of T6b)."""
+    (runtime / "projects").mkdir(exist_ok=True)
+
+    def ask(method: str) -> int:
+        client = HTTPConnection("127.0.0.1", server.server_port, timeout=10)
+        try:
+            client.request(method, "/discussions.html", headers={"Content-Length": "0"})
+            return client.getresponse().status
+        finally:
+            client.close()
+
+    with dashboard.make_server(ROOT, runtime, 0) as server:
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            assert ask("GET") == 200
+            daily_surface.set_native(runtime)
+            assert [ask("GET"), ask("POST")] == [410, 410]
+            (runtime / daily_surface.MARKER).write_text("autre\n")
+            assert ask("GET") == 410
+            daily_surface.set_atelier(runtime)
+            assert ask("GET") == 200
+        finally:
+            server.shutdown()
+            thread.join(timeout=10)
 
 
 def test_the_address_checked_is_the_daily_one() -> None:
@@ -529,6 +558,8 @@ def test_a_failed_way_back_can_be_run_again(host: Host) -> None:
     assert host.run("29_bascule.sh", "enable", "--apply").returncode == 0
     failed = host.run("29_bascule.sh", "disable", "--apply", FAIL="enable --now")
     assert failed.returncode == 1 and "relancer" in failed.stderr
+    # Until then OpenClaw still answers: its launcher is the last thing to go.
+    assert "clawfedora-openclaw.desktop" in host.state()["launchers"]
     # An altered choice does not close it either.
     daily_surface.set_native(host.runtime)
     (host.runtime / daily_surface.MARKER).write_text("autre\n")
@@ -550,8 +581,18 @@ def test_a_machine_without_the_atelier_can_switch(host: Host) -> None:
 def test_an_installation_keeps_the_chosen_interface() -> None:
     text = (ROOT / "scripts/linux/06_install.sh").read_text(encoding="utf-8")
     choice = text[text.index('SURFACE="$(claw_daily_py state'):text.index("INSTALL_RESULT=PASS")]
-    assert re.search(r'== native \]\]; then\n  echo [^\n]*\nelse\n  bash "\$LINUX/21_atelier.sh" '
+    # The relay goes with an uninstallation, the choice stays with the data: say so.
+    assert 'claw_relay_py state "$RUNTIME_ROOT"' in choice and "--action relay-enable" in choice
+    assert re.search(r'== native \]\]; then\n(?:  [^\n]*\n)+else\n  bash "\$LINUX/21_atelier.sh" '
                      r"install --apply\nfi", choice)
+    for surface, relayed, told in (("native", "off", True), ("native", "on", False),
+                                   ("atelier", "off", False)):
+        stubs = (f"claw_daily_py() {{ echo {surface}; }}; claw_relay_py() {{ echo {relayed}; }}\n"
+                 "bash() { echo INSTALLE; }; RUNTIME_ROOT=x; LINUX=x\n")
+        done = subprocess.run(["bash", "-euc", stubs + choice.rpartition("\n")[0]],
+                              capture_output=True, text=True, timeout=30, check=False)
+        assert done.returncode == 0 and ("relais inactif" in done.stderr) is told
+        assert ("INSTALLE" in done.stdout) is (surface == "atelier")
     assert text.count("21_atelier.sh") == 1
     for name in ("09_repair.sh", "11_daily_profile.sh", "25_night_watch.sh"):
         assert "21_atelier.sh" not in (ROOT / "scripts/linux" / name).read_text(encoding="utf-8")

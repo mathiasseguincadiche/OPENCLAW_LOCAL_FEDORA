@@ -101,6 +101,6 @@ claw_bascule_enable_or_undo() {
 claw_bascule_disable() {
   local runtime="$1"
   claw_daily_py atelier "$runtime" || return 1
-  rm -f -- "$CLAW_APPLICATIONS/clawfedora-openclaw.desktop" || return 1
-  bash "$(claw_repo_root)/scripts/linux/21_atelier.sh" install --apply
+  bash "$(claw_repo_root)/scripts/linux/21_atelier.sh" install --apply || return 1
+  rm -f -- "$CLAW_APPLICATIONS/clawfedora-openclaw.desktop"
 }
