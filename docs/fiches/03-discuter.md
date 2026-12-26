@@ -69,7 +69,7 @@ Un fichier, un schéma ou un PASS statique ne prouve pas un déploiement.
 
 ## Discuter dans OpenClaw
 
-En préparation : dépend du candidat OpenClaw, pas encore déployé ni qualifié sur le poste. Deux entrées, avec les mêmes rôles et les mêmes commandes :
+Développé et répété, pas encore essayé sur le poste. Deux entrées, avec les mêmes rôles et les mêmes commandes :
 
 - **le navigateur**, sur `http://10.77.0.2:18790`, une fois le [relais activé](09-entretenir.md#séparer-les-droits-dans-le-navigateur) ;
 - **le terminal**, décrit ci-dessous.
@@ -91,7 +91,7 @@ Dans le navigateur, une commande tapée seule, comme `/etat`, demande deux fois 
 
 ## Discuter dans un terminal
 
-En préparation, comme ci-dessus.
+Pas encore essayé sur le poste, comme ci-dessus.
 
 ```bash
 ./menu.sh --action terminal                              # mentor

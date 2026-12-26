@@ -251,6 +251,8 @@ le résultat des contrôles d'empreintes et SQLite, et la vérification humaine
 des projets et discussions. Un échec bloque la réception de cette étape.
 Ne pas publier l'archive ni les clés.
 
+Pour repartir après la perte du disque, suivre [Tout reconstituer après une panne](fiches/09-entretenir.md#tout-reconstituer-après-une-panne).
+
 ## 7. Performances et stabilité
 
 Utiliser les [profils GPU réversibles](PROFILS_GPU_EXPERIMENTAUX.md)

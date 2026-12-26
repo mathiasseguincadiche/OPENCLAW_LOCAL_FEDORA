@@ -74,7 +74,7 @@ complète active normalement le service. Sur une installation plus ancienne :
 ./menu.sh --action atelier-install --apply
 ```
 
-L'Atelier natif est l'interface par défaut ; Open WebUI a été retiré. [OpenClaw seul](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) est en préparation : ne l'active pas pendant l'installation.
+L'Atelier natif est l'interface par défaut ; Open WebUI a été retiré. [OpenClaw seul](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) se met en place après, une fois l'installation reçue : ne l'active pas maintenant.
 
 ## Ce que fait l'installation, dans l'ordre
 

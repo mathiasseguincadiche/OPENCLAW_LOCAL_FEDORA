@@ -2,7 +2,7 @@
 
 Lot séparé, demandé après [T7](G05_T7_CONSOLIDATION.md). Il mesure les méthodes d'OpenClaw que l'identité de tous les jours pouvait appeler, et retire celles dont elle n'a pas besoin.
 
-**Résultat : démontré sur le candidat OpenClaw 2026.12.7, avec des données fictives et des réponses de modèle simulées. Poste : `NOT_RUN`.** Le candidat reste non approuvé pour le déploiement.
+**Résultat : démontré sur le candidat OpenClaw 2026.12.7, avec des données fictives et des réponses de modèle simulées. Poste : `NOT_RUN`.** Le candidat 2026.12.21, approuvé depuis, a rejoué ces contrôles : [qualification V1](V1_QUALIFICATION.md).
 
 ## 1. Le problème
 

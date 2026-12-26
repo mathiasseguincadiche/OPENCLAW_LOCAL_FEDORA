@@ -42,13 +42,56 @@ scripts/linux/08_backup_restore.sh restore ARCHIVE DESTINATION
 
 La destination doit être un dossier vide, privé et distinct du runtime actif, sans lien symbolique dans son chemin. Le manifeste, les empreintes et le périmètre des données autorisées sont vérifiés avant publication. Une archive dont les empreintes sont cohérentes mais qui contient des modèles, le venv ou les anciens secrets et approbations explicitement exclus est refusée ; la restauration ne remplace jamais le runtime actif. Depuis le venv géré, `clawfedora-backup-verify ARCHIVE` teste aussi une extraction temporaire et les bases SQLite. Prévoir assez de place et un emplacement temporaire protégé.
 
-Pour la réception, vérifier séparément un projet, une discussion et un reçu de fichier restaurés, ainsi que les permissions. Ne pas déplacer la copie restaurée à la place de `/data/IA/Openclaw` : les sources, les modèles et le runtime Python n'y figurent pas. Une récupération après sinistre exige une procédure opérateur distincte, des services arrêtés, un inventaire et une sauvegarde de l'état existant, puis une reconstruction à partir de la référence Git et des composants qualifiés. Aucun basculement automatique du runtime n'est fourni. Voir la [recette de restauration](../RECETTE_GLOBALE.md#6-sauvegarde-et-restauration).
+Pour la réception, vérifier séparément un projet, une discussion et un reçu de fichier restaurés, ainsi que les permissions. Ne pas déplacer la copie restaurée à la place de `/data/IA/Openclaw` : les sources, les modèles et le runtime Python n'y figurent pas. Pour repartir après une panne, suivre la procédure ci-dessous. Voir la [recette de restauration](../RECETTE_GLOBALE.md#6-sauvegarde-et-restauration).
 
-Une sauvegarde contient aussi les appareils approuvés d'OpenClaw à sa date. Après une récupération, relis-les avec `./menu.sh --action terminal-devices` : un appareil retiré depuis serait de nouveau accepté.
+## Tout reconstituer après une panne
+
+À utiliser si le disque, Fedora ou l'installation est perdu. Il faut une sauvegarde gardée sur un autre support. Procédure répétée en entier hors du poste, avec des données fictives ; pas encore sur le PC.
+
+1. Réinstalle avec le [guide](../INSTALLATION_SIMPLE_FEDORA45.md), à la même référence Git, jusqu'à `INSTALL_RESULT=PASS`.
+2. Arrête les deux services, puis restaure l'archive à part :
+
+```bash
+cd /data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA
+systemctl --user stop clawfedora-dashboard.service openclaw-gateway.service
+scripts/linux/08_backup_restore.sh restore /chemin/vers/l-archive.tar.gz /data/IA/Openclaw/recuperation
+```
+
+3. Seulement après `RESTORE_RESULT=PASS`, échange les données. Celles de l'installation neuve sont mises de côté, rien n'est supprimé :
+
+```bash
+mkdir -m 0700 /data/IA/Openclaw/avant-recuperation &&
+for d in state projects proofs workspaces; do
+  if [ -d "/data/IA/Openclaw/recuperation/$d" ]; then
+    { [ ! -e "/data/IA/Openclaw/$d" ] || mv -T "/data/IA/Openclaw/$d" "/data/IA/Openclaw/avant-recuperation/$d"; } &&
+      mv -T "/data/IA/Openclaw/recuperation/$d" "/data/IA/Openclaw/$d" || break
+  fi
+done
+```
+
+4. Remets le Gateway à son jeton, réapplique la configuration et vérifie. `REPAIR_RESULT=PASS` est attendu :
+
+```bash
+./menu.sh --action relay-disable --apply
+./menu.sh --action repair --apply
+./menu.sh --action quick-check
+```
+
+5. Si tu utilisais le relais, réactive-le : il demande de nouveaux mots de passe. Les jetons GitHub et Notion et les codes d'approbation en attente ne sont pas dans la sauvegarde : à refaire. La veille de nuit aussi est à réinstaller.
+6. Relis les appareils approuvés avec `./menu.sh --action terminal-devices` : un appareil retiré après la sauvegarde serait de nouveau accepté.
+7. Ouvre un projet et une discussion. Quand tout est vérifié, tu peux supprimer `recuperation` et `avant-recuperation`.
+
+Si une étape échoue, arrête-toi : les données neuves sont dans `avant-recuperation` et l'archive n'a pas changé.
 
 ## Séparer les droits dans le navigateur
 
-En préparation : dépend du candidat OpenClaw, pas encore déployé ni essayé sur le poste. Facultatif et désactivé par défaut.
+Répété hors du poste, pas encore essayé dessus. Facultatif et désactivé par défaut.
+
+Sur Fedora, un réglage de SELinux doit d'abord permettre à Caddy de joindre OpenClaw. La commande d'activation le vérifie et ne le change pas elle-même :
+
+```bash
+sudo setsebool -P httpd_can_network_connect on
+```
 
 ```bash
 ./menu.sh --action relay-enable            # plan, sans rien changer
@@ -64,9 +107,11 @@ En préparation : dépend du candidat OpenClaw, pas encore déployé ni essayé 
 
 Ces adresses n'existent que sur ce poste. Le terminal et le worker gardent les droits d'administration : la séparation concerne le navigateur. Pour changer les mots de passe : `scripts/linux/28_relay.sh passwords --apply`.
 
+Une mise à niveau du dépôt ne remplace pas les fichiers du relais déjà installés. Si `config/relay` a changé, lance `relay-disable --apply`, puis `relay-enable --apply`.
+
 ## Utiliser OpenClaw seul, ou revenir à l'Atelier
 
-En préparation, comme le relais, qui doit être actif. L'Atelier reste l'interface par défaut.
+Le relais doit être actif. L'Atelier reste l'interface par défaut.
 
 ```bash
 ./menu.sh --action bascule-enable            # plan, sans rien changer
@@ -156,7 +201,7 @@ La veille ne met jamais rien à jour et ne lance aucun agent. Le planificateur i
 ./menu.sh --action uninstall --apply --purge-data  # supprime aussi les données
 ```
 
-Avant toute suppression, la désinstallation arrête l'Atelier (et d'anciens services Open WebUI s'ils existent encore), puis le Gateway OpenClaw géré (CLI installé et état `/data/IA/Openclaw/state/openclaw`, même depuis un terminal neuf). Elle vérifie que le service est inactif et que son port ne répond plus. Si l'arrêt n'est pas confirmé, elle s'interrompt avec `UNINSTALL_RESULT=FAIL` sans rien effacer.
+Avant toute suppression, la désinstallation arrête l'Atelier (et d'anciens services Open WebUI s'ils existent encore), puis le Gateway OpenClaw géré, même depuis un terminal neuf. Elle vérifie que le service est inactif et que son port ne répond plus. Elle retire ensuite le relais, la veille de nuit et la porte d'inférence. Si l'arrêt n'est pas confirmé, elle s'interrompt avec `UNINSTALL_RESULT=FAIL` sans rien effacer.
 
 La purge cible les données gérées sous `/data/IA/Openclaw` : projets, preuves, état et modèles. Elle se déroule en trois temps :
 
@@ -164,4 +209,4 @@ La purge cible les données gérées sous `/data/IA/Openclaw` : projets, preuves
 2. arrêt vérifié d'Ollama, puis suppression du seul dossier `models/ollama` avec `sudo`, puisqu'il appartient au compte `ollama` ;
 3. suppression du reste.
 
-Si un droit manque, rien n'est effacé. Ce n'est pas une suppression complète du dossier : les sources (dépôt cloné), `backups/`, `runtime/` hors environnement Python, le marqueur du runtime, Ollama (binaire, service, compte `ollama`, complément `openclaw-daily.conf`) et les paquets Fedora restent en place. La commande l'affiche dans `CLEANUP_KEEPS`.
+Si un droit manque, rien n'est effacé. Ce n'est pas une suppression complète du dossier : les sources (dépôt cloné), `backups/`, `runtime/` hors environnement Python, le marqueur du runtime, Ollama (binaire, service, compte `ollama`, complément `openclaw-daily.conf`) et les paquets Fedora restent en place. La commande l'affiche dans `CLEANUP_KEEPS`. Le programme OpenClaw reste aussi dans `~/.openclaw` : une réinstallation le reprend.

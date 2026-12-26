@@ -180,7 +180,7 @@ Si nécessaire après une installation plus ancienne :
 ./menu.sh --action atelier-install --apply     # installer/démarrer
 ```
 
-L'Atelier natif est l'interface par défaut ; Open WebUI a été retiré. L'usage d'[OpenClaw seul](fiches/09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) est en préparation : ne pas l'activer pendant l'installation.
+L'Atelier natif est l'interface par défaut ; Open WebUI a été retiré. L'usage d'[OpenClaw seul](fiches/09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) se met en place après, une fois l'installation reçue : ne pas l'activer maintenant.
 
 ## 3. Un seul contrôle rapide
 

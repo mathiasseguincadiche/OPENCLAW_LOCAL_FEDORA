@@ -85,7 +85,12 @@ def test_newer_release_and_installed_drift_need_attention(tmp_path: Path) -> Non
     assert "version:openclaw:UPDATE_AVAILABLE" in report["attention"]
 
 
-def test_registry_failure_is_reported_not_raised(tmp_path: Path) -> None:
+def test_registry_failure_is_reported_not_raised(monkeypatch: pytest.MonkeyPatch,
+                                                 tmp_path: Path) -> None:
+    # The disk of the machine running the tests must not decide the verdict.
+    monkeypatch.setattr(night_watch.shutil, "disk_usage",
+                        lambda _p: type("U", (), {"total": 100, "free": 50})())
+
     def fetch(_url: str) -> dict[str, Any]:
         raise OSError("réseau coupé")
 

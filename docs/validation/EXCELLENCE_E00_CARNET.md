@@ -168,22 +168,22 @@ preuve en échec par un résultat ultérieur.
 Ces essais s'ajoutent aux 21 étapes et n'en remplacent aucune. Ils
 qualifient l'usage d'OpenClaw sans l'Atelier (G05). Ne les commencer que si :
 
-- le candidat OpenClaw est approuvé pour le déploiement ;
+- le candidat OpenClaw installé est bien celui de `policy.json` ;
 - C11 est passé et une sauvegarde a été restaurée ailleurs avec succès.
 
 Les choix sur `skill-workshop` et le catalogue ClawHub sont faits
 ([dossier OpenClaw](G05_DOSSIER_OPENCLAW.md)).
 
-Suivre l'ordre du tableau et s'arrêter au premier échec. Projet fictif,
+**Chaque essai est détaillé dans [les procédures N01 à N16](RECEPTION_N01_N16.md)** : commandes, gestes, résultat attendu, critères, preuves et retour arrière. Suivre l'ordre du tableau et s'arrêter au premier échec. Projet fictif,
 dépôt et page de test seulement. Dans la copie privée, remplacer
 NOT_RUN comme pour les 21 étapes.
 
 | Essai | Objet | Cas G05 | Guide | À observer | Résultat | Référence privée |
 | --- | --- | --- | --- | --- | --- | --- |
-| N01 | Services | T-01, T-05, T-25 | [Entretenir](../fiches/09-entretenir.md) | Après un redémarrage du PC : porte d'inférence puis Gateway démarrés seuls ; porte arrêtée, toute question est refusée | NOT_RUN | — |
+| N01 | Services | T-01, T-05, T-25 | [Entretenir](../fiches/09-entretenir.md) | Après un redémarrage du PC : porte d'inférence puis Gateway démarrés seuls ; porte arrêtée, le Gateway s'arrête aussi et rien ne répond | NOT_RUN | — |
 | N02 | Relais du navigateur | T-08, T-25 | [Entretenir](../fiches/09-entretenir.md#séparer-les-droits-dans-le-navigateur) | Paquet Caddy de Fedora, SELinux resté Enforcing et sans refus, firewalld et NetworkManager inchangés, démarrage automatique ; adresses injoignables depuis une autre machine | NOT_RUN | — |
 | N03 | Deux identités | T-08, T-09 | [Entretenir](../fiches/09-entretenir.md#séparer-les-droits-dans-le-navigateur) | Avec `quotidien`, un changement de réglage sans conséquence est refusé ; avec `admin`, il passe, puis est remis. Un mauvais mot de passe est refusé. `quotidien` ne peut pas écrire dans une conversation du terminal. **Ne jamais lancer la mise à jour d'OpenClaw** : elle sortirait de la version épinglée | NOT_RUN | — |
-| N04 | Terminal | T-04, T-08 | [Discuter](../fiches/03-discuter.md#discuter-dans-un-terminal) | Première ouverture en attente, approbation de l'identifiant exact, question, arrêt avec Échap, conversation retrouvée | NOT_RUN | — |
+| N04 | Terminal | T-04, T-08 | [Discuter](../fiches/03-discuter.md#discuter-dans-un-terminal) | Première ouverture en attente et approbation de l'identifiant exact, sauf si le relais l'a déjà faite, question, arrêt avec Échap, conversation retrouvée | NOT_RUN | — |
 | N05 | Modèles | T-02, T-03 | [Recette](../RECETTE_GLOBALE.md) | Un échange natif par rôle, bon modèle affiché par `/etat` ; empreintes conformes au verrou local. Refus sur divergence : décrire la méthode, sans abîmer un modèle utile | NOT_RUN | — |
 | N06 | Une génération à la fois | T-06, T-07 | [Dépanner](../fiches/10-depanner.md#fin-incertaine) | Deuxième question refusée ou en attente ; réponse arrêtée signalée ; après un arrêt, Ollama ne calcule plus ; récupération d'une fin incertaine | NOT_RUN | — |
 | N07 | Projet complet | T-12, T-15, T-16 | [Projets](../fiches/04-atelier-projets.md#conduire-un-projet-dans-openclaw) | De `/creer` à `/livrer` avec de vrais modèles, une pause, une correction par `/modifier`, un code périmé refusé, aucun mélange avec un second projet | NOT_RUN | — |
@@ -201,6 +201,8 @@ Ne pas utiliser le bouton « Connect My GitHub » pendant ces essais : son
 effet n'est pas qualifié (R07).
 
 ## Référence de performance
+
+Commandes et liste des mesures : [campagne B580](RECEPTION_N01_N16.md#campagne-b580).
 
 Mesurer séparément chaque modèle, à contexte effectivement constaté.
 Trois répétitions au minimum par profil comparé, distinguer démarrage

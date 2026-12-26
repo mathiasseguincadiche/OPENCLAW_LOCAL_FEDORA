@@ -4,7 +4,7 @@
 
 L'atelier, à l'adresse `http://127.0.0.1:18890`, sert aux travaux qui dépassent une simple conversation : plusieurs documents en entrée, plusieurs étapes, des fichiers à livrer et une trace de ce qui a été décidé.
 
-L'Atelier natif est l'interface par défaut ([OpenClaw seul](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) est en préparation). Si son service est installé mais arrêté, relance-le avec `./menu.sh --action atelier-start --apply`.
+L'Atelier natif est l'interface par défaut ([OpenClaw seul](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) est facultatif). Si son service est installé mais arrêté, relance-le avec `./menu.sh --action atelier-start --apply`.
 
 ## Se repérer dans l’atelier
 
@@ -45,7 +45,7 @@ INTAKE_READY → ANALYZED → PLANNED → ASSIGNED → IN_PROGRESS
 
 ## Conduire un projet dans OpenClaw
 
-En préparation : dépend du candidat OpenClaw, pas encore déployé ni essayé sur le poste. Le moteur est le même que dans l'Atelier ; seules les commandes changent. Tape-les toi-même, dans le navigateur ou le [terminal](03-discuter.md#discuter-dans-un-terminal). Aucun modèle ne peut les lancer ni approuver à ta place.
+Développé et répété, pas encore essayé sur le poste. Le moteur est le même que dans l'Atelier ; seules les commandes changent. Tape-les toi-même, dans le navigateur ou le [terminal](03-discuter.md#discuter-dans-un-terminal). Aucun modèle ne peut les lancer ni approuver à ta place.
 
 **1. Ouvre une conversation neuve**, puis crée ou rattache un projet. Une conversation ne sert qu'un projet.
 

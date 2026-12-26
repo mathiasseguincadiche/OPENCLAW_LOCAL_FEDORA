@@ -4,13 +4,24 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Audit final avant installation — 26 décembre 2026
+
+L'installation complète a été répétée pour la première fois sur un vrai systemd isolé. Elle s'arrêtait à trois endroits ; tous sont corrigés. [Rapport](docs/validation/V1_QUALIFICATION.md).
+
+- Service du Gateway : OpenClaw refuse de l'installer quand son état est hors de `~/.openclaw`, ce qui est notre cas. ClawFedora écrit et retire lui-même cette unité.
+- Guide : `/data/IA/Openclaw` restait à root et le précontrôle le refusait.
+- Avec `umask 077` dans le terminal, Ollama n'était utilisable que par root.
+- Relais du navigateur : l'activation échouait, car le Gateway se redémarrait tout seul entre deux réglages.
+- La désinstallation retire aussi la veille de nuit et la porte d'inférence.
+- Nouvelle procédure pour tout reconstituer après une panne de disque, et procédures détaillées des essais N01 à N16.
+
 ### Fin des propositions automatiques — 26 décembre 2026
 
 - Dependabot n'ouvre plus de PR de mise à jour (`.github/dependabot.yml` retiré, décision de Mathias). Les mises à jour se font à la demande, regroupées dans une PR. L'audit de sécurité hebdomadaire reste.
 
 ### OpenClaw 2026.12.21 — 26 décembre 2026
 
-- OpenClaw et le plugin Parallel passent de 2026.12.7 à 2026.12.21, six dépendances Python à leur dernière version, et la CI au Node de Fedora 45 (24.22.3). Installation non approuvée tant que Mathias ne l'a pas décidé. [Rapport](docs/validation/G05_MISE_A_JOUR_2026_12_21.md).
+- OpenClaw et le plugin Parallel passent de 2026.12.7 à 2026.12.21, six dépendances Python à leur dernière version, et la CI au Node de Fedora 45 (24.22.3). [Rapport](docs/validation/G05_MISE_A_JOUR_2026_12_21.md).
 - `python scripts/validation/update_openclaw.py` met tous les verrous à jour en une commande. Les versions et les empreintes ne sont plus recopiées dans les scripts ; un test l'interdit.
 - L'approbation du candidat est liée au verrou relu : elle ne passe plus d'une version à la suivante.
 - Porte d'inférence : les outils qu'OpenClaw joint maintenant à une demande de résumé sont retirés avant Ollama. `/compact` marche avec la 2026.12.21.

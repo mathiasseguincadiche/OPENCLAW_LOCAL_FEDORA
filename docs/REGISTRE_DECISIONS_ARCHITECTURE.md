@@ -143,7 +143,7 @@ Les discussions de l'Atelier deviennent une archive en lecture seule, copie exac
 | Reprise | Relancer l'export. Archive altérée : refusée et nommée, l'original reste la référence |
 | Maintenance | Rejouer `check_native_dialogues.py` à chaque version d'OpenClaw : la fin d'un message (`stopReason`), les liens laissés dans `state/openclaw` et le comportement de la TUI sont des faits amont |
 
-## D-G05-T5A-01 — Aucune reprise automatique de l'accès GitHub par le Gateway (proposée, lot T5a)
+## D-G05-T5A-01 — Aucune reprise automatique de l'accès GitHub par le Gateway (appliquée, lot T5a, fusionné avec la PR #583)
 
 `gateway.github` désigne `127.0.0.1`. Sans cela, OpenClaw prend la connexion personnelle de `gh`, cherche et clone sur GitHub. Risque résiduel ouvert (R07) : la connexion volontaire « Connect My GitHub » est refusée à `quotidien` depuis R18, mais ni fermée ni qualifiée pour `admin` ; la fermeture intégrale n'est pas démontrée. Les documents, propositions et fichiers se gèrent par des commandes locales tapées par une personne. [Rapport](validation/G05_T5A_INTEGRATIONS.md).
 
@@ -181,7 +181,7 @@ OpenClaw garde son résumeur. Hors d'une réponse, le toolkit demande une admiss
 
 ## D-G05-T5D-01 — Jetons GitHub et Notion lus par un processus détaché (en vigueur, PR #586)
 
-Décision de Mathias du 26 décembre 2026 : le jeton est lu par un programme séparé, au moment d'une opération approuvée. Le Gateway et les modèles ne le reçoivent pas. Le traitement détaché de T4a sert de programme séparé : aucun nouveau service. Étendu aux lectures, qui exigent aussi un jeton : extension à confirmer. Écarté : le jeton dans l'environnement du Gateway, ou des écritures hors conversation seulement. [Rapport](validation/G05_T5D_GITHUB_NOTION.md).
+Décision de Mathias du 26 décembre 2026 : le jeton est lu par un programme séparé, au moment d'une opération approuvée. Le Gateway et les modèles ne le reçoivent pas. Le traitement détaché de T4a sert de programme séparé : aucun nouveau service. Étendu aux lectures, qui exigent aussi un jeton : appliqué ainsi dans le lot T5d, fusionné. Écarté : le jeton dans l'environnement du Gateway, ou des écritures hors conversation seulement. [Rapport](validation/G05_T5D_GITHUB_NOTION.md).
 
 | Élément | Valeur |
 | --- | --- |
@@ -228,7 +228,8 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 | Sujet | Décision |
 | --- | --- |
 | Version d'OpenClaw | **2026.12.21**, demandée par Mathias le 26 décembre 2026 : garder la base et profiter des nouvelles versions. Remplace le choix du matin (2026.12.7). [Rapport](validation/G05_MISE_A_JOUR_2026_12_21.md) |
-| Node | Celui de Fedora 45 (24.22.3 mesuré). AN-10 est close pour le poste |
+| Node | Celui de Fedora 45 (24.22.3 mesuré). OpenClaw 2026.12.21 conseille 24.24.0 (correctifs Node du 9 décembre) et l'affiche à chaque commande : faire `sudo dnf upgrade` avant l'installation et prendre la version proposée. Aucun Node hors de Fedora |
+| Candidat OpenClaw 2026.12.21 | Approuvé par Mathias le 26 décembre 2026, pour le seul brouillon `untagged-6e555e54750b7cd35ad9`. Un autre verrou redemande une approbation. Installation sur le poste : `NOT_RUN` |
 | Module amont `skill-workshop` | Coupé : `enabled: false` dans la configuration, et refus de démarrer s'il revient |
 | Catalogue ClawHub au démarrage | Lecture publique acceptée comme résidu documenté, à revoir à la prochaine mise à jour |
 
@@ -237,6 +238,5 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 | Sujet | Constat | Options |
 | --- | --- | --- |
 | Retrait définitif de l'Atelier | Préparé et réversible (T6b). Reste seul à offrir : profil d'accompagnement, reprise d'une revue d'image, page des mesures, éditions riches de Notion | GO de Mathias après usage réel ; pour chaque fonction, la remplacer ou l'abandonner |
-| Approbation du candidat OpenClaw 2026.12.21 | `deployment_approved: true` pour le seul brouillon `untagged-6e555e54750b7cd35ad9`. Installation sur le poste : `NOT_RUN` | Décision de Mathias, prise à la fusion de la PR d'approbation. Contexte : le [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md). R18 est traité ([rapport](validation/G05_R18_DROITS_QUOTIDIENS.md)) |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
 | D09 (G04-8) | Inchangé | Décision de Mathias |

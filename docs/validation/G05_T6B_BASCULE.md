@@ -29,7 +29,7 @@ Seconde moitié du lot T6 de l'[ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md)
 3. Archive des discussions, sauvegarde, puis restauration de cette sauvegarde à part. Il faut la réponse `READY` : chaque discussion et chaque fichier cité retrouvés à l'identique.
 4. Enregistrement du choix, puis remplacement du raccourci de l'Atelier par celui d'OpenClaw.
 
-Un échec ou une interruption (Ctrl+C) remet l'état précédent. Le candidat n'étant pas autorisé (`deployment_approved: false`), la commande **refuse aujourd'hui de s'appliquer** sur le poste.
+Un échec ou une interruption (Ctrl+C) remet l'état précédent. À la date de ce lot, le candidat n'était pas autorisé et la commande refusait de s'appliquer. Il l'est depuis le 26 décembre 2026, pour la version 2026.12.21.
 
 Une fois la bascule faite, rien ne relance l'Atelier à côté : ni ses propres commandes, ni une installation, ni une mise à niveau, ni un démarrage à la main. L'API HTTP `chatCompletions` du Gateway, qui ne servait qu'à lui, reste fermée. Un choix altéré n'est lu ni comme l'un ni comme l'autre : tout refuse, sauf le retour à l'Atelier.
 
