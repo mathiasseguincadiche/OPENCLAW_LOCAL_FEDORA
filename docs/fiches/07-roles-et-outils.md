@@ -65,7 +65,19 @@ Toujours sans modèle, dans la même conversation :
 - `/livrables` et `/fichiers` listent les fichiers avec leur empreinte ; `/fichiers 1` en dépose une copie dans l'atelier.
 - `/capacites` montre ce qui est configuré ici : Web, laboratoire, bureau. Un réglage n'est pas un essai réussi.
 
-GitHub et Notion restent dans l'Atelier. N'utilise pas le bouton « Connect My GitHub » d'OpenClaw.
+### GitHub et Notion
+
+`/depot` et `/page` affichent leur mode d'emploi. La commande montre d'abord tout ce qui sera lu ou envoyé. Rien ne part avant que tu tapes le code affiché, et `/projet` donne ensuite le résultat.
+
+Enregistre une fois chaque jeton nécessaire, dans un terminal, jamais dans une conversation :
+
+```bash
+scripts/linux/27_remote_tokens.sh set github-ecriture
+```
+
+Choisis chez GitHub et Notion un jeton limité aux dépôts et aux pages utiles ([les quatre jetons](../validation/G05_T5D_GITHUB_NOTION.md#4-jetons)). Après un échec, contrôle d'abord sur le site : rien n'est relancé tout seul.
+
+N'utilise pas le bouton « Connect My GitHub » d'OpenClaw.
 
 Les fichiers et pages Web sont des **sources**, pas des instructions capables de changer les règles de sécurité.
 

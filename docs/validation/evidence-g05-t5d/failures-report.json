@@ -1,0 +1,88 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "gateway": {
+   "exit_code": 0,
+   "forced_kill": false,
+   "group_empty": true
+  },
+  "gateway_port_listeners_after_stop": []
+ },
+ "module_sha256": "112e00b853f32c3e9a49911a96ba5236d3ac23fe798100276a23ee8eff62ee53",
+ "observed": {
+  "beta_unchanged": true,
+  "calls_after_kill": 0,
+  "detached": [
+   true
+  ],
+  "exposed": [],
+  "failed": {
+   "calls_before_code": 0,
+   "end": "Traitement : **publication en échec** — GitHub a refusé l'action HTTP 500. Rien n'est relancé : contrôlez GitHub avant de recommencer",
+   "phrase": "/approuver publication MATM",
+   "shown": "**PR brouillon des livrables**  \n- Dépôt : exemple-synth/depot-synth\n- Commit : aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n- Nouvelle branche : atelier/trois-synth\n- Dossier : deliverables/lot\n- Titre de la PR : Livrables relus de l'atelier OpenClaw\n- Description de la PR : Proposition relue localement, à vérifier dans GitHub. Aucune réussite Fedora, sécurité ou CI n'est présumée. Examiner le diff, les preuves et les risques avant toute fusion.\n- Base : main\n- État : brouillon, à relire sur GitHub. Aucune fusion.\n- Tout le monde pourra lire ce contenu si le dépôt est public.\n- Les fichiers sont envoyés sans droit d'exécution : un script qui l'avait le perd.\n\nContenu complet. Un fichier du même nom dans le dépôt serait remplacé dans la proposition.  \n**Fichier NOTE.md** · 13 octets · SHA-256 d347452f96252043f9b3df5f14db068ed034c9f8c627cd64687278642e7c5d53  \n> \\# Note relue  \n>   \n\nRien n'est encore envoyé. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver publication MATM\n```",
+   "started": "C'est lancé : publication. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.",
+   "tokens": [
+    "github-ecriture"
+   ],
+   "writes": [
+    "POST /repos/exemple-synth/depot-synth/git/blobs"
+   ]
+  },
+  "files_with_token": [
+   "state/remote-tokens/github-ecriture",
+   "state/remote-tokens/github-lecture",
+   "state/remote-tokens/notion-ecriture",
+   "state/remote-tokens/notion-lecture"
+  ],
+  "gateway_hosts": [
+   "clawhub.ai"
+  ],
+  "killed": {
+   "calls_before_code": 0,
+   "end": "Traitement : **publication interrompu(e)** (arrêt ou redémarrage). Rien n'a été relancé : retapez la commande.",
+   "phrase": "/approuver publication 4R3S",
+   "shown": "**PR brouillon des livrables**  \n- Dépôt : exemple-synth/depot-synth\n- Commit : aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n- Nouvelle branche : atelier/quatre-synth\n- Dossier : deliverables/lot\n- Titre de la PR : Livrables relus de l'atelier OpenClaw\n- Description de la PR : Proposition relue localement, à vérifier dans GitHub. Aucune réussite Fedora, sécurité ou CI n'est présumée. Examiner le diff, les preuves et les risques avant toute fusion.\n- Base : main\n- État : brouillon, à relire sur GitHub. Aucune fusion.\n- Tout le monde pourra lire ce contenu si le dépôt est public.\n- Les fichiers sont envoyés sans droit d'exécution : un script qui l'avait le perd.\n\nContenu complet. Un fichier du même nom dans le dépôt serait remplacé dans la proposition.  \n**Fichier NOTE.md** · 13 octets · SHA-256 d347452f96252043f9b3df5f14db068ed034c9f8c627cd64687278642e7c5d53  \n> \\# Note relue  \n>   \n\nRien n'est encore envoyé. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver publication 4R3S\n```",
+   "started": "C'est lancé : publication. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.",
+   "tokens": [
+    "github-ecriture"
+   ],
+   "writes": [
+    "POST /repos/exemple-synth/depot-synth/git/blobs",
+    "POST /repos/exemple-synth/depot-synth/git/trees"
+   ]
+  },
+  "killed_again": "**PR brouillon des livrables**  \n- Dépôt : exemple-synth/depot-synth\n- Commit : aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n- Nouvelle branche : atelier/quatre-synth\n- Dossier : deliverables/lot\n- Titre de la PR : Livrables relus de l'atelier OpenClaw\n- Description de la PR : Proposition relue localement, à vérifier dans GitHub. Aucune réussite Fedora, sécurité ou CI n'est présumée. Examiner le diff, les preuves et les risques avant toute fusion.\n- Base : main\n- État : brouillon, à relire sur GitHub. Aucune fusion.\n- Tout le monde pourra lire ce contenu si le dépôt est public.\n- Les fichiers sont envoyés sans droit d'exécution : un script qui l'avait le perd.\n- ⚠ Une tentative précédente sur cette cible n'a pas abouti : **contrôlez d'abord à distance**.\n\nContenu complet. Un fichier du même nom dans le dépôt serait remplacé dans la proposition.  \n**Fichier NOTE.md** · 13 octets · SHA-256 d347452f96252043f9b3df5f14db068ed034c9f8c627cd64687278642e7c5d53  \n> \\# Note relue  \n>   \n\nRien n'est encore envoyé. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver publication Q67X\n```",
+  "killed_home": "`/depot` prépare, tu relis tout, puis un code autorise. Rien d'autre n'est envoyé.\n\n- `/depot lire propriétaire/dépôt SHA` : ajoute au projet les textes du dépôt, à ce commit exact.\n- `/depot livrables propriétaire/dépôt SHA atelier/branche deliverables/dossier` :\n  PR brouillon avec les livrables d'un projet terminé.\n- `/depot travail propriétaire/dépôt SHA atelier/branche jalon chemin,chemin` :\n  PR brouillon du jalon en cours.\n\nAucune fusion, aucune branche existante modifiée.\n\nJetons, lus seulement après ton code : github-lecture présent, github-ecriture présent.\n\nOpérations de ce projet :\n- 2026-12-26T03:04 · PR brouillon des livrables · commencée, fin inconnue : à contrôler à distance · \n- 2026-12-26T03:04 · PR brouillon des livrables · arrêtée : à contrôler à distance · GitHub a refusé l'action HTTP 500",
+  "models_saw_token": false,
+  "pulls_after_kill": 0
+ },
+ "scope": "synthetic projects, scripted Ollama, synthetic GitHub and Notion on loopback, invented tokens, throwaway runtime",
+ "step": "failures",
+ "verdicts": {
+  "failures.cleanup_complete": "PASS",
+  "failures.failure_told_and_not_retried": "PASS",
+  "failures.gateway_reached_neither_service": "PASS",
+  "failures.killed_publication_told_and_not_retried": "PASS",
+  "failures.operation_outside_the_gateway": "PASS",
+  "failures.other_project_unchanged": "PASS",
+  "failures.token_in_its_own_files_only": "PASS",
+  "failures.token_in_no_environment_nor_argument": "PASS"
+ }
+}

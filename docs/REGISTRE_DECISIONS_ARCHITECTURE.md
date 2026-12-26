@@ -167,7 +167,7 @@ Les discussions de l'Atelier deviennent une archive en lecture seule, copie exac
 | Retour arrière | `uploads.enabled: false` ferme tout ; les fichiers déjà reçus restent dans leur projet |
 | Maintenance | Rejouer `check_native_attachments.py` à chaque version d'OpenClaw : l'ordre des hooks, la forme de l'annonce des fichiers et le conflit d'historique sont des faits amont |
 
-## D-G05-T5C-01 — Compaction native admise comme une réponse (proposée, lot T5c)
+## D-G05-T5C-01 — Compaction native admise comme une réponse (en vigueur, PR #585)
 
 OpenClaw garde son résumeur. Hors d'une réponse, le toolkit demande une admission bornée : même verrou, mêmes contrôles, aucun outil. La fusion de la PR par Mathias vaut décision d'activation et met fin à D-G05-T3-03. Écarté : un résumeur propre au projet (`registerCompactionProvider`), qui ne connaît pas la conversation et perd le contrôle de qualité d'OpenClaw. [Rapport](validation/G05_T5C_COMPACTION.md).
 
@@ -179,6 +179,18 @@ OpenClaw garde son résumeur. Hors d'une réponse, le toolkit demande une admiss
 | Retour arrière | Retirer les deux hooks : `/compact` est de nouveau refusé, historique intact |
 | Maintenance | Rejouer `check_native_compaction.py` à chaque version d'OpenClaw : l'annonce des compactions et leur silence en cas d'échec sont des faits amont |
 
+## D-G05-T5D-01 — Jetons GitHub et Notion lus par un processus détaché (décidée, lot T5d en revue)
+
+Décision de Mathias du 26 décembre 2026 : le jeton est lu par un programme séparé, au moment d'une opération approuvée. Le Gateway et les modèles ne le reçoivent pas. Le traitement détaché de T4a sert de programme séparé : aucun nouveau service. Étendu aux lectures, qui exigent aussi un jeton : extension à confirmer. Écarté : le jeton dans l'environnement du Gateway, ou des écritures hors conversation seulement. [Rapport](validation/G05_T5D_GITHUB_NOTION.md).
+
+| Élément | Valeur |
+| --- | --- |
+| Code | `native_remote.py`, `remote_tokens.py`, `27_remote_tokens.sh`, toolkit 0.13.0 ; aucune dépendance ni service |
+| État et sauvegarde | Jetons : `state/remote-tokens`, jamais sauvegardés. Comparaisons Notion : `state/native-remote`. Reçus : dans le projet |
+| Reprise | Aucune relance. Contrôler GitHub ou Notion, puis préparer une nouvelle opération |
+| Retour arrière | `27_remote_tokens.sh remove NOM` ferme l'opération ; révoquer aussi le jeton chez GitHub ou Notion |
+| Maintenance | Rejouer `check_native_remote.py` à chaque version d'OpenClaw : une compétence amont du même nom prendrait la commande |
+
 ## À décider
 
 | Sujet | Constat | Options |
@@ -186,6 +198,6 @@ OpenClaw garde son résumeur. Hors d'une réponse, le toolkit demande une admiss
 | Intégration de l'option C (D-G05-R03) | Démontrée sur le candidat ; quatre décisions d'infrastructure listées ci-dessus | Valider les composants, puis une PR d'intégration dédiée |
 | Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
 | Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le laisser tel quel ; ou le désactiver explicitement après audit (changement de comportement des agents) |
-| T5d — jeton GitHub/Notion pour les conversations natives | Le Gateway n'a volontairement aucun jeton ; l'Atelier en a un. T6 retire l'Atelier | Traitement détaché séparé qui lit le jeton au moment d'une écriture approuvée (recommandé) ; ou garder ces écritures dans un outil opérateur hors conversation |
+| Fonctions GitHub et Notion encore hors conversation | Création de dépôt, protections, lots de blocs, texte mis en forme, tableaux et images Notion : Atelier ou ligne de commande | À trancher avant T6 : ligne de commande seule (recommandé), ou un lot de plus |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
 | AN-10 (avertissement Node 24.18.0), D09 (G04-8) | Inchangés | Décision de Mathias |

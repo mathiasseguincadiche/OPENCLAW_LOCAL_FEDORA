@@ -617,6 +617,24 @@ def test_the_terminal_refuses_anything_else(terminal: Any, args: tuple[str, ...]
     assert code == 2 and "CLI" not in text
 
 
+@pytest.mark.parametrize("args", [
+    ("set",), ("set", "github"), ("set", "github-ecriture", "ghp_x"), ("remove",), ("lire",),
+    ("status", "x"), ("set", "../x")])
+def test_a_remote_token_is_never_an_argument(args: tuple[str, ...]) -> None:
+    done = subprocess.run(
+        ["bash", str(ROOT / "scripts/linux/27_remote_tokens.sh"), *args], capture_output=True,
+        text=True, timeout=30, check=False)
+    assert done.returncode == 2 and "Usage: 27_remote_tokens.sh" in done.stderr
+
+
+def test_the_token_script_names_the_same_tokens() -> None:
+    from clawfedora.remote_tokens import KINDS
+
+    text = _read("scripts/linux/27_remote_tokens.sh")
+    line = next(row for row in text.splitlines() if row.strip().startswith('case "$2" in'))
+    assert set(re.findall(r"(?:github|notion)-[a-z]+", line)) == set(KINDS)
+
+
 def test_the_terminal_knows_the_seven_roles() -> None:
     from clawfedora.core_config import AGENT_IDS
 

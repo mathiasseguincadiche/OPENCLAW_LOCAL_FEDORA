@@ -1,0 +1,113 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "gateway": {
+   "exit_code": 0,
+   "forced_kill": false,
+   "group_empty": true
+  },
+  "gateway_port_listeners_after_stop": []
+ },
+ "module_sha256": "112e00b853f32c3e9a49911a96ba5236d3ac23fe798100276a23ee8eff62ee53",
+ "observed": {
+  "beta_unchanged": true,
+  "detached": [
+   true
+  ],
+  "exposed": [],
+  "files_with_token": [
+   "state/remote-tokens/github-ecriture",
+   "state/remote-tokens/github-lecture",
+   "state/remote-tokens/notion-ecriture",
+   "state/remote-tokens/notion-lecture"
+  ],
+  "gateway_hosts": [
+   "clawhub.ai"
+  ],
+  "home": [
+   {
+    "answer": "[{\"type\": \"text\", \"text\": \"`/depot` prépare, tu relis tout, puis un code autorise. Rien d'autre n'est envoyé.\\n\\n- `/depot lire propriétaire/dépôt SHA` : ajoute au projet les textes du dépôt, à ce commit exact.\\n- `/depot livrables propriétaire/dépôt SHA atelier/branche deliverables/dossier` :\\n  PR brouillon avec les livrables d'un projet terminé.\\n- `/depot travail propriétaire/dépôt SHA atelier/branche jalon chemin,chemin` :\\n  PR brouillon du jalon en cours.\\n\\nAucune fusion, aucune branche existante modifiée.\\n\\nJetons, lus seulement après ton code : github-lecture présent, github-ecriture présent.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   {
+    "answer": "[{\"type\": \"text\", \"text\": \"`/page` prépare, tu relis tout, puis un code autorise. Rien d'autre n'est envoyé.\\n\\n- `/page lire <lien de la page>` : ajoute la page aux sources du projet.\\n- `/page modifier <lien du bloc>`, puis le nouveau texte sur les lignes suivantes :\\n  lit le bloc et prépare la comparaison.\\n- `/page relire` : montre l'ancien et le nouveau texte, puis donne le code qui écrit.\\n\\nUn seul bloc de texte simple à la fois. Aucune création ni suppression.\\n\\nJetons, lus seulement après ton code : notion-lecture présent, notion-ecriture présent.\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   }
+  ],
+  "models_saw_token": false,
+  "names": [
+   "depot",
+   "page"
+  ],
+  "read": {
+   "calls_before_code": 0,
+   "end": "Dernier traitement : lecture distante, terminé. 2 fichier(s) ajouté(s) aux sources du projet",
+   "phrase": "/approuver lecture FQYT",
+   "shown": "**Lire un dépôt GitHub**  \n- Dépôt : exemple-synth/depot-synth\n- Commit : aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n\nRien n'est encore lu. Cette lecture ne modifie rien à distance. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver lecture FQYT\n```",
+   "started": "C'est lancé : lecture distante. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.",
+   "tokens": [
+    "github-lecture"
+   ],
+   "writes": []
+  },
+  "unbound": [
+   {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : aucun projet n'est rattaché à cette conversation (`/projets`, `/projet <id>`, `/creer`)\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   },
+   {
+    "answer": "[{\"type\": \"text\", \"text\": \"Refusé : aucun projet n'est rattaché à cette conversation (`/projets`, `/projet <id>`, `/creer`)\"}]",
+    "model_requests": 0,
+    "sent": {
+     "error": "null",
+     "ok": true
+    }
+   }
+  ],
+  "without_token": "**Lire une page Notion**  \n- Page : 11111111111111111111111111111111\n\n**Aucun code** : jeton absent ou refusé (notion-lecture). Enregistrez-le dans un terminal : `scripts/linux/27_remote_tokens.sh set notion-lecture`."
+ },
+ "scope": "synthetic projects, scripted Ollama, synthetic GitHub and Notion on loopback, invented tokens, throwaway runtime",
+ "step": "sources",
+ "verdicts": {
+  "sources.cleanup_complete": "PASS",
+  "sources.commands_answer_without_a_model": "PASS",
+  "sources.commands_registered_once": "PASS",
+  "sources.gateway_reached_neither_service": "PASS",
+  "sources.no_code_without_token": "PASS",
+  "sources.nothing_requested_before_the_code": "PASS",
+  "sources.operation_outside_the_gateway": "PASS",
+  "sources.other_project_unchanged": "PASS",
+  "sources.repository_read_with_the_reading_token": "PASS",
+  "sources.token_in_its_own_files_only": "PASS",
+  "sources.token_in_no_environment_nor_argument": "PASS",
+  "sources.unbound_conversation_refused": "PASS"
+ }
+}

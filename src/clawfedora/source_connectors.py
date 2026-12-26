@@ -10,7 +10,6 @@ import argparse
 import base64
 import binascii
 import json
-import os
 import re
 import tempfile
 import urllib.error
@@ -19,6 +18,7 @@ import urllib.request
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
+from clawfedora import remote_tokens
 from clawfedora.core_config import resolve_runtime_root
 from clawfedora.project_common import now, project_path, read_json, write_json
 from clawfedora.project_intake import append_intake_items
@@ -86,7 +86,7 @@ def _get_json(host: str, path: str, headers: dict[str, str]) -> dict[str, Any]:
 
 
 def _github(path: str) -> dict[str, Any]:
-    token = os.environ.get("GITHUB_TOKEN", "").strip()
+    token = remote_tokens.current("GITHUB_TOKEN")
     headers = {
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
@@ -98,7 +98,7 @@ def _github(path: str) -> dict[str, Any]:
 
 
 def _notion(path: str) -> dict[str, Any]:
-    token = os.environ.get("NOTION_API_TOKEN", "").strip()
+    token = remote_tokens.current("NOTION_API_TOKEN")
     if not token:
         raise SourceImportError("NOTION_API_TOKEN absent (ne pas placer le token dans la CLI)")
     return _get_json(NOTION_HOST, path, {

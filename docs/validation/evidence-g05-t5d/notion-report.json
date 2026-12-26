@@ -1,0 +1,92 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "gateway": {
+   "exit_code": 0,
+   "forced_kill": false,
+   "group_empty": true
+  },
+  "gateway_port_listeners_after_stop": []
+ },
+ "module_sha256": "112e00b853f32c3e9a49911a96ba5236d3ac23fe798100276a23ee8eff62ee53",
+ "observed": {
+  "beta_unchanged": true,
+  "blocks": {
+   "22222222222222222222222222222222": "Texte corrigé",
+   "33333333333333333333333333333333": "Autre bloc"
+  },
+  "blocks_after_compare": {
+   "22222222222222222222222222222222": "Texte initial",
+   "33333333333333333333333333333333": "Autre bloc"
+  },
+  "compare": {
+   "calls_before_code": 0,
+   "end": "Dernier traitement : lecture distante, terminé. comparaison prête : /page relire la montre et donne le code qui écrit",
+   "phrase": "/approuver lecture NTYR",
+   "shown": "**Lire un bloc Notion pour le comparer**  \n- Page : 11111111111111111111111111111111\n- Bloc : 22222222222222222222222222222222\n\n**Nouveau texte proposé** :  \n> Texte corrigé  \n\nRien n'est encore lu. Cette lecture ne modifie rien à distance. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver lecture NTYR\n```",
+   "started": "C'est lancé : lecture distante. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.",
+   "tokens": [
+    "notion-lecture"
+   ],
+   "writes": []
+  },
+  "detached": [
+   true
+  ],
+  "exposed": [],
+  "files_with_token": [
+   "state/remote-tokens/github-ecriture",
+   "state/remote-tokens/github-lecture",
+   "state/remote-tokens/notion-ecriture",
+   "state/remote-tokens/notion-lecture"
+  ],
+  "gateway_hosts": [
+   "clawhub.ai"
+  ],
+  "models_saw_token": false,
+  "write": {
+   "calls_before_code": 0,
+   "end": "Dernier traitement : publication, terminé. bloc 22222222222222222222222222222222 remplacé, puis relu à l'identique",
+   "phrase": "/approuver publication WN6M",
+   "shown": "**Remplacer un bloc Notion**  \n- Page : 11111111111111111111111111111111\n- Bloc : 22222222222222222222222222222222\n\n**Texte actuel** :  \n> Texte initial  \n\n**Texte qui le remplacera** :  \n> Texte corrigé  \n\nRien n'est encore envoyé. Pour autoriser cette seule opération, tapez exactement (valable 15 minutes, une seule fois) :\n\n```\n/approuver publication WN6M\n```",
+   "started": "C'est lancé : publication. `/projet` donne l'avancement. Pendant ce temps, les questions à un rôle sont refusées : une seule génération à la fois.",
+   "tokens": [
+    "notion-ecriture",
+    "notion-lecture"
+   ],
+   "writes": [
+    "PATCH /v1/blocks/22222222222222222222222222222222"
+   ]
+  }
+ },
+ "scope": "synthetic projects, scripted Ollama, synthetic GitHub and Notion on loopback, invented tokens, throwaway runtime",
+ "step": "notion",
+ "verdicts": {
+  "notion.cleanup_complete": "PASS",
+  "notion.gateway_reached_neither_service": "PASS",
+  "notion.nothing_requested_before_the_code": "PASS",
+  "notion.notion_compared_without_writing": "PASS",
+  "notion.notion_old_and_new_text_shown": "PASS",
+  "notion.notion_one_block_written_once": "PASS",
+  "notion.operation_outside_the_gateway": "PASS",
+  "notion.other_project_unchanged": "PASS",
+  "notion.token_in_its_own_files_only": "PASS",
+  "notion.token_in_no_environment_nor_argument": "PASS"
+ }
+}

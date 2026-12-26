@@ -10,7 +10,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
 import urllib.error
 import urllib.parse
@@ -18,7 +17,7 @@ import urllib.request
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
-from clawfedora import public_boundary
+from clawfedora import public_boundary, remote_tokens
 
 API = "https://api.github.com"
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\Z")
@@ -238,7 +237,7 @@ def publish_draft(
     markers = public_boundary.private_markers(title + "\n" + body)
     if markers:
         raise PublicationError(public_boundary.refusal("titre ou description de PR", markers))
-    token = os.environ.get("GITHUB_TOKEN", "")
+    token = remote_tokens.current("GITHUB_TOKEN")
     if not token:
         raise PublicationError("GITHUB_TOKEN requis uniquement pour publication")
     prefix = "/repos/" + urllib.parse.quote(repo, safe="/")

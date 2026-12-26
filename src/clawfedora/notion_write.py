@@ -19,6 +19,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, cast
 
+from clawfedora import remote_tokens
+
 API = "https://api.notion.com"
 HEX_ID = re.compile(r"[0-9a-f]{32}\Z")
 SHA256 = re.compile(r"[0-9a-f]{64}\Z")
@@ -64,7 +66,7 @@ def _text(value: object) -> str:
 
 def _token(*, write: bool) -> str:
     name = "NOTION_WRITE_TOKEN" if write else "NOTION_API_TOKEN"
-    result = os.environ.get(name, "").strip()
+    result = remote_tokens.current(name)
     if not result:
         raise NotionWriteError(f"{name} absent du processus local")
     return result

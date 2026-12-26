@@ -11,7 +11,6 @@ import argparse
 import difflib
 import hashlib
 import json
-import os
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
@@ -20,6 +19,7 @@ from clawfedora import (
     github_refresh,
     project_roadmap,
     public_boundary,
+    remote_tokens,
     source_connectors,
 )
 from clawfedora.core_config import resolve_runtime_root
@@ -198,7 +198,7 @@ def publish(
     markers = public_boundary.private_markers(title + "\n" + body)
     if markers:
         raise ValueError(public_boundary.refusal("titre ou description de PR", markers))
-    if not os.environ.get("GITHUB_TOKEN"):
+    if not remote_tokens.current("GITHUB_TOKEN"):
         raise ValueError("GITHUB_TOKEN absent : aucune publication possible")
     with worker_lock(runtime):
         preview = plan(runtime, project_id, repo, base_sha, branch, milestone_id, allowed)
@@ -214,7 +214,7 @@ def publish(
         endpoint = "/repos/" + repo + "/git/ref/heads/" + branch
         try:
             github_pr._api_request(
-                endpoint, method="GET", token=os.environ["GITHUB_TOKEN"]
+                endpoint, method="GET", token=remote_tokens.current("GITHUB_TOKEN")
             )
         except github_pr.PublicationError as exc:
             if "HTTP 404" not in str(exc):

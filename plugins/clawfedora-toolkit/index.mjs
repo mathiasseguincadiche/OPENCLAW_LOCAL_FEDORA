@@ -527,7 +527,7 @@ const missionCommands = [
   ["livrer", "Préparer la livraison finale, à confirmer par un code.", "operator.write"],
 ];
 // G05-T5a: local integrations, answered by clawfedora.native_integrations. No network, no
-// GitHub or Notion credential here.
+// GitHub or Notion credential here: /depot and /page (G05-T5d) only prepare.
 const integrationCommands = [
   ["sources", "Lister les sources du projet rattaché et leur état de lecture.", "operator.read"],
   ["joindre", "Ajouter au projet les fichiers joints à ce message, après contrôle.", "operator.write"],
@@ -539,6 +539,8 @@ const integrationCommands = [
   ["refuser", "Écarter une proposition (/refuser <n>).", "operator.write"],
   ["livrables", "Lister les livrables du projet, ou en montrer un aperçu (/livrables <n>).", "operator.read"],
   ["fichiers", "Lister les fichiers produits ici, ou en déposer une copie vérifiée (/fichiers <n>).", "operator.write"],
+  ["depot", "Lire un dépôt GitHub ou préparer une PR brouillon, confirmée par un code (/depot).", "operator.write"],
+  ["page", "Lire une page Notion ou préparer la modification d'un bloc, confirmée par un code (/page).", "operator.write"],
   ["capacites", "Afficher ce qui est configuré : Web, fichiers, laboratoire, bureau.", "operator.read"],
 ];
 // ADR 3.3: the operator scope is checked again here, on the caller's own scopes. A caller

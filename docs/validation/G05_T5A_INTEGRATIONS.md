@@ -61,7 +61,7 @@ Sauf `/fichiers` et `/capacites`, toutes exigent une conversation rattachée par
 
 ## 5. Reste du lot T5
 
-**T5d, proposé — GitHub et Notion depuis une conversation native.** Il manque une décision de Mathias : quel processus détient le jeton. Le Gateway n'en a volontairement aucun (règle §3.3 n° 4 de l'ADR). D'ici là, lecture, aperçu, approbation et écriture limitée restent dans l'Atelier, sans changement. T5d est nécessaire avant T6, sinon U09 disparaîtrait avec l'Atelier.
+**T5d — GitHub et Notion depuis une conversation native.** Décidé et réalisé depuis : [rapport T5d](G05_T5D_GITHUB_NOTION.md). Le Gateway n'a toujours aucun jeton (règle §3.3 n° 4 de l'ADR).
 
 Laboratoire DevOps : il s'utilise par une tâche d'un plan approuvé (`/lancer`), comme avant. Bureau : `/capacites` lit seulement ce que le portail annonce ; l'action se lance dans un terminal, avec le consentement de GNOME.
 

@@ -41,6 +41,7 @@ Installer et utiliser:
   atelier-key            Afficher la clé de session (terminal opérateur uniquement)
   terminal               Discuter avec un rôle dans ce terminal (OpenClaw)
   terminal-devices       Appareils qui demandent l'accès, et appareils déjà approuvés
+  remote-tokens          Jetons GitHub et Notion : présents ou absents, sans les lire
   web-status             Mode Web désiré (ne certifie pas le réseau)
   web-private            Couper la recherche Web des sept rôles, appliquer et vérifier
   web-connected          Réactiver volontairement la recherche Web des rôles
@@ -198,6 +199,7 @@ case "$ACTION" in
     ;;
   terminal) bash "$LINUX/26_terminal.sh" open ;;
   terminal-devices) bash "$LINUX/26_terminal.sh" devices ;;
+  remote-tokens) bash "$LINUX/27_remote_tokens.sh" status ;;
   atelier-history-export|atelier-history-check)
     run_ops --runtime-root "$(claw_runtime_root)" atelier-history "${ACTION#atelier-history-}"
     ;;
