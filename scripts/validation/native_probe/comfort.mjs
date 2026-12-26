@@ -18,7 +18,14 @@ const open = async (options = {}) => (await browser.newContext({
 })).newPage();
 const visit = async (page, path) => {
   await page.goto(plan.origin + path, { waitUntil: "domcontentloaded", timeout: 30000 });
-  await page.waitForTimeout(3000);
+  // Loaded: the text has not changed for two seconds.
+  let last = null, same = 0;
+  for (let i = 0; i < 60 && (same < 4 || i < 6); i++) {
+    await page.waitForTimeout(500);
+    const now = await page.locator("body").innerText();
+    same = now === last ? same + 1 : 0;
+    last = now;
+  }
 };
 const shot = (page, name) => (plan.shots ? page.screenshot({ path: `${plan.shots}/${name}.png` }) : null);
 // The page can keep the previous conversation, hidden: only the visible one counts.
@@ -45,6 +52,19 @@ const area = async (page, [x, y, w, h]) => {
   if (clip.width < 1 || clip.height < 1) return null;
   return page.screenshot({ clip, animations: "disabled", caret: "hide" });
 };
+// Remember where every scrollable area is; given a rank, put them back as they were.
+const scroll = (page, rank) => page.evaluate((wanted) => {
+  const kept = (window.g05Scroll ??= []);
+  if (wanted !== undefined) {
+    for (const [e, top, left] of kept[wanted]) [e.scrollTop, e.scrollLeft] = [top, left];
+    return wanted;
+  }
+  const all = [], walk = (root) => { for (const e of root.querySelectorAll("*")) {
+    if (e.scrollHeight > e.clientHeight || e.scrollWidth > e.clientWidth) all.push([e, e.scrollTop, e.scrollLeft]);
+    if (e.shadowRoot) walk(e.shadowRoot); } };
+  walk(document);
+  return kept.push(all) - 1;
+}, rank);
 const parts = {
   async rules() {
     const axe = readFileSync(process.env.G05_AXE, "utf8");
@@ -76,6 +96,8 @@ const parts = {
       const page = await open({ viewport: { width, height }, deviceScaleFactor });
       for (const [name, path] of Object.entries(PAGES)) {
         await visit(page, path);
+        if (name === "chat") await until(page, "Réponse riche");
+        if (name === "chat") await page.waitForTimeout(1000);
         out(`size ${size} ${name}`, await page.evaluate(() => {
           const field = document.querySelector("textarea"), b = field?.getBoundingClientRect();
           const tabs = [...document.querySelectorAll("main a, main button")].filter((e) => {
@@ -86,7 +108,17 @@ const parts = {
             const top = document.elementFromPoint(x, y);
             return top && !e.contains(top) && !top.contains(e) && !top.shadowRoot;
           }).map((e) => (e.getAttribute("aria-label") || e.innerText).trim().slice(0, 40));
-          return { overflow: document.documentElement.scrollWidth - innerWidth, covered: tabs,
+          // A hidden overflow never widens the document: look for what the right edge cuts,
+          // unless it can be scrolled into view.
+          const scrolls = (e) => { for (let a = e.parentElement; a; a = a.parentElement)
+            if (/auto|scroll/.test(getComputedStyle(a).overflowX) && a.scrollWidth > a.clientWidth) return true;
+          return false; };
+          const cut = [...document.querySelectorAll("main a, main button, main input, main textarea, main p, main li, main td, main th, main code")]
+            .filter((e) => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
+            .filter((e) => { const r = e.getBoundingClientRect(); return r.width > 1 && r.right > innerWidth + 1 && !scrolls(e); })
+            .map((e) => `${e.tagName.toLowerCase()} ${(e.getAttribute("aria-label") || e.innerText || "").trim().slice(0, 40)}`);
+          return { overflow: document.documentElement.scrollWidth - innerWidth, covered: tabs, cut,
+            rich: ["pre", "table", "ul"].every((x) => document.querySelector(`[role=log] ${x}`)),
             composer: b ? b.width > 100 && b.bottom <= innerHeight
               && document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2) === field : null };
         }));
@@ -101,30 +133,41 @@ const parts = {
     const ask = async (text) => {
       for (let i = 0; i < 60 && (await focused(page))?.name !== "Nouvelle session"; i++) await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
-      await page.waitForTimeout(2500);
-      const field = await focused(page);
+      let field = null;
+      for (let i = 0; i < 40 && field?.tag !== "textarea"; i++) {
+        await page.waitForTimeout(250);
+        field = await focused(page);
+      }
       await page.keyboard.type(text);
       await page.keyboard.press("Enter");
       return field?.tag;
     };
+    const statuses = () => page.evaluate(() => [...document.querySelectorAll("[role=status]")]
+      .map((e) => e.textContent.trim()).filter(Boolean));
+    out("announced before", await statuses());
     out("new conversation", await ask("Expliquer le routage statique"));
     await until(page, "Réponse riche");
     await page.waitForTimeout(2500);
     out("focus after the answer", (await focused(page))?.tag);
-    out("announced", await page.evaluate(() => [...document.querySelectorAll("[role=status]")]
-      .map((e) => e.textContent.trim()).filter(Boolean)));
-    await page.keyboard.type("/etat");
+    out("announced", await statuses());
     // The menu of commands may take the first Enter: count what a person has to press.
-    let enters = 0, sent = false;
-    while (!sent && enters < 3) {
-      await page.waitForTimeout(700);
-      if (enters === 0) await shot(page, "command-menu");
-      await page.keyboard.press("Enter");
-      enters += 1;
-      sent = await until(page, "Gateway OpenClaw", 9000).catch(() => false);
-    }
-    out("command", { sent, enters });
-    await page.waitForTimeout(1500);
+    const command = async (text, answered) => {
+      await page.keyboard.type(text);
+      let enters = 0, sent = false;
+      while (!sent && enters < 3) {
+        await page.waitForTimeout(700);
+        if (enters === 0) await shot(page, "command-menu");
+        await page.keyboard.press("Enter");
+        enters += 1;
+        await page.waitForTimeout(1500);
+        sent = await page.locator("textarea").filter({ visible: true }).first().inputValue() === "";
+      }
+      if (answered) await until(page, answered);
+      await page.waitForTimeout(1500);
+      return { sent, enters };
+    };
+    out("command", await command("/etat", "Gateway OpenClaw"));
+    out("command with a word", await command("/projet alpha-synth", "alpha-synth"));
     await page.keyboard.type(plan.slow);
     await page.keyboard.press("Enter");
     await until(page, /G05 flux .* 2 /);
@@ -134,6 +177,11 @@ const parts = {
     await page.waitForTimeout(2000);
     out("stopped", { still: text === await said(page), tail: text.slice(-160) });
     out("names", (await page.locator("aside").first().innerText()).replace(/\s+/g, " "));
+    // A long conversation draws its last messages only: end with a rich one to walk through.
+    await page.keyboard.type("Encore un exemple");
+    await page.keyboard.press("Enter");
+    await until(page, /Encore un exemple[^]*Réponse riche/);
+    await page.waitForTimeout(1500);
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForTimeout(3500);
     // One full turn of the page, then the same areas once nothing has the focus.
@@ -143,15 +191,23 @@ const parts = {
       await page.waitForTimeout(120);
       const at = await focused(page);
       if (!at) { if (steps.length) break; continue; }
-      steps.push({ at, image: await area(page, at.box) });
+      steps.push({ at, scroll: await scroll(page), image: await area(page, at.box) });
     }
     await page.evaluate(() => document.activeElement?.blur());
     await page.mouse.move(640, 300);
     await page.waitForTimeout(800);
     const tabs = [];
-    for (const { at, image } of steps) {
-      const quiet = await area(page, at.box);
+    for (const { at, scroll: to, image } of steps) {
+      // Same scroll as when it had the focus: otherwise anything that moved would count.
+      await scroll(page, to);
+      await page.waitForTimeout(150);
+      let quiet = await area(page, at.box), again = await area(page, at.box);
+      for (let i = 0; i < 8 && quiet && again && !quiet.equals(again); i++) {
+        await page.waitForTimeout(250);
+        [quiet, again] = [again, await area(page, at.box)];
+      }
       tabs.push({ tag: at.tag, name: at.name, size: at.box.slice(2).map(Math.round),
+        steady: Boolean(quiet && again && quiet.equals(again)),
         visible: Boolean(image && quiet && !image.equals(quiet)) });
     }
     out("tabs", tabs);

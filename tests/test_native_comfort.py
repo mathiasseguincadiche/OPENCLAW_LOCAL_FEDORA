@@ -32,7 +32,7 @@ def verdicts() -> Callable[[dict[str, Any]], dict[str, str]]:
 def test_the_evidence_supports_its_verdicts(
         verdicts: Callable[[dict[str, Any]], dict[str, str]]) -> None:
     assert verdicts(EVIDENCE) == EVIDENCE["verdicts"]
-    assert set(EVIDENCE["verdicts"].values()) == {"PASS"} and len(EVIDENCE["verdicts"]) == 16
+    assert set(EVIDENCE["verdicts"].values()) == {"PASS"} and len(EVIDENCE["verdicts"]) == 17
     text = json.dumps(EVIDENCE)
     assert "/home/" not in text and "password" not in text.lower()
 
@@ -59,9 +59,15 @@ NEW_RULE = [{"id": "color-contrast", "impact": "serious", "count": 1, "where": [
     ("only_known_rule_defects", lambda r: r["rules"].pop("rules dark chat")),
     ("no_sideways_scrolling", _set("sizes", "size 320 projects", "overflow", 40)),
     ("message_field_usable_at_every_size", _set("sizes", "size zoom200 chat", "composer", False)),
+    ("message_field_usable_at_every_size", _set("sizes", "size 320 chat", "rich", False)),
+    ("nothing_cut_by_the_right_edge", _set("sizes", "size 320 chat", "cut", ["td Rôle"])),
     ("only_known_covered_controls", _set("sizes", "size 390 sessions", "covered", ["Projets"])),
     ("only_known_covered_controls", lambda r: r["sizes"].pop("size 390 sessions")),
     ("conversation_without_a_mouse", _set("keyboard", "command", "sent", False)),
+    ("conversation_without_a_mouse",
+     _set("keyboard", "command with a word", "sent", False)),
+    ("end_of_answer_announced", _set("keyboard", "announced before", ["Terminé"])),
+    ("every_control_named_and_focus_visible", _set("keyboard", "tabs", 3, "steady", False)),
     ("conversation_without_a_mouse", _set("keyboard", "new conversation", "body")),
     ("answer_stopped_from_the_keyboard", _set("keyboard", "stopped", "still", False)),
     ("conversation_named_after_its_question", _set("keyboard", "names", "New session")),

@@ -95,9 +95,13 @@ def _scenario(report: dict[str, Any], cli: str, tool_dirs: list[str], password: 
             # A rich answer in the conversation that the pages show.
             daily = rights.Caller(gateway, relayed._basic("quotidien", password))
             main = f"agent:{dialogues.CHEF}:main"
-            report["first"] = [rights._say(daily, main, "Montre un exemple").get("ok"), bool(
+            # On a busy machine the Gateway may refuse the first message: say it again.
+            report["first"] = [bool(dialogues.until(lambda: rights._say(
+                daily, main, "Montre un exemple").get("ok"), 40, 3)), bool(
                 dialogues.until(lambda: "Réponse riche" in str(rights._history(gateway, main)),
                                 40))]
+            if report["first"] != [True, True]:
+                raise RuntimeError("aucune réponse à montrer : rien n'est mesurable")
             dialogues._free(runtime)
             jobs = {part: Part(gateway, tools, password, shots, part)
                     for part in ("rules", "sizes", "keyboard")}
@@ -130,22 +134,26 @@ def verdicts(r: dict[str, Any]) -> dict[str, str]:
         "only_known_rule_defects": all(
             v.get("id") in KNOWN_RULES for s in scans.values() for v in s.get("violations", [{}])),
         "no_sideways_scrolling": all(v.get("overflow") == 0 for v in views.values()),
+        "nothing_cut_by_the_right_edge": all(v.get("cut") == [] for v in views.values()),
         "message_field_usable_at_every_size": all(
-            views[size, "chat"].get("composer") is True for size in SIZES),
+            views[size, "chat"].get("composer") is True
+            and views[size, "chat"].get("rich") is True for size in SIZES),
         "only_known_covered_controls": all(
             not v.get("covered", ["?"]) or at in KNOWN_COVERED for at, v in views.items()),
         "conversation_without_a_mouse": keys.get("new conversation") == "textarea"
         and keys.get("focus after the answer") == "textarea"
-        and (keys.get("command") or {}).get("sent") is True,
+        and all((keys.get(name) or {}).get("sent") is True
+                for name in ("command", "command with a word")),
         "answer_stopped_from_the_keyboard": (keys.get("stopped") or {}).get("still") is True,
         "conversation_named_after_its_question":
         "Expliquer le routage statique" in str(keys.get("names")),
-        "end_of_answer_announced": "Terminé" in (keys.get("announced") or []),
+        "end_of_answer_announced": "Terminé" in (keys.get("announced") or [])
+        and "Terminé" not in keys.get("announced before", ["Terminé"]),
         "whole_page_reached_with_tab": 20 < len(tabs) < 80
         and {"Nouvelle session", "Zone de rédaction des messages",
-             "Ajouter une pièce jointe"} <= set(names),
+             "Ajouter une pièce jointe", "Activer le retour automatique à la ligne"} <= set(names),
         "every_control_named_and_focus_visible": bool(tabs)
-        and all(t["name"] and t["visible"] for t in tabs),
+        and all(t["name"] and t["visible"] and t["steady"] for t in tabs),
         "skip_links_first": bool(names) and names[0].startswith("Aller au contenu"),
         "outage_said_on_the_page": any(
             word in str(r["outage"].get("outage")) for word in r["outage_words"]),

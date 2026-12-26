@@ -16,8 +16,8 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ### G05 — Confort de l'interface OpenClaw
 
-- Contrôle candidat `scripts/validation/check_native_comfort.py` (hors CI, 16 verdicts PASS) : français, thèmes, tailles, zoom, clavier seul, panne. [Rapport](docs/validation/G05_CONFORT_INTERFACE.md).
-- Guide : une commande demande deux fois Entrée dans le navigateur.
+- Contrôle candidat `scripts/validation/check_native_comfort.py` (hors CI, 17 verdicts PASS) : français, thèmes, tailles, zoom, clavier seul, panne. [Rapport](docs/validation/G05_CONFORT_INTERFACE.md).
+- Guide : une commande tapée seule demande deux fois Entrée dans le navigateur.
 
 ### G05-T7 — Consolidation
 
