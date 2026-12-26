@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Rôle       : Installer l'arbre npm d'OpenClaw à partir du verrou, de façon atomique.
 # Usage      : 18_npm_closure.sh [--apply | --check-prefix | --verify-candidate <directory> | --stage-candidate <directory>]
-# Effets     : --apply est bloqué par la quarantaine ; après autorisation, staging et activation transactionnelle du candidat.
+# Effets     : --apply exige un candidat approuvé (policy.json) ; staging et activation transactionnelle du candidat.
 # Prérequis  : utilisateur non root ; Node.js compatible avec OpenClaw ; npm.
 # Appelé par : 06_install.sh
 set -Eeuo pipefail
@@ -27,7 +27,7 @@ if [[ "${1:-}" == --check-prefix ]]; then
 fi
 
 # Prepare a verified candidate in a fresh private directory without changing
-# the live prefix or profile. The quarantine still forbids --apply.
+# the live prefix or profile.
 if [[ "${1:-}" == --stage-candidate ]]; then
   [[ $# -eq 2 ]] || { echo "Usage: 18_npm_closure.sh --stage-candidate <directory>" >&2; exit 2; }
   ((EUID != 0)) || { echo "NPM_CANDIDATE=REFUSED root interdit" >&2; exit 2; }
@@ -64,12 +64,12 @@ if [[ "${1:-}" == --stage-candidate ]]; then
     "$REPO_ROOT" "$WORK/delivery" "$WORK/reviewed" "$WORK/home" "$WORK/evidence" "$WORK/staged"
   # Preserve the private staged candidate only after all checks succeed.
   trap - EXIT
-  printf 'NPM_CANDIDATE_STAGED path=%s deployment_approved=false\n' "$WORK/staged"
+  printf 'NPM_CANDIDATE_STAGED path=%s\n' "$WORK/staged"
   exit 0
 fi
 
 # Verification-only path: no package code, user prefix, services or active lock
-# are touched. This is intentionally available while deployment is quarantined.
+# are touched. It approves nothing: policy.json does.
 if [[ "${1:-}" == --verify-candidate ]]; then
   [[ $# -eq 2 ]] || { echo "Usage: 18_npm_closure.sh --verify-candidate <directory>" >&2; exit 2; }
   ((EUID != 0)) || { echo "NPM_CANDIDATE=REFUSED root interdit" >&2; exit 2; }
@@ -86,7 +86,7 @@ if [[ "${1:-}" == --verify-candidate ]]; then
     -o "$VERIFY_ROOT/evidence/closure-audit-response.json"
   python3 -I "$REPO_ROOT/scripts/validation/qualify_npm_tar8_closure.py" assess \
     --source "$2" --evidence "$VERIFY_ROOT/evidence"
-  echo "NPM_CANDIDATE_VERIFICATION=PASS deployment_approved=false"
+  echo "NPM_CANDIDATE_VERIFICATION=PASS"
   exit 0
 fi
 
@@ -116,7 +116,7 @@ check_prefix
 # final private location; validate the shape before using or cleaning it.
 OUTPUT="$(bash "$SCRIPT_DIR/18_npm_closure.sh" --stage-candidate "$DELIVERY")"
 printf '%s\n' "$OUTPUT"
-STAGED="$(printf '%s\n' "$OUTPUT" | sed -n 's/^NPM_CANDIDATE_STAGED path=\(\/tmp\/clawfedora-candidate-[A-Za-z0-9]\{8\}\/staged\) deployment_approved=false$/\1/p')"
+STAGED="$(printf '%s\n' "$OUTPUT" | sed -n 's/^NPM_CANDIDATE_STAGED path=\(\/tmp\/clawfedora-candidate-[A-Za-z0-9]\{8\}\/staged\)$/\1/p')"
 [[ -n "$STAGED" && -d "$STAGED" && ! -L "$STAGED" ]] || {
   echo "NPM_CLOSURE_RESULT=REFUSED staging absent" >&2; exit 2;
 }

@@ -383,7 +383,7 @@ def test_enable_then_disable_leaves_nothing(host: dict[str, Path]) -> None:
     password = _read(host["runtime"])["gateway"]["auth"]["password"]
     assert password not in log + done.stdout + done.stderr
     # The relay answers before the Gateway trusts it.
-    assert log.index("restart clawfedora-relay-net") < log.index("--user restart openclaw-gateway")
+    assert log.index("restart clawfedora-relay-net") < log.index("--user start openclaw-gateway")
 
     done = _disable(host)
     assert done.returncode == 0, done.stderr
@@ -398,11 +398,29 @@ def test_the_account_is_approved_with_the_gateway_stopped(host: dict[str, Path])
     assert _enable(host).returncode == 0
     calls = [line for line in host["log"].read_text().splitlines() if "openclaw-gateway" in line]
     assert calls == [f"systemctl --user {verb} openclaw-gateway.service"
-                     for verb in ("restart", "stop", "start")]
+                     for verb in ("stop", "start", "stop", "start")]
     assert _disable(host).returncode == 0
     host["log"].write_text("")
     assert _enable(host).returncode == 0  # already approved: no second approval
-    assert "--user stop" not in host["log"].read_text()
+    assert host["log"].read_text().count("--user stop") == 1  # the patches, nothing else
+
+
+def test_the_patches_never_meet_a_running_gateway(host: dict[str, Path]) -> None:
+    """Running, the Gateway restarts by itself at the first patch and the second finds
+    nobody (measured with a real systemd). A refused patch still leaves it started."""
+    cli = host["home"] / ".openclaw/bin/openclaw"
+    cli.write_text(cli.read_text().replace(
+        'if sys.argv[1:3] == ["config", "patch"]:',
+        f'last = [l for l in open({str(host["log"])!r}) if "openclaw-gateway" in l][-1:]\n'
+        'if sys.argv[1:3] == ["config", "patch"]:\n'
+        '    if not last or " stop " not in last[0]: sys.exit("ECONNREFUSED")', 1))
+    assert _enable(host).returncode == 0
+    assert _disable(host).returncode == 0
+    cli.write_text("#!/bin/bash\nexit 1\n")
+    host["log"].write_text("")
+    assert _enable(host).returncode != 0
+    calls = [line for line in host["log"].read_text().splitlines() if "openclaw-gateway" in line]
+    assert calls[-1].startswith("systemctl --user start")
 
 
 @pytest.mark.parametrize("answer", [
@@ -422,7 +440,7 @@ def test_a_label_already_there_is_kept_once(host: dict[str, Path]) -> None:
 
 @pytest.mark.parametrize("env", [
     {"FAIL": "semanage port -a"}, {"FAIL": "restart clawfedora-relay-net"}, {"CODE": "200"},
-    {"CODE": "000"}, {"FAIL": "--user restart openclaw-gateway"}, {"HEALTH": "502"},
+    {"CODE": "000"}, {"FAIL": "--user start openclaw-gateway"}, {"HEALTH": "502"},
 ])
 def test_a_failed_activation_can_always_be_undone(host: dict[str, Path], env: dict[str, str]
                                                   ) -> None:

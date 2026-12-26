@@ -118,12 +118,13 @@ def test_launcher_refuses_state_dotenv_before_any_exec(tmp_path: Path) -> None:
     assert path.read_text() == "GITHUB_TOKEN=" + MARKER
 
 
-def test_service_is_protected_before_the_native_installer_can_start_it() -> None:
+def test_service_is_protected_before_its_first_start() -> None:
     daily = (ROOT / "scripts/linux/11_daily_profile.sh").read_text()
     install = (ROOT / "scripts/linux/06_install.sh").read_text()
     assert ('ExecStart=/usr/bin/python3 -I -S "$REPO_ROOT/src/clawfedora/agent_environment.py" '
             '"$RUNTIME_ROOT" /usr/bin/node') in daily
-    assert install.index('configure-gateway --apply') < install.index('openclaw gateway install')
+    assert install.index('configure-gateway --apply') < install.index(
+        'enable --now openclaw-gateway.service')
 
 
 def test_toolkit_executes_with_a_narrower_allowlist_even_if_gateway_is_dirty(tmp_path: Path) -> None:

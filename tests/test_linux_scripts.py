@@ -129,7 +129,10 @@ def test_full_install_is_explicit_and_pinned() -> None:
     assert '[[ "$OPENCLAW_VERSION" == *"$OPENCLAW_PIN"* ]]' not in text
     assert "05_provision_models.sh" in text
     assert "03_configure_openclaw.sh" in text
-    assert "openclaw gateway install" in text
+    # OpenClaw refuses to install a service for a state outside ~/.openclaw: ours is written
+    # by configure-gateway, before the first start.
+    assert "gateway install" not in text
+    assert text.index("configure-gateway --apply") < text.index("enable --now openclaw-gateway")
     assert 'migrate-state --source "$LEGACY_STATE" --apply' not in text
     assert 'ancien état détecté mais NON importé automatiquement' in text
     assert "migrate-state --source PATH --apply" in text
@@ -143,7 +146,7 @@ def test_uninstall_preserves_data_without_explicit_purge() -> None:
     assert "--purge-data" in text
     assert 'STATE_ROOT="$RUNTIME_ROOT/state/openclaw"' in text
     assert 'claw_uninstall_gateway "$STATE_ROOT"' in text
-    assert '"$cli" gateway uninstall' in _read("scripts/linux/lib/runtime.sh")
+    assert "gateway uninstall" not in _read("scripts/linux/lib/runtime.sh")
     assert "cleanup --apply" in text
 
 

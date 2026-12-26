@@ -113,10 +113,9 @@ fi
 "$PYTHON" -m clawfedora.ops_cli --root "$REPO_ROOT" --runtime-root "$RUNTIME_ROOT" models-lock --apply
 "$LINUX/03_configure_openclaw.sh" --apply
 
-# Install the managed environment boundary BEFORE the native installer can start
-# the user unit. A service manager may have inherited the operator's credentials.
+# ClawFedora writes the whole user unit: OpenClaw refuses to install its own when the state
+# is outside ~/.openclaw. The environment boundary is part of it, before the first start.
 "$LINUX/11_daily_profile.sh" configure-gateway --apply
-claw_agent_exec "$RUNTIME_ROOT" openclaw gateway install
 systemctl --user enable --now openclaw-gateway.service
 claw_agent_exec "$RUNTIME_ROOT" openclaw gateway status --json >/dev/null
 

@@ -80,7 +80,9 @@ def collect() -> list[tuple[str, str, str]]:
             parent = parent.parent
         access = os.access(parent, os.X_OK) and (not runtime.exists()
                                                 or os.access(runtime, os.W_OK))
-        add("storage-access", access, "Accès au runtime ou à son parent existant requis")
+        owner = (f"{runtime} doit appartenir à ce compte : "
+                 f'sudo chown "$(id -un):$(id -gn)" {runtime}')
+        add("storage-access", access, owner)
         add("storage-create", os.access(parent, os.W_OK),
             "Si nécessaire, bootstrap créera uniquement les dossiers IA avec sudo",
             advisory=True)

@@ -59,8 +59,7 @@ Exemple de campagne standard à exécuter **après installation** :
 ```bash
 # Utiliser le chemin exact de ton installation.
 RUNTIME_ROOT="/data/IA/Openclaw"
-umask 077
-mkdir -p "$HOME/gpu-reception"
+install -d -m 0700 "$HOME/gpu-reception"
 
 ./menu.sh --action gpu-reference --apply
 clawfedora-gpu-benchmark --root "$PWD" --models all --apply --record \
@@ -116,7 +115,7 @@ Effectuer au minimum trois répétitions par modèle, contexte, profil et régim
 
 ```bash
 # Chaque lancement est explicite et indépendant ; conserver les trois fichiers.
-umask 077
+install -d -m 0700 "$HOME/gpu-reception"
 clawfedora-gpu-benchmark --root "$PWD" --models qwen-max --contexts 8192 --near-limit --apply > "$HOME/gpu-reception/qwen-8k-r1.json"
 # Rejouer deux fois avec des noms r2 et r3, sans écraser un relevé.
 ```

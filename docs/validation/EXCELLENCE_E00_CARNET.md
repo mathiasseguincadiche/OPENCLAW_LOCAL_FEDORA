@@ -63,7 +63,6 @@ de configuration sensible ni identifiant de compte dans les preuves.
 
 ~~~bash
 cd /data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA
-umask 077
 EVIDENCE="$(mktemp -d "$HOME/clawfedora-e00.XXXXXXXX")"
 cp docs/validation/EXCELLENCE_E00_CARNET.md "$EVIDENCE/carnet.md"
 printf '%s\n' "$EVIDENCE"

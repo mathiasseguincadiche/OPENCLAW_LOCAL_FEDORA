@@ -81,7 +81,7 @@ else
   [[ "$(getenforce)" == Enforcing ]] || { echo "SELinux Enforcing requis" >&2; exit 2; }
   # Every refusal comes before the first change.
   claw_relay_py patch-on "$RUNTIME_ROOT" >/dev/null
-  [[ -x /usr/bin/caddy ]] || sudo dnf install -y caddy
+  [[ -x /usr/bin/caddy ]] || (umask 022; sudo dnf install -y caddy)
   [[ "$(getsebool httpd_can_network_connect)" == *"--> on" ]] || {
     echo "SELinux interdit à Caddy de joindre le Gateway. Réglage à décider vous-même :" >&2
     echo "  sudo setsebool -P httpd_can_network_connect on" >&2

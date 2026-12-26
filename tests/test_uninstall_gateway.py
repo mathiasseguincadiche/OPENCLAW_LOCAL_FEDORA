@@ -26,15 +26,12 @@ case "$2" in
   cat) [[ "${FAKE_UNIT:-0}" == 1 ]] ;;
   stop) exit "${FAKE_STOP_RC:-0}" ;;
   is-active) [[ "${FAKE_ACTIVE:-0}" == 1 ]] ;;
+  disable) exit "${FAKE_DISABLE_RC:-0}" ;;
   *) exit 0 ;;
 esac
 """
 OPENCLAW = """#!/usr/bin/env bash
 echo "openclaw $*|${OPENCLAW_STATE_DIR:-}|${OPENCLAW_CONFIG_PATH:-unset}" >> __LOG__
-case "$2" in
-  stop) exit __STOP_RC__ ;;
-  uninstall) exit __UNINSTALL_RC__ ;;
-esac
 """
 
 
@@ -65,17 +62,9 @@ def host(tmp_path: Path) -> dict[str, Path]:
             "state": tmp_path / "data/IA/Openclaw/state/openclaw"}
 
 
-def _run(host: dict[str, Path], port: int, *, cli: bool = True,
-         **fake: str) -> subprocess.CompletedProcess[str]:
-    if cli:
-        # Fake control settings are deliberately baked into the stub, not inherited
-        # from the operator environment: the real launcher filters arbitrary names.
-        executable = (
-            OPENCLAW.replace("__LOG__", shlex.quote(str(host["log"])))
-            .replace("__STOP_RC__", shlex.quote(fake.get("FAKE_CLI_STOP_RC", "0")))
-            .replace("__UNINSTALL_RC__", shlex.quote(fake.get("FAKE_CLI_UNINSTALL_RC", "0")))
-        )
-        _executable(host["home"] / ".openclaw/bin/openclaw", executable)
+def _run(host: dict[str, Path], port: int, **fake: str) -> subprocess.CompletedProcess[str]:
+    _executable(host["home"] / ".openclaw/bin/openclaw",
+                OPENCLAW.replace("__LOG__", shlex.quote(str(host["log"]))))
     host["log"].touch()
     env = {
         # A fresh terminal: ~/.openclaw/bin is NOT on the PATH.
@@ -99,7 +88,19 @@ def _calls(host: dict[str, Path]) -> list[str]:
     return host["log"].read_text().splitlines()
 
 
-def test_fresh_terminal_targets_the_managed_cli_and_state(host: dict[str, Path]) -> None:
+def _unit(host: dict[str, Path], text: str | None = None) -> Path:
+    unit = host["home"] / ".config/systemd/user/openclaw-gateway.service"
+    unit.parent.mkdir(parents=True, exist_ok=True)
+    if text is None:
+        text = subprocess.run(
+            ["bash", "-c", f"source {RUNTIME_SH}; claw_gateway_unit"],
+            capture_output=True, text=True, check=True).stdout
+    unit.write_text(text)
+    return unit
+
+
+def test_the_managed_unit_and_its_complement_are_removed(host: dict[str, Path]) -> None:
+    unit = _unit(host)
     drop_in = host["home"] / ".config/systemd/user/openclaw-gateway.service.d/openclaw-daily.conf"
     drop_in.parent.mkdir(parents=True)
     drop_in.write_text("[Service]\n")
@@ -107,13 +108,12 @@ def test_fresh_terminal_targets_the_managed_cli_and_state(host: dict[str, Path])
         result = _run(host, port, FAKE_UNIT="1")
     assert result.returncode == 0, result.stderr
     calls = _calls(host)
-    managed = f"|{host['state']}|unset"
-    stop = calls.index("openclaw gateway stop" + managed)
-    systemd_stop = calls.index("systemctl --user stop openclaw-gateway.service")
-    uninstall = calls.index("openclaw gateway uninstall" + managed)
-    assert stop < systemd_stop < uninstall
-    assert not any(str(host["home"] / ".openclaw") + "|" in call for call in calls)
-    assert not drop_in.exists()
+    stop = calls.index("systemctl --user stop openclaw-gateway.service")
+    disable = calls.index("systemctl --user disable openclaw-gateway.service")
+    assert stop < disable < calls.index("systemctl --user daemon-reload")
+    # The CLI refuses every service command for a state outside ~/.openclaw: never called.
+    assert not any(call.startswith("openclaw") for call in calls)
+    assert not unit.exists() and not drop_in.parent.exists()
     assert "GATEWAY_STOP=CONFIRMED" in result.stdout
     assert "GATEWAY_UNINSTALL=PASS" in result.stdout
 
@@ -129,7 +129,7 @@ def test_unconfirmed_stop_removes_nothing(
         result = _run(host, port, FAKE_UNIT="1", **fake)
     assert result.returncode == 2
     assert reason in result.stderr
-    assert not any("gateway uninstall" in call for call in _calls(host))
+    assert not any("disable" in call for call in _calls(host))
 
 
 def test_port_still_answering_blocks_the_uninstall(host: dict[str, Path]) -> None:
@@ -137,38 +137,29 @@ def test_port_still_answering_blocks_the_uninstall(host: dict[str, Path]) -> Non
         result = _run(host, port, FAKE_UNIT="1")
     assert result.returncode == 2
     assert f"port {port} répond encore" in result.stderr
-    assert not any("gateway uninstall" in call for call in _calls(host))
+    assert not any("disable" in call for call in _calls(host))
 
 
-def test_cli_stop_error_is_tolerated_only_when_the_stop_is_verified(
-    host: dict[str, Path],
-) -> None:
+def test_a_refused_disable_keeps_the_definition(host: dict[str, Path]) -> None:
+    unit = _unit(host)
     with _port(listening=False) as port:
-        result = _run(host, port, FAKE_UNIT="1", FAKE_CLI_STOP_RC="1")
-    assert result.returncode == 0, result.stderr
-    assert "arrêt est vérifié" in result.stderr
-
-
-def test_failed_definition_removal_is_reported(host: dict[str, Path]) -> None:
-    with _port(listening=False) as port:
-        result = _run(host, port, FAKE_UNIT="1", FAKE_CLI_UNINSTALL_RC="1")
+        result = _run(host, port, FAKE_UNIT="1", FAKE_DISABLE_RC="1")
     assert result.returncode == 2
-    assert "données intactes" in result.stderr
+    assert "données intactes" in result.stderr and unit.exists()
 
 
-def test_without_cli_the_unit_is_still_stopped_and_disabled(host: dict[str, Path]) -> None:
+def test_a_unit_written_by_someone_else_is_stopped_but_kept(host: dict[str, Path]) -> None:
+    unit = _unit(host, "[Service]\nExecStart=/usr/bin/true\n")
     with _port(listening=False) as port:
-        result = _run(host, port, cli=False, FAKE_UNIT="1")
+        result = _run(host, port, FAKE_UNIT="1")
     assert result.returncode == 0, result.stderr
-    calls = _calls(host)
-    assert "systemctl --user stop openclaw-gateway.service" in calls
-    assert "systemctl --user disable openclaw-gateway.service" in calls
-    assert "définition conservée" in result.stderr
+    assert "systemctl --user disable openclaw-gateway.service" in _calls(host)
+    assert unit.exists() and "définition conservée" in result.stderr
 
 
 def test_nothing_installed_is_a_clean_no_op(host: dict[str, Path]) -> None:
     with _port(listening=False) as port:
-        result = _run(host, port, cli=False)
+        result = _run(host, port)
     assert result.returncode == 0, result.stderr
     assert "GATEWAY_STOP=ABSENT" in result.stdout
     assert not any(call.startswith("openclaw") for call in _calls(host))
@@ -176,7 +167,7 @@ def test_nothing_installed_is_a_clean_no_op(host: dict[str, Path]) -> None:
 
 def test_unknown_listener_without_any_managed_gateway_is_refused(host: dict[str, Path]) -> None:
     with _port(listening=True) as port:
-        result = _run(host, port, cli=False)
+        result = _run(host, port)
     assert result.returncode == 2
 
 
@@ -187,7 +178,9 @@ def test_uninstall_script_proves_the_stop_before_the_first_deletion() -> None:
     assert "command -v openclaw" not in text
     lock = text.index("claw_lock_worker\n")
     stop = text.index('claw_uninstall_gateway "$STATE_ROOT"')
+    gate = text.index("claw_retire_units clawfedora-inference-gate.service")
     first_removal = text.index("rm -f")
+    assert stop < text.index('25_night_watch.sh" remove --apply') < gate < first_removal
     cleanup = text.index("cleanup --apply")
     assert lock < stop < first_removal < cleanup
     assert os.access(ROOT / "scripts/linux/10_uninstall.sh", os.X_OK)

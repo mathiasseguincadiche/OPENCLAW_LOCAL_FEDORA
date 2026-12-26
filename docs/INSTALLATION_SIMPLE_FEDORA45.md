@@ -65,7 +65,7 @@ command -v git >/dev/null 2>&1 || sudo dnf5 install -y git
 # Chaque étape dépend du contrôle du vrai volume secondaire.
 mountpoint -q /data &&
   test "$(stat -c '%d' /data)" != "$(stat -c '%d' /)" &&
-  sudo install -d -m 0750 -o "$(id -un)" -g "$(id -gn)" /data/IA/Openclaw/sources &&
+  sudo install -d -m 0750 -o "$(id -un)" -g "$(id -gn)" /data/IA/Openclaw /data/IA/Openclaw/sources &&
   git -C /data/IA/Openclaw/sources clone https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA.git
 cd "/data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA"
 command -v curl >/dev/null 2>&1 || sudo dnf5 install -y curl

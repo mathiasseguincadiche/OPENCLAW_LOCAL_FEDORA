@@ -16,15 +16,22 @@ claw_relay_py() {
 }
 
 # The patch holds a secret: it goes through a pipe, never through a file or an argument.
+# The Gateway is stopped meanwhile: running, it restarts by itself at the first change of
+# authentication and the next patch finds nobody. It is started again even after a failure.
 claw_relay_gateway() {
-  local runtime="$1" cli action patch
+  local runtime="$1" cli action patch failed=0
   shift
   cli="$(claw_openclaw_bin)" || return 2
+  systemctl --user stop openclaw-gateway.service || return 1
   for action in "$@"; do
-    patch="$(claw_relay_py "$action" "$runtime")" || return 2
-    printf '%s' "$patch" | claw_agent_exec "$runtime" "$cli" config patch --stdin >/dev/null || return 1
+    { patch="$(claw_relay_py "$action" "$runtime")" &&
+      printf '%s' "$patch" | claw_agent_exec "$runtime" "$cli" config patch --stdin >/dev/null; } || {
+      failed=1
+      break
+    }
   done
-  systemctl --user restart openclaw-gateway.service
+  systemctl --user start openclaw-gateway.service || failed=1
+  return "$failed"
 }
 
 # With a relay, OpenClaw wants the CLI of this account approved once as a device; the worker

@@ -91,8 +91,7 @@ Le [protocole F05d](EVALUATION_AGENTS.md#f05d--comparaison-appariée-et-transfer
 Après gel du checkout, produire le plan public F05d puis un registre JSON local privé. La consolidation est hors ligne, ne lance aucune inférence et ne modifie aucun réglage. Elle reconstruit le plan depuis le checkout fourni et refuse une empreinte divergente. Ne pas modifier le checkout entre planification et consolidation.
 
 ```bash
-umask 077
-mkdir -p "$HOME/gpu-reception"
+install -d -m 0700 "$HOME/gpu-reception"
 python -m clawfedora.native_comparison --root "$PWD" --revision "$(git rev-parse HEAD)" > "$HOME/gpu-reception/plan.json"
 # Après les essais, préparer le registre privé décrit ci-dessous.
 python -m clawfedora.native_consolidation --root "$PWD" --revision "$(git rev-parse HEAD)" --ledger /chemin/prive/registre.json

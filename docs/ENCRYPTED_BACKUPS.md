@@ -11,8 +11,7 @@ sur un support privé protégé, séparé du support de sauvegarde. Exemple :
 
 ```bash
 sudo dnf install age
-umask 077
-age-keygen -o /chemin/prive/identite.txt
+(umask 077; age-keygen -o /chemin/prive/identite.txt)
 age-keygen -y /chemin/prive/identite.txt
 ```
 

@@ -332,11 +332,6 @@ claw_port_listening() {
   (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
 }
 
-# Stop the managed OpenClaw Gateway, PROVE it is stopped, then remove its service definition.
-# Always the managed CLI with the managed state directory: an inherited OPENCLAW_STATE_DIR or
-# OPENCLAW_CONFIG_PATH would target another instance. Returns 2 before any removal when the
-# stop cannot be confirmed, so callers must not delete anything after a failure.
-# Usage: claw_uninstall_gateway STATE_DIR [PORT]   (port: config/platform.yaml default_port)
 # G05-T6b: the interface used every day ("atelier" or "native"); fails on an altered choice.
 claw_daily_py() {
   local repo_root python
@@ -357,37 +352,67 @@ Terminal=false
 Categories=Development;
 DESKTOP
 }
+# OpenClaw installs, stops or removes its own service only when its state is in ~/.openclaw;
+# ours is on the data disk, so it refuses. ClawFedora owns the unit, as OpenClaw documents
+# for a custom installation. Alone, this unit starts nothing: the command, the environment
+# and the guards all come from openclaw-daily.conf (11_daily_profile.sh configure-gateway).
+CLAW_GATEWAY_HEADER="# Géré par ClawFedora (11_daily_profile.sh)"
+claw_gateway_unit_managed() {
+  [[ -f "$1" && ! -L "$1" && "$(head -n1 -- "$1")" == "$CLAW_GATEWAY_HEADER" ]]
+}
+claw_gateway_unit() {
+  cat <<EOF
+$CLAW_GATEWAY_HEADER
+[Unit]
+Description=OpenClaw Gateway (ClawFedora)
+StartLimitBurst=10
+StartLimitIntervalSec=300
+[Service]
+ExecStart=/usr/bin/false
+Restart=always
+RestartSec=5
+RestartPreventExitStatus=78
+TimeoutStopSec=330
+SuccessExitStatus=0 143
+OOMPolicy=continue
+KillMode=mixed
+Delegate=yes
+DelegateSubgroup=gateway
+[Install]
+WantedBy=default.target
+EOF
+}
+
+# Stop the managed OpenClaw Gateway, PROVE it is stopped, then remove its service definition.
+# Returns 2 before any removal when the stop cannot be confirmed, so callers must not delete
+# anything after a failure.
+# Usage: claw_uninstall_gateway STATE_DIR [PORT]   (port: config/platform.yaml default_port)
 claw_uninstall_gateway() {
   local state_dir="$1" port="${2:-18789}" unit="openclaw-gateway.service"
-  local cli="" unit_known=0 cli_rc=0 waited=0
+  local unit_known=0 waited=0
   local wait_limit="${CLAW_GATEWAY_STOP_WAIT:-10}"
-  local drop_in="$HOME/.config/systemd/user/$unit.d/openclaw-daily.conf"
+  local units="$HOME/.config/systemd/user"
+  local drop_in="$units/$unit.d/openclaw-daily.conf"
   [[ "$state_dir" == /*/state/openclaw ]] || {
     echo "ERREUR: état Gateway absolu géré requis; aucune action" >&2
     return 2
   }
-  cli="$(claw_openclaw_bin || true)"
   if systemctl --user cat "$unit" >/dev/null 2>&1; then unit_known=1; fi
-  if [[ -z "$cli" && "$unit_known" == 0 ]]; then
+  if ((unit_known == 0)); then
     if claw_port_listening "$port"; then
-      echo "ERREUR: port $port actif sans service ni CLI OpenClaw géré; arrêt non confirmé" >&2
+      echo "ERREUR: port $port actif sans service OpenClaw géré; arrêt non confirmé" >&2
       return 2
     fi
-    echo "GATEWAY_STOP=ABSENT aucun service ni CLI OpenClaw géré"
+    echo "GATEWAY_STOP=ABSENT aucun service OpenClaw géré"
     return 0
   fi
-  if [[ -n "$cli" ]]; then
-    claw_agent_exec "${state_dir%/state/openclaw}" "$cli" gateway stop || cli_rc=$?
-  fi
-  if ((unit_known == 1)); then
-    systemctl --user stop "$unit" || {
-      echo "ERREUR: arrêt de $unit refusé par systemd; rien n'a été supprimé" >&2
-      return 2
-    }
-    if systemctl --user is-active --quiet "$unit"; then
-      echo "ERREUR: $unit encore actif; rien n'a été supprimé" >&2
-      return 2
-    fi
+  systemctl --user stop "$unit" || {
+    echo "ERREUR: arrêt de $unit refusé par systemd; rien n'a été supprimé" >&2
+    return 2
+  }
+  if systemctl --user is-active --quiet "$unit"; then
+    echo "ERREUR: $unit encore actif; rien n'a été supprimé" >&2
+    return 2
   fi
   while claw_port_listening "$port"; do
     if ((waited >= wait_limit * 2)); then
@@ -397,18 +422,17 @@ claw_uninstall_gateway() {
     sleep 0.5
     waited=$((waited + 1))
   done
-  ((cli_rc == 0)) || echo "WARN: openclaw gateway stop a échoué ($cli_rc) mais l'arrêt est vérifié" >&2
   echo "GATEWAY_STOP=CONFIRMED"
-  if [[ -n "$cli" ]]; then
-    claw_agent_exec "${state_dir%/state/openclaw}" "$cli" gateway uninstall || {
-      echo "ERREUR: définition du Gateway non retirée; service arrêté, données intactes" >&2
-      return 2
-    }
-  elif ((unit_known == 1)); then
-    systemctl --user disable "$unit" || true
-    echo "WARN: CLI OpenClaw introuvable; service arrêté et désactivé, définition conservée" >&2
+  systemctl --user disable "$unit" || {
+    echo "ERREUR: définition du Gateway non retirée; service arrêté, données intactes" >&2
+    return 2
+  }
+  # Written by 11_daily_profile.sh configure-gateway: ours to remove, nothing else.
+  if claw_gateway_unit_managed "$units/$unit"; then
+    rm -f -- "$units/$unit"
+  else
+    echo "WARN: $unit n'a pas été écrit par ClawFedora; service arrêté et désactivé, définition conservée" >&2
   fi
-  # Drop-in written by 11_daily_profile.sh configure-gateway: ours to remove, nothing else.
   if [[ -f "$drop_in" && ! -L "$drop_in" ]]; then
     rm -f -- "$drop_in"
     rmdir -- "$(dirname -- "$drop_in")" 2>/dev/null || true
@@ -461,7 +485,7 @@ claw_lock_worker() {
   # G05-T2a (CA-572-01): an admitted OpenClaw run without an attested end leaves its
   # record; maintenance and the gaming profile wait for the operator's recovery.
   if compgen -G "$runtime_root/state/admission/inflight-*.json" >/dev/null; then
-    echo "ERREUR: fin de tour OpenClaw incertaine; arrêter le Gateway, attendre qu'Ollama n'ait plus de modèle chargé, puis lancer la récupération (python -m clawfedora.native_admission recover)" >&2
+    echo "ERREUR: fin de tour OpenClaw incertaine; arrêter le Gateway, attendre qu'Ollama n'ait plus de modèle chargé, puis ./menu.sh --action uncertain-recover --apply" >&2
     return 2
   fi
 }
