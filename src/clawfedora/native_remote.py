@@ -158,7 +158,9 @@ def _work(runtime: Path, project: Path, plan: dict[str, Any]) -> tuple[dict[str,
             raise ValueError("un fichier a changé pendant la lecture : recommencez")
         rows += _file(name, content, item["new_sha256"])
         if item["change"] == "added":
-            rows += ["Nouveau fichier :  ", *_rows(content.decode())]
+            # The copy skips binary, large, sensitive and unknown files: absent is not new.
+            rows += ["Absent de la copie du projet ; s'il existe dans le dépôt, il sera "
+                     "remplacé :  ", *_rows(content.decode())]
         else:
             rows += _compared(old.decode(), content.decode())
     if known:
@@ -254,12 +256,15 @@ def _build(runtime: Path, project: Path, plan: dict[str, Any]
     rows += [f"- {label} : {exact(str(full[name]))}" for name, label in NAMES.items()
              if name in full]
     if action == WRITE and plan["kind"].startswith("github"):
-        rows.append("- État : brouillon, à relire sur GitHub. Aucune fusion.")
+        rows += ["- Base : main", "- État : brouillon, à relire sur GitHub. Aucune fusion.",
+                 "- Tout le monde pourra lire ce contenu si le dépôt est public.",
+                 "- Les fichiers sont envoyés sans droit d'exécution : un script qui l'avait le "
+                 "perd."]
         if source_connectors._local_only(project):
             rows.append("- ⚠ Ce projet contient des **notes Notion personnelles**, réservées à "
                         "ce PC : vérifiez que rien n'en est repris.")
     last = next((r for r in _receipts(project) if r.get("target") == _target(plan)), None)
-    if last is not None and last.get("state") != "DONE":
+    if action == WRITE and last is not None and last.get("state") != "DONE":
         rows.append("- ⚠ Une tentative précédente sur cette cible n'a pas abouti : **contrôlez "
                     "d'abord à distance**.")
     return full, digest, [*rows, "", *content] if content else rows
@@ -281,8 +286,10 @@ def _offer(runtime: Path, project: Path, plan: dict[str, Any], command: str, pag
             raise ValueError("ce texte contient trop de caractères spéciaux pour être montré en "
                              "entier : simplifiez-le")
         return text
-    action, title, required, _optional, _builder = KINDS[plan["kind"]]
-    missing = [kind for kind in required if remote_tokens.state(runtime, kind) != "présent"]
+    action, title, required, optional, _builder = KINDS[plan["kind"]]
+    missing = [kind for kind in (*required, *optional)
+               if (state := remote_tokens.state(runtime, kind)) != "présent"
+               and not (kind in optional and state == "absent")]
     if missing:
         return (f"{text}\n\n**Aucun code** : jeton absent ou refusé ({', '.join(missing)}). "
                 "Enregistrez-le dans un terminal : `scripts/linux/27_remote_tokens.sh set "
@@ -304,18 +311,25 @@ def _receipts(project: Path) -> list[dict[str, Any]]:
     return [read_json(path) for path in sorted(folder.glob("*.json"), reverse=True)]
 
 
+def _wrote(receipt: dict[str, Any]) -> bool:
+    """Whether this attempt may have changed something remote. Unknown counts as yes."""
+    known = KINDS.get(str(receipt.get("target")).split(" ")[0])
+    return known is None or known[0] == WRITE
+
+
 def _status(runtime: Path, project: Path, op: str) -> str:
     service = SERVICES[op]
     rows = [HELP[op], "", "Jetons, lus seulement après ton code : " + ", ".join(
         f"{kind} {remote_tokens.state(runtime, kind)}" for kind in remote_tokens.KINDS
         if kind.startswith(service)) + "."]
     found = [item for item in _receipts(project) if str(item.get("target")).startswith(service)]
-    states = {"DONE": "réussie", "STOPPED": "arrêtée, à contrôler à distance",
-              "ATTEMPTED": "commencée, fin inconnue : à contrôler à distance"}
+    states = {"DONE": "réussie", "STOPPED": "arrêtée", "ATTEMPTED": "commencée, fin inconnue"}
+    check = " : à contrôler à distance"
     if found:
         rows += ["", "Opérations de ce projet :", *(
             f"- {exact(str(item.get('at'))[:16])} · {exact(str(item.get('title')))} · "
-            f"{states.get(str(item.get('state')), 'illisible')} · "
+            f"{states.get(str(item.get('state')), 'illisible')}"
+            f"{check if item.get('state') != 'DONE' and _wrote(item) else ''} · "
             f"{exact(str(item.get('result', '')))}" for item in found[:MAX_LISTED])]
         if len(found) > MAX_LISTED:
             rows.append(f"- … et {len(found) - MAX_LISTED} plus anciennes, dans `{RECEIPTS}`.")
@@ -428,6 +442,7 @@ def perform(repo: Path, runtime: Path, project: Path, action: str, code: str) ->
         write_json(path, {**receipt, "state": state, "result": result[:600]})
         path.chmod(0o600)
 
+    where = "GitHub" if plan["kind"].startswith("github") else "Notion"
     with remote_tokens.holding(runtime, required, optional):
         record("ATTEMPTED")
         try:
@@ -435,10 +450,13 @@ def perform(repo: Path, runtime: Path, project: Path, action: str, code: str) ->
         except Exception as exc:
             reason = remote_tokens.clean(failure_message(exc))
             record("STOPPED", reason)
-            where = "GitHub" if plan["kind"].startswith("github") else "Notion"
             raise ValueError(f"{reason}. Rien n'est relancé" + (
                 f" : contrôlez {where} avant de recommencer" if action == WRITE else "")) from None
-        record("DONE", result)
+        try:
+            record("DONE", result)
+        except OSError:  # done, but its receipt still says "unknown end"
+            raise ValueError(f"opération faite ({result}), mais son reçu n'a pas pu être écrit : "
+                             f"contrôlez {where} avant de recommencer") from None
     return result
 
 

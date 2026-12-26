@@ -16,7 +16,8 @@ import re
 
 SECRET_PATTERNS = (
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
-    re.compile(r"(?:ghp_|github_pat_|gho_|ghu_)[A-Za-z0-9_]{24,}"),
+    re.compile(r"(?:ghp_|github_pat_|gho_|ghu_|ghs_|ghr_|ntn_)[A-Za-z0-9_]{24,}"),
+    re.compile(r"\bsecret_[A-Za-z0-9]{40,}"),  # Notion, former format
     re.compile(r"AKIA[0-9A-Z]{16}"),
 )
 PRIVATE_PATTERNS = {

@@ -530,3 +530,54 @@ def test_the_model_tools_know_nothing_of_it(ready: Path) -> None:
     assert CANARY["alpha"] in text and "remote-tokens" not in text
     source = (ROOT / "src/clawfedora/agent_tools.py").read_text()
     assert "remote_tokens" not in source and "native_remote" not in source
+
+
+# ------------------------------------------------------------- self-audit of the pull request
+
+def test_what_is_shown_does_not_promise_more_than_the_local_copy(ready: Path) -> None:
+    """The local copy skips some files of the repository: absent there is not new."""
+    active(ready)
+    answer = call(ready, "depot", WORK)
+    assert "Nouveau fichier" not in answer
+    assert "Absent de la copie du projet" in answer and "remplacé" in answer
+    for shown in ("Base : main", "droit d'exécution", "dépôt est public"):
+        assert shown in answer
+
+
+@pytest.mark.parametrize("value", ["ntn_" + "a1B2" * 12, "secret_" + "a1B2" * 11,
+                                   "ghs_" + "a1B2" * 9, "ghr_" + "a1B2" * 9])
+def test_every_kind_of_token_is_refused_in_a_publication(ready: Path, value: str) -> None:
+    (delivered(ready) / "NOTE.md").write_text(f"jeton : {value}\n")
+    with pytest.raises(ValueError, match="sensible"):
+        call(ready, "depot", DRAFT)
+
+
+def test_an_unsafe_optional_token_is_told_before_the_code(ready: Path) -> None:
+    (ready / remote_tokens.FOLDER / "github-lecture").chmod(0o644)
+    answer = call(ready, "depot", f"lire {REPO} {SHA}")
+    assert "Aucun code" in answer and "github-lecture" in answer
+
+
+def test_a_failed_reading_asks_for_no_remote_check(ready: Path, remote: Any) -> None:
+    remote.fail = {"GET *"}
+    ask_for = f"lire {REPO} {SHA}"
+    with pytest.raises(ValueError):
+        run(ready, "lecture", code(call(ready, "depot", ask_for), "lecture"))
+    assert "à distance**" not in call(ready, "depot", ask_for)
+    assert "contrôler à distance" not in call(ready, "depot")
+
+
+def test_a_success_that_cannot_be_recorded_is_not_a_failure_to_redo(
+        ready: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    delivered(ready)
+    value = code(call(ready, "depot", DRAFT), "publication")
+
+    def full(path: Path, data: dict[str, Any]) -> None:
+        if data.get("state") == "DONE":
+            raise OSError("No space left on device")
+        write_json(path, data)
+
+    monkeypatch.setattr(native_remote, "write_json", full)
+    with pytest.raises(ValueError, match="pull/1.*contrôlez GitHub"):
+        run(ready, "publication", value)
+    assert receipts(ready)[0]["state"] == "ATTEMPTED"

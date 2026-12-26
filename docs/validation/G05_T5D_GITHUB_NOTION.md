@@ -42,7 +42,7 @@ Les moteurs sont ceux de l'Atelier, avec leurs refus : PR brouillon sur une nouv
 
 | Nom | Sert à | Droit à lui donner |
 | --- | --- | --- |
-| `github-lecture` | `/depot lire` d'un dépôt privé ; inutile pour un dépôt public | Contenu, en lecture, sur les dépôts choisis |
+| `github-lecture` | `/depot lire` d'un dépôt privé. Facultatif pour un petit dépôt public ; au-delà d'une cinquantaine de fichiers, GitHub limite les lectures sans jeton | Contenu, en lecture, sur les dépôts choisis |
 | `github-ecriture` | `/depot livrables` et `/depot travail` | Contenu et pull requests, en écriture, sur les dépôts choisis |
 | `notion-lecture` | Toutes les commandes `/page` | Intégration en lecture, pages choisies |
 | `notion-ecriture` | Remplacer un bloc | Intégration en modification, pages choisies |
@@ -78,8 +78,26 @@ Les moteurs sont ceux de l'Atelier, avec leurs refus : PR brouillon sur une nouv
 4. `/depot livrables` montre le contenu entier, pas une comparaison : un fichier du même nom dans le dépôt serait remplacé dans la proposition. L'écran le dit, et GitHub montre la différence avant la fusion.
 5. Restent hors conversation, en ligne de commande : créer un dépôt, régler ses protections, modifier plusieurs blocs, un texte mis en forme, un tableau ou une image Notion. À trancher avant T6.
 6. Le contenu envoyé à GitHub peut reprendre des notes Notion personnelles présentes dans le projet. L'écran avertit ; la relecture décide.
-7. R07 reste ouvert : ne pas utiliser le bouton « Connect My GitHub ».
+7. Une PR envoie ses fichiers sans droit d'exécution. Un script qui l'avait le perd dans la proposition ; l'écran le dit. C'est aussi le cas depuis l'Atelier.
+8. La copie du dépôt ignore certains fichiers (binaires, gros, sensibles, extensions inconnues). Un tel fichier proposé dans `/depot travail` est montré « absent de la copie », sans comparaison avec l'original.
+9. R07 reste ouvert : ne pas utiliser le bouton « Connect My GitHub ».
 
 ## 7. Mutations et non-régression
 
 Vingt-sept protections retirées une à une : toutes détectées. Contrôles des lots précédents : voir la PR.
+
+## 8. Auto-audit
+
+Fait par l'auteur du code, à la demande de Mathias. **Ce n'est pas un contre-audit indépendant.** Chaque constat a été reproduit par un test rouge, puis corrigé.
+
+| Constat | Gravité | Suite |
+| --- | --- | --- |
+| Un jeton Notion (ou `ghs_`, `ghr_`) présent dans un livrable n'était pas reconnu : il pouvait partir dans une PR. Défaut antérieur, commun à l'Atelier | P2 | Ces formats sont refusés partout où les secrets sont cherchés |
+| `/depot travail` annonçait « Nouveau fichier » pour un fichier existant que la copie locale avait ignoré : le remplacement n'était pas dit | P2 | Écran corrigé (limite 8) |
+| L'écran ne disait ni la branche de base, ni la perte du droit d'exécution, ni la visibilité d'un dépôt public | P2 | Ajouté |
+| PR créée mais reçu impossible à écrire (disque plein) : « échec » sans l'adresse de la PR ni consigne de contrôle | P3 | Le message dit que l'opération est faite et donne son adresse |
+| Jeton `github-lecture` refusé : découvert après avoir dépensé le code | P3 | Dit avant le code |
+| Une simple lecture en échec demandait un contrôle à distance inutile | P3 | Réservé aux écritures |
+| La documentation disait le jeton inutile pour tout dépôt public | P3 | Corrigé (§4) |
+
+Vérifié sans défaut trouvé : code lié au contenu exact, usage unique, relecture avant envoi, isolement entre projets, droits et liens des fichiers de jeton, exclusion des sauvegardes, absence de repli sur les variables d'environnement, messages d'erreur sans jeton.
