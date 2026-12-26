@@ -130,10 +130,11 @@ def _report() -> dict[str, Any]:
         "side_inferences": {
             "turn_started": True, "created": {"ok": True}, "turn_settled_s": 5.6,
             "main_generations": 1, "max_active": 1,
-            "gate_during_turn": [
+            "gate_during_turn": [{"decision": "forwarded", "reason": None, "bound": False}],
+            "gate_whole": [
                 {"decision": "forwarded", "reason": None, "bound": False},
                 {"decision": "refused", "bound": None,
-                 "reason": "requête amont précédente encore active ou incertaine"}],
+                 "reason": check["gate_module"].TITLE}],
             "other_session_generations": [{"during_turn": False, "messages": 3, "tools": 16}]},
         "abort_before_headers": {
             "upstream_waiting": True, "closed_before_headers_s": 0.4, "chunks_sent": 0,
@@ -213,8 +214,7 @@ def _report() -> dict[str, Any]:
             "ungated-disabled": {**ungated(), "ollama_peers": {
                 "POST /api/chat <- openclaw-gateway": 5}},
             "ungated-load-error": ungated(),
-            "network": {"started_offline": True, "startup_hosts": [],
-                        "search_hosts": ["clawhub.ai"],
+            "network": {"started_offline": True, "startup_hosts": ["clawhub.ai"],
                         "guard": {"result": "admission_hook_active"}, "guard_hosts": []},
         },
         "upstream_windows": {"count": 4, "overlapping_requests": 0,
@@ -313,9 +313,8 @@ def _set(report: dict[str, Any], path: str, value: Any) -> None:
     ("profiles/network/guard/result", "refused", "guard_offline_no_network"),
     ("profiles/network/startup_hosts", ["catalog.openclaw.ai", "clawhub.ai"],
      "startup_offline_without_model_catalog"),
-    ("profiles/network/startup_hosts", ["clawhub.ai"], "startup_offline_without_model_catalog"),
-    # Nothing seen proves nothing unless the witness saw the search.
-    ("profiles/network/search_hosts", [], "clawhub_reached_only_when_asked"),
+    ("profiles/network/startup_hosts", [], "startup_offline_without_model_catalog"),
+    ("profiles/network/startup_hosts", ["example.org"], "upstream_plugin_feed_at_startup_observed"),
     ("profiles/hardened/pairing/paired_after", 1, "no_silent_local_pairing_with_witness"),
     ("profiles/default/pairing/paired_after", 0, "no_silent_local_pairing_with_witness"),
     ("profiles/hardened/browser/token_scopes_after_secret", [["operator.read"]],
@@ -343,6 +342,8 @@ def _set(report: dict[str, Any], path: str, value: Any) -> None:
     # Side inferences of the same Gateway during an admitted turn (second counter-audit).
     ("profiles/gate-adversarial/side_inferences/gate_during_turn",
      [{"decision": "forwarded"}, {"decision": "forwarded"}],
+     "side_inferences_of_the_gateway_serialized_during_a_turn"),
+    ("profiles/gate-adversarial/side_inferences/gate_whole", [{"decision": "forwarded"}],
      "side_inferences_of_the_gateway_serialized_during_a_turn"),
     ("profiles/gate-adversarial/side_inferences/other_session_generations",
      [{"during_turn": True}], "side_inferences_of_the_gateway_serialized_during_a_turn"),
