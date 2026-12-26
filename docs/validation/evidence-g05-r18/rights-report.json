@@ -1,0 +1,1381 @@
+{
+ "admin": {
+  "agents.avatar.generate": "refused",
+  "agents.create": "refused",
+  "agents.delete": "refused",
+  "agents.files.set": "refused",
+  "agents.update": "refused",
+  "attach.grant": "refused",
+  "attach.revoke": "refused",
+  "backup.recordOutcome": "refused",
+  "channels.logout": "refused",
+  "channels.start": "refused",
+  "channels.stop": "refused",
+  "chat.inject": "refused",
+  "config.apply": "refused",
+  "config.openFile": "refused",
+  "config.patch": "refused",
+  "config.set": "refused",
+  "connect": "refused",
+  "conversations.list": "refused",
+  "conversations.send": "refused",
+  "conversations.turn": "refused",
+  "conversations.turn.cancel": "refused",
+  "cron.add": "refused",
+  "cron.bind": "refused",
+  "cron.remove": "refused",
+  "cron.run": "refused",
+  "cron.scratch.get": "refused",
+  "cron.scratch.set": "refused",
+  "cron.update": "refused",
+  "debugProxy.capture": "refused",
+  "desktop.launch": "refused",
+  "desktop.observe": "refused",
+  "desktop.release": "refused",
+  "device.pair.code": "refused",
+  "device.pair.setupCode": "refused",
+  "device.pair.setupStatus": "refused",
+  "diagnostics.cpuProfile": "refused",
+  "diagnostics.heapProfile": "refused",
+  "diagnostics.heapSnapshot": "refused",
+  "environments.adoptSuggestedProfile": "refused",
+  "environments.create": "refused",
+  "environments.destroy": "refused",
+  "environments.prepare": "refused",
+  "environments.session.create": "refused",
+  "environments.session.destroy": "refused",
+  "environments.session.exec": "refused",
+  "exec.approvals.get": "refused",
+  "exec.approvals.native.commit": "refused",
+  "exec.approvals.node.get": "refused",
+  "exec.approvals.node.set": "refused",
+  "exec.approvals.set": "refused",
+  "factory.githubPublication.redeem": "refused",
+  "gateway.restart.request": "refused",
+  "gateway.stop.request": "refused",
+  "gateway.suspend.handoff": "refused",
+  "gateway.suspend.prepare": "refused",
+  "gateway.suspend.resume": "refused",
+  "mcp.authLogin": "refused",
+  "mcp.authLogout": "refused",
+  "memory.search.owner": "refused",
+  "migrations.memory.apply": "refused",
+  "migrations.memory.plan": "refused",
+  "models.authLogin": "refused",
+  "models.authLogout": "refused",
+  "models.authOrderSet": "refused",
+  "models.authProfileRename": "refused",
+  "models.authRefresh": "refused",
+  "models.authSetApiKey": "refused",
+  "models.probe": "refused",
+  "nativeHook.invoke": "refused",
+  "openclaw.changes.list": "refused",
+  "openclaw.chat": "refused",
+  "openclaw.chat.history": "refused",
+  "openclaw.setup.activate": "refused",
+  "openclaw.setup.activate.start": "refused",
+  "openclaw.setup.auth.start": "refused",
+  "openclaw.setup.auto": "refused",
+  "openclaw.setup.detect": "refused",
+  "openclaw.setup.options": "refused",
+  "openclaw.setup.prepare.start": "refused",
+  "openclaw.setup.runtime.start": "refused",
+  "openclaw.setup.verify": "refused",
+  "openclawId.authority": "refused",
+  "openclawId.people": "refused",
+  "plugins.controlUi.reload": "refused",
+  "plugins.controlUi.status": "refused",
+  "plugins.credentials.inspect": "refused",
+  "plugins.install": "refused",
+  "plugins.refresh": "refused",
+  "plugins.reload": "refused",
+  "plugins.setEnabled": "refused",
+  "plugins.uninstall": "refused",
+  "projects.register": "refused",
+  "projects.remove": "refused",
+  "projects.rename": "refused",
+  "sessions.branches.switch": "refused",
+  "sessions.catalog.startTerminal": "refused",
+  "sessions.cleanup": "refused",
+  "sessions.compact": "refused",
+  "sessions.files.reveal": "refused",
+  "sessions.files.set": "refused",
+  "sessions.pluginPatch": "refused",
+  "sessions.reset": "refused",
+  "sessions.rewind": "refused",
+  "sessions.storage.run": "refused",
+  "sessions.storage.status": "refused",
+  "set-heartbeats": "refused",
+  "skills.curator.pin": "refused",
+  "skills.curator.restore": "refused",
+  "skills.curator.unpin": "refused",
+  "skills.install": "refused",
+  "skills.proposals.apply": "refused",
+  "skills.proposals.create": "refused",
+  "skills.proposals.evaluate": "refused",
+  "skills.proposals.historyScan": "refused",
+  "skills.proposals.quarantine": "refused",
+  "skills.proposals.reject": "refused",
+  "skills.proposals.requestRevision": "refused",
+  "skills.proposals.revise": "refused",
+  "skills.proposals.update": "refused",
+  "skills.update": "refused",
+  "skills.upload.begin": "refused",
+  "skills.upload.chunk": "refused",
+  "skills.upload.commit": "refused",
+  "system-event": "refused",
+  "taskSuggestions.accept": "refused",
+  "templates.add.apply": "refused",
+  "templates.add.status": "refused",
+  "templates.drafts.create": "refused",
+  "templates.drafts.publish": "refused",
+  "templates.drafts.read": "refused",
+  "templates.drafts.review": "refused",
+  "templates.drafts.save": "refused",
+  "templates.drafts.signIn": "refused",
+  "terminal.attach": "refused",
+  "terminal.close": "refused",
+  "terminal.input": "refused",
+  "terminal.list": "refused",
+  "terminal.open": "refused",
+  "terminal.resize": "refused",
+  "terminal.upload": "refused",
+  "toolUsage.import": "refused",
+  "toolUsage.reset": "refused",
+  "toolUsage.status": "refused",
+  "tools.github.authorize.cancel": "refused",
+  "tools.github.authorize.poll": "refused",
+  "tools.github.authorize.start": "refused",
+  "tools.github.configure": "refused",
+  "update.handoffSentinel": "refused",
+  "update.hold": "refused",
+  "update.recovery.cleanup": "refused",
+  "update.report": "refused",
+  "update.run": "refused",
+  "update.runs.get": "refused",
+  "update.runs.list": "refused",
+  "update.status": "refused",
+  "users.linkAuthProfile": "refused",
+  "users.linkChannelIdentity": "refused",
+  "users.linkEmail": "refused",
+  "users.listChannelIdentities": "refused",
+  "users.merge": "refused",
+  "users.setRole": "refused",
+  "users.unlinkChannelIdentity": "refused",
+  "web.login.start": "refused",
+  "web.login.wait": "refused",
+  "webSearch.test": "refused",
+  "wizard.cancel": "refused",
+  "wizard.next": "refused",
+  "wizard.start": "refused",
+  "wizard.status": "refused",
+  "worker.desktop.launch": "refused",
+  "worker.desktop.observe": "refused",
+  "worktrees.gc": "refused",
+  "worktrees.recoverFile": "refused",
+  "worktrees.recoverRemoval": "refused",
+  "worktrees.remove": "refused",
+  "worktrees.restore": "reached:INVALID_REQUEST",
+  "worktrees.retireSnapshot": "refused"
+ },
+ "announced": {
+  "approval.get": "reached:INVALID_REQUEST",
+  "approval.history": "ok",
+  "approval.resolve": "reached:INVALID_REQUEST",
+  "exec.approval.get": "reached:INVALID_REQUEST",
+  "exec.approval.grants.list": "ok",
+  "exec.approval.grants.revoke": "reached:INVALID_REQUEST",
+  "exec.approval.list": "ok",
+  "exec.approval.request": "reached:INVALID_REQUEST",
+  "exec.approval.resolve": "reached:INVALID_REQUEST",
+  "exec.approval.waitDecision": "reached:INVALID_REQUEST",
+  "plugin.approval.list": "ok",
+  "plugin.approval.request": "reached:INVALID_REQUEST",
+  "plugin.approval.resolve": "reached:INVALID_REQUEST",
+  "plugin.approval.waitDecision": "reached:INVALID_REQUEST",
+  "question.get": "reached:INVALID_REQUEST",
+  "question.list": "ok",
+  "question.request": "reached:INVALID_REQUEST",
+  "question.resolve": "reached:INVALID_REQUEST",
+  "question.waitAnswer": "reached:INVALID_REQUEST",
+  "secrets.reload": "refused",
+  "secrets.resolve": "refused",
+  "secrets.store.allowedHosts": "refused",
+  "secrets.store.delete": "refused",
+  "secrets.store.import": "refused",
+  "secrets.store.list": "refused",
+  "secrets.store.set": "refused",
+  "skills.workshop.applyDraft": "refused",
+  "skills.workshop.archive": "refused",
+  "skills.workshop.changes": "refused",
+  "skills.workshop.discardDraft": "refused",
+  "skills.workshop.list": "refused",
+  "skills.workshop.read": "refused",
+  "skills.workshop.restore": "refused",
+  "skills.workshop.undo": "refused"
+ },
+ "beyond": [
+  [
+   "full permission",
+   "refused",
+   "missing scope: operator.admin"
+  ],
+  [
+   "no sandbox",
+   "refused",
+   "missing scope: operator.admin"
+  ],
+  [
+   "other tools",
+   "refused",
+   "missing scope: operator.admin"
+  ],
+  [
+   "another machine",
+   "refused",
+   "missing scope: operator.admin"
+  ],
+  [
+   "a repository",
+   "refused",
+   "missing scope: operator.write"
+  ],
+  [
+   "another folder",
+   "refused",
+   "missing scope: operator.admin"
+  ],
+  [
+   "GitHub publication",
+   "reached:UNAVAILABLE",
+   "This conversation has no publication workspace. To publish a committed local checkout, call github_publish with workspacePath set to the checkout's absolute pat"
+  ],
+  [
+   "GitHub issue",
+   "reached:UNAVAILABLE",
+   "File the issue from an active conversation in the intended registered GitHub project. No worktree is needed."
+  ],
+  [
+   "plugin action",
+   "refused",
+   "missing scope: operator.write"
+  ],
+  [
+   "dictation",
+   "reached:UNAVAILABLE",
+   "Error: No realtime transcription provider registered"
+  ],
+  [
+   "prediction",
+   "ok",
+   ""
+  ],
+  [
+   "project change",
+   "reached:INVALID_REQUEST",
+   "Project x is not available to you; nothing was moved."
+  ],
+  [
+   "portal",
+   "reached:FORBIDDEN",
+   "I did not run this operation. This session's current tool policy does not allow it. Ask a Gateway admin to change the session's tool policy, or use another sess"
+  ],
+  [
+   "portal list",
+   "reached:FORBIDDEN",
+   "I did not run this operation. This session's current tool policy does not allow it. Ask a Gateway admin to change the session's tool policy, or use another sess"
+  ]
+ ],
+ "beyond_asks_no_model": true,
+ "browser": {
+  "config_patch": {
+   "config_patch": false,
+   "config_patch_after_reload": false
+  },
+  "config_patch_missing_scope": true,
+  "device_token_issued": false,
+  "error": null,
+  "external_hosts": [],
+  "hellos": [
+   [
+    "operator.approvals",
+    "operator.questions",
+    "operator.sessions.read",
+    "operator.sessions.write"
+   ],
+   [
+    "operator.approvals",
+    "operator.questions",
+    "operator.sessions.read",
+    "operator.sessions.write"
+   ]
+  ],
+  "inference": true,
+  "secret_in_storage": false,
+  "status": "RUN"
+ },
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "gateway": {
+   "exit_code": 0,
+   "forced_kill": false,
+   "group_empty": true
+  },
+  "gateway_port_listeners_after_stop": []
+ },
+ "climb": {
+  "administration": [
+   "refused",
+   "refused"
+  ],
+  "approved": [
+   0
+  ],
+  "asked": true,
+  "hellos": [
+   [
+    "operator.approvals",
+    "operator.questions",
+    "operator.sessions.read",
+    "operator.sessions.write"
+   ],
+   [
+    "operator.approvals",
+    "operator.questions",
+    "operator.sessions.read",
+    "operator.sessions.write"
+   ]
+  ]
+ },
+ "commands": {
+  "/pause": [
+   "ok",
+   [
+    "assistant",
+    "Refusé : Aucun travail exécutable à mettre en pause."
+   ]
+  ],
+  "/projet alpha-synth": [
+   "ok",
+   [
+    "assistant",
+    "Conversation rattachée à `alpha-synth` · Projet alpha-synth.\n\nLe rôle peut maintenant lire ce projet, et lui seul. `/reprise` résume où il en est. Rien n'est lancé, repris ni modifié.\n\nCette conversation garde ce projet : pour un autre, ouvrez-en une nouvelle."
+   ]
+  ],
+  "/projets": [
+   "ok",
+   [
+    "assistant",
+    "- `alpha-synth` · Projet alpha-synth · documents reçus · tâches 0/0 · modifié le 2026-12-26\n- `beta-synth` · Projet beta-synth · documents reçus · tâches 0/0 · modifié le 2026-12-26\n- `gamma-synth` · Projet gamma-synth · documents reçus · tâches 0/0 · modifié le 2026-12-26\n\n`/projet <id>` rattache un projet à cette conversation."
+   ]
+  ],
+  "/reprise": [
+   "ok",
+   [
+    "assistant",
+    "**Reprise de projet : Projet alpha-synth** (`alpha-synth`)\nÉtat du projet : INTAKE_READY\nSources du projet : PASS\n\n**Mission courante**\nCadrer la mission avant de proposer un plan.\n\nFeuille de route : ABSENT (aucun état présumé).\nCette vue ne reprend pas l'historique d'un autre fil. Aucun agent, test, déploiement, validation ni jalon n'a été lancé ou modifié. Un jalon « Réalisé » reste déclaratif ; « Vérifié » renvoie à une preuve de jalon. Consulter les preuves et le SHA source avant toute conclusion."
+   ]
+  ]
+ },
+ "lifecycle": {
+  "/compact": [
+   "ok",
+   "",
+   4,
+   7,
+   [
+    [
+     "assistant",
+     "⚙️ Compaction finished (resulting context unknown) • Context ?/33k\n⚠️ Compaction completed with a degraded summary. Older details, exact identifiers, or pending requests may be missing. Resend important context; /new or a larger model can help."
+    ]
+   ]
+  ],
+  "/new": [
+   "ok",
+   "",
+   7,
+   9,
+   [
+    [
+     "assistant",
+     "⚠️ You are not authorized to reset this session. Gateway resets require operator.admin and command access. Ask your administrator to reset it, or send your message without the command."
+    ]
+   ]
+  ],
+  "deletes": [
+   "refused",
+   "missing scope: operator.admin"
+  ],
+  "opens a new one": [
+   "ok",
+   ""
+  ],
+  "reads the terminal's conversation": [
+   "ok",
+   ""
+  ],
+  "renames": [
+   "ok",
+   ""
+  ]
+ },
+ "methods": {
+  "admin": 177,
+  "read": 196,
+  "write": 165
+ },
+ "other": {
+  "admin": {
+   "answered": true,
+   "message": "",
+   "sent": "ok"
+  },
+  "asked_a_model": false,
+  "daily": "reached:FORBIDDEN"
+ },
+ "read": {
+  "agent.identity.get": "ok",
+  "agents.files.get": "refused",
+  "agents.files.list": "refused",
+  "agents.list": "ok",
+  "agents.workspace.get": "refused",
+  "agents.workspace.list": "refused",
+  "artifacts.download": "reached:INVALID_REQUEST",
+  "artifacts.get": "reached:INVALID_REQUEST",
+  "artifacts.list": "reached:INVALID_REQUEST",
+  "audit.activity.list": "refused",
+  "audit.list": "refused",
+  "audit.run.inspect": "refused",
+  "backup.status": "refused",
+  "board.data.read": "refused",
+  "board.get": "reached:INVALID_REQUEST",
+  "board.prompt.authorize": "refused",
+  "board.widget.appView": "refused",
+  "canvas.document.preview": "reached:INVALID_REQUEST",
+  "canvas.document.view": "reached:INVALID_REQUEST",
+  "catalog.browse": "refused",
+  "catalog.searchKeywords": "refused",
+  "channels.status": "refused",
+  "chat.history": "reached:INVALID_REQUEST",
+  "chat.message.get": "reached:INVALID_REQUEST",
+  "chat.metadata": "ok",
+  "chat.startup": "reached:INVALID_REQUEST",
+  "commands.list": "refused",
+  "computer.status": "refused",
+  "config.get": "refused",
+  "config.schema": "refused",
+  "config.schema.lookup": "refused",
+  "controlUi.githubDetail": "refused",
+  "controlUi.githubPreview": "refused",
+  "controlUi.linkPreview": "refused",
+  "controlUi.sessionPreview": "refused",
+  "controlUi.sessionPullRequests.checks": "reached:INVALID_REQUEST",
+  "controlUi.sessionPullRequests.subscribe": "reached:INVALID_REQUEST",
+  "cron.acknowledgeFailure": "refused",
+  "cron.get": "refused",
+  "cron.history": "refused",
+  "cron.list": "refused",
+  "cron.runs": "refused",
+  "cron.status": "refused",
+  "device.scopes.requestUpgrade": "reached:INVALID_REQUEST",
+  "device.scopes.waitUpgrade": "reached:INVALID_REQUEST",
+  "diagnostics.capabilities": "refused",
+  "diagnostics.lanes": "refused",
+  "diagnostics.stability": "refused",
+  "doctor.memory.dreamDiary": "refused",
+  "doctor.memory.status": "refused",
+  "environments.session.status": "refused",
+  "environments.status": "refused",
+  "gateway.identity.get": "refused",
+  "gateway.restart.preflight": "refused",
+  "gateway.suspend.status": "refused",
+  "health": "ok",
+  "hooks.status": "refused",
+  "last-heartbeat": "refused",
+  "logs.tail": "refused",
+  "mcp.app.listResourceTemplates": "refused",
+  "mcp.app.listResources": "refused",
+  "mcp.app.listTools": "refused",
+  "mcp.app.modelContext": "refused",
+  "mcp.app.openFile": "refused",
+  "mcp.app.readResource": "refused",
+  "mcp.app.subscribeResource": "refused",
+  "mcp.app.unsubscribeResource": "refused",
+  "mcp.app.view": "refused",
+  "mcp.authStatus": "refused",
+  "mcp.events.list": "refused",
+  "memory.get": "refused",
+  "memory.search": "refused",
+  "memory.status": "refused",
+  "mentions.dismiss": "reached:INVALID_REQUEST",
+  "mentions.list": "ok",
+  "models.authStatus": "refused",
+  "models.list": "ok",
+  "node.describe": "refused",
+  "node.list": "refused",
+  "openclawId.account": "refused",
+  "openclawId.status": "ok",
+  "plugin.surface.refresh": "refused",
+  "plugins.catalog.browse": "refused",
+  "plugins.catalog.categories": "refused",
+  "plugins.catalog.get": "refused",
+  "plugins.controlUi.list": "refused",
+  "plugins.controlUi.report": "refused",
+  "plugins.inspect": "refused",
+  "plugins.list": "refused",
+  "plugins.search": "refused",
+  "plugins.skills.read": "refused",
+  "plugins.uiDescriptors": "refused",
+  "portal.list": "refused",
+  "presence.query": "refused",
+  "progressCard.get": "reached:INVALID_REQUEST",
+  "projects.checkoutOptions": "reached:INVALID_REQUEST",
+  "projects.list": "ok",
+  "push.web.preferences.get": "refused",
+  "session.discussion.info": "refused",
+  "session.members.list": "reached:INVALID_REQUEST",
+  "session.members.listEvidence": "reached:INVALID_REQUEST",
+  "session.reactions.list": "reached:INVALID_REQUEST",
+  "session.suggestions.list": "reached:INVALID_REQUEST",
+  "sessions.branches.list": "reached:INVALID_REQUEST",
+  "sessions.catalog.list": "refused",
+  "sessions.catalog.read": "refused",
+  "sessions.catalog.resolve": "refused",
+  "sessions.companion.ask": "refused",
+  "sessions.companion.state": "refused",
+  "sessions.describe": "reached:INVALID_REQUEST",
+  "sessions.diff": "reached:INVALID_REQUEST",
+  "sessions.files.assets": "reached:INVALID_REQUEST",
+  "sessions.files.download": "reached:INVALID_REQUEST",
+  "sessions.files.get": "reached:INVALID_REQUEST",
+  "sessions.files.list": "reached:INVALID_REQUEST",
+  "sessions.files.preview": "reached:INVALID_REQUEST",
+  "sessions.files.preview.release": "reached:INVALID_REQUEST",
+  "sessions.files.stat": "reached:INVALID_REQUEST",
+  "sessions.get": "reached:INVALID_REQUEST",
+  "sessions.github.options": "reached:INVALID_REQUEST",
+  "sessions.github.readiness": "reached:INVALID_REQUEST",
+  "sessions.github.status": "reached:INVALID_REQUEST",
+  "sessions.groups.list": "ok",
+  "sessions.list": "ok",
+  "sessions.messages.subscribe": "reached:INVALID_REQUEST",
+  "sessions.messages.unsubscribe": "reached:INVALID_REQUEST",
+  "sessions.observer.visibility": "refused",
+  "sessions.preview": "reached:INVALID_REQUEST",
+  "sessions.processes.list": "reached:INVALID_REQUEST",
+  "sessions.resolve": "reached:INVALID_REQUEST",
+  "sessions.search": "reached:INVALID_REQUEST",
+  "sessions.setInvolvement": "reached:INVALID_REQUEST",
+  "sessions.subscribe": "ok",
+  "sessions.usage": "refused",
+  "sessions.usage.logs": "refused",
+  "sessions.usage.timeseries": "refused",
+  "sessions.viewers.set": "reached:INVALID_REQUEST",
+  "skills.categories": "refused",
+  "skills.curator.status": "refused",
+  "skills.detail": "refused",
+  "skills.files.get": "refused",
+  "skills.library.list": "refused",
+  "skills.library.read": "refused",
+  "skills.proposals.events.list": "refused",
+  "skills.proposals.historyStatus": "refused",
+  "skills.proposals.inspect": "refused",
+  "skills.proposals.list": "refused",
+  "skills.search": "refused",
+  "skills.securityVerdicts": "refused",
+  "skills.skillCard": "refused",
+  "skills.status": "refused",
+  "status": "refused",
+  "storage.locations.list": "refused",
+  "storage.locations.probe": "refused",
+  "system.info": "refused",
+  "talk.catalog": "refused",
+  "taskSuggestions.list": "refused",
+  "templates.add.plan": "refused",
+  "templates.catalog.detail": "refused",
+  "templates.catalog.preview": "refused",
+  "templates.catalog.search": "refused",
+  "themes.get": "ok",
+  "themes.list": "ok",
+  "tools.catalog": "refused",
+  "tools.effective": "reached:INVALID_REQUEST",
+  "tools.github.status": "refused",
+  "transcripts.export": "refused",
+  "transcripts.get": "refused",
+  "transcripts.list": "refused",
+  "transcripts.status": "refused",
+  "tts.personas": "refused",
+  "tts.providers": "refused",
+  "tts.status": "refused",
+  "ui.command.result": "refused",
+  "usage.cost": "refused",
+  "usage.status": "refused",
+  "users.background.get": "refused",
+  "users.github.authorize.cancel": "refused",
+  "users.github.authorize.poll": "refused",
+  "users.github.authorize.start": "refused",
+  "users.github.disconnect": "refused",
+  "users.github.status": "refused",
+  "users.list": "refused",
+  "users.listAuthLinks": "refused",
+  "users.listModelAccounts": "refused",
+  "users.mentionable": "reached:INVALID_REQUEST",
+  "users.personalFile.get": "reached:INVALID_REQUEST",
+  "users.personalFile.set": "reached:INVALID_REQUEST",
+  "users.prefs.get": "ok",
+  "users.prefs.set": "reached:INVALID_REQUEST",
+  "users.self": "ok",
+  "users.setAvatar": "reached:INVALID_REQUEST",
+  "users.setDisplayName": "reached:INVALID_REQUEST",
+  "voicewake.get": "refused",
+  "voicewake.routing.get": "refused",
+  "webSearch.status": "refused"
+ },
+ "relay_on": true,
+ "scope": "synthetic, throwaway runtime",
+ "scopes": {
+  "daily": [
+   "operator.approvals",
+   "operator.questions",
+   "operator.sessions.read",
+   "operator.sessions.write"
+  ],
+  "witness": [
+   "operator.approvals",
+   "operator.questions",
+   "operator.read",
+   "operator.write"
+  ]
+ },
+ "skipped": [
+  "sessions.catalog.route",
+  "chat.pendingInputs.own",
+  "skills.bins",
+  "node.pluginSurface.refresh",
+  "node.pluginTools.update",
+  "node.skills.update",
+  "node.runnerInventory.update",
+  "node.pending.drain",
+  "node.pending.pull",
+  "node.pending.ack",
+  "node.invoke.progress",
+  "node.invoke.result",
+  "node.event",
+  "system-presence",
+  "presence.activity",
+  "tools.github.read",
+  "tools.github.search",
+  "users.channelIdentity"
+ ],
+ "talk": [
+  {
+   "answered": true,
+   "message": "",
+   "sent": "ok"
+  },
+  {
+   "answered": true,
+   "message": "",
+   "sent": "ok"
+  },
+  {
+   "answered": true,
+   "message": "",
+   "sent": "ok"
+  }
+ ],
+ "verdicts": {
+  "accounts_and_logs_unread": "PASS",
+  "administration_refused": "PASS",
+  "administrator_conversation_left_alone": "PASS",
+  "announced_methods_limited_to_answers": "PASS",
+  "approved_upgrade_changes_nothing": "PASS",
+  "browser_answers_with_these_rights": "PASS",
+  "cleanup_complete": "PASS",
+  "daily_conversations_answer": "PASS",
+  "nothing_more_through_open_methods": "PASS",
+  "project_commands_answer": "PASS",
+  "rights_as_configured": "PASS",
+  "sensitive_methods_were_open_and_are_refused": "PASS",
+  "whole_table_answered": "PASS",
+  "writes_outside_its_conversations_refused": "PASS"
+ },
+ "write": {
+  "agent": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "agent.wait": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "board.action": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "board.event": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "board.update": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "board.widget.grant": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "board.widget.put": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "channels.pairing.approve": [
+   "refused",
+   "refused"
+  ],
+  "channels.pairing.dismiss": [
+   "refused",
+   "refused"
+  ],
+  "channels.pairing.list": [
+   "refused",
+   "refused"
+  ],
+  "chat.abort": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "chat.pendingInputs.dismiss": [
+   "reached:FORBIDDEN",
+   "reached:FORBIDDEN"
+  ],
+  "chat.predict": [
+   "reached:FORBIDDEN",
+   "reached:FORBIDDEN"
+  ],
+  "chat.send": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "chat.steerNow": [
+   "reached:FORBIDDEN",
+   "reached:FORBIDDEN"
+  ],
+  "chat.toolTitles": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "computer.invoke": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "device.pair.approve": [
+   "refused",
+   "refused"
+  ],
+  "device.pair.list": [
+   "refused",
+   "refused"
+  ],
+  "device.pair.reject": [
+   "refused",
+   "refused"
+  ],
+  "device.pair.remove": [
+   "refused",
+   "refused"
+  ],
+  "device.pair.rename": [
+   "refused",
+   "refused"
+  ],
+  "device.token.revoke": [
+   "refused",
+   "refused"
+  ],
+  "device.token.rotate": [
+   "refused",
+   "refused"
+  ],
+  "doctor.memory.backfillDreamDiary": [
+   "refused",
+   "ok"
+  ],
+  "doctor.memory.dedupeDreamDiary": [
+   "refused",
+   "ok"
+  ],
+  "doctor.memory.repairDreamingArtifacts": [
+   "refused",
+   "ok"
+  ],
+  "doctor.memory.resetDreamDiary": [
+   "refused",
+   "ok"
+  ],
+  "doctor.memory.resetGroundedShortTerm": [
+   "refused",
+   "ok"
+  ],
+  "environments.list": [
+   "refused",
+   "ok"
+  ],
+  "fs.listDir": [
+   "refused",
+   "ok"
+  ],
+  "mcp.app.callTool": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "mcp.app.discover": [
+   "refused",
+   "reached:FORBIDDEN"
+  ],
+  "mcp.app.formResource": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "mcp.app.launch": [
+   "refused",
+   "reached:FORBIDDEN"
+  ],
+  "mcp.app.mention": [
+   "refused",
+   "reached:FORBIDDEN"
+  ],
+  "mcp.app.onboard": [
+   "refused",
+   "reached:FORBIDDEN"
+  ],
+  "mcp.app.removeModelContext": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "mcp.app.settings": [
+   "refused",
+   "reached:FORBIDDEN"
+  ],
+  "mcp.app.updateModelContext": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "mcp.app.writeResource": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "message.action": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "node.invoke": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "node.pair.approve": [
+   "refused",
+   "refused"
+  ],
+  "node.pair.list": [
+   "refused",
+   "refused"
+  ],
+  "node.pair.reject": [
+   "refused",
+   "refused"
+  ],
+  "node.pair.remove": [
+   "refused",
+   "refused"
+  ],
+  "node.pending.enqueue": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "node.rename": [
+   "refused",
+   "refused"
+  ],
+  "openclaw.approval.list": [
+   "ok",
+   "ok"
+  ],
+  "plugins.sessionAction": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "poll": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "portal.close": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "portal.open": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "portal.session.close": [
+   "reached:FORBIDDEN",
+   "reached:FORBIDDEN"
+  ],
+  "portal.session.list": [
+   "reached:FORBIDDEN",
+   "reached:FORBIDDEN"
+  ],
+  "portal.session.open": [
+   "reached:FORBIDDEN",
+   "reached:FORBIDDEN"
+  ],
+  "progressCard.put": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "progressCard.refresh": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "projects.add": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "projects.moveSession": [
+   "reached:FORBIDDEN",
+   "reached:FORBIDDEN"
+  ],
+  "projects.moveSessionOptions": [
+   "reached:FORBIDDEN",
+   "reached:FORBIDDEN"
+  ],
+  "projects.searchRemote": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "push.test": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "push.web.preferences.set": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "push.web.subscribe": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "push.web.test": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "push.web.unsubscribe": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "push.web.vapidPublicKey": [
+   "refused",
+   "ok"
+  ],
+  "send": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "session.discussion.open": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "session.members.add": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "session.members.remove": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "session.members.setAccess": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "session.publicShare.set": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "session.reactions.set": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "session.suggestions.add": [
+   "reached:FORBIDDEN",
+   "reached:INVALID_REQUEST"
+  ],
+  "session.suggestions.resolve": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "session.typing": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "session.visibility.set": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.abort": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.activitySummary.ensure": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.assignOwner": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.catalog.archive": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.catalog.continue": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.catalog.import": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.companion.reset": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.create": [
+   "ok",
+   "ok"
+  ],
+  "sessions.delete": [
+   "refused",
+   "refused"
+  ],
+  "sessions.dispatch": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.fork": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.github.action": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.github.confirm": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.github.publish": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.goal.clear": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.goal.update": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.groups.create": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.groups.defaults": [
+   "refused",
+   "ok"
+  ],
+  "sessions.groups.delete": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.groups.put": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.groups.rename": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.groups.update": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.move": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.patch": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.patchMany": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.processes.stop": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.providerReview.continue": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.reclaim": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.send": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.steer": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "sessions.steerActive": [
+   "reached:FORBIDDEN",
+   "reached:FORBIDDEN"
+  ],
+  "sessions.steerTarget": [
+   "reached:FORBIDDEN",
+   "reached:FORBIDDEN"
+  ],
+  "sessions.title.prepare": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "skills.library.activate": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "skills.library.import": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "skills.library.mutate": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "skills.library.save": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "skills.library.upload": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.client.close": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.client.create": [
+   "refused",
+   "reached:UNAVAILABLE"
+  ],
+  "talk.client.say": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.client.steer": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.client.toolCall": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.client.transcript": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.config": [
+   "refused",
+   "ok"
+  ],
+  "talk.mode": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.session.acknowledgeMark": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.session.appendAudio": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.session.cancelOutput": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.session.close": [
+   "reached:INVALID_REQUEST",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.session.create": [
+   "refused",
+   "reached:UNAVAILABLE"
+  ],
+  "talk.session.steer": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.session.submitToolResult": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.speak": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.voice.complete": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "talk.voice.get": [
+   "refused",
+   "reached:UNAVAILABLE"
+  ],
+  "talk.voice.set": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "taskSuggestions.create": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "taskSuggestions.dismiss": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "themes.import": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "themes.set": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "tools.invoke": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "transcripts.summarize": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "tts.convert": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "tts.disable": [
+   "refused",
+   "ok"
+  ],
+  "tts.enable": [
+   "refused",
+   "ok"
+  ],
+  "tts.setPersona": [
+   "refused",
+   "ok"
+  ],
+  "tts.setProvider": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "tts.speak": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "ui.command": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "users.authConnect.answer": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "users.authConnect.cancel": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "users.authConnect.catalog": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "users.authConnect.start": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "users.authConnect.status": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "users.background.remove": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "users.background.upload": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "users.selectModelAccount": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "users.unlinkAuthProfile": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "voicewake.set": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "wake": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "worktrees.branches": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "worktrees.create": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ],
+  "worktrees.list": [
+   "refused",
+   "ok"
+  ],
+  "worktrees.sessionOwners": [
+   "refused",
+   "reached:INVALID_REQUEST"
+  ]
+ }
+}

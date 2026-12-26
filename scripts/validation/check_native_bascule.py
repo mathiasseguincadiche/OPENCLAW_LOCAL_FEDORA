@@ -41,7 +41,7 @@ from clawfedora.openclaw_config import build_openclaw_patch  # noqa: E402
 from clawfedora.project_worker import worker_lock  # noqa: E402
 
 CHEF = dialogues.CHEF
-TALK, BOUND = f"agent:{CHEF}:main", f"agent:{CHEF}:t6b-projet"
+TALK, BOUND = f"agent:{CHEF}:terminal", f"agent:{CHEF}:t6b-projet"
 OWNED = (atelier_history.SOURCE, "projects", "workspaces")
 # The key goes to /run/user, absent here: everything else is the served Atelier.
 SERVE = """

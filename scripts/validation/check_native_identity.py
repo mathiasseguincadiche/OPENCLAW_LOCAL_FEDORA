@@ -46,12 +46,13 @@ import check_native_admission as admission
 import check_native_surfaces as surfaces
 import probe_native_surfaces as probe
 
+from clawfedora import relay
 from clawfedora.agent_environment import AGENT_CWD
 from clawfedora.lifecycle import model_plan
 
 REPO = probe.REPO
 AGENT = admission.AGENT
-DAILY = ["operator.read", "operator.write", "operator.approvals", "operator.questions"]
+DAILY = relay.IDENTITIES["quotidien"]
 ADMIN = ["operator.admin"]
 ASKED = ["operator.admin", "operator.read", "operator.write", "operator.approvals",
          "operator.pairing", "operator.questions"]

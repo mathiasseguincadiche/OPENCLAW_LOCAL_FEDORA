@@ -608,9 +608,9 @@ claw_require_storage() {{ :; }}
 
 def test_the_terminal_opens_the_managed_instance_through_the_gateway(terminal: Any) -> None:
     code, text = terminal()
-    assert code == 0 and "CLI tui --session agent:chef-operations:main STATE=" in text
+    assert code == 0 and "CLI tui --session agent:chef-operations:terminal STATE=" in text
     assert "/runtime/state/openclaw FOREIGN=\n" in text and "--local" not in text
-    assert "agent:auditeur-qualite:main" in terminal("open", "auditeur-qualite")[1]
+    assert "agent:auditeur-qualite:terminal" in terminal("open", "auditeur-qualite")[1]
     assert "CLI devices list" in terminal("devices")[1]
     ident = "acf1a175-d2fc-46bd-b25c-e16e6122a43d"
     assert f"CLI devices approve {ident} " in terminal("approve", ident)[1]

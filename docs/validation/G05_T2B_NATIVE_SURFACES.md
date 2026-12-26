@@ -403,6 +403,8 @@ Résidus de l'option C, même intégrée :
 
 ## 6. Matrice des surfaces et `operator.write` (R18)
 
+> Depuis, l'identité quotidienne n'a plus `operator.read` ni `operator.write`, et chaque méthode a été appelée : voir [R18](G05_R18_DROITS_QUOTIDIENS.md). Ce qui suit est l'état mesuré en T2b.
+
 La table méthode → scope est **lue dans le candidat** (`core-method-policy`, 554 méthodes) :
 
 | Scope | Méthodes |

@@ -122,7 +122,9 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **G05-T6b — OpenClaw seul au quotidien (fusionné, PR #588).** Une commande arrête l'Atelier, après avoir archivé et vérifié ses discussions, et fait du navigateur OpenClaw et du terminal les seules interfaces ; une autre remet l'Atelier. L'Atelier reste le défaut, son retrait définitif attend une décision. Corrige un défaut de T6a : le terminal était refusé avec le relais. Démontré sur le candidat, données synthétiques ; services systemd, SELinux et poste : `NOT_RUN`. [Rapport T6b](docs/validation/G05_T6B_BASCULE.md).
 
-**G05-T7 — consolidation (en revue).** Les 27 cas de test sont reliés à leurs preuves : 17 démontrés sur le candidat, 6 en CI, 3 partiels, 1 seulement physique. Carnet du poste complété de 16 essais OpenClaw, tous `NOT_RUN`. Guides complétés. Verdict logiciel proposé : `READY_FOR_NEXT_WORKSTREAM` ; poste : `NOT_END_TO_END_QUALIFIED`. Manque principal avant l'usage quotidien : des méthodes d'écriture d'OpenClaw non mesurées (R18). [Rapport T7](docs/validation/G05_T7_CONSOLIDATION.md).
+**G05-T7 — consolidation (fusionné, PR #589).** Les 27 cas de test sont reliés à leurs preuves : 18 démontrés sur le candidat, 6 en CI, 2 partiels, 1 seulement physique. Carnet du poste complété de 16 essais OpenClaw, tous `NOT_RUN`. Guides complétés. Verdict logiciel proposé : `READY_FOR_NEXT_WORKSTREAM` ; poste : `NOT_END_TO_END_QUALIFIED`. [Rapport T7](docs/validation/G05_T7_CONSOLIDATION.md).
+
+**G05-R18 — droits de `quotidien` (en revue).** Dans le navigateur, l'identité de tous les jours n'a plus que les droits sur ses propres conversations. Outils, partage public, compétences, comptes, secrets et administration lui sont refusés, méthode par méthode. Démontré sur le candidat, données et modèles simulés ; poste `NOT_RUN`. [Rapport R18](docs/validation/G05_R18_DROITS_QUOTIDIENS.md).
 
 ## Bilan de préparation F06f — 14 décembre 2026
 

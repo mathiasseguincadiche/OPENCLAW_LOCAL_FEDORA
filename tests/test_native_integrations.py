@@ -654,7 +654,7 @@ def test_commands_need_the_scope_of_a_person(runtime: Path) -> None:
     scopes = {d["name"]: d["requiredScopes"] for d in definitions}
     for name in native_integrations.COMMANDS:
         wanted = "write" if name in {w.split()[0] for w in writes} else "read"
-        assert scopes[name] == [f"operator.{wanted}"]
+        assert scopes[name] == [f"operator.sessions.{wanted}"]
 
 
 @pytest.mark.parametrize(("command", "answer", "taken"), [

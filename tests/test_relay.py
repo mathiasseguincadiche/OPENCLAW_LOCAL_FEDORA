@@ -93,7 +93,7 @@ def test_daily_rights_never_include_administration() -> None:
     settings = relay._enabled()
     proxy = settings["auth"]["trustedProxy"]
     daily = settings["auth"]["identityScopes"]["quotidien"]
-    assert daily == ["operator.read", "operator.write", "operator.approvals",
+    assert daily == ["operator.sessions.read", "operator.sessions.write", "operator.approvals",
                      "operator.questions"]
     assert proxy["deviceAutoApprove"]["scopes"] == daily
     assert proxy["allowLoopback"] is False and proxy["allowUsers"] == ["quotidien", "admin"]
@@ -532,7 +532,7 @@ def check() -> dict[str, Any]:
 @pytest.fixture
 def evidence() -> dict[str, Any]:
     data: dict[str, Any] = json.loads(
-        (ROOT / "docs/validation/evidence-g05-t6a/relay-report.json").read_text())
+        (ROOT / "docs/validation/evidence-g05-r18/relay-report.json").read_text())
     return data
 
 

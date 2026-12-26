@@ -83,6 +83,8 @@ Ce qui change par rapport à l'Atelier :
 | Boutons d'approbation | Contenu montré en entier, puis `/approuver … CODE` |
 | Import par le tableau de bord | Fichiers joints et `/joindre` |
 
+Le navigateur `quotidien` lit les conversations du terminal, mais n'y écrit pas : chacun a les siennes. Dans le navigateur, le bouton « + » ouvre une nouvelle conversation ; `/new` et la suppression y sont réservés à `admin`.
+
 Toutes les commandes : [conduire un projet dans OpenClaw](04-atelier-projets.md#conduire-un-projet-dans-openclaw). Pour n'utiliser qu'OpenClaw, ou revenir : [entretenir](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier).
 
 ## Discuter dans un terminal

@@ -171,8 +171,8 @@ qualifient l'usage d'OpenClaw sans l'Atelier (G05). Ne les commencer que si :
 
 - le candidat OpenClaw est approuvé pour le déploiement ;
 - C11 est passé et une sauvegarde a été restaurée ailleurs avec succès ;
-- les décisions encore ouvertes sont prises : méthodes d'écriture non
-  mesurées (R18), greffon `skill-workshop`, catalogue ClawHub
+- les décisions encore ouvertes sont prises : greffon `skill-workshop`,
+  catalogue ClawHub
   ([rapport G05-T7](G05_T7_CONSOLIDATION.md#3-ce-qui-manque-encore)).
 
 Suivre l'ordre du tableau et s'arrêter au premier échec. Projet fictif,
@@ -183,12 +183,12 @@ NOT_RUN comme pour les 21 étapes.
 | --- | --- | --- | --- | --- | --- | --- |
 | N01 | Services | T-01, T-05, T-25 | [Entretenir](../fiches/09-entretenir.md) | Après un redémarrage du PC : porte d'inférence puis Gateway démarrés seuls ; porte arrêtée, toute question est refusée | NOT_RUN | — |
 | N02 | Relais du navigateur | T-08, T-25 | [Entretenir](../fiches/09-entretenir.md#séparer-les-droits-dans-le-navigateur) | Paquet Caddy de Fedora, SELinux resté Enforcing et sans refus, firewalld et NetworkManager inchangés, démarrage automatique ; adresses injoignables depuis une autre machine | NOT_RUN | — |
-| N03 | Deux identités | T-08, T-09 | [Entretenir](../fiches/09-entretenir.md#séparer-les-droits-dans-le-navigateur) | Avec `quotidien`, un changement de réglage sans conséquence est refusé ; avec `admin`, il passe, puis est remis. Un mauvais mot de passe est refusé. **Ne jamais lancer la mise à jour d'OpenClaw** : elle sortirait de la version épinglée | NOT_RUN | — |
+| N03 | Deux identités | T-08, T-09 | [Entretenir](../fiches/09-entretenir.md#séparer-les-droits-dans-le-navigateur) | Avec `quotidien`, un changement de réglage sans conséquence est refusé ; avec `admin`, il passe, puis est remis. Un mauvais mot de passe est refusé. `quotidien` ne peut pas écrire dans une conversation du terminal. **Ne jamais lancer la mise à jour d'OpenClaw** : elle sortirait de la version épinglée | NOT_RUN | — |
 | N04 | Terminal | T-04, T-08 | [Discuter](../fiches/03-discuter.md#discuter-dans-un-terminal) | Première ouverture en attente, approbation de l'identifiant exact, question, arrêt avec Échap, conversation retrouvée | NOT_RUN | — |
 | N05 | Modèles | T-02, T-03 | [Recette](../RECETTE_GLOBALE.md) | Un échange natif par rôle, bon modèle affiché par `/etat` ; empreintes conformes au verrou local. Refus sur divergence : décrire la méthode, sans abîmer un modèle utile | NOT_RUN | — |
 | N06 | Une génération à la fois | T-06, T-07 | [Dépanner](../fiches/10-depanner.md#fin-incertaine) | Deuxième question refusée ou en attente ; réponse arrêtée signalée ; après un arrêt, Ollama ne calcule plus ; récupération d'une fin incertaine | NOT_RUN | — |
 | N07 | Projet complet | T-12, T-15, T-16 | [Projets](../fiches/04-atelier-projets.md#conduire-un-projet-dans-openclaw) | De `/creer` à `/livrer` avec de vrais modèles, une pause, une correction par `/modifier`, un code périmé refusé, aucun mélange avec un second projet | NOT_RUN | — |
-| N08 | Pièces jointes | T-13 | [Fichiers](../fiches/06-fichiers-et-schemas.md) | PDF, DOCX et capture collée sous Wayland ajoutés par `/joindre` ; un format refusé n'ajoute rien ; image réellement décrite par le mentor | NOT_RUN | — |
+| N08 | Pièces jointes | T-13 | [Fichiers](../fiches/06-fichiers-et-schemas.md) | PDF, DOCX et capture collée sous Wayland ajoutés par `/joindre` ; un format refusé n'ajoute rien ; image affichée dans la conversation et réellement décrite par le mentor | NOT_RUN | — |
 | N09 | Longue conversation | T-14, T-24 | [Discuter](../fiches/03-discuter.md#discuter-dans-un-terminal) | `/compact` : durée, fidélité relue par une personne, anciens messages encore lisibles, suite de la conversation | NOT_RUN | — |
 | N10 | Recherche et documents | T-10, T-11, T-17, T-18 | [Rôles](../fiches/07-roles-et-outils.md) | Mode privé sans aucun appel Web ; mode connecté avec sources datées ; `/garder` puis `/accepter` ; livrables ouverts dans LibreOffice | NOT_RUN | — |
 | N11 | GitHub et Notion | T-10, T-19 | [Rôles](../fiches/07-roles-et-outils.md#github-et-notion) | Dépôt et page de test, jetons limités : rien avant le code, une seule PR brouillon, un seul bloc modifié, jeton absent des journaux | NOT_RUN | — |

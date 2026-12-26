@@ -41,7 +41,8 @@ ws.onmessage = async (event) => {
   }
   const auth = hello.payload?.auth ?? {};
   out({ kind: "hello", role: auth.role ?? null, scopes: auth.scopes ?? [],
-    deviceToken: Boolean(auth.deviceToken) });
+    deviceToken: Boolean(auth.deviceToken),
+    ...(plan.listMethods ? { methods: hello.payload?.features?.methods ?? [] } : {}) });
   for (const step of plan.steps ?? []) {
     const result = await send(step.method, step.params ?? {});
     const row = { kind: "res", label: step.label ?? step.method, ok: result.ok,
