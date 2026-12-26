@@ -14,11 +14,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from test_chat_projects import Runner, ask
+from test_chat_projects import chat as chat
+from test_daily_worker import planned as planned
 from test_native_integrations import call
 from test_session_projects import CANARY, ROOT, bind, runtime, session, tree
 
 from clawfedora import (
     chat_approvals,
+    chat_projects,
     github_pr,
     native_integrations,
     native_missions,
@@ -28,6 +32,7 @@ from clawfedora import (
     session_projects,
     source_connectors,
 )
+from clawfedora.chat_gateway import MODEL_IDS
 from clawfedora.project_common import read_json, write_json
 from clawfedora.project_roadmap import change, initialize
 from clawfedora.project_worker import worker_lock
@@ -438,10 +443,17 @@ def test_the_job_reports_its_end(ready: Path, monkeypatch: pytest.MonkeyPatch) -
     assert "publication, terminé. https://github.com/" in native_missions.job_line(ready, project)
 
 
-def test_the_atelier_refuses_these_codes_and_masks_them() -> None:
+def test_the_atelier_refuses_these_codes_without_spending_them(
+        chat: tuple[Any, Runner, Path, Path]) -> None:
+    server, runner, runtime, project = chat
+    head = f"{chat_projects.PROJECT_MARKER}{project.name}"
     for action in native_remote.JOBS:
-        assert chat_approvals.parse_phrase(f"approuver {action} ABCD") == (action, "ABCD")
-    assert 'in {"lecture", "publication"}' in (ROOT / "src/clawfedora/chat_gateway.py").read_text()
+        value = chat_approvals.issue(runtime, project.name, action, "x", "0" * 64, "x").code
+        status, reply = ask(server, MODEL_IDS[0], ("user", f"!projet {project.name}"),
+                            ("assistant", head), ("user", f"approuver {action} {value}"))
+        assert status == 200 and "conversation OpenClaw" in reply
+        assert value in [p.code for p in chat_approvals.pending_for(runtime, project.name)]
+    assert runner.calls == []  # and no model ever sees the phrase
 
 
 # -------------------------------------------------------------------------- tokens
