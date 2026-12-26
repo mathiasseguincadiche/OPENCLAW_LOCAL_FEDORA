@@ -18,7 +18,7 @@ Le verdict sur le poste cible reste `NOT_END_TO_END_QUALIFIED`. Les mesures B580
 | **Code, règles et installation** | Contrats automatisés réussis ; défauts de l’audit corrigés (A01 à A13) | Tests Python 3.12/3.13, ShellCheck, conteneurs Fedora 44/45, OpenClaw natif ; [audit et corrections](docs/AUDIT_SOURCE_2026_10_27.md) |
 | **Analyse statique** | Succès sur la référence #540 | [CodeQL de la PR #540](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/49420485085) ; chaque nouvelle PR repasse ce contrôle |
 | **Audit du 27 octobre** | 13 défauts sur 13 corrigés, avec tests de régression | A01–A12 corrigés par les PR #157 à #163 ; A13 (refus explicite d'une installation depuis une session Live) corrigé le 10 décembre 2026. Des tests verts ne couvrent pas tous les scénarios de panne réels. |
-| **Dépendances npm** | **Verrou candidat reconstruit le 22 décembre (G-SEC-1, G-SEC-2) ; déploiement refusé jusqu'à réapprobation** | npm 12.2.3 reconstruit sans `promzard`, tar 8.1.1, cross-spawn 7.1.2, htmlparser2 12.0.0, parse5 8.1.1, undici 8.14.1 ; audit strict du 22 décembre sans avis critique/élevé ni exception, six avis modérés et un faible suivis (519 paquets, 541 versions). `deployment_approved: false` jusqu'au rattachement de la release reconstruite sur main et à la décision de Mathias ; qualification physique à réaliser. [Revue du 22 décembre](docs/audits/2026-12-22/NPM_CANDIDATE.md), [contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). |
+| **Dépendances npm** | **Candidat du 26 décembre (OpenClaw 2026.12.21) approuvé pour l'installation** | npm 12.2.3 reconstruit sans `promzard`, tar 8.1.1, cross-spawn 7.1.2, htmlparser2 12.0.0, parse5 8.1.1, undici 8.14.1 ; audit strict du 26 décembre sans avis critique/élevé ni exception, cinq avis modérés suivis (530 paquets, 556 versions). `deployment_approved: true` pour le seul brouillon `untagged-6e555e54750b7cd35ad9` ; qualification physique à réaliser. [Revue du 22 décembre](docs/audits/2026-12-22/NPM_CANDIDATE.md), [contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). |
 | **Réception sur le PC** | **À faire** | [Recette globale native](docs/RECETTE_GLOBALE.md) et [préqualification Live USB facultative](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
 | **Interface de l’Atelier** | Discussions, Projets, GitHub, Notion et diagnostic de performance. Suivi de mission et autorisations visuelles intégrés. | [CI navigateur sur données synthétiques](docs/RECETTE_GLOBALE.md#preuves-logicielles-par-chantier) et [protocole de réception visuelle sur Fedora](docs/validation/VISUAL_RECEPTION_NATIVE.md) |
 | **Montage et stockage `/data/IA/Openclaw/`** | Configuration commune Bash/Python/services, à qualifier sur le poste | EXT4 distinct du système, absence du disque refusée, UUID optionnel, liens interdits, absence de modification du stockage Podman personnel ; [procédure](docs/STOCKAGE_DATA.md) |
@@ -124,7 +124,7 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **Mise à jour vers OpenClaw 2026.12.21 (26 décembre 2026).** Demandée par Mathias. Une commande met maintenant tous les verrous à jour ; l'approbation reste humaine. Contrôles candidats rejoués, poste : `NOT_RUN`. [Rapport](docs/validation/G05_MISE_A_JOUR_2026_12_21.md).
 
-**Dossier OpenClaw (choix acceptés le 26 décembre 2026).** Node de Fedora, `skill-workshop` coupé, lecture publique de ClawHub acceptée. La candidate reste non approuvée. [Dossier](docs/validation/G05_DOSSIER_OPENCLAW.md).
+**Dossier OpenClaw (choix acceptés le 26 décembre 2026).** Node de Fedora, `skill-workshop` coupé, lecture publique de ClawHub acceptée. La candidate est approuvée depuis, pour le seul brouillon du 26 décembre. [Dossier](docs/validation/G05_DOSSIER_OPENCLAW.md).
 
 **G05-T7 — consolidation (fusionné, PR #589).** Les 27 cas de test sont reliés à leurs preuves : 18 démontrés sur le candidat, 6 en CI, 2 partiels, 1 seulement physique. Carnet du poste complété de 16 essais OpenClaw, tous `NOT_RUN`. Guides complétés. Verdict logiciel proposé : `READY_FOR_NEXT_WORKSTREAM` ; poste : `NOT_END_TO_END_QUALIFIED`. [Rapport T7](docs/validation/G05_T7_CONSOLIDATION.md).
 
@@ -216,6 +216,11 @@ avis élevés sur `domutils` 3.2.2 ont été corrigés par l'override `htmlparse
 12.0.0, qui retire la copie imbriquée sous `linkedom`. `deployment_approved` repasse à
 `false` jusqu'à ce qu'une release reconstruite sur main depuis ce verrou soit
 rattachée et réapprouvée. C11 et C12 restent NOT_RUN sur le PC Fedora.
+
+Le 26 décembre 2026, OpenClaw et Parallel passent à 2026.12.21 (PR #594). Le run main
+52000068706 a reconstruit le candidat et créé le brouillon privé untagged-6e555e54750b7cd35ad9.
+Son archive a été téléchargée et vérifiée. Mathias l'approuve en fusionnant la PR qui y
+rattache la politique.
 Voir [le contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md).
 
 ## Versions déclarées pour la première installation
@@ -224,7 +229,7 @@ Voir [le contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md).
 | --- | --- |
 | Hôte | Fedora 45 Workstation, GNOME 51, Wayland ; Python système 3.15 |
 | Runtime Python IA | Venv isolé Python 3.13 fourni par Fedora (verrous de wheels) |
-| OpenClaw + plugin Parallel | `2026.12.21` (verrou candidat exact du 26 décembre ; approbation en attente) |
+| OpenClaw + plugin Parallel | `2026.12.21` (verrou candidat exact du 26 décembre ; approuvé pour l'installation, poste `NOT_RUN`) |
 | Node.js | Fedora `nodejs24` (24.22.3 au 26 décembre) ; le `nodejs` par défaut (22) est refusé par OpenClaw |
 | Ollama | `0.40.19` |
 | Modèles locaux | `qwen3.5:9b-q4_K_M`, `ornith-1.5:9b` et `gemma4:12b-it-q4_K_M` |

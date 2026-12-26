@@ -21,7 +21,7 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 
 | Cas | Objet | Niveau | Preuves | Ce qui reste |
 | --- | --- | --- | --- | --- |
-| T-01 | Versions, bundle, schéma | `CANDIDAT` | 6 · 2 | Candidat non approuvé pour le déploiement. Configuration effective du poste : NOT_RUN |
+| T-01 | Versions, bundle, schéma | `CANDIDAT` | 6 · 2 | Candidat approuvé, pas encore installé. Configuration effective du poste : NOT_RUN |
 | T-02 | Roster et routage | `CANDIDAT` | 5 · 3 | Un échange réel avec chacun des sept rôles : NOT_RUN |
 | T-03 | Intégrité des modèles | `CI` | 4 · 0 | Une empreinte divergente n'a pas été essayée sur le candidat, seulement en CI. Empreintes réelles des trois modèles : NOT_RUN |
 | T-04 | Entrées d'inférence | `CANDIDAT` | 9 · 7 | Un programme du même compte Fedora peut joindre Ollama directement : limite connue (R12) |
@@ -57,7 +57,7 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 
 | Sujet | Pourquoi |
 | --- | --- |
-| Approuver le candidat OpenClaw | Tant que ce n'est pas fait, ni le relais ni la bascule ne s'appliquent sur le poste |
+| Approuver le candidat OpenClaw | Fait à la fusion de la PR d'approbation, pour le seul brouillon `untagged-6e555e54750b7cd35ad9` |
 
 Les trois autres décisions (module `skill-workshop`, catalogue ClawHub, Node) sont prises depuis le 26 décembre 2026 : [dossier OpenClaw](G05_DOSSIER_OPENCLAW.md).
 

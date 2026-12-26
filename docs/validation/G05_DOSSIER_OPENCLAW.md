@@ -2,7 +2,7 @@
 
 Préparé le 26 décembre 2026, à la demande de Mathias.
 
-**Décision de Mathias, le 26 décembre 2026 : les quatre premières recommandations du §1 sont acceptées.** `skill-workshop` est coupé (§4). Le candidat OpenClaw reste **non approuvé** : c'est une étape à part (§6).
+**Décision de Mathias, le 26 décembre 2026 : les quatre premières recommandations du §1 sont acceptées.** `skill-workshop` est coupé (§4). L'approbation du candidat OpenClaw est une étape à part (§6).
 
 **Le même jour, Mathias a demandé de passer tout de suite à la 2026.12.21**, en gardant la base existante. La mise à jour est faite : [rapport](G05_MISE_A_JOUR_2026_12_21.md). Les §2, §3 et §6 gardent les mesures faites avant elle.
 
@@ -86,14 +86,14 @@ Aucun réglage ne coupe cette lecture. Sa documentation annonce un réglage du c
 | Étape | Qui | État |
 | --- | --- | --- |
 | 1. Choisir les réponses du §1 | Mathias | Fait le 26 décembre |
-| 2. Couper `skill-workshop` | Claude prépare, Mathias fusionne | En revue |
-| 3. Créer un nouveau brouillon de release : onglet Actions, « npm Tar8 Distribution Rebuild », « Run workflow » sur `main`, avec `prepare_draft_release` | Mathias, ou Claude avec son accord | À faire |
-| 4. PR d'approbation : empreintes du nouveau brouillon et `deployment_approved: true` | Claude prépare, Mathias fusionne | Après l'étape 3 |
+| 2. Couper `skill-workshop` | Claude prépare, Mathias fusionne | Fait le 26 décembre |
+| 3. Créer un nouveau brouillon de release : onglet Actions, « npm Tar8 Distribution Rebuild », « Run workflow » sur `main`, avec `prepare_draft_release` | Mathias, ou Claude avec son accord | Fait le 26 décembre : `untagged-6e555e54750b7cd35ad9` |
+| 4. PR d'approbation : empreintes du nouveau brouillon et `deployment_approved: true` | Claude prépare, Mathias fusionne | Fait à la fusion de cette PR |
 | 5. Relancer l'audit npm quelques jours avant l'installation | Claude | Un avis élevé publié entre-temps bloque l'installation. C'est arrivé le 22 décembre |
 | 6. Installer Fedora, puis suivre le [guide](../INSTALLATION_SIMPLE_FEDORA45.md) | Mathias | `NOT_RUN` |
 | 7. Essais du [carnet](EXCELLENCE_E00_CARNET.md) | Mathias | `NOT_RUN` |
 
-**Pourquoi l'étape 3 est obligatoire.** Le brouillon actuel date du 10 décembre, avant la reconstruction du 22 (G-SEC-1). Son verrou commence par `ab3897bc`, celui du dépôt par `d0c8105c`.
+**Pourquoi l'étape 3 est obligatoire.** Le brouillon précédent datait du 10 décembre, avant la reconstruction du 22 (G-SEC-1). Son verrou commence par `ab3897bc`, celui du dépôt par `d0c8105c`.
 
 **Répétition faite ici, avec l'ancienne version.** L'archive a été reconstruite depuis la livraison du bac à sable, puis vérifiée, décompressée et auditée avec les commandes du guide : `NPM_CANDIDATE_VERIFICATION=PASS`, 0 avis élevé ou critique. Empreinte obtenue : `f6a9206786eda05b46b080628650b89aa392b6b6035f0b1d72e7153a74d40860`. L'empreinte attendue pour la 2026.12.21 est dans le [rapport de mise à jour](G05_MISE_A_JOUR_2026_12_21.md). Les étapes `sudo`, le disque `/data` et l'installation elle-même n'ont pas été répétés.
 

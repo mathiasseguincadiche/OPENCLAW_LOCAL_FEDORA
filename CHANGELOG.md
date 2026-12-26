@@ -15,6 +15,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Porte d'inférence : un résumé fait pendant un tour part lui aussi sans outils (audit).
 - `/garder` ne prend plus une ancienne réponse après une question refusée pour son fichier, qu'OpenClaw n'enregistre plus.
 - Contrôle du relais : la clé que le navigateur garde est essayée sans son mot de passe, avec l'autre identité, en direct et après retour arrière.
+- Candidat reconstruit sur `main` (run 52000068706, brouillon privé `untagged-6e555e54750b7cd35ad9`) ; politique rattachée à ce brouillon, `deployment_approved` passe à `true` par la fusion de Mathias. L'installation refuse toute autre archive.
 
 ### Revue des alertes de sécurité — 26 décembre 2026
 

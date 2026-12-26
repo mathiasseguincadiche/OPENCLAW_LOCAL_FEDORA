@@ -23,7 +23,7 @@
     "evidence-g05-2026-12-21/surfaces-report.json#config_neutralisations_valid",
     "evidence-g05-2026-12-21/surfaces-report.json#guard_accepts_production_gateway"
    ],
-   "reste": "Candidat non approuvé pour le déploiement. Configuration effective du poste : NOT_RUN"
+   "reste": "Candidat approuvé, pas encore installé. Configuration effective du poste : NOT_RUN"
   },
   {
    "id": "T-02",
