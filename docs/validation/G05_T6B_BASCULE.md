@@ -100,7 +100,7 @@ Le candidat doit être dans le `PATH`. Tout se passe dans des réseaux privés, 
 
 ## 9. Auto-audit
 
-Fait par l'auteur du code, à la demande de Mathias, sur `0b6dc46a`. **Ce n'est pas un contre-audit indépendant.** Chaque constat a été reproduit avant correction.
+Fait par l'auteur du code, à la demande de Mathias, sur `0b6dc46a`. **Ce n'est pas un contre-audit indépendant.** Mathias a choisi de le retenir, sans attendre celui de ChatGPT. Chaque constat a été reproduit avant correction.
 
 | Gravité | Constat | Correction |
 | --- | --- | --- |
