@@ -355,6 +355,8 @@ def manual_checks(m: dict[str, Any]) -> dict[str, bool]:
 def automatic_checks(a: dict[str, Any]) -> dict[str, bool]:
     during = [r["requests"] for r in a["during"]]
     return {
+        "automatic_summary_has_no_tool": all(
+            r["summary_tools"] == 0 for r in [*a["during"], a["after"]]),
         "summary_during_a_turn": any(["native"] in r["under"] for r in a["during"])
         and all(r[-1] == "turn" for r in during)
         and a["during_answered"],

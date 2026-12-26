@@ -53,6 +53,16 @@ def test_policy_does_not_authorize_unreviewed_state(tmp_path: Path, field: str) 
         policy["checked"](tmp_path)
 
 
+def test_a_candidate_marked_as_published_is_refused(tmp_path: Path) -> None:
+    shutil.copytree(ROOT / "config", tmp_path / "config")
+    path = tmp_path / "config/npm-tar8-candidate/policy.json"
+    data = json.loads(path.read_text())
+    data["release"]["published"] = True
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="unapproved candidate policy"):
+        policy["checked"](tmp_path)
+
+
 def test_archive_refuses_extra_entries(tmp_path: Path) -> None:
     path = tmp_path / "candidate.zip"
     with zipfile.ZipFile(path, "w") as archive:

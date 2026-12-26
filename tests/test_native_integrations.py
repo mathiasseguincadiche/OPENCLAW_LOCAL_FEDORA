@@ -606,6 +606,18 @@ def test_the_toolkit_keeps_the_last_answer_of_the_model(runtime: Path) -> None:
     assert "Seconde" in seen and "Première" not in seen and "Réponse de" not in seen
 
 
+def test_a_command_typed_during_the_answer_does_not_block_garder(runtime: Path) -> None:
+    bind(runtime, "alpha")
+    asked, reply = handled("/etat")
+    kept, = typed(runtime, [said("user", "Q"), asked, model("Voici"), reply,
+                            said("user", "/garder")], "garder")
+    assert "gardée" in kept
+    asked, reply = handled("Une question", key="k3")
+    refused, = typed(runtime, [said("user", "Q"), asked, model("Autre"), reply,
+                               said("user", "/garder")], "garder")
+    assert refused.startswith("Refusé : ")
+
+
 @pytest.mark.parametrize("events", [
     [], handled("/etat"),
     # CA-583-02: a later question without its own answer, whatever it looks like.

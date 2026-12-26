@@ -65,6 +65,7 @@ def checked(root: Path = ROOT) -> dict[str, Any]:
             "pr": int, "head": COMMIT, "workflow_run": int,
             "evidence_artifact": int, "evidence_sha256": SHA256,
         })
+        or release["published"]
         # An approval covers one exact delivery: a release built from an older lock can
         # never carry it over to a newer one.
         or (policy["deployment_approved"] and release["lock_sha256"] != lock_sha)

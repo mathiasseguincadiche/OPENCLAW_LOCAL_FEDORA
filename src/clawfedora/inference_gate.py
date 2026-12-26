@@ -35,7 +35,7 @@ check and refuses a configuration that routes generations elsewhere (CA-573-06).
 Metadata reads (``/api/version``, ``/api/tags``, ``/api/ps``, ``/api/show``) pass, so
 the Gateway can start and list its models. Everything else is refused. Prompts and
 answers are streamed through untouched and never logged; only the tools offered with a
-summary outside any turn are removed.
+summary are removed.
 """
 
 from __future__ import annotations
@@ -79,6 +79,7 @@ REFUSAL = "ClawFedora : génération refusée par la porte d'inférence"
 OTHER_TURN = "requête d'un autre tour que le tour admis en cours"
 INTERNAL = "erreur interne de la porte"
 BUSY = "requête amont précédente encore active ou incertaine"
+SUMMARY_REQUEST = "Write the context checkpoint for this session now."  # OpenClaw's own words
 TITLE = "titre automatique de conversation : la place est gardée pour la question"
 
 Peer = tuple[str, int]
@@ -263,6 +264,26 @@ def without_tools(body: bytes) -> bytes:
         return body
     return json.dumps({key: value for key, value in payload.items()
                        if key not in {"tools", "tool_choice"}}).encode()
+
+
+def asks_for_a_summary(body: bytes) -> bool:
+    """Whether OpenClaw asks for a summary in the middle of an admitted turn.
+
+    Its request then comes under that turn, not under a compaction. A person typing the
+    same sentence only loses the tools of that request: it never opens anything."""
+    try:
+        payload = json.loads(body or b"{}")
+    except (ValueError, RecursionError):
+        return False
+    messages = payload.get("messages") if isinstance(payload, dict) else None
+    last = messages[-1] if isinstance(messages, list) and messages else None
+    if not isinstance(last, dict) or last.get("role") != "user":
+        return False
+    content = last.get("content")
+    if isinstance(content, list):
+        content = next((part.get("text") for part in content if isinstance(part, dict)
+                        and part.get("type") == "text"), None)
+    return isinstance(content, str) and content.startswith(SUMMARY_REQUEST)
 
 
 def _user_texts(payload: object) -> list[str]:
@@ -580,7 +601,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = self.rfile.read(int(length)) if length else b""
         route = self.path.split("?", 1)[0]
-        if route in GENERATION and compacting(self.server.runtime, self.turn):
+        if route in GENERATION and (compacting(self.server.runtime, self.turn)
+                                    or asks_for_a_summary(body)):
             body = without_tools(body)
         reason, record = self._open(body, route)
         if reason is not None:
