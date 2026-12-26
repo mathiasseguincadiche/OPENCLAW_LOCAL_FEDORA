@@ -124,7 +124,9 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **G05-T7 — consolidation (fusionné, PR #589).** Les 27 cas de test sont reliés à leurs preuves : 18 démontrés sur le candidat, 6 en CI, 2 partiels, 1 seulement physique. Carnet du poste complété de 16 essais OpenClaw, tous `NOT_RUN`. Guides complétés. Verdict logiciel proposé : `READY_FOR_NEXT_WORKSTREAM` ; poste : `NOT_END_TO_END_QUALIFIED`. [Rapport T7](docs/validation/G05_T7_CONSOLIDATION.md).
 
-**G05-R18 — droits de `quotidien` (en revue).** Dans le navigateur, l'identité de tous les jours n'a plus que les droits sur ses propres conversations. Outils, partage public, compétences, comptes, secrets et administration lui sont refusés, méthode par méthode. Démontré sur le candidat, données et modèles simulés ; poste `NOT_RUN`. [Rapport R18](docs/validation/G05_R18_DROITS_QUOTIDIENS.md).
+**Revue des alertes de sécurité (26 décembre 2026).** Les 45 alertes affichées par GitHub sont expliquées : les 26 élevées viennent de l'ancien verrou historique, jamais installé ; la version candidate n'en a aucune élevée, sept modérées ou faibles restent suivies. Exception Pillow à revoir avant le 5 janvier 2027. [Revue](docs/audits/2026-12-26/README.md).
+
+**G05-R18 — droits de `quotidien` (fusionné, PR #590).** Dans le navigateur, l'identité de tous les jours n'a plus que les droits sur ses propres conversations. Outils, partage public, compétences, comptes, secrets et administration lui sont refusés, méthode par méthode. Démontré sur le candidat, données et modèles simulés ; poste `NOT_RUN`. [Rapport R18](docs/validation/G05_R18_DROITS_QUOTIDIENS.md).
 
 ## Bilan de préparation F06f — 14 décembre 2026
 
