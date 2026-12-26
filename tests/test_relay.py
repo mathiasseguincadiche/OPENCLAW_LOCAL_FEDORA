@@ -230,8 +230,8 @@ def test_the_relay_files_agree_with_the_gateway_settings() -> None:
     assert set(re.findall(r"reverse_proxy (\S+)", caddy)) == {"10.77.0.1:18789"}
     # Authentication first, in a ``route`` block that keeps the written order.
     order = [caddy.rindex(word) for word in (
-        "\thandle {\n\t\troute {\n\t\t\tbasic_auth", "respond @etranger", "respond @api", "import sans_identite",
-        "reverse_proxy", "header_up X-Clawfedora-User {args[0]}")]
+        "\thandle {\n\t\troute {\n\t\t\tbasic_auth", "respond @etranger", "respond @api",
+        "import sans_identite", "reverse_proxy", "header_up X-Clawfedora-User {args[0]}")]
     assert order == sorted(order)
     # The only page without a password: read-only, no WebSocket, no claimed identity.
     health = caddy[caddy.index("@sante {"):caddy.index("basic_auth")]
