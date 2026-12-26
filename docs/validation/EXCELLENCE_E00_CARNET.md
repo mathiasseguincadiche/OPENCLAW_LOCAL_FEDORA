@@ -170,10 +170,10 @@ Ces essais s'ajoutent aux 21 étapes et n'en remplacent aucune. Ils
 qualifient l'usage d'OpenClaw sans l'Atelier (G05). Ne les commencer que si :
 
 - le candidat OpenClaw est approuvé pour le déploiement ;
-- C11 est passé et une sauvegarde a été restaurée ailleurs avec succès ;
-- les décisions encore ouvertes sont prises : greffon `skill-workshop`,
-  catalogue ClawHub
-  ([rapport G05-T7](G05_T7_CONSOLIDATION.md#3-ce-qui-manque-encore)).
+- C11 est passé et une sauvegarde a été restaurée ailleurs avec succès.
+
+Les choix sur `skill-workshop` et le catalogue ClawHub sont faits
+([dossier OpenClaw](G05_DOSSIER_OPENCLAW.md)).
 
 Suivre l'ordre du tableau et s'arrêter au premier échec. Projet fictif,
 dépôt et page de test seulement. Dans la copie privée, remplacer

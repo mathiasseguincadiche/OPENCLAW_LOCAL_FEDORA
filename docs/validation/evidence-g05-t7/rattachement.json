@@ -23,7 +23,7 @@
     "evidence-g05-t2b/surfaces-report.json#config_neutralisations_valid",
     "evidence-g05-t2b/surfaces-report.json#guard_accepts_production_gateway"
    ],
-   "reste": "Candidat non approuvé pour le déploiement ; avertissement Node 24.18.0 à trancher. Configuration effective du poste : NOT_RUN"
+   "reste": "Candidat non approuvé pour le déploiement. Configuration effective du poste : NOT_RUN"
   },
   {
    "id": "T-02",
@@ -200,7 +200,7 @@
     "evidence-g05-r18/rights-report.json#announced_methods_limited_to_answers",
     "evidence-g05-r18/rights-report.json#approved_upgrade_changes_nothing"
    ],
-   "reste": "Le greffon amont skill-workshop reste actif, réservé à l'administrateur ; décision à prendre"
+   "reste": "Le greffon amont skill-workshop est coupé depuis le 26 décembre 2026. Poste : NOT_RUN"
   },
   {
    "id": "T-10",
@@ -241,7 +241,7 @@
     "evidence-g05-t5a/integrations-report.json#github_never_reached_without_a_person",
     "evidence-g05-t5d/sources-report.json#sources.nothing_requested_before_the_code"
    ],
-   "reste": "Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : décision à prendre. Bouton « Connect My GitHub » : voir T-10"
+   "reste": "Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : accepté par Mathias. Bouton « Connect My GitHub » : voir T-10"
   },
   {
    "id": "T-12",

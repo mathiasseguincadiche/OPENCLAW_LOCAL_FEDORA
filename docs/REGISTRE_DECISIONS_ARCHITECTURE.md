@@ -98,7 +98,7 @@ Le Gateway n'atteint plus Ollama directement. Son unique fournisseur pointe sur 
 - avant le démarrage (`ExecStartPre --before-start`), le routage exclusif par la porte (CA-573-06) ;
 - après le démarrage (`ExecStartPost`), la configuration du toolkit, le même routage et l'attestation d'enregistrement du hook, écrite par le processus du Gateway (`state/toolkit/hook-<pid>.json`).
 
-Le périmètre de plugins géré comprend `skill-workshop`, plugin fourni avec le candidat, activé par défaut, qui ne déclare qu'un outil et aucun fournisseur : le Gateway l'ajoute lui-même à `plugins.allow` au démarrage (mesuré sur 2026.12.7). Son mode autonome amont (apprentissage de compétences en arrière-plan) n'est ni modifié ni évalué par ce lot.
+Le périmètre de plugins géré comprend `skill-workshop`, plugin fourni avec le candidat, activé par défaut, qui ne déclare qu'un outil et aucun fournisseur : le Gateway l'ajoute lui-même à `plugins.allow` au démarrage (mesuré sur 2026.12.7). Son mode autonome amont (apprentissage de compétences en arrière-plan) n'est ni modifié ni évalué par ce lot. **Remplacé le 26 décembre 2026 :** le module est coupé et sorti du périmètre (voir la fin du registre).
 
 C'est une défense complémentaire : la porte d'inférence est le contrôle.
 
@@ -221,14 +221,23 @@ Une commande choisit l'interface de tous les jours. L'Atelier reste le défaut ;
 | Retour | `bascule-disable --apply`, sans suppression de données |
 | Écarté | Supprimer l'Atelier dans le même lot : plus de retour arrière, et des fonctions sans équivalent (rapport §5) |
 
+## G05 — Choix avant l'installation (acceptés par Mathias le 26 décembre 2026)
+
+Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
+
+| Sujet | Décision |
+| --- | --- |
+| Version d'OpenClaw | Garder 2026.12.7 pour l'installation. Mise à jour dans un lot à part, après les premiers essais réels |
+| Node | Celui de Fedora 45 (24.22.3 mesuré). AN-10 est close pour le poste |
+| Module amont `skill-workshop` | Coupé : `enabled: false` dans la configuration, et refus de démarrer s'il revient |
+| Catalogue ClawHub au démarrage | Lecture publique acceptée comme résidu documenté, à revoir à la prochaine mise à jour |
+
 ## À décider
 
 | Sujet | Constat | Options |
 | --- | --- | --- |
 | Retrait définitif de l'Atelier | Préparé et réversible (T6b). Reste seul à offrir : profil d'accompagnement, reprise d'une revue d'image, page des mesures, éditions riches de Notion | GO de Mathias après usage réel ; pour chaque fonction, la remplacer ou l'abandonner |
 | Approbation du candidat OpenClaw 2026.12.7 | `deployment_approved: false` : relais et bascule inapplicables sur le poste | Décision de Mathias, préparée dans le [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md). R18 est traité ([rapport](validation/G05_R18_DROITS_QUOTIDIENS.md)) |
-| Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
-| Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le couper (recommandé, moyen mesuré dans le [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md)) ; ou le laisser tel quel |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
-| AN-10 (avertissement Node 24.18.0) | Fedora 45 installe désormais Node 24.22.3 ([dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md)) | Clore AN-10 ; aligner le Node de la CI, ce qui change un workflow |
+| Node de la CI native | Encore 24.18.0, alors que Fedora 45 installe 24.22.3 | L'aligner, ce qui change un workflow |
 | D09 (G04-8) | Inchangé | Décision de Mathias |

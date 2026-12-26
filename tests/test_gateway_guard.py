@@ -286,17 +286,26 @@ def test_a_retired_provider_set_to_null_by_the_migration_is_not_a_bypass(
     assert gateway_guard.routing_problems(config) == []
 
 
-def test_the_bundled_skill_workshop_added_by_the_gateway_is_not_a_bypass(
-    tmp_path: Path,
+@pytest.mark.parametrize(("change", "expected"), [
+    (lambda p: p["allow"].append("skill-workshop"),
+     "plugins hors du périmètre géré (plugins.allow)"),
+    (lambda p: p["allow"].append("ollama-cloud"),
+     "plugins hors du périmètre géré (plugins.allow)"),
+    (lambda p: p["entries"]["skill-workshop"].update(enabled=True),
+     "skill-workshop n'est pas coupé (plugins.entries)"),
+    # What OpenClaw 2026.12.7 does at startup to a file without its migration marker.
+    (lambda p: p["entries"].pop("skill-workshop"),
+     "skill-workshop n'est pas coupé (plugins.entries)"),
+])
+def test_the_bundled_skill_workshop_must_stay_switched_off(
+    tmp_path: Path, change: Any, expected: str,
 ) -> None:
-    # Measured on 2026.12.7: the Gateway adds its bundled skill-workshop (tools only, no
-    # provider) to plugins.allow at startup. Any other plugin stays refused.
-    _runtime_root, config = _runtime(tmp_path)
-    config["plugins"]["allow"].append("skill-workshop")
-    assert gateway_guard.routing_problems(config) == []
-    config["plugins"]["allow"].append("ollama-cloud")
-    assert gateway_guard.routing_problems(config) == [
-        "plugins hors du périmètre géré (plugins.allow)"]
+    runtime, config = _runtime(tmp_path)
+    assert gateway_guard.before_start(runtime) == []
+    change(config["plugins"])
+    _save(runtime, config)
+    assert gateway_guard.routing_problems(config) == [expected]
+    assert expected in gateway_guard.before_start(runtime)
 
 
 def test_before_start_mode_prints_one_line_and_fails_on_a_bypass(tmp_path: Path) -> None:

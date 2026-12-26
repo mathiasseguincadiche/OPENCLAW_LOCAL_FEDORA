@@ -135,6 +135,9 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-schema-") as temporar
     current["telemetry"]["enabled"] = True
     current["gateway"]["port"] = 18790
     current["agents"]["defaults"]["heartbeat"] = {"every": "0m"}
+    # An older installation let OpenClaw add its bundled skill-workshop plugin.
+    current["plugins"]["allow"].append("skill-workshop")
+    current["plugins"]["entries"]["skill-workshop"] = {"enabled": True}
     chief = current["agents"]["entries"]["chef-operations"]
     # An older installation still lists retired roles: the migration must remove them.
     for retired in ("redacteur-technique", "ingenieur-release-forges", "main"):
@@ -216,6 +219,18 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-schema-") as temporar
         raise SystemExit("Native migration did not persist telemetry.enabled=false")
     if migrated.get("env", {}).get("shellEnv", {}).get("enabled") is not False:
         raise SystemExit("Native migration did not disable shell environment recovery")
+    # The patch must be accepted (it holds no migration marker) and the switch must last.
+    plugins = migrated.get("plugins", {})
+    workshop = subprocess.run(
+        [cli, "plugins", "inspect", "skill-workshop", "--runtime", "--json"], env=env,
+        capture_output=True, text=True, timeout=120, check=True,
+    )
+    seen = json.loads(workshop.stdout).get("plugin", {})
+    if ("skill-workshop" in plugins.get("allow", [])
+            or plugins.get("entries", {}).get("skill-workshop") != {"enabled": False}
+            or seen.get("enabled") is not False or seen.get("toolNames") != []):
+        raise SystemExit("Native migration did not switch skill-workshop off")
+    print("SKILL_WORKSHOP=PASS disabled")
     print("LOCAL_TELEMETRY=PASS configuration_only=true request=none")
     result = subprocess.run(
         [cli, "config", "get", "agents", "--json"],

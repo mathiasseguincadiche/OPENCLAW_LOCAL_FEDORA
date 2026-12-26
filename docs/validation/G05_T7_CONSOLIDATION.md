@@ -21,7 +21,7 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 
 | Cas | Objet | Niveau | Preuves | Ce qui reste |
 | --- | --- | --- | --- | --- |
-| T-01 | Versions, bundle, schéma | `CANDIDAT` | 6 · 2 | Candidat non approuvé pour le déploiement ; avertissement Node 24.18.0 à trancher. Configuration effective du poste : NOT_RUN |
+| T-01 | Versions, bundle, schéma | `CANDIDAT` | 6 · 2 | Candidat non approuvé pour le déploiement. Configuration effective du poste : NOT_RUN |
 | T-02 | Roster et routage | `CANDIDAT` | 5 · 3 | Un échange réel avec chacun des sept rôles : NOT_RUN |
 | T-03 | Intégrité des modèles | `CI` | 4 · 0 | Une empreinte divergente n'a pas été essayée sur le candidat, seulement en CI. Empreintes réelles des trois modèles : NOT_RUN |
 | T-04 | Entrées d'inférence | `CANDIDAT` | 9 · 7 | Un programme du même compte Fedora peut joindre Ollama directement : limite connue (R12) |
@@ -29,9 +29,9 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 | T-06 | Concurrence et maintenance | `CANDIDAT` | 7 · 8 | Arrêt réel d'Ollama après une génération interrompue : NOT_RUN |
 | T-07 | Sortie partielle | `CANDIDAT` | 5 · 7 | Avec de vrais modèles, sur le poste : NOT_RUN |
 | T-08 | Authentification et droits | `CANDIDAT` | 6 · 10 | Le rejeu d'une connexion navigateur enregistrée n'a pas été essayé. Le nombre d'essais de mot de passe du relais n'est pas limité |
-| T-09 | Administration et modèles | `CANDIDAT` | 5 · 12 | Le greffon amont skill-workshop reste actif, réservé à l'administrateur ; décision à prendre |
+| T-09 | Administration et modèles | `CANDIDAT` | 5 · 12 | Le greffon amont skill-workshop est coupé depuis le 26 décembre 2026. Poste : NOT_RUN |
 | T-10 | Secrets et données | `CANDIDAT` | 7 · 6 | R07 ouvert pour l'administrateur : l'effet d'une connexion volontaire « Connect My GitHub » n'est pas qualifié ; elle est refusée à quotidien. Ne pas utiliser ce bouton |
-| T-11 | Vie privée | `PARTIEL` | 3 · 5 | Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : décision à prendre. Bouton « Connect My GitHub » : voir T-10 |
+| T-11 | Vie privée | `PARTIEL` | 3 · 5 | Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : accepté par Mathias. Bouton « Connect My GitHub » : voir T-10 |
 | T-12 | Séparation des rôles et projets | `CANDIDAT` | 6 · 8 | Aucun manque logiciel connu. Poste : NOT_RUN |
 | T-13 | Fichiers et artefacts | `CANDIDAT` | 10 · 8 | OpenClaw garde sur le disque chaque fichier envoyé, même refusé. Coller une capture sous Wayland : NOT_RUN |
 | T-14 | Historique | `CANDIDAT` | 6 · 8 | Une discussion de l'Atelier se relit, elle ne se reprend pas dans OpenClaw (choix D-G05-T4B-01). Vraies discussions : NOT_RUN |
@@ -58,9 +58,8 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 | Sujet | Pourquoi |
 | --- | --- |
 | Approuver le candidat OpenClaw | Tant que ce n'est pas fait, ni le relais ni la bascule ne s'appliquent sur le poste |
-| Greffon amont `skill-workshop` | Actif par défaut. Ses générations sont refusées, mais le garder ou le couper reste à décider |
-| Catalogue ClawHub au démarrage | Une lecture publique, sans donnée du poste, qu'aucun réglage ne coupe |
-| Node 24.18.0 | OpenClaw recommande 24.22.1 ou plus |
+
+Les trois autres décisions (module `skill-workshop`, catalogue ClawHub, Node) sont prises depuis le 26 décembre 2026 : [dossier OpenClaw](G05_DOSSIER_OPENCLAW.md).
 
 ### Connu et accepté pour l'instant
 

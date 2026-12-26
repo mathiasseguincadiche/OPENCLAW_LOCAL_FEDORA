@@ -1,6 +1,8 @@
 # G05 — Dossier OpenClaw : ce que Mathias doit décider avant l'installation
 
-Préparé le 26 décembre 2026, à la demande de Mathias. Ce dossier mesure et recommande. **Il n'approuve rien et ne change aucune version.**
+Préparé le 26 décembre 2026, à la demande de Mathias.
+
+**Décision de Mathias, le 26 décembre 2026 : les quatre premières recommandations du §1 sont acceptées.** `skill-workshop` est coupé (§4). Le candidat OpenClaw reste **non approuvé** : c'est une étape à part (§6).
 
 **Aujourd'hui, l'installation réelle s'arrêterait avant de toucher au poste.** Le candidat OpenClaw 2026.12.7 n'est pas approuvé, et l'archive désignée par le guide contient un ancien verrou.
 
@@ -10,9 +12,9 @@ Préparé le 26 décembre 2026, à la demande de Mathias. Ce dossier mesure et r
 | --- | --- | --- |
 | Version d'OpenClaw | Garder **2026.12.7** pour l'installation | Tout G05 a été mesuré dessus. Aucun avis de sécurité connu ne vise OpenClaw lui-même |
 | Node | Accepter la version fournie par Fedora : **24.22.3** | Rien à installer à la main. Contrôles rejoués avec elle (§3) |
-| Plugin `skill-workshop` | Le **couper**, dans une petite PR à part | Il est fait pour apprendre sans demander. Il ne sert pas ici : son outil n'est pas proposé au modèle (§4) |
+| Plugin `skill-workshop` | Le **couper** | Il est fait pour apprendre sans demander. Il ne sert pas ici : son outil n'est pas proposé au modèle (§4) |
 | Catalogue ClawHub | Accepter la lecture au démarrage | Lecture publique, sans donnée du poste. La bloquer demande un composant de plus (§5) |
-| Approbation du candidat | Après les quatre choix ci-dessus, dans une PR dédiée | §6 |
+| Approbation du candidat | Après ces quatre choix, dans une PR dédiée | §6 |
 
 ## 2. Version d'OpenClaw
 
@@ -53,7 +55,21 @@ Essai du 26 décembre avec Node 24.18.0, 12 questions dans une conversation de `
 
 D'après la documentation d'OpenClaw, la relecture se déclenche après 10 réponses, et jamais quand l'outil est caché. Chez nous, il l'est. S'il se déclenchait quand même, la porte d'inférence refuserait toute génération hors d'un tour admis.
 
-**Pour le couper**, il faut donc écrire aussi `meta.migrations.skillWorkshopPlugin: true`. C'est un changement de configuration : il demande sa PR et ses contrôles. Le laisser reste acceptable.
+### Module coupé
+
+La configuration de ClawFedora contient maintenant `enabled: false`, et la garde du Gateway refuse de démarrer si le module revient.
+
+**Correction.** La première version de ce dossier disait d'écrire aussi la marque de migration `meta.migrations.skillWorkshopPlugin`. C'était faux pour une vraie installation : OpenClaw **refuse** toute la configuration si elle contient cette marque, qu'il gère lui-même. L'essai écrivait le fichier directement, sans passer par l'installateur.
+
+Vérifié ensuite avec les vraies commandes, `openclaw setup` puis `config patch` :
+
+| Départ | Résultat |
+| --- | --- |
+| Installation neuve | OpenClaw pose sa marque lui-même. Le module est coupé, aucun outil, et le reste après une seconde application et `doctor --fix` |
+| Installation où le module était déjà autorisé | Même résultat |
+| Fichier sans marque | Même résultat : la marque est posée à l'écriture |
+
+La CI rejoue le cas d'une ancienne installation où le module était actif. `doctor --fix` peut aussi ajouter `ollama` aux modules autorisés : la garde refuse alors de démarrer. Relancer `./menu.sh --action configure-openclaw` remet la liste prévue.
 
 **Limite :** en autorisant l'outil exprès, il n'est pas apparu non plus. L'essai montre donc que rien ne se passe, sans prouver laquelle des protections l'empêche. Seul `chef-operations` a été essayé ; les sept rôles ont le même profil d'outils.
 
@@ -67,8 +83,8 @@ Aucun réglage ne coupe cette lecture. Sa documentation annonce un réglage du c
 
 | Étape | Qui | État |
 | --- | --- | --- |
-| 1. Choisir les réponses du §1 | Mathias | À faire |
-| 2. Si le module est à couper : PR de configuration | Claude prépare, Mathias fusionne | Selon l'étape 1 |
+| 1. Choisir les réponses du §1 | Mathias | Fait le 26 décembre |
+| 2. Couper `skill-workshop` | Claude prépare, Mathias fusionne | En revue |
 | 3. Créer un nouveau brouillon de release : onglet Actions, « npm Tar8 Distribution Rebuild », « Run workflow » sur `main`, avec `prepare_draft_release` | Mathias, ou Claude avec son accord | À faire |
 | 4. PR d'approbation : empreintes du nouveau brouillon et `deployment_approved: true` | Claude prépare, Mathias fusionne | Après l'étape 3 |
 | 5. Relancer l'audit npm quelques jours avant l'installation | Claude | Un avis élevé publié entre-temps bloque l'installation. C'est arrivé le 22 décembre |

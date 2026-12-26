@@ -129,6 +129,9 @@ def _profile(cli: str, runtime: Path) -> tuple[int, str]:
     config["gateway"]["port"] = port
     config["gateway"]["auth"] = {"mode": "token", "token": token}
     config["gateway"]["http"]["endpoints"]["chatCompletions"]["enabled"] = True
+    # Written directly here; on a workstation ``openclaw setup`` stamps this marker, without
+    # which the first start erases the skill-workshop entry (check_openclaw_schema.py).
+    config["meta"] = {"migrations": {"skillWorkshopPlugin": True}}
     path = state / "openclaw.json"
     path.write_text(json.dumps(config))
     path.chmod(0o600)

@@ -23,7 +23,8 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ### G05 — Dossier OpenClaw
 
-- [Dossier](docs/validation/G05_DOSSIER_OPENCLAW.md) pour la décision de Mathias : version, Node, `skill-workshop`, ClawHub, et étapes jusqu'à l'installation. Rien n'est approuvé.
+- [Dossier](docs/validation/G05_DOSSIER_OPENCLAW.md) pour la décision de Mathias : version, Node, `skill-workshop`, ClawHub, et étapes jusqu'à l'installation. Les quatre premières recommandations sont acceptées ; le candidat reste non approuvé.
+- Le module amont `skill-workshop` est coupé. La garde du Gateway refuse de démarrer s'il revient, et la CI vérifie la coupure avec les vraies commandes d'OpenClaw.
 - Guide d'installation : le brouillon de release cité contient l'ancien verrou ; c'est maintenant écrit.
 
 ### G05-T6b — OpenClaw seul au quotidien

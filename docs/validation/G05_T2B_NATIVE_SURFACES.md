@@ -177,7 +177,7 @@ Un registre ancien laissé par un Gateway planté nomme un propriétaire mort ou
 - un modèle d'agent hors `ollama/` : principal, replis, image, PDF et `modelPolicy.allow` ;
 - un plugin hors du périmètre géré : `parallel`, `clawfedora-toolkit`, `memory-core`, et `skill-workshop`.
 
-`skill-workshop` est fourni avec le candidat, activé par défaut, et ne déclare qu'un outil, aucun fournisseur. Le Gateway l'ajoute lui-même à `plugins.allow` au démarrage (mesuré). Son mode autonome n'est pas évalué ici (registre, « À décider »).
+`skill-workshop` est fourni avec le candidat, activé par défaut, et ne déclare qu'un outil, aucun fournisseur. Le Gateway l'ajoute lui-même à `plugins.allow` au démarrage (mesuré). Son mode autonome n'est pas évalué ici (registre, « À décider »). **Depuis le 26 décembre 2026**, il est coupé et refusé par la garde ([dossier OpenClaw](G05_DOSSIER_OPENCLAW.md)).
 
 Le refus intervient à trois moments :
 - **avant le démarrage**, `ExecStartPre … gateway_guard --before-start` : le Gateway ne démarre pas ;
