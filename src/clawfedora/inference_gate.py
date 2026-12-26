@@ -250,9 +250,10 @@ def compacting(runtime: Path, turn: Turn) -> bool:
 def without_tools(body: bytes) -> bytes:
     """The same request with no tool to call.
 
-    Since 2026.12.21 OpenClaw writes its summaries from the original request, tools
-    included, and asks for none to be used (``toolChoice: none``), which Ollama ignores.
-    Removing them here makes it certain. An unreadable body is left as it is: refused later."""
+    Since the update of 26 December 2026, OpenClaw writes its summaries from the original
+    request, tools included, and asks for none to be used (``toolChoice: none``), which
+    Ollama ignores. Removing them here makes it certain. An unreadable body is left as it
+    is: refused later."""
     try:
         payload = json.loads(body or b"{}")
     except (ValueError, RecursionError):

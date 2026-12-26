@@ -569,6 +569,8 @@ def test_the_evidence_supports_its_verdicts(check: dict[str, Any], evidence: dic
      "browser_credential_needs_its_own_password"),
     ("enabled.credential.admin.other_identity.refusal", None,
      "browser_credential_needs_its_own_password"),
+    ("enabled.credential.admin.loopback.refusal", ["UNAVAILABLE", "PROTOCOL_MISMATCH"],
+     "browser_credential_needs_its_own_password"),
     ("enabled.credential.admin.loopback_http.status", 404,
      "browser_credential_needs_its_own_password"),
     ("enabled.credential.quotidien.again.scopes", ["operator.admin"],

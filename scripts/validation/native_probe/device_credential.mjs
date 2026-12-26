@@ -1,5 +1,5 @@
-// Validation only. Since 2026.12.21 a browser signed in through the relay keeps a personal
-// credential, bound to its key. This client signs in once like that browser, then presents
+// Validation only. Since the update of 26 December 2026, a browser signed in through the
+// relay keeps a personal credential, bound to its key. This client signs in once like that browser, then presents
 // the credential elsewhere. Reports the scopes or the refusal; never the credential itself.
 // The key and the credential stay in one private file of the disposable profile.
 // usage: node device_credential.mjs <plan.json>  -> one JSON object per line on stdout.
@@ -24,6 +24,7 @@ function device(pem, token, nonce) {
     signature: sign(null, Buffer.from(text), key).toString("base64url") };
 }
 
+let build = "";
 const attempt = (step) => new Promise((resolve) => {
   const secret = step.authorization ? process.env[step.authorization] : "";
   const ws = new WebSocket(step.url, { headers: {
@@ -36,7 +37,8 @@ const attempt = (step) => new Promise((resolve) => {
     if (message.event === "connect.challenge") {
       const token = step.issue ? "" : kept.token;
       ws.send(JSON.stringify({ type: "req", id: "1", method: "connect", params: {
-        minProtocol: 3, maxProtocol: 99, client: plan.client, role: "operator",
+        minProtocol: 3, maxProtocol: 99,
+        client: build ? { ...plan.client, buildId: build } : plan.client, role: "operator",
         scopes: plan.scopes, caps: [], commands: [], permissions: {}, locale: "fr-FR",
         auth: token ? { deviceToken: token } : {}, userAgent: "g05-device-credential",
         device: device(step.otherKey ? newKey() : kept.key, token, message.payload.nonce) } }));
@@ -51,6 +53,9 @@ const attempt = (step) => new Promise((resolve) => {
         }
       } else {
         row.refusal = [message.error?.code ?? null, message.error?.details?.code ?? null];
+        // The Gateway only talks to its own page, and names its build: what a reload brings.
+        const named = message.error?.details?.gatewayBuildId;
+        if (named && !build) { build = named; row.reload = true; }
       }
       ws.close();
     }
@@ -67,6 +72,8 @@ for (const step of plan.tries) {
       ...(step.headers ?? {}), Authorization: `Bearer ${kept.token}` } });
     out({ label: step.label, status: answer.status });
   } else {
-    out(await attempt(step));
+    let row = await attempt(step);
+    if (row.reload) row = await attempt(step);
+    out(row);
   }
 }

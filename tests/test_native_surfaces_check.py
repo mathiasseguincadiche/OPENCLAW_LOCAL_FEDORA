@@ -213,7 +213,8 @@ def _report() -> dict[str, Any]:
             "ungated-disabled": {**ungated(), "ollama_peers": {
                 "POST /api/chat <- openclaw-gateway": 5}},
             "ungated-load-error": ungated(),
-            "network": {"started_offline": True, "startup_hosts": ["clawhub.ai"],
+            "network": {"started_offline": True, "startup_hosts": [],
+                        "search_hosts": ["clawhub.ai"],
                         "guard": {"result": "admission_hook_active"}, "guard_hosts": []},
         },
         "upstream_windows": {"count": 4, "overlapping_requests": 0,
@@ -312,8 +313,9 @@ def _set(report: dict[str, Any], path: str, value: Any) -> None:
     ("profiles/network/guard/result", "refused", "guard_offline_no_network"),
     ("profiles/network/startup_hosts", ["catalog.openclaw.ai", "clawhub.ai"],
      "startup_offline_without_model_catalog"),
-    ("profiles/network/startup_hosts", [], "startup_offline_without_model_catalog"),
-    ("profiles/network/startup_hosts", ["example.org"], "upstream_plugin_feed_at_startup_observed"),
+    ("profiles/network/startup_hosts", ["clawhub.ai"], "startup_offline_without_model_catalog"),
+    # Nothing seen proves nothing unless the witness saw the search.
+    ("profiles/network/search_hosts", [], "clawhub_reached_only_when_asked"),
     ("profiles/hardened/pairing/paired_after", 1, "no_silent_local_pairing_with_witness"),
     ("profiles/default/pairing/paired_after", 0, "no_silent_local_pairing_with_witness"),
     ("profiles/hardened/browser/token_scopes_after_secret", [["operator.read"]],

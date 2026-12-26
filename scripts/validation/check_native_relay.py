@@ -325,13 +325,14 @@ def _credential_bound(on: dict[str, Any], after: dict[str, Any],
 
     def shut(row: dict[str, Any] | None) -> bool:
         return (row is not None and row.get("scopes") is None and bool(row.get("refusal"))
-                and not row.get("skipped") and row["refusal"] != "timeout")
+                and not row.get("skipped") and row["refusal"] != "timeout"
+                and "PROTOCOL_MISMATCH" not in row["refusal"])
     return (on.get("signed_in", {}).get("issued") is True
             and own(on["signed_in"]) and own(on.get("again", {}))
             and all(shut(on.get(name)) for name in (
                 "without_password", "other_identity", "other_key", "loopback",
                 "loopback_page", "loopback_forged"))
-            and on.get("loopback_http", {}).get("status") in (401, 403)
+            and on.get("loopback_http", {}).get("status") == 401
             and all(shut(after.get(name)) for name in ("loopback", "loopback_page")))
 
 

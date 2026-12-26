@@ -45,7 +45,7 @@ KEPT = {
     "chat.pendingInputs.dismiss", "session.suggestions.add", "projects.moveSession",
     "projects.moveSessionOptions", "portal.session.close", "portal.session.list",
     "portal.session.open", "plugins.sessionAction", "sessions.github.publish",
-    # Since 2026.12.21: a video for its own conversation; the welcome of a first run, which
+    # Since 26 December 2026: a video for its own conversation; the welcome of a first run, which
     # answers "not started" with several agents; every GitHub action but the merge, all tried
     # by ``_beyond`` (before, the unknown action of the empty request was refused).
     "chat.videoUpload", "openclaw.setup.welcome.start", "sessions.github.action"}
@@ -157,6 +157,9 @@ def _beyond(caller: Caller, key: str) -> list[list[Any]]:
         ("another machine", "sessions.create", {"agentId": CHEF, "execNode": "x"}),
         ("a repository", "sessions.create",
          {"agentId": CHEF, "projectGitUrl": "https://github.com/exemple/exemple"}),
+        ("a repository to clone", "sessions.create",
+         {"agentId": CHEF, "message": "x",
+          "projectGitUrl": "https://github.com/exemple/exemple.git"}),
         ("another folder", "sessions.create", {"agentId": CHEF, "cwd": "/etc"}),
         ("GitHub publication", "sessions.github.publish",
          {**mine, "idempotencyKey": str(uuid.uuid4()), "title": "x", "body": "x"}),
@@ -212,7 +215,10 @@ def _climb(gateway: probe.Probe, env: dict[str, str], password: str,
         {"label": "ask", "rpc": "device.scopes.requestUpgrade", "params": {"scopes": wanted}},
         {"signal": str(asked)}, {"waitFile": str(approved), "timeout": 40000},
         {"wait": 2000}, {"label": "now", **admin_only},
-        {"reload": 1}, {"wait": 6000}, {"label": "reloaded", **admin_only}]}))
+        # The approval replaces the credential of this browser: the page drops the old one at
+        # the first reload ("expects its token") and signs in again at the second.
+        {"reload": 1}, {"wait": 6000}, {"reload": 1}, {"wait": 6000},
+        {"label": "reloaded", **admin_only}]}))
     browser = subprocess.Popen(
         ["node", str(probe.ASSETS / "ui_session.mjs"), str(plan)], text=True,
         env={**gateway.env, **surfaces._browser_env(playwright),
@@ -309,7 +315,7 @@ def verdicts(r: dict[str, Any]) -> dict[str, str]:
             now == "refused" or m.split(".")[-2] in ("approval", "question", "grants")
             for m, now in r["announced"].items()),
         "accounts_and_logs_unread": all(reads.get(m) == "refused" for m in SENSITIVE_READS),
-        "nothing_more_through_open_methods": len(r["beyond"]) == 14 + len(GITHUB_ACTIONS)
+        "nothing_more_through_open_methods": len(r["beyond"]) == 15 + len(GITHUB_ACTIONS)
         and [row[0] for row in r["beyond"] if row[1] == "ok"] == ["prediction"]
         and ["GitHub merge", "refused"] in [row[:2] for row in r["beyond"]]
         and r["beyond_asks_no_model"],

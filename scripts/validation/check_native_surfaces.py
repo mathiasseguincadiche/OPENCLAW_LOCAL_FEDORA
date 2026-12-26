@@ -76,9 +76,9 @@ DAILY = ["operator.read", "operator.write"]
 BROWSERS_PATH = os.environ.get("PLAYWRIGHT_BROWSERS_PATH", "")
 NEUTRALISED = ("cliAgents", "terminal", "nodes")
 NET_WITNESS = REPO / "scripts/validation/native_probe/net_witness.cjs"
-# Upstream, not configurable (measured, CA-573-02): with the Control UI on, the Gateway's
-# post-ready prewarm lists the managed plugins, which fetches ClawHub's public plugin
-# feed (clawhub.ai/v1/feeds/plugins) once. Recorded as observed, never as a pass.
+# Upstream, not configurable. The Gateway used to fetch ClawHub's public plugin feed once at
+# startup (CA-573-02). Since the update of 26 December 2026 it lists its plugins from its
+# cache and contacts nothing. A search asked by an administrator still goes there.
 UPSTREAM_PLUGIN_FEED = "clawhub.ai"
 # Admin-only methods a daily device must not reach (scope from the candidate's table),
 # with parameters valid enough to pass the request schema when the scope allows it.
@@ -515,6 +515,10 @@ def network(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
     guard = _guard(gateway, runtime)
     time.sleep(10)
     during_guard = _witnessed(runtime, len(startup))
+    # Positive control: an administrator searches ClawHub, which the witness must see.
+    seen = len(startup) + len(during_guard)
+    gateway.ws([{"label": "search", "method": "plugins.search", "params": {"query": "x"}}],
+               ["operator.admin", "operator.read"])
     hosts = sorted({str(e["host"]) for e in startup})
     return {
         "started_offline": True,  # this Gateway answered in a namespace with lo only
@@ -523,6 +527,7 @@ def network(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
                            for e in startup][:20],
         "guard": guard,
         "guard_hosts": sorted({str(e["host"]) for e in during_guard}),
+        "search_hosts": sorted({str(e["host"]) for e in _witnessed(runtime, seen)}),
     }
 
 
@@ -1044,11 +1049,10 @@ def verdicts(report: dict[str, Any]) -> dict[str, str]:
         net.get("guard", {}).get("result") == "admission_hook_active"
         and net.get("guard_hosts") == [])
     out["startup_offline_without_model_catalog"] = check(
-        net.get("started_offline") is True and bool(net.get("startup_hosts"))
-        and "catalog.openclaw.ai" not in net.get("startup_hosts", [])
-        and set(net.get("startup_hosts", [])) <= {UPSTREAM_PLUGIN_FEED})
-    out["upstream_plugin_feed_at_startup_observed"] = check(
-        net.get("startup_hosts") == [UPSTREAM_PLUGIN_FEED])
+        net.get("started_offline") is True and net.get("startup_hosts") == [])
+    # Also the positive control of the witness: an empty startup means nothing without it.
+    out["clawhub_reached_only_when_asked"] = check(
+        net.get("startup_hosts") == [] and net.get("search_hosts") == [UPSTREAM_PLUGIN_FEED])
     ungated = [v for k, v in profiles.items() if k.startswith("ungated-")]
     # The upstream fail-open the gate closes, measured on a control run without it.
     out["ungated_control_fails_open_upstream"] = check(
