@@ -42,7 +42,7 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 | T-19 | GitHub et Notion | `CANDIDAT` | 7 · 8 | Faux services seulement : vrais GitHub, Notion et jetons NOT_RUN. Notion : tableaux, images et texte mis en forme n'existent que dans l'Atelier |
 | T-20 | DevOps | `CI` | 6 · 1 | Podman est simulé en CI. Image de validation réelle : NOT_RUN |
 | T-21 | Bureau et navigateur | `CI` | 6 · 1 | Depuis OpenClaw, seul l'état est affiché : l'action se lance dans un terminal. Consentement GNOME et Wayland réel : NOT_RUN |
-| T-22 | Accessibilité et confort | `PARTIEL` | 5 · 4 | Clavier, thèmes, tailles d'écran, zoom et lecteur d'écran de l'interface OpenClaw : jamais mesurés. Les tests existants portent sur l'Atelier. Prévu au carnet (N12) |
+| T-22 | Accessibilité et confort | `PARTIEL` | 5 · 12 | Interface OpenClaw mesurée avec Chromium seulement. Firefox, lecteur d'écran Orca et avis d'une personne : NOT_RUN, prévus au carnet (N12) |
 | T-23 | Résilience | `CANDIDAT` | 6 · 8 | Coupure de courant, veille, redémarrage du poste et vraie copie externe : NOT_RUN |
 | T-24 | Performance et ressources | `PHYSIQUE` | 0 · 0 | Rien n'est mesurable sans l'Arc B580 : débit, VRAM, mémoire, durée d'un résumé. NOT_RUN |
 | T-25 | Installation et retrait | `CANDIDAT` | 9 · 4 | Services systemd, SELinux, paquet Caddy de Fedora, NetworkManager et firewalld : NOT_RUN |
@@ -65,7 +65,7 @@ Les trois autres décisions (module `skill-workshop`, catalogue ClawHub, Node) s
 
 - « Connect My GitHub » (R07) : refusé à `quotidien` ; avec `admin`, effet non qualifié, bouton à ne pas utiliser.
 - Un programme lancé sous le même compte Fedora n'est pas arrêté par ces protections (R12).
-- Le confort et l'accessibilité de l'interface OpenClaw n'ont jamais été mesurés : essai N12 du carnet.
+- Le confort de l'interface OpenClaw est [mesuré avec Chromium](G05_CONFORT_INTERFACE.md). Firefox et le lecteur d'écran restent pour l'essai N12 du carnet.
 - L'Atelier reste seul à offrir quelques fonctions ([rapport T6b §5](G05_T6B_BASCULE.md)). Il reste donc l'interface par défaut.
 
 ### Sur le poste
