@@ -12,6 +12,8 @@ from typing import Any
 
 import pytest
 
+from clawfedora.core_config import root_contract
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -198,7 +200,9 @@ def test_installer_reads_exact_pins_without_third_party_python_packages() -> Non
         capture_output=True,
         check=True,
     )
-    assert result.stdout.splitlines() == ["2026.12.7", "0.40.19"]
+    assert result.stdout.splitlines() == [
+        root_contract(ROOT, "runtime_versions.yaml")[name]["version"]
+        for name in ("openclaw", "ollama")]
 
 
 def test_openclaw_toolkit_inventory_matches_the_plugin() -> None:

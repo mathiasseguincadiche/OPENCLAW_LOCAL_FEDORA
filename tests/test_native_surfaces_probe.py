@@ -22,9 +22,11 @@ from typing import Any
 import pytest
 
 from clawfedora.agent_environment import agent_environment
+from clawfedora.core_config import root_contract
 from clawfedora.project_worker import worker_lock
 
 ROOT = Path(__file__).resolve().parents[1]
+PIN = root_contract(ROOT, "runtime_versions.yaml")["openclaw"]["version"]
 SCRIPT = ROOT / "scripts/validation/probe_native_surfaces.py"
 probe = runpy.run_path(str(SCRIPT))
 EVIDENCE = ROOT / "docs/validation/evidence-g05-t1/probe-report.json"
@@ -324,7 +326,7 @@ def test_preflight_refuses_root_extra_interfaces_and_unapproved_closures(
     legacy = staged(ROOT / "config/npm-runtime/package-lock.json")
     identity = probe["candidate_identity"](approved)
     assert identity["distribution"] == "npm-tar8-candidate"
-    assert identity["openclaw"]["version"] == "2026.12.7"
+    assert identity["openclaw"]["version"] == PIN
     assert probe["candidate_identity"](legacy)["distribution"] == "legacy-quarantined"
     preflight = probe["preflight"]
     monkeypatch.setattr(os, "geteuid", lambda: 0)

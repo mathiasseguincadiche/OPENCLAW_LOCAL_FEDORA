@@ -10,8 +10,8 @@ from pathlib import Path
 
 policy = runpy.run_path(str(Path(__file__).with_name("check_npm_tar8_policy.py")))
 FILES = {
-    "package.json": policy["MANIFEST"],
-    "package-lock.json": policy["LOCK"],
+    "package.json": policy["digests"]()["package.json"],
+    "package-lock.json": policy["digests"]()["package-lock.json"],
 }
 ARCHIVE = "rebuild-inputs/npm-12.2.3.tgz"
 ARCHIVE_SRI = policy["closure"]["PORTABLE_ARCHIVE"]

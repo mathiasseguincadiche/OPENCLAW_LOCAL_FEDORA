@@ -28,7 +28,19 @@ PORTABLE_ARCHIVE = (
     "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4c"
     "UXdcD4tmDAcIAM3SRlyicpg=="
 )
-PINS = {"openclaw": "2026.12.7", "@openclaw/parallel-plugin": "2026.12.7"}
+
+
+def openclaw_version(root: Path = REPO) -> str:
+    """The only place that states the version: config/runtime_versions.yaml."""
+    text = (root / "config/runtime_versions.yaml").read_text(encoding="utf-8")
+    match = re.search(r'(?m)^openclaw:\n  version: "(20\d{2}\.\d{1,2}\.\d{1,3})"$', text)
+    if match is None:
+        raise ValueError("exact OpenClaw version missing")
+    return match[1]
+
+
+# OpenClaw and its Parallel plugin always advance together.
+PINS = {"openclaw": openclaw_version(), "@openclaw/parallel-plugin": openclaw_version()}
 
 
 def helper(name: str) -> dict[str, Any]:

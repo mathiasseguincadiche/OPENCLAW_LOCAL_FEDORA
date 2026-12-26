@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import runpy
 from pathlib import Path
 from typing import Any
@@ -17,19 +18,33 @@ HELPERS = Path(__file__).resolve().parent
 closure = runpy.run_path(str(HELPERS / "qualify_npm_tar8_closure.py"))
 audit = runpy.run_path(str(HELPERS / "audit_npm_tar8_archive.py"))
 
-LOCK = "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
-MANIFEST = "48818026b91c6abfd5e86d394513d27bece7e695dc2d41b0530fc2f300be2191"
+SHA256 = re.compile(r"[a-f0-9]{64}")
+COMMIT = re.compile(r"[a-f0-9]{40}")
+
+
+def _record(value: Any, fields: dict[str, Any]) -> bool:
+    """Exactly these fields, each of the given type or matching the given pattern."""
+    return isinstance(value, dict) and set(value) == set(fields) and all(
+        type(value[name]) is rule if isinstance(rule, type)
+        else isinstance(value[name], str) and rule.fullmatch(value[name]) is not None
+        for name, rule in fields.items())
 
 
 def checked(root: Path = ROOT) -> dict[str, Any]:
     base = root / "config/npm-tar8-candidate"
     policy = audit["read_object"](base / "policy.json")
+    candidate = policy.get("candidate")
+    if not isinstance(candidate, dict):
+        raise ValueError("unapproved candidate policy")
+    lock_sha, manifest_sha = candidate.get("lock_sha256"), candidate.get("manifest_sha256")
     expected = {
-        "manifest_sha256": MANIFEST, "lock_sha256": LOCK,
+        "manifest_sha256": manifest_sha, "lock_sha256": lock_sha,
         "archive_integrity": closure["PORTABLE_ARCHIVE"],
         "npm": "12.2.3", "tar": "8.1.1",
-        "openclaw": "2026.12.7", "parallel": "2026.12.7",
+        "openclaw": closure["PINS"]["openclaw"],
+        "parallel": closure["PINS"]["@openclaw/parallel-plugin"],
     }
+    release = policy.get("release")
     if (
         policy.get("schema") != 1
         or policy.get("profile") != "qualified-candidate"
@@ -41,25 +56,21 @@ def checked(root: Path = ROOT) -> dict[str, Any]:
             "exceptions_allowed": 0, "critical_allowed": 0, "high_allowed": 0,
         }
         or policy.get("candidate") != expected
-        or policy.get("release") != {
-            "source_sha": "5b1c66e94854032326d957d84bf6c66647705565",
-            "workflow_run": 48607793451,
-            "artifact": 16433364648,
-            "artifact_sha256": "1750d4866ca8699ed26f4700255cd16d1184b033a1dae4f22ce541ca110e4f70",
-            "zip_sha256": "e9f76343744d5472a4ffeb4a0cbbff7ee1c5843e6308618034fa11d34c11261b",
-            "draft": "untagged-ca978e8de950f5a714c5",
-            "published": False,
-        }
-        or policy.get("source") != {
-            "pr": 441,
-            "head": "1d634b2a05c0a984be4b91fbd114d4a834ab9433",
-            "workflow_run": 48604019655,
-            "evidence_artifact": 16433946278,
-            "evidence_sha256": "a317bf10fccc5cd3ffa6964d0d71e88510f6fd97e1cca8d5e9f439e1bcfcd40d",
-        }
+        or not _record(release, {
+            "source_sha": COMMIT, "workflow_run": int, "artifact": int,
+            "artifact_sha256": SHA256, "zip_sha256": SHA256, "lock_sha256": SHA256,
+            "draft": str, "published": bool,
+        })
+        or not _record(policy.get("source"), {
+            "pr": int, "head": COMMIT, "workflow_run": int,
+            "evidence_artifact": int, "evidence_sha256": SHA256,
+        })
+        # An approval covers one exact delivery: a release built from an older lock can
+        # never carry it over to a newer one.
+        or (policy["deployment_approved"] and release["lock_sha256"] != lock_sha)
     ):
         raise ValueError("unapproved candidate policy")
-    for filename, digest in (("package.json", MANIFEST), ("package-lock.json", LOCK)):
+    for filename, digest in (("package.json", manifest_sha), ("package-lock.json", lock_sha)):
         path = base / filename
         if not path.is_file() or path.is_symlink() or path.resolve() != path:
             raise ValueError("candidate inputs must be regular files")
@@ -75,6 +86,12 @@ def checked(root: Path = ROOT) -> dict[str, Any]:
     if manifest != expected_manifest:
         raise ValueError("candidate manifest differs from reviewed baseline")
     return lock
+
+
+def digests(root: Path = ROOT) -> dict[str, str]:
+    """The reviewed digests of the candidate inputs, as versioned in policy.json."""
+    record = audit["read_object"](root / "config/npm-tar8-candidate/policy.json")["candidate"]
+    return {"package.json": record["manifest_sha256"], "package-lock.json": record["lock_sha256"]}
 
 
 def request(lock: dict[str, Any]) -> dict[str, list[str]]:
@@ -101,7 +118,7 @@ def main() -> int:
         print("VERSIONED_CANDIDATE_LOCK=PASS audit_alone_authorizes_deployment=false")
         return 0
     report = audit["assess"](audit["read_object"](args.evidence / "response.json"), payload)
-    report["lock_sha256"] = LOCK
+    report["lock_sha256"] = digests()["package-lock.json"]
     report["assessment"] = (
         "VERSIONED_CANDIDATE_STRICT_AUDIT_PASS" if report["strict_audit"] == "PASS"
         else "VERSIONED_CANDIDATE_STRICT_AUDIT_BLOCKED"

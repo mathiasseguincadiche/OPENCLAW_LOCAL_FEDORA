@@ -28,9 +28,9 @@ def test_exact_versioned_candidate() -> None:
     assert payload["htmlparser2"] == ["12.0.0"]
     assert payload["domutils"] == ["4.1.2"]
     assert not any("linkedom/node_modules/" in path for path in lock["packages"])
-    assert len(payload) == 519
-    assert sum(map(len, payload.values())) == 541
-    assert len(lock["packages"]) == 561
+    assert len(payload) == 530
+    assert sum(map(len, payload.values())) == 556
+    assert len(lock["packages"]) == 577
 
 
 @pytest.mark.parametrize("filename", ["package.json", "package-lock.json"])

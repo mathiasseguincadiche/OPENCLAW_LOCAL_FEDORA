@@ -48,6 +48,7 @@ import probe_native_surfaces as probe
 
 from clawfedora import relay
 from clawfedora.agent_environment import AGENT_CWD
+from clawfedora.core_config import root_contract
 from clawfedora.lifecycle import model_plan
 
 REPO = probe.REPO
@@ -56,7 +57,8 @@ DAILY = relay.IDENTITIES["quotidien"]
 ADMIN = ["operator.admin"]
 ASKED = ["operator.admin", "operator.read", "operator.write", "operator.approvals",
          "operator.pairing", "operator.questions"]
-UI = {"id": "openclaw-control-ui", "version": "2026.12.7", "platform": "Linux x86_64",
+VERSION = str(root_contract(REPO, "runtime_versions.yaml")["openclaw"]["version"])
+UI = {"id": "openclaw-control-ui", "version": VERSION, "platform": "Linux x86_64",
       "mode": "webchat"}
 BACKEND = {"id": "gateway-client", "version": "g05", "platform": "linux", "mode": "backend"}
 HOST, PROXY = "10.77.0.1", "10.77.0.2"

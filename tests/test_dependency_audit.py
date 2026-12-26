@@ -180,11 +180,9 @@ def test_the_weekly_audit_and_dependabot_are_configured() -> None:
     assert ecosystems["npm"]["open-pull-requests-limit"] == 0
 
     # Dependabot must not advance either package independently of the reviewed pair.
-    ignored = {item["dependency-name"]: item["versions"] for item in ecosystems["npm"]["ignore"]}
-    assert ignored == {"openclaw": [">=2026.12.8"], "@openclaw/parallel-plugin": [">=2026.12.8"]}
-    pinned = yaml.safe_load((ROOT / "config/runtime_versions.yaml").read_text(encoding="utf-8"))
-    version = tuple(int(part) for part in str(pinned["openclaw"]["version"]).split("."))
-    assert version < (2026, 12, 8)  # numeric: "2026.12.10" must not pass as lower
+    # Without "versions" the rule covers every version and never needs a new date.
+    assert ecosystems["npm"]["ignore"] == [
+        {"dependency-name": "openclaw"}, {"dependency-name": "@openclaw/parallel-plugin"}]
     # CodeQL init and analyze steps must always share one version.
     actions = ecosystems["github-actions"]["groups"]
     assert actions["codeql-action"]["patterns"] == ["github/codeql-action*"]
@@ -251,6 +249,12 @@ def test_only_the_approved_candidate_can_clear_quarantine(tmp_path: Path) -> Non
     record = tmp_path / "config/npm-tar8-candidate/policy.json"
     data = json.loads(record.read_text())
     data["deployment_approved"] = True
+    # The recorded release was built from an older lock: approving it covers nothing here.
+    data["release"]["lock_sha256"] = "0" * 64
+    record.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="unapproved candidate policy"):
+        gate["blocked"](tmp_path)
+    data["release"]["lock_sha256"] = data["candidate"]["lock_sha256"]
     record.write_text(json.dumps(data))
     assert not gate["blocked"](tmp_path)
     assert _active_waivers_are_reviewed_python_only()
@@ -275,6 +279,7 @@ def test_revoked_approval_and_reintroduced_waivers_block(tmp_path: Path) -> None
     record.write_text(json.dumps(data))
     assert gate["blocked"](tmp_path)
     data["deployment_approved"] = True
+    data["release"]["lock_sha256"] = data["candidate"]["lock_sha256"]
     record.write_text(json.dumps(data))
     shutil.copyfile(LEGACY_EXCEPTIONS, tmp_path / "config/dependency_audit_exceptions.json")
     assert gate["blocked"](tmp_path)
