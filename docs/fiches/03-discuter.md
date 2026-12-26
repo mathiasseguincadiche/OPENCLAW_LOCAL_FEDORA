@@ -87,6 +87,8 @@ Le navigateur `quotidien` lit les conversations du terminal, mais n'y écrit pas
 
 Toutes les commandes : [conduire un projet dans OpenClaw](04-atelier-projets.md#conduire-un-projet-dans-openclaw). Pour n'utiliser qu'OpenClaw, ou revenir : [entretenir](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier).
 
+Dans le navigateur, une commande demande deux fois Entrée : la première la choisit dans le menu, la seconde l'envoie. `Échap` arrête une réponse. L'interface suit la langue du navigateur et le thème clair ou sombre du bureau.
+
 ## Discuter dans un terminal
 
 En préparation, comme ci-dessus.

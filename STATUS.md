@@ -126,6 +126,8 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **G05-R18 — droits de `quotidien` (en revue).** Dans le navigateur, l'identité de tous les jours n'a plus que les droits sur ses propres conversations. Outils, partage public, compétences, comptes, secrets et administration lui sont refusés, méthode par méthode. Démontré sur le candidat, données et modèles simulés ; poste `NOT_RUN`. [Rapport R18](docs/validation/G05_R18_DROITS_QUOTIDIENS.md).
 
+**Confort de l'interface OpenClaw (en revue).** Mesuré pour la première fois, avec Chromium et l'identité `quotidien` : français, thèmes clair et sombre, petites fenêtres, zoom 200 %, conversation entière au clavier. Quatre défauts mineurs, tous amont. Firefox, Orca et poste : `NOT_RUN`. [Rapport](docs/validation/G05_CONFORT_INTERFACE.md).
+
 ## Bilan de préparation F06f — 14 décembre 2026
 
 La [revue finale F06f](docs/audits/2026-12-14/F06F.md) consolide F01–F06 et définit les conditions de passage vers les essais physiques. La [PR #541](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/541) est fusionnée et sa CI de main est verte : le verdict de préparation est `READY_FOR_LIVE_PREFLIGHT` pour cette référence, et non une autorisation d'installation. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED`. La prochaine étape recommandée est Try Fedora sans mutation des disques internes.
