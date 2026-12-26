@@ -10,6 +10,7 @@ import json
 import os
 import re
 import runpy
+import shlex
 import subprocess
 import sys
 from pathlib import Path
@@ -315,6 +316,9 @@ def host(tmp_path: Path, runtime: Path) -> dict[str, Path]:
     for name, body in STUBS.items():
         (stubs / name).write_text("#!/bin/bash\n" + body)
         (stubs / name).chmod(0o755)
+    # The interpreter of these tests, wherever CI installed it, as the system's python3.
+    (stubs / "python3").write_text(f'#!/bin/bash\nexec {shlex.quote(sys.executable)} "$@"\n')
+    (stubs / "python3").chmod(0o755)
     cli = home / ".openclaw/bin/openclaw"
     cli.parent.mkdir(parents=True)
     cli.write_text(CLI.replace("REQUEST", REQUEST))
