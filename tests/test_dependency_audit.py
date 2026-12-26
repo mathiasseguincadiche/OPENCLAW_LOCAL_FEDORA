@@ -155,7 +155,7 @@ def test_the_exception_file_is_complete_and_dated() -> None:
         assert dt.date.fromisoformat(item["expires"]) > dt.date.fromisoformat(item["reviewed"])
 
 
-def test_the_weekly_audit_and_dependabot_are_configured() -> None:
+def test_the_weekly_audit_is_configured_and_no_robot_opens_updates() -> None:
     workflow = yaml.safe_load(
         (ROOT / ".github/workflows/dependency-audit.yml").read_text(encoding="utf-8")
     )
@@ -173,19 +173,11 @@ def test_the_weekly_audit_and_dependabot_are_configured() -> None:
     assert "check_npm_tar8_policy.py" in text and "check_dependency_audit.py python" in text
     assert "--code-only" not in text
     assert "pip-audit==" in text
-    dependabot = yaml.safe_load((ROOT / ".github/dependabot.yml").read_text(encoding="utf-8"))
-    ecosystems = {item["package-ecosystem"]: item for item in dependabot["updates"]}
-    assert set(ecosystems) == {"github-actions", "npm", "pip"}
-    assert ecosystems["npm"]["directory"] == "/config/npm-runtime"
-    assert ecosystems["npm"]["open-pull-requests-limit"] == 0
-
-    # Dependabot must not advance either package independently of the reviewed pair.
-    # Without "versions" the rule covers every version and never needs a new date.
-    assert ecosystems["npm"]["ignore"] == [
-        {"dependency-name": "openclaw"}, {"dependency-name": "@openclaw/parallel-plugin"}]
+    # Decided by Mathias on 26 December 2026: updates are made on demand, not by a robot.
+    # The weekly audit above still reports a new security advisory.
+    for name in ("dependabot.yml", "dependabot.yaml"):
+        assert not (ROOT / ".github" / name).exists()
     # CodeQL init and analyze steps must always share one version.
-    actions = ecosystems["github-actions"]["groups"]
-    assert actions["codeql-action"]["patterns"] == ["github/codeql-action*"]
     codeql = (ROOT / ".github/workflows/codeql.yml").read_text(encoding="utf-8")
     assert len(set(re.findall(r"github/codeql-action/\w+@([0-9a-f]{40})", codeql))) == 1
     assert not (ROOT / "config/python-speech-constraints.txt").exists()
