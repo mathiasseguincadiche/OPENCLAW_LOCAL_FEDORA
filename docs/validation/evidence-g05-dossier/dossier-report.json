@@ -1,0 +1,130 @@
+{
+ "date": "2026-12-26",
+ "candidate": "2026.12.7",
+ "scope": "synthetic, sandbox; workstation NOT_RUN",
+ "node_24_22_3": {
+  "admission": {
+   "verdicts": 19,
+   "failed": []
+  },
+  "attachments": {
+   "verdicts": 38,
+   "failed": []
+  },
+  "bascule": {
+   "verdicts": 9,
+   "failed": []
+  },
+  "compaction": {
+   "verdicts": 32,
+   "failed": []
+  },
+  "dialogues": {
+   "verdicts": 33,
+   "failed": []
+  },
+  "identity": {
+   "verdicts": 13,
+   "failed": []
+  },
+  "integrations": {
+   "verdicts": 27,
+   "failed": []
+  },
+  "missions": {
+   "verdicts": 27,
+   "failed": [
+    "one_generation_at_a_time"
+   ]
+  },
+  "projects": {
+   "verdicts": 27,
+   "failed": []
+  },
+  "relay": {
+   "verdicts": 21,
+   "failed": []
+  },
+  "remote-draft": {
+   "verdicts": 14,
+   "failed": []
+  },
+  "remote-failures": {
+   "verdicts": 8,
+   "failed": []
+  },
+  "remote-notion": {
+   "verdicts": 10,
+   "failed": []
+  },
+  "remote-sources": {
+   "verdicts": 12,
+   "failed": []
+  },
+  "rights": {
+   "verdicts": 14,
+   "failed": []
+  },
+  "surfaces": {
+   "verdicts": 32,
+   "failed": []
+  },
+  "missions-relance": {
+   "verdicts": 27,
+   "failed": []
+  }
+ },
+ "skill_workshop_node_24_18_0": {
+  "managed": {
+   "turns": 12,
+   "tool_offered": false,
+   "background_generations": 0,
+   "plugin_in_allow": true
+  },
+  "witness": {
+   "turns": 12,
+   "tool_offered": false,
+   "background_generations": 0,
+   "plugin_in_allow": true
+  },
+  "off": {
+   "turns": 12,
+   "tool_offered": false,
+   "background_generations": 0,
+   "plugin_in_allow": true
+  },
+  "marked": {
+   "turns": 12,
+   "tool_offered": false,
+   "background_generations": 0,
+   "plugin_in_allow": false
+  }
+ },
+ "versions": {
+  "compared": [
+   "2026.12.7",
+   "2026.12.21"
+  ],
+  "releases_between": 14,
+  "changelog_entries": 801,
+  "dependencies_added": 3,
+  "dependencies_changed": 26,
+  "gateway_methods": [
+   556,
+   571
+  ],
+  "methods_added": 21,
+  "methods_removed": 6,
+  "scope_changes_on_common_methods": 0
+ },
+ "delivery_rehearsal": {
+  "zip_sha256": "f6a9206786eda05b46b080628650b89aa392b6b6035f0b1d72e7153a74d40860",
+  "verification": "PASS",
+  "audit": {
+   "critical": 0,
+   "high": 0,
+   "moderate": 6,
+   "low": 1
+  }
+ }
+}
