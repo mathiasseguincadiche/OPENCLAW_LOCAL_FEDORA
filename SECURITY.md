@@ -8,8 +8,8 @@ critique, ou une exception revue arrivée à expiration (`config/dependency_audi
 fait échouer le contrôle, et GitHub le notifie au propriétaire. La transition npm/tar
 proposée par #422 utilise exclusivement le verrou candidat audité sans exception ;
 les exceptions historiques sont archivées, pas actives. Les mises à jour npm du
-candidat exigent une reconstruction revue ; Dependabot propose les autres mises à jour
-par PR soumise à toute la CI. Voir [le contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). Les protections ci-dessous décrivent le fonctionnement prévu et testé dans les cas
+candidat exigent une reconstruction revue. Aucun robot ne propose de mise à jour : elles se
+font à la demande de Mathias, par PR soumise à toute la CI. Voir [le contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md). Les protections ci-dessous décrivent le fonctionnement prévu et testé dans les cas
 couverts ; elles ne constituent pas une certification de l'installation réelle.
 
 ## Protections prévues et couvertes par les tests automatisés

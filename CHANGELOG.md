@@ -4,6 +4,10 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Fin des propositions automatiques — 26 décembre 2026
+
+- Dependabot n'ouvre plus de PR de mise à jour (`.github/dependabot.yml` retiré, décision de Mathias). Les mises à jour se font à la demande, regroupées dans une PR. L'audit de sécurité hebdomadaire reste.
+
 ### OpenClaw 2026.12.21 — 26 décembre 2026
 
 - OpenClaw et le plugin Parallel passent de 2026.12.7 à 2026.12.21, six dépendances Python à leur dernière version, et la CI au Node de Fedora 45 (24.22.3). Installation non approuvée tant que Mathias ne l'a pas décidé. [Rapport](docs/validation/G05_MISE_A_JOUR_2026_12_21.md).
