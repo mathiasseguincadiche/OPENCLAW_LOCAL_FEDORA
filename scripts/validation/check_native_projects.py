@@ -106,6 +106,7 @@ class Scenario:
         mine = [b for b in BODIES[first:] if nonce in json.dumps(b.get("messages"))]
         offered = sorted({t.get("function", {}).get("name") for b in mine[:1]
                           for t in b.get("tools") or []})
+        OFFERED.setdefault(key.split(":")[1], set()).update(map(str, offered))
         after = mine[-1]["messages"] if len(mine) >= 2 else []
         # Tool results of this turn only: those after its own user message.
         index = max((i for i, m in enumerate(after) if nonce in json.dumps(m)
@@ -118,6 +119,12 @@ class Scenario:
 
 
 BODIES: list[dict[str, Any]] = []
+OFFERED: dict[str, set[str]] = {}  # the tools shown to the model, by role
+
+
+def _reviewed(role: str) -> set[str]:
+    """What ``tool_policy.yaml`` grants this role."""
+    return {*probe.root_contract(REPO, "core/tool_policy.yaml")["agents"][role]["also_allow"]}
 
 
 def _fork(s: Scenario, key: str) -> str:
@@ -387,6 +394,9 @@ def verdicts(o: dict[str, Any]) -> dict[str, str]:
             f"rattachée à `{REPLACED}`" in p["replaced_bind"]["answer"]
             and refused(p["replaced_original"]) and refused(p["replaced_copy"])
             and p["replaced_copy_bound"] is None),
+        # A new OpenClaw may offer one more tool to everyone: none passes unseen.
+        "only_reviewed_tools_offered": ok(bool(OFFERED) and not any(
+            names - _reviewed(role) for role, names in OFFERED.items())),
         "projects_unchanged": ok(o["projects_unchanged"] is True),
         "bindings_private": ok(all(m in ("700", "600") for m in o["private"].values())),
     }

@@ -79,6 +79,7 @@ REFUSAL = "ClawFedora : génération refusée par la porte d'inférence"
 OTHER_TURN = "requête d'un autre tour que le tour admis en cours"
 INTERNAL = "erreur interne de la porte"
 BUSY = "requête amont précédente encore active ou incertaine"
+TITLE = "titre automatique de conversation : la place est gardée pour la question"
 
 Peer = tuple[str, int]
 Owns = Callable[[int, Peer, Peer], bool]
@@ -282,6 +283,24 @@ def _user_texts(payload: object) -> list[str]:
     return texts
 
 
+def names_a_conversation(body: bytes) -> bool:
+    """Whether OpenClaw only asks for the title of a conversation.
+
+    It asks at the same time as the first question of a conversation opened in the page.
+    One generation runs at a time, so whichever came first made the other fail: the title
+    could take the place of the question. No setting turns it off. A question never has
+    this shape: it is not a lone JSON envelope, without a tool."""
+    try:
+        payload = json.loads(body or b"{}")
+        if not isinstance(payload, dict) or payload.get("tools"):
+            return False
+        texts = _user_texts(payload)
+        envelope = json.loads(texts[0]) if len(texts) == 1 else None
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(envelope, dict) and envelope.keys() == {"conversationLabelSource"}
+
+
 def _digest(text: str) -> str:
     """The digest the hook records: Node writes a lone surrogate as U+FFFD."""
     return hashlib.sha256(
@@ -317,6 +336,8 @@ def decide(runtime: Path, method: str, path: str, body: bytes, peer: Peer | None
     model, tools, problem = _model(body)
     if problem:
         return problem
+    if names_a_conversation(body):
+        return TITLE
     return admitted(runtime, model, peer, server=server, locks_file=locks_file, owns=owns,
                     own=own, turn=turn, tools=tools)
 

@@ -132,6 +132,29 @@ def test_a_compaction_generates_on_its_model_and_never_with_tools(tmp_path: Path
         assert _decide(runtime, tools) is None  # a turn keeps its tools
 
 
+def _title(source: str = "Question", **more: Any) -> bytes:
+    return json.dumps({"model": MODEL, "messages": [
+        {"role": "system", "content": "Generate a concise session title"},
+        {"role": "user", "content": json.dumps({"conversationLabelSource": source})}],
+        **more}).encode()
+
+
+def test_the_title_of_a_conversation_never_takes_the_place_of_its_question(
+        tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime):
+        _record(runtime)
+        assert _decide(runtime, _title()) == gate.TITLE
+        assert _decide(runtime, _title(), route="/v1/chat/completions") == gate.TITLE
+        # A question stays a question, even about this very text, in a turn with its tools.
+        quoted = [{"role": "user", "content": 'Que veut dire {"conversationLabelSource": "x"} ?'}]
+        history = [{"role": "user", "content": "Avant"}, *json.loads(_title())["messages"]]
+        for body in (_title(tools=[{"type": "function"}]), _chat(),
+                     json.dumps({"model": MODEL, "messages": quoted}).encode(),
+                     json.dumps({"model": MODEL, "messages": history}).encode()):
+            assert _decide(runtime, body) is None
+
+
 def test_ca_573_04_a_connection_of_another_process_is_refused(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with worker_lock(runtime):

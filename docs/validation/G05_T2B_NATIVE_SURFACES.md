@@ -119,7 +119,7 @@ Le worker déterministe, les tickets, la corrélation de fin de tour et la repri
 ### 3.5 Limites
 
 - Les registres d'admission sont écrits par le compte Unix de l'utilisateur. Un processus de ce compte peut en forger un. Le modèle de menace de T2a l'admet déjà : CA-572 demande de ne pas l'étendre au compte Unix lui-même.
-- Pendant un tour admis, le **propriétaire du tour** (le Gateway) peut faire relayer une inférence annexe du même modèle (titre, résumé) : elle est sérialisée derrière la génération en cours (une à la fois) et reste dans le tour admis. Un autre processus est refusé (§3.6).
+- Pendant un tour admis, le **propriétaire du tour** (le Gateway) peut faire relayer une inférence annexe du même modèle (résumé ; le titre est refusé depuis le [26 décembre](G05_MISE_A_JOUR_2026_12_21.md)) : elle est sérialisée derrière la génération en cours (une à la fois) et reste dans le tour admis. Un autre processus est refusé (§3.6).
 - Les chemins directs du worker vers Ollama (vision locale, cycle de vie, maintenance) ne passent pas par la porte. Ils restent sous `worker.lock`, comme avant.
 
 ### 3.6 CA-573-04 — Chaque requête appartient à son admission

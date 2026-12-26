@@ -453,8 +453,8 @@ def test_daily_patch_really_bounds_memory_and_disables_unsafe_tools(tmp_path: Pa
     } for model in models)
     assert all(model["reasoning"] is (model["id"] != "gemma4:12b-it-q4_K_M")
                for model in models)
-    # The model must never be able to update OpenClaw or chain a three-step tool search.
-    assert {"gateway", "presence"} <= set(patch["tools"]["deny"])
+    # The model never updates OpenClaw, writes elsewhere or chains a three-step tool search.
+    assert {"gateway", "presence", "message"} <= set(patch["tools"]["deny"])
     assert patch["tools"]["toolSearch"] is False
 
 

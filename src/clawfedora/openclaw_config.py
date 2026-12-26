@@ -284,6 +284,9 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
                 "browser",
                 # Introduced by OpenClaw 2026.10.2; not reviewed for our seven roles.
                 "skills_read",
+                # Offered to every conversation since OpenClaw 2026.12: it can send a message
+                # elsewhere than in the answer. Our seven roles only answer.
+                "message",
                 # "gateway" can run an OpenClaw update: forbidden by the exact version lock.
                 "gateway",
                 "presence",

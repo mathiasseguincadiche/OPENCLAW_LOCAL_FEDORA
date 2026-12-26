@@ -10,6 +10,8 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `python scripts/validation/update_openclaw.py` met tous les verrous à jour en une commande. Les versions et les empreintes ne sont plus recopiées dans les scripts ; un test l'interdit.
 - L'approbation du candidat est liée au verrou relu : elle ne passe plus d'une version à la suivante.
 - Porte d'inférence : les outils qu'OpenClaw joint maintenant à une demande de résumé sont retirés avant Ollama. `/compact` marche avec la 2026.12.21.
+- Porte d'inférence : le titre automatique qu'OpenClaw demande au modèle est refusé. Il pouvait prendre la place de la première question d'une conversation neuve, qui échouait.
+- L'outil `message`, proposé d'office aux rôles par la nouvelle version, est interdit : les outils des sept rôles ne changent pas. Un contrôle signale tout outil ajouté par OpenClaw.
 - Contrôle du relais : la clé que le navigateur garde est essayée sans son mot de passe, avec l'autre identité, en direct et après retour arrière.
 
 ### Revue des alertes de sécurité — 26 décembre 2026
