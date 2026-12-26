@@ -4,10 +4,6 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
-### Approbation d'OpenClaw 2026.12.21 — 26 décembre 2026
-
-- Candidat reconstruit sur `main` (run 52000068706, brouillon privé `untagged-6e555e54750b7cd35ad9`) ; politique rattachée à ce brouillon, `deployment_approved` passe à `true` par la fusion de Mathias. L'installation refuse toute autre archive.
-
 ### OpenClaw 2026.12.21 — 26 décembre 2026
 
 - OpenClaw et le plugin Parallel passent de 2026.12.7 à 2026.12.21, six dépendances Python à leur dernière version, et la CI au Node de Fedora 45 (24.22.3). Installation non approuvée tant que Mathias ne l'a pas décidé. [Rapport](docs/validation/G05_MISE_A_JOUR_2026_12_21.md).
@@ -19,6 +15,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Porte d'inférence : un résumé fait pendant un tour part lui aussi sans outils (audit).
 - `/garder` ne prend plus une ancienne réponse après une question refusée pour son fichier, qu'OpenClaw n'enregistre plus.
 - Contrôle du relais : la clé que le navigateur garde est essayée sans son mot de passe, avec l'autre identité, en direct et après retour arrière.
+- Candidat reconstruit sur `main` (run 52000068706, brouillon privé `untagged-6e555e54750b7cd35ad9`) ; politique rattachée à ce brouillon, `deployment_approved` passe à `true` par la fusion de Mathias. L'installation refuse toute autre archive.
 
 ### Revue des alertes de sécurité — 26 décembre 2026
 
