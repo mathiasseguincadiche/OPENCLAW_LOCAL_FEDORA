@@ -472,9 +472,17 @@
     "evidence-g05-t4a/missions-report.json#long_content_paged_code_last",
     "evidence-g05-t4b/dialogues-report.json#terminal_has_the_commands",
     "evidence-g05-t4b/dialogues-report.json#failed_answer_says_so",
-    "evidence-g05-t5b/questions-report.json#refusal_shown_in_a_blank_conversation"
+    "evidence-g05-t5b/questions-report.json#refusal_shown_in_a_blank_conversation",
+    "evidence-g05-confort/comfort-report.json#only_known_rule_defects",
+    "evidence-g05-confort/comfort-report.json#both_themes_follow_the_desktop",
+    "evidence-g05-confort/comfort-report.json#no_sideways_scrolling",
+    "evidence-g05-confort/comfort-report.json#message_field_usable_at_every_size",
+    "evidence-g05-confort/comfort-report.json#conversation_without_a_mouse",
+    "evidence-g05-confort/comfort-report.json#whole_page_reached_with_tab",
+    "evidence-g05-confort/comfort-report.json#every_control_named_and_focus_visible",
+    "evidence-g05-confort/comfort-report.json#outage_said_on_the_page"
    ],
-   "reste": "Clavier, thèmes, tailles d'écran, zoom et lecteur d'écran de l'interface OpenClaw : jamais mesurés. Les tests existants portent sur l'Atelier. Prévu au carnet (N12)"
+   "reste": "Interface OpenClaw mesurée avec Chromium seulement. Firefox, lecteur d'écran Orca et avis d'une personne : NOT_RUN, prévus au carnet (N12)"
   },
   {
    "id": "T-23",

@@ -1,0 +1,943 @@
+{
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-2PIeN4XoEa9xzHh+mg2XX54uxaLUzpnbSysDePqxVC1Cipr+T3/lRWMNNlmlQDjZEhKHbHtrU7l3NBMo4i6CVQ==",
+   "version": "2026.12.7"
+  },
+  "parallel": {
+   "integrity": "sha512-NaGM32uP4ikV5mVMsJTiIY20tONGaJrmHufa4KDd7o7jgXreFlvrZw/IIfvfiKQxAT3V/XryD+dnC8BPz+SO7Q==",
+   "version": "2026.12.7"
+  },
+  "policy_lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860"
+ },
+ "cleanup": {
+  "gateway": {
+   "exit_code": 0,
+   "forced_kill": false,
+   "group_empty": true
+  },
+  "gateway_port_listeners_after_stop": []
+ },
+ "first": [
+  true,
+  true
+ ],
+ "keyboard": {
+  "announced": [
+   "0 éléments dans la boîte de réception",
+   "Aucune correspondance",
+   "Terminé",
+   "Connecté"
+  ],
+  "announced before": [
+   "0 éléments dans la boîte de réception",
+   "Aucune correspondance",
+   "Connecté"
+  ],
+  "command": {
+   "enters": 2,
+   "sent": true
+  },
+  "command with a word": {
+   "enters": 1,
+   "sent": true
+  },
+  "focus after the answer": "textarea",
+  "names": "Automatisations Personnaliser Utilisation 0 éléments dans la boîte de réception Q quotidien Auxquelles je participe Expliquer le routage statique",
+  "new conversation": "textarea",
+  "stopped": {
+   "still": true,
+   "tail": "stant\n\nG05 flux G05-N-6f6c6d09 0 G05 flux G05-N-6f6c6d09 1 G05 flux G05-N-6f6c6d09 2 G05 flux G05-N-6f6c6d09 3\n\nInterrompu\nMentor infrastructure/OPS\nÀ l'instant"
+  },
+  "tabs": [
+   {
+    "name": "Aller au contenu principal",
+    "size": [
+     183,
+     38
+    ],
+    "steady": true,
+    "tag": "a",
+    "visible": true
+   },
+   {
+    "name": "Mentor infrastructure/OPS · Changer d’agent",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Sessions",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Personnes",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Automatisations",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "a",
+    "visible": true
+   },
+   {
+    "name": "Personnaliser",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "a",
+    "visible": true
+   },
+   {
+    "name": "Utilisation",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "a",
+    "visible": true
+   },
+   {
+    "name": "Pages",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Rechercher",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Parler à votre agent d’accueil",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "0 éléments dans la boîte de réception",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Menu d’identité et d’application pour quotidien",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Propriétaires: Auxquelles je participe",
+    "size": [
+     123,
+     28
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Filtrer & trier · Actif",
+    "size": [
+     28,
+     28
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Nouvelle session",
+    "size": [
+     28,
+     28
+    ],
+    "steady": true,
+    "tag": "a",
+    "visible": true
+   },
+   {
+    "name": "Réduire la barre latérale",
+    "size": [
+     28,
+     28
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Expliquer le routage statique",
+    "size": [
+     235,
+     32
+    ],
+    "steady": true,
+    "tag": "a",
+    "visible": true
+   },
+   {
+    "name": "Épingler la session",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Archiver la session: Expliquer le routage statique",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Redimensionner la barre latérale",
+    "size": [
+     6,
+     860
+    ],
+    "steady": true,
+    "tag": "resizable-divider",
+    "visible": true
+   },
+   {
+    "name": "Renommer la session Expliquer le routage statique",
+    "size": [
+     189,
+     28
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Actions pour Expliquer le routage statique",
+    "size": [
+     28,
+     28
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Panneaux",
+    "size": [
+     28,
+     28
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Aller directement à la zone de rédaction du message",
+    "size": [
+     351,
+     38
+    ],
+    "steady": true,
+    "tag": "a",
+    "visible": true
+   },
+   {
+    "name": "Discussion",
+    "size": [
+     970,
+     749
+    ],
+    "steady": true,
+    "tag": "div",
+    "visible": true
+   },
+   {
+    "name": "Répondre au message",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Copier au format markdown",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Contexte du message du samedi 26 décembre 2026 à 12:02:10 UT",
+    "size": [
+     59,
+     22
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Répondre au message",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Copier au format markdown",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Répondre au message",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Copier au format markdown",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Contexte du message du samedi 26 décembre 2026 à 12:02:16 UT",
+    "size": [
+     59,
+     22
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Répondre au message",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Copier au format markdown",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Agrandir le tableau",
+    "size": [
+     32,
+     32
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Copier le tableau",
+    "size": [
+     32,
+     32
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Activer le retour automatique à la ligne",
+    "size": [
+     32,
+     32
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Copier le code",
+    "size": [
+     32,
+     32
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "ip route add 10.0.0.0/24 via 192.0.2.1 dev eth0 proto static",
+    "size": [
+     666,
+     36
+    ],
+    "steady": true,
+    "tag": "div",
+    "visible": true
+   },
+   {
+    "name": "Contexte du message du samedi 26 décembre 2026 à 12:02:23 UT",
+    "size": [
+     59,
+     22
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Répondre au message",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Copier au format markdown",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Faire défiler jusqu’au dernier message",
+    "size": [
+     36,
+     36
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Zone de rédaction des messages",
+    "size": [
+     766,
+     33
+    ],
+    "steady": true,
+    "tag": "textarea",
+    "visible": true
+   },
+   {
+    "name": "Ajouter une pièce jointe",
+    "size": [
+     32,
+     32
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Autorisations: Par défaut (Me demander)",
+    "size": [
+     117,
+     32
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Utilisation du contexte de session : 6 sur 24.6k (0%)",
+    "size": [
+     24,
+     24
+    ],
+    "steady": true,
+    "tag": "summary",
+    "visible": true
+   },
+   {
+    "name": "Modèle de discussion: qwen3.5:9b-q4_K_M. S’applique uniqueme",
+    "size": [
+     169,
+     32
+    ],
+    "steady": true,
+    "tag": "summary",
+    "visible": true
+   },
+   {
+    "name": "Effort: Par défaut (Off)",
+    "size": [
+     50,
+     32
+    ],
+    "steady": true,
+    "tag": "summary",
+    "visible": true
+   },
+   {
+    "name": "Dictée",
+    "size": [
+     32,
+     32
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Entrée microphone",
+    "size": [
+     28,
+     28
+    ],
+    "steady": true,
+    "tag": "button",
+    "visible": true
+   },
+   {
+    "name": "Redimensionner la largeur des messages",
+    "size": [
+     8,
+     52
+    ],
+    "steady": true,
+    "tag": "div",
+    "visible": true
+   }
+  ]
+ },
+ "outage": {
+  "outage": "Aller au contenu principal Automatisations Personnaliser Utilisation 0 éléments dans la boîte de réception Q quotidien Auxquelles je participe Expliquer le routage statique Reconnexion en cours Main session Reconnexion en cours · Conversation enregistrée Aller directement à la zone de rédaction du message Montre un exemple Q via RPC -2 min Réponse riche : un point avec code un autre Hôte Rôle srv-a relais bash ip route add 10.0.0.0/24 via 192.0.2.1 dev eth0 proto static metric 100 onlink # une ligne longue Mentor infrastructure/OPS -2 min Zone de rédaction des messages Envoyer un message à Mentor infrastructure/OPS Me demander qwen3.5:9b-q4_K_M Off Reconnexion en cours"
+ },
+ "outage_words": [
+  "Déconnecté",
+  "Reconnexion",
+  "Hors ligne",
+  "Connexion perdue"
+ ],
+ "relay_on": true,
+ "rules": {
+  "look dark": {
+   "background": "color(srgb 0.068549 0.0762353 0.0957647)",
+   "lang": "fr",
+   "rich": true,
+   "theme": "dark"
+  },
+  "look light": {
+   "background": "color(srgb 0.957255 0.957255 0.957255)",
+   "lang": "fr",
+   "rich": true,
+   "theme": "light"
+  },
+  "rules dark appearance": {
+   "passed": 30,
+   "violations": [
+    {
+     "count": 1,
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "where": [
+      ".sidebar-footer-build"
+     ]
+    },
+    {
+     "count": 1,
+     "id": "link-in-text-block",
+     "impact": "serious",
+     "where": [
+      ".learn-more-link"
+     ]
+    }
+   ]
+  },
+  "rules dark chat": {
+   "passed": 33,
+   "violations": [
+    {
+     "count": 2,
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "where": [
+      "#chat-permission-cl-29\\:trigger",
+      "#chat-picker-4-trigger"
+     ]
+    },
+    {
+     "count": 1,
+     "id": "scrollable-region-focusable",
+     "impact": "serious",
+     "where": [
+      ".code-block-viewport"
+     ]
+    }
+   ]
+  },
+  "rules dark projects": {
+   "passed": 29,
+   "violations": [
+    {
+     "count": 1,
+     "id": "link-in-text-block",
+     "impact": "serious",
+     "where": [
+      ".learn-more-link"
+     ]
+    }
+   ]
+  },
+  "rules dark sessions": {
+   "passed": 30,
+   "violations": [
+    {
+     "count": 1,
+     "id": "link-in-text-block",
+     "impact": "serious",
+     "where": [
+      ".learn-more-link"
+     ]
+    }
+   ]
+  },
+  "rules dark skills": {
+   "passed": 25,
+   "violations": [
+    {
+     "count": 1,
+     "id": "link-in-text-block",
+     "impact": "serious",
+     "where": [
+      ".learn-more-link"
+     ]
+    }
+   ]
+  },
+  "rules light appearance": {
+   "passed": 30,
+   "violations": [
+    {
+     "count": 1,
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "where": [
+      ".sidebar-footer-build"
+     ]
+    },
+    {
+     "count": 1,
+     "id": "link-in-text-block",
+     "impact": "serious",
+     "where": [
+      ".learn-more-link"
+     ]
+    }
+   ]
+  },
+  "rules light chat": {
+   "passed": 31,
+   "violations": [
+    {
+     "count": 2,
+     "id": "label-content-name-mismatch",
+     "impact": "serious",
+     "where": [
+      "#chat-permission-cl-29\\:trigger",
+      "#chat-picker-2-trigger"
+     ]
+    },
+    {
+     "count": 1,
+     "id": "scrollable-region-focusable",
+     "impact": "serious",
+     "where": [
+      ".code-block-viewport"
+     ]
+    }
+   ]
+  },
+  "rules light projects": {
+   "passed": 29,
+   "violations": [
+    {
+     "count": 1,
+     "id": "link-in-text-block",
+     "impact": "serious",
+     "where": [
+      ".learn-more-link"
+     ]
+    }
+   ]
+  },
+  "rules light sessions": {
+   "passed": 30,
+   "violations": [
+    {
+     "count": 1,
+     "id": "link-in-text-block",
+     "impact": "serious",
+     "where": [
+      ".learn-more-link"
+     ]
+    }
+   ]
+  },
+  "rules light skills": {
+   "passed": 25,
+   "violations": [
+    {
+     "count": 1,
+     "id": "link-in-text-block",
+     "impact": "serious",
+     "where": [
+      ".learn-more-link"
+     ]
+    }
+   ]
+  }
+ },
+ "scope": "synthetic, throwaway runtime, Chromium",
+ "sizes": {
+  "size 1920 appearance": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 1920 chat": {
+   "composer": true,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": true
+  },
+  "size 1920 projects": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 1920 sessions": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 1920 skills": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 320 appearance": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 320 chat": {
+   "composer": true,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": true
+  },
+  "size 320 projects": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 320 sessions": {
+   "composer": null,
+   "covered": [
+    "Arbres de travail"
+   ],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 320 skills": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 390 appearance": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 390 chat": {
+   "composer": true,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": true
+  },
+  "size 390 projects": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 390 sessions": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size 390 skills": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size zoom200 appearance": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size zoom200 chat": {
+   "composer": true,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": true
+  },
+  "size zoom200 projects": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size zoom200 sessions": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  },
+  "size zoom200 skills": {
+   "composer": null,
+   "covered": [],
+   "cut": [],
+   "overflow": 0,
+   "rich": false
+  }
+ },
+ "verdicts": {
+  "answer_stopped_from_the_keyboard": "PASS",
+  "both_themes_follow_the_desktop": "PASS",
+  "cleanup_complete": "PASS",
+  "conversation_named_after_its_question": "PASS",
+  "conversation_without_a_mouse": "PASS",
+  "end_of_answer_announced": "PASS",
+  "every_control_named_and_focus_visible": "PASS",
+  "message_field_usable_at_every_size": "PASS",
+  "no_sideways_scrolling": "PASS",
+  "nothing_cut_by_the_right_edge": "PASS",
+  "only_known_covered_controls": "PASS",
+  "only_known_rule_defects": "PASS",
+  "outage_said_on_the_page": "PASS",
+  "page_in_french": "PASS",
+  "rules_ran_on_a_rich_page": "PASS",
+  "skip_links_first": "PASS",
+  "whole_page_reached_with_tab": "PASS"
+ }
+}
