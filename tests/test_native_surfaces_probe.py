@@ -31,6 +31,7 @@ SCRIPT = ROOT / "scripts/validation/probe_native_surfaces.py"
 probe = runpy.run_path(str(SCRIPT))
 EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/probe-report.json"
 REPORT = ROOT / "docs/validation/G05_T1_NATIVE_SURFACES.md"
+UPDATE = ROOT / "docs/validation/G05_MISE_A_JOUR_2026_12_21.md"
 OUTCOMES = {"INFERENCE", "STOPPED_AFTER_BEFORE_AGENT_RUN", "RUN_FAILED_BEFORE_MODEL",
             "REFUSED_BEFORE_RUN", "HARNESS_FAILURE", "NO_EVIDENCE"}
 
@@ -500,5 +501,5 @@ def test_committed_evidence_is_anonymous_complete_and_consistent() -> None:
         assert listing["failed"] == []
     text = REPORT.read_text(encoding="utf-8")
     digest = hashlib.sha256(EVIDENCE.read_bytes()).hexdigest()
-    assert digest in text, "rapport : empreinte de la preuve à jour"
+    assert digest in UPDATE.read_text(encoding="utf-8"), "rapport : empreinte de la preuve à jour"
     assert "`NOT_RUN`" in text and "CANDIDATE_SUPPORTED" in text and "BLOCKED" in text

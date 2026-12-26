@@ -252,12 +252,15 @@ def during(s: Session) -> dict[str, Any]:
         until, answer = time.monotonic() + 25, ""
         while time.monotonic() < until and not answer:
             time.sleep(0.5)
-            rows = [json.dumps(r.get("content"), ensure_ascii=False) for r in s.history(key)[2:]]
-            mine = next((i for i, row in enumerate(rows) if row.strip('"') == text), None)
-            answer = " ".join(rows[mine + 1:]) if mine is not None else ""
+            rows = s.history(key)[3:]  # after the first turn and the running question
+            reply = next((i for i, r in enumerate(rows) if nonce in json.dumps(r)
+                          and "flux" in json.dumps(r)), None)
+            answer = " ".join(json.dumps(r.get("content"), ensure_ascii=False)
+                              for r in rows[reply + 1:] if r.get("role") in ("assistant", "user")
+                              and not _own(r, text)) if reply is not None else ""
         time.sleep(0.6)
         out[name] = {"sent": sent, "running": started > first and not early, "answer": answer[:900],
-                     "reply_kept": any(nonce in row and "flux" in row for row in rows[:mine]),
+                     "reply_kept": reply == 0,
                      **s.received(started)}
     return out
 

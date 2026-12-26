@@ -7,6 +7,6 @@
   "ok": false
  },
  "expected": "error",
- "openclaw": "2026.12.7",
+ "openclaw": "2026.12.21",
  "returncode": 1
 }

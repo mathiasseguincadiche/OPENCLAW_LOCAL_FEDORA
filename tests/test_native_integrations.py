@@ -619,6 +619,10 @@ def test_the_toolkit_keeps_the_last_answer_of_the_model(runtime: Path) -> None:
     [said("user", "Q"), model("Avant"), *refused_turn("/inconnue"), said("user", "/garder")],
     [said("user", "Q"), model("Avant"), *reversed(handled("/etat"))],
     [said("user", "Q"), model("Avant"), said("user", "/etat"), handled("/etat")[1]],
+    # A question refused for its file: the host keeps the refusal alone, not the question.
+    [said("user", "Q"), model("Avant"), handled("Et ce fichier ?")[1], said("user", "/garder")],
+    [said("user", "Q"), model("Avant"), handled("Et ce fichier ?")[1], *handled("/etat", key="k2"),
+     said("user", "/garder")],
     [said("user", "Q"), model("Début", "length")],
     [said("user", "Q"), model("Avant"), said("user", "Q2")],
     [said("user", "Q"), model("Avant"), said("user", "Q2"), model("Coupée", "aborted")]])

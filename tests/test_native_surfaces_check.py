@@ -22,7 +22,7 @@ SCRIPTS = ROOT / "scripts/validation"
 sys.path.insert(0, str(SCRIPTS))
 check = runpy.run_path(str(SCRIPTS / "check_native_surfaces.py"))
 EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/surfaces-report.json"
-REPORT = ROOT / "docs/validation/G05_T2B_NATIVE_SURFACES.md"
+UPDATE = ROOT / "docs/validation/G05_MISE_A_JOUR_2026_12_21.md"
 ADMISSION_EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/admission-gated-report.json"
 ADMIN_REFUSAL = {"ok": False, "code": "FORBIDDEN", "message": "missing scope: operator.admin"}
 
@@ -419,7 +419,7 @@ def test_committed_evidence_is_complete_and_holds_no_secret() -> None:
     report = json.loads(raw)
     assert set(report["verdicts"].values()) == {"PASS"}
     assert len(report["verdicts"]) == 32
-    assert report["candidate"]["openclaw"]["version"] == "2026.12.7"
+    assert report["candidate"]["openclaw"]["version"] == "2026.12.21"
     assert report["method_scopes"]["count"] == len(report["method_scopes"]["table"]) > 400
     for profile in ("hardened", "default", "gate-down", "network", "ungated-disabled",
                     "ungated-load-error", "gate-adversarial",
@@ -429,7 +429,7 @@ def test_committed_evidence_is_complete_and_holds_no_secret() -> None:
     for word in ("token=", "bootstrapToken", "Bearer ", "Basic "):
         assert word not in raw
     digest = hashlib.sha256(EVIDENCE.read_bytes()).hexdigest()
-    assert digest in REPORT.read_text(encoding="utf-8")
+    assert digest in UPDATE.read_text(encoding="utf-8")
 
 
 def test_committed_gated_admission_evidence_keeps_every_t2a_verdict() -> None:
@@ -445,4 +445,4 @@ def test_committed_gated_admission_evidence_keeps_every_t2a_verdict() -> None:
     for word in ("token=", "bootstrapToken", "Bearer ", "Basic "):
         assert word not in raw
     digest = hashlib.sha256(ADMISSION_EVIDENCE.read_bytes()).hexdigest()
-    assert digest in REPORT.read_text(encoding="utf-8")
+    assert digest in UPDATE.read_text(encoding="utf-8")
