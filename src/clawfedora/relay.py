@@ -31,6 +31,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from clawfedora.agent_environment import AGENT_CWD, agent_environment
 from clawfedora.native_stream import _private_config, opted_in
 
 RELAY = "10.77.0.2"
@@ -133,6 +134,17 @@ def local_password(runtime: Path) -> str:
     return str(config["gateway"]["auth"]["password"]) if state(config) == "on" else ""
 
 
+def open_terminal(runtime: Path, openclaw: str, agent: str) -> None:
+    """Become the TUI. The password goes from the private configuration to the environment
+    of that one process: never printed, never an argument, never in the calling shell."""
+    env = agent_environment(runtime)
+    password = local_password(runtime)
+    if password:
+        env["OPENCLAW_GATEWAY_PASSWORD"] = password
+    os.chdir(AGENT_CWD)
+    os.execvpe(openclaw, [openclaw, "tui", "--session", f"agent:{agent}:main"], env)
+
+
 def pairing_request(answer: str) -> str:
     """The request number that OpenClaw gave to our own CLI call, or ``paired``.
 
@@ -196,25 +208,26 @@ PATCHES = {"patch-on": patch_on, "patch-password": patch_password, "patch-off": 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="clawfedora.relay")
     parser.add_argument("action", choices=(
-        "state", *PATCHES, "accounts", "pairing", "local-password"))
+        "state", *PATCHES, "accounts", "pairing", "terminal"))
     parser.add_argument("target", type=Path, nargs="?", default=Path("/"),
                         help="runtime géré ; accounts : dossier privé")
     parser.add_argument("--caddy", default="/usr/bin/caddy")
+    parser.add_argument("--openclaw", default="openclaw")
+    parser.add_argument("--agent", default="chef-operations")
     args = parser.parse_args(argv)
     try:
         if args.action == "state":
             print(state(_private_config(args.target)))
         elif args.action == "pairing":
             print(pairing_request(sys.stdin.read(65536)))
+        elif args.action == "terminal":
+            open_terminal(args.target, args.openclaw, args.agent)
         elif args.action == "accounts":
             write_accounts(args.target, args.caddy)
         else:
             if sys.stdout.isatty():
                 raise ValueError("ce réglage contient un secret : il ne s'affiche pas")
-            if args.action == "local-password":
-                print(local_password(args.target))
-            else:
-                json.dump(PATCHES[args.action](args.target), sys.stdout)
+            json.dump(PATCHES[args.action](args.target), sys.stdout)
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         print(f"ERREUR: {exc}", file=sys.stderr)
         return 2

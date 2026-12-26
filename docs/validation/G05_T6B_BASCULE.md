@@ -49,7 +49,7 @@ Une fois la bascule faite, rien ne relance l'Atelier à côté : ni ses propres 
 
 Le rapport T6a annonçait « worker et terminal fonctionnent ». C'était inexact pour le terminal : seule la ligne de commande avait été essayée, et l'auto-audit ne l'a pas vu.
 
-Correction : `26_terminal.sh` transmet ce mot de passe par la variable prévue par OpenClaw, au seul terminal qu'il ouvre, jamais en argument. Le refus et la correction sont tous deux mesurés sur le candidat.
+Correction : `26_terminal.sh` transmet ce mot de passe par la variable prévue par OpenClaw, au seul terminal qu'il ouvre. Il n'est jamais affiché ni passé en argument. Une première version le faisait passer par la sortie d'une commande ; CodeQL l'a signalé, ce passage est supprimé. Le refus et la correction sont tous deux mesurés sur le candidat.
 
 ## 5. Retrait définitif de l'Atelier, préparé
 
