@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from clawfedora.acceptance_campaign import STAGES
+from clawfedora.inference_gate import GENERATION
 
 ROOT = Path(__file__).resolve().parents[1]
 VALIDATION = ROOT / "docs/validation"
@@ -89,14 +90,24 @@ def test_every_direct_path_to_ollama_is_known_and_locked() -> None:
     """R17: a generation that does not go through the gate runs under the worker lock."""
     sources = {path.stem: path.read_text(encoding="utf-8")
                for path in (ROOT / "src/clawfedora").glob("*.py")}
-    direct = {name for name, text in sources.items() if re.search(r"/api/(generate|chat)\b", text)}
+    # Every generation address Ollama serves, as the gate itself lists them.
+    generation = re.compile("|".join(rf"{re.escape(path)}\b" for path in sorted(GENERATION)))
+    direct = {name for name, text in sources.items() if generation.search(text)}
     # Their callers take the lock: the operator commands and the GPU benchmark.
     behind_a_caller = {"context_probe", "lifecycle"}
     locked = {"local_vision", "notion_semantic_review", "observation_vision"}
     # The gate itself, the shared client, and the model comparisons run by hand on GitHub.
     others = {"inference_gate", "ollama_api", "local_model_comparison"}
-    # `dashboard` serves its own /api/chat/... addresses; it never calls Ollama there.
-    assert direct == {*behind_a_caller, *locked, *others, "dashboard"}
+    # These talk to the Gateway or to the Atelier's own pages, never to Ollama.
+    elsewhere = {"dashboard", "chat_gateway", "atelier_chat", "atelier_chat_stream",
+                 "stream_transport"}
+    assert direct == {*behind_a_caller, *locked, *others, *elsewhere}
+    for name in elsewhere:
+        # At most a read of the loaded models.
+        assert not re.search(r"ollama_api|11434(?!/api/ps\")", sources[name]), name
+    for path in (ROOT / "menu.sh", *(ROOT / "scripts/linux").rglob("*.sh"),
+                 *(ROOT / "plugins").rglob("*.mjs")):
+        assert not generation.search(path.read_text(encoding="utf-8")), path.name
     for name in locked:
         assert "with worker_lock(" in sources[name], name
     ops = sources["ops_cli"]

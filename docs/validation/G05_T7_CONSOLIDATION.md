@@ -31,7 +31,7 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 | T-08 | Authentification et droits | `CANDIDAT` | 6 · 10 | Le rejeu d'une connexion navigateur enregistrée n'a pas été essayé. Le nombre d'essais de mot de passe du relais n'est pas limité |
 | T-09 | Administration et modèles | `PARTIEL` | 5 · 8 | R18 ouvert : une partie des méthodes qu'un appareil quotidien peut appeler en écriture n'a pas été mesurée. Le greffon amont skill-workshop reste actif, décision à prendre |
 | T-10 | Secrets et données | `CANDIDAT` | 7 · 6 | R07 ouvert : l'effet d'une connexion volontaire « Connect My GitHub » n'est pas qualifié. Ne pas utiliser ce bouton |
-| T-11 | Vie privée | `PARTIEL` | 3 · 6 | Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : décision à prendre. Bouton « Connect My GitHub » : voir T-10 |
+| T-11 | Vie privée | `PARTIEL` | 3 · 5 | Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : décision à prendre. Bouton « Connect My GitHub » : voir T-10 |
 | T-12 | Séparation des rôles et projets | `CANDIDAT` | 6 · 8 | Aucun manque logiciel connu. Poste : NOT_RUN |
 | T-13 | Fichiers et artefacts | `CANDIDAT` | 10 · 8 | OpenClaw garde sur le disque chaque fichier envoyé, même refusé. Coller une capture sous Wayland : NOT_RUN |
 | T-14 | Historique | `CANDIDAT` | 6 · 8 | Une discussion de l'Atelier se relit, elle ne se reprend pas dans OpenClaw (choix D-G05-T4B-01). Vraies discussions : NOT_RUN |
@@ -40,9 +40,9 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 | T-17 | Recherche (G04) | `CI` | 6 · 2 | Scénarios synthétiques. Vraie recherche sur le Web depuis OpenClaw : NOT_RUN. G04-8 suspendu |
 | T-18 | Documents (G03) | `CI` | 5 · 2 | Ouverture dans Word et LibreOffice sur le poste : NOT_RUN |
 | T-19 | GitHub et Notion | `CANDIDAT` | 7 · 8 | Faux services seulement : vrais GitHub, Notion et jetons NOT_RUN. Notion : tableaux, images et texte mis en forme n'existent que dans l'Atelier |
-| T-20 | DevOps | `CI` | 6 · 2 | Podman est simulé en CI. Image de validation réelle : NOT_RUN |
+| T-20 | DevOps | `CI` | 6 · 1 | Podman est simulé en CI. Image de validation réelle : NOT_RUN |
 | T-21 | Bureau et navigateur | `CI` | 6 · 1 | Depuis OpenClaw, seul l'état est affiché : l'action se lance dans un terminal. Consentement GNOME et Wayland réel : NOT_RUN |
-| T-22 | Accessibilité et confort | `PARTIEL` | 5 · 5 | Clavier, thèmes, tailles d'écran, zoom et lecteur d'écran de l'interface OpenClaw : jamais mesurés. Les tests existants portent sur l'Atelier. Prévu au carnet (N12) |
+| T-22 | Accessibilité et confort | `PARTIEL` | 5 · 4 | Clavier, thèmes, tailles d'écran, zoom et lecteur d'écran de l'interface OpenClaw : jamais mesurés. Les tests existants portent sur l'Atelier. Prévu au carnet (N12) |
 | T-23 | Résilience | `CANDIDAT` | 6 · 8 | Coupure de courant, veille, redémarrage du poste et vraie copie externe : NOT_RUN |
 | T-24 | Performance et ressources | `PHYSIQUE` | 0 · 0 | Rien n'est mesurable sans l'Arc B580 : débit, VRAM, mémoire, durée d'un résumé. NOT_RUN |
 | T-25 | Installation et retrait | `CANDIDAT` | 9 · 4 | Services systemd, SELinux, paquet Caddy de Fedora, NetworkManager et firewalld : NOT_RUN |
@@ -95,7 +95,7 @@ Tout est `NOT_RUN`. Le [carnet E00](EXCELLENCE_E00_CARNET.md#openclaw-au-quotidi
 | --- | --- |
 | R09, perte des discussions | Traité en T4b et T6b sur données fictives |
 | R10, fin de tour incertaine | Traité en T2a, T2b et T4b |
-| R17, appels directs à Ollama | Vérifié ici : vision, revue sémantique, sondes, santé et mesures GPU prennent toutes le verrou commun. Un nouveau test échoue si un appel direct apparaît ailleurs. Les comparaisons de modèles des workflows GitHub ne le prennent pas : ne pas les lancer sur le poste pendant l'usage |
+| R17, appels directs à Ollama | Vérifié ici : vision, revue sémantique, sondes, santé et mesures GPU prennent toutes le verrou commun. Un nouveau test échoue si une adresse de génération d'Ollama apparaît ailleurs dans le produit, ses scripts ou son greffon. Les comparaisons de modèles des workflows GitHub ne le prennent pas : ne pas les lancer sur le poste pendant l'usage |
 | R05, R07, R12, R18 | Restent ouverts, voir §3 |
 
 ## 6. Guides
@@ -103,3 +103,16 @@ Tout est `NOT_RUN`. Le [carnet E00](EXCELLENCE_E00_CARNET.md#openclaw-au-quotidi
 - [Conduire un projet dans OpenClaw](../fiches/04-atelier-projets.md#conduire-un-projet-dans-openclaw) : les commandes, dans l'ordre d'usage. Un test échoue si l'une manque ou n'existe plus.
 - [Discuter dans OpenClaw](../fiches/03-discuter.md#discuter-dans-openclaw), [le schéma sans l'Atelier](../fiches/11-comment-ca-marche.md#sans-latelier-en-préparation), [dépannage](../fiches/10-depanner.md#la-page-openclaw-ne-souvre-pas).
 - Les textes qui disaient « l'Atelier est la seule interface » disent maintenant « l'interface par défaut ». Partout, OpenClaw est annoncé « en préparation ».
+
+## 7. Auto-audit
+
+Fait par l'auteur du lot, à la demande de Mathias, sur `17de414e`. **Ce n'est pas un contre-audit indépendant.**
+
+| Gravité | Constat | Correction |
+| --- | --- | --- |
+| Moyenne | L'essai N03 du carnet invitait à vérifier que `admin` peut mettre à jour OpenClaw. Le faire aurait quitté la version épinglée | Essai limité à un réglage sans conséquence, remis ensuite ; mise à jour interdite |
+| Moyenne | Pour R18, le registre proposait de se rabattre sur le terminal. Or un terminal approuvé est administrateur : plus de droits, pas moins | Repli retiré : garder l'Atelier |
+| Moyenne | Le test de R17 ne cherchait que deux adresses d'Ollama, et pas dans les scripts. Un appel par une autre adresse passait (reproduit) | Toutes les adresses de génération, dans le produit, ses scripts et son greffon |
+| Faible | Trois preuves étaient citées à tort. L'une constatait la lecture de ClawHub, donc le contraire d'une protection (T-11) ; les deux autres ne portaient pas sur le cas (T-20, T-22) | Retirées ; aucun niveau ne change |
+| Faible | L'ADR disait encore l'option C (R03) non intégrée, alors que T6a l'a fait | Mis à jour |
+| Faible | Le guide affirmait que navigateur et terminal partagent les mêmes conversations. Ce passage de l'un à l'autre n'a pas été mesuré | Affirmation retirée |

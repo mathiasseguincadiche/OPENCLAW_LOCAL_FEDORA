@@ -69,7 +69,7 @@ Un fichier, un schéma ou un PASS statique ne prouve pas un déploiement.
 
 ## Discuter dans OpenClaw
 
-En préparation : dépend du candidat OpenClaw, pas encore déployé ni qualifié sur le poste. Deux entrées, avec les mêmes rôles et les mêmes conversations :
+En préparation : dépend du candidat OpenClaw, pas encore déployé ni qualifié sur le poste. Deux entrées, avec les mêmes rôles et les mêmes commandes :
 
 - **le navigateur**, sur `http://10.77.0.2:18790`, une fois le [relais activé](09-entretenir.md#séparer-les-droits-dans-le-navigateur) ;
 - **le terminal**, décrit ci-dessous.
@@ -86,6 +86,8 @@ Ce qui change par rapport à l'Atelier :
 Toutes les commandes : [conduire un projet dans OpenClaw](04-atelier-projets.md#conduire-un-projet-dans-openclaw). Pour n'utiliser qu'OpenClaw, ou revenir : [entretenir](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier).
 
 ## Discuter dans un terminal
+
+En préparation, comme ci-dessus.
 
 ```bash
 ./menu.sh --action terminal                              # mentor

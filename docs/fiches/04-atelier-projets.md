@@ -94,6 +94,8 @@ En préparation : dépend du candidat OpenClaw, pas encore déployé ni essayé 
 | `/capacites` | Ce qui est configuré sur ce poste |
 | `/depot`, `/page` | GitHub et Notion ([détails](07-roles-et-outils.md#github-et-notion)) |
 
+Quand un code est nécessaire, la réponse affiche la ligne exacte à taper : `/approuver`, l'action, puis le code.
+
 Un traitement long continue si tu fermes la page. S'il est interrompu, `/projet` le dit et rien ne repart tout seul : retape la commande.
 
 ## Transmission entre les tâches
