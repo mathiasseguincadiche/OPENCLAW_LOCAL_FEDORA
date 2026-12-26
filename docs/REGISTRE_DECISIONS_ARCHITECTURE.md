@@ -226,8 +226,9 @@ Une commande choisit l'interface de tous les jours. L'Atelier reste le défaut ;
 | Sujet | Constat | Options |
 | --- | --- | --- |
 | Retrait définitif de l'Atelier | Préparé et réversible (T6b). Reste seul à offrir : profil d'accompagnement, reprise d'une revue d'image, page des mesures, éditions riches de Notion | GO de Mathias après usage réel ; pour chaque fonction, la remplacer ou l'abandonner |
-| Approbation du candidat OpenClaw 2026.12.7 | `deployment_approved: false` : relais et bascule inapplicables sur le poste | Décision de Mathias. R18 est traité ([rapport](validation/G05_R18_DROITS_QUOTIDIENS.md)) |
+| Approbation du candidat OpenClaw 2026.12.7 | `deployment_approved: false` : relais et bascule inapplicables sur le poste | Décision de Mathias, préparée dans le [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md). R18 est traité ([rapport](validation/G05_R18_DROITS_QUOTIDIENS.md)) |
 | Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
-| Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le laisser tel quel ; ou le désactiver explicitement après audit (changement de comportement des agents) |
+| Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le couper (recommandé, moyen mesuré dans le [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md)) ; ou le laisser tel quel |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
-| AN-10 (avertissement Node 24.18.0), D09 (G04-8) | Inchangés | Décision de Mathias |
+| AN-10 (avertissement Node 24.18.0) | Fedora 45 installe désormais Node 24.22.3 ([dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md)) | Clore AN-10 ; aligner le Node de la CI, ce qui change un workflow |
+| D09 (G04-8) | Inchangé | Décision de Mathias |

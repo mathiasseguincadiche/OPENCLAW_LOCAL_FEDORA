@@ -1,0 +1,89 @@
+# G05 — Dossier OpenClaw : ce que Mathias doit décider avant l'installation
+
+Préparé le 26 décembre 2026, à la demande de Mathias. Ce dossier mesure et recommande. **Il n'approuve rien et ne change aucune version.**
+
+**Aujourd'hui, l'installation réelle s'arrêterait avant de toucher au poste.** Le candidat OpenClaw 2026.12.7 n'est pas approuvé, et l'archive désignée par le guide contient un ancien verrou.
+
+## 1. Les décisions
+
+| Sujet | Recommandation | Pourquoi |
+| --- | --- | --- |
+| Version d'OpenClaw | Garder **2026.12.7** pour l'installation | Tout G05 a été mesuré dessus. Aucun avis de sécurité connu ne vise OpenClaw lui-même |
+| Node | Accepter la version fournie par Fedora : **24.22.3** | Rien à installer à la main. Contrôles rejoués avec elle (§3) |
+| Plugin `skill-workshop` | Le **couper**, dans une petite PR à part | Il est fait pour apprendre sans demander. Il ne sert pas ici : son outil n'est pas proposé au modèle (§4) |
+| Catalogue ClawHub | Accepter la lecture au démarrage | Lecture publique, sans donnée du poste. La bloquer demande un composant de plus (§5) |
+| Approbation du candidat | Après les quatre choix ci-dessus, dans une PR dédiée | §6 |
+
+## 2. Version d'OpenClaw
+
+| | 2026.12.7 | 2026.12.21 |
+| --- | --- | --- |
+| Publiée | 9 décembre | 25 décembre |
+| Node accepté | 24.16.0 ou plus | Identique |
+| Mesurée avec ClawFedora | Oui, tout G05 | Non : nos contrôles refusent toute version autre que le candidat relu |
+| Avis élevé ou critique dans la livraison | 0 | Inconnu : la livraison n'existe pas |
+
+Entre les deux : quatorze versions et environ 800 nouveautés ou corrections. Trois dépendances sont ajoutées, 26 changent. Le Gateway gagne 21 méthodes et en perd 6. Les droits des méthodes communes ne changent pas. Parmi les corrections, certaines renforcent les approbations et les outils ; aucune n'a été rattachée à un défaut constaté dans ClawFedora.
+
+Changer de version demande de reconstruire le verrou et npm, puis de rejouer tous les contrôles de G05. C'est un lot entier.
+
+**Recommandation :** installer la 2026.12.7, puis ouvrir un lot de mise à jour après les premiers essais réels. Ce lot traiterait aussi les sept avis modérés ou faibles de la [revue de sécurité](../audits/2026-12-26/README.md). Si l'installation est repoussée de plusieurs semaines, revoir ce choix.
+
+## 3. Node
+
+L'anomalie AN-10 venait de Node 24.18.0, sous le seuil de sécurité 24.22.1 conseillé par OpenClaw 2026.12.7. **Elle n'existe plus sur Fedora 45** : la CI Fedora du 26 décembre installe `nodejs24` 24.22.3. Le projet demande le paquet, sans figer son numéro.
+
+Les 16 séries de contrôles du candidat ont été rejouées avec Node 24.22.3 : 336 verdicts, 335 réussis du premier coup. Le dernier (« une seule génération à la fois », missions) a échoué une fois, puis les 27 verdicts de sa série sont passés à la relance. Cause la plus probable : le faux modèle ne retient sa réponse que 60 secondes, et la machine était chargée. Il n'y a jamais eu deux générations en même temps. Le [confort de l'interface](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/592) n'a pas été rejoué avec cette version.
+
+- La 24.22.3 n'a pas les correctifs de sécurité Node du 9 décembre (24.24.0). OpenClaw 2026.12.21 le signale, la 2026.12.7 non. Fedora devrait les livrer : faire `sudo dnf upgrade` avant l'installation, et accepter la version 24 proposée.
+- Le contrôle natif de la CI utilise encore 24.18.0. L'aligner change un workflow : **décision de Mathias**.
+
+## 4. Plugin `skill-workshop`
+
+Ce module d'OpenClaw relit les conversations pour en tirer des compétences, sans demander. OpenClaw l'ajoute lui-même à la configuration.
+
+Essai du 26 décembre avec Node 24.18.0, 12 questions dans une conversation de `chef-operations`, puis 45 secondes d'attente :
+
+| Configuration | Outil proposé au modèle | Générations d'arrière-plan |
+| --- | --- | --- |
+| Celle de ClawFedora | Non | 0 |
+| Outil autorisé exprès | Non | 0 |
+| `enabled: false` seul | Non | 0, mais OpenClaw **efface ce réglage** au démarrage et charge quand même le module |
+| `enabled: false`, avec la marque de migration d'OpenClaw | Non | 0, et le module **n'est plus chargé** |
+
+D'après la documentation d'OpenClaw, la relecture se déclenche après 10 réponses, et jamais quand l'outil est caché. Chez nous, il l'est. S'il se déclenchait quand même, la porte d'inférence refuserait toute génération hors d'un tour admis.
+
+**Pour le couper**, il faut donc écrire aussi `meta.migrations.skillWorkshopPlugin: true`. C'est un changement de configuration : il demande sa PR et ses contrôles. Le laisser reste acceptable.
+
+**Limite :** en autorisant l'outil exprès, il n'est pas apparu non plus. L'essai montre donc que rien ne se passe, sans prouver laquelle des protections l'empêche. Seul `chef-operations` a été essayé ; les sept rôles ont le même profil d'outils.
+
+## 5. Catalogue ClawHub
+
+Mesuré en [T2b](G05_T2B_NATIVE_SURFACES.md) : au démarrage, avec l'interface active, OpenClaw lit une fois la liste publique des modules sur `clawhub.ai`. Aucun compte, aucune question et aucun fichier ne partent. Le site voit l'adresse Internet du poste, comme tout site visité. OpenClaw démarre aussi sans Internet.
+
+Aucun réglage ne coupe cette lecture. Sa documentation annonce un réglage du catalogue « à venir ». La recommandation est d'accepter, et de revoir ce point au lot de mise à jour.
+
+## 6. Le chemin jusqu'à l'installation
+
+| Étape | Qui | État |
+| --- | --- | --- |
+| 1. Choisir les réponses du §1 | Mathias | À faire |
+| 2. Si le module est à couper : PR de configuration | Claude prépare, Mathias fusionne | Selon l'étape 1 |
+| 3. Créer un nouveau brouillon de release : onglet Actions, « npm Tar8 Distribution Rebuild », « Run workflow » sur `main`, avec `prepare_draft_release` | Mathias, ou Claude avec son accord | À faire |
+| 4. PR d'approbation : empreintes du nouveau brouillon et `deployment_approved: true` | Claude prépare, Mathias fusionne | Après l'étape 3 |
+| 5. Relancer l'audit npm quelques jours avant l'installation | Claude | Un avis élevé publié entre-temps bloque l'installation. C'est arrivé le 22 décembre |
+| 6. Installer Fedora, puis suivre le [guide](../INSTALLATION_SIMPLE_FEDORA45.md) | Mathias | `NOT_RUN` |
+| 7. Essais du [carnet](EXCELLENCE_E00_CARNET.md) | Mathias | `NOT_RUN` |
+
+**Pourquoi l'étape 3 est obligatoire.** Le brouillon actuel date du 10 décembre, avant la reconstruction du 22 (G-SEC-1). Son verrou commence par `ab3897bc`, celui du dépôt par `81342255`.
+
+**Répétition faite ici.** L'archive a été reconstruite depuis la livraison du bac à sable, puis vérifiée, décompressée et auditée avec les commandes du guide : `NPM_CANDIDATE_VERIFICATION=PASS`, 0 avis élevé ou critique. Empreinte obtenue : `f6a9206786eda05b46b080628650b89aa392b6b6035f0b1d72e7153a74d40860`. Le nouveau brouillon devrait avoir la même ; sinon, chercher pourquoi avant d'approuver. Les étapes `sudo`, le disque `/data` et l'installation elle-même n'ont pas été répétés.
+
+À ne pas oublier : l'exception Pillow se termine le 5 janvier 2027.
+
+## 7. Preuves et limites
+
+- Résumé des mesures : [dossier-report.json](evidence-g05-dossier/dossier-report.json).
+- Tout vient d'un bac à sable, avec des données fictives et des modèles simulés. Le poste reste `NOT_RUN`.
+- L'essai de `skill-workshop` et la comparaison des versions viennent de scripts ponctuels, non versionnés.
+- La version de Node vient du journal d'installation de la CI Fedora. Le dépôt de Fedora n'a pas pu être consulté directement.
