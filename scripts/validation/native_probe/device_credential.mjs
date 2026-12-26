@@ -11,14 +11,14 @@ const plan = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const out = (value) => process.stdout.write(JSON.stringify(value) + "\n");
 const newKey = () => generateKeyPairSync("ed25519").privateKey.export({ type: "pkcs8", format: "pem" });
 const kept = existsSync(plan.store)
-  ? JSON.parse(readFileSync(plan.store, "utf8")) : { key: newKey(), token: "" };
+  ? JSON.parse(readFileSync(plan.store, "utf8")) : { key: newKey(), token: "", scopes: [] };
 
-function device(pem, token, nonce) {
+function device(pem, token, nonce, scopes) {
   const key = createPrivateKey(pem);
   const raw = createPublicKey(key).export({ type: "spki", format: "der" }).subarray(-32);
   const id = createHash("sha256").update(raw).digest("hex");
   const signedAt = Date.now();
-  const text = ["v3", id, plan.client.id, plan.client.mode, "operator", plan.scopes.join(","),
+  const text = ["v3", id, plan.client.id, plan.client.mode, "operator", scopes.join(","),
     String(signedAt), token, nonce, plan.client.platform.toLowerCase(), ""].join("|");
   return { id, publicKey: raw.toString("base64url"), nonce, signedAt,
     signature: sign(null, Buffer.from(text), key).toString("base64url") };
@@ -35,19 +35,23 @@ const attempt = (step) => new Promise((resolve) => {
   ws.onmessage = (event) => {
     const message = JSON.parse(String(event.data));
     if (message.event === "connect.challenge") {
+      // Later, only the rights it was given: a refusal is then about the credential itself.
       const token = step.issue ? "" : kept.token;
+      const scopes = step.issue ? plan.scopes : kept.scopes;
       ws.send(JSON.stringify({ type: "req", id: "1", method: "connect", params: {
         minProtocol: 3, maxProtocol: 99,
         client: build ? { ...plan.client, buildId: build } : plan.client, role: "operator",
-        scopes: plan.scopes, caps: [], commands: [], permissions: {}, locale: "fr-FR",
+        scopes, caps: [], commands: [], permissions: {}, locale: "fr-FR",
         auth: token ? { deviceToken: token } : {}, userAgent: "g05-device-credential",
-        device: device(step.otherKey ? newKey() : kept.key, token, message.payload.nonce) } }));
+        device: device(step.otherKey ? newKey() : kept.key, token, message.payload.nonce,
+          scopes) } }));
     } else if (message.type === "res" && message.id === "1") {
       if (message.ok) {
         const auth = message.payload?.auth ?? {};
         row.scopes = [...(auth.scopes ?? [])].sort();
         if (step.issue) {
           kept.token = auth.deviceToken ?? "";
+          kept.scopes = auth.scopes ?? [];
           row.issued = Boolean(kept.token);
           writeFileSync(plan.store, JSON.stringify(kept), { mode: 0o600 });
         }

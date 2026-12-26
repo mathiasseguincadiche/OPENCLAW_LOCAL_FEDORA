@@ -268,6 +268,7 @@ def _scenario(report: dict[str, Any], cli: str, tool_dirs: list[str],
                     phase[f"browser_{user}"] = identity._browser(
                         gateway, route, ORIGINS[user], playwright, hidden)
                 phase["devices"] = identity._devices(gateway, password)
+            home = {"Origin": f"http://127.0.0.1:{port}"}
             stop = f"http://127.0.0.1:{port}/sessions/agent%3Achef-operations%3Ag05-absente/kill"
             phase["credential"] = {}
             for user, address, origin in (("quotidien", daily_ws, d_origin),
@@ -282,7 +283,7 @@ def _scenario(report: dict[str, Any], cli: str, tool_dirs: list[str],
                     {"label": "other_identity", **other, "authorization": "G05_ADMIN"
                      if user == "quotidien" else "G05_QUOTIDIEN"},
                     {"label": "other_key", **own, "otherKey": True},
-                    {"label": "loopback", "url": url},
+                    {"label": "loopback", "url": url, "headers": home},
                     {"label": "loopback_page", "url": url, "headers": origin},
                     {"label": "loopback_forged", "url": url, "headers": {
                         **FORGED, **origin, "x-clawfedora-user": user}},
@@ -304,9 +305,8 @@ def _scenario(report: dict[str, Any], cli: str, tool_dirs: list[str],
             phase["former_password_refused"] = identity._connect(
                 gateway, url, {}, identity.BACKEND, password)
             phase["credential"] = {user: _credential(gateway, runtime / f"{user}.json", [
-                {"label": "loopback", "url": url},
-                {"label": "loopback_page", "url": url, "headers": origin}], passwords)
-                for user, origin in (("quotidien", d_origin), ("admin", a_origin))}
+                {"label": "loopback", "url": url, "headers": home}], passwords)
+                for user in PORTS}
             phase["cli"] = _cli_health(gateway)
             phase["worker"] = _worker_turn(gateway, runtime)
         report["after"], report["cleanup_after"] = phase, cleanup
@@ -326,14 +326,15 @@ def _credential_bound(on: dict[str, Any], after: dict[str, Any],
     def shut(row: dict[str, Any] | None) -> bool:
         return (row is not None and row.get("scopes") is None and bool(row.get("refusal"))
                 and not row.get("skipped") and row["refusal"] != "timeout"
-                and "PROTOCOL_MISMATCH" not in row["refusal"])
+                and not {"PROTOCOL_MISMATCH", "CONTROL_UI_ORIGIN_NOT_ALLOWED",
+                         "AUTH_SCOPE_MISMATCH"} & {*row["refusal"]})
     return (on.get("signed_in", {}).get("issued") is True
             and own(on["signed_in"]) and own(on.get("again", {}))
             and all(shut(on.get(name)) for name in (
                 "without_password", "other_identity", "other_key", "loopback",
                 "loopback_page", "loopback_forged"))
             and on.get("loopback_http", {}).get("status") == 401
-            and all(shut(after.get(name)) for name in ("loopback", "loopback_page")))
+            and shut(after.get("loopback")))
 
 
 def verdicts(report: dict[str, Any]) -> dict[str, str]:

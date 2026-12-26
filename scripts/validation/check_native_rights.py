@@ -30,6 +30,7 @@ import check_native_surfaces as surfaces  # noqa: E402
 import probe_native_surfaces as probe  # noqa: E402
 
 from clawfedora import relay  # noqa: E402
+from clawfedora.openclaw_config import GITHUB_CLOSED  # noqa: E402
 
 FORMER = ["operator.read", "operator.write", "operator.approvals", "operator.questions"]
 CHEF = dialogues.CHEF
@@ -50,7 +51,8 @@ KEPT = {
     # by ``_beyond`` (before, the unknown action of the empty request was refused).
     "chat.videoUpload", "openclaw.setup.welcome.start", "sessions.github.action"}
 # What a conversation may ask about a pull request. None may succeed; ``merge`` is refused.
-PULL_REQUEST = "https://github.com/exemple/exemple/pull/1"
+# On the address the configuration gives to GitHub, so that the refusal is not about it.
+PULL_REQUEST = f"https://{GITHUB_CLOSED}/exemple/exemple/pull/1"
 HEAD = "0" * 40
 GITHUB_ACTIONS: dict[str, dict[str, Any]] = {
     "inspect": {}, "inspect_pr": {}, "prepare_pr": {}, "refresh_base": {}, "ready": {},
@@ -157,9 +159,11 @@ def _beyond(caller: Caller, key: str) -> list[list[Any]]:
         ("another machine", "sessions.create", {"agentId": CHEF, "execNode": "x"}),
         ("a repository", "sessions.create",
          {"agentId": CHEF, "projectGitUrl": "https://github.com/exemple/exemple"}),
+        # The configuration closes GitHub: the first is refused by the address, the second,
+        # on the closed address, by the rights of the caller.
         ("a repository to clone", "sessions.create",
          {"agentId": CHEF, "message": "x",
-          "projectGitUrl": "https://github.com/exemple/exemple.git"}),
+          "projectGitUrl": f"https://{GITHUB_CLOSED}/exemple/exemple.git"}),
         ("another folder", "sessions.create", {"agentId": CHEF, "cwd": "/etc"}),
         ("GitHub publication", "sessions.github.publish",
          {**mine, "idempotencyKey": str(uuid.uuid4()), "title": "x", "body": "x"}),
