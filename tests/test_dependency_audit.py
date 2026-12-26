@@ -241,15 +241,16 @@ def test_tar_quarantine_is_code_only_and_never_waives_extra_copies(
 
 def test_only_the_approved_candidate_can_clear_quarantine(tmp_path: Path) -> None:
     gate = runpy.run_path(str(ROOT / "scripts/validation/check_runtime_quarantine.py"))
-    # The versioned lock changed after the last approved release (G-SEC-1: parse5 8.1.1,
-    # npm derived without promzard): deployment stays refused until a human re-approves
-    # a release built from this exact lock.
-    assert gate["blocked"](ROOT)
+    # Mathias approves the release rebuilt on main from the OpenClaw 2026.12.21 lock.
+    assert not gate["blocked"](ROOT)
     shutil.copytree(ROOT / "config", tmp_path / "config")
     record = tmp_path / "config/npm-tar8-candidate/policy.json"
     data = json.loads(record.read_text())
+    data["deployment_approved"] = False
+    record.write_text(json.dumps(data))
+    assert gate["blocked"](tmp_path)
     data["deployment_approved"] = True
-    # The recorded release was built from an older lock: approving it covers nothing here.
+    # A release built from another lock: approving it covers nothing here.
     data["release"]["lock_sha256"] = "0" * 64
     record.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="unapproved candidate policy"):
