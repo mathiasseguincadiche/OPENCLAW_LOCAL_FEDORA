@@ -44,7 +44,9 @@ Le changement touche aussi les autres lots. Leurs contrôles sur le candidat ont
 
 - Tu ne peux plus écrire dans une conversation ouverte par `admin` ou par le terminal. Tu peux la lire.
 - Supprimer une conversation et `/new` sont refusés à `quotidien`. Dans le navigateur, utilise le bouton « + » pour une nouvelle conversation. Renommer et `/compact` fonctionnent.
-- Les réglages, compétences, journaux et statistiques ne sont plus lisibles avec `quotidien`. Leurs pages existent toujours ; ce qu'elles affichent alors n'a pas été examiné une par une.
+- Dans le terminal, change de rôle avec `/session agent:RÔLE:terminal`, pas avec `/agent`. Celui-ci ouvre la conversation `main` du rôle : y écrire en premier la ferme à `quotidien`. Même effet si `admin` écrit le premier dans `main` depuis le navigateur. Dans ce cas, le bouton « + » reste disponible.
+- Les pages des statistiques, des journaux et des automatisations affichent « Ask an admin to grant read access ». La page des compétences s'ouvre, vide.
+- Au chargement, l'écran de discussion peut afficher une seconde « You need permission to send messages in this session ». Le message disparaît seul.
 
 ## 5. Contrôles rejoués
 
@@ -70,7 +72,6 @@ Les rapports du relais et de la bascule sont versionnés dans [`evidence-g05-r18
 - `quotidien` peut toujours répondre aux demandes d'approbation d'OpenClaw. C'est le rôle d'une personne.
 - `admin`, le terminal, la CLI et le worker gardent tous les droits. Le compte Fedora lui-même n'est pas séparé.
 - **R07** : `quotidien` ne peut plus connecter de compte GitHub personnel. Avec `admin`, l'effet du bouton « Connect My GitHub » n'est toujours pas qualifié : ne pas l'utiliser.
-- L'affichage des images dans une conversation du navigateur n'a pas été vérifié avec ces droits. À regarder pendant l'essai N08 du [carnet](EXCELLENCE_E00_CARNET.md).
 - Le greffon amont `skill-workshop` et la lecture du catalogue ClawHub au démarrage ne changent pas : décisions à prendre.
 
 ## 7. Rejouer
@@ -80,3 +81,17 @@ sudo scripts/validation/run_relay_netns.sh UTILISATEUR /chemin/caddy /chemin/ven
   /chemin/venv/bin/python scripts/validation/check_native_rights.py \
   --playwright /chemin/playwright --output rapport.json
 ```
+
+## 7. Auto-audit
+
+Fait par Claude, auteur du lot : **il n'est pas indépendant**. Les scripts d'audit ne sont pas versionnés.
+
+| Point | Résultat |
+| --- | --- |
+| Contrôles des autres lots passés par la connexion locale, pas par `quotidien` | Comblé pour les missions et les fichiers joints : mission complète, de la création à la livraison, par le vrai relais (25 verdicts sur 25 ; un 26e, sur un droit de lecture seule, n'a pas été joué ; l'approbation par `/tools/invoke` est refusée par un code 401 au lieu de 404) ; `/joindre` 9 sur 9 ; refus de lecture 7 sur 8, le huitième refusé plus tôt par OpenClaw, faute de droit |
+| Outils offerts aux rôles | Identiques entre `quotidien` et `admin`, pour deux rôles |
+| Image dans le navigateur | Envoyée, affichée, toujours là après rechargement. Sa description par un vrai modèle : `NOT_RUN` |
+| **Défaut** : `/agent`, conseillé par le guide du terminal, pouvait fermer une conversation à `quotidien` | Guide corrigé ; la commande de remplacement a été essayée |
+| **Défaut** : aucun test n'exigeait que le terminal évite `main` | Test ajouté ; il échoue si on remet `main` |
+
+Compaction, recherche web, GitHub et Notion n'ont pas été rejoués avec `quotidien`.

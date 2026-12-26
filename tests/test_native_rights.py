@@ -86,3 +86,16 @@ def test_each_verdict_can_fail(check: dict[str, Any], evidence: dict[str, Any], 
     assert node[place] != value
     node[place] = value
     assert check["verdicts"](evidence)[verdict] == "FAIL"
+
+
+def test_the_terminal_never_opens_the_conversation_of_the_browser(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The first identity to write in a conversation owns it: an administrator must not
+    take ``main``, which the browser of ``quotidien`` opens."""
+    started: list[list[str]] = []
+    monkeypatch.setattr(relay, "agent_environment", lambda _runtime: {})
+    monkeypatch.setattr(relay, "local_password", lambda _runtime: "")
+    monkeypatch.setattr(relay.os, "chdir", lambda _path: None)
+    monkeypatch.setattr(relay.os, "execvpe", lambda _file, args, _env: started.append(args))
+    relay.open_terminal(tmp_path, "openclaw", "auditeur-qualite")
+    assert started == [["openclaw", "tui", "--session", "agent:auditeur-qualite:terminal"]]
