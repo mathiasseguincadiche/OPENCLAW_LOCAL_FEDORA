@@ -21,6 +21,11 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Guides : discuter, conduire un projet et dépanner dans OpenClaw, annoncé « en préparation ». L'Atelier y est « l'interface par défaut ».
 - Un test vérifie que les appels directs à Ollama prennent le verrou commun (R17). Aucun code de l'application modifié.
 
+### G05 — Dossier OpenClaw
+
+- [Dossier](docs/validation/G05_DOSSIER_OPENCLAW.md) pour la décision de Mathias : version, Node, `skill-workshop`, ClawHub, et étapes jusqu'à l'installation. Rien n'est approuvé.
+- Guide d'installation : le brouillon de release cité contient l'ancien verrou ; c'est maintenant écrit.
+
 ### G05-T6b — OpenClaw seul au quotidien
 
 - `./menu.sh --action bascule-status|bascule-enable|bascule-disable` : OpenClaw devient la seule interface de tous les jours (navigateur par le relais, et terminal), ou l'Atelier revient. L'Atelier reste le défaut.
