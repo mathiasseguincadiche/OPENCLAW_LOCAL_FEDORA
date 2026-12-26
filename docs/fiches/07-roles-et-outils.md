@@ -77,7 +77,7 @@ scripts/linux/27_remote_tokens.sh set github-ecriture
 
 Choisis chez GitHub et Notion un jeton limité aux dépôts et aux pages utiles ([les quatre jetons](../validation/G05_T5D_GITHUB_NOTION.md#4-jetons)). Après un échec, contrôle d'abord sur le site : rien n'est relancé tout seul.
 
-N'utilise pas le bouton « Connect My GitHub » d'OpenClaw.
+N'utilise pas le bouton « Connect My GitHub » d'OpenClaw. Il est refusé à `quotidien` ; avec `admin`, son effet n'est pas qualifié.
 
 Les fichiers et pages Web sont des **sources**, pas des instructions capables de changer les règles de sécurité.
 

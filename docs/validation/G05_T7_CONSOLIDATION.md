@@ -29,8 +29,8 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 | T-06 | Concurrence et maintenance | `CANDIDAT` | 7 · 8 | Arrêt réel d'Ollama après une génération interrompue : NOT_RUN |
 | T-07 | Sortie partielle | `CANDIDAT` | 5 · 7 | Avec de vrais modèles, sur le poste : NOT_RUN |
 | T-08 | Authentification et droits | `CANDIDAT` | 6 · 10 | Le rejeu d'une connexion navigateur enregistrée n'a pas été essayé. Le nombre d'essais de mot de passe du relais n'est pas limité |
-| T-09 | Administration et modèles | `PARTIEL` | 5 · 8 | R18 ouvert : une partie des méthodes qu'un appareil quotidien peut appeler en écriture n'a pas été mesurée. Le greffon amont skill-workshop reste actif, décision à prendre |
-| T-10 | Secrets et données | `CANDIDAT` | 7 · 6 | R07 ouvert : l'effet d'une connexion volontaire « Connect My GitHub » n'est pas qualifié. Ne pas utiliser ce bouton |
+| T-09 | Administration et modèles | `CANDIDAT` | 5 · 12 | Le greffon amont skill-workshop reste actif, réservé à l'administrateur ; décision à prendre |
+| T-10 | Secrets et données | `CANDIDAT` | 7 · 6 | R07 ouvert pour l'administrateur : l'effet d'une connexion volontaire « Connect My GitHub » n'est pas qualifié ; elle est refusée à quotidien. Ne pas utiliser ce bouton |
 | T-11 | Vie privée | `PARTIEL` | 3 · 5 | Au démarrage, OpenClaw lit une fois le catalogue public clawhub.ai, sans donnée du poste. Aucun réglage ne le coupe : décision à prendre. Bouton « Connect My GitHub » : voir T-10 |
 | T-12 | Séparation des rôles et projets | `CANDIDAT` | 6 · 8 | Aucun manque logiciel connu. Poste : NOT_RUN |
 | T-13 | Fichiers et artefacts | `CANDIDAT` | 10 · 8 | OpenClaw garde sur le disque chaque fichier envoyé, même refusé. Coller une capture sous Wayland : NOT_RUN |
@@ -58,14 +58,13 @@ La colonne « Preuves » compte les références CI, puis les verdicts sur le ca
 | Sujet | Pourquoi |
 | --- | --- |
 | Approuver le candidat OpenClaw | Tant que ce n'est pas fait, ni le relais ni la bascule ne s'appliquent sur le poste |
-| R18, méthodes d'écriture non mesurées | Un appareil quotidien peut appeler des méthodes d'OpenClaw dont l'effet n'a pas été mesuré : outils et applications MCP, import de compétences, partage public d'une session, notifications Web, connexions de comptes ([liste](G05_T2B_NATIVE_SURFACES.md)). L'ADR demande de les refuser ou de les mesurer avant l'usage quotidien. **C'est le principal manque logiciel** |
 | Greffon amont `skill-workshop` | Actif par défaut. Ses générations sont refusées, mais le garder ou le couper reste à décider |
 | Catalogue ClawHub au démarrage | Une lecture publique, sans donnée du poste, qu'aucun réglage ne coupe |
 | Node 24.18.0 | OpenClaw recommande 24.22.1 ou plus |
 
 ### Connu et accepté pour l'instant
 
-- « Connect My GitHub » (R07) : effet non qualifié, bouton à ne pas utiliser.
+- « Connect My GitHub » (R07) : refusé à `quotidien` ; avec `admin`, effet non qualifié, bouton à ne pas utiliser.
 - Un programme lancé sous le même compte Fedora n'est pas arrêté par ces protections (R12).
 - Le confort et l'accessibilité de l'interface OpenClaw n'ont jamais été mesurés : essai N12 du carnet.
 - L'Atelier reste seul à offrir quelques fonctions ([rapport T6b §5](G05_T6B_BASCULE.md)). Il reste donc l'interface par défaut.
@@ -96,7 +95,8 @@ Tout est `NOT_RUN`. Le [carnet E00](EXCELLENCE_E00_CARNET.md#openclaw-au-quotidi
 | R09, perte des discussions | Traité en T4b et T6b sur données fictives |
 | R10, fin de tour incertaine | Traité en T2a, T2b et T4b |
 | R17, appels directs à Ollama | Vérifié ici : vision, revue sémantique, sondes, santé et mesures GPU prennent toutes le verrou commun. Un nouveau test échoue si une adresse de génération d'Ollama apparaît ailleurs dans le produit, ses scripts ou son greffon. Les comparaisons de modèles des workflows GitHub ne le prennent pas : ne pas les lancer sur le poste pendant l'usage |
-| R05, R07, R12, R18 | Restent ouverts, voir §3 |
+| R05, R07, R12 | Restent ouverts, voir §3 |
+| R18 | Traité ensuite, voir le [lot R18](G05_R18_DROITS_QUOTIDIENS.md) |
 
 ## 6. Guides
 

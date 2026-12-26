@@ -4,6 +4,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-R18 — Droits de l'identité quotidienne
+
+- `quotidien` passe de `operator.read`/`operator.write` à `operator.sessions.read`/`operator.sessions.write` : ses conversations, et rien d'autre. Les commandes du toolkit demandent ces droits.
+- Le terminal ouvre la conversation `terminal` du rôle au lieu de `main`, que le navigateur utilise.
+- Contrôle candidat `scripts/validation/check_native_rights.py` (hors CI, 14 verdicts PASS) : chaque méthode d'OpenClaw appelée avec ces droits. [Rapport](docs/validation/G05_R18_DROITS_QUOTIDIENS.md).
+
 ### G05-T7 — Consolidation
 
 - Les 27 cas de test de G05 sont reliés à leurs preuves, avec leur niveau et ce qui manque ; `tests/test_consolidation_g05.py` contrôle ces liens. [Rapport](docs/validation/G05_T7_CONSOLIDATION.md).

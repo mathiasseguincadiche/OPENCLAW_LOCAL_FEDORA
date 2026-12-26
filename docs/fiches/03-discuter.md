@@ -83,6 +83,8 @@ Ce qui change par rapport à l'Atelier :
 | Boutons d'approbation | Contenu montré en entier, puis `/approuver … CODE` |
 | Import par le tableau de bord | Fichiers joints et `/joindre` |
 
+Le navigateur `quotidien` lit les conversations du terminal, mais n'y écrit pas : chacun a les siennes. Dans le navigateur, le bouton « + » ouvre une nouvelle conversation ; `/new` et la suppression y sont réservés à `admin`.
+
 Toutes les commandes : [conduire un projet dans OpenClaw](04-atelier-projets.md#conduire-un-projet-dans-openclaw). Pour n'utiliser qu'OpenClaw, ou revenir : [entretenir](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier).
 
 ## Discuter dans un terminal
@@ -104,7 +106,8 @@ scripts/linux/26_terminal.sh approve IDENTIFIANT
 Cette approbation donne à ce compte Fedora l'accès d'administration d'OpenClaw. Elle vaut pour les fois suivantes.
 
 - `Échap` arrête la réponse ; ce qui est déjà écrit reste.
-- `/new` ouvre une conversation vide. `/agent` change de rôle, avec son propre contexte.
+- `/new` ouvre une conversation vide.
+- `/session agent:auditeur-qualite:terminal` change de rôle, avec son propre contexte. N'utilise pas `/agent` : il ouvre la conversation principale du rôle, et si tu y écris en premier, `quotidien` ne pourra plus y écrire dans le navigateur.
 - `/etat` montre l'état du Gateway, d'Ollama, du modèle, du travail en cours et de la dernière sauvegarde, sans interroger de modèle.
 - `/compact` résume le début d'une longue conversation pour libérer du contexte. `/compact Garde les ports` précise ce qu'il faut retenir. Les anciens messages restent lisibles, mais le modèle ne voit plus que le résumé et les derniers échanges : garde l'important dans le projet avec `/garder`. En cas d'échec, rien n'est perdu.
 - `/projets`, `/projet` et les commandes de mission sont celles de la conversation graphique, avec les mêmes codes d'approbation.

@@ -33,7 +33,8 @@ from clawfedora.project_worker import openclaw_runner, worker_lock  # noqa: E402
 
 REPO = probe.REPO
 TOOL = "clawfedora_project"
-OPERATOR = ["operator.read", "operator.write"]
+OPERATOR = ["operator.read", "operator.write", "operator.sessions.read",
+            "operator.sessions.write"]
 COPY = "projects/beta-synth/T1/S1/note.md"
 CANARY = {"alpha-synth": "CANARI-ALPHA-7319", "beta-synth": "CANARI-BETA-8246"}
 REPLACED = "gamma-synth"  # replaced under the same name during the check (CA-580-01)

@@ -503,50 +503,53 @@ const readProject = (runtime, request, signal, module = "session_projects", time
   child.stdin.end(JSON.stringify(request));
 });
 const projectCommands = [
-  ["projets", "Lister les projets ClawFedora ; un mot filtre la liste.", "operator.read"],
-  ["projet", "Rattacher un projet à cette conversation (/projet <id>) ou afficher son état.", "operator.write"],
-  ["reprise", "Résumer où en est le projet rattaché. Rien n'est relancé.", "operator.read"],
-  ["etat", "Afficher l'état de l'atelier : Gateway, modèles, travail en cours, mode privé.", "operator.read"],
+  ["projets", "Lister les projets ClawFedora ; un mot filtre la liste.", "operator.sessions.read"],
+  ["projet", "Rattacher un projet à cette conversation (/projet <id>) ou afficher son état.", "operator.sessions.write"],
+  ["reprise", "Résumer où en est le projet rattaché. Rien n'est relancé.", "operator.sessions.read"],
+  ["etat", "Afficher l'état de l'atelier : Gateway, modèles, travail en cours, mode privé.", "operator.sessions.read"],
 ];
 // G05-T4a: the person conducts the mission. Same rules; no model tool reaches these.
 const missionCommands = [
-  ["creer", "Créer un projet : le titre, puis la demande sur les lignes suivantes.", "operator.write"],
-  ["importer", "Ajouter au projet les fichiers déposés dans son dossier d'import.", "operator.write"],
-  ["analyser", "Demander une analyse de la demande au chef d'opérations.", "operator.write"],
-  ["questions", "Lister les précisions attendues.", "operator.read"],
-  ["repondre", "Répondre à une précision (/repondre <n°> <réponse>).", "operator.write"],
-  ["planifier", "Demander un plan au chef d'opérations.", "operator.write"],
-  ["valider", "Relire le brouillon prêt et obtenir le code qui l'approuve.", "operator.write"],
-  ["approuver", "Confirmer avec le code affiché (/approuver <action> <CODE>).", "operator.write"],
-  ["lancer", "Démarrer ou continuer le plan approuvé.", "operator.write"],
-  ["pause", "Arrêter le travail à la fin de la tâche en cours.", "operator.write"],
-  ["pratique", "Afficher l'étape guidée qui attend votre travail.", "operator.read"],
-  ["auditer", "Demander l'audit de validation.", "operator.write"],
-  ["relire", "Demander la relecture indépendante.", "operator.write"],
-  ["modifier", "Proposer une révision (/modifier <tâche> <raison>).", "operator.write"],
-  ["livrer", "Préparer la livraison finale, à confirmer par un code.", "operator.write"],
+  ["creer", "Créer un projet : le titre, puis la demande sur les lignes suivantes.", "operator.sessions.write"],
+  ["importer", "Ajouter au projet les fichiers déposés dans son dossier d'import.", "operator.sessions.write"],
+  ["analyser", "Demander une analyse de la demande au chef d'opérations.", "operator.sessions.write"],
+  ["questions", "Lister les précisions attendues.", "operator.sessions.read"],
+  ["repondre", "Répondre à une précision (/repondre <n°> <réponse>).", "operator.sessions.write"],
+  ["planifier", "Demander un plan au chef d'opérations.", "operator.sessions.write"],
+  ["valider", "Relire le brouillon prêt et obtenir le code qui l'approuve.", "operator.sessions.write"],
+  ["approuver", "Confirmer avec le code affiché (/approuver <action> <CODE>).", "operator.sessions.write"],
+  ["lancer", "Démarrer ou continuer le plan approuvé.", "operator.sessions.write"],
+  ["pause", "Arrêter le travail à la fin de la tâche en cours.", "operator.sessions.write"],
+  ["pratique", "Afficher l'étape guidée qui attend votre travail.", "operator.sessions.read"],
+  ["auditer", "Demander l'audit de validation.", "operator.sessions.write"],
+  ["relire", "Demander la relecture indépendante.", "operator.sessions.write"],
+  ["modifier", "Proposer une révision (/modifier <tâche> <raison>).", "operator.sessions.write"],
+  ["livrer", "Préparer la livraison finale, à confirmer par un code.", "operator.sessions.write"],
 ];
 // G05-T5a: local integrations, answered by clawfedora.native_integrations. No network, no
 // GitHub or Notion credential here: /depot and /page (G05-T5d) only prepare.
 const integrationCommands = [
-  ["sources", "Lister les sources du projet rattaché et leur état de lecture.", "operator.read"],
-  ["joindre", "Ajouter au projet les fichiers joints à ce message, après contrôle.", "operator.write"],
-  ["chercher", "Chercher des passages cités dans le projet rattaché (/chercher <mots>).", "operator.read"],
-  ["garder", "Garder la dernière réponse du rôle comme proposition (/garder [titre]).", "operator.write"],
-  ["propositions", "Lister les propositions du projet.", "operator.read"],
-  ["voir", "Relire une proposition en entier (/voir <n>).", "operator.read"],
-  ["accepter", "Relire une proposition et obtenir le code qui l'accepte (/accepter <n>).", "operator.write"],
-  ["refuser", "Écarter une proposition (/refuser <n>).", "operator.write"],
-  ["livrables", "Lister les livrables du projet, ou en montrer un aperçu (/livrables <n>).", "operator.read"],
-  ["fichiers", "Lister les fichiers produits ici, ou en déposer une copie vérifiée (/fichiers <n>).", "operator.write"],
-  ["depot", "Lire un dépôt GitHub ou préparer une PR brouillon, confirmée par un code (/depot).", "operator.write"],
-  ["page", "Lire une page Notion ou préparer la modification d'un bloc, confirmée par un code (/page).", "operator.write"],
-  ["capacites", "Afficher ce qui est configuré : Web, fichiers, laboratoire, bureau.", "operator.read"],
+  ["sources", "Lister les sources du projet rattaché et leur état de lecture.", "operator.sessions.read"],
+  ["joindre", "Ajouter au projet les fichiers joints à ce message, après contrôle.", "operator.sessions.write"],
+  ["chercher", "Chercher des passages cités dans le projet rattaché (/chercher <mots>).", "operator.sessions.read"],
+  ["garder", "Garder la dernière réponse du rôle comme proposition (/garder [titre]).", "operator.sessions.write"],
+  ["propositions", "Lister les propositions du projet.", "operator.sessions.read"],
+  ["voir", "Relire une proposition en entier (/voir <n>).", "operator.sessions.read"],
+  ["accepter", "Relire une proposition et obtenir le code qui l'accepte (/accepter <n>).", "operator.sessions.write"],
+  ["refuser", "Écarter une proposition (/refuser <n>).", "operator.sessions.write"],
+  ["livrables", "Lister les livrables du projet, ou en montrer un aperçu (/livrables <n>).", "operator.sessions.read"],
+  ["fichiers", "Lister les fichiers produits ici, ou en déposer une copie vérifiée (/fichiers <n>).", "operator.sessions.write"],
+  ["depot", "Lire un dépôt GitHub ou préparer une PR brouillon, confirmée par un code (/depot).", "operator.sessions.write"],
+  ["page", "Lire une page Notion ou préparer la modification d'un bloc, confirmée par un code (/page).", "operator.sessions.write"],
+  ["capacites", "Afficher ce qui est configuré : Web, fichiers, laboratoire, bureau.", "operator.sessions.read"],
 ];
 // ADR 3.3: the operator scope is checked again here, on the caller's own scopes. A caller
-// without Gateway scopes (an agent turn, a channel) gets nothing.
-const holds = (scopes, wanted) => Array.isArray(scopes) && (scopes.includes("operator.admin") ||
-  scopes.includes(wanted) || (wanted === "operator.read" && scopes.includes("operator.write")));
+// without Gateway scopes (an agent turn, a channel) gets nothing. The host compares names
+// exactly before this, so a command asks for the very names of the daily identity (R18).
+const INCLUDED = { "operator.sessions.write": ["operator.write"],
+  "operator.sessions.read": ["operator.sessions.write", "operator.read", "operator.write"] };
+const holds = (scopes, wanted) => Array.isArray(scopes) &&
+  ["operator.admin", wanted, ...(INCLUDED[wanted] ?? [])].some((scope) => scopes.includes(scope));
 // CA-580: what the conversation already holds, read from the host's own session. The host
 // keeps every event, /new included, so a lost binding never makes a used session look new.
 const MAX_EVENTS = 200, MAX_EVENT_BYTES = 1000000;

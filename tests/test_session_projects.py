@@ -443,6 +443,7 @@ def test_commands_need_the_scope_of_a_person(runtime: Path) -> None:
     entry = {KEY: {"sessionId": "session-0001", "events": []}}
     refused = [{**CONTEXT, "args": "alpha", **scopes} for scopes in (
         {}, {"gatewayClientScopes": []}, {"gatewayClientScopes": ["operator.read"]},
+        {"gatewayClientScopes": ["operator.sessions.read"]},
         {"gatewayClientScopes": "operator.write"})]
     *answers, definitions = drive(runtime, [
         *({"kind": "command", "name": "projet", "ctx": ctx} for ctx in refused),
@@ -451,8 +452,8 @@ def test_commands_need_the_scope_of_a_person(runtime: Path) -> None:
     assert not (runtime / "state/session-projects").exists()
     shown = {d["name"]: d["requiredScopes"] for d in definitions}
     assert {name: shown[name] for name in ("projets", "projet", "reprise", "etat")} == {
-        "projets": ["operator.read"], "projet": ["operator.write"], "reprise": ["operator.read"],
-        "etat": ["operator.read"]}
+        "projets": ["operator.sessions.read"], "projet": ["operator.sessions.write"],
+        "reprise": ["operator.sessions.read"], "etat": ["operator.sessions.read"]}
     assert all(d["requireAuth"] is True for d in definitions)
 
 

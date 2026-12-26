@@ -79,7 +79,7 @@ def test_the_physical_part_stays_blank_in_the_notebook() -> None:
 def test_every_native_command_is_in_the_guide() -> None:
     plugin = (ROOT / "plugins/clawfedora-toolkit/index.mjs").read_text(encoding="utf-8")
     commands = set(re.findall(
-        r'^  \["([a-z]+)", "[^\n]*", "operator\.(?:read|write)"\],$', plugin, re.M))
+        r'^  \["([a-z]+)", "[^\n]*", "operator\.sessions\.(?:read|write)"\],$', plugin, re.M))
     assert len(commands) >= 32
     guide = (ROOT / "docs/fiches/04-atelier-projets.md").read_text(encoding="utf-8")
     section = guide.split("## Conduire un projet dans OpenClaw\n", 1)[1].split("\n## ", 1)[0]

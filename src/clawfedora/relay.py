@@ -37,8 +37,12 @@ from clawfedora.native_stream import _private_config, opted_in
 RELAY = "10.77.0.2"
 DAILY_ORIGIN = f"http://{RELAY}:18790"
 ADMIN_ORIGIN = "http://10.77.0.3:18791"
+# R18: ``quotidien`` conducts its own conversations and nothing else. ``operator.read`` would
+# let it connect a GitHub account, ``operator.write`` call tools, share a session in public,
+# import skills or change accounts.
 IDENTITIES = {
-    "quotidien": ["operator.read", "operator.write", "operator.approvals", "operator.questions"],
+    "quotidien": ["operator.sessions.read", "operator.sessions.write", "operator.approvals",
+                  "operator.questions"],
     "admin": ["operator.admin"],
 }
 REQUEST = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
@@ -142,7 +146,9 @@ def open_terminal(runtime: Path, openclaw: str, agent: str) -> None:
     if password:
         env["OPENCLAW_GATEWAY_PASSWORD"] = password
     os.chdir(AGENT_CWD)
-    os.execvpe(openclaw, [openclaw, "tui", "--session", f"agent:{agent}:main"], env)
+    # Not ``main``, which the browser opens: the first to write in a conversation owns it, and
+    # ``quotidien`` could no longer write in one opened by this administrator.
+    os.execvpe(openclaw, [openclaw, "tui", "--session", f"agent:{agent}:terminal"], env)
 
 
 def pairing_request(answer: str) -> str:
