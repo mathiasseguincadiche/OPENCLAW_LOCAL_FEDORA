@@ -34,7 +34,8 @@ check and refuses a configuration that routes generations elsewhere (CA-573-06).
 
 Metadata reads (``/api/version``, ``/api/tags``, ``/api/ps``, ``/api/show``) pass, so
 the Gateway can start and list its models. Everything else is refused. Prompts and
-answers are streamed through untouched and never logged.
+answers are streamed through untouched and never logged; only the tools offered with a
+summary outside any turn are removed.
 """
 
 from __future__ import annotations
@@ -234,6 +235,32 @@ def _model(body: bytes) -> tuple[object, bool, str | None]:
     if not isinstance(payload, dict):
         return None, False, None
     return payload.get("model"), bool(payload.get("tools")), None
+
+
+def compacting(runtime: Path, turn: Turn) -> bool:
+    """Whether the pinned turn is a compaction: a summary outside any agent turn."""
+    try:
+        return any(record is not None and record.get("kind") == COMPACTION_KIND
+                   and _turn(path, record) == turn
+                   for path, record in native_admission.inflight(runtime))
+    except (OSError, ValueError):
+        return False
+
+
+def without_tools(body: bytes) -> bytes:
+    """The same request with no tool to call.
+
+    Since 2026.12.21 OpenClaw writes its summaries from the original request, tools
+    included, and asks for none to be used (``toolChoice: none``), which Ollama ignores.
+    Removing them here makes it certain. An unreadable body is left as it is: refused later."""
+    try:
+        payload = json.loads(body or b"{}")
+    except (ValueError, RecursionError):
+        return body
+    if not isinstance(payload, dict) or not payload.keys() & {"tools", "tool_choice"}:
+        return body
+    return json.dumps({key: value for key, value in payload.items()
+                       if key not in {"tools", "tool_choice"}}).encode()
 
 
 def _user_texts(payload: object) -> list[str]:
@@ -531,6 +558,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = self.rfile.read(int(length)) if length else b""
         route = self.path.split("?", 1)[0]
+        if route in GENERATION and compacting(self.server.runtime, self.turn):
+            body = without_tools(body)
         reason, record = self._open(body, route)
         if reason is not None:
             _log(decision="refused", method=self.command, route=route, reason=reason)

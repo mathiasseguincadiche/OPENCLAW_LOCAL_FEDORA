@@ -227,7 +227,7 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 
 | Sujet | Décision |
 | --- | --- |
-| Version d'OpenClaw | Garder 2026.12.7 pour l'installation. Mise à jour dans un lot à part, après les premiers essais réels |
+| Version d'OpenClaw | **2026.12.21**, demandée par Mathias le 26 décembre 2026 : garder la base et profiter des nouvelles versions. Remplace le choix du matin (2026.12.7). [Rapport](validation/G05_MISE_A_JOUR_2026_12_21.md) |
 | Node | Celui de Fedora 45 (24.22.3 mesuré). AN-10 est close pour le poste |
 | Module amont `skill-workshop` | Coupé : `enabled: false` dans la configuration, et refus de démarrer s'il revient |
 | Catalogue ClawHub au démarrage | Lecture publique acceptée comme résidu documenté, à revoir à la prochaine mise à jour |
@@ -237,7 +237,6 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 | Sujet | Constat | Options |
 | --- | --- | --- |
 | Retrait définitif de l'Atelier | Préparé et réversible (T6b). Reste seul à offrir : profil d'accompagnement, reprise d'une revue d'image, page des mesures, éditions riches de Notion | GO de Mathias après usage réel ; pour chaque fonction, la remplacer ou l'abandonner |
-| Approbation du candidat OpenClaw 2026.12.7 | `deployment_approved: false` : relais et bascule inapplicables sur le poste | Décision de Mathias, préparée dans le [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md). R18 est traité ([rapport](validation/G05_R18_DROITS_QUOTIDIENS.md)) |
+| Approbation du candidat OpenClaw 2026.12.21 | `deployment_approved: false` : relais et bascule inapplicables sur le poste | Décision de Mathias, préparée dans le [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md). R18 est traité ([rapport](validation/G05_R18_DROITS_QUOTIDIENS.md)) |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
-| Node de la CI native | Encore 24.18.0, alors que Fedora 45 installe 24.22.3 | L'aligner, ce qui change un workflow |
 | D09 (G04-8) | Inchangé | Décision de Mathias |

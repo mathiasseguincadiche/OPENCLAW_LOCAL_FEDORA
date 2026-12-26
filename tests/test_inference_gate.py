@@ -255,6 +255,7 @@ class _Upstream(BaseHTTPRequestHandler):
 
     protocol_version = "HTTP/1.1"
     seen: list[tuple[str, str]] = []
+    bodies: list[dict[str, Any]] = []
     pieces = 3
     delay = 0.0
     header_delay = 0.0
@@ -273,6 +274,7 @@ class _Upstream(BaseHTTPRequestHandler):
 
     @classmethod
     def reset(cls) -> None:
+        cls.bodies = []
         cls.seen, cls.pieces, cls.delay, cls.header_delay = [], 3, 0.0, 0.0
         cls.sticky, cls.unload_lag, cls.active, cls.max_active = False, 0.0, 0, 0
         cls.loaded, cls.unloads = set(), []
@@ -308,6 +310,7 @@ class _Upstream(BaseHTTPRequestHandler):
         cls = type(self)
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         cls.seen.append((self.command, self.path))
+        cls.bodies.append(body)
         model = str(body.get("model"))
         if self.path == "/api/generate" and body.get("keep_alive") == 0 and "prompt" not in body:
             cls.unloads.append(model)
@@ -492,6 +495,35 @@ def test_an_admitted_turn_is_streamed_and_its_upstream_record_removed(tmp_path: 
         assert _end(logged)["outcome"] == "completed" and _Upstream.unloads == []
         decisions = [entry["decision"] for entry in logged]
         assert decisions == ["forwarded", "upstream_end"]
+
+
+def test_a_summary_leaves_without_the_tools_and_a_turn_keeps_them(tmp_path: Path) -> None:
+    """Since 2026.12.21 OpenClaw sends the tools with its summary request."""
+    runtime = _runtime(tmp_path)
+    message = {"role": "user", "content": "Résume « ça »."}
+    asked = {"model": MODEL, "messages": [message], "tools": [{"type": "function"}],
+             "tool_choice": "none", "options": {"num_ctx": 32768}}
+    body = json.dumps(asked).encode()
+    with worker_lock(runtime), _servers(runtime) as (url, logged):
+        record = _record(runtime, kind=gate.COMPACTION_KIND)
+        assert _post(url + "/api/chat", body)[0] == 200
+        assert _Upstream.bodies == [
+            {key: asked[key] for key in ("model", "messages", "options")}]
+        # The model, the owner and the turn are still checked.
+        other = json.dumps({**asked, "model": "autre:1b"}).encode()
+        assert _wait(lambda: len(_kinds(runtime)) == 1)
+        assert _post(url + "/api/chat", other)[0] == 400
+        record.unlink()
+        _record(runtime)
+        assert _post(url + "/api/chat", body)[0] == 200
+        assert _Upstream.bodies[1:] == [asked]
+        assert [entry["decision"] for entry in logged if entry["decision"] != "upstream_end"] == [
+            "forwarded", "refused", "forwarded"]
+
+
+def test_a_body_without_tools_is_not_rewritten() -> None:
+    for body in (b"", b"{", b"[]", _chat(), b'{"model":  "a"}'):
+        assert gate.without_tools(body) is body
 
 
 def test_ca_573_04_a_concurrent_foreign_request_never_reaches_ollama(tmp_path: Path) -> None:

@@ -21,9 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts/validation"
 sys.path.insert(0, str(SCRIPTS))
 check = runpy.run_path(str(SCRIPTS / "check_native_surfaces.py"))
-EVIDENCE = ROOT / "docs/validation/evidence-g05-t2b/surfaces-report.json"
+EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/surfaces-report.json"
 REPORT = ROOT / "docs/validation/G05_T2B_NATIVE_SURFACES.md"
-ADMISSION_EVIDENCE = ROOT / "docs/validation/evidence-g05-t2b/admission-gated-report.json"
+ADMISSION_EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/admission-gated-report.json"
 ADMIN_REFUSAL = {"ok": False, "code": "FORBIDDEN", "message": "missing scope: operator.admin"}
 
 

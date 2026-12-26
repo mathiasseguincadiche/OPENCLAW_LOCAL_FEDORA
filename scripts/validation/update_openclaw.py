@@ -1,7 +1,7 @@
 """Move the whole repository to another OpenClaw version, in one command.
 
     python3 scripts/validation/update_openclaw.py --check      # is there a newer version?
-    python3 scripts/validation/update_openclaw.py 2026.12.21   # prepare the update
+    python3 scripts/validation/update_openclaw.py VERSION      # prepare the update
 
 It resolves the new dependency tree (metadata only, no package code runs), keeps the
 reviewed security overrides and the reviewed npm archive, rewrites every version and
@@ -173,7 +173,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--check", action="store_true", help="comparer à la version publiée")
-    group.add_argument("version", nargs="?", help="version exacte, par exemple 2026.12.21")
+    group.add_argument("version", nargs="?", help="version exacte, comme 2099.1.2")
     args = parser.parse_args()
     current = closure["PINS"]["openclaw"]
     if args.check:
@@ -182,7 +182,7 @@ def main() -> int:
         print(f"OPENCLAW_VERSION={state} current={current} published={published}")
         return 0
     if not VERSION.fullmatch(args.version):
-        print("Version stable exacte attendue, par exemple 2026.12.21", file=sys.stderr)
+        print("Version stable exacte attendue, comme 2099.1.2", file=sys.stderr)
         return 2
     if args.version == current:
         print(f"OPENCLAW_UPDATE=NOTHING_TO_DO version={current}")

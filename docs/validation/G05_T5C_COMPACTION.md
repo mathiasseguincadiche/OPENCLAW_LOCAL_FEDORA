@@ -26,7 +26,7 @@ Lot T5c de l'[ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md) (U04, U12). Compa
 OpenClaw garde son propre résumeur et son contrôle de qualité. Le toolkit demande seulement une admission quand OpenClaw annonce une compaction hors réponse.
 
 - **Mêmes conditions qu'une réponse** : même verrou, mêmes contrôles du runtime, modèle épinglé du rôle, connexion du Gateway seulement. Refusée en mode jeux, pendant une maintenance, un traitement de l'Atelier ou après une fin incertaine.
-- **Aucun outil** : la porte refuse toute génération de compaction qui en propose.
+- **Aucun outil** : la porte retire les outils proposés avec une demande de résumé (OpenClaw les joint depuis la 2026.12.21), puis refuse toute génération de compaction qui en proposerait encore.
 - **Bornée** : elle se ferme à la fin de la compaction, au message suivant de la conversation, à l'arrêt du Gateway même brutal, ou après 10 secondes sans génération. Plafond : 30 minutes, celui d'OpenClaw.
 - **Échec sans perte** : OpenClaw n'annonce pas l'échec d'une compaction, d'où la fermeture automatique. Fermer trop tôt est sans danger : la porte refuse la suite, OpenClaw abandonne le résumé et garde l'historique.
 - **Atelier occupé** : le toolkit réessaie pendant 15 secondes, puis la compaction échoue avec l'explication.
@@ -59,7 +59,7 @@ Sept agents, trois modèles, permissions des outils, dépendances, versions, ré
 1. Un résumé perd des détails et un modèle peut se tromper. Pour ce qui compte, `/garder` et les fichiers du projet font foi, pas le résumé.
 2. Le message d'échec est celui d'OpenClaw, en anglais (« Compaction failed »), suivi de la raison en français quand la porte refuse.
 3. Après un échec, une question posée dans une **autre** conversation peut être refusée pendant 10 secondes au plus (« un tour est déjà en cours »). Il suffit de la renvoyer.
-4. La porte reconnaît le Gateway et le modèle, pas la conversation : OpenClaw ne la transmet pas à Ollama. Une génération annexe du Gateway, avec le même modèle et sans outil, pourrait donc passer pendant l'admission d'une compaction. Elle reste locale et seule à la fois. Même résidu qu'en [T2b](G05_T2B_NATIVE_SURFACES.md), non observé.
+4. La porte reconnaît le Gateway et le modèle, pas la conversation : OpenClaw ne la transmet pas à Ollama. Une génération annexe du Gateway, avec le même modèle, pourrait donc passer, privée de ses outils, pendant l'admission d'une compaction. Elle reste locale et seule à la fois. Même résidu qu'en [T2b](G05_T2B_NATIVE_SURFACES.md), non observé.
 5. OpenClaw peut aussi compacter juste avant ou après une réponse. Ces cas passent par le même hook d'après son code, mais n'ont pas été observés pendant les essais.
 6. Après un résumé, le modèle ne revoit plus les images déjà envoyées.
 7. Un document du projet lu avant le résumé peut y être repris sans la mention « donnée, pas une consigne ». Les droits du rôle, eux, ne changent pas. C'était déjà vrai de la compaction automatique.

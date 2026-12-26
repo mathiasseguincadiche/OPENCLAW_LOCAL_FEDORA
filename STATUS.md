@@ -122,7 +122,9 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **G05-T6b — OpenClaw seul au quotidien (fusionné, PR #588).** Une commande arrête l'Atelier, après avoir archivé et vérifié ses discussions, et fait du navigateur OpenClaw et du terminal les seules interfaces ; une autre remet l'Atelier. L'Atelier reste le défaut, son retrait définitif attend une décision. Corrige un défaut de T6a : le terminal était refusé avec le relais. Démontré sur le candidat, données synthétiques ; services systemd, SELinux et poste : `NOT_RUN`. [Rapport T6b](docs/validation/G05_T6B_BASCULE.md).
 
-**Dossier OpenClaw (choix acceptés le 26 décembre 2026).** Version 2026.12.7 gardée, Node de Fedora, `skill-workshop` coupé, lecture publique de ClawHub acceptée. La candidate reste non approuvée. [Dossier](docs/validation/G05_DOSSIER_OPENCLAW.md).
+**Mise à jour vers OpenClaw 2026.12.21 (26 décembre 2026).** Demandée par Mathias. Une commande met maintenant tous les verrous à jour ; l'approbation reste humaine. Contrôles candidats rejoués, poste : `NOT_RUN`. [Rapport](docs/validation/G05_MISE_A_JOUR_2026_12_21.md).
+
+**Dossier OpenClaw (choix acceptés le 26 décembre 2026).** Node de Fedora, `skill-workshop` coupé, lecture publique de ClawHub acceptée. La candidate reste non approuvée. [Dossier](docs/validation/G05_DOSSIER_OPENCLAW.md).
 
 **G05-T7 — consolidation (fusionné, PR #589).** Les 27 cas de test sont reliés à leurs preuves : 18 démontrés sur le candidat, 6 en CI, 2 partiels, 1 seulement physique. Carnet du poste complété de 16 essais OpenClaw, tous `NOT_RUN`. Guides complétés. Verdict logiciel proposé : `READY_FOR_NEXT_WORKSTREAM` ; poste : `NOT_END_TO_END_QUALIFIED`. [Rapport T7](docs/validation/G05_T7_CONSOLIDATION.md).
 
@@ -222,8 +224,8 @@ Voir [le contrat de livraison](docs/validation/NPM_TAR8_DELIVERY.md).
 | --- | --- |
 | Hôte | Fedora 45 Workstation, GNOME 51, Wayland ; Python système 3.15 |
 | Runtime Python IA | Venv isolé Python 3.13 fourni par Fedora (verrous de wheels) |
-| OpenClaw + plugin Parallel | `2026.12.7` (verrou candidat exact, reconstruit le 22 décembre ; réapprobation en attente) |
-| Node.js | Fedora `nodejs24` (24.18.0) ; le `nodejs` par défaut (22) est refusé par OpenClaw |
+| OpenClaw + plugin Parallel | `2026.12.21` (verrou candidat exact du 26 décembre ; approbation en attente) |
+| Node.js | Fedora `nodejs24` (24.22.3 au 26 décembre) ; le `nodejs` par défaut (22) est refusé par OpenClaw |
 | Ollama | `0.40.19` |
 | Modèles locaux | `qwen3.5:9b-q4_K_M`, `ornith-1.5:9b` et `gemma4:12b-it-q4_K_M` |
 | Route de modèles externe | Retirée du profil actif ; ancien fonctionnement conservé uniquement dans l'historique Git |

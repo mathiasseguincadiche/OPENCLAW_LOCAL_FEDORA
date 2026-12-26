@@ -609,7 +609,7 @@ def check() -> dict[str, Any]:
 @pytest.fixture
 def evidence() -> dict[str, Any]:
     data: dict[str, Any] = json.loads(
-        (ROOT / "docs/validation/evidence-g05-t6b/bascule-report.json").read_text())
+        (ROOT / "docs/validation/evidence-g05-2026-12-21/bascule-report.json").read_text())
     return data
 
 

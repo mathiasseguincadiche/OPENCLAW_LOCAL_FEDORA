@@ -58,6 +58,20 @@ En contribuant, tu acceptes le [code de conduite](CODE_OF_CONDUCT.md).
 
 ## Réviser les verrous d'installation
 
-Toute nouvelle version d'OpenClaw ou de Parallel impose une PR incluant `config/npm-runtime/package.json`, le `package-lock.json` généré par `npm install --package-lock-only --ignore-scripts` et le manifeste des empreintes officielles. Comparer les changements transitifs, puis exécuter `npm ci --ignore-scripts --engine-strict` avant validation. **Ne pas lancer de mise à jour globale npm en contournant le lock.**
+OpenClaw et Parallel se mettent à jour ensemble, avec une commande :
+
+```bash
+python3 scripts/validation/update_openclaw.py --check
+```
+
+```bash
+python3 scripts/validation/update_openclaw.py 2026.12.21
+```
+
+La première compare avec la version publiée. La seconde récrit toutes les versions, les verrous et les empreintes, garde les correctifs de sécurité relus et remet `deployment_approved` à `false`. Elle n'installe rien et n'exécute aucun code du paquet. Il faut Node 24 avec npm et Internet.
+
+Ensuite : relire `git diff`, ouvrir une PR, et laisser la CI reconstruire, auditer et essayer la livraison. Rejouer aussi les contrôles candidats `scripts/validation/check_native_*.py`, puis réenregistrer les enveloppes de `check_termination_contract.py --record`. L'approbation reste une décision humaine, dans une PR à part. **Ne pas lancer de mise à jour globale npm en contournant le lock.**
+
+Le numéro de version n'est écrit qu'à un endroit que les scripts lisent, `config/runtime_versions.yaml`, et les empreintes du candidat dans `config/npm-tar8-candidate/policy.json`. Ne pas les recopier ailleurs dans le code ou les tests.
 
 Les 23 paquets Python de production ont leurs SHA-256 dans `config/python-runtime-hashes.txt`. Régénérer ce fichier exclusivement depuis les métadonnées officielles PyPI, comparer les versions au fichier `python-runtime-constraints.txt`, vérifier les hashes via `pip install --require-hashes` et tester explicitement le runtime Fedora 45/Python 3.13 ainsi que les contrats sous le Python système. Le verrou build a ses propres versions et empreintes à revoir ; les RPM DNF et les extras de développement restent hors de ce verrou.

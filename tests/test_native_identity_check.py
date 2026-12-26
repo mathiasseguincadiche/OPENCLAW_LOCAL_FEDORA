@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts/validation"
 sys.path.insert(0, str(SCRIPTS))
 check = runpy.run_path(str(SCRIPTS / "check_native_identity.py"))
-EVIDENCE = ROOT / "docs/validation/evidence-g05-t2b/identity-report.json"
+EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/identity-report.json"
 REPORT = ROOT / "docs/validation/G05_T2B_NATIVE_SURFACES.md"
 DAILY = sorted(check["DAILY"])
 

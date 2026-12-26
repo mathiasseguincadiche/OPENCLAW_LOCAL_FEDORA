@@ -149,6 +149,16 @@ def run(cli: str, candidate: dict[str, Any], playwright: str | None) -> dict[str
     return report
 
 
+def _credential(gateway: probe.Probe, store: Path, tries: list[dict[str, Any]],
+                passwords: dict[str, str]) -> dict[str, Any]:
+    """The personal credential that a browser keeps, presented where ``tries`` say."""
+    rows = gateway.node("device_credential.mjs", {
+        "store": str(store), "client": identity.UI, "scopes": identity.ASKED, "tries": tries},
+        timeout=150, extra_env={f"G05_{user.upper()}": _basic(user, value)
+                                for user, value in passwords.items()})
+    return {str(row.pop("label", "error")): row for row in rows}
+
+
 def _scenario(report: dict[str, Any], cli: str, tool_dirs: list[str],
               passwords: dict[str, str], playwright: str | None) -> None:
     daily_ws = f"ws://{DAILY_IP}:18790"
@@ -258,6 +268,26 @@ def _scenario(report: dict[str, Any], cli: str, tool_dirs: list[str],
                     phase[f"browser_{user}"] = identity._browser(
                         gateway, route, ORIGINS[user], playwright, hidden)
                 phase["devices"] = identity._devices(gateway, password)
+            stop = f"http://127.0.0.1:{port}/sessions/agent%3Achef-operations%3Ag05-absente/kill"
+            phase["credential"] = {}
+            for user, address, origin in (("quotidien", daily_ws, d_origin),
+                                          ("admin", admin_ws, a_origin)):
+                own = {"url": address, "headers": origin, "authorization": f"G05_{user.upper()}"}
+                other = ({"url": admin_ws, "headers": a_origin} if user == "quotidien"
+                         else {"url": daily_ws, "headers": d_origin})
+                phase["credential"][user] = _credential(gateway, runtime / f"{user}.json", [
+                    {"label": "signed_in", "issue": True, **own},
+                    {"label": "again", **own},
+                    {"label": "without_password", "url": address, "headers": origin},
+                    {"label": "other_identity", **other, "authorization": "G05_ADMIN"
+                     if user == "quotidien" else "G05_QUOTIDIEN"},
+                    {"label": "other_key", **own, "otherKey": True},
+                    {"label": "loopback", "url": url},
+                    {"label": "loopback_page", "url": url, "headers": origin},
+                    {"label": "loopback_forged", "url": url, "headers": {
+                        **FORGED, **origin, "x-clawfedora-user": user}},
+                    {"label": "loopback_http", "http": stop},
+                ], passwords)
         report["enabled"], report["cleanup_enabled"] = phase, cleanup
 
         phase, cleanup = {"switched": _switch(cli, runtime, env, relay.patch_off(runtime))}, {}
@@ -273,12 +303,36 @@ def _scenario(report: dict[str, Any], cli: str, tool_dirs: list[str],
                 gateway, admin_ws, a_origin, identity.BACKEND, authorization=admin)
             phase["former_password_refused"] = identity._connect(
                 gateway, url, {}, identity.BACKEND, password)
+            phase["credential"] = {user: _credential(gateway, runtime / f"{user}.json", [
+                {"label": "loopback", "url": url},
+                {"label": "loopback_page", "url": url, "headers": origin}], passwords)
+                for user, origin in (("quotidien", d_origin), ("admin", a_origin))}
             phase["cli"] = _cli_health(gateway)
             phase["worker"] = _worker_turn(gateway, runtime)
         report["after"], report["cleanup_after"] = phase, cleanup
         log = Path(CADDY_LOG).read_text(errors="replace")
         report["relay_log_without_secret"] = not any(
             value in log for value in (*passwords.values(), password, token, fresh))
+
+
+def _credential_bound(on: dict[str, Any], after: dict[str, Any],
+                      scopes: list[str] | None) -> bool:
+    """It opens its own address with its own password, and nothing else, not even once the
+    relay is off. ``scopes`` None: an administrator."""
+    def own(row: dict[str, Any]) -> bool:
+        found = row.get("scopes") or []
+        return found == scopes if scopes else "operator.admin" in found
+
+    def shut(row: dict[str, Any] | None) -> bool:
+        return (row is not None and row.get("scopes") is None and bool(row.get("refusal"))
+                and not row.get("skipped") and row["refusal"] != "timeout")
+    return (on.get("signed_in", {}).get("issued") is True
+            and own(on["signed_in"]) and own(on.get("again", {}))
+            and all(shut(on.get(name)) for name in (
+                "without_password", "other_identity", "other_key", "loopback",
+                "loopback_page", "loopback_forged"))
+            and on.get("loopback_http", {}).get("status") in (401, 403)
+            and all(shut(after.get(name)) for name in ("loopback", "loopback_page")))
 
 
 def verdicts(report: dict[str, Any]) -> dict[str, str]:
@@ -342,6 +396,10 @@ def verdicts(report: dict[str, Any]) -> dict[str, str]:
         bool(admin.get("hellos")) and all("operator.admin" in h for h in admin["hellos"])
         and admin.get("config_patch", {}).get("config_patch") is True
         and admin.get("secret_in_storage") is False and admin.get("external_hosts") == [])
+    checks["browser_credential_needs_its_own_password"] = all(
+        _credential_bound(on.get("credential", {}).get(user, {}),
+                          after.get("credential", {}).get(user, {}), scopes)
+        for user, scopes in (("quotidien", wanted), ("admin", None)))
     # The CLI of this account, approved above, and no browser.
     checks["no_browser_device_with_admin"] = (
         on.get("devices", {}).get("read") is True and on["devices"]["paired_with_admin"] == 1

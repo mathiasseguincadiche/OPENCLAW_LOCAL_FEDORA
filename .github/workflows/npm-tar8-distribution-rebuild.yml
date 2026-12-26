@@ -405,7 +405,7 @@ jobs:
       - name: Set up Node (the nodejs24 version of Fedora 45, not the newest 24.x)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.18.0"
+          node-version: "24.22.3"
       - name: Verify offline npm user-prefix executable layout
         run: python scripts/validation/check_npm_prefix_layout.py
       - name: Install repository

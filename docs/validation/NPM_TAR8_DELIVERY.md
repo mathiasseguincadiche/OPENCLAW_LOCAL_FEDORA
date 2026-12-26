@@ -145,7 +145,7 @@ pas une attestation exhaustive d'intégrité du disque après installation.
 
 ## Politique versionnée du candidat
 
-Le verrou exact (PR #420, correctif cross-spawn de la PR #431, OpenClaw 2026.12.7 de la PR #441, puis G-SEC-1 du 22 décembre 2026) est conservé dans
+Le verrou exact (PR #420, correctif cross-spawn de la PR #431, OpenClaw 2026.12.7 de la PR #441, G-SEC-1 du 22 décembre 2026, puis OpenClaw 2026.12.21 le 26 décembre) est conservé dans
 `config/npm-tar8-candidate/package-lock.json` avec son manifeste et
 `policy.json`. La provenance correspond au run de reconstruction 48604019655 de la PR #441
 et à l'artefact de preuves 16433946278, dont le SHA-256 a été contrôlé.
@@ -174,13 +174,19 @@ Le garde refuse un verrou, une preuve de release ou un lien actif
 différent ; le service Gateway vérifie le runtime actif avant démarrage
 et utilise le pointeur stable. Sur chaque PR et chaque push `main`, le job
 `distribution-rebuild` exécute les contrôles natifs OpenClaw (schéma, toolkit,
-prompt et terminaison) avec Node 24.18.0, hors réseau externe, sur le candidat
+prompt et terminaison) avec Node 24.22.3, celui de Fedora 45, hors réseau externe, sur le candidat
 reconstruit et vérifié dans le même runner. Aucun candidat de PR n'est publié
 ni téléchargé depuis un ancien run `main`. Le contrôle obligatoire
 `native-openclaw` vérifie le succès du job et l'attestation du SHA exact,
 écrite seulement après les quatre sondes réussies. Un échec, un saut du job
 ou une attestation absente/divergente échoue fermé. Le workflow reconstruit
 également chaque semaine ; aucun repli sur le verrou historique.
+
+Le bloc `release` porte aussi l'empreinte du verrou contenu dans le brouillon.
+`deployment_approved: true` est refusé si elle diffère du verrou versionné : une
+approbation ne peut pas passer d'une version à la suivante. Les empreintes et les
+versions ne sont plus recopiées dans les scripts. Mise à jour en une commande :
+[CONTRIBUTING.md](../../CONTRIBUTING.md#réviser-les-verrous-dinstallation).
 
 ## Correctif cross-spawn — 8 décembre 2026
 

@@ -14,7 +14,7 @@ import pytest
 from clawfedora import relay
 
 ROOT = Path(__file__).resolve().parents[1]
-EVIDENCE = ROOT / "docs/validation/evidence-g05-r18/rights-report.json"
+EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/rights-report.json"
 
 
 @pytest.fixture(scope="module")

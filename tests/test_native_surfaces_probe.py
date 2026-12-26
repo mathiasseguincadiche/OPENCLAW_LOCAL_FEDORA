@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PIN = root_contract(ROOT, "runtime_versions.yaml")["openclaw"]["version"]
 SCRIPT = ROOT / "scripts/validation/probe_native_surfaces.py"
 probe = runpy.run_path(str(SCRIPT))
-EVIDENCE = ROOT / "docs/validation/evidence-g05-t1/probe-report.json"
+EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/probe-report.json"
 REPORT = ROOT / "docs/validation/G05_T1_NATIVE_SURFACES.md"
 OUTCOMES = {"INFERENCE", "STOPPED_AFTER_BEFORE_AGENT_RUN", "RUN_FAILED_BEFORE_MODEL",
             "REFUSED_BEFORE_RUN", "HARNESS_FAILURE", "NO_EVIDENCE"}

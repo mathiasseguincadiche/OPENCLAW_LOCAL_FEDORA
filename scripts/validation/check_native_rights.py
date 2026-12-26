@@ -44,7 +44,20 @@ KEPT = {
     "talk.session.appendAudio", "talk.session.close", "chat.predict",
     "chat.pendingInputs.dismiss", "session.suggestions.add", "projects.moveSession",
     "projects.moveSessionOptions", "portal.session.close", "portal.session.list",
-    "portal.session.open", "plugins.sessionAction", "sessions.github.publish"}
+    "portal.session.open", "plugins.sessionAction", "sessions.github.publish",
+    # Since 2026.12.21: a video for its own conversation; the welcome of a first run, which
+    # answers "not started" with several agents; every GitHub action but the merge, all tried
+    # by ``_beyond`` (before, the unknown action of the empty request was refused).
+    "chat.videoUpload", "openclaw.setup.welcome.start", "sessions.github.action"}
+# What a conversation may ask about a pull request. None may succeed; ``merge`` is refused.
+PULL_REQUEST = "https://github.com/exemple/exemple/pull/1"
+HEAD = "0" * 40
+GITHUB_ACTIONS: dict[str, dict[str, Any]] = {
+    "inspect": {}, "inspect_pr": {}, "prepare_pr": {}, "refresh_base": {}, "ready": {},
+    "close": {}, "merge": {"mergeMethod": "squash"}, "edit": {}, "request_review": {},
+    "add_assignee": {"assignee": "exemple"},
+    "upload_evidence": {"evidence": {"path": "x.png", "sha256": "0" * 64, "sizeBytes": 1}},
+}
 # Named in the risk register (R07, R18): these must be in the table, and refused.
 SENSITIVE = {
     "tools.invoke", "mcp.app.callTool", "computer.invoke", "node.invoke", "send",
@@ -158,6 +171,12 @@ def _beyond(caller: Caller, key: str) -> list[list[Any]]:
         ("portal", "portal.session.open", mine),
         ("portal list", "portal.session.list", mine),
     ]
+    steps += [(f"GitHub {action}", "sessions.github.action", {
+        "sessionKey": key, "action": action, **extra,
+        **({} if action in ("refresh_base", "upload_evidence")
+           else {"pullRequestUrl": PULL_REQUEST}),
+        **({} if action in ("inspect_pr", "refresh_base") else {"expectedHeadCommit": HEAD}),
+    }) for action, extra in GITHUB_ACTIONS.items()]
     rows = caller(*({"label": name, "method": m, "params": p} for name, m, p in steps))["rows"]
     return [[r["label"], outcome(r), r.get("message")] for r in rows]
 
@@ -290,8 +309,9 @@ def verdicts(r: dict[str, Any]) -> dict[str, str]:
             now == "refused" or m.split(".")[-2] in ("approval", "question", "grants")
             for m, now in r["announced"].items()),
         "accounts_and_logs_unread": all(reads.get(m) == "refused" for m in SENSITIVE_READS),
-        "nothing_more_through_open_methods": len(r["beyond"]) == 14
+        "nothing_more_through_open_methods": len(r["beyond"]) == 14 + len(GITHUB_ACTIONS)
         and [row[0] for row in r["beyond"] if row[1] == "ok"] == ["prediction"]
+        and ["GitHub merge", "refused"] in [row[:2] for row in r["beyond"]]
         and r["beyond_asks_no_model"],
         "daily_conversations_answer": len(r["talk"]) == 3
         and all(t["sent"] == "ok" and t["answered"] for t in r["talk"]),

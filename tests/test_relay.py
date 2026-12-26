@@ -532,14 +532,14 @@ def check() -> dict[str, Any]:
 @pytest.fixture
 def evidence() -> dict[str, Any]:
     data: dict[str, Any] = json.loads(
-        (ROOT / "docs/validation/evidence-g05-r18/relay-report.json").read_text())
+        (ROOT / "docs/validation/evidence-g05-2026-12-21/relay-report.json").read_text())
     return data
 
 
 def test_the_evidence_supports_its_verdicts(check: dict[str, Any], evidence: dict[str, Any]
                                             ) -> None:
     assert check["verdicts"](evidence) == evidence["verdicts"]
-    assert set(evidence["verdicts"].values()) == {"PASS"} and len(evidence["verdicts"]) == 21
+    assert set(evidence["verdicts"].values()) == {"PASS"} and len(evidence["verdicts"]) == 22
     text = json.dumps(evidence)
     assert "/home/" not in text and "$2a$" not in text
 
@@ -562,6 +562,19 @@ def test_the_evidence_supports_its_verdicts(check: dict[str, Any], evidence: dic
     ("enabled.browser_quotidien.secret_in_storage", True, "browser_daily_without_admin"),
     ("enabled.browser_admin.external_hosts", ["exemple.invalid"], "browser_admin"),
     ("enabled.devices.paired_with_admin", 2, "no_browser_device_with_admin"),
+    # The credential a browser keeps since 2026.12.21 opens nothing without its password.
+    ("enabled.credential.admin.signed_in.issued", False,
+     "browser_credential_needs_its_own_password"),
+    ("enabled.credential.admin.loopback.scopes", ["operator.admin"],
+     "browser_credential_needs_its_own_password"),
+    ("enabled.credential.admin.other_identity.refusal", None,
+     "browser_credential_needs_its_own_password"),
+    ("enabled.credential.admin.loopback_http.status", 404,
+     "browser_credential_needs_its_own_password"),
+    ("enabled.credential.quotidien.again.scopes", ["operator.admin"],
+     "browser_credential_needs_its_own_password"),
+    ("after.credential.admin.loopback.scopes", ["operator.admin"],
+     "browser_credential_needs_its_own_password"),
     ("after.changed", ["gateway.auth.token", "gateway.bind"], "rollback"),
     ("after.former_password_refused.hello_scopes", ["operator.admin"], "rollback"),
     ("relay_log_without_secret", False, "relay_log_without_secret"),

@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-EVIDENCE = json.loads((ROOT / "docs/validation/evidence-g05-confort/comfort-report.json")
+EVIDENCE = json.loads((ROOT / "docs/validation/evidence-g05-2026-12-21/comfort-report.json")
                       .read_text(encoding="utf-8"))
 
 

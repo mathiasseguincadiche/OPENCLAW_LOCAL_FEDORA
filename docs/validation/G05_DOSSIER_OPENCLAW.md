@@ -4,19 +4,21 @@ Préparé le 26 décembre 2026, à la demande de Mathias.
 
 **Décision de Mathias, le 26 décembre 2026 : les quatre premières recommandations du §1 sont acceptées.** `skill-workshop` est coupé (§4). Le candidat OpenClaw reste **non approuvé** : c'est une étape à part (§6).
 
-**Aujourd'hui, l'installation réelle s'arrêterait avant de toucher au poste.** Le candidat OpenClaw 2026.12.7 n'est pas approuvé, et l'archive désignée par le guide contient un ancien verrou.
+**Le même jour, Mathias a demandé de passer tout de suite à la 2026.12.21**, en gardant la base existante. La mise à jour est faite : [rapport](G05_MISE_A_JOUR_2026_12_21.md). Les §2, §3 et §6 gardent les mesures faites avant elle.
+
+**Aujourd'hui, l'installation réelle s'arrêterait avant de toucher au poste.** Le candidat OpenClaw n'est pas approuvé, et l'archive désignée par le guide contient un ancien verrou.
 
 ## 1. Les décisions
 
 | Sujet | Recommandation | Pourquoi |
 | --- | --- | --- |
-| Version d'OpenClaw | Garder **2026.12.7** pour l'installation | Tout G05 a été mesuré dessus. Aucun avis de sécurité connu ne vise OpenClaw lui-même |
+| Version d'OpenClaw | ~~Garder 2026.12.7~~ Remplacée par la décision de Mathias : **2026.12.21** | Profiter des corrections et des nouveautés avant l'installation, pas après |
 | Node | Accepter la version fournie par Fedora : **24.22.3** | Rien à installer à la main. Contrôles rejoués avec elle (§3) |
 | Plugin `skill-workshop` | Le **couper** | Il est fait pour apprendre sans demander. Il ne sert pas ici : son outil n'est pas proposé au modèle (§4) |
 | Catalogue ClawHub | Accepter la lecture au démarrage | Lecture publique, sans donnée du poste. La bloquer demande un composant de plus (§5) |
 | Approbation du candidat | Après ces quatre choix, dans une PR dédiée | §6 |
 
-## 2. Version d'OpenClaw
+## 2. Version d'OpenClaw (comparaison du matin, avant la décision)
 
 | | 2026.12.7 | 2026.12.21 |
 | --- | --- | --- |
@@ -29,7 +31,7 @@ Entre les deux : quatorze versions et environ 800 nouveautés ou corrections. Tr
 
 Changer de version demande de reconstruire le verrou et npm, puis de rejouer tous les contrôles de G05. C'est un lot entier.
 
-**Recommandation :** installer la 2026.12.7, puis ouvrir un lot de mise à jour après les premiers essais réels. Ce lot traiterait aussi les sept avis modérés ou faibles de la [revue de sécurité](../audits/2026-12-26/README.md). Si l'installation est repoussée de plusieurs semaines, revoir ce choix.
+**Recommandation d'alors, non retenue :** installer la 2026.12.7, puis ouvrir un lot de mise à jour après les premiers essais réels. Ce lot traiterait aussi les sept avis modérés ou faibles de la [revue de sécurité](../audits/2026-12-26/README.md). Si l'installation est repoussée de plusieurs semaines, revoir ce choix.
 
 ## 3. Node
 
@@ -38,7 +40,7 @@ L'anomalie AN-10 venait de Node 24.18.0, sous le seuil de sécurité 24.22.1 con
 Les 16 séries de contrôles du candidat ont été rejouées avec Node 24.22.3 : 336 verdicts, 335 réussis du premier coup. Le dernier (« une seule génération à la fois », missions) a échoué une fois, puis les 27 verdicts de sa série sont passés à la relance. Cause la plus probable : le faux modèle ne retient sa réponse que 60 secondes, et la machine était chargée. Il n'y a jamais eu deux générations en même temps. Le [confort de l'interface](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/592) n'a pas été rejoué avec cette version.
 
 - La 24.22.3 n'a pas les correctifs de sécurité Node du 9 décembre (24.24.0). OpenClaw 2026.12.21 le signale, la 2026.12.7 non. Fedora devrait les livrer : faire `sudo dnf upgrade` avant l'installation, et accepter la version 24 proposée.
-- Le contrôle natif de la CI utilise encore 24.18.0. L'aligner change un workflow : **décision de Mathias**.
+- Le contrôle natif de la CI utilise la même version que Fedora, 24.22.3, depuis la mise à jour.
 
 ## 4. Plugin `skill-workshop`
 
@@ -77,7 +79,7 @@ La CI rejoue le cas d'une ancienne installation où le module était actif. `doc
 
 Mesuré en [T2b](G05_T2B_NATIVE_SURFACES.md) : au démarrage, avec l'interface active, OpenClaw lit une fois la liste publique des modules sur `clawhub.ai`. Aucun compte, aucune question et aucun fichier ne partent. Le site voit l'adresse Internet du poste, comme tout site visité. OpenClaw démarre aussi sans Internet.
 
-Aucun réglage ne coupe cette lecture. Sa documentation annonce un réglage du catalogue « à venir ». La recommandation est d'accepter, et de revoir ce point au lot de mise à jour.
+Aucun réglage ne coupe cette lecture. Sa documentation annonce un réglage du catalogue « à venir ». La recommandation est d'accepter. Revu avec la 2026.12.21 : toujours aucun réglage.
 
 ## 6. Le chemin jusqu'à l'installation
 
@@ -91,9 +93,9 @@ Aucun réglage ne coupe cette lecture. Sa documentation annonce un réglage du c
 | 6. Installer Fedora, puis suivre le [guide](../INSTALLATION_SIMPLE_FEDORA45.md) | Mathias | `NOT_RUN` |
 | 7. Essais du [carnet](EXCELLENCE_E00_CARNET.md) | Mathias | `NOT_RUN` |
 
-**Pourquoi l'étape 3 est obligatoire.** Le brouillon actuel date du 10 décembre, avant la reconstruction du 22 (G-SEC-1). Son verrou commence par `ab3897bc`, celui du dépôt par `81342255`.
+**Pourquoi l'étape 3 est obligatoire.** Le brouillon actuel date du 10 décembre, avant la reconstruction du 22 (G-SEC-1). Son verrou commence par `ab3897bc`, celui du dépôt par `d0c8105c`.
 
-**Répétition faite ici.** L'archive a été reconstruite depuis la livraison du bac à sable, puis vérifiée, décompressée et auditée avec les commandes du guide : `NPM_CANDIDATE_VERIFICATION=PASS`, 0 avis élevé ou critique. Empreinte obtenue : `f6a9206786eda05b46b080628650b89aa392b6b6035f0b1d72e7153a74d40860`. Le nouveau brouillon devrait avoir la même ; sinon, chercher pourquoi avant d'approuver. Les étapes `sudo`, le disque `/data` et l'installation elle-même n'ont pas été répétés.
+**Répétition faite ici, avec l'ancienne version.** L'archive a été reconstruite depuis la livraison du bac à sable, puis vérifiée, décompressée et auditée avec les commandes du guide : `NPM_CANDIDATE_VERIFICATION=PASS`, 0 avis élevé ou critique. Empreinte obtenue : `f6a9206786eda05b46b080628650b89aa392b6b6035f0b1d72e7153a74d40860`. L'empreinte attendue pour la 2026.12.21 est dans le [rapport de mise à jour](G05_MISE_A_JOUR_2026_12_21.md). Les étapes `sudo`, le disque `/data` et l'installation elle-même n'ont pas été répétés.
 
 À ne pas oublier : l'exception Pillow se termine le 5 janvier 2027.
 
