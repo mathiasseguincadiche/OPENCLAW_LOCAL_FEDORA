@@ -416,6 +416,9 @@ class BridgeHandler(BaseHTTPRequestHandler):
                     reply = chat_projects.apply_approval(
                         self.server.runtime, approval[0], approval[1], current
                     )
+                elif approval[0] in {"lecture", "publication"}:  # G05-T5d
+                    reply = chat_projects.bridge_reply(
+                        current, "Ce code se confirme dans la conversation OpenClaw qui l'a donné.")
                 elif approval[0] in {"revision", "livraison"}:
                     project = (
                         chat_projects.open_project(self.server.runtime, current)

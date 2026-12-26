@@ -38,6 +38,7 @@ from clawfedora import (
     chat_flow,
     chat_projects,
     chat_run,
+    native_remote,
     project_ui,
     session_projects,
 )
@@ -49,7 +50,8 @@ from clawfedora.project_worker import run_project_tasks, worker_lock
 
 MAX_REQUEST_BYTES = 40_000
 MAX_ARGS = 14_000
-ACTIONS = ("creation", "analyse", "plan", "revision", "livraison", "proposition")
+ACTIONS = ("creation", "analyse", "plan", "revision", "livraison", "proposition",
+           "lecture", "publication")
 # Command -> (job, states of the project that allow it).
 JOBS = {
     "importer": ("import", {"INTAKE_READY"}),
@@ -67,6 +69,7 @@ LABELS = {
     "import": "import des fichiers", "analysis": "rédaction de l'analyse",
     "plan": "rédaction du plan", "run": "exécution du plan", "validation": "audit de validation",
     "review": "relecture indépendante", "delivery": "livraison finale",
+    "remote-read": "lecture distante", "remote-write": "publication",
 }
 NEXT = {
     "INTAKE_READY": "`/analyser` demande une analyse. Avant, `/joindre` ajoute des fichiers.",
@@ -233,6 +236,9 @@ def _perform(repo: Path, runtime: Path, project: Path, order: dict[str, Any]) ->
         return _delivery(repo, runtime, project, str(order["code"]))
     if job in ("validation", "review"):
         return chat_run._audit(repo, runtime, project, job)
+    if job in native_remote.JOBS.values():
+        action = next(name for name, value in native_remote.JOBS.items() if value == job)
+        return native_remote.perform(repo, runtime, project, action, str(order["code"]))
     raise ValueError("traitement inconnu")
 
 
@@ -336,11 +342,16 @@ def _approve(runtime: Path, repo: Path, request: dict[str, Any], args: str) -> s
     if action == "creation":
         return _approve_creation(runtime, repo, request, code)
     project, created = _bound(runtime, request)
-    if action == "livraison" and any(
-            item.code == code and item.action == action
-            for item in chat_approvals.pending_for(runtime, project.name)):
+    known = any(item.code == code and item.action == action
+                for item in chat_approvals.pending_for(runtime, project.name))
+    if action == "livraison" and known:
         # Packaging can outlast a command. The code is spent by the job, under the worker lock.
         return _start(runtime, project, created, "delivery", code=code)
+    if action in native_remote.JOBS:
+        if not known:  # counted as a wrong code, and nothing is started
+            outcome = chat_approvals.consume(runtime, project.name, action, code, lambda _: None)
+            raise ValueError(chat_flow.REFUSALS.get(outcome.reason, "confirmation refusée"))
+        return _start(runtime, project, created, native_remote.JOBS[action], code=code)
     if action == "proposition":
         return chat_projects.apply_approval(runtime, action, code, project.name)
     if action in ("revision", "livraison"):

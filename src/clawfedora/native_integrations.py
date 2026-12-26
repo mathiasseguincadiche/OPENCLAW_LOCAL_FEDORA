@@ -2,7 +2,8 @@
 
 Every command is typed by a person and handled by the Gateway without any model. Nothing
 here reaches the network, GitHub, Notion or the desktop: the Gateway holds no such
-credential, and remote writes stay in the Atelier.
+credential. ``/depot`` and ``/page`` (``native_remote``, G05-T5d) only prepare here;
+a detached process acts, after the code a person types.
 
 * ``/sources``, ``/chercher``: the bound project's own index, each passage re-verified
   against its file by ``knowledge.search``;
@@ -45,6 +46,7 @@ from clawfedora import (
     file_artifacts,
     knowledge,
     native_attachments,
+    native_remote,
     session_projects,
     web_access,
 )
@@ -62,7 +64,7 @@ MAX_PREVIEW_BYTES = 200_000
 PREVIEW_CHARS = 5_000  # the host's history keeps 8000 characters of a message
 NEED_PROJECT = ("sources", "chercher", "garder", "propositions", "voir", "accepter", "refuser",
                 "livrables", "joindre")
-COMMANDS = (*NEED_PROJECT, "fichiers", "capacites")
+COMMANDS = (*NEED_PROJECT, "fichiers", "capacites", *native_remote.COMMANDS)
 # No physical reception of these functions has been recorded for this project yet.
 PHYSICAL = "NOT_RUN"
 CHANGING = "modifié pendant la lecture, recommencez"
@@ -377,8 +379,8 @@ def _capabilities(runtime: Path, role: str) -> str:
         f"- **Fichiers que ce rôle peut produire** : {exact(kinds)}. `/fichiers` les liste.",
         f"- **Laboratoire DevOps** : {_lab(runtime)}. Il sert aux tâches d'un plan approuvé "
         "(`/lancer`), jamais à une commande libre.",
-        "- **GitHub et Notion** : fermés dans cette conversation, sans jeton. Lecture, aperçu "
-        "et écriture approuvée se font dans l'Atelier.",
+        "- **GitHub et Notion** : aucun rôle n'y accède, OpenClaw est sans jeton. `/depot` "
+        "et `/page` préparent une opération ; un traitement séparé l'exécute après ton code.",
         f"- **Bureau Fedora** : {_desktop()}. Aucun rôle ne peut agir : la commande se tape "
         "dans un terminal et GNOME demande votre accord (fiche « Bureau Wayland »).",
         "",
@@ -390,7 +392,8 @@ def _capabilities(runtime: Path, role: str) -> str:
 
 def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
     op, args = str(request["op"]), request.get("args", "")
-    if not isinstance(args, str) or len(args) > MAX_ARGS:
+    if not isinstance(args, str) or len(args) > (
+            native_remote.MAX_ARGS if op in native_remote.COMMANDS else MAX_ARGS):
         raise ValueError("argument de commande trop long")
     args = args.strip()
     if args and op in ("sources", "propositions", "capacites", "joindre"):
@@ -405,6 +408,8 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
     project = found[0]
     if op == "joindre":
         return native_attachments.attach(runtime, repo, request)
+    if op in native_remote.COMMANDS:
+        return native_remote.command(runtime, project, op, args)
     if op == "chercher":
         return _search(repo, project, args)
     if op == "livrables":

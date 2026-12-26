@@ -39,6 +39,25 @@ Les règles de protection se gèrent séparément via clawfedora-github-remote.
 """
 
 
+# Shared with the native conversations (``native_remote``).
+DRAFT_TITLE = "Livrables relus de l'atelier OpenClaw"
+DRAFT_BODY = (
+    "Proposition relue localement, à vérifier dans GitHub. "
+    "Aucune réussite Fedora, sécurité ou CI n'est présumée. "
+    "Examiner le diff, les preuves et les risques avant toute fusion."
+)
+WORK_TITLE = "Travail technique du jalon "
+
+
+def work_body(milestone: str) -> str:
+    return (
+        "Proposition technique pour le jalon " + milestone + ". "
+        "Les tests et la CI restent à vérifier. "
+        "Cette PR ne constitue pas une preuve d'acquisition ni "
+        "une validation de l'infrastructure Fedora ou Rocky."
+    )
+
+
 def _project(runtime: Path, current: str | None) -> Path:
     from clawfedora.chat_projects import open_project
 
@@ -186,13 +205,8 @@ def run(runtime: Path, current: str | None, arguments: str) -> str:
                 runtime, project.name, repo, pending["base_sha"], pending["branch"],
                 milestone, pending["allowed"], approve_repo=repo,
                 approve_sha256=digest,
-                title="Travail technique du jalon " + milestone,
-                body=(
-                    "Proposition technique pour le jalon " + milestone + ". "
-                    "Les tests et la CI restent à vérifier. "
-                    "Cette PR ne constitue pas une preuve d'acquisition ni "
-                    "une validation de l'infrastructure Fedora ou Rocky."
-                ),
+                title=WORK_TITLE + milestone,
+                body=work_body(milestone),
             )
             with worker_lock(runtime):
                 _record(project, "work-pr", {**pending, "url": result["url"]}, "CREATED")
@@ -232,12 +246,8 @@ def run(runtime: Path, current: str | None, arguments: str) -> str:
                 result = publish_draft(
                     repo=repo, base="main", base_sha=plan["base_sha"],
                     branch=plan["branch"], changes=stage,
-                    title="Livrables relus de l'atelier OpenClaw",
-                    body=(
-                        "Proposition relue localement, à vérifier dans GitHub. "
-                        "Aucune réussite Fedora, sécurité ou CI n'est présumée. "
-                        "Examiner le diff, les preuves et les risques avant toute fusion."
-                    ),
+                    title=DRAFT_TITLE,
+                    body=DRAFT_BODY,
                     approve_repo=repo, approve_manifest=digest,
                 )
                 _record(project, "pr", {**plan, "url": result["url"]}, "CREATED")

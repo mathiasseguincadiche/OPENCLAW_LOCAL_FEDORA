@@ -224,6 +224,7 @@ def test_backup_never_contains_the_cloud_provider_key_or_gateway_token(tmp_path:
         "state/webui/session.key": "webui-session-secret-" + "c" * 32,
         "state/webui/webui.env": "WEBUI_SECRET_KEY=do-not-back-up\n",
         "state/chat-approvals/projet.json": "one-time-approval-should-not-survive",
+        "state/remote-tokens/github-ecriture": "remote-write-token-" + "d" * 32,
     }
     kept = {
         "state/cloud/ledger-2026-10.jsonl": '{"k": "invoice", "eur": 1.0}',
@@ -248,6 +249,7 @@ def test_backup_never_contains_the_cloud_provider_key_or_gateway_token(tmp_path:
     assert b"bridge-secret-token" not in blob
     assert b"speech-secret-token" not in blob
     assert b"webui-session-secret" not in blob
+    assert b"remote-write-token" not in blob
     assert b"WEBUI_SECRET_KEY" not in blob
     assert b"one-time-approval-should-not-survive" not in blob
     restored = tmp_path / "restored"

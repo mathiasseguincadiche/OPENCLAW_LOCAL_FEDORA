@@ -51,6 +51,10 @@ dans les profils d'authentification OpenClaw, ni dans un fichier `.env` du
 Gateway ou de ses workspaces. Les agents travaillent sur les snapshots, pas
 avec les identifiants de publication.
 
+Les commandes `/depot` et `/page` d'une conversation OpenClaw n'utilisent pas ces
+variables : un processus détaché lit un fichier privé, après un code tapé par
+l'opérateur ([rapport T5d](validation/G05_T5D_GITHUB_NOTION.md#4-jetons)).
+
 Le worker, le service Gateway et les commandes OpenClaw gérées emploient une
 liste blanche de variables d'environnement : identité de session, chemins
 locaux et, si nécessaire, authentification **du Gateway local**. Les clés des

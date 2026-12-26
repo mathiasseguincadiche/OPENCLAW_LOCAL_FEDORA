@@ -37,7 +37,8 @@ MAX_PENDING = 20
 # No 0/O/1/I/L: the code is read on screen and typed by hand.
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 4
-ACTIONS = ("proposition", "creation", "analyse", "plan", "revision", "livraison")
+ACTIONS = ("proposition", "creation", "analyse", "plan", "revision", "livraison",
+           "lecture", "publication")
 # Scope of an approval that belongs to no project yet (creating one).
 GLOBAL = "_global"
 

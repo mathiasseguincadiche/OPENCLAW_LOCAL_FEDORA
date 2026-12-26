@@ -644,7 +644,7 @@ def test_files_come_from_tool_results_not_from_words(runtime: Path) -> None:
 
 def test_commands_need_the_scope_of_a_person(runtime: Path) -> None:
     bind(runtime, "alpha")
-    writes = ("garder", "accepter 1", "refuser 1", "fichiers", "joindre")
+    writes = ("garder", "accepter 1", "refuser 1", "fichiers", "joindre", "depot", "page")
     events = [said("user", "Q"), model("Réponse")]
     answers = typed(runtime, events, *writes, scopes=["operator.read"])
     answers += typed(runtime, events, *native_integrations.COMMANDS, scopes=[])

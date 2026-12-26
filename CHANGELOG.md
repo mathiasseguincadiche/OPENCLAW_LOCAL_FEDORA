@@ -4,6 +4,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### G05-T5d — GitHub et Notion depuis une conversation
+
+- Commandes natives `/depot` et `/page` (toolkit 0.13.0) : lire un dépôt ou une page, préparer une PR brouillon, remplacer un bloc Notion. Contenu montré en entier, puis `/approuver lecture|publication <CODE>`.
+- Un processus détaché lit le jeton au moment de l'opération approuvée. Le Gateway et les modèles ne le reçoivent pas. Une seule tentative, avec un reçu dans le projet.
+- `scripts/linux/27_remote_tokens.sh` enregistre un jeton sans l'afficher ; `./menu.sh --action remote-tokens` liste ceux qui sont présents. Les jetons sont exclus des sauvegardes.
+- L'Atelier et les commandes du terminal gardent leurs variables d'environnement, sans changement.
+- Contrôle candidat `scripts/validation/check_native_remote.py` (hors CI, 44 verdicts PASS, services et jetons fictifs). [Rapport](docs/validation/G05_T5D_GITHUB_NOTION.md).
+
 ### G05-T5c — Compaction des conversations
 
 - `/compact` fonctionne dans une conversation native (toolkit 0.12.0) : le résumé est admis comme une réponse, sous le même verrou, sans aucun outil. Décision d'activation à la fusion.
