@@ -84,7 +84,7 @@ Les moteurs sont ceux de l'Atelier, avec leurs refus : PR brouillon sur une nouv
 
 ## 7. Mutations et non-régression
 
-Vingt-sept protections retirées une à une : toutes détectées. 
+Vingt-sept protections retirées une à une : toutes détectées.
 
 Contrôles précédents rejoués sur le candidat, tous réussis : admission 19, surfaces 32, projets 27, missions 27, dialogues 33, intégrations 27, identités 13, pièces jointes et compaction (cinq parties chacune), contrat de fin, schéma, outils natifs et taille des prompts. Missions et intégrations ont été rejouées après les corrections du §8, comme les 44 verdicts de ce lot.
 
