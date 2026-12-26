@@ -35,7 +35,17 @@ Les tests ajoutés échouent sur l'ancien code et passent sur le nouveau. Le plu
 
 Environnement : systemd réel, processus et disque isolés, `/data` en ext4 séparé, vrai compte utilisateur, vrai candidat approuvé, vrai npm et vrai OpenClaw 2026.12.21, Node 24.22.3. **Simulés :** Fedora, `dnf`, SELinux, le pare-feu, GNOME, la B580, la construction Wayland et les réponses des modèles. La vraie archive d'Ollama 0.40.19 a été installée et démarrée à part, sans modèle.
 
-Relevé en cours de préparation.
+Rejoué sur le commit exact `642ba571`, avec `umask 077` dans le terminal, comme au pire des cas :
+
+| Étape | Résultat |
+| --- | --- |
+| Effacement complet, puis installation neuve | Réussi (2 min 11 s hors téléchargement d'Ollama et des modèles) |
+| Santé et contrôle rapide | Réussi, `READY_FOR_FIRST_PROJECT` |
+| Atelier, relais, bascule et retour | Réussi ; 401 sans mot de passe, 200 avec |
+| Mise à niveau, puis réparation | Réussi |
+| Retrait du relais, puis désinstallation | Réussi, aucune unité restante |
+
+Rejoués juste avant, pendant l'écriture de ce lot : redémarrage complet, reconstitution depuis une sauvegarde externe, reprise d'une mise à niveau interrompue.
 
 [Relevé de la répétition](evidence-v1/repetition.json). Le banc de répétition n'est pas versionné : il dépend de cette machine.
 

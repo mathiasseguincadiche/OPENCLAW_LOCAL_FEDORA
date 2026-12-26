@@ -1,1 +1,96 @@
-{"etat": "en cours"}
+{
+ "schema": 1,
+ "date": "2026-12-26",
+ "commit": "642ba571ecf3eb259008115b409bd4826d447463",
+ "openclaw": "2026.12.21",
+ "node": "24.22.3",
+ "umask_du_terminal": "077",
+ "simule": [
+  "Fedora et dnf",
+  "SELinux et pare-feu",
+  "GNOME et Wayland (scripts/linux/22_wayland.sh remplacé par une réponse fixe)",
+  "Intel Arc B580",
+  "réponses et empreintes des modèles"
+ ],
+ "reel": [
+  "systemd",
+  "ext4 séparé pour /data",
+  "compte utilisateur",
+  "ZIP approuvé",
+  "npm",
+  "OpenClaw",
+  "Caddy",
+  "espace de noms réseau du relais"
+ ],
+ "sur_ce_commit": [
+  {
+   "etape": "purge",
+   "code": 0,
+   "duree_s": 26
+  },
+  {
+   "etape": "install",
+   "code": 0,
+   "duree_s": 131
+  },
+  {
+   "etape": "sante",
+   "code": 0,
+   "duree_s": 5
+  },
+  {
+   "etape": "atelier",
+   "code": 0,
+   "duree_s": 0
+  },
+  {
+   "etape": "relais",
+   "code": 0
+  },
+  {
+   "etape": "bascule",
+   "code": 0,
+   "duree_s": 5
+  },
+  {
+   "etape": "controle-natif",
+   "code": 0,
+   "duree_s": 4
+  },
+  {
+   "etape": "retour",
+   "code": 0,
+   "duree_s": 1
+  },
+  {
+   "etape": "mise-a-niveau",
+   "code": 0,
+   "duree_s": 125
+  },
+  {
+   "etape": "reparation",
+   "code": 0,
+   "duree_s": 146
+  },
+  {
+   "etape": "relais-retrait",
+   "code": 0,
+   "duree_s": 32
+  },
+  {
+   "etape": "desinstallation",
+   "code": 0,
+   "duree_s": 4
+  }
+ ],
+ "relais": {
+  "sans_mot_de_passe": 401,
+  "avec_mot_de_passe": 200
+ },
+ "unites_restantes_apres_desinstallation": 0,
+ "avant_ce_commit": [
+  "Pendant l'écriture du lot, avant son enregistrement : redémarrage complet, reconstitution depuis une sauvegarde externe, purge et réinstallation : réussis",
+  "Archive réelle d'Ollama 0.40.19 installée sous umask 077 et service démarré, sans modèle ni GPU : réussi",
+  "Première mise à niveau : échec, car la réponse fixe de Wayland avait disparu au redémarrage ; relancée après l'avoir remise : réussie"
+ ]
+}
