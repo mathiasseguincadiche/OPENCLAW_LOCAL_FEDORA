@@ -3,7 +3,7 @@
 [← Guide](../GUIDE.md) · [Les sept rôles](07-roles-et-outils.md) · [Atelier natif](../ATELIER_UNIQUE_CHAT_OLLAMA.md)
 
 Ouvre `http://127.0.0.1:18890/discussions.html` après installation.
-ClawFedora est l'interface native unique. Aucun compte externe,
+C'est l'interface par défaut. Aucun compte externe,
 abonnement cloud ou choix de fournisseur n'est nécessaire.
 
 ## Choisir à qui tu parles
@@ -67,11 +67,27 @@ Un fichier, un schéma ou un PASS statique ne prouve pas un déploiement.
   `state/atelier-chats/` ; suivre les [sauvegardes](09-entretenir.md).
 - Les modèles peuvent se tromper : demander des sources et vérifier sur la cible.
 
+## Discuter dans OpenClaw
+
+En préparation : dépend du candidat OpenClaw, pas encore déployé ni qualifié sur le poste. Deux entrées, avec les mêmes rôles et les mêmes commandes :
+
+- **le navigateur**, sur `http://10.77.0.2:18790`, une fois le [relais activé](09-entretenir.md#séparer-les-droits-dans-le-navigateur) ;
+- **le terminal**, décrit ci-dessous.
+
+Ce qui change par rapport à l'Atelier :
+
+| Dans l'Atelier | Dans OpenClaw |
+| --- | --- |
+| Commandes en `!` | Commandes en `/` |
+| Projet choisi à la création du fil | `/projet identifiant`, avant la première question |
+| Boutons d'approbation | Contenu montré en entier, puis `/approuver … CODE` |
+| Import par le tableau de bord | Fichiers joints et `/joindre` |
+
+Toutes les commandes : [conduire un projet dans OpenClaw](04-atelier-projets.md#conduire-un-projet-dans-openclaw). Pour n'utiliser qu'OpenClaw, ou revenir : [entretenir](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier).
+
 ## Discuter dans un terminal
 
-Pour n'utiliser que le terminal et le navigateur OpenClaw, sans l'Atelier : [entretenir](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier).
-
-En préparation : ce mode dépend du candidat OpenClaw, pas encore déployé ni qualifié sur le poste.
+En préparation, comme ci-dessus.
 
 ```bash
 ./menu.sh --action terminal                              # mentor
@@ -103,6 +119,6 @@ disponible. Le plafond configuré de 32 000 octets de JSON UTF-8 est également 
 
 ## Anciennes interfaces
 
-Open WebUI et la route cloud ont été retirés du dépôt : le chat de l'Atelier
-est la seule interface, et aucun historique n'est envoyé à un modèle distant.
+Open WebUI et la route cloud ont été retirés du dépôt : aucun historique
+n'est envoyé à un modèle distant.
 L'ancienne fiche reste accessible dans l'[historique Git](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/blob/623a4c4ff58db4ce26a6cc6b62969b350e5285fe/docs/fiches/03-discuter.md).

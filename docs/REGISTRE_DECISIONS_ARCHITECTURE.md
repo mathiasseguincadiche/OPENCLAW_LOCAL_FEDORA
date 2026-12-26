@@ -209,7 +209,7 @@ Décisions de Mathias du 26 décembre 2026 : le relais d'abord, dans sa propre P
 
 Création de dépôt, protections, lots de blocs, texte mis en forme, tableaux et images Notion restent en ligne de commande. Aucun lot supplémentaire.
 
-## D-G05-T6B-01 — OpenClaw seul au quotidien, réversible (lot T6b, en revue)
+## D-G05-T6B-01 — OpenClaw seul au quotidien, réversible (en vigueur, PR #588)
 
 Une commande choisit l'interface de tous les jours. L'Atelier reste le défaut ; il est arrêté, jamais supprimé. [Rapport](validation/G05_T6B_BASCULE.md).
 
@@ -226,6 +226,8 @@ Une commande choisit l'interface de tous les jours. L'Atelier reste le défaut ;
 | Sujet | Constat | Options |
 | --- | --- | --- |
 | Retrait définitif de l'Atelier | Préparé et réversible (T6b). Reste seul à offrir : profil d'accompagnement, reprise d'une revue d'image, page des mesures, éditions riches de Notion | GO de Mathias après usage réel ; pour chaque fonction, la remplacer ou l'abandonner |
+| R18 — méthodes d'écriture d'OpenClaw non mesurées | Un appareil quotidien peut les appeler : `mcp.app.*`, `computer.invoke`, `skills.library.import`, `session.publicShare.set`, `push.web.*`, `users.authConnect.*`… À régler avant l'usage quotidien ([T7 §3](validation/G05_T7_CONSOLIDATION.md)) | Les mesurer dans un lot séparé, puis refuser celles qui agissent ; d'ici là, garder l'Atelier. Le terminal n'est pas un repli : il est administrateur |
+| Approbation du candidat OpenClaw 2026.12.7 | `deployment_approved: false` : relais et bascule inapplicables sur le poste | Décision de Mathias, après R18 |
 | Flux de plugins ClawHub au démarrage | Avec la Control UI active, le préchauffage amont du Gateway lit une fois le flux public `clawhub.ai/v1/feeds/plugins`. Aucun réglage amont ne le coupe (mesuré) | Accepter comme résidu documenté (lecture publique, sans données) ; ou le bloquer au niveau réseau, ce qui demande un composant supplémentaire ; ou le signaler à l'amont |
 | Plugin amont `skill-workshop` | Activé par défaut et ajouté par le Gateway à `plugins.allow` ; mode autonome « auto » par défaut (compétences apprises en arrière-plan). Ses générations passent par la porte : hors tour admis, elles sont refusées | Le laisser tel quel ; ou le désactiver explicitement après audit (changement de comportement des agents) |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |

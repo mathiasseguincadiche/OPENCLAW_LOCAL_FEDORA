@@ -72,7 +72,7 @@ bash scripts/linux/16_live_usb_preflight.sh
 
 Guides : [installation sur Fedora 45](docs/INSTALLATION_SIMPLE_FEDORA45.md) · [essai en Live USB](docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md) · [découverte](docs/GUIDE.md).
 
-L'Atelier natif est la seule interface : chat et projets.
+L'Atelier natif est l'interface par défaut : chat et projets. L'usage quotidien d'[OpenClaw seul](docs/fiches/03-discuter.md#discuter-dans-openclaw) est en préparation, pas encore essayé sur le PC.
 
 ## État et preuves
 

@@ -81,7 +81,7 @@ clics sur applications GNOME/Wayland) **ne sont pas activées** par ce lot.
 5. Tester le rendu GNOME bureau/mobile et la performance réelle Ollama
    avec l'Intel Arc B580 ; la CI seule ne prouve pas l'accélération GPU.
 
-Open WebUI a été retiré du dépôt : l'Atelier natif est la seule interface.
+Open WebUI a été retiré du dépôt : l'Atelier natif est l'interface par défaut. [OpenClaw seul](fiches/03-discuter.md#discuter-dans-openclaw) est en préparation.
 
 **Statut : code pilote et tests de CI.** Aucun test sur le PC Fedora
 et aucune automatisation universelle des applications ne sont déclarés terminés.

@@ -55,7 +55,7 @@ Tous les rôles partagent `preuves-infraops` : deux axes d'état, niveaux de pre
 | `clawfedora_tool_status` | Signale les outils et formats accessibles selon le rôle | Que le logiciel externe a été exécuté |
 | `clawfedora_artifact` | Produit de vrais fichiers locaux : Markdown/TXT et exports PDF/DOCX/ODT/TXT | Que le texte est exact, testé ou déployé |
 
-Dans une conversation native, **toi seul** conduis un projet, par des commandes : `/creer`, `/analyser`, `/planifier`, `/lancer`, `/pause`, `/livrer`… Aucun rôle ne peut les taper ni approuver à ta place. [Liste complète](../validation/G05_T4A_MISSIONS.md#2-commandes).
+Dans une conversation native, **toi seul** conduis un projet, par des commandes : `/creer`, `/analyser`, `/planifier`, `/lancer`, `/pause`, `/livrer`… Aucun rôle ne peut les taper ni approuver à ta place. [Liste complète](04-atelier-projets.md#conduire-un-projet-dans-openclaw).
 
 Toujours sans modèle, dans la même conversation :
 
