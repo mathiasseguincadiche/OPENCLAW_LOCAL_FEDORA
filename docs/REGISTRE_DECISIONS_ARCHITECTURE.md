@@ -237,6 +237,6 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 | Sujet | Constat | Options |
 | --- | --- | --- |
 | Retrait définitif de l'Atelier | Préparé et réversible (T6b). Reste seul à offrir : profil d'accompagnement, reprise d'une revue d'image, page des mesures, éditions riches de Notion | GO de Mathias après usage réel ; pour chaque fonction, la remplacer ou l'abandonner |
-| Approbation du candidat OpenClaw 2026.12.21 | `deployment_approved: false` : relais et bascule inapplicables sur le poste | Décision de Mathias, préparée dans le [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md). R18 est traité ([rapport](validation/G05_R18_DROITS_QUOTIDIENS.md)) |
+| Approbation du candidat OpenClaw 2026.12.21 | `deployment_approved: true` pour le seul brouillon `untagged-6e555e54750b7cd35ad9`. Installation sur le poste : `NOT_RUN` | Décision de Mathias, prise à la fusion de la PR d'approbation. Contexte : le [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md). R18 est traité ([rapport](validation/G05_R18_DROITS_QUOTIDIENS.md)) |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
 | D09 (G04-8) | Inchangé | Décision de Mathias |

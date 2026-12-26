@@ -110,10 +110,8 @@ vaut `true` dans `config/npm-tar8-candidate/policy.json` et que les contrôles d
 `npm-tar8-candidate.zip` depuis les [Releases du dépôt](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases),
 avec le compte propriétaire. Ouvrir le brouillon privé du candidat désigné par
 `release.draft` dans `config/npm-tar8-candidate/policy.json` (ne pas choisir
-simplement la dernière release). **Au 26 décembre 2026, aucun candidat n'est approuvé.** Le
-brouillon cité ici, `untagged-ca978e8de950f5a714c5`, contient l'ancien verrou et sera refusé :
-il sera remplacé à l'approbation ([dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md)).
-Ce n'est pas un lien de navigation. Si le brouillon n'est pas accessible ou si son
+simplement la dernière release). La preuve actuellement approuvée identifie le
+brouillon `untagged-6e555e54750b7cd35ad9` ; ce n'est pas un lien de navigation. Si le brouillon n'est pas accessible ou si son
 empreinte diffère, arrêter ; ne pas substituer une autre archive.
 Depuis le dépôt cloné, après le contrôle
 obligatoire du montage `/data`, exécuter les commandes suivantes en adaptant
@@ -122,7 +120,7 @@ obligatoire du montage `/data`, exécuter les commandes suivantes en adaptant
 ```bash
 ZIP="$HOME/Téléchargements/npm-tar8-candidate.zip"
 CANDIDATE=/data/IA/Openclaw/runtime/downloads/npm-tar8-candidate
-printf '%s  %s\n' 'e9f76343744d5472a4ffeb4a0cbbff7ee1c5843e6308618034fa11d34c11261b' "$ZIP" | sha256sum -c - &&
+printf '%s  %s\n' 'e38953ea95371e0ed281137178322824bfb60b0c92ce5cff422b03b05cc04ea1' "$ZIP" | sha256sum -c - &&
   python3 -I scripts/validation/pack_npm_tar8_delivery.py verify "$ZIP" &&
   mountpoint -q /data && test "$(stat -c '%d' /data)" != "$(stat -c '%d' /)" &&
   sudo install -d -m 0700 -o "$(id -un)" -g "$(id -gn)" /data/IA/Openclaw/runtime /data/IA/Openclaw/runtime/downloads &&
