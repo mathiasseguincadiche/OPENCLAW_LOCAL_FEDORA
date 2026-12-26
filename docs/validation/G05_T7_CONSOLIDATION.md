@@ -13,7 +13,7 @@ Dernier lot de l'[ADR §8](../ARCHITECTURE_TRANSITION_OPENCLAW.md). Il n'ajoute 
 | `PARTIEL` | Une partie du critère n'est pas démontrée par le logiciel |
 | `PHYSIQUE` | Démontrable seulement sur le poste |
 
-Les contrôles sur le candidat se lancent à la main, hors CI. Leurs rapports sont versionnés ; ils ont tous été rejoués pour le lot T6b. T7 ne change aucun code de l'application et ne les a pas relancés.
+Les contrôles sur le candidat se lancent à la main, hors CI. Leurs rapports versionnés datent du lot de chacun. Ils ont été rejoués depuis sur le code actuel, que T7 ne change pas : la plupart pour T6b ; pièces jointes (42 verdicts), compaction (36) et GitHub/Notion (44) pour T7, tous `PASS`.
 
 ## 2. Les 27 cas
 
