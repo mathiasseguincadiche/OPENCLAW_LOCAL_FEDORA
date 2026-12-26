@@ -1,0 +1,240 @@
+{
+ "schema": 1,
+ "date": "2026-12-26",
+ "commit_logiciel": "642ba571ecf3eb259008115b409bd4826d447463",
+ "environnement": {
+  "node": "24.22.3",
+  "openclaw": "2026.12.21",
+  "verrou_sha256": "d0c8105c6fd824c954ee2db518bfce009f9d266b4d3c255901902b568ad75612",
+  "reseau": "espace isolé, boucle locale seule",
+  "modeles": "réponses simulées",
+  "github_notion": "services simulés"
+ },
+ "series": [
+  {
+   "serie": "relay",
+   "commande": "scripts/validation/check_native_relay.py --output relay.json",
+   "reussis": 22,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 22,
+   "duree_s": 295,
+   "preuve": "relay.json"
+  },
+  {
+   "serie": "rights",
+   "commande": "scripts/validation/check_native_rights.py --output rights.json",
+   "reussis": 14,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 14,
+   "duree_s": 300,
+   "preuve": "rights.json"
+  },
+  {
+   "serie": "identity",
+   "commande": "scripts/validation/check_native_identity.py --output identity.json",
+   "reussis": 13,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 13,
+   "duree_s": 215,
+   "preuve": "identity.json"
+  },
+  {
+   "serie": "bascule",
+   "commande": "scripts/validation/check_native_bascule.py --output bascule.json",
+   "reussis": 9,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 9,
+   "duree_s": 231,
+   "preuve": "bascule.json"
+  },
+  {
+   "serie": "surfaces",
+   "commande": "scripts/validation/check_native_surfaces.py --output surfaces.json",
+   "reussis": 32,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 32,
+   "duree_s": 1146,
+   "preuve": "surfaces.json"
+  },
+  {
+   "serie": "admission",
+   "commande": "scripts/validation/check_native_admission.py --output admission.json",
+   "reussis": 19,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 19,
+   "duree_s": 295,
+   "preuve": "admission.json"
+  },
+  {
+   "serie": "projects",
+   "commande": "scripts/validation/check_native_projects.py --output projects.json",
+   "reussis": 28,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 28,
+   "duree_s": 429,
+   "preuve": "projects.json"
+  },
+  {
+   "serie": "missions",
+   "commande": "scripts/validation/check_native_missions.py --output missions.json",
+   "reussis": 27,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 27,
+   "duree_s": 439,
+   "preuve": "missions.json"
+  },
+  {
+   "serie": "dialogues",
+   "commande": "scripts/validation/check_native_dialogues.py --output dialogues.json",
+   "reussis": 34,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 34,
+   "duree_s": 345,
+   "preuve": "dialogues.json"
+  },
+  {
+   "serie": "integrations",
+   "commande": "scripts/validation/check_native_integrations.py --output integrations.json",
+   "reussis": 27,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 27,
+   "duree_s": 298,
+   "preuve": "integrations.json"
+  },
+  {
+   "serie": "attachments",
+   "commande": "scripts/validation/check_native_attachments.py --output attachments.json",
+   "reussis": 38,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 38,
+   "duree_s": 269,
+   "preuve": "attachments.json"
+  },
+  {
+   "serie": "compaction",
+   "commande": "scripts/validation/check_native_compaction.py --output compaction.json",
+   "reussis": 33,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 33,
+   "duree_s": 360,
+   "preuve": "compaction.json"
+  },
+  {
+   "serie": "remote-draft",
+   "commande": "scripts/validation/check_native_remote.py --output remote-draft.json --step draft",
+   "reussis": 14,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 14,
+   "duree_s": 82,
+   "preuve": "remote-draft.json"
+  },
+  {
+   "serie": "remote-notion",
+   "commande": "scripts/validation/check_native_remote.py --output remote-notion.json --step notion",
+   "reussis": 10,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 10,
+   "duree_s": 62,
+   "preuve": "remote-notion.json"
+  },
+  {
+   "serie": "remote-failures",
+   "commande": "scripts/validation/check_native_remote.py --output remote-failures.json --step failures",
+   "reussis": 8,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 8,
+   "duree_s": 67,
+   "preuve": "remote-failures.json"
+  },
+  {
+   "serie": "remote-sources",
+   "commande": "scripts/validation/check_native_remote.py --output remote-sources.json --step sources",
+   "reussis": 12,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 12,
+   "duree_s": 58,
+   "preuve": "remote-sources.json"
+  },
+  {
+   "serie": "comfort",
+   "commande": "scripts/validation/check_native_comfort.py --output comfort.json",
+   "reussis": 17,
+   "echoues": 0,
+   "ignores": 0,
+   "avant": 17,
+   "duree_s": 146,
+   "preuve": "comfort.json"
+  }
+ ],
+ "second_passage_confort": {
+  "reussis": 17,
+  "echoues": 0
+ },
+ "sonde_des_surfaces": "probe_native_surfaces.py : code 0",
+ "premiers_passages_en_echec": {
+  "cause": "Mémoire du conteneur d'essai jugée sous pression par OpenClaw (isMemoryPressureHigh), qui saute alors ses préparatifs. Le cache de fichiers comptait comme mémoire occupée. Démontré : même essai, appel absent avant libération, présent après. Pour admission et comfort, la lenteur qui en découle est l'explication probable ; un troisième Gateway tournait aussi pendant admission.",
+  "series": [
+   {
+    "serie": "admission",
+    "reussis": 18,
+    "echoues": [
+     "gateway_crash_blocks_until_recovery"
+    ]
+   },
+   {
+    "serie": "comfort",
+    "reussis": 10,
+    "echoues": [
+     "answer_stopped_from_the_keyboard",
+     "conversation_named_after_its_question",
+     "conversation_without_a_mouse",
+     "end_of_answer_announced",
+     "every_control_named_and_focus_visible",
+     "skip_links_first",
+     "whole_page_reached_with_tab"
+    ]
+   },
+   {
+    "serie": "surfaces",
+    "reussis": 30,
+    "echoues": [
+     "startup_offline_without_model_catalog",
+     "upstream_plugin_feed_at_startup_observed"
+    ]
+   },
+   {
+    "serie": "remote-draft",
+    "erreur": "FileNotFoundError net-witness.jsonl : aucun appel réseau observé"
+   },
+   {
+    "serie": "remote-notion",
+    "erreur": "FileNotFoundError net-witness.jsonl : aucun appel réseau observé"
+   },
+   {
+    "serie": "remote-failures",
+    "erreur": "FileNotFoundError net-witness.jsonl : aucun appel réseau observé"
+   },
+   {
+    "serie": "remote-sources",
+    "erreur": "FileNotFoundError net-witness.jsonl : aucun appel réseau observé"
+   }
+  ]
+ },
+ "total_reussis": 357
+}

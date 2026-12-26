@@ -51,7 +51,55 @@ Rejoués juste avant, pendant l'écriture de ce lot : redémarrage complet, reco
 
 ## 3. Campagne sur une seule version
 
-Campagne en cours : aucun résultat n'est encore annoncé ici.
+Commit logiciel contrôlé : `642ba571ecf3eb259008115b409bd4826d447463`. Les commits suivants de ce lot ne changent que des documents, des preuves et un test. OpenClaw 2026.12.21, archive approuvée, Node 24.22.3, réseau coupé, modèles et services distants simulés.
+
+**17 séries, 357 contrôles réussis, 0 échec, 0 ignoré.** Commandes, durées et versions : [relevé de la campagne](evidence-v1/campagne.json).
+
+| Série | Réussis | Échecs | Durée | Détail |
+| --- | --- | --- | --- | --- |
+| Relais du navigateur | 22 | 0 | 295 s | [preuve](evidence-v1/relay.json) |
+| Droits de l'identité quotidienne | 14 | 0 | 300 s | [preuve](evidence-v1/rights.json) |
+| Deux identités | 13 | 0 | 215 s | [preuve](evidence-v1/identity.json) |
+| Bascule et retour | 9 | 0 | 231 s | [preuve](evidence-v1/bascule.json) |
+| Surfaces d'OpenClaw | 32 | 0 | 1146 s | [preuve](evidence-v1/surfaces.json) |
+| Admission des générations | 19 | 0 | 295 s | [preuve](evidence-v1/admission.json) |
+| Projets | 28 | 0 | 429 s | [preuve](evidence-v1/projects.json) |
+| Missions | 27 | 0 | 439 s | [preuve](evidence-v1/missions.json) |
+| Dialogues | 34 | 0 | 345 s | [preuve](evidence-v1/dialogues.json) |
+| Recherche et documents | 27 | 0 | 298 s | [preuve](evidence-v1/integrations.json) |
+| Pièces jointes | 38 | 0 | 269 s | [preuve](evidence-v1/attachments.json) |
+| Résumé des conversations | 33 | 0 | 360 s | [preuve](evidence-v1/compaction.json) |
+| Brouillon GitHub | 14 | 0 | 82 s | [preuve](evidence-v1/remote-draft.json) |
+| Notion | 10 | 0 | 62 s | [preuve](evidence-v1/remote-notion.json) |
+| Pannes GitHub et Notion | 8 | 0 | 67 s | [preuve](evidence-v1/remote-failures.json) |
+| Sources GitHub et Notion | 12 | 0 | 58 s | [preuve](evidence-v1/remote-sources.json) |
+| Confort | 17 | 0 | 146 s | [preuve](evidence-v1/comfort.json) |
+
+### Des échecs avant ce résultat
+
+Au premier passage, sept séries ont échoué : admission, confort, surfaces, et les quatre séries GitHub et Notion. Elles sont gardées dans le relevé.
+
+- **Cause trouvée :** OpenClaw saute ses préparatifs de démarrage quand il juge la mémoire presque pleine. Dans la machine d'essai, le cache de fichiers comptait comme mémoire occupée.
+- **Démontré :** l'appel public attendu au démarrage manque avant la libération du cache, et revient après. Pour admission et confort, la lenteur qui en découle est l'explication probable. Un troisième Gateway tournait aussi pendant admission, par ma faute.
+- **Après libération :** les sept séries passent sans changer une ligne de code. Confort a été rejoué deux fois.
+- **Sur le PC :** ce comptage est propre à la machine d'essai. Un PC à court de mémoire aurait quand même une page plus lente juste après le démarrage.
+
+### Pourquoi certains nombres ont baissé
+
+Aucun essai n'a été retiré. Pièces jointes, 42 puis 38 : un même contrôle de nettoyage était compté cinq fois, dans cinq rapports réunis depuis. Résumé, 36 puis 33 : même raison, avec un contrôle ajouté. GitHub et Notion : 44, inchangé, en quatre séries.
+
+### Autres contrôles
+
+| Contrôle | Environnement | Résultat | Commit |
+| --- | --- | --- | --- |
+| Tests Python | Machine d'essai, en trois parts | 5 000 réussis, 23 ignorés, 1 échec (V1-10), corrigé puis réussi | `642ba571` et documents |
+| `validate`, `ruff`, `mypy` | Machine d'essai | Réussi | `642ba571` |
+| `shellcheck` | Machine d'essai, version 0.9.0 | 68 remarques SC2317 de niveau info, déjà présentes ; aucune autre. La CI tranche avec sa version | `642ba571` |
+| `native-schema`, `native-tools`, `native-prompt` | Vrai OpenClaw | Réussi | `642ba571` |
+| `probe_native_surfaces.py` | Vrai OpenClaw | Réussi | `642ba571` |
+| `update_openclaw.py --check` | npm, 26 décembre | `UP_TO_DATE`, 2026.12.21 | `642ba571` |
+| Tests documentaires | Machine d'essai | Réussi | Ce lot |
+| Tout ce qui dépend du PC | Fedora, B580, vrais modèles | `NOT_RUN` | — |
 
 ## 4. Matrice de traçabilité
 
