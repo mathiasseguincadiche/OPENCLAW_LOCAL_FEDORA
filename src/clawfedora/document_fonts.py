@@ -50,7 +50,7 @@ def to_unicode_cmap(fontname: str, subset: list[int]) -> str:
 
     Same text as ReportLab's ``makeToUnicodeCMap`` for the BMP, byte for byte, but a
     character beyond U+FFFF is written as its surrogate pair (PDF 32000-1, 9.10.3):
-    the pinned ReportLab 5.1.3 writes ``<1F600>``, an odd-length string that text
+    the pinned ReportLab 5.2.0 writes ``<1F600>``, an odd-length string that text
     extraction, search and copy read as another character or as nothing.
     """
     lines = [

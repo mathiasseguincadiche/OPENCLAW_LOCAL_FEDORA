@@ -37,23 +37,17 @@ CHEF, DEVOPS = "chef-operations", "ingenieur-devops"
 OLLAMA = projects.RecordingOllama
 LOG: list[dict[str, Any]] = []  # each request: when, what, and under which admission
 HOOKS = ('      api.on("before_compaction", openCompaction);\n',)
-# What OpenClaw's own quality check expects of a summary.
-SUMMARY = """## Decisions
-RESUME-T5C : le service écoute sur le port 8443.
-## Open TODOs
-Aucun.
-## Constraints/Rules
-Aucune.
-## Pending user asks
-Aucune.
-## Exact identifiers
-Aucun.
-"""
+# What OpenClaw's own quality check expects of a summary: these headings, in this order.
+SECTIONS = ("Goal", "Pending asks", "In progress", "Next", "Done", "Decisions", "Constraints",
+            "Exact identifiers", "Unverified")
+SUMMARY = "\n".join(
+    f"## {name}\n" + ("RESUME-T5C : le service écoute sur le port 8443."
+                      if name == "Decisions" else "(none)") for name in SECTIONS)
+CHECKPOINT = "Write the context checkpoint for this session now."
 
 
 def is_summary(messages: list[dict[str, Any]]) -> bool:
-    last = str(messages[-1].get("content")) if messages else ""
-    return "<conversation>" in last or "under these exact headings" in last
+    return bool(messages) and CHECKPOINT in str(messages[-1].get("content"))
 
 
 HOLD = [0.0]  # seconds before the scripted model starts a summary
@@ -96,7 +90,7 @@ class Talk(attachments.Session):
                 "requests": ["summary" if is_summary(b["messages"]) else "turn" for b in bodies],
                 "under": [row["under"] for row in LOG[logged:] if row["summary"]],
                 "summary_tools": sum(len(b.get("tools") or []) for b in bodies
-                                     if "<conversation>" in str(b["messages"][-1])),
+                                     if is_summary(b["messages"])),
                 "bodies": bodies}
 
     def long(self, key: str, turns: int = 3, size: int = 9000) -> str:
@@ -361,6 +355,8 @@ def manual_checks(m: dict[str, Any]) -> dict[str, bool]:
 def automatic_checks(a: dict[str, Any]) -> dict[str, bool]:
     during = [r["requests"] for r in a["during"]]
     return {
+        "automatic_summary_has_no_tool": all(
+            r["summary_tools"] == 0 for r in [*a["during"], a["after"]]),
         "summary_during_a_turn": any(["native"] in r["under"] for r in a["during"])
         and all(r[-1] == "turn" for r in during)
         and a["during_answered"],

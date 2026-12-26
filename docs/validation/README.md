@@ -59,6 +59,7 @@ Ces protocoles complètent le parcours court. Leur présence dans l'index ne sig
 | Domaine | Recettes et preuves à consulter |
 | --- | --- |
 | Avant d'installer OpenClaw | [Dossier OpenClaw](G05_DOSSIER_OPENCLAW.md) : ce que Mathias doit décider avant l'installation. |
+| Version d'OpenClaw | [Mise à jour vers 2026.12.21](G05_MISE_A_JOUR_2026_12_21.md) : ce qui change, ce qui a été corrigé et rejoué. |
 | Réception physique | [Qualification finale Fedora](../QUALIFICATION_FINALE_FEDORA.md) · [Recette globale](../RECETTE_GLOBALE.md) |
 | Installation et intégrité | [Livraison npm/tar](NPM_TAR8_DELIVERY.md) · [Intégrité de l'installation](../INSTALLATION_INTEGRITE.md) |
 | Orchestration et reprise | [Orchestration](ORCHESTRATION_ACCEPTANCE.md) · [Continuité](CONTINUITY_ACCEPTANCE.md) |

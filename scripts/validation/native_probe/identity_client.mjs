@@ -48,11 +48,12 @@ ws.onmessage = async (event) => {
     const row = { kind: "res", label: step.label ?? step.method, ok: result.ok,
       code: result.error?.code ?? null,
       message: String(result.error?.message ?? "").slice(0, 160) };
-    // Counts only (device.pair.list): paired devices, and those holding operator.admin.
+    // Counts only (device.pair.list): paired devices, and those approved with operator.admin.
+    // A browser's credential also names the rights of its identity: see device_credential.mjs.
     if (step.countPaired && result.ok) {
       const paired = Array.isArray(result.payload?.paired) ? result.payload.paired : [];
       row.paired = paired.length;
-      row.pairedWithAdmin = paired.filter((d) => JSON.stringify(d).includes("operator.admin")).length;
+      row.pairedWithAdmin = paired.filter((d) => JSON.stringify([d.scopes, d.approvedScopes]).includes("operator.admin")).length;
     }
     out(row);
   }

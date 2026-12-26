@@ -92,7 +92,7 @@ pour le contrat V1.
   refuse l'export.
 - **Texte extrait** : copier, rechercher ou extraire le texte du PDF rend les
   caractères de la source, y compris au-delà de U+FFFF (par exemple 😀). La
-  table ToUnicode de ReportLab 5.1.3 écrit ces caractères sur cinq chiffres
+  table ToUnicode de ReportLab 5.2.0 écrit ces caractères sur cinq chiffres
   hexadécimaux, ce qui est invalide ; l'atelier la remplace, uniquement quand
   ce défaut est détecté, par la forme UTF-16BE avec paires de substitution.
   Sans cette correction, ces caractères seraient refusés.

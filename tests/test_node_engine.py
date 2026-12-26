@@ -1,6 +1,6 @@
 """OpenClaw's Node.js engine is checked before npm ci, with Fedora 45's real packages.
 
-Fedora 45 ships Node 22 as ``nodejs`` (refused by OpenClaw), 24.18.0 as ``nodejs24`` and
+Fedora 45 ships Node 22 as ``nodejs`` (refused by OpenClaw), 24.18.0 then 24.22.3 as ``nodejs24`` and
 26.3.1 as ``nodejs26`` (observed in the Fedora 45 CI container on 2 November 2026).
 """
 
@@ -21,7 +21,8 @@ OPENCLAW_RANGE = ">=24.16.0 <25 || >=26.1.0"
     ("version", "expected"),
     [
         ("v22.23.1", False),  # Fedora 45 default `nodejs`
-        ("v24.18.0", True),   # Fedora 45 `nodejs24`
+        ("v24.22.3", True),   # Fedora 45 `nodejs24`, updates repository
+        ("v24.18.0", True),   # Fedora 45 `nodejs24`, first release
         ("v26.3.1", True),    # Fedora 45 `nodejs26`
         ("v24.15.9", False), ("v24.16.0", True), ("v25.0.0", False), ("v26.0.9", False),
     ],
@@ -83,4 +84,4 @@ def test_installers_use_nodejs24_and_check_the_engine_before_npm_ci() -> None:
     for text in (workflow, native):
         assert "config/npm-runtime/package.json" not in text
     assert "stage_npm_tar8_candidate.sh" in native
-    assert 'node-version: "24.18.0"' in native
+    assert 'node-version: "24.22.3"' in native

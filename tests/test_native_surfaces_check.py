@@ -21,9 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts/validation"
 sys.path.insert(0, str(SCRIPTS))
 check = runpy.run_path(str(SCRIPTS / "check_native_surfaces.py"))
-EVIDENCE = ROOT / "docs/validation/evidence-g05-t2b/surfaces-report.json"
-REPORT = ROOT / "docs/validation/G05_T2B_NATIVE_SURFACES.md"
-ADMISSION_EVIDENCE = ROOT / "docs/validation/evidence-g05-t2b/admission-gated-report.json"
+EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/surfaces-report.json"
+UPDATE = ROOT / "docs/validation/G05_MISE_A_JOUR_2026_12_21.md"
+ADMISSION_EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/admission-gated-report.json"
 ADMIN_REFUSAL = {"ok": False, "code": "FORBIDDEN", "message": "missing scope: operator.admin"}
 
 
@@ -130,10 +130,11 @@ def _report() -> dict[str, Any]:
         "side_inferences": {
             "turn_started": True, "created": {"ok": True}, "turn_settled_s": 5.6,
             "main_generations": 1, "max_active": 1,
-            "gate_during_turn": [
+            "gate_during_turn": [{"decision": "forwarded", "reason": None, "bound": False}],
+            "gate_whole": [
                 {"decision": "forwarded", "reason": None, "bound": False},
                 {"decision": "refused", "bound": None,
-                 "reason": "requête amont précédente encore active ou incertaine"}],
+                 "reason": check["gate_module"].TITLE}],
             "other_session_generations": [{"during_turn": False, "messages": 3, "tools": 16}]},
         "abort_before_headers": {
             "upstream_waiting": True, "closed_before_headers_s": 0.4, "chunks_sent": 0,
@@ -342,6 +343,8 @@ def _set(report: dict[str, Any], path: str, value: Any) -> None:
     ("profiles/gate-adversarial/side_inferences/gate_during_turn",
      [{"decision": "forwarded"}, {"decision": "forwarded"}],
      "side_inferences_of_the_gateway_serialized_during_a_turn"),
+    ("profiles/gate-adversarial/side_inferences/gate_whole", [{"decision": "forwarded"}],
+     "side_inferences_of_the_gateway_serialized_during_a_turn"),
     ("profiles/gate-adversarial/side_inferences/other_session_generations",
      [{"during_turn": True}], "side_inferences_of_the_gateway_serialized_during_a_turn"),
     ("profiles/gate-adversarial/side_inferences/max_active", 2,
@@ -416,7 +419,7 @@ def test_committed_evidence_is_complete_and_holds_no_secret() -> None:
     report = json.loads(raw)
     assert set(report["verdicts"].values()) == {"PASS"}
     assert len(report["verdicts"]) == 32
-    assert report["candidate"]["openclaw"]["version"] == "2026.12.7"
+    assert report["candidate"]["openclaw"]["version"] == "2026.12.21"
     assert report["method_scopes"]["count"] == len(report["method_scopes"]["table"]) > 400
     for profile in ("hardened", "default", "gate-down", "network", "ungated-disabled",
                     "ungated-load-error", "gate-adversarial",
@@ -426,7 +429,7 @@ def test_committed_evidence_is_complete_and_holds_no_secret() -> None:
     for word in ("token=", "bootstrapToken", "Bearer ", "Basic "):
         assert word not in raw
     digest = hashlib.sha256(EVIDENCE.read_bytes()).hexdigest()
-    assert digest in REPORT.read_text(encoding="utf-8")
+    assert digest in UPDATE.read_text(encoding="utf-8")
 
 
 def test_committed_gated_admission_evidence_keeps_every_t2a_verdict() -> None:
@@ -442,4 +445,4 @@ def test_committed_gated_admission_evidence_keeps_every_t2a_verdict() -> None:
     for word in ("token=", "bootstrapToken", "Bearer ", "Basic "):
         assert word not in raw
     digest = hashlib.sha256(ADMISSION_EVIDENCE.read_bytes()).hexdigest()
-    assert digest in REPORT.read_text(encoding="utf-8")
+    assert digest in UPDATE.read_text(encoding="utf-8")

@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Base `main` | `617f999d0c76eb2f0ba032337d64c386026d71b7` (fusion de #569, 20 décembre 2026 à 19:18:27Z) | API GitHub ; aucune PR ouverte au démarrage |
 | CI de la base | CI 50668625984, CodeQL 50668625796, Dependency Audit 50668625695, npm Tar8 Rebuild 50668626116 : verts. Le workflow CI compte 11 jobs ; l'ensemble des workflows présente 17 contrôles réussis et 1 contrôle `main only` ignoré (préparation de release brouillon) | Check-runs du SHA |
-| OpenClaw | `2026.12.7`, verrou exact, mise à jour automatique désactivée | `config/runtime_versions.yaml`, `config/core/openclaw_policy.yaml` |
+| OpenClaw | `2026.12.7` pour cette étude ; `2026.12.21` depuis le 26 décembre 2026 ([registre](REGISTRE_DECISIONS_ARCHITECTURE.md)). Verrou exact, mise à jour automatique désactivée | `config/runtime_versions.yaml`, `config/core/openclaw_policy.yaml` |
 | Paquet amont examiné | `openclaw-2026.12.7.tgz` téléchargé depuis le registre npm, empreinte SHA-512 identique à `config/install_artifact_integrity.json` et au verrou `config/npm-runtime/package-lock.json` | Comparaison d'empreintes ; examen hors dépôt de la documentation embarquée `docs/` et du bundle `dist/`. Fichiers et lignes exacts : [annexe B](#annexe-b--sources-amont-exactes) |
 | Ollama | `0.40.19`, seul backend d'inférence | `config/runtime_versions.yaml` |
 | Documents de mandat | Feuille de route Premium v2.0 et mandat de transition v1.1, fournis par Mathias | Hors dépôt ; non copiés |

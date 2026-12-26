@@ -212,6 +212,10 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
             ]},
             "entries": {
                 "memory-core": {"enabled": False},
+                # Decided 2026-12-26: this bundled plugin learns skills from conversations
+                # without asking. OpenClaw stamps its own migration marker when it writes
+                # the file; the patch must not hold it (config patch refuses it).
+                "skill-workshop": {"enabled": False},
                 # R04 (decided): conversation hooks for the toolkit only, so its
                 # before_agent_run admission sees every turn (G05-T2a).
                 "clawfedora-toolkit": {
@@ -280,6 +284,9 @@ def build_openclaw_patch(repo_root: Path, runtime_root: Path) -> dict[str, Any]:
                 "browser",
                 # Introduced by OpenClaw 2026.10.2; not reviewed for our seven roles.
                 "skills_read",
+                # Offered to every conversation since OpenClaw 2026.12: it can send a message
+                # elsewhere than in the answer. Our seven roles only answer.
+                "message",
                 # "gateway" can run an OpenClaw update: forbidden by the exact version lock.
                 "gateway",
                 "presence",

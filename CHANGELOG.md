@@ -4,6 +4,18 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### OpenClaw 2026.12.21 — 26 décembre 2026
+
+- OpenClaw et le plugin Parallel passent de 2026.12.7 à 2026.12.21, six dépendances Python à leur dernière version, et la CI au Node de Fedora 45 (24.22.3). Installation non approuvée tant que Mathias ne l'a pas décidé. [Rapport](docs/validation/G05_MISE_A_JOUR_2026_12_21.md).
+- `python scripts/validation/update_openclaw.py` met tous les verrous à jour en une commande. Les versions et les empreintes ne sont plus recopiées dans les scripts ; un test l'interdit.
+- L'approbation du candidat est liée au verrou relu : elle ne passe plus d'une version à la suivante.
+- Porte d'inférence : les outils qu'OpenClaw joint maintenant à une demande de résumé sont retirés avant Ollama. `/compact` marche avec la 2026.12.21.
+- Porte d'inférence : le titre automatique qu'OpenClaw demande au modèle est refusé. Il pouvait prendre la place de la première question d'une conversation neuve, qui échouait.
+- L'outil `message`, proposé d'office aux rôles par la nouvelle version, est interdit : les outils des sept rôles ne changent pas. Un contrôle signale tout outil ajouté par OpenClaw.
+- Porte d'inférence : un résumé fait pendant un tour part lui aussi sans outils (audit).
+- `/garder` ne prend plus une ancienne réponse après une question refusée pour son fichier, qu'OpenClaw n'enregistre plus.
+- Contrôle du relais : la clé que le navigateur garde est essayée sans son mot de passe, avec l'autre identité, en direct et après retour arrière.
+
 ### Revue des alertes de sécurité — 26 décembre 2026
 
 - Les 45 alertes GitHub sont rattachées à leur source : aucune alerte élevée dans la version à installer. Aucune version changée. [Revue](docs/audits/2026-12-26/README.md).
@@ -28,7 +40,8 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ### G05 — Dossier OpenClaw
 
-- [Dossier](docs/validation/G05_DOSSIER_OPENCLAW.md) pour la décision de Mathias : version, Node, `skill-workshop`, ClawHub, et étapes jusqu'à l'installation. Rien n'est approuvé.
+- [Dossier](docs/validation/G05_DOSSIER_OPENCLAW.md) pour la décision de Mathias : version, Node, `skill-workshop`, ClawHub, et étapes jusqu'à l'installation. Les quatre premières recommandations sont acceptées ; le candidat reste non approuvé.
+- Le module amont `skill-workshop` est coupé. La garde du Gateway refuse de démarrer s'il revient, et la CI vérifie la coupure avec les vraies commandes d'OpenClaw.
 - Guide d'installation : le brouillon de release cité contient l'ancien verrou ; c'est maintenant écrit.
 
 ### G05-T6b — OpenClaw seul au quotidien

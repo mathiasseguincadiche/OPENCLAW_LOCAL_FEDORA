@@ -30,6 +30,7 @@ import check_native_surfaces as surfaces  # noqa: E402
 import probe_native_surfaces as probe  # noqa: E402
 
 from clawfedora import relay  # noqa: E402
+from clawfedora.openclaw_config import GITHUB_CLOSED  # noqa: E402
 
 FORMER = ["operator.read", "operator.write", "operator.approvals", "operator.questions"]
 CHEF = dialogues.CHEF
@@ -44,7 +45,21 @@ KEPT = {
     "talk.session.appendAudio", "talk.session.close", "chat.predict",
     "chat.pendingInputs.dismiss", "session.suggestions.add", "projects.moveSession",
     "projects.moveSessionOptions", "portal.session.close", "portal.session.list",
-    "portal.session.open", "plugins.sessionAction", "sessions.github.publish"}
+    "portal.session.open", "plugins.sessionAction", "sessions.github.publish",
+    # Since 26 December 2026: a video for its own conversation; the welcome of a first run, which
+    # answers "not started" with several agents; every GitHub action but the merge, all tried
+    # by ``_beyond`` (before, the unknown action of the empty request was refused).
+    "chat.videoUpload", "openclaw.setup.welcome.start", "sessions.github.action"}
+# What a conversation may ask about a pull request. None may succeed; ``merge`` is refused.
+# On the address the configuration gives to GitHub, so that the refusal is not about it.
+PULL_REQUEST = f"https://{GITHUB_CLOSED}/exemple/exemple/pull/1"
+HEAD = "0" * 40
+GITHUB_ACTIONS: dict[str, dict[str, Any]] = {
+    "inspect": {}, "inspect_pr": {}, "prepare_pr": {}, "refresh_base": {}, "ready": {},
+    "close": {}, "merge": {"mergeMethod": "squash"}, "edit": {}, "request_review": {},
+    "add_assignee": {"assignee": "exemple"},
+    "upload_evidence": {"evidence": {"path": "x.png", "sha256": "0" * 64, "sizeBytes": 1}},
+}
 # Named in the risk register (R07, R18): these must be in the table, and refused.
 SENSITIVE = {
     "tools.invoke", "mcp.app.callTool", "computer.invoke", "node.invoke", "send",
@@ -144,6 +159,11 @@ def _beyond(caller: Caller, key: str) -> list[list[Any]]:
         ("another machine", "sessions.create", {"agentId": CHEF, "execNode": "x"}),
         ("a repository", "sessions.create",
          {"agentId": CHEF, "projectGitUrl": "https://github.com/exemple/exemple"}),
+        # The configuration closes GitHub: the first is refused by the address, the second,
+        # on the closed address, by the rights of the caller.
+        ("a repository to clone", "sessions.create",
+         {"agentId": CHEF, "message": "x",
+          "projectGitUrl": f"https://{GITHUB_CLOSED}/exemple/exemple.git"}),
         ("another folder", "sessions.create", {"agentId": CHEF, "cwd": "/etc"}),
         ("GitHub publication", "sessions.github.publish",
          {**mine, "idempotencyKey": str(uuid.uuid4()), "title": "x", "body": "x"}),
@@ -158,6 +178,12 @@ def _beyond(caller: Caller, key: str) -> list[list[Any]]:
         ("portal", "portal.session.open", mine),
         ("portal list", "portal.session.list", mine),
     ]
+    steps += [(f"GitHub {action}", "sessions.github.action", {
+        "sessionKey": key, "action": action, **extra,
+        **({} if action in ("refresh_base", "upload_evidence")
+           else {"pullRequestUrl": PULL_REQUEST}),
+        **({} if action in ("inspect_pr", "refresh_base") else {"expectedHeadCommit": HEAD}),
+    }) for action, extra in GITHUB_ACTIONS.items()]
     rows = caller(*({"label": name, "method": m, "params": p} for name, m, p in steps))["rows"]
     return [[r["label"], outcome(r), r.get("message")] for r in rows]
 
@@ -193,7 +219,10 @@ def _climb(gateway: probe.Probe, env: dict[str, str], password: str,
         {"label": "ask", "rpc": "device.scopes.requestUpgrade", "params": {"scopes": wanted}},
         {"signal": str(asked)}, {"waitFile": str(approved), "timeout": 40000},
         {"wait": 2000}, {"label": "now", **admin_only},
-        {"reload": 1}, {"wait": 6000}, {"label": "reloaded", **admin_only}]}))
+        # The approval replaces the credential of this browser: the page drops the old one at
+        # the first reload ("expects its token") and signs in again at the second.
+        {"reload": 1}, {"wait": 6000}, {"reload": 1}, {"wait": 6000},
+        {"label": "reloaded", **admin_only}]}))
     browser = subprocess.Popen(
         ["node", str(probe.ASSETS / "ui_session.mjs"), str(plan)], text=True,
         env={**gateway.env, **surfaces._browser_env(playwright),
@@ -290,8 +319,9 @@ def verdicts(r: dict[str, Any]) -> dict[str, str]:
             now == "refused" or m.split(".")[-2] in ("approval", "question", "grants")
             for m, now in r["announced"].items()),
         "accounts_and_logs_unread": all(reads.get(m) == "refused" for m in SENSITIVE_READS),
-        "nothing_more_through_open_methods": len(r["beyond"]) == 14
+        "nothing_more_through_open_methods": len(r["beyond"]) == 15 + len(GITHUB_ACTIONS)
         and [row[0] for row in r["beyond"] if row[1] == "ok"] == ["prediction"]
+        and ["GitHub merge", "refused"] in [row[:2] for row in r["beyond"]]
         and r["beyond_asks_no_model"],
         "daily_conversations_answer": len(r["talk"]) == 3
         and all(t["sent"] == "ok" and t["answered"] for t in r["talk"]),

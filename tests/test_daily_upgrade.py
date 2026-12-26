@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -38,7 +39,9 @@ def test_upgrade_dry_run_makes_no_runtime_changes(tmp_path: Path) -> None:
         text=True,
     )
     assert result.returncode == 0 and "UPGRADE_DRY_RUN=PASS" in result.stdout
-    assert "openclaw=2026.12.7 ollama=0.40.19" in result.stdout and not runtime.exists()
+    pins = yaml.safe_load((ROOT / "config/runtime_versions.yaml").read_text())
+    expected = f'openclaw={pins["openclaw"]["version"]} ollama={pins["ollama"]["version"]}'
+    assert expected in result.stdout and not runtime.exists()
 
 
 def _operator_scripts(tmp_path: Path, *, quarantine: bool = False) -> Path:
@@ -181,7 +184,7 @@ def test_upgrade_preview_refuses_missing_version_pin(tmp_path: Path) -> None:
     scripts = _operator_scripts(tmp_path)
     versions = scripts.parents[1] / "config/runtime_versions.yaml"
     source = versions.read_text()
-    versions.write_text(source.replace('version: "2026.12.7"', 'invalid: "2026.12.7"'))
+    versions.write_text(source.replace('  version: "20', '  invalid: "20'))
     runtime = tmp_path / "runtime"
     result = subprocess.run(
         ["bash", str(scripts / "12_upgrade.sh")],

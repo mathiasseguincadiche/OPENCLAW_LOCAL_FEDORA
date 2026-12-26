@@ -1094,8 +1094,9 @@ def verdicts(report: dict[str, Any]) -> dict[str, str]:
         si.get("turn_started") is True and (si.get("created") or {}).get("ok") is True
         and si.get("turn_settled_s") is not None and si.get("main_generations") == 1
         and sum(1 for d in during if d.get("decision") == "forwarded") == 1
-        and any(d.get("decision") == "refused"
-                and "requête amont précédente" in str(d.get("reason")) for d in during)
+        # What the Gateway asked besides was refused: during the turn, or its title later.
+        and any(d.get("decision") == "refused" and d.get("reason") in (
+            gate_module.BUSY, gate_module.TITLE) for d in si.get("gate_whole") or [])
         and not any(g.get("during_turn") for g in si.get("other_session_generations") or [])
         and si.get("max_active") == 1)
     ab = adv.get("abort_before_headers", {})

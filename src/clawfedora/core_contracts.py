@@ -223,7 +223,7 @@ def validate_core_contracts(
 
     forbidden = {
         "exec", "process", "write", "edit", "apply_patch", "gateway", "browser",
-        "sessions_spawn", "sessions_send", "subagents", "presence",
+        "sessions_spawn", "sessions_send", "subagents", "presence", "message",
     }
     native_allowed = {
         "read", "web_search", "web_fetch", "session_status", "pdf", "view_image",

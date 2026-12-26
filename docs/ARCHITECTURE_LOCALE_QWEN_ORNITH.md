@@ -93,7 +93,7 @@ Un tour d'agent n'est accepté que si l'enveloppe OpenClaw démontre une fin nor
 
 Une tâche `STOPPED_NO_PROGRESS` ou `STOPPED_UNCERTAIN` n'est relancée ni par un nouveau passage du worker, ni par la file, ni par « Reprendre ». Seule une révision approuvée (`project_revision.revise`, mécanisme existant) la rend de nouveau exécutable. Pour une exécution incertaine, l'opérateur vérifie d'abord les effets du tour interrompu : le résumé indique combien de nouveaux reçus d'outils ont été observés. Un reçu prouve qu'un outil a agi. Son absence ne prouve rien, car un outil interrompu peut n'avoir rien écrit.
 
-**Risque résiduel connu.** OpenClaw 2026.12.7 transforme un `done_reason` Ollama absent, nul ou inconnu en `stop`. ClawFedora ne peut donc pas distinguer ce cas d'une fin normale ; aucune protection n'est revendiquée ici. Ollama est censé renvoyer `done_reason: "length"` quand la limite `num_predict` est atteinte ; ce cas est bien remonté par OpenClaw (vérifié en CI avec un Ollama simulé, pas encore avec le vrai Ollama). Le risque porte sur un Ollama qui omettrait ce champ ou en changerait la valeur.
+**Risque résiduel connu.** OpenClaw (2026.12.7 comme 2026.12.21) transforme un `done_reason` Ollama absent, nul ou inconnu en `stop`. ClawFedora ne peut donc pas distinguer ce cas d'une fin normale ; aucune protection n'est revendiquée ici. Ollama est censé renvoyer `done_reason: "length"` quand la limite `num_predict` est atteinte ; ce cas est bien remonté par OpenClaw (vérifié en CI avec un Ollama simulé, pas encore avec le vrai Ollama). Le risque porte sur un Ollama qui omettrait ce champ ou en changerait la valeur.
 
 **Vérification possible sur Fedora.**
 1. Interroger directement Ollama avec une petite limite et contrôler le champ :

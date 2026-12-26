@@ -1,6 +1,6 @@
 # Installation : provenance et intégrité des composants
 
-**Référence du socle neuf** : Fedora 45 Workstation / GNOME 51, OpenClaw **2026.12.7**, plugin Parallel **2026.12.7**, Ollama **0.40.19**. Ces valeurs correspondent au [manifeste des versions](../config/runtime_versions.yaml). **Elles ne prouvent pas une installation réussie sur le PC cible.**
+**Référence du socle neuf** : Fedora 45 Workstation / GNOME 51, OpenClaw **2026.12.21**, plugin Parallel **2026.12.21**, Ollama **0.40.19**. Ces valeurs correspondent au [manifeste des versions](../config/runtime_versions.yaml). **Elles ne prouvent pas une installation réussie sur le PC cible.**
 
 Pour la procédure quotidienne, suivre [Installer Fedora et vérifier l'atelier](INSTALLATION_SIMPLE_FEDORA45.md) : le second disque doit être monté sur `/data` et le runtime réside sous `/data/IA/Openclaw/`. **Les contrôles ci-dessous décrivent la sécurité de la chaîne d'installation, ils ne forment pas une deuxième installation à exécuter.**
 
@@ -8,9 +8,9 @@ Pour la procédure quotidienne, suivre [Installer Fedora et vérifier l'atelier]
 
 | Élément | Origine et méthode | Garantie réellement apportée |
 | --- | --- | --- |
-| OpenClaw `2026.12.7` | Archive npm officielle | URL, version et SHA-512 figés dans [le manifeste d’intégrité](../config/install_artifact_integrity.json) ; correctifs `undici`, `zod` et `npm` imposés et contrôlés ([revue](audits/2026-11-02/README.md)) |
-| Node.js 24 (`nodejs24`, 24.18.0 sur Fedora 45) | Paquets Fedora signés | Le `nodejs` par défaut de Fedora 45 est Node 22, refusé par OpenClaw. `check_node_engine.py` vérifie la contrainte du verrou avant `npm ci` |
-| Plugin Parallel `2026.12.7` | Extension OpenClaw configurée | Version fixée dans `runtime_versions.yaml`, conformité du schéma testée avec OpenClaw natif |
+| OpenClaw `2026.12.21` | Archive npm officielle | URL, version et SHA-512 figés dans [le manifeste d’intégrité](../config/install_artifact_integrity.json) ; correctifs `undici`, `zod` et `npm` imposés et contrôlés ([revue](audits/2026-11-02/README.md)) |
+| Node.js 24 (`nodejs24`, 24.22.3 sur Fedora 45 le 26 décembre 2026) | Paquets Fedora signés | Le `nodejs` par défaut de Fedora 45 est Node 22, refusé par OpenClaw. `check_node_engine.py` vérifie la contrainte du verrou avant `npm ci` |
+| Plugin Parallel `2026.12.21` | Extension OpenClaw configurée | Version fixée dans `runtime_versions.yaml`, conformité du schéma testée avec OpenClaw natif |
 | Ollama `0.40.19` | [Archive officielle Linux x86_64 et manifeste SHA-256](https://github.com/ollama/ollama/releases/tag/v0.40.19) | SHA-256 vérifié **avant extraction** |
 | Python de production | `pip` avec fichier de contraintes | Versions exactes et hashes SHA-256 des distributions de production contrôlées par [le verrou Python](PYTHON_RUNTIME_LOCK.md) |
 | Runtime et données | Second disque monté sous `/data` | Refus avant installation si `/data` n'est pas le montage distinct attendu ; rejet des chemins non canoniques et liens symboliques dans les dossiers gérés ; services conditionnés au montage |
@@ -22,6 +22,8 @@ Le passage à OpenClaw et Parallel 2026.12.1 ne corrige pas la copie de `tar` 7.
 Le passage à OpenClaw et Parallel 2026.12.7 (10 décembre 2026) garde npm 12.2.1 dans le verrou historique et npm 12.2.3 reconstruit dans le verrou candidat. L’override `undici` passe à 8.14.1, la version qu’OpenClaw 2026.12.7 fixe lui-même, pour ne pas la rabaisser. Audit strict du verrou candidat : aucun avis critique ni élevé, cinq avis modérés (`glob`, `minimatch`). Le schéma, les outils et la taille des consignes ont été validés avec le vrai OpenClaw 2026.12.7. Le candidat a été reconstruit sur main (brouillon privé untagged-ca978e8de950f5a714c5) et réapprouvé par le propriétaire le 10 décembre 2026 : `deployment_approved` vaut `true`.
 
 Le 22 décembre 2026 (G-SEC-1), l'override `parse5` 8.1.1 corrige l'avis élevé de `parse5` 8.0.1, qu'OpenClaw fixe en version exacte ; il est appliqué aux deux verrous. Le npm 12.2.3 reconstruit du verrou candidat ne contient plus `init-package-json` ni `promzard` (avis élevé sans correctif) ; seul `npm init` sans initialiseur y est refusé. Le même jour (G-SEC-2), l'override `htmlparser2` 12.0.0 retire `domutils` 3.2.2 (deux avis élevés), que seul `linkedom` tirait par une copie imbriquée de `htmlparser2` 10.1.0. Voir [la revue du 22 décembre](audits/2026-12-22/NPM_CANDIDATE.md).
+
+Le 26 décembre 2026, OpenClaw et Parallel passent à 2026.12.21, sur demande du propriétaire. Les correctifs imposés (`parse5`, `htmlparser2`, `undici`, `ws`, `zod`, `cross-spawn`) et l'archive npm relue ne changent pas. Audit strict : aucun avis critique ni élevé, cinq modérés. `deployment_approved` reste à `false`.
 
 ## Pourquoi l'installateur vérifie les archives
 

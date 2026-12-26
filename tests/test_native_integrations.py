@@ -606,6 +606,18 @@ def test_the_toolkit_keeps_the_last_answer_of_the_model(runtime: Path) -> None:
     assert "Seconde" in seen and "Première" not in seen and "Réponse de" not in seen
 
 
+def test_a_command_typed_during_the_answer_does_not_block_garder(runtime: Path) -> None:
+    bind(runtime, "alpha")
+    asked, reply = handled("/etat")
+    kept, = typed(runtime, [said("user", "Q"), asked, model("Voici"), reply,
+                            said("user", "/garder")], "garder")
+    assert "gardée" in kept
+    asked, reply = handled("Une question", key="k3")
+    refused, = typed(runtime, [said("user", "Q"), asked, model("Autre"), reply,
+                               said("user", "/garder")], "garder")
+    assert refused.startswith("Refusé : ")
+
+
 @pytest.mark.parametrize("events", [
     [], handled("/etat"),
     # CA-583-02: a later question without its own answer, whatever it looks like.
@@ -619,6 +631,10 @@ def test_the_toolkit_keeps_the_last_answer_of_the_model(runtime: Path) -> None:
     [said("user", "Q"), model("Avant"), *refused_turn("/inconnue"), said("user", "/garder")],
     [said("user", "Q"), model("Avant"), *reversed(handled("/etat"))],
     [said("user", "Q"), model("Avant"), said("user", "/etat"), handled("/etat")[1]],
+    # A question refused for its file: the host keeps the refusal alone, not the question.
+    [said("user", "Q"), model("Avant"), handled("Et ce fichier ?")[1], said("user", "/garder")],
+    [said("user", "Q"), model("Avant"), handled("Et ce fichier ?")[1], *handled("/etat", key="k2"),
+     said("user", "/garder")],
     [said("user", "Q"), model("Début", "length")],
     [said("user", "Q"), model("Avant"), said("user", "Q2")],
     [said("user", "Q"), model("Avant"), said("user", "Q2"), model("Coupée", "aborted")]])

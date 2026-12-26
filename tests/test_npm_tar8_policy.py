@@ -28,9 +28,9 @@ def test_exact_versioned_candidate() -> None:
     assert payload["htmlparser2"] == ["12.0.0"]
     assert payload["domutils"] == ["4.1.2"]
     assert not any("linkedom/node_modules/" in path for path in lock["packages"])
-    assert len(payload) == 519
-    assert sum(map(len, payload.values())) == 541
-    assert len(lock["packages"]) == 561
+    assert len(payload) == 530
+    assert sum(map(len, payload.values())) == 556
+    assert len(lock["packages"]) == 577
 
 
 @pytest.mark.parametrize("filename", ["package.json", "package-lock.json"])
@@ -48,6 +48,16 @@ def test_policy_does_not_authorize_unreviewed_state(tmp_path: Path, field: str) 
     path = tmp_path / "config/npm-tar8-candidate/policy.json"
     data = json.loads(path.read_text())
     data[field] = "unreviewed"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="unapproved candidate policy"):
+        policy["checked"](tmp_path)
+
+
+def test_a_candidate_marked_as_published_is_refused(tmp_path: Path) -> None:
+    shutil.copytree(ROOT / "config", tmp_path / "config")
+    path = tmp_path / "config/npm-tar8-candidate/policy.json"
+    data = json.loads(path.read_text())
+    data["release"]["published"] = True
     path.write_text(json.dumps(data))
     with pytest.raises(ValueError, match="unapproved candidate policy"):
         policy["checked"](tmp_path)

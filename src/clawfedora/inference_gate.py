@@ -34,7 +34,8 @@ check and refuses a configuration that routes generations elsewhere (CA-573-06).
 
 Metadata reads (``/api/version``, ``/api/tags``, ``/api/ps``, ``/api/show``) pass, so
 the Gateway can start and list its models. Everything else is refused. Prompts and
-answers are streamed through untouched and never logged.
+answers are streamed through untouched and never logged; only the tools offered with a
+summary are removed.
 """
 
 from __future__ import annotations
@@ -78,6 +79,10 @@ REFUSAL = "ClawFedora : génération refusée par la porte d'inférence"
 OTHER_TURN = "requête d'un autre tour que le tour admis en cours"
 INTERNAL = "erreur interne de la porte"
 BUSY = "requête amont précédente encore active ou incertaine"
+# OpenClaw's own words, which it adds to the end of the question when a turn is running.
+SUMMARY_REQUEST = ("Write the context checkpoint for this session now. "
+                   "It replaces the conversation above")
+TITLE = "titre automatique de conversation : la place est gardée pour la question"
 
 Peer = tuple[str, int]
 Owns = Callable[[int, Peer, Peer], bool]
@@ -236,6 +241,53 @@ def _model(body: bytes) -> tuple[object, bool, str | None]:
     return payload.get("model"), bool(payload.get("tools")), None
 
 
+def compacting(runtime: Path, turn: Turn) -> bool:
+    """Whether the pinned turn is a compaction: a summary outside any agent turn."""
+    try:
+        return any(record is not None and record.get("kind") == COMPACTION_KIND
+                   and _turn(path, record) == turn
+                   for path, record in native_admission.inflight(runtime))
+    except (OSError, ValueError):
+        return False
+
+
+def without_tools(body: bytes) -> bytes:
+    """The same request with no tool to call.
+
+    Since the update of 26 December 2026, OpenClaw writes its summaries from the original
+    request, tools included, and asks for none to be used (``toolChoice: none``), which
+    Ollama ignores. Removing them here makes it certain. An unreadable body is left as it
+    is: refused later."""
+    try:
+        payload = json.loads(body or b"{}")
+    except (ValueError, RecursionError):
+        return body
+    if not isinstance(payload, dict) or not payload.keys() & {"tools", "tool_choice"}:
+        return body
+    return json.dumps({key: value for key, value in payload.items()
+                       if key not in {"tools", "tool_choice"}}).encode()
+
+
+def asks_for_a_summary(body: bytes) -> bool:
+    """Whether OpenClaw asks for a summary in the middle of an admitted turn.
+
+    Its request then comes under that turn, not under a compaction. A person typing the
+    same sentence only loses the tools of that request: it never opens anything."""
+    try:
+        payload = json.loads(body or b"{}")
+    except (ValueError, RecursionError):
+        return False
+    messages = payload.get("messages") if isinstance(payload, dict) else None
+    last = messages[-1] if isinstance(messages, list) and messages else None
+    if not isinstance(last, dict) or last.get("role") != "user":
+        return False
+    content = last.get("content")
+    if isinstance(content, list):
+        content = "\n".join(part["text"] for part in content if isinstance(part, dict)
+                            and isinstance(part.get("text"), str))
+    return isinstance(content, str) and SUMMARY_REQUEST in content
+
+
 def _user_texts(payload: object) -> list[str]:
     """The user texts of an Ollama or OpenAI-compatible generation request."""
     if not isinstance(payload, dict):
@@ -252,6 +304,24 @@ def _user_texts(payload: object) -> list[str]:
             texts.extend(str(part.get("text")) for part in content
                          if isinstance(part, dict) and isinstance(part.get("text"), str))
     return texts
+
+
+def names_a_conversation(body: bytes) -> bool:
+    """Whether OpenClaw only asks for the title of a conversation.
+
+    It asks at the same time as the first question of a conversation opened in the page.
+    One generation runs at a time, so whichever came first made the other fail: the title
+    could take the place of the question. No setting turns it off. A question never has
+    this shape: it is not a lone JSON envelope, without a tool."""
+    try:
+        payload = json.loads(body or b"{}")
+        if not isinstance(payload, dict) or payload.get("tools"):
+            return False
+        texts = _user_texts(payload)
+        envelope = json.loads(texts[0]) if len(texts) == 1 else None
+    except (ValueError, RecursionError):
+        return False
+    return isinstance(envelope, dict) and envelope.keys() == {"conversationLabelSource"}
 
 
 def _digest(text: str) -> str:
@@ -289,6 +359,8 @@ def decide(runtime: Path, method: str, path: str, body: bytes, peer: Peer | None
     model, tools, problem = _model(body)
     if problem:
         return problem
+    if names_a_conversation(body):
+        return TITLE
     return admitted(runtime, model, peer, server=server, locks_file=locks_file, owns=owns,
                     own=own, turn=turn, tools=tools)
 
@@ -531,6 +603,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = self.rfile.read(int(length)) if length else b""
         route = self.path.split("?", 1)[0]
+        if route in GENERATION and (compacting(self.server.runtime, self.turn)
+                                    or asks_for_a_summary(body)):
+            body = without_tools(body)
         reason, record = self._open(body, route)
         if reason is not None:
             _log(decision="refused", method=self.command, route=route, reason=reason)

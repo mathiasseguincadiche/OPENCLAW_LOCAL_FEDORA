@@ -623,6 +623,12 @@ const handled = (asked, later) => typeof asked.idempotencyKey === "string" &&
   (said(asked) ?? "").trim().startsWith("/") && later.some((item) =>
   item?.role === "assistant" && item.provider === "openclaw" && item.model === "gateway-injected" &&
   typeof item.idempotencyKey === "string" && `${item.idempotencyKey}:user` === asked.idempotencyKey);
+// A question refused before it is recorded leaves only the Gateway's reply, under its key.
+// A command typed during the answer was recorded before it: that one is not a question.
+const unseen = (item, messages) => item?.role === "assistant" && item.provider === "openclaw" &&
+  item.model === "gateway-injected" && typeof item.idempotencyKey === "string" &&
+  !messages.some((row) => row?.role === "user" && (said(row) ?? "").trim().startsWith("/") &&
+    row.idempotencyKey === `${item.idempotencyKey}:user`);
 function lastAnswer(messages) {
   // What the host writes itself (replies to commands, refusals) carries its own provider.
   const at = messages.findLastIndex((item) => item?.role === "assistant" && item.provider !== "openclaw");
@@ -636,7 +642,8 @@ function lastAnswer(messages) {
   return { text: words.map((part) => part.text).join("\n"), model: text(message.model) ?? "inconnu",
     // A question asked since then has no answer: the previous one is not "the last".
     complete: message.stopReason === "stop" && since.every((item, index) =>
-      item?.role !== "user" || index === running || handled(item, since.slice(index + 1))) };
+      item?.role === "user" ? index === running || handled(item, since.slice(index + 1)) :
+        !unseen(item, messages)) };
 }
 function receipts(messages) {
   const found = new Set();

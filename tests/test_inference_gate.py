@@ -132,6 +132,29 @@ def test_a_compaction_generates_on_its_model_and_never_with_tools(tmp_path: Path
         assert _decide(runtime, tools) is None  # a turn keeps its tools
 
 
+def _title(source: str = "Question", **more: Any) -> bytes:
+    return json.dumps({"model": MODEL, "messages": [
+        {"role": "system", "content": "Generate a concise session title"},
+        {"role": "user", "content": json.dumps({"conversationLabelSource": source})}],
+        **more}).encode()
+
+
+def test_the_title_of_a_conversation_never_takes_the_place_of_its_question(
+        tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    with worker_lock(runtime):
+        _record(runtime)
+        assert _decide(runtime, _title()) == gate.TITLE
+        assert _decide(runtime, _title(), route="/v1/chat/completions") == gate.TITLE
+        # A question stays a question, even about this very text, in a turn with its tools.
+        quoted = [{"role": "user", "content": 'Que veut dire {"conversationLabelSource": "x"} ?'}]
+        history = [{"role": "user", "content": "Avant"}, *json.loads(_title())["messages"]]
+        for body in (_title(tools=[{"type": "function"}]), _chat(),
+                     json.dumps({"model": MODEL, "messages": quoted}).encode(),
+                     json.dumps({"model": MODEL, "messages": history}).encode()):
+            assert _decide(runtime, body) is None
+
+
 def test_ca_573_04_a_connection_of_another_process_is_refused(tmp_path: Path) -> None:
     runtime = _runtime(tmp_path)
     with worker_lock(runtime):
@@ -255,6 +278,7 @@ class _Upstream(BaseHTTPRequestHandler):
 
     protocol_version = "HTTP/1.1"
     seen: list[tuple[str, str]] = []
+    bodies: list[dict[str, Any]] = []
     pieces = 3
     delay = 0.0
     header_delay = 0.0
@@ -273,6 +297,7 @@ class _Upstream(BaseHTTPRequestHandler):
 
     @classmethod
     def reset(cls) -> None:
+        cls.bodies = []
         cls.seen, cls.pieces, cls.delay, cls.header_delay = [], 3, 0.0, 0.0
         cls.sticky, cls.unload_lag, cls.active, cls.max_active = False, 0.0, 0, 0
         cls.loaded, cls.unloads = set(), []
@@ -308,6 +333,7 @@ class _Upstream(BaseHTTPRequestHandler):
         cls = type(self)
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         cls.seen.append((self.command, self.path))
+        cls.bodies.append(body)
         model = str(body.get("model"))
         if self.path == "/api/generate" and body.get("keep_alive") == 0 and "prompt" not in body:
             cls.unloads.append(model)
@@ -492,6 +518,58 @@ def test_an_admitted_turn_is_streamed_and_its_upstream_record_removed(tmp_path: 
         assert _end(logged)["outcome"] == "completed" and _Upstream.unloads == []
         decisions = [entry["decision"] for entry in logged]
         assert decisions == ["forwarded", "upstream_end"]
+
+
+def test_a_summary_leaves_without_the_tools_and_a_turn_keeps_them(tmp_path: Path) -> None:
+    """Since 2026.12.21 OpenClaw sends the tools with its summary request."""
+    runtime = _runtime(tmp_path)
+    message = {"role": "user", "content": "Résume « ça »."}
+    asked = {"model": MODEL, "messages": [message], "tools": [{"type": "function"}],
+             "tool_choice": "none", "options": {"num_ctx": 32768}}
+    body = json.dumps(asked).encode()
+    with worker_lock(runtime), _servers(runtime) as (url, logged):
+        record = _record(runtime, kind=gate.COMPACTION_KIND)
+        assert _post(url + "/api/chat", body)[0] == 200
+        assert _Upstream.bodies == [
+            {key: asked[key] for key in ("model", "messages", "options")}]
+        # The model, the owner and the turn are still checked.
+        other = json.dumps({**asked, "model": "autre:1b"}).encode()
+        assert _wait(lambda: len(_kinds(runtime)) == 1)
+        assert _post(url + "/api/chat", other)[0] == 400
+        record.unlink()
+        _record(runtime)
+        assert _post(url + "/api/chat", body)[0] == 200
+        assert _Upstream.bodies[1:] == [asked]
+        assert [entry["decision"] for entry in logged if entry["decision"] != "upstream_end"] == [
+            "forwarded", "refused", "forwarded"]
+
+
+def test_a_summary_asked_during_a_turn_leaves_without_the_tools(tmp_path: Path) -> None:
+    runtime = _runtime(tmp_path)
+    ask = {"role": "user", "content": f"Ma question{gate.SUMMARY_REQUEST} except the"}
+    tools = {"tools": [{"type": "function"}]}
+
+    def body(*messages: dict[str, Any]) -> bytes:
+        return json.dumps({"model": MODEL, "messages": list(messages), **tools}).encode()
+
+    with worker_lock(runtime), _servers(runtime) as (url, _logged):
+        _record(runtime)
+        assert _post(url + "/api/chat", body(ask))[0] == 200
+        assert _Upstream.bodies == [{"model": MODEL, "messages": [ask]}]
+    parts = {"role": "user", "content": [{"type": "text", "text": ask["content"]}]}
+    assert gate.asks_for_a_summary(body(parts))
+    # A turn keeps its tools: the sentence older, written by the model, or only its beginning.
+    answer = {"role": "assistant", "content": ask["content"]}
+    question = {"role": "user", "content": "Que veut dire « context checkpoint » ?"}
+    for messages in ((ask, question), (ask, answer), (question,), ()):
+        assert not gate.asks_for_a_summary(body(*messages))
+    for raw in (b"", b"{", b"[]", b'{"messages": [1]}', b'{"messages": [{"role": "user"}]}'):
+        assert not gate.asks_for_a_summary(raw)
+
+
+def test_a_body_without_tools_is_not_rewritten() -> None:
+    for body in (b"", b"{", b"[]", _chat(), b'{"model":  "a"}'):
+        assert gate.without_tools(body) is body
 
 
 def test_ca_573_04_a_concurrent_foreign_request_never_reaches_ollama(tmp_path: Path) -> None:

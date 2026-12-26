@@ -52,6 +52,9 @@ def test_ollama_patch_has_seven_agents_and_strict_tools(tmp_path: Path) -> None:
     assert "heartbeat" not in patch["agents"]["defaults"]
     assert patch["plugins"]["slots"]["memory"] == "none"
     assert patch["plugins"]["entries"]["memory-core"]["enabled"] is False
+    # Decided 2026-12-26. OpenClaw refuses a patch that holds its own migration markers.
+    assert patch["plugins"]["entries"]["skill-workshop"] == {"enabled": False}
+    assert "skill-workshop" not in patch["plugins"]["allow"] and "meta" not in patch
     # R04 (G05-T2a): conversation hooks granted to the toolkit only, for its admission.
     assert patch["plugins"]["entries"]["clawfedora-toolkit"] == {
         "enabled": True, "hooks": {"allowConversationAccess": True},

@@ -33,7 +33,7 @@ import check_native_projects as projects  # noqa: E402
 import check_native_surfaces as surfaces  # noqa: E402
 import probe_native_surfaces as probe  # noqa: E402
 
-from clawfedora import atelier_chat, atelier_history, chat_artifacts  # noqa: E402
+from clawfedora import atelier_chat, atelier_history, chat_artifacts, inference_gate  # noqa: E402
 from clawfedora.backup_acceptance import verify_backup_restore  # noqa: E402
 from clawfedora.file_artifacts import produce  # noqa: E402
 from clawfedora.lifecycle import (  # noqa: E402
@@ -273,13 +273,31 @@ def commands(s: projects.Scenario) -> dict[str, Any]:
                 "--message", f"/approuver creation {found.group(1) if found else ''}",
                 "--json", timeout=90)
     out["agent_approval_done"] = bool(found) and turn["code"] == 0 and "G05 réponse" in turn["out"]
-    local = _cli(g, "tui", "--local")
-    out["local_refused"] = local["code"] != 0 and "exclusive offline state" in (
-        local["err"] + local["out"])
+    # In a real terminal: without one it stops earlier, for that reason only.
+    with terminal(g, "--local") as local:
+        out["local_refused"] = local.wait("exclusive offline state") and bool(
+            until(lambda: local.process.poll(), 20))
     out["nothing_created"] = names == {p.name for p in folder.iterdir()}
     out["session"] = key
     _free(runtime)
     return out
+
+
+def opening(s: projects.Scenario) -> dict[str, Any]:
+    """A conversation opened in the page: OpenClaw asks the model for its title at the same
+    time as the first question. The question is the one served, every time."""
+    gates, bodies = len(probe.GATE_DECISIONS), len(projects.BODIES)
+    answered = []
+    for _ in range(5):
+        made = s.gateway.call("sessions.create", {"agentId": CHEF})
+        key = str((made.get("payload") or {}).get("key"))
+        answered.append(":dashboard:" in key and s.turn(key)["requests"] == 1)
+        _free(s.runtime)
+    return {"first_questions": answered,
+            "titles_refused": sum(1 for g in probe.GATE_DECISIONS[gates:]
+                                  if g.get("reason") == inference_gate.TITLE),
+            "titles_written": sum("conversationLabelSource" in json.dumps(b.get("messages"))
+                                  for b in projects.BODIES[bodies:])}
 
 
 def flood(s: projects.Scenario) -> dict[str, Any]:
@@ -504,6 +522,10 @@ def verdicts(o: dict[str, Any]) -> dict[str, str]:
             "agent_message_is_never_a_command": c["agent_approval_done"] and c["nothing_created"],
             "local_terminal_refused": c["local_refused"],
         }
+    if n := o.get("opening"):
+        checks["first_question_never_loses_to_its_title"] = (
+            n["first_questions"] == [True] * 5 and n["titles_refused"] >= 5
+            and n["titles_written"] == 0)
     if f := o.get("flood"):
         checks |= {
             "flood_keeps_each_message_once": f["opened"] and f["accepted"] == 6
@@ -543,8 +565,8 @@ def verdicts(o: dict[str, Any]) -> dict[str, str]:
     return {name: "PASS" if good else "FAIL" for name, good in checks.items()}
 
 
-STEPS = {"pairing": pairing, "dialogue": dialogue, "commands": commands, "flood": flood,
-         "endings": endings, "restart": restart}
+STEPS = {"pairing": pairing, "dialogue": dialogue, "commands": commands,
+         "opening": opening, "flood": flood, "endings": endings, "restart": restart}
 TERMINAL = {"dialogue", "commands", "endings"}
 
 

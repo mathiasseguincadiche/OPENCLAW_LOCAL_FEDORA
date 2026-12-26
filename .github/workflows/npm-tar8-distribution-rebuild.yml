@@ -309,7 +309,8 @@ jobs:
               "$cli" "$@"
           }
           run_claw --version | tee "$evidence/openclaw-version.txt"
-          grep -Eq '(^|[^0-9])2026\.12\.7([^0-9]|$)' "$evidence/openclaw-version.txt"
+          version="$(python -I "$GITHUB_WORKSPACE/scripts/validation/openclaw_version.py")"
+          grep -Eq "(^|[^0-9])${version//./\\.}([^0-9]|\$)" "$evidence/openclaw-version.txt"
           run_claw setup --baseline --workspace "$home/workspace"
           run_claw config validate --json > "$evidence/openclaw-config-validate.json"
           # Review pinned upstream capability manifest (OpenClaw 6a27c35).
@@ -317,7 +318,7 @@ jobs:
           plugin="$source/node_modules/@openclaw/parallel-plugin"
           test -d "$plugin" && test ! -L "$plugin"
           test -f "$plugin/openclaw.plugin.json" && test ! -L "$plugin/openclaw.plugin.json"
-          jq -e '.name == "@openclaw/parallel-plugin" and .version == "2026.12.7"' "$plugin/package.json"
+          jq -e --arg version "$version" '.name == "@openclaw/parallel-plugin" and .version == $version' "$plugin/package.json"
           cp "$GITHUB_WORKSPACE/config/npm-tar8-candidate/parallel-manifest.json" "$evidence/parallel-reviewed-manifest.json"
           jq -S . "$plugin/openclaw.plugin.json" > "$evidence/parallel-installed-manifest.json"
           jq -S . "$evidence/parallel-reviewed-manifest.json" > "$evidence/parallel-reviewed-canonical.json"
@@ -404,7 +405,7 @@ jobs:
       - name: Set up Node (the nodejs24 version of Fedora 45, not the newest 24.x)
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "24.18.0"
+          node-version: "24.22.3"
       - name: Verify offline npm user-prefix executable layout
         run: python scripts/validation/check_npm_prefix_layout.py
       - name: Install repository

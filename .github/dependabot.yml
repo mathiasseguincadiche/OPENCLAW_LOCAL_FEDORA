@@ -24,13 +24,10 @@ updates:
     # Historical registry reference only; active npm archive updates require reviewed rebuild.
     open-pull-requests-limit: 0
     ignore:
-      # OpenClaw and Parallel remain a reviewed pair, including the Node engine,
-      # exact lock, runtime_versions.yaml and install_artifact_integrity.json.
-      # Do not let a proposal independently advance either package.
+      # OpenClaw and Parallel advance together, with every digest, through
+      # scripts/validation/update_openclaw.py: Dependabot can only change one lock.
       - dependency-name: "openclaw"
-        versions: [">=2026.12.8"]
       - dependency-name: "@openclaw/parallel-plugin"
-        versions: [">=2026.12.8"]
   - package-ecosystem: pip
     directory: "/"
     schedule:

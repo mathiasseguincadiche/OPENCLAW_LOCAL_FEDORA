@@ -26,8 +26,8 @@ def fixture() -> tuple[dict[str, Any], dict[str, Any]]:
         },
         "node_modules/npm/node_modules/tar": {"version": "8.1.1", "inBundle": True},
         "node_modules/openclaw": {
-            "version": "2026.12.7",
-            "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-2026.12.7.tgz",
+            "version": probe["PINS"]["openclaw"],
+            "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-test.tgz",
             "integrity": "sha512-test",
         },
     }

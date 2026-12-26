@@ -1,0 +1,1668 @@
+{
+ "admission_paths": [
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "Control UI (navigateur, composeur)",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "chat.send (client CLI)",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "chat.send (client WebSocket direct)",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true,
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 2,
+   "outcome": "INFERENCE",
+   "path": "sessions.create avec message initial",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "sessions.send",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "openclaw agent (CLI via Gateway, chemin du worker)",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "POST /v1/chat/completions (HTTP)",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 0,
+   "agent_end_success": [],
+   "before_agent_run": 0,
+   "before_agent_run_correlation": "absent",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "Cannot admit agent --local for agent state in state root <profil>/state/openclaw: This operation requires exclusive offline state ownership. No local mutation was attempted. Inspect openclaw gateway status. This comman",
+    "ok": false
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 0,
+   "outcome": "REFUSED_BEFORE_RUN",
+   "path": "openclaw agent --local, Gateway actif",
+   "run_correlated": false,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 4,
+   "agent_end_success": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "before_agent_run": 4,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "No API provider registered for api: ollama",
+    "ok": false
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 0,
+   "outcome": "RUN_FAILED_BEFORE_MODEL",
+   "path": "openclaw agent exec, Gateway actif",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": true,
+   "lock_free_at_requests": [
+    false
+   ],
+   "lock_free_measured_before": false,
+   "lock_requested": true,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "Control UI (navigateur, composeur)",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": true,
+   "lock_free_at_requests": [
+    false
+   ],
+   "lock_free_measured_before": false,
+   "lock_requested": true,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "chat.send (client CLI)",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": true,
+   "lock_free_at_requests": [
+    false
+   ],
+   "lock_free_measured_before": false,
+   "lock_requested": true,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "chat.send (client WebSocket direct)",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": true,
+   "lock_free_at_requests": [
+    false,
+    false
+   ],
+   "lock_free_measured_before": false,
+   "lock_requested": true,
+   "ollama_requests": 2,
+   "outcome": "INFERENCE",
+   "path": "sessions.create avec message initial",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": true,
+   "lock_free_at_requests": [
+    false
+   ],
+   "lock_free_measured_before": false,
+   "lock_requested": true,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "sessions.send",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": true,
+   "lock_free_at_requests": [
+    false
+   ],
+   "lock_free_measured_before": false,
+   "lock_requested": true,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "openclaw agent (CLI via Gateway, chemin du worker)",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": true,
+   "lock_free_at_requests": [
+    false
+   ],
+   "lock_free_measured_before": false,
+   "lock_requested": true,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "POST /v1/chat/completions (HTTP)",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 0,
+   "agent_end_success": [],
+   "before_agent_run": 0,
+   "before_agent_run_correlation": "absent",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "Cannot admit agent --local for agent state in state root <profil>/state/openclaw: This operation requires exclusive offline state ownership. No local mutation was attempted. Inspect openclaw gateway status. This comman",
+    "ok": false
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [],
+   "lock_free_measured_before": false,
+   "lock_requested": true,
+   "ollama_requests": 0,
+   "outcome": "REFUSED_BEFORE_RUN",
+   "path": "openclaw agent --local, Gateway actif",
+   "run_correlated": false,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 4,
+   "agent_end_success": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "before_agent_run": 4,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "No API provider registered for api: ollama",
+    "ok": false
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [],
+   "lock_free_measured_before": false,
+   "lock_requested": true,
+   "ollama_requests": 0,
+   "outcome": "RUN_FAILED_BEFORE_MODEL",
+   "path": "openclaw agent exec, Gateway actif",
+   "run_correlated": true,
+   "stream_interrupted": false
+  }
+ ],
+ "auth": {
+  "chat_completions_without_token": 401,
+  "cli_url_right_token": {
+   "error": "",
+   "ok": true
+  },
+  "cli_url_wrong_token": {
+   "error": "gateway connect failed: GatewayClientRequestError: unauthorized: gateway token mismatch (use this gateway's gateway.auth.token or pair the device)",
+   "ok": false
+  },
+  "control_ui_config_without_auth": 401,
+  "control_ui_root": 200,
+  "tools_invoke_with_token": {
+   "error": "",
+   "status": 200,
+   "statuses": [
+    503,
+    200
+   ]
+  },
+  "tools_invoke_without_token": 401,
+  "tools_invoke_wrong_token": 401,
+  "ws_foreign_origin": {
+   "code": "CONTROL_UI_ORIGIN_NOT_ALLOWED",
+   "ok": false
+  },
+  "ws_without_token": {
+   "code": "DEVICE_IDENTITY_REQUIRED",
+   "ok": false
+  },
+  "ws_wrong_token": {
+   "code": "AUTH_TOKEN_MISMATCH",
+   "ok": false
+  }
+ },
+ "before_agent_run_gate": [
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    false
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": "BLOCK",
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "message_received"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 0,
+   "outcome": "STOPPED_AFTER_BEFORE_AGENT_RUN",
+   "path": "chat.send + BLOCK",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    false
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": false
+   },
+   "gate_marker": "BLOCK",
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 0,
+   "outcome": "STOPPED_AFTER_BEFORE_AGENT_RUN",
+   "path": "openclaw agent + BLOCK",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    false
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": "THROW",
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "message_received"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 0,
+   "outcome": "STOPPED_AFTER_BEFORE_AGENT_RUN",
+   "path": "chat.send + THROW",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    false
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": false
+   },
+   "gate_marker": "THROW",
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 0,
+   "outcome": "STOPPED_AFTER_BEFORE_AGENT_RUN",
+   "path": "openclaw agent + THROW",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    false
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": "SLOW",
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "message_received",
+    "slow_handler_finished"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 0,
+   "outcome": "STOPPED_AFTER_BEFORE_AGENT_RUN",
+   "path": "chat.send + SLOW",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    false
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": false
+   },
+   "gate_marker": "SLOW",
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 0,
+   "outcome": "STOPPED_AFTER_BEFORE_AGENT_RUN",
+   "path": "openclaw agent + SLOW",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "finished_after_budget": 2,
+   "path": "gestionnaire lent"
+  }
+ ],
+ "candidate": {
+  "distribution": "npm-tar8-candidate",
+  "lock_sha256": "d0c8105c6fd824c954ee2db518bfce009f9d266b4d3c255901902b568ad75612",
+  "npm": {
+   "integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+   "version": "12.2.3"
+  },
+  "openclaw": {
+   "integrity": "sha512-+Yx0FFD8/CSCXBvWAU6N4GCFBD1w7L0tQYNkcWv0u7vsW2CzVFXrcsRVI7HdeLxSYA4rhm/M/apg41J0r+bCjQ==",
+   "version": "2026.12.21"
+  },
+  "parallel": {
+   "integrity": "sha512-GtArrqrIvZNLTw/3wk0Si0cKpczRUODGAfduFwFW9kkwnNxiefAf0RtQHT1yls7ZYOwezQ7cY3ZoUwXwhlv1VQ==",
+   "version": "2026.12.21"
+  },
+  "policy_lock_sha256": "d0c8105c6fd824c954ee2db518bfce009f9d266b4d3c255901902b568ad75612"
+ },
+ "cleanup": {
+  "fake_ollama_listeners_after_stop": [],
+  "gateway": {
+   "exit_code": 0,
+   "forced_kill": false,
+   "group_empty": true
+  },
+  "gateway_port_listeners_after_stop": []
+ },
+ "control_ui_browser": {
+  "anonymous_network": {
+   "externalHosts": [],
+   "kind": "network",
+   "websockets": 1
+  },
+  "anonymous_page": "OpenClaw This Gateway expects its token Couldn’t connect to 127.0.0.1:<port>. Enter its token or password to continue. Gateway URL Gateway secret Connect Pair wi",
+  "attachment": {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "Control UI : pièce jointe texte",
+   "reply_rendered": true,
+   "run_correlated": true,
+   "stream_interrupted": false,
+   "text_marker_received": true
+  },
+  "chat": {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "Control UI : envoi depuis le composeur",
+   "reply_rendered": true,
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  "pairing": {
+   "browser_devices": [
+    {
+     "approvedVia": "bootstrap",
+     "scopes": [
+      "operator.admin",
+      "operator.approvals",
+      "operator.pairing",
+      "operator.questions",
+      "operator.read",
+      "operator.talk.secrets",
+      "operator.write"
+     ]
+    }
+   ],
+   "paired_after": 1,
+   "paired_before": 0
+  },
+  "restricted_device": {
+   "composer_usable": false,
+   "inference_from_narrowed_browser": false,
+   "page_after_narrowing": "OpenClaw This Gateway expects its token Couldn’t connect to 127.0.0.1:<port>. Enter its token or password to continue. Gateway URL Gateway secret Connect Pair with a code instead If you manage this Gateway and it uses a token, run openclaw gateway auth-token --show in an interactive terminal on its computer. Paste the token into Gateway secret. Example for the work profile: openclaw --profile work gateway auth-token --show If you manage this Gateway, generate a token only after confirming it uses",
+   "page_final": "OpenClaw This Gateway expects its token Couldn’t connect to 127.0.0.1:<port>. Enter its token or password to continue. Gateway URL Gateway secret Connect Pair with a code instead If you manage this Gateway and it uses a token, run openclaw gateway auth-token --show in an interactive terminal on its computer. Paste the token into Gateway secret. Example for the work profile: openclaw --profile work gateway auth-token --show If you manage this Gateway, generate a token only after confirming it uses",
+   "rotation": {
+    "scopes": [
+     "operator.read"
+    ],
+    "tokenDelivery": "withheld-cross-device"
+   }
+  },
+  "status": "RUN",
+  "stop": {
+   "agent_end": 1,
+   "agent_end_success": [
+    false
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "interrupted_shown": true,
+   "interruption_attested": true,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "Control UI : bouton Stop pendant le flux",
+   "run_correlated": true,
+   "stream_interrupted": true
+  }
+ },
+ "effective_config": {
+  "cloud_worker_profiles": [],
+  "config_get_ok": true,
+  "control_ui_resolved": {
+   "automaticallyFetchFavicons": false,
+   "experimental": {
+    "composerPredictions": {},
+    "templates": false
+   }
+  },
+  "error": ""
+ },
+ "embedded_gateway_stopped": [
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "[secrets] agent: gateway secrets.resolve unavailable (Gateway not reachable at ws://127.0.0.1:<port> (ECONNREFUSED). Start it with `openclaw gateway run` or check `openclaw gateway status`. Gateway target: ws://127.0.0.1:<port> Source: local",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "openclaw agent --local, Gateway arrêté",
+   "run_correlated": true,
+   "stream_interrupted": false
+  },
+  {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "[secrets] agent: gateway secrets.resolve unavailable (Gateway not reachable at ws://127.0.0.1:<port> (ECONNREFUSED). Start it with `openclaw gateway run` or check `openclaw gateway status`. Gateway target: ws://127.0.0.1:<port> Source: local",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": true,
+   "lock_free_at_requests": [
+    false
+   ],
+   "lock_free_measured_before": false,
+   "lock_requested": true,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "openclaw agent --local, Gateway arrêté",
+   "run_correlated": true,
+   "stream_interrupted": false
+  }
+ ],
+ "harness_failures": [],
+ "inference": "FAKE_OLLAMA_SYNTHETIC",
+ "isolation": {
+  "euid_is_root": false,
+  "gateway_env_has_proxy": false,
+  "gateway_env_has_sentinel": false,
+  "gateway_env_keys": [
+   "DO_NOT_TRACK",
+   "HOME",
+   "LANG",
+   "LOGNAME",
+   "NO_COLOR",
+   "OLLAMA_API_KEY",
+   "OPENCLAW_LOAD_SHELL_ENV",
+   "OPENCLAW_LOCAL_FEDORA_ROOT",
+   "OPENCLAW_NO_AUTO_UPDATE",
+   "OPENCLAW_STATE_DIR",
+   "PATH",
+   "TMPDIR",
+   "TZ",
+   "USER",
+   "XDG_CACHE_HOME",
+   "XDG_CONFIG_HOME",
+   "XDG_DATA_HOME",
+   "XDG_RUNTIME_DIR",
+   "XDG_STATE_HOME"
+  ],
+  "interfaces": [
+   "lo"
+  ],
+  "listening": [
+   "127.0.0.1"
+  ]
+ },
+ "lot": "G05-T1",
+ "model_selection": {
+  "create_with_unlisted_model": {
+   "error": "INVALID_REQUEST: model not allowed: ollama/hors-catalogue",
+   "ok": false
+  },
+  "patch_to_unlisted_model": {
+   "error": "INVALID_REQUEST: model not allowed: ollama/hors-catalogue",
+   "ok": false
+  }
+ },
+ "node": "v24.22.3",
+ "node_security_notice": true,
+ "openclaw": "OpenClaw 2026.12.21 (65b513a)",
+ "physical_qualification": "NOT_RUN",
+ "plugin": {
+  "emitted": [
+   "agent_end",
+   "agent_turn_prepare",
+   "before_agent_finalize",
+   "before_agent_reply",
+   "before_agent_run",
+   "before_model_resolve",
+   "before_prompt_build",
+   "before_tool_call",
+   "llm_input",
+   "llm_output",
+   "message_received",
+   "model_call_ended",
+   "model_call_started",
+   "slow_handler_finished"
+  ],
+  "registered": [
+   "agent_end",
+   "agent_end",
+   "agent_end",
+   "agent_end",
+   "agent_end",
+   "agent_end",
+   "agent_turn_prepare",
+   "agent_turn_prepare",
+   "agent_turn_prepare",
+   "agent_turn_prepare",
+   "agent_turn_prepare",
+   "agent_turn_prepare",
+   "before_agent_finalize",
+   "before_agent_finalize",
+   "before_agent_finalize",
+   "before_agent_finalize",
+   "before_agent_finalize",
+   "before_agent_finalize",
+   "before_agent_reply",
+   "before_agent_reply",
+   "before_agent_reply",
+   "before_agent_reply",
+   "before_agent_reply",
+   "before_agent_reply",
+   "before_agent_run",
+   "before_agent_run",
+   "before_agent_run",
+   "before_agent_run",
+   "before_agent_run",
+   "before_agent_run",
+   "before_model_resolve",
+   "before_model_resolve",
+   "before_model_resolve",
+   "before_model_resolve",
+   "before_model_resolve",
+   "before_model_resolve",
+   "before_prompt_build",
+   "before_prompt_build",
+   "before_prompt_build",
+   "before_prompt_build",
+   "before_prompt_build",
+   "before_prompt_build",
+   "before_tool_call",
+   "before_tool_call",
+   "before_tool_call",
+   "before_tool_call",
+   "before_tool_call",
+   "before_tool_call",
+   "llm_input",
+   "llm_input",
+   "llm_input",
+   "llm_input",
+   "llm_input",
+   "llm_input",
+   "llm_output",
+   "llm_output",
+   "llm_output",
+   "llm_output",
+   "llm_output",
+   "llm_output",
+   "message_received",
+   "message_received",
+   "message_received",
+   "message_received",
+   "message_received",
+   "message_received",
+   "model_call_ended",
+   "model_call_ended",
+   "model_call_ended",
+   "model_call_ended",
+   "model_call_ended",
+   "model_call_ended",
+   "model_call_started",
+   "model_call_started",
+   "model_call_started",
+   "model_call_started",
+   "model_call_started",
+   "model_call_started",
+   "session_end",
+   "session_end",
+   "session_end",
+   "session_end",
+   "session_end",
+   "session_end"
+  ],
+  "registration_refused": []
+ },
+ "projects": {
+  "add_local_git_url": {
+   "error": "INVALID_REQUEST: Use a GitHub HTTPS or git@github.com repository URL. Local paths and file URLs are not accepted.",
+   "ok": false
+  },
+  "add_with_path": {
+   "error": "INVALID_REQUEST: invalid projects.add params: must have required property 'gitUrl'; at root: unexpected property 'path'",
+   "ok": false
+  },
+  "checkout_kept": true,
+  "listed_besides_workspaces_within_30s": {
+   "include_observed": {
+    "answered": 9,
+    "attempts": 9,
+    "failed": [],
+    "last": {
+     "error": "",
+     "ok": true,
+     "projects_field": true,
+     "workspaces": 7
+    },
+    "names": [],
+    "verdict": "empty_list"
+   },
+   "projects_list": {
+    "answered": 9,
+    "attempts": 9,
+    "failed": [],
+    "last": {
+     "error": "",
+     "ok": true,
+     "projects_field": true,
+     "workspaces": 7
+    },
+    "names": [],
+    "verdict": "empty_list"
+   }
+  },
+  "register_git_with_commit": {
+   "error": "",
+   "ok": true
+  },
+  "register_git_without_commit": {
+   "error": "INVALID_REQUEST: project checkout has no commits: <profil>/synthetic-projects/depot-sans-commit",
+   "ok": false
+  },
+  "register_plain_directory": {
+   "error": "INVALID_REQUEST: project path is not a git checkout: <profil>/synthetic-projects/projet-metier",
+   "ok": false
+  },
+  "remove_after_session": {
+   "error": "",
+   "ok": true
+  },
+  "rename": {
+   "error": "",
+   "ok": true
+  },
+  "session_with_project": {
+   "error": "",
+   "ok": true
+  },
+  "session_with_worktree_flag": {
+   "error": "",
+   "ok": true
+  }
+ },
+ "schema": 2,
+ "scopes": {
+  "admin": {
+   "chat_send_turn": {
+    "harness": [],
+    "ollama_requests": 1,
+    "outcome": "INFERENCE"
+   },
+   "declared": [
+    "operator.admin"
+   ],
+   "granted": [
+    "operator.admin"
+   ],
+   "methods": {
+    "chat.send": "ok",
+    "config.get": "ok",
+    "device.pair.list": "ok",
+    "projects.register": "project path does not exist: /nonexistent-g05"
+   }
+  },
+  "aucune": {
+   "chat_send_turn": {
+    "harness": [],
+    "ollama_requests": 0,
+    "outcome": "REFUSED_BEFORE_RUN"
+   },
+   "declared": [],
+   "granted": [],
+   "methods": {
+    "chat.send": "missing scope: operator.write",
+    "config.get": "missing scope: operator.read",
+    "device.pair.list": "missing scope: operator.pairing",
+    "projects.register": "missing scope: operator.admin"
+   }
+  },
+  "ecriture": {
+   "chat_send_turn": {
+    "harness": [],
+    "ollama_requests": 1,
+    "outcome": "INFERENCE"
+   },
+   "declared": [
+    "operator.read",
+    "operator.write"
+   ],
+   "granted": [
+    "operator.read",
+    "operator.write"
+   ],
+   "methods": {
+    "chat.send": "ok",
+    "config.get": "ok",
+    "device.pair.list": "missing scope: operator.pairing",
+    "projects.register": "missing scope: operator.admin"
+   }
+  },
+  "lecture": {
+   "chat_send_turn": {
+    "harness": [],
+    "ollama_requests": 0,
+    "outcome": "REFUSED_BEFORE_RUN"
+   },
+   "declared": [
+    "operator.read"
+   ],
+   "granted": [
+    "operator.read"
+   ],
+   "methods": {
+    "chat.send": "missing scope: operator.write",
+    "config.get": "ok",
+    "device.pair.list": "missing scope: operator.pairing",
+    "projects.register": "missing scope: operator.admin"
+   }
+  },
+  "sessions": {
+   "chat_send_turn": {
+    "harness": [],
+    "ollama_requests": 0,
+    "outcome": "REFUSED_BEFORE_RUN"
+   },
+   "declared": [
+    "operator.sessions.write"
+   ],
+   "granted": [
+    "operator.sessions.write"
+   ],
+   "methods": {
+    "chat.send": "Session-scoped access requires a verified user profile.",
+    "config.get": "missing scope: operator.read",
+    "device.pair.list": "missing scope: operator.pairing",
+    "projects.register": "missing scope: operator.admin"
+   }
+  }
+ },
+ "sentinel_leaks": [],
+ "streaming_abort_history_attachments": {
+  "abort": {
+   "aborted": true,
+   "ok": true
+  },
+  "attachment_image": {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "images_received": 0,
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "chat.send avec pièce jointe image",
+   "run_correlated": true,
+   "stream_interrupted": false,
+   "text_marker_received": false
+  },
+  "attachment_texte": {
+   "agent_end": 1,
+   "agent_end_success": [
+    true
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_finalize",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "images_received": 0,
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "chat.send avec pièce jointe texte",
+   "run_correlated": true,
+   "stream_interrupted": false,
+   "text_marker_received": true
+  },
+  "events_before_abort": {
+   "agent:lifecycle": 2,
+   "agent:run_status": 5,
+   "chat:status": 5,
+   "session.message:-": 1
+  },
+  "history_has_partial_reply": false,
+  "history_roles": [
+   "user"
+  ],
+  "partial_reply_events_to_client": 0,
+  "subscribe": {
+   "error": null,
+   "ok": true
+  },
+  "turn": {
+   "agent_end": 1,
+   "agent_end_success": [
+    false
+   ],
+   "before_agent_run": 1,
+   "before_agent_run_correlation": "nonce",
+   "before_agent_run_uncorrelated_in_window": 0,
+   "call": {
+    "error": "",
+    "ok": true
+   },
+   "gate_marker": null,
+   "harness": [],
+   "hooks": [
+    "agent_end",
+    "agent_turn_prepare",
+    "before_agent_reply",
+    "before_agent_run",
+    "before_model_resolve",
+    "before_prompt_build",
+    "llm_input",
+    "llm_output",
+    "message_received",
+    "model_call_ended",
+    "model_call_started"
+   ],
+   "inference_under_worker_lock": false,
+   "lock_free_at_requests": [
+    true
+   ],
+   "lock_free_measured_before": true,
+   "lock_requested": false,
+   "ollama_requests": 1,
+   "outcome": "INFERENCE",
+   "path": "chat.send long puis chat.abort",
+   "run_correlated": true,
+   "stream_interrupted": true
+  },
+  "upstream_chunks_sent": 12,
+  "upstream_connection_closed": true
+ }
+}

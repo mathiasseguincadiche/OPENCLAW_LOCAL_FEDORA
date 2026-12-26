@@ -70,7 +70,8 @@ def _model(agent: str) -> str:
 ROUTED_CONFIG = {
     "models": {"mode": "replace",
                "providers": {"ollama": {"baseUrl": "http://127.0.0.1:11435", "api": "ollama"}}},
-    "plugins": {"allow": ["clawfedora-toolkit"]},
+    "plugins": {"allow": ["clawfedora-toolkit"],
+                "entries": {"skill-workshop": {"enabled": False}}},
 }
 
 

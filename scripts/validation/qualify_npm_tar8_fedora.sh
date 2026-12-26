@@ -91,7 +91,8 @@ printf '%s\n' 'FEDORA45_RELEASE_RELOCATION_ROLLBACK_REHEARSAL=PASS'
 plugin="$release/node_modules/@openclaw/parallel-plugin"
 test -d "$plugin" && test ! -L "$plugin"
 test -f "$plugin/openclaw.plugin.json" && test ! -L "$plugin/openclaw.plugin.json"
-jq -e '.name == "@openclaw/parallel-plugin" and .version == "2026.12.7"' "$plugin/package.json"
+version="$(python3 -I /repo/scripts/validation/openclaw_version.py)"
+jq -e --arg version "$version" '.name == "@openclaw/parallel-plugin" and .version == $version' "$plugin/package.json"
 jq -S . "$plugin/openclaw.plugin.json" > "$evidence/fedora-parallel-manifest.json"
 cmp "$evidence/parallel-reviewed-canonical.json" "$evidence/fedora-parallel-manifest.json"
 mkdir -m 700 "$home/state" "$home/workspace"
@@ -101,7 +102,7 @@ run_claw() {
     "$prefix/bin/openclaw" "$@"
 }
 run_claw --version | tee "$evidence/fedora-openclaw-version.txt"
-grep -Eq '(^|[^0-9])2026\.12\.7([^0-9]|$)' "$evidence/fedora-openclaw-version.txt"
+grep -Eq "(^|[^0-9])${version//./\\.}([^0-9]|\$)" "$evidence/fedora-openclaw-version.txt"
 run_claw setup --baseline --workspace "$home/workspace"
 run_claw config validate --json > "$evidence/fedora-config-before.json"
 run_claw plugins list --json > "$evidence/fedora-parallel-before.json"

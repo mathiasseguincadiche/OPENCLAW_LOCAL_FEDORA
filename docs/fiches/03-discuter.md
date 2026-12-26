@@ -111,7 +111,7 @@ Cette approbation donne à ce compte Fedora l'accès d'administration d'OpenClaw
 - `/new` ouvre une conversation vide.
 - `/session agent:auditeur-qualite:terminal` change de rôle, avec son propre contexte. N'utilise pas `/agent` : il ouvre la conversation principale du rôle, et si tu y écris en premier, `quotidien` ne pourra plus y écrire dans le navigateur.
 - `/etat` montre l'état du Gateway, d'Ollama, du modèle, du travail en cours et de la dernière sauvegarde, sans interroger de modèle.
-- `/compact` résume le début d'une longue conversation pour libérer du contexte. `/compact Garde les ports` précise ce qu'il faut retenir. Les anciens messages restent lisibles, mais le modèle ne voit plus que le résumé et les derniers échanges : garde l'important dans le projet avec `/garder`. En cas d'échec, rien n'est perdu.
+- `/compact` résume le début d'une longue conversation pour libérer du contexte. `/compact Garde les ports` précise ce qu'il faut retenir. Les anciens messages restent lisibles, mais le modèle ne voit plus que le résumé et les derniers échanges : garde l'important dans le projet avec `/garder`. En cas d'échec, rien n'est perdu : réessaie, ou ouvre une nouvelle conversation.
 - `/projets`, `/projet` et les commandes de mission sont celles de la conversation graphique, avec les mêmes codes d'approbation.
 - Fermer le terminal n'arrête pas une réponse en cours : elle est gardée dans la conversation.
 

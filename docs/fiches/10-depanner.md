@@ -190,6 +190,7 @@ La récupération est refusée tant que le Gateway fautif vit, ou tant qu'Ollama
 ./menu.sh --action bascule-status
 ```
 
+- **« This Gateway expects its token »** : la clé gardée par ce navigateur n'est plus valable. Recharge la page une fois ; elle se reconnecte avec ton mot de passe. Ne colle aucun jeton.
 - **Mot de passe refusé** : l'identifiant est `quotidien` ou `admin`, selon l'adresse. Pour changer les mots de passe : `scripts/linux/28_relay.sh passwords --apply`.
 - **Besoin de continuer tout de suite** : `./menu.sh --action terminal`, ou reviens à l'Atelier avec `./menu.sh --action bascule-disable --apply`.
 

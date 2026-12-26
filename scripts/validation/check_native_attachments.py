@@ -119,7 +119,7 @@ class Session(projects.Scenario):
         while time.monotonic() < deadline:
             rows = self.history(key)[seen:]
             texts = [json.dumps(r.get("content"), ensure_ascii=False) for r in rows
-                     if r.get("role") in ("assistant", "user") and r is not rows[0]]
+                     if r.get("role") in ("assistant", "user") and not _own(r, text)]
             if texts and (not model or len(projects.BODIES) > first):
                 answer = " ".join(texts)
                 break
@@ -140,6 +140,14 @@ class Session(projects.Scenario):
         return sorted(re.sub(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", "<uuid>", p.name)
                       for p in (self.runtime / "workspaces").glob("*/media/inbound/*/*")
                       if p.name != ".gitignore")
+
+
+def _own(row: dict[str, Any], text: str) -> bool:
+    """The person's own message, which the host may or may not record before a refusal."""
+    content = row.get("content")
+    said = content if isinstance(content, str) else " ".join(
+        str(part.get("text")) for part in content or [] if part.get("type") == "text")
+    return row.get("role") == "user" and (said.startswith(text) or said.rstrip().endswith(text))
 
 
 def _digest(name: str) -> str:
@@ -244,12 +252,15 @@ def during(s: Session) -> dict[str, Any]:
         until, answer = time.monotonic() + 25, ""
         while time.monotonic() < until and not answer:
             time.sleep(0.5)
-            rows = [json.dumps(r.get("content"), ensure_ascii=False) for r in s.history(key)[2:]]
-            mine = next((i for i, row in enumerate(rows) if row.strip('"') == text), None)
-            answer = " ".join(rows[mine + 1:]) if mine is not None else ""
+            rows = s.history(key)[3:]  # after the first turn and the running question
+            reply = next((i for i, r in enumerate(rows) if nonce in json.dumps(r)
+                          and "flux" in json.dumps(r)), None)
+            answer = " ".join(json.dumps(r.get("content"), ensure_ascii=False)
+                              for r in rows[reply + 1:] if r.get("role") in ("assistant", "user")
+                              and not _own(r, text)) if reply is not None else ""
         time.sleep(0.6)
         out[name] = {"sent": sent, "running": started > first and not early, "answer": answer[:900],
-                     "reply_kept": any(nonce in row and "flux" in row for row in rows[:mine]),
+                     "reply_kept": reply == 0,
                      **s.received(started)}
     return out
 

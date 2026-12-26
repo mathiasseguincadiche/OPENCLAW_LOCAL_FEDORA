@@ -49,11 +49,10 @@ MAX_ATTESTATION_BYTES = 4096
 GATE_URL = "http://127.0.0.1:11435"
 PROVIDER = "ollama"
 # Plugins the managed configuration loads; any other one could register a provider.
-# "skill-workshop" is bundled with the pinned candidate (enabledByDefault, contracts:
-# tools ["skill_workshop"] only, no provider): the Gateway itself adds it to
-# plugins.allow at startup (measured on 2026.12.7), so the live configuration holds it.
-MANAGED_PLUGINS = frozenset({"parallel", "clawfedora-toolkit", "memory-core",
-                             "skill-workshop"})
+MANAGED_PLUGINS = frozenset({"parallel", "clawfedora-toolkit", "memory-core"})
+# Bundled with the candidate and enabled by default, it learns skills from conversations
+# without asking: switched off by Mathias's decision of 2026-12-26.
+SWITCHED_OFF = "skill-workshop"
 # Any spelling of Ollama's own port: a direct route around the gate.
 DIRECT_OLLAMA = re.compile(r"(?i)(?:\[[0-9a-f:.]*\]|[a-z0-9.-]+):11434(?![0-9])")
 MODEL_FIELDS = ("model", "imageModel", "pdfModel")
@@ -132,6 +131,10 @@ def routing_problems(config: Any) -> list[str]:
     allowed = plugins.get("allow") if isinstance(plugins, dict) else None
     if not (isinstance(allowed, list) and set(allowed) <= MANAGED_PLUGINS):
         problems.append("plugins hors du périmètre géré (plugins.allow)")
+    entries = plugins.get("entries") if isinstance(plugins, dict) else None
+    off = entries.get(SWITCHED_OFF) if isinstance(entries, dict) else None
+    if not (isinstance(off, dict) and off.get("enabled") is False):
+        problems.append(f"{SWITCHED_OFF} n'est pas coupé (plugins.entries)")
     return problems
 
 

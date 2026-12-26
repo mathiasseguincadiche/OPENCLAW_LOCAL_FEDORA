@@ -21,8 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = ROOT / "scripts/validation"
 sys.path.insert(0, str(SCRIPTS))
 check = runpy.run_path(str(SCRIPTS / "check_native_identity.py"))
-EVIDENCE = ROOT / "docs/validation/evidence-g05-t2b/identity-report.json"
-REPORT = ROOT / "docs/validation/G05_T2B_NATIVE_SURFACES.md"
+EVIDENCE = ROOT / "docs/validation/evidence-g05-2026-12-21/identity-report.json"
+UPDATE = ROOT / "docs/validation/G05_MISE_A_JOUR_2026_12_21.md"
 DAILY = sorted(check["DAILY"])
 
 
@@ -167,9 +167,9 @@ def test_committed_evidence_is_complete_and_holds_no_secret() -> None:
     raw = EVIDENCE.read_text(encoding="utf-8")
     report = json.loads(raw)
     assert set(report["verdicts"].values()) == {"PASS"} and len(report["verdicts"]) == 13
-    assert report["candidate"]["openclaw"]["version"] == "2026.12.7"
+    assert report["candidate"]["openclaw"]["version"] == "2026.12.21"
     assert report["proxy"] == "test-only stand-in"
     for word in ("password\": \"", "Basic ", "Bearer ", "token="):
         assert word not in raw
     digest = hashlib.sha256(EVIDENCE.read_bytes()).hexdigest()
-    assert digest in REPORT.read_text(encoding="utf-8")
+    assert digest in UPDATE.read_text(encoding="utf-8")

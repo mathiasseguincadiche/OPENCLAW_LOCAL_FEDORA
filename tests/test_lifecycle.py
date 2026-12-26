@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from clawfedora import lifecycle
+from clawfedora.core_config import root_contract
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -177,7 +178,8 @@ def test_health_reports_all_components(monkeypatch: pytest.MonkeyPatch, tmp_path
 
     def run(command: list[str], **_kwargs: object) -> SimpleNamespace:
         if command[-1] == "--version":
-            output = "OpenClaw 2026.12.7"
+            pins = root_contract(ROOT, "runtime_versions.yaml")
+            output = f'OpenClaw {pins["openclaw"]["version"]}'
         elif command[0] == "getenforce":
             output = "Enforcing"
         elif "is-active" in command:

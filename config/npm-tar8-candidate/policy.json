@@ -10,13 +10,13 @@
     "evidence_sha256": "a317bf10fccc5cd3ffa6964d0d71e88510f6fd97e1cca8d5e9f439e1bcfcd40d"
   },
   "candidate": {
-    "manifest_sha256": "48818026b91c6abfd5e86d394513d27bece7e695dc2d41b0530fc2f300be2191",
-    "lock_sha256": "8134225517944a9156beefeaf0f52164cae616eb57d16f4f796a8a7991417860",
+    "manifest_sha256": "65685a044d0588ce4f9b4440158573a95acd4a5b2d3978f810fad6237f6e7676",
+    "lock_sha256": "d0c8105c6fd824c954ee2db518bfce009f9d266b4d3c255901902b568ad75612",
     "archive_integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
     "npm": "12.2.3",
     "tar": "8.1.1",
-    "openclaw": "2026.12.7",
-    "parallel": "2026.12.7"
+    "openclaw": "2026.12.21",
+    "parallel": "2026.12.21"
   },
   "legacy": {
     "role": "reference-only-quarantined",
@@ -33,6 +33,7 @@
     "artifact": 16433364648,
     "artifact_sha256": "1750d4866ca8699ed26f4700255cd16d1184b033a1dae4f22ce541ca110e4f70",
     "zip_sha256": "e9f76343744d5472a4ffeb4a0cbbff7ee1c5843e6308618034fa11d34c11261b",
+    "lock_sha256": "ab3897bc17cfbc25f496575e7a7ab3f74951eb268d393e4824cccc768ae8571c",
     "draft": "untagged-ca978e8de950f5a714c5",
     "published": false
   }

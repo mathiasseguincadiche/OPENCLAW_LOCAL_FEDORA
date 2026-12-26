@@ -25,7 +25,7 @@
      "text": "{\"files\": {\"a.md\": \"début"
     },
     {
-     "text": "⚠️ Reply truncated at the model's output token limit. The text above is partial — ask to continue it."
+     "text": "⚠️ This reply is incomplete because it reached the length limit. Ask the assistant to continue."
     }
    ]
   },
@@ -33,6 +33,6 @@
   "summary": "completed"
  },
  "expected": "length",
- "openclaw": "2026.12.7",
+ "openclaw": "2026.12.21",
  "returncode": 0
 }
