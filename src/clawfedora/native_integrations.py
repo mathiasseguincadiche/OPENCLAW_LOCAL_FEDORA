@@ -37,6 +37,7 @@ from typing import Any
 
 from clawfedora import (
     approval_view,
+    change_dossier,
     chat_approvals,
     chat_artifacts,
     chat_projects,
@@ -63,7 +64,7 @@ MAX_FILES = 40
 MAX_PREVIEW_BYTES = 200_000
 PREVIEW_CHARS = 5_000  # the host's history keeps 8000 characters of a message
 NEED_PROJECT = ("sources", "chercher", "garder", "propositions", "voir", "accepter", "refuser",
-                "livrables", "joindre")
+                "livrables", "joindre", "changement")
 COMMANDS = (*NEED_PROJECT, "fichiers", "capacites", *native_remote.COMMANDS)
 # No physical reception of these functions has been recorded for this project yet.
 PHYSICAL = "NOT_RUN"
@@ -406,6 +407,8 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
     if found is None:
         raise ValueError(UNBOUND)
     project = found[0]
+    if op == "changement":
+        return change_dossier.command(project, args, repo_root=repo)
     if op == "joindre":
         return native_attachments.attach(runtime, repo, request)
     if op in native_remote.COMMANDS:

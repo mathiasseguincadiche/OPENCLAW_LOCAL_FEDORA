@@ -1,0 +1,2413 @@
+"""Local, deterministic change dossiers for documentary consequences (G11-2)."""
+from __future__ import annotations
+
+import contextlib
+import copy
+import fcntl
+import hashlib
+import json
+import os
+import re
+import shlex
+import shutil
+import tempfile
+import time
+from collections import Counter
+from collections.abc import Iterator
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+
+from clawfedora import (
+    document_impact,
+    document_signals,
+    github_document_coherence,
+    github_refresh,
+    source_connectors,
+)
+from clawfedora.document_states import FolderState, State, differences
+from clawfedora.project_common import (
+    aggregate_records,
+    assert_no_symlinks,
+    now,
+    read_json,
+    serialize_json,
+    write_json,
+)
+
+SCHEMA = 1
+STATE_SCHEMA = 1
+CHANGES = Path("context/changes")
+MAP = Path("context/documentary-map.json")
+STATE = Path("context/change-state.json")
+SNAPSHOTS = Path("context/change-snapshots")
+MAX_DOSSIERS = 100
+MAX_ITEMS = 200
+MAX_FILE_BYTES = 16_000_000
+LEVELS = {"mineur", "normal", "structurant"}
+ORIGINS = {"livraison", "actualisation", "demande"}
+STATES = {
+    "A_EXAMINER", "A_ACTUALISER", "PROPOSE", "VERIFIE", "SANS_OBJET",
+    "DIFFERENCE_VOULUE", "REPORTE", "NON_VERIFIABLE", "ACCEPTE_NON_VERIFIE",
+}
+OPEN_STATES = {"A_EXAMINER", "A_ACTUALISER", "PROPOSE", "REPORTE", "NON_VERIFIABLE"}
+ORDINARY_CLOSED = {"VERIFIE", "SANS_OBJET", "DIFFERENCE_VOULUE"}
+CLOSED_STATES = {"CLOS", "CLOS_AVEC_RESERVES", "ABANDONNE"}
+IDENTIFIER = re.compile(r"chg-[a-z0-9][a-z0-9-]{0,80}")
+ITEM_IDENTIFIER = re.compile(r"i-[0-9]{2,4}")
+HEX64 = re.compile(r"[0-9a-f]{64}")
+TRANSITIONS = {
+    "A_EXAMINER": {"A_ACTUALISER", "SANS_OBJET", "DIFFERENCE_VOULUE", "REPORTE",
+                   "VERIFIE", "NON_VERIFIABLE"},
+    "A_ACTUALISER": {"PROPOSE"},
+    "PROPOSE": {"A_ACTUALISER", "VERIFIE"},
+    "NON_VERIFIABLE": {"A_EXAMINER", "ACCEPTE_NON_VERIFIE"},
+    "REPORTE": {"A_EXAMINER"},
+}
+
+
+class ChangeError(ValueError):
+    """A change dossier operation was refused without hiding its cause."""
+
+
+class SchemaError(ChangeError):
+    """A dossier or exchange format is unsupported or invalid."""
+
+
+class ClosureError(ChangeError):
+    """The computed state of a dossier forbids its closure."""
+
+
+def _object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise SchemaError("clé JSON en double")
+    return result
+
+
+def _read(path: Path, *, maximum: int = MAX_FILE_BYTES) -> dict[str, Any]:
+    if path.is_symlink() or not path.is_file() or path.stat().st_size > maximum:
+        raise SchemaError(f"JSON privé absent, lié ou trop volumineux: {path.name}")
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=_object)
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise SchemaError(f"JSON illisible: {path.name}") from exc
+    if not isinstance(value, dict):
+        raise SchemaError(f"objet JSON requis: {path.name}")
+    return value
+
+
+def _digest(value: Any) -> str:
+    raw = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+                     allow_nan=False).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+def _relative(value: Any, *, label: str = "chemin") -> str:
+    if not isinstance(value, str) or not value or len(value) > 240 or "\\" in value:
+        raise SchemaError(f"{label} relatif requis")
+    path = Path(value)
+    if path.is_absolute() or any(part in ("", ".", "..") for part in value.split("/")):
+        raise SchemaError(f"{label} hors périmètre")
+    return value
+
+
+def _identifier(value: Any) -> str:
+    if not isinstance(value, str) or not IDENTIFIER.fullmatch(value):
+        raise SchemaError("identifiant de dossier invalide")
+    return value
+
+
+def _folder(project: Path, *, create: bool = False) -> Path:
+    context = project / "context"
+    folder = project / CHANGES
+    if project.is_symlink() or context.is_symlink() or folder.is_symlink():
+        raise ChangeError("dossier de changement lié refusé")
+    if create:
+        context.mkdir(parents=True, exist_ok=True, mode=0o700)
+        folder.mkdir(exist_ok=True, mode=0o700)
+    return folder
+
+
+@contextlib.contextmanager
+def _lock(project: Path, *, create: bool = False) -> Iterator[None]:
+    folder = _folder(project, create=create)
+    fd = os.open(folder / ".lock", os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        deadline = time.monotonic() + 1.0
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError as exc:
+                if time.monotonic() >= deadline:
+                    raise ChangeError("verrou du dossier de changement déjà pris") from exc
+                time.sleep(0.01)
+        yield
+    finally:
+        os.close(fd)
+
+
+def _write(path: Path, value: dict[str, Any], *, mode: int = 0o600) -> None:
+    write_json(path, value, mode=mode)
+
+
+def _reference(value: Any, *, label: str) -> dict[str, Any]:
+    if not isinstance(value, dict) or not value:
+        raise SchemaError(f"référence {label} invalide")
+    result = copy.deepcopy(value)
+    for key in ("commit", "delivery", "aggregate_sha256", "repository_commit"):
+        if key in result and (not isinstance(result[key], str)
+                              or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", result[key])):
+            raise SchemaError(f"référence {label}.{key} invalide")
+    if "snapshot" in result:
+        _relative(result["snapshot"], label="instantané")
+    if not any(key in result for key in ("commit", "delivery", "aggregate_sha256")):
+        raise SchemaError(f"référence {label} sans commit ni empreinte")
+    return result
+
+
+def _decision(value: Any) -> dict[str, Any] | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict) or value.get("state") not in STATES:
+        raise SchemaError("décision invalide")
+    if not isinstance(value.get("at"), str) or not isinstance(value.get("context"), dict):
+        raise SchemaError("décision sans date ou contexte")
+    if value["state"] in {"SANS_OBJET", "DIFFERENCE_VOULUE", "NON_VERIFIABLE",
+                          "ACCEPTE_NON_VERIFIE"} and not str(value.get("note", "")).strip():
+        raise SchemaError("cette décision exige une justification")
+    if value["state"] == "REPORTE":
+        _date(value.get("until"))
+        if not str(value.get("note", "")).strip():
+            raise SchemaError("un report exige une date et une raison")
+    if "proof" in value and value["proof"] is not None:
+        _relative(value["proof"], label="preuve")
+    return copy.deepcopy(value)
+
+
+def _date(value: Any) -> str:
+    if not isinstance(value, str):
+        raise SchemaError("date ISO requise")
+    try:
+        return date.fromisoformat(value[:10]).isoformat()
+    except ValueError as exc:
+        raise SchemaError("date ISO invalide") from exc
+
+
+def _validate_item(value: Any, *, position: int) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise SchemaError("conséquence invalide")
+    identifier = value.get("id")
+    if not isinstance(identifier, str) or not ITEM_IDENTIFIER.fullmatch(identifier):
+        raise SchemaError("identifiant de conséquence invalide")
+    _relative(value.get("target"), label="document")
+    reasons = value.get("reasons")
+    if not isinstance(reasons, list) or not reasons or len(reasons) > 100:
+        raise SchemaError("motifs de conséquence invalides")
+    for reason in reasons:
+        if not isinstance(reason, dict) or reason.get("kind") not in {
+                "CONTRADICTION", "OBSERVED", "DECLARED", "COMPUTED", "SUGGESTED", "NOT_CHECKED"}:
+            raise SchemaError("nature de motif invalide")
+        _relative(reason.get("source"), label="source du motif")
+    _decision(value.get("decision"))
+    observed = value.get("observed_context")
+    if observed is not None and not isinstance(observed, dict):
+        raise SchemaError("contexte observé invalide")
+    invalidations = value.get("invalidations", [])
+    if not isinstance(invalidations, list) or any(not isinstance(row, dict) for row in invalidations):
+        raise SchemaError("invalidations invalides")
+    destinations = value.get("destinations", [])
+    if not isinstance(destinations, list) or any(not isinstance(row, dict) for row in destinations):
+        raise SchemaError("destinations invalides")
+    for destination in destinations:
+        if not isinstance(destination.get("to"), str) or not destination["to"]:
+            raise SchemaError("destination invalide")
+        if destination.get("receipt") is not None:
+            _relative(destination["receipt"], label="reçu")
+    if value.get("availability") not in (None, "A_EXAMINER", "NON_VERIFIABLE"):
+        raise SchemaError("disponibilité de conséquence invalide")
+    if not isinstance(value.get("queue", "NOW"), str):
+        raise SchemaError("file de lecture invalide")
+    return copy.deepcopy(value)
+
+
+def validate_dossier(value: Any, *, project_id: str | None = None) -> dict[str, Any]:
+    if not isinstance(value, dict) or value.get("schema") != SCHEMA:
+        raise SchemaError("version de schéma de dossier non comprise")
+    _identifier(value.get("id"))
+    if project_id is not None and value.get("project_id") != project_id:
+        raise SchemaError("dossier rattaché à un autre projet")
+    if not isinstance(value.get("project_id"), str) or not value["project_id"]:
+        raise SchemaError("projet du dossier invalide")
+    if not isinstance(value.get("title"), str) or not value["title"].strip():
+        raise SchemaError("titre du dossier invalide")
+    if value.get("level") not in LEVELS or value.get("opened_by") not in ORIGINS:
+        raise SchemaError("niveau ou origine du dossier invalide")
+    source = value.get("source")
+    if not isinstance(source, dict):
+        raise SchemaError("source du dossier invalide")
+    try:
+        repository = source_connectors._safe_repo(str(source.get("repository", "")))
+    except (ValueError, TypeError) as exc:
+        raise SchemaError("dépôt du dossier invalide") from exc
+    if repository != source.get("repository"):
+        raise SchemaError("dépôt du dossier non canonique")
+    _reference(source.get("base"), label="base")
+    _reference(source.get("target"), label="cible")
+    changes = value.get("changes")
+    if not isinstance(changes, list) or len(changes) > 500:
+        raise SchemaError("changements du dossier invalides")
+    for change in changes:
+        if not isinstance(change, dict):
+            raise SchemaError("changement invalide")
+        _relative(change.get("path"))
+        if change.get("change") not in {"added", "modified", "removed"}:
+            raise SchemaError("nature de changement invalide")
+    coverage = value.get("coverage")
+    if not isinstance(coverage, dict) or type(coverage.get("read")) is not int:
+        raise SchemaError("couverture d'analyse invalide")
+    if not isinstance(coverage.get("not_read"), list):
+        raise SchemaError("documents non lus invalides")
+    items = value.get("items")
+    if not isinstance(items, list) or len(items) > MAX_ITEMS:
+        raise SchemaError("nombre de conséquences invalide")
+    seen_items: set[str] = set()
+    seen_targets: set[str] = set()
+    for position, raw in enumerate(items, 1):
+        item = _validate_item(raw, position=position)
+        if item["id"] in seen_items or item["target"] in seen_targets:
+            raise SchemaError("conséquence ou document répété")
+        seen_items.add(item["id"])
+        seen_targets.add(item["target"])
+    history = value.get("history")
+    if not isinstance(history, list) or any(not isinstance(row, dict) for row in history):
+        raise SchemaError("historique du dossier invalide")
+    analyses = value.get("analyses", [])
+    if not isinstance(analyses, list) or any(not isinstance(row, dict) for row in analyses):
+        raise SchemaError("analyses du dossier invalides")
+    closed = value.get("closed")
+    if closed is not None:
+        if not isinstance(closed, dict) or closed.get("state") not in CLOSED_STATES:
+            raise SchemaError("clôture invalide")
+        if not isinstance(closed.get("at"), str) or not str(closed.get("note", "")).strip():
+            raise SchemaError("clôture sans date ou motif")
+    return copy.deepcopy(value)
+
+
+def dossier_path(project: Path, identifier: str) -> Path:
+    return _folder(project) / f"{_identifier(identifier)}.json"
+
+
+def load_dossier(project: Path, identifier: str) -> dict[str, Any]:
+    value = _read(dossier_path(project, identifier))
+    if value.get("schema", 0) > SCHEMA:
+        raise SchemaError("version de schéma plus récente refusée sans modification")
+    if value.get("schema") == 0:
+        value = _migrate(value, project)
+    return validate_dossier(value, project_id=project.name)
+
+
+def _migrate(value: dict[str, Any], project: Path) -> dict[str, Any]:
+    if not isinstance(value.get("id"), str) or value.get("project_id") != project.name:
+        raise SchemaError("ancien dossier incompatible")
+    migrated = {
+        "schema": SCHEMA,
+        "id": value["id"],
+        "project_id": project.name,
+        "title": value.get("title") or value["id"],
+        "level": value.get("level") if value.get("level") in LEVELS else "normal",
+        "source": value.get("source"),
+        "opened_by": value.get("opened_by") if value.get("opened_by") in ORIGINS else "demande",
+        "changes": value.get("changes") or [],
+        "coverage": value.get("coverage") or {"read": 0, "not_read": []},
+        "items": value.get("items") or [],
+        "history": value.get("history") or [],
+        "analyses": value.get("analyses") or [],
+        "closed": value.get("closed"),
+    }
+    return validate_dossier(migrated, project_id=project.name)
+
+
+def _write_migration_original(project: Path, identifier: str, raw: dict[str, Any]) -> None:
+    original = _folder(project) / f"{identifier}.schema-0.json"
+    if original.exists():
+        if _read(original) != raw:
+            raise SchemaError("original de migration déjà présent et différent")
+        return
+    _write(original, raw, mode=0o400)
+
+
+def list_dossiers(project: Path, *, repository: str | None = None,
+                  include_closed: bool = True) -> list[dict[str, Any]]:
+    folder = _folder(project)
+    if not folder.is_dir():
+        return []
+    rows = []
+    for path in sorted(folder.glob("chg-*.json")):
+        if path.name.endswith(".schema-0.json"):
+            continue
+        value = load_dossier(project, path.stem)
+        if repository is not None and value["source"]["repository"] != repository:
+            continue
+        if not include_closed and value.get("closed") is not None:
+            continue
+        rows.append(value)
+    if len(rows) > MAX_DOSSIERS:
+        raise ChangeError(f"plus de {MAX_DOSSIERS} dossiers : aucune coupe silencieuse")
+    return rows
+
+
+def _history(dossier: dict[str, Any], action: str, *, item: str | None = None,
+             previous: Any = None, **details: Any) -> None:
+    dossier.setdefault("history", []).append({
+        "at": now(), "by": details.pop("by", "operator"), "action": action,
+        "item": item, "previous": copy.deepcopy(previous), **details,
+    })
+
+
+def _save_new_dossier(project: Path, dossier: dict[str, Any]) -> None:
+    folder = _folder(project, create=True)
+    existing = list_dossiers(project)
+    if len(existing) >= MAX_DOSSIERS and not (folder / f"{dossier['id']}.json").exists():
+        raise ChangeError(f"limite de {MAX_DOSSIERS} dossiers atteinte")
+    _write(folder / f"{dossier['id']}.json", validate_dossier(dossier, project_id=project.name))
+
+
+def save_dossier(project: Path, dossier: dict[str, Any], *,
+                 expected_sha256: str | None = None) -> dict[str, Any]:
+    identifier = _identifier(dossier.get("id"))
+    with _lock(project, create=True):
+        path = dossier_path(project, identifier)
+        if path.exists():
+            current, _ = _load_for_update(project, identifier, expected_sha256)
+            if dossier.get("schema") == 0:
+                raw = _read(path)
+                _write_migration_original(project, identifier, raw)
+                dossier = _migrate(dossier, project)
+            else:
+                dossier = validate_dossier(dossier, project_id=project.name)
+            if current.get("closed") is not None:
+                raise ChangeError("dossier clos en lecture seule")
+        else:
+            if dossier.get("schema") == 0:
+                _write_migration_original(project, identifier, copy.deepcopy(dossier))
+                dossier = _migrate(dossier, project)
+            else:
+                dossier = validate_dossier(dossier, project_id=project.name)
+            if len(list_dossiers(project)) >= MAX_DOSSIERS:
+                raise ChangeError(f"limite de {MAX_DOSSIERS} dossiers atteinte")
+        _write(path, dossier)
+        return dossier
+
+
+def _load_for_update(project: Path, identifier: str,
+                     expected_sha256: str | None) -> tuple[dict[str, Any], str]:
+    path = dossier_path(project, identifier)
+    raw = path.read_bytes()
+    digest = hashlib.sha256(raw).hexdigest()
+    if expected_sha256 is not None and digest != expected_sha256:
+        raise ChangeError("dossier modifié pendant la lecture : recommencer")
+    value = load_dossier(project, identifier)
+    if value.get("closed") is not None:
+        raise ChangeError("dossier clos en lecture seule")
+    return value, digest
+
+
+def effective_state(item: dict[str, Any], *, at: datetime | None = None) -> str:
+    if item.get("invalidations"):
+        return "A_EXAMINER"
+    decision = item.get("decision")
+    if not isinstance(decision, dict):
+        return str(item.get("availability") or "A_EXAMINER")
+    state = str(decision["state"])
+    if state == "REPORTE":
+        current = (at or datetime.now(UTC)).date().isoformat()
+        if _date(decision.get("until")) <= current:
+            return "A_EXAMINER"
+    return state
+
+
+def compare_context(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
+    differences: list[dict[str, Any]] = []
+
+    def walk(old: Any, new: Any, path: str) -> None:
+        if path == "scope" or old == new:
+            return
+        if isinstance(old, dict) and isinstance(new, dict):
+            for key in sorted(old.keys() | new.keys()):
+                walk(old.get(key), new.get(key), f"{path}.{key}" if path else key)
+            return
+        if isinstance(old, list) and isinstance(new, list):
+            if old != new:
+                differences.append({"field": path, "before": old, "after": new})
+            return
+        differences.append({"field": path, "before": old, "after": new})
+
+    walk(before, after, "")
+    return differences
+
+
+def _strict_item(item: dict[str, Any]) -> bool:
+    return any(reason.get("strict") is True for reason in item.get("reasons", []))
+
+
+def closure_status(dossier: dict[str, Any], *, at: datetime | None = None) -> dict[str, Any]:
+    counts = Counter(effective_state(item, at=at) for item in dossier.get("items", []))
+    blockers: list[dict[str, Any]] = []
+    for item in dossier.get("items", []):
+        state = effective_state(item, at=at)
+        if state in OPEN_STATES:
+            blockers.append({"item": item["id"], "state": state, "target": item["target"]})
+        if item.get("invalidations"):
+            blockers.append({"item": item["id"], "state": "DECISION_PERIMEE",
+                             "target": item["target"]})
+        if _strict_item(item) and state != "VERIFIE":
+            blockers.append({"item": item["id"], "state": "EXIGENCE_STRICTE",
+                             "target": item["target"]})
+        for destination in item.get("destinations", []):
+            if destination.get("state") != "VERIFIEE":
+                blockers.append({"item": item["id"], "state": "DESTINATION_"
+                                 + str(destination.get("state", "NON_VERIFIEE")),
+                                 "target": destination.get("to")})
+    coverage = dossier.get("coverage", {})
+    if coverage.get("analysis_complete") is False:
+        blockers.append({"item": None, "state": "ANALYSE_INCOMPLETE", "target": None})
+    reserves = [item["id"] for item in dossier.get("items", [])
+                if effective_state(item, at=at) == "ACCEPTE_NON_VERIFIE"]
+    closed = dossier.get("closed")
+    if closed is not None:
+        reserves = list(closed.get("reserves", reserves))
+        computed = str(closed["state"])
+    elif blockers:
+        computed = "OUVERT"
+    elif reserves:
+        computed = "CLOS_AVEC_RESERVES"
+    else:
+        computed = "CLOS"
+    destinations = [destination for item in dossier.get("items", [])
+                    for destination in item.get("destinations", [])]
+    if any(destination.get("state") == "VERIFIEE" for destination in destinations) and any(
+            destination.get("state") != "VERIFIEE" for destination in destinations):
+        computed = "PUBLIE_EN_PARTIE"
+    return {
+        "state": computed,
+        "counts": dict(sorted(counts.items())),
+        "blockers": blockers,
+        "reserves": reserves,
+        "can_close": not blockers,
+        "with_reserves": bool(reserves),
+        "not_read": len(coverage.get("not_read", [])),
+        "fully_verified": bool(dossier.get("items"))
+        and counts.get("VERIFIE") == len(dossier["items"]),
+    }
+
+
+def decide(project: Path, identifier: str, item_id: str, state: str, note: str, *,
+           until: str | None = None, proof: str | None = None, by: str = "operator",
+           expected_sha256: str | None = None, at: datetime | None = None) -> dict[str, Any]:
+    if state not in STATES or state == "A_EXAMINER" and not note.strip():
+        raise ChangeError("état de décision invalide")
+    if not note.strip() and state != "VERIFIE":
+        raise ChangeError("une justification écrite est requise")
+    with _lock(project):
+        dossier, _ = _load_for_update(project, identifier, expected_sha256)
+        item = next((row for row in dossier["items"] if row["id"] == item_id), None)
+        if item is None:
+            raise ChangeError("conséquence inconnue")
+        current = effective_state(item, at=at)
+        previous_decision = item.get("decision")
+        raw_state = previous_decision.get("state") if isinstance(previous_decision, dict) else None
+        if raw_state == "REPORTE" and state == "A_EXAMINER":
+            current = "REPORTE"
+            if _date(previous_decision.get("until")) > (at or datetime.now(UTC)).date().isoformat():
+                raise ChangeError("un report reste fermé jusqu'à son échéance")
+        if current == "NON_VERIFIABLE" and state == "A_EXAMINER" \
+                and item.get("availability") != "A_EXAMINER":
+            raise ChangeError("le retour à A_EXAMINER exige une source redevenue lisible")
+        if current not in TRANSITIONS or state not in TRANSITIONS[current]:
+            raise ChangeError(f"transition interdite: {current} -> {state}")
+        if state == "PROPOSE":
+            raise ChangeError("PROPOSE exige les missions et l'audit indépendants de G11-3")
+        if current == "PROPOSE" and state == "VERIFIE" and (
+                not proof or not item.get("destinations") or any(
+                    row.get("state") != "VERIFIEE" for row in item["destinations"]
+                )):
+            raise ChangeError("VERIFIE depuis PROPOSE exige une preuve et chaque destination relue")
+        if state == "ACCEPTE_NON_VERIFIE" and _strict_item(item):
+            raise ChangeError("une exigence stricte interdit ACCEPTE_NON_VERIFIE")
+        if state == "REPORTE" and until is None:
+            raise ChangeError("un report exige une échéance")
+        observed = item.get("observed_context")
+        if not isinstance(observed, dict):
+            raise ChangeError("analyser la conséquence avant de prendre une décision")
+        previous = copy.deepcopy(item.get("decision"))
+        invalidations = copy.deepcopy(item.get("invalidations", []))
+        decision = {
+            "state": state, "at": now(), "by": by, "note": note.strip(),
+            "proof": proof, "context": copy.deepcopy(observed),
+        }
+        if until is not None:
+            decision["until"] = _date(until)
+        _decision(decision)
+        item["decision"] = decision
+        item["invalidations"] = []
+        item["availability"] = ("NON_VERIFIABLE" if state in {
+            "NON_VERIFIABLE", "ACCEPTE_NON_VERIFIE",
+        } else "A_EXAMINER")
+        _history(dossier, "classer", item=item_id, previous={
+            "decision": previous, "invalidations": invalidations,
+        }, state=state, note=note.strip())
+        _write(dossier_path(project, identifier), validate_dossier(dossier, project_id=project.name))
+        return dossier
+
+
+def close_dossier(project: Path, identifier: str, note: str, *, by: str = "operator",
+                  proof: str | None = None, with_reserves: bool = False,
+                  exception_authorized: bool = False,
+                  expected_sha256: str | None = None) -> dict[str, Any]:
+    if not note.strip():
+        raise ChangeError("la clôture exige un motif")
+    with _lock(project):
+        dossier, _ = _load_for_update(project, identifier, expected_sha256)
+        status = closure_status(dossier)
+        exceptional = exception_authorized and bool(status["blockers"])
+        if exceptional and (not proof or any(
+                blocker["state"] != "NON_VERIFIABLE" or blocker.get("item") is None
+                for blocker in status["blockers"])):
+            raise ClosureError(
+                "exception refusée : preuve requise ; seules les sources non vérifiables "
+                "sont concernées"
+            )
+        if status["blockers"] and not exceptional:
+            raise ClosureError("clôture refusée : " + ", ".join(
+                str(blocker["state"]) for blocker in status["blockers"]))
+        reserve_items = list(status["reserves"])
+        if exceptional:
+            reserve_items.extend(blocker["item"] for blocker in status["blockers"])
+        reserves = bool(reserve_items)
+        if reserves != with_reserves:
+            raise ClosureError("le type de clôture ne correspond pas aux réserves calculées")
+        if dossier["level"] == "structurant" and not proof:
+            raise ClosureError("un changement structurant exige une preuve d'audit indépendant")
+        previous = copy.deepcopy(dossier.get("closed"))
+        dossier["closed"] = {
+            "state": "CLOS_AVEC_RESERVES" if reserves else "CLOS",
+            "at": now(), "by": by, "note": note.strip(), "proof": proof,
+            "counts": status["counts"], "reserves": reserve_items,
+            "not_read": status["not_read"], "exception": exceptional,
+        }
+        _history(dossier, "clore", previous=previous, state=dossier["closed"]["state"],
+                 note=note.strip(), by=by)
+        _write(dossier_path(project, identifier), validate_dossier(dossier, project_id=project.name))
+        return dossier
+
+
+def abandon_dossier(project: Path, identifier: str, note: str, *,
+                    expected_sha256: str | None = None) -> dict[str, Any]:
+    if not note.strip():
+        raise ChangeError("l'abandon exige un motif")
+    with _lock(project):
+        dossier, _ = _load_for_update(project, identifier, expected_sha256)
+        dossier["closed"] = {"state": "ABANDONNE", "at": now(), "by": "operator",
+                             "note": note.strip(), "propositions_kept": True}
+        _history(dossier, "abandonner", previous=None, note=note.strip())
+        _write(dossier_path(project, identifier), validate_dossier(dossier, project_id=project.name))
+        return dossier
+
+
+def _empty_state(project: Path) -> dict[str, Any]:
+    return {"schema": STATE_SCHEMA, "project_id": project.name, "repositories": {},
+            "destination_freshness": "NOT_CHECKED", "project_error": None}
+
+
+def _load_state(project: Path) -> dict[str, Any]:
+    path = project / STATE
+    if not path.exists():
+        return _empty_state(project)
+    value = _read(path)
+    if value.get("schema", 0) > STATE_SCHEMA:
+        raise SchemaError("état de suivi plus récent refusé sans modification")
+    if value.get("schema") != STATE_SCHEMA or value.get("project_id") != project.name:
+        raise SchemaError("état de suivi incompatible")
+    if not isinstance(value.get("repositories"), dict):
+        raise SchemaError("registre des dépôts invalide")
+    return value
+
+
+def _repo_state(state: dict[str, Any], repository: str) -> dict[str, Any]:
+    rows: dict[str, Any] = state.setdefault("repositories", {})
+    row = rows.setdefault(repository, {
+        "last_analysis": None, "pending": None, "last_error": None,
+        "remote": {"github": "NEVER_CHECKED", "notion": "NOT_CHECKED"},
+    })
+    if not isinstance(row, dict):
+        raise SchemaError("état de dépôt invalide")
+    return row
+
+
+def _repositories(project: Path) -> dict[str, tuple[Path, str]]:
+    found: dict[str, tuple[Path, str]] = {}
+    intake = project / "intake"
+    if not intake.is_dir():
+        return found
+    for item in sorted(intake.iterdir()):
+        provenance = item / ".source-provenance.json"
+        if not item.is_dir() or item.is_symlink() or not provenance.is_file():
+            continue
+        value = read_json(provenance)
+        if value.get("provider") != "github":
+            continue
+        repository = source_connectors._safe_repo(str(value.get("repository", "")))
+        commit = source_connectors._safe_sha(str(value.get("commit", "")))
+        if repository in found:
+            raise ChangeError("dépôt importé plusieurs fois : référence ambiguë")
+        found[repository] = (item, commit)
+    return found
+
+
+def status(project: Path) -> dict[str, Any]:
+    state = _load_state(project)
+    dossiers = list_dossiers(project)
+    open_rows = [row for row in dossiers if row.get("closed") is None]
+    summaries = []
+    for dossier in dossiers:
+        closure = closure_status(dossier)
+        next_item = next((item for item in dossier["items"]
+                          if effective_state(item) in OPEN_STATES), None)
+        summaries.append({
+            "id": dossier["id"], "title": dossier["title"], "level": dossier["level"],
+            "repository": dossier["source"]["repository"], "closed": dossier.get("closed"),
+            "state": closure["state"], "counts": closure["counts"],
+            "blockers": len(closure["blockers"]), "reserves": closure["reserves"],
+            "next_action": ({"item": next_item["id"], "target": next_item["target"]}
+                            if next_item else None),
+        })
+    pending = []
+    errors = []
+    complete = read_json(project / "project.json").get("status") == "COMPLETE"
+    project_error = state.get("project_error")
+    if project_error and (complete or project_error.get("scope") != "delivery"):
+        errors.append({"repository": None, **project_error})
+    for repository, row in state.get("repositories", {}).items():
+        pending_row = row.get("pending")
+        if pending_row and (complete or pending_row.get("kind") != "delivery"):
+            pending.append({"repository": repository, **pending_row})
+        error = row.get("last_error")
+        if error and (complete or not (error.get("target") or {}).get("delivery")):
+            errors.append({"repository": repository, **error})
+    return {
+        "project_id": project.name,
+        "state": "ANALYSE_DUE" if pending or errors else (
+            "OUVERT" if open_rows else "INCONNU" if not dossiers else "CLOS"),
+        "dossiers": summaries,
+        "open_count": len(open_rows),
+        "pending": pending,
+        "errors": errors,
+        "destination_freshness": state.get("destination_freshness", "NOT_CHECKED"),
+        "repositories": state.get("repositories", {}),
+    }
+
+
+def render_status(project: Path) -> str:
+    report = status(project)
+    lines = [f"Projet : {project.name}"]
+    if report["pending"] or report["errors"]:
+        lines.append("Analyse locale à reprendre : " + "; ".join(
+            str(row.get("reason") or row.get("kind") or "référence non analysée")
+            for row in [*report["pending"], *report["errors"]]))
+    if not report["dossiers"]:
+        lines.append("Aucun dossier de changement. Historique antérieur à G11-2 : jamais contrôlé.")
+    for row in report["dossiers"]:
+        lines.append(f"Changement : {row['title']} (`{row['id']}`) · {row['state']}")
+        counts = ", ".join(
+            f"{key}={value}" for key, value in row["counts"].items()
+        ) or "aucune conséquence"
+        lines.append(counts)
+        if row["reserves"]:
+            lines.append("Réserves non vérifiées : " + ", ".join(row["reserves"]))
+        if row["blockers"]:
+            lines.append(f"Clôture impossible : {row['blockers']} élément(s) à traiter.")
+        if row["next_action"]:
+            lines.append(f"Prochaine action : examiner {row['next_action']['target']} "
+                         f"(`{row['next_action']['item']}`).")
+    for repository, row in report["repositories"].items():
+        github = row.get("remote", {}).get("github", "NEVER_CHECKED")
+        if isinstance(github, dict):
+            lines.append(f"Dernier état GitHub connu pour {repository} : {github.get('at')} "
+                         f"(`{github.get('commit')}`). Notion : non contrôlé.")
+        else:
+            lines.append(f"Dernier état GitHub connu pour {repository} : {github}. "
+                         "Notion : non contrôlé.")
+    lines.append("Destinations distantes : " + report["destination_freshness"]
+                 + " ; une restauration locale ne confirme ni GitHub ni Notion.")
+    return "\n".join(lines)
+
+
+def mentor_status(project: Path) -> dict[str, Any]:
+    try:
+        report = status(project)
+        dossiers = []
+        for summary in report["dossiers"][:3]:
+            dossier = load_dossier(project, summary["id"])
+            items = []
+            for item in dossier["items"][:10]:
+                decision = item.get("decision")
+                items.append({
+                    "id": item["id"], "target": item["target"],
+                    "state": effective_state(item),
+                    "reasons": [{key: reason.get(key) for key in (
+                        "kind", "source", "code", "reason", "rule", "strict",
+                    )} for reason in item["reasons"][:10]],
+                    "decision": None if not isinstance(decision, dict) else {
+                        key: decision.get(key) for key in ("state", "at", "by", "note", "until")
+                    },
+                    "invalidations": copy.deepcopy(item.get("invalidations", [])[-3:]),
+                    "destinations": copy.deepcopy(item.get("destinations", [])),
+                })
+            dossiers.append({
+                "id": summary["id"], "title": summary["title"], "state": summary["state"],
+                "counts": summary["counts"], "next_action": summary["next_action"],
+                "blockers": closure_status(dossier)["blockers"][:20],
+                "reserves": summary["reserves"], "items": items,
+                "items_truncated": len(dossier["items"]) > len(items),
+                "not_read": copy.deepcopy(dossier["coverage"].get("not_read", [])[:20]),
+            })
+        repositories = {}
+        for repository, row in report["repositories"].items():
+            github = row.get("remote", {}).get("github", "NEVER_CHECKED")
+            repositories[repository] = {
+                "github": github if isinstance(github, str) else {
+                    key: github.get(key) for key in ("at", "commit", "state")
+                },
+                "notion": row.get("remote", {}).get("notion", "NOT_CHECKED"),
+            }
+        return {
+            "state": report["state"], "open_count": report["open_count"],
+            "pending": copy.deepcopy(report["pending"]), "errors": copy.deepcopy(report["errors"]),
+            "destination_freshness": report["destination_freshness"],
+            "dossiers": dossiers, "dossiers_truncated": len(report["dossiers"]) > len(dossiers),
+            "repositories": repositories,
+            "scope": "COMPUTED_LOCALLY_WITHOUT_MODEL_ONLINE_OR_REMOTE_VERIFICATION",
+        }
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        return {"state": "UNVERIFIED", "reason": _error_text(project, exc), "dossiers": []}
+
+
+def _command_options(words: list[str]) -> tuple[str, str | None, str | None, bool]:
+    note: list[str] = []
+    until = proof = None
+    exception = False
+    index = 0
+    while index < len(words):
+        word = words[index]
+        if word in {"--until", "--proof"}:
+            if index + 1 >= len(words):
+                raise ChangeError(f"valeur requise après {word}")
+            if word == "--until":
+                until = words[index + 1]
+            else:
+                proof = words[index + 1]
+            index += 2
+            continue
+        if word == "--exception":
+            exception = True
+        else:
+            note.append(word)
+        index += 1
+    return " ".join(note), until, proof, exception
+
+
+def command(project: Path, args: str = "", *, repo_root: Path | None = None) -> str:
+    try:
+        words = shlex.split(args.strip())
+    except ValueError as exc:
+        raise ChangeError("guillemets de commande invalides") from exc
+    action = words[0].lower() if words else "etat"
+    if action in {"etat", "status"}:
+        return render_status(project)
+    if action == "analyser":
+        result = analyse_project(
+            project, words[1] if len(words) > 1 else None, repo_root=repo_root
+        )
+        label = str(result.get("status"))
+        if result.get("dossier_id"):
+            label += f" · dossier `{result['dossier_id']}`"
+        if result.get("reason"):
+            label += f" · {result['reason']}"
+        return label
+    if action == "reprendre":
+        catch_up_safely(project, repo_root)
+        return render_status(project)
+    if action == "liste":
+        try:
+            page = int(words[1]) if len(words) > 1 else 1
+        except ValueError as exc:
+            raise ChangeError("page invalide") from exc
+        if page < 1:
+            raise ChangeError("page invalide")
+        rows = [item for dossier in list_dossiers(project, include_closed=False)
+                for item in dossier["items"]]
+        selected = rows[(page - 1) * 20:page * 20]
+        lines = [f"{item['id']} · {effective_state(item)} · {item['target']}" for item in selected]
+        lines.append(f"Page {page} · {len(rows)} conséquence(s) au total")
+        return "\n".join(lines)
+    if action in {"detail", "motifs", "non-lus", "reserves", "cloture"}:
+        return _inspection(project, action, words[1:])
+    if action == "decider" and len(words) >= 4:
+        identifier, item_id, state = words[1], words[2], words[3].upper()
+        note, until, proof, _exception = _command_options(words[4:])
+        dossier = next((row for row in list_dossiers(project, include_closed=False)
+                        if row["id"] == identifier), None)
+        if dossier is None:
+            raise ChangeError("dossier ouvert inconnu")
+        decide(project, identifier, item_id, state, note, until=until, proof=proof)
+        return f"Décision {state} enregistrée pour {item_id}."
+    if action == "clore" and len(words) >= 3:
+        identifier = words[1]
+        with_reserves = words[2] == "avec-reserves"
+        note, _until, proof, exception = _command_options(words[3 if with_reserves else 2:])
+        close_dossier(project, identifier, note, with_reserves=with_reserves, proof=proof,
+                      exception_authorized=exception)
+        return "Dossier clos."
+    if action == "abandonner" and len(words) >= 3:
+        abandon_dossier(project, words[1], " ".join(words[2:]))
+        return "Dossier abandonné, propositions conservées."
+    if action == "exporter" and len(words) == 2:
+        result = export_project(project, Path(words[1]))
+        digest = result["payload_sha256"]
+        return f"Export privé vérifié : {result['dossiers']} dossier(s), SHA-256 {digest}"
+    if action == "importer" and len(words) == 2:
+        result = import_project(project, Path(words[1]))
+        return (f"Import vérifié : {result['dossiers']} dossier(s). Contexte à recalculer ; "
+                "destinations distantes non contrôlées.")
+    raise ChangeError(
+        "usage: /changement [etat|analyser [DÉPÔT]|reprendre|liste [page]|detail ID ITEM|"
+        "motifs ID ITEM|non-lus ID|reserves ID|cloture ID|"
+        "decider ID ITEM ETAT [--until DATE] [--proof CHEMIN] raison|"
+        "clore ID [avec-reserves] [--exception] [--proof CHEMIN] raison|"
+        "abandonner ID raison|exporter FICHIER|importer FICHIER]"
+    )
+
+
+def _inspection(project: Path, action: str, args: list[str]) -> str:
+    if not args:
+        raise ChangeError("identifiant du dossier requis")
+    dossier = next((row for row in list_dossiers(project) if row["id"] == args[0]), None)
+    if dossier is None:
+        raise ChangeError("dossier inconnu")
+    if action == "non-lus":
+        return "\n".join(
+            f"{row.get('path')} · {row.get('reason')}"
+            for row in dossier["coverage"]["not_read"]
+        ) or "Aucun document non lu recensé."
+    if action == "reserves":
+        closure = closure_status(dossier)
+        return "\n".join(closure["reserves"]) or "Aucune réserve acceptée."
+    if action == "cloture":
+        closure = closure_status(dossier)
+        return json.dumps(closure, ensure_ascii=False, indent=2)
+    if len(args) != 2:
+        raise ChangeError("identifiant du dossier et de la conséquence requis")
+    item = next((row for row in dossier["items"] if row["id"] == args[1]), None)
+    if item is None:
+        raise ChangeError("conséquence inconnue")
+    if action == "motifs":
+        return json.dumps(item["reasons"], ensure_ascii=False, indent=2)
+    decision = item.get("decision")
+    return "\n".join([
+        f"Document : {item['target']}",
+        f"État : {effective_state(item)}",
+        f"Changement analysé : {dossier['source']['base']} → {dossier['source']['target']}",
+        "Pourquoi : " + "; ".join(str(reason.get("reason") or reason.get("code"))
+                                  for reason in item["reasons"]),
+        "Preuves : " + json.dumps(item["reasons"], ensure_ascii=False),
+        "Limites : " + json.dumps(dossier["coverage"].get("not_read", []), ensure_ascii=False),
+        "Vérification : relire le document sur la référence cible et comparer son contexte à "
+        + json.dumps(decision.get("context") if decision else item.get("observed_context"),
+                     ensure_ascii=False),
+    ])
+
+
+def _folder_state(root: Path) -> FolderState:
+    assert_no_symlinks(root, label="instantané à analyser")
+    state = FolderState(root)
+    state.sizes.pop(".source-provenance.json", None)
+    state.refused.pop(".source-provenance.json", None)
+    return state
+
+
+def _content_digest(state: State) -> str:
+    return _digest({path: state.identity(path) for path in sorted(state.sizes)})
+
+
+def _content_sha(state: State, path: str) -> str | None:
+    if path not in state.sizes or state.sizes[path] > document_impact.MAX_DOC_BYTES:
+        return None
+    raw = state.read(path, document_impact.MAX_DOC_BYTES)
+    return hashlib.sha256(raw).hexdigest() if raw is not None else None
+
+
+def _text(state: State, path: str) -> str | None:
+    if path not in state.sizes or state.sizes[path] > document_impact.MAX_DOC_BYTES:
+        return None
+    raw = state.read(path, document_impact.MAX_DOC_BYTES)
+    if raw is None:
+        return None
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return None
+
+
+def _private_map(project: Path) -> tuple[list[dict[str, Any]], dict[str, str], dict[str, Any]]:
+    path = project / MAP
+    if not path.exists():
+        return [], {}, {"schema": 1, "checks": []}
+    raw = _read(path)
+    if raw.get("schema", 0) > SCHEMA:
+        raise SchemaError("carte documentaire plus récente refusée sans modification")
+    if raw.get("schema") != 1 or not isinstance(raw.get("checks"), list) or len(raw["checks"]) > 40:
+        raise SchemaError("carte documentaire invalide")
+    rules = github_document_coherence._rules({"schema": 1, "checks": raw["checks"]}) \
+        if raw["checks"] else []
+    delivered = raw.get("delivery_paths", {})
+    if not isinstance(delivered, dict):
+        raise SchemaError("correspondance des livrables invalide")
+    mapping: dict[str, str] = {}
+    for package, repository in delivered.items():
+        package_path = _relative(package, label="livrable")
+        if not package_path.startswith(("deliverables/", "diagrams/")):
+            raise SchemaError("un livrable mappé doit être dans deliverables ou diagrams")
+        mapping[package_path] = _relative(repository, label="destination du livrable")
+    return rules, mapping, raw
+
+
+def _reason(evidence: dict[str, Any]) -> dict[str, Any]:
+    result = {
+        "kind": evidence["impact"],
+        "source": evidence["change"],
+        "code": evidence["code"],
+        "reason": evidence["reason"],
+        "weight": evidence.get("weight"),
+        "lines": evidence.get("lines", []),
+    }
+    for key in ("rule", "strict", "value", "expected", "old_path", "new_path", "observations",
+                "commits"):
+        if key in evidence:
+            result[key] = copy.deepcopy(evidence[key])
+    return result
+
+
+def _reason_identity(reason: dict[str, Any]) -> str:
+    text = str(reason.get("reason", ""))
+    text = re.sub(r"\b\d+ commits? sur \d+\b", "statistique omise", text)
+    text = re.sub(r"\blignes? \d+(?:, \d+)*\b", "ligne omise", text)
+    return ":".join(str(reason.get(key)) for key in (
+        "kind", "source", "code", "rule", "value", "expected", "old_path", "new_path"
+    )) + ":" + text
+
+
+def _merge_reasons(old: list[dict[str, Any]], new: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    merged = {_reason_identity(reason): copy.deepcopy(reason) for reason in old}
+    for reason in new:
+        merged[_reason_identity(reason)] = copy.deepcopy(reason)
+    return [merged[key] for key in sorted(merged)]
+
+
+def _version_values(after: State, rules: list[dict[str, Any]]) -> dict[str, Any]:
+    files = [{"path": path, "git_blob": path} for path in after.sizes]
+    audit = document_impact._ContractAudit(
+        {"files": files}, lambda path: after.read(path, document_impact.MAX_DOC_BYTES)
+    )
+    values: dict[str, Any] = {}
+    for rule in rules:
+        if rule.get("kind") != "version":
+            continue
+        compared = audit.compare(rule)
+        values[rule["id"]] = {
+            "authority": compared.get("authority", {}),
+            "declarations": {row.get("path"): row for row in compared.get("declarations", [])},
+        }
+    return values
+
+
+def _build_context(target: str, reasons: list[dict[str, Any]], after: State,
+                   rules: list[dict[str, Any]], versions: dict[str, Any],
+                   document_hashes: dict[str, str] | None = None) -> dict[str, Any]:
+    by_id = {rule["id"]: rule for rule in rules}
+    sources: dict[str, Any] = {}
+    used_rules: dict[str, str] = {}
+    identities: set[str] = set()
+    for reason in reasons:
+        source = str(reason["source"])
+        rule_id = reason.get("rule")
+        rule = by_id.get(str(rule_id)) if rule_id is not None else None
+        if rule is not None:
+            used_rules[str(rule_id)] = _digest(rule)
+            if rule.get("kind") == "version":
+                observed = versions.get(str(rule_id), {})
+                authority = observed.get("authority", {})
+                sources[str(rule_id)] = authority.get("value") or (
+                    "NOT_CHECKED:" + str(authority.get("status", "unknown"))
+                )
+                declaration = observed.get("declarations", {}).get(target)
+                if declaration is not None:
+                    sources[f"{rule_id}:document"] = declaration.get("value") or (
+                        "NOT_CHECKED:" + str(declaration.get("status", "unknown"))
+                    )
+            else:
+                sources[source] = after.identity(source)
+        else:
+            sources[source] = after.identity(source)
+        identities.add(_reason_identity(reason))
+    document = (document_hashes or {}).get(target) or _content_sha(after, target)
+    return {
+        "document": document,
+        "sources": sources,
+        "rules": used_rules,
+        "reasons": sorted(identities),
+        "scope": {"target": target},
+    }
+
+
+def _impact_groups(report: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    groups: dict[str, dict[str, Any]] = {}
+    for row in report["impacts"]:
+        groups[row["path"]] = {
+            "reasons": [_reason(evidence) for evidence in row["evidence"]],
+            "queue": row["queue"],
+            "document_state": row["document_state"],
+            "document_sha256": row.get("document_sha256"),
+        }
+    return groups
+
+
+def _supplement_reason(group: dict[str, Any], reason: dict[str, Any]) -> None:
+    reasons = group.setdefault("reasons", [])
+    if all(_reason_identity(existing) != _reason_identity(reason) for existing in reasons):
+        reasons.append(reason)
+
+
+def _supplement_groups(groups: dict[str, dict[str, Any]], before: State, after: State) -> None:
+    changed = differences(before, after)
+    documents = [path for path, kind in changed.items()
+                 if kind == "MODIFIED" and document_signals.is_document(path)
+                 and document_signals.suffix(path) not in document_signals.GRAPHIC_DOCS
+                 and not document_signals.is_historical(path)]
+    for target in documents:
+        old_text, new_text = _text(before, target), _text(after, target)
+        if old_text is None or new_text is None:
+            continue
+        old_document = document_signals.Document(target, old_text, "text")
+        new_document = document_signals.Document(target, new_text, "text")
+        old_links, new_links = document_impact._links(target, old_text), document_impact._links(
+            target, new_text
+        )
+        for source in changed:
+            if source == target:
+                continue
+            old_cited = bool(old_document.find(source)) or source in old_links
+            new_cited = bool(new_document.find(source)) or source in new_links
+            if old_cited == new_cited:
+                continue
+            code = "DEPENDENCY_ADDED" if new_cited else "DEPENDENCY_REMOVED"
+            reason = (f"nouvelle citation de `{source}` à examiner" if new_cited else
+                      f"citation précédente de `{source}` retirée : dépendance à réexaminer")
+            group = groups.setdefault(target, {
+                "reasons": [], "queue": "NOW", "document_state": "READ",
+                "document_sha256": _content_sha(after, target),
+            })
+            _supplement_reason(group, {
+                "kind": "OBSERVED", "source": source, "code": code, "reason": reason,
+                "weight": "MEDIUM", "lines": [],
+            })
+    for target, group in groups.items():
+        if changed.get(target) != "MODIFIED":
+            continue
+        _supplement_reason(group, {
+            "kind": "OBSERVED", "source": target, "code": "DOCUMENT_MODIFIED",
+            "reason": "le document concerné a également été modifié dans cette référence",
+            "weight": "MEDIUM", "lines": [],
+        })
+
+
+def _availability(target: str, after: State, group: dict[str, Any] | None) -> str:
+    if group is not None:
+        readable = group["document_state"] in {"READ", "NO_VISIBLE_TEXT"}
+        return "A_EXAMINER" if readable else "NON_VERIFIABLE"
+    if target not in after.sizes:
+        return "NON_VERIFIABLE"
+    if document_signals.suffix(target) in document_signals.BINARY_DOCS:
+        return "NON_VERIFIABLE"
+    return "A_EXAMINER" if _content_sha(after, target) is not None else "NON_VERIFIABLE"
+
+
+def _change_rows(before: State, after: State) -> list[dict[str, Any]]:
+    rows = []
+    for path, kind in differences(before, after).items():
+        rows.append({
+            "path": path,
+            "change": kind.lower(),
+            "before_sha256": before.identity(path),
+            "after_sha256": after.identity(path),
+        })
+    return rows
+
+
+def _merge_changes(old: list[dict[str, Any]], new: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    rows = {row["path"]: copy.deepcopy(row) for row in old}
+    for row in new:
+        rows[row["path"]] = copy.deepcopy(row)
+    return [rows[path] for path in sorted(rows)]
+
+
+def _coverage(report: dict[str, Any], *, uncommitted: int | None = None,
+              unlocated: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    contract = report["coverage"]["contract"]
+    complete = contract.get("state") != "INVALID" and not contract.get("errors")
+    return {
+        "read": report["documents_scanned"],
+        "not_read": copy.deepcopy(report["documents_not_read"]),
+        "git_history": report["coverage"]["history"]["state"],
+        "notion": "not_checked",
+        "contract": copy.deepcopy(contract),
+        "limitations": copy.deepcopy(report["limitations"]),
+        "analysis_complete": complete,
+        "sources_unavailable": [
+            row for row in report["documents_not_read"]
+            if row.get("state") in {"NOT_AVAILABLE", "READ_ERROR", "NOT_FOUND"}
+        ],
+        "uncommitted": ({"count": uncommitted, "excluded": True} if uncommitted is not None
+                        else "NOT_EVALUATED_NO_CLONE_DECLARED"),
+        "unlocated_deliveries": copy.deepcopy(unlocated or []),
+    }
+
+
+def _minor_change(before: State, after: State) -> bool:
+    changed = differences(before, after)
+    if len(changed) != 1:
+        return False
+    path, kind = next(iter(changed.items()))
+    if kind != "MODIFIED" or not document_signals.is_document(path):
+        return False
+    if document_signals.suffix(path) in document_signals.GRAPHIC_DOCS:
+        return False
+    old, new = _text(before, path), _text(after, path)
+    if old is None or new is None:
+        return False
+    if document_impact._links(path, old) != document_impact._links(path, new):
+        return False
+    old_marks = [line for line in old.splitlines() if line.startswith("#")]
+    new_marks = [line for line in new.splitlines() if line.startswith("#")]
+    if old_marks != new_marks or document_signals.code_spans(old) != document_signals.code_spans(new):
+        return False
+    if re.findall(r"(?<![\w.])v?\d+(?:\.\d+)+", old) != re.findall(
+            r"(?<![\w.])v?\d+(?:\.\d+)+", new):
+        return False
+    old_words = re.findall(r"[\w]+", old, re.UNICODE)
+    new_words = re.findall(r"[\w]+", new, re.UNICODE)
+    if len(old_words) != len(new_words):
+        return False
+    differences_found = 0
+    for left, right in zip(old_words, new_words, strict=True):
+        if left == right:
+            continue
+        if any(character.isdigit() for character in left + right):
+            return False
+        import difflib
+        if difflib.SequenceMatcher(None, left.casefold(), right.casefold()).ratio() < 0.75:
+            return False
+        differences_found += 1
+    return 0 < differences_found <= 2
+
+
+def _new_dossier(project: Path, repository: str, base: dict[str, Any], target: dict[str, Any],
+                 opened_by: str, title: str, level: str, analysis_id: str) -> dict[str, Any]:
+    return {
+        "schema": SCHEMA,
+        "id": f"chg-{now()[:10]}-{analysis_id[:12]}",
+        "project_id": project.name,
+        "title": title,
+        "level": level,
+        "source": {"repository": repository, "base": copy.deepcopy(base),
+                   "target": copy.deepcopy(target)},
+        "opened_by": opened_by,
+        "changes": [],
+        "coverage": {"read": 0, "not_read": [], "analysis_complete": False},
+        "items": [],
+        "history": [],
+        "analyses": [],
+        "closed": None,
+    }
+
+
+def _analysis_record(analysis_id: str, base: dict[str, Any], target: dict[str, Any],
+                     base_digest: str, target_digest: str, rules_digest: str,
+                     report: dict[str, Any], complete: bool) -> dict[str, Any]:
+    return {
+        "id": analysis_id, "at": now(), "base": copy.deepcopy(base), "target": copy.deepcopy(target),
+        "base_content_sha256": base_digest, "target_content_sha256": target_digest,
+        "rules_sha256": rules_digest, "report_sha256": _digest(report), "complete": complete,
+    }
+
+
+def _last_from_record(record: dict[str, Any], dossier_id: str | None) -> dict[str, Any]:
+    return {
+        "analysis_id": record["id"], "dossier_id": dossier_id,
+        "base": record["base"], "target": record["target"],
+        "base_content_sha256": record["base_content_sha256"],
+        "target_content_sha256": record["target_content_sha256"],
+        "rules_sha256": record["rules_sha256"], "at": record["at"],
+        "complete": record["complete"],
+    }
+
+
+def _recover_analysis(project: Path, state: dict[str, Any], repository: str,
+                      analysis_id: str, *, recalculate: bool = False) -> dict[str, Any] | None:
+    for dossier in list_dossiers(project, repository=repository):
+        record = next(
+            (row for row in dossier.get("analyses", []) if row.get("id") == analysis_id), None
+        )
+        if record is None:
+            continue
+        row = _repo_state(state, repository)
+        row["last_analysis"] = _last_from_record(record, dossier["id"])
+        row["pending"] = None
+        row["last_error"] = None
+        if recalculate:
+            row["context_stale"] = False
+        _clear_delivery_error(state)
+        _write(project / STATE, state)
+        return {"status": "DUPLICATE_RECOVERED", "dossier_id": dossier["id"],
+                "analysis_id": analysis_id}
+    return None
+
+
+def _complete_reference(project: Path, state: dict[str, Any], repository: str,
+                        record: dict[str, Any], dossier_id: str | None) -> dict[str, Any]:
+    row = _repo_state(state, repository)
+    previous_reference = (row.get("last_analysis") or {}).get("target", {})
+    if dossier_id is not None:
+        dossier = load_dossier(project, dossier_id)
+        if dossier.get("closed") is not None:
+            raise ChangeError("un dossier clos ne peut pas compléter une référence")
+        previous_reference = dossier["source"]["target"]
+    record = copy.deepcopy(record)
+    record["target"] = {**previous_reference, **record["target"]}
+    if dossier_id is not None:
+        previous = copy.deepcopy(dossier["source"]["target"])
+        dossier["source"]["target"] = copy.deepcopy(record["target"])
+        dossier.setdefault("analyses", []).append(record)
+        _history(dossier, "reference-completee", previous=previous,
+                 analysis_id=record["id"], by="analysis")
+        _write(dossier_path(project, dossier_id), validate_dossier(dossier, project_id=project.name))
+    row["last_analysis"] = _last_from_record(record, dossier_id)
+    row["pending"] = None
+    row["last_error"] = None
+    _clear_delivery_error(state)
+    _write(project / STATE, state)
+    return {"status": "REFERENCE_COMPLETED", "dossier_id": dossier_id,
+            "analysis_id": record["id"]}
+
+
+def _move_context(context: dict[str, Any], old: str, new: str) -> dict[str, Any]:
+    moved = copy.deepcopy(context)
+    sources = moved.get("sources", {})
+    if old in sources and new not in sources:
+        sources[new] = sources.pop(old)
+    moved["reasons"] = [value.replace(f":{old}:", f":{new}:") for value in moved.get("reasons", [])]
+    if moved.get("scope", {}).get("target") == old:
+        moved["scope"]["target"] = new
+    return moved
+
+
+def _next_item_id(items: list[dict[str, Any]]) -> str:
+    numbers = [int(item["id"].split("-")[1]) for item in items]
+    return f"i-{max(numbers, default=0) + 1:02d}"
+
+
+def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]], after: State,
+                     rules: list[dict[str, Any]], versions: dict[str, Any], analysis_id: str,
+                     report: dict[str, Any], document_hashes: dict[str, str] | None = None,
+                     carried: list[dict[str, Any]] | None = None) -> None:
+    items = dossier.setdefault("items", [])
+    for row in carried or []:
+        items.append(copy.deepcopy(row))
+    moves = {move["from"]: move for move in report.get("moves", [])
+             if move.get("certainty") == "CERTAIN" and move.get("to")}
+    for item in items:
+        old_target = item["target"]
+        move = moves.get(old_target)
+        if move is not None:
+            new_target = str(move["to"])
+            if _content_sha(after, new_target) == item.get("observed_context", {}).get("document"):
+                item["target"] = new_target
+                item["reasons"] = [
+                    {**reason, "source": new_target} if reason.get("source") == old_target
+                    else reason for reason in item["reasons"]
+                ]
+                item["move_context"] = {"from": old_target, "to": new_target}
+                _history(dossier, "deplacer", item=item["id"], previous=old_target,
+                         target=new_target, by="analysis")
+        group = groups.get(item["target"])
+        previous_availability = item.get("availability")
+        item["reasons"] = _merge_reasons(item["reasons"], group["reasons"] if group else [])
+        if group:
+            item["queue"] = group["queue"]
+        item["availability"] = _availability(item["target"], after, group)
+        observed = _build_context(item["target"], item["reasons"], after, rules, versions,
+                                  document_hashes)
+        item["observed_context"] = observed
+        decision = item.get("decision")
+        move_context = item.pop("move_context", None)
+        if not isinstance(decision, dict):
+            continue
+        before_context = copy.deepcopy(decision.get("context", {}))
+        if move_context:
+            before_context = _move_context(
+                before_context, move_context["from"], move_context["to"]
+            )
+        changes = compare_context(before_context, observed)
+        if previous_availability == "NON_VERIFIABLE" and item["availability"] == "A_EXAMINER":
+            changes.append({"field": "availability", "before": "NON_VERIFIABLE",
+                            "after": "A_EXAMINER"})
+        if decision.get("state") == "REPORTE" and effective_state(item) == "A_EXAMINER":
+            changes.append({"field": "until", "before": decision.get("until"),
+                            "after": "échéance atteinte"})
+        if changes and not item.get("invalidations"):
+            invalidation = {"at": now(), "analysis_id": analysis_id, "differences": changes}
+            item["invalidations"] = [invalidation]
+            _history(dossier, "perimer", item=item["id"], previous=copy.deepcopy(decision),
+                     differences=changes, by="analysis")
+    known = {item["target"] for item in items}
+    for target, group in groups.items():
+        if target in known:
+            continue
+        reasons = group["reasons"]
+        items.append({
+            "id": _next_item_id(items),
+            "target": target,
+            "reasons": reasons,
+            "decision": None,
+            "observed_context": _build_context(target, reasons, after, rules, versions,
+                                               document_hashes),
+            "invalidations": [],
+            "destinations": [],
+            "availability": _availability(target, after, group),
+            "queue": group["queue"],
+        })
+    if len(items) > MAX_ITEMS:
+        raise ChangeError(f"plus de {MAX_ITEMS} conséquences : dossier refusé sans coupe muette")
+
+
+def _destination_same_content(old: dict[str, Any], new: dict[str, Any]) -> bool:
+    keys = ("proposal_sha256", "content_sha256")
+    return all(old.get(key) == new.get(key) for key in keys if key in old or key in new)
+
+
+def _reconcile_destinations(dossier: dict[str, Any], item: dict[str, Any],
+                            updates: dict[str, list[dict[str, Any]]], analysis_id: str) -> None:
+    if item["target"] not in updates:
+        return
+    current = updates[item["target"]]
+    if not isinstance(current, list) or any(not isinstance(row, dict) for row in current):
+        raise SchemaError("destinations observées invalides")
+    for row in current:
+        if not isinstance(row.get("to"), str) or not row["to"]:
+            raise SchemaError("destination observée invalide")
+        if row.get("receipt") is not None:
+            _relative(row["receipt"], label="reçu")
+    previous = copy.deepcopy(item.get("destinations", []))
+    by_target = {str(row["to"]): row for row in current}
+    if len(by_target) != len(current):
+        raise SchemaError("destination observée répétée")
+    merged = []
+    changed = False
+    for old in previous:
+        target = str(old["to"])
+        new = by_target.get(target)
+        if new is None:
+            old["state"] = "NON_VERIFIEE"
+            old["invalidations"] = [*old.get("invalidations", []), {
+                "at": now(), "analysis_id": analysis_id, "reason": "DESTINATION_REMOVED",
+            }]
+            changed = True
+        elif not _destination_same_content(old, new):
+            old["previous_proposal_sha256"] = old.get("proposal_sha256")
+            old["proposal_sha256"] = new.get("proposal_sha256")
+            old["content_sha256"] = new.get("content_sha256")
+            old["state"] = "NON_VERIFIEE"
+            old["invalidations"] = [*old.get("invalidations", []), {
+                "at": now(), "analysis_id": analysis_id, "reason": "DESTINATION_CHANGED",
+            }]
+            changed = True
+        else:
+            old["state"] = new.get("state", old.get("state", "NON_VERIFIEE"))
+            old["receipt"] = new.get("receipt", old.get("receipt"))
+        merged.append(old)
+    known = {str(row["to"]) for row in previous}
+    for new in current:
+        if new["to"] in known:
+            continue
+        merged.append({**copy.deepcopy(new), "state": "NON_VERIFIEE", "invalidations": [{
+            "at": now(), "analysis_id": analysis_id, "reason": "DESTINATION_ADDED",
+        }]})
+        changed = True
+    item["destinations"] = merged
+    decision = item.get("decision")
+    if changed and isinstance(decision, dict) and decision.get("state") == "PROPOSE" \
+            and not item.get("invalidations"):
+        item["invalidations"] = [{
+            "at": now(), "analysis_id": analysis_id,
+            "differences": [{"field": "destinations", "before": "PROPOSE",
+                             "after": "NON_VERIFIEE"}],
+        }]
+    if changed:
+        _history(dossier, "destination-perimee", item=item["id"], analysis_id=analysis_id,
+                 destinations=copy.deepcopy(merged), by="analysis")
+
+
+def _carried_items(project: Path, repository: str, after: State,
+                   rules: list[dict[str, Any]], versions: dict[str, Any],
+                   analysis_id: str) -> list[dict[str, Any]]:
+    carried: list[dict[str, Any]] = []
+    closed = [row for row in list_dossiers(project, repository=repository) if row.get("closed")]
+    closed.sort(key=lambda row: (str(row["closed"].get("at", "")), row["id"]))
+    latest: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+    for dossier in closed:
+        for item in dossier["items"]:
+            if isinstance(item.get("decision"), dict):
+                latest[item["target"]] = (dossier, item)
+    for target, (dossier, previous) in latest.items():
+        decision = previous["decision"]
+        observed = _build_context(target, previous["reasons"], after, rules, versions)
+        differences_found = compare_context(decision.get("context", {}), observed)
+        state = decision["state"]
+        if state == "ACCEPTE_NON_VERIFIE":
+            carried.append({
+                "id": _next_item_id(carried), "target": target,
+                "reasons": copy.deepcopy(previous["reasons"]), "decision": None,
+                "observed_context": observed, "invalidations": [], "destinations": [],
+                "availability": previous.get("availability", "NON_VERIFIABLE"),
+                "queue": previous.get("queue", "NOW"),
+                "reserve_from": {"dossier": dossier["id"], "item": previous["id"]},
+            })
+        elif differences_found:
+            carried.append({
+                "id": _next_item_id(carried), "target": target,
+                "reasons": copy.deepcopy(previous["reasons"]),
+                "decision": copy.deepcopy(decision), "observed_context": observed,
+                "invalidations": [{"at": now(), "analysis_id": analysis_id,
+                                   "differences": differences_found}],
+                "destinations": copy.deepcopy(previous.get("destinations", [])),
+                "availability": "A_EXAMINER", "queue": previous.get("queue", "NOW"),
+                "carried_from": {"dossier": dossier["id"], "item": previous["id"]},
+            })
+        elif state == "DIFFERENCE_VOULUE":
+            carried.append({
+                "id": _next_item_id(carried), "target": target,
+                "reasons": copy.deepcopy(previous["reasons"]),
+                "decision": copy.deepcopy(decision), "observed_context": observed,
+                "invalidations": [], "destinations": copy.deepcopy(previous.get("destinations", [])),
+                "availability": previous.get("availability", "A_EXAMINER"),
+                "queue": previous.get("queue", "NOW"),
+                "carried_from": {"dossier": dossier["id"], "item": previous["id"]},
+            })
+    return carried
+
+
+def _store_snapshot(project: Path, analysis_id: str, after: State) -> str:
+    root = getattr(after, "root", None)
+    if not isinstance(root, Path):
+        raise ChangeError("un instantané de livraison exige un dossier source")
+    relative = (SNAPSHOTS / analysis_id).as_posix()
+    destination = project / relative
+    manifest_path = destination / "manifest.json"
+    files = destination / "files"
+    if manifest_path.exists():
+        manifest = _read(manifest_path)
+        actual = _content_digest(_folder_state(files))
+        if manifest.get("analysis_id") != analysis_id or manifest.get("digest") != actual:
+            raise ChangeError("instantané de livraison existant divergent")
+        return (Path(relative) / "files").as_posix()
+    snapshot_root = project / SNAPSHOTS
+    if snapshot_root.is_symlink():
+        raise ChangeError("dossier d'instantanés lié refusé")
+    snapshot_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    with tempfile.TemporaryDirectory(prefix=".change-snapshot-", dir=snapshot_root) as staging:
+        staged = Path(staging) / "snapshot"
+        shutil.copytree(root, staged / "files")
+        digest = _content_digest(_folder_state(staged / "files"))
+        _write(staged / "manifest.json", {
+            "schema": 1, "analysis_id": analysis_id, "digest": digest,
+            "created_at": now(), "portable": True,
+        })
+        if destination.exists():
+            raise ChangeError("instantané de livraison déjà présent")
+        staged.rename(destination)
+    return (Path(relative) / "files").as_posix()
+
+
+def analyse_states(project: Path, repository: str, base: dict[str, Any], target: dict[str, Any],
+                   before: State, after: State, *, opened_by: str = "demande",
+                   title: str | None = None, level: str | None = None,
+                   rules: list[dict[str, Any]] | None = None,
+                   history: dict[str, Any] | None = None, missing: dict[str, str] | None = None,
+                   uncommitted: int | None = None,
+                   unlocated: list[dict[str, Any]] | None = None,
+                   document_hashes: dict[str, str] | None = None,
+                   recalculate: bool = False,
+                   destination_updates: dict[str, list[dict[str, Any]]] | None = None,
+                   ) -> dict[str, Any]:
+    repository = source_connectors._safe_repo(repository)
+    base = _reference(base, label="base")
+    target = _reference(target, label="cible")
+    if opened_by not in ORIGINS:
+        raise ChangeError("origine d'analyse invalide")
+    if uncommitted is not None and (type(uncommitted) is not int or uncommitted < 0):
+        raise ChangeError("nombre de modifications non commitées invalide")
+    private_rules, _mapping, _raw = _private_map(project)
+    rules = private_rules if rules is None else rules
+    rules_digest = _digest(rules)
+    destination_digest = (_digest(destination_updates)
+                          if destination_updates is not None else None)
+    with _lock(project, create=True):
+        state = _load_state(project)
+        row = _repo_state(state, repository)
+        base_digest, target_digest = _content_digest(before), _content_digest(after)
+        snapshot = None
+        if "delivery" in target and "snapshot" not in target:
+            preliminary = _digest({
+                "base": base, "target": target, "base_content": base_digest,
+                "target_content": target_digest, "rules": rules_digest, "engine": 2,
+                "recalculate": recalculate,
+                "destinations": destination_digest,
+            })
+            snapshot = _store_snapshot(project, preliminary, after)
+            target = {**target, "snapshot": snapshot}
+        analysis_id = _digest({
+            "base": base, "target": target, "base_content": base_digest,
+            "target_content": target_digest, "rules": rules_digest, "engine": 2,
+            "recalculate": recalculate,
+            "destinations": destination_digest,
+        })
+        last = row.get("last_analysis")
+        if not recalculate and isinstance(last, dict) and last.get("analysis_id") == analysis_id:
+            return {"status": "DUPLICATE", "dossier_id": last.get("dossier_id"),
+                    "analysis_id": analysis_id}
+        recovered = _recover_analysis(
+            project, state, repository, analysis_id, recalculate=recalculate
+        )
+        if recovered is not None:
+            return recovered
+        if not recalculate and isinstance(last, dict) and all((
+                last.get("target_content_sha256") == target_digest,
+                last.get("rules_sha256") == rules_digest,
+                last.get("base_content_sha256") == base_digest
+                or last.get("target_content_sha256") == base_digest,
+        )):
+            record = _analysis_record(analysis_id, base, target, base_digest, target_digest,
+                                      rules_digest, {"duplicate": True}, bool(last.get("complete")))
+            return _complete_reference(project, state, repository, record,
+                                       last.get("dossier_id"))
+        report = document_impact.analyse(
+            after, before=before, rules=rules, history=history, missing=missing
+        )
+        groups = _impact_groups(report)
+        _supplement_groups(groups, before, after)
+        for path, group in groups.items():
+            if group.get("document_sha256") and document_hashes is not None:
+                document_hashes.setdefault(path, group["document_sha256"])
+        for delivery in unlocated or []:
+            path = str(delivery["path"])
+            groups[path] = {
+                "reasons": [{
+                    "kind": "NOT_CHECKED", "source": path, "code": "DELIVERY_LOCATION_UNKNOWN",
+                    "reason": "fichier livré sans emplacement connu dans le dépôt : "
+                              "emplacement à préciser",
+                    "weight": "NOT_CHECKED", "lines": [],
+                }],
+                "queue": "NOW", "document_state": "NOT_CHECKED",
+                "document_sha256": delivery.get("sha256"),
+            }
+        coverage = _coverage(report, uncommitted=uncommitted, unlocated=unlocated)
+        actual_changes = _change_rows(before, after)
+        minor = _minor_change(before, after)
+        open_rows = list_dossiers(project, repository=repository, include_closed=False)
+        if len(open_rows) > 1:
+            raise ChangeError("plusieurs dossiers ouverts pour le même projet et le même dépôt")
+        carried = [] if open_rows else _carried_items(
+            project, repository, after, rules, _version_values(after, rules), analysis_id
+        )
+        if not open_rows and not groups and not carried and not minor:
+            record = _analysis_record(analysis_id, base, target, base_digest, target_digest,
+                                      rules_digest, report, coverage["analysis_complete"])
+            row["last_analysis"] = _last_from_record(record, None)
+            row["pending"] = None
+            row["last_error"] = None
+            if recalculate:
+                row["context_stale"] = False
+            _clear_delivery_error(state)
+            _write(project / STATE, state)
+            return {"status": "UNCHANGED", "analysis_id": analysis_id,
+                    "coverage": coverage}
+        if open_rows:
+            dossier = open_rows[0]
+            previous_target = copy.deepcopy(dossier["source"]["target"])
+            dossier["source"]["target"] = copy.deepcopy(target)
+        else:
+            dossier = _new_dossier(
+                project, repository, base, target, opened_by,
+                title or "Changement analysé localement",
+                level or ("mineur" if minor and not groups else "normal"), analysis_id,
+            )
+            previous_target = copy.deepcopy(base)
+        dossier["changes"] = _merge_changes(dossier.get("changes", []), actual_changes)
+        dossier["coverage"] = coverage
+        _reconcile_items(
+            dossier, groups, after, rules, _version_values(after, rules), analysis_id,
+            report, document_hashes, carried,
+        )
+        if destination_updates is not None:
+            for item in dossier["items"]:
+                _reconcile_destinations(dossier, item, destination_updates, analysis_id)
+        if level is not None:
+            if level not in LEVELS:
+                raise ChangeError("niveau de changement invalide")
+            dossier["level"] = level
+        record = _analysis_record(analysis_id, base, target, base_digest, target_digest,
+                                  rules_digest, report, coverage["analysis_complete"])
+        dossier.setdefault("analyses", []).append(record)
+        _history(dossier, "analyser", previous=previous_target, analysis_id=analysis_id,
+                 complete=coverage["analysis_complete"], by="analysis")
+        if minor and not dossier["items"] and not open_rows:
+            dossier["level"] = "mineur"
+            dossier["closed"] = {
+                "state": "CLOS", "at": now(), "by": "analysis",
+                "note": "Correction mineure : aucune conséquence repérée",
+                "counts": {}, "reserves": [], "not_read": len(coverage["not_read"]),
+                "exception": False,
+            }
+            _history(dossier, "clore", previous=None, state="CLOS",
+                     note=dossier["closed"]["note"], by="analysis")
+        validate_dossier(dossier, project_id=project.name)
+        if open_rows:
+            _write(dossier_path(project, dossier["id"]), dossier)
+        else:
+            _save_new_dossier(project, dossier)
+        row["last_analysis"] = _last_from_record(record, dossier["id"])
+        row["pending"] = None
+        row["last_error"] = None
+        if recalculate:
+            row["context_stale"] = False
+        _clear_delivery_error(state)
+        row["remote"] = {**row.get("remote", {}), "local_analysis": now(), "notion": "NOT_CHECKED"}
+        _write(project / STATE, state)
+        return {
+            "status": "ANALYSED", "dossier_id": dossier["id"], "analysis_id": analysis_id,
+            "items": len(dossier["items"]), "coverage": coverage,
+            "closure": closure_status(dossier),
+        }
+
+
+def _latest_reference(project: Path, repository: str) -> dict[str, str]:
+    _initial_dir, initial = github_refresh._initial(project, repository)
+    current = next((row for row in github_refresh.inspect(project)
+                    if row["repository"] == repository), None)
+    return {"commit": str(current["current_commit"] if current else initial)}
+
+
+def _snapshot_for_ref(project: Path, repository: str, reference: dict[str, Any]) -> FolderState:
+    if "commit" in reference:
+        commit = source_connectors._safe_sha(str(reference["commit"]))
+        initial_dir, initial = github_refresh._initial(project, repository)
+        if commit == initial:
+            return _folder_state(initial_dir)
+        root, _hashes = github_refresh._snapshot(project, repository, commit)
+        return _folder_state(root)
+    if "snapshot" in reference:
+        root = project / _relative(reference["snapshot"], label="instantané")
+        manifest = _read(root.parent / "manifest.json")
+        state = _folder_state(root)
+        if manifest.get("digest") != _content_digest(state):
+            raise ChangeError("instantané local modifié depuis son analyse")
+        return state
+    raise ChangeError("référence sans instantané local exploitable")
+
+
+def _missing(root: Path) -> dict[str, str]:
+    provenance = root / ".source-provenance.json"
+    manifest = root.parent / "manifest.json"
+    path = provenance if provenance.is_file() else manifest
+    if not path.is_file():
+        return {}
+    value = read_json(path)
+    source = value.get("source")
+    if not isinstance(source, dict):
+        source = value
+    rows = source.get("excluded_files", [])
+    if not isinstance(rows, list):
+        return {}
+    return {str(row["path"]): str(row.get("reason", "exclu de la copie"))
+            for row in rows if isinstance(row, dict) and "path" in row}
+
+
+def prepare_reference(project: Path, repository: str, target: dict[str, Any], *,
+                      base: dict[str, Any] | None = None,
+                      opened_by: str = "actualisation",
+                      uncommitted: int | None = None) -> dict[str, Any]:
+    repository = source_connectors._safe_repo(repository)
+    target = _reference(target, label="cible")
+    if opened_by not in ORIGINS:
+        raise ChangeError("origine de référence invalide")
+    with _lock(project, create=True):
+        state = _load_state(project)
+        row = _repo_state(state, repository)
+        last = row.get("last_analysis")
+        if base is None:
+            base = copy.deepcopy(last["target"]) if isinstance(last, dict) else _latest_reference(
+                project, repository
+            )
+        base = _reference(base, label="base")
+        if isinstance(last, dict) and not row.get("pending") and (
+                last.get("target") == target
+                or target.get("commit") is not None
+                and (last.get("target", {}).get("commit")
+                     or last.get("target", {}).get("repository_commit")) == target.get("commit")):
+            return {"status": "DUPLICATE", "target": target}
+        pending = {
+            "kind": "reference", "base": base, "target": target, "opened_by": opened_by,
+            "created_at": now(),
+            **({"uncommitted": uncommitted} if uncommitted is not None else {}),
+        }
+        row["pending"] = pending
+        row["last_error"] = None
+        row["remote"] = {**row.get("remote", {}), "github": {
+            "at": now(), "commit": target.get("commit"), "state": "LOCAL_SNAPSHOT_KNOWN",
+        }}
+        _write(project / STATE, state)
+        return {"status": "PREPARED", "pending": pending}
+
+
+def _error_text(project: Path, error: BaseException) -> str:
+    text = str(error) or type(error).__name__
+    text = text.replace(str(project), "<projet>")
+    text = text.replace(tempfile.gettempdir(), "<temp>")
+    return text[:1000]
+
+
+def _record_error(project: Path, repository: str, reason: str) -> None:
+    reason = reason.replace(str(project), "<projet>").replace(tempfile.gettempdir(), "<temp>")
+    with _lock(project, create=True):
+        state = _load_state(project)
+        row = _repo_state(state, repository)
+        pending = row.get("pending")
+        row["last_error"] = {
+            "at": now(), "reason": reason[:1000],
+            "target": copy.deepcopy(pending.get("target")) if isinstance(pending, dict) else None,
+        }
+        _write(project / STATE, state)
+
+
+def _record_project_error(project: Path, reason: str, *, scope: str | None = None) -> None:
+    with _lock(project, create=True):
+        state = _load_state(project)
+        state["project_error"] = {
+            "at": now(), "scope": scope,
+            "reason": reason.replace(str(project), "<projet>").replace(
+                tempfile.gettempdir(), "<temp>"
+            )[:1000],
+        }
+        _write(project / STATE, state)
+
+
+def _clear_delivery_error(state: dict[str, Any]) -> None:
+    if (state.get("project_error") or {}).get("scope") == "delivery":
+        state["project_error"] = None
+
+
+def _package_records(package: dict[str, Any]) -> list[dict[str, Any]]:
+    if package.get("schema_version") != "1.0.0":
+        raise ChangeError("version du manifeste de livraison non comprise")
+    records = package.get("files")
+    if not isinstance(records, list):
+        raise ChangeError("inventaire de livraison invalide")
+    seen: set[str] = set()
+    for record in records:
+        if not isinstance(record, dict):
+            raise ChangeError("fichier livré invalide")
+        path = _relative(record.get("path"), label="fichier livré")
+        if path in seen:
+            raise ChangeError(f"fichier livré répété: {path}")
+        seen.add(path)
+        if not isinstance(record.get("sha256"), str) or not HEX64.fullmatch(record["sha256"]):
+            raise ChangeError("empreinte de fichier livré invalide")
+        if type(record.get("size")) is not int or record["size"] < 0:
+            raise ChangeError("taille de fichier livré invalide")
+    aggregate = package.get("aggregate_sha256")
+    if not isinstance(aggregate, str) or not HEX64.fullmatch(aggregate):
+        raise ChangeError("empreinte aggregate_sha256 de livraison invalide")
+    if aggregate_records(records) != aggregate:
+        raise ChangeError("empreinte aggregate_sha256 divergente de l'inventaire")
+    return records
+
+
+def _delivery_after(
+    project: Path, repository: str, pending: dict[str, Any], root: Path,
+) -> tuple[FolderState, list[dict[str, Any]], dict[str, str], dict[str, str]]:
+    latest = _latest_reference(project, repository)
+    current = _snapshot_for_ref(project, repository, latest)
+    missing = _missing(current.root)
+    assert_no_symlinks(current.root, label="base de livraison")
+    shutil.copytree(current.root, root, dirs_exist_ok=True)
+    _rules, mapping, _raw = _private_map(project)
+    package_relative = _relative(pending["package_manifest"], label="manifeste de livraison")
+    package = read_json(project / package_relative)
+    records = _package_records(package)
+    unlocated: list[dict[str, Any]] = []
+    hashes: dict[str, str] = {}
+    for record in records:
+        if not isinstance(record, dict):
+            raise ChangeError("fichier livré invalide")
+        package_path = _relative(record.get("path"), label="fichier livré")
+        expected = record.get("sha256")
+        if not isinstance(expected, str) or not HEX64.fullmatch(expected):
+            raise ChangeError("empreinte de fichier livré invalide")
+        source = project / package_path
+        if source.is_symlink() or not source.is_file():
+            raise ChangeError(f"fichier livré absent ou lié: {package_path}")
+        actual = hashlib.sha256(source.read_bytes()).hexdigest()
+        if actual != expected or source.stat().st_size != record["size"]:
+            raise ChangeError(f"fichier livré modifié depuis le paquet: {package_path}")
+        destination = mapping.get(package_path)
+        if destination is None:
+            unlocated.append({"path": package_path, "sha256": expected,
+                              "reason": "emplacement à préciser"})
+            hashes[package_path] = expected
+            continue
+        target = root / destination
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if target.exists():
+            target.unlink()
+        shutil.copyfile(source, target)
+    return _folder_state(root), unlocated, hashes, missing
+
+
+def process_pending(project: Path, repository: str, *, raise_errors: bool = False) -> dict[str, Any]:
+    repository = source_connectors._safe_repo(repository)
+    try:
+        with _lock(project, create=True):
+            state = _load_state(project)
+            row = _repo_state(state, repository)
+            pending = copy.deepcopy(row.get("pending"))
+        if not isinstance(pending, dict):
+            return {"status": "NO_PENDING", "repository": repository}
+        if pending.get("kind") == "delivery" and read_json(
+                project / "project.json").get("status") != "COMPLETE":
+            return {"status": "NOT_VALIDATED", "repository": repository,
+                    "reason": "livraison non validée : aucune analyse"}
+        base = _reference(pending["base"], label="base")
+        target = _reference(pending["target"], label="cible")
+        before = _snapshot_for_ref(project, repository, base)
+        if pending.get("kind") == "delivery":
+            with tempfile.TemporaryDirectory(prefix="clawfedora-delivery-") as temporary:
+                after, unlocated, hashes, missing = _delivery_after(
+                    project, repository, pending, Path(temporary) / "files"
+                )
+                result = analyse_states(
+                    project, repository, base, target, before, after,
+                    opened_by=str(pending.get("opened_by", "livraison")),
+                    title="Livraison validée", missing=missing,
+                    uncommitted=pending.get("uncommitted"), unlocated=unlocated,
+                    document_hashes=hashes, recalculate=bool(pending.get("recalculate")),
+                    destination_updates=pending.get("destination_updates"),
+                )
+        else:
+            after = _snapshot_for_ref(project, repository, target)
+            result = analyse_states(
+                project, repository, base, target, before, after,
+                opened_by=str(pending.get("opened_by", "actualisation")),
+                title="Actualisation de référence", missing=_missing(Path(after.root)),
+                uncommitted=pending.get("uncommitted"),
+                recalculate=bool(pending.get("recalculate")),
+                destination_updates=pending.get("destination_updates"),
+            )
+        return result
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        reason = _error_text(project, exc)
+        try:
+            _record_error(project, repository, reason)
+        except (OSError, ValueError) as state_exc:
+            reason += f" ; état d'erreur non enregistré: {state_exc}"
+        if raise_errors:
+            raise
+        return {"status": "ERROR", "repository": repository, "reason": reason[:1200]}
+
+
+def prepare_delivery(repo_root: Path | None, project: Path) -> dict[str, Any]:
+    repositories = _repositories(project)
+    if len(repositories) != 1:
+        raise ChangeError("la livraison exige un unique dépôt GitHub lié sans ambiguïté")
+    repository = next(iter(repositories))
+    if repo_root is None:
+        package_path = project / "deliverables/package_manifest.json"
+    else:
+        from clawfedora import project_engine
+        package_path = project_engine._artifact(repo_root, project, "package_manifest")
+    if not package_path.is_file():
+        raise ChangeError("manifeste de livraison absent : deliverables/package_manifest.json")
+    package = read_json(package_path)
+    _package_records(package)
+    aggregate = package["aggregate_sha256"]
+    with _lock(project, create=True):
+        state = _load_state(project)
+        row = _repo_state(state, repository)
+        last = row.get("last_analysis")
+        latest = _latest_reference(project, repository)
+        target = {"delivery": aggregate, "repository_commit": latest["commit"]}
+        if isinstance(last, dict) and last.get("target", {}).get("delivery") == aggregate \
+                and (last.get("target", {}).get("commit")
+                     or last.get("target", {}).get("repository_commit")) == latest["commit"] \
+                and not row.get("pending"):
+            if row.get("last_error") is not None or state.get("project_error") is not None:
+                row["last_error"] = None
+                state["project_error"] = None
+                _write(project / STATE, state)
+            return {"status": "DUPLICATE", "target": target}
+        base = copy.deepcopy(last["target"]) if isinstance(last, dict) else latest
+        pending = {
+            "kind": "delivery", "base": _reference(base, label="base"), "target": target,
+            "opened_by": "livraison", "created_at": now(),
+            "package_manifest": package_path.relative_to(project).as_posix(),
+        }
+        row["pending"] = pending
+        row["last_error"] = None
+        state["project_error"] = None
+        _write(project / STATE, state)
+        return {"status": "PREPARED", "pending": pending}
+
+
+def prepare_delivery_safely(repo_root: Path | None, project: Path) -> dict[str, Any]:
+    try:
+        return prepare_delivery(repo_root, project)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        reason = _error_text(project, exc)
+        with contextlib.suppress(OSError, ValueError):
+            _record_project_error(project, reason, scope="delivery")
+            repositories = _repositories(project)
+            if len(repositories) == 1:
+                _record_error(project, next(iter(repositories)), reason)
+        return {"status": "ERROR", "reason": reason[:1000]}
+
+
+def process_delivery_safely(repo_root: Path | None, project: Path) -> dict[str, Any]:
+    try:
+        repositories = _repositories(project)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        reason = _error_text(project, exc)
+        with contextlib.suppress(OSError, ValueError):
+            _record_project_error(project, reason, scope="delivery")
+        return {"status": "DELIVERY_ANALYSIS", "results": [
+            {"status": "ERROR", "reason": reason},
+        ]}
+    results = [process_pending(project, repository) for repository in repositories]
+    return {"status": "DELIVERY_ANALYSIS", "results": results}
+
+
+def _initialize(project: Path) -> None:
+    with _lock(project, create=True):
+        state = _load_state(project)
+        changed = False
+        for repository, (directory, commit) in _repositories(project).items():
+            if repository in state["repositories"]:
+                continue
+            provenance = read_json(directory / ".source-provenance.json")
+            state["repositories"][repository] = {
+                "last_analysis": None, "pending": None, "last_error": None,
+                "baseline": {"commit": commit, "past": "NEVER_CHECKED_BEFORE_G11_2"},
+                "remote": {"github": {
+                    "at": provenance.get("captured_at"), "commit": commit,
+                    "state": "INITIAL_SNAPSHOT_ONLY",
+                }, "notion": "NOT_CHECKED"},
+            }
+            changed = True
+        if changed:
+            _write(project / STATE, state)
+
+
+def _cancel_unvalidated(project: Path, repository: str) -> bool:
+    if read_json(project / "project.json").get("status") == "COMPLETE":
+        return False
+    with _lock(project, create=True):
+        state = _load_state(project)
+        row = _repo_state(state, repository)
+        pending = row.get("pending")
+        if not isinstance(pending, dict) or pending.get("kind") != "delivery":
+            return False
+        row["pending"] = None
+        row["last_error"] = None
+        if (state.get("project_error") or {}).get("scope") == "delivery":
+            state["project_error"] = None
+        _write(project / STATE, state)
+        return True
+
+
+def prepare_context_recalculation(project: Path, repository: str) -> dict[str, Any]:
+    repository = source_connectors._safe_repo(repository)
+    with _lock(project, create=True):
+        state = _load_state(project)
+        row = _repo_state(state, repository)
+        open_rows = list_dossiers(project, repository=repository, include_closed=False)
+        if not open_rows:
+            row["context_stale"] = False
+            _write(project / STATE, state)
+            return {"status": "NOT_NEEDED", "repository": repository}
+        last = row.get("last_analysis")
+        base = (last or {}).get("base") or open_rows[0]["source"]["base"]
+        target = _latest_reference(project, repository)
+        pending = {
+            "kind": "reference", "base": _reference(base, label="base"),
+            "target": target, "opened_by": "demande", "created_at": now(),
+            "recalculate": True,
+        }
+        row["pending"] = pending
+        row["last_error"] = None
+        _write(project / STATE, state)
+        return {"status": "PREPARED", "repository": repository, "pending": pending}
+
+
+def catch_up(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
+    repositories = _repositories(project)
+    if not repositories and not (project / STATE).exists() and not (project / CHANGES).exists():
+        return {"status": "CATCH_UP", "results": []}
+    _initialize(project)
+    results = []
+    for repository in repositories:
+        if _cancel_unvalidated(project, repository):
+            results.append({"status": "NOT_VALIDATED", "repository": repository,
+                            "reason": "intention de livraison annulée sans analyse"})
+            continue
+        state = _load_state(project)
+        row = _repo_state(state, repository)
+        if row.get("pending"):
+            results.append(process_pending(project, repository))
+            continue
+        if row.get("context_stale"):
+            prepared = prepare_context_recalculation(project, repository)
+            results.append(process_pending(project, repository)
+                           if prepared["status"] == "PREPARED" else prepared)
+            continue
+        project_error = state.get("project_error") or {}
+        if (read_json(project / "project.json").get("status") == "COMPLETE"
+                and project_error.get("scope") == "delivery"):
+            prepared = prepare_delivery_safely(repo_root, project)
+            results.append(process_pending(project, repository)
+                           if prepared["status"] == "PREPARED" else prepared)
+            continue
+        last = row.get("last_analysis")
+        if not isinstance(last, dict):
+            results.append({"status": "BASELINE_ONLY", "repository": repository,
+                            "reason": "passé antérieur à G11-2 jamais contrôlé"})
+            continue
+        latest = _latest_reference(project, repository)
+        target = last.get("target", {})
+        known_commit = target.get("commit") or target.get("repository_commit")
+        if latest.get("commit") != known_commit:
+            prepare_reference(project, repository, latest, base=last["target"])
+            results.append(process_pending(project, repository))
+        else:
+            results.append({"status": "UP_TO_DATE_LOCAL_REFERENCE", "repository": repository})
+    return {"status": "CATCH_UP", "results": results}
+
+
+def analyse_project(project: Path, repository: str | None = None, *,
+                    repo_root: Path | None = None) -> dict[str, Any]:
+    repositories = _repositories(project)
+    if repository is None:
+        if len(repositories) != 1:
+            raise ChangeError("préciser le dépôt à analyser parmi: " + ", ".join(repositories))
+        repository = next(iter(repositories))
+    if repository not in repositories:
+        raise ChangeError("dépôt non lié à ce projet")
+    _initialize(project)
+    if _cancel_unvalidated(project, repository):
+        return {"status": "NOT_VALIDATED", "repository": repository,
+                "reason": "livraison non validée : aucune analyse"}
+    state = _load_state(project)
+    row = _repo_state(state, repository)
+    if row.get("pending"):
+        return process_pending(project, repository)
+    manifest = read_json(project / "project.json")
+    if manifest.get("status") == "COMPLETE" and row.get("last_error"):
+        prepare_delivery(repo_root, project)
+        return process_pending(project, repository)
+    last = row.get("last_analysis")
+    latest = _latest_reference(project, repository)
+    if not isinstance(last, dict):
+        return {"status": "BASELINE_ONLY", "repository": repository, "reference": latest,
+                "reason": "aucune comparaison rétroactive sur un projet antérieur à G11-2"}
+    target = last.get("target", {})
+    known_commit = target.get("commit") or target.get("repository_commit")
+    if last.get("target") == latest or known_commit == latest.get("commit"):
+        return {"status": "DUPLICATE", "repository": repository, "target": latest}
+    prepare_reference(project, repository, latest, base=last["target"], opened_by="demande")
+    return process_pending(project, repository)
+
+
+def _assert_portable(value: Any, *, project: Path, key: str = "") -> None:
+    if isinstance(value, dict):
+        for name, item in value.items():
+            _assert_portable(item, project=project, key=str(name))
+        return
+    if isinstance(value, list):
+        for item in value:
+            _assert_portable(item, project=project, key=key)
+        return
+    if not isinstance(value, str):
+        return
+    portable_key = key in {
+        "path", "target", "source", "proof", "receipt", "snapshot", "package_manifest",
+        "document", "old_path", "new_path", "to", "locator",
+    }
+    if portable_key and value.startswith("/"):
+        raise SchemaError(f"chemin absolu interdit dans un échange portable: {key}")
+    if str(project) in value or "/workspace/" in value or re.match(
+            r"^/(?:home|Users|tmp|var|data|mnt|media|etc|root)(?:/|$)", value):
+        raise SchemaError("chemin propre à une machine interdit dans un échange portable")
+
+
+def _write_new_private(path: Path, value: dict[str, Any]) -> None:
+    encoded = serialize_json(value)
+    if path.parent.is_symlink() or not path.parent.is_dir():
+        raise ChangeError("dossier de destination absent ou lié")
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
+    except BaseException:
+        path.unlink(missing_ok=True)
+        raise
+
+
+def export_project(project: Path, destination: Path) -> dict[str, Any]:
+    with _lock(project, create=True):
+        repositories = sorted(_repositories(project))
+        _rules, _mapping, documentary_map = _private_map(project)
+        dossiers = list_dossiers(project)
+        state = _load_state(project)
+        payload = {
+            "schema": 1,
+            "kind": "clawfedora-change-export",
+            "privacy": "PRIVATE",
+            "project_id": project.name,
+            "repositories": repositories,
+            "exported_at": now(),
+            "documentary_map": documentary_map,
+            "dossiers": dossiers,
+            "state": state,
+        }
+        _assert_portable(payload, project=project)
+        envelope = {**payload, "payload_sha256": _digest(payload)}
+        _write_new_private(destination, envelope)
+    verified = _read(destination)
+    digest = verified.pop("payload_sha256", None)
+    if digest != _digest(verified):
+        destination.unlink(missing_ok=True)
+        raise SchemaError("export relu avec une empreinte divergente")
+    return {"status": "EXPORTED", "path": str(destination), "payload_sha256": digest,
+            "dossiers": len(dossiers), "privacy": "PRIVATE"}
+
+
+def _validate_import_map(raw: Any) -> dict[str, Any]:
+    if not isinstance(raw, dict) or raw.get("schema") != 1 or not isinstance(raw.get("checks"), list):
+        raise SchemaError("carte documentaire d'import invalide")
+    if len(raw["checks"]) > 40:
+        raise SchemaError("trop de règles documentaires importées")
+    if raw["checks"]:
+        github_document_coherence._rules({"schema": 1, "checks": raw["checks"]})
+    delivered = raw.get("delivery_paths", {})
+    if not isinstance(delivered, dict):
+        raise SchemaError("correspondance de livraison importée invalide")
+    for package, repository in delivered.items():
+        package_path = _relative(package, label="livrable importé")
+        if not package_path.startswith(("deliverables/", "diagrams/")):
+            raise SchemaError("livrable importé hors périmètre")
+        _relative(repository, label="destination importée")
+    return copy.deepcopy(raw)
+
+
+def import_project(project: Path, source: Path) -> dict[str, Any]:
+    envelope = _read(source)
+    if envelope.get("schema", 0) > SCHEMA:
+        raise SchemaError("format d'export plus récent refusé sans modification")
+    if envelope.get("schema") != 1 or envelope.get("kind") != "clawfedora-change-export" \
+            or envelope.get("privacy") != "PRIVATE":
+        raise SchemaError("format d'export incompatible")
+    digest = envelope.pop("payload_sha256", None)
+    if digest != _digest(envelope):
+        raise SchemaError("empreinte de l'export invalide")
+    _assert_portable(envelope, project=project)
+    current_repositories = sorted(_repositories(project))
+    exported_repositories = envelope.get("repositories")
+    if (not current_repositories or not isinstance(exported_repositories, list)
+            or any(not isinstance(row, str) for row in exported_repositories)
+            or sorted(exported_repositories) != current_repositories):
+        raise ChangeError("import refusé : le dépôt du projet est différent")
+    raw_dossiers = envelope.get("dossiers")
+    if not isinstance(raw_dossiers, list) or len(raw_dossiers) > MAX_DOSSIERS:
+        raise SchemaError("liste de dossiers importée invalide")
+    dossiers = []
+    dossiers_by_id: dict[str, dict[str, Any]] = {}
+    for raw in raw_dossiers:
+        value = validate_dossier(raw, project_id=envelope.get("project_id"))
+        value["project_id"] = project.name
+        value = validate_dossier(value, project_id=project.name)
+        if value["id"] in dossiers_by_id or value["source"]["repository"] not in current_repositories:
+            raise SchemaError("dossier dupliqué ou rattaché à un autre dépôt")
+        dossiers.append(value)
+        dossiers_by_id[value["id"]] = value
+    documentary_map = _validate_import_map(envelope.get("documentary_map"))
+    imported_state = copy.deepcopy(envelope.get("state"))
+    if not isinstance(imported_state, dict) or imported_state.get("schema") != STATE_SCHEMA:
+        raise SchemaError("état de suivi importé invalide")
+    imported_state["project_id"] = project.name
+    imported_state["destination_freshness"] = "NOT_CHECKED_AFTER_IMPORT"
+    imported_state["project_error"] = None
+    repositories = imported_state.get("repositories")
+    if not isinstance(repositories, dict) or set(repositories) != set(current_repositories):
+        raise SchemaError("dépôts de l'état importé différents du projet")
+    for repository, row in repositories.items():
+        if source_connectors._safe_repo(repository) != repository or not isinstance(row, dict):
+            raise SchemaError("état de dépôt importé invalide")
+        last = row.get("last_analysis")
+        if last is not None:
+            if not isinstance(last, dict):
+                raise SchemaError("dernière analyse importée invalide")
+            _reference(last.get("base"), label="base importée")
+            _reference(last.get("target"), label="cible importée")
+            linked = dossiers_by_id.get(str(last.get("dossier_id")))
+            if last.get("dossier_id") is not None and (
+                    linked is None or linked["source"]["repository"] != repository):
+                raise SchemaError("dernière analyse rattachée à un autre dossier ou dépôt")
+        pending = row.get("pending")
+        if pending is not None:
+            if not isinstance(pending, dict) or pending.get("kind") not in {"delivery", "reference"}:
+                raise SchemaError("analyse en attente importée invalide")
+            _reference(pending.get("base"), label="base en attente")
+            _reference(pending.get("target"), label="cible en attente")
+        row["pending"] = None
+        if isinstance(pending, dict):
+            row["last_error"] = {
+                "at": now(), "reason": "analyse importée interrompue à reprendre",
+                "target": copy.deepcopy(pending.get("target")),
+            }
+        row["context_stale"] = True
+    with _lock(project, create=True):
+        _folder(project)
+        if list_dossiers(project) or (project / MAP).exists() or (project / STATE).exists():
+            raise ChangeError("import refusé dans un contexte qui contient déjà des changements")
+        created: list[Path] = []
+        try:
+            if documentary_map.get("checks") or documentary_map.get("delivery_paths"):
+                path = project / MAP
+                _write(path, documentary_map)
+                created.append(path)
+            for dossier in dossiers:
+                path = dossier_path(project, dossier["id"])
+                _write(path, dossier, mode=0o400 if dossier.get("closed") else 0o600)
+                created.append(path)
+            _write(project / STATE, imported_state)
+            created.append(project / STATE)
+        except BaseException:
+            for path in reversed(created):
+                path.unlink(missing_ok=True)
+            raise
+    for dossier in dossiers:
+        load_dossier(project, dossier["id"])
+    return {
+        "status": "IMPORTED", "dossiers": len(dossiers),
+        "context_recalculation_due": True,
+        "destination_freshness": "NOT_CHECKED_AFTER_IMPORT",
+        "closed_read_only": sum(dossier.get("closed") is not None for dossier in dossiers),
+        "remote_writes": False,
+    }
+
+
+def after_restore(runtime_root: Path) -> int:
+    marked = 0
+    projects = runtime_root / "projects"
+    if not projects.is_dir():
+        return 0
+    for manifest in sorted(projects.glob("*/project.json")):
+        project = manifest.parent
+        path = project / STATE
+        if not path.is_file():
+            continue
+        state = _read(path)
+        if state.get("schema") != STATE_SCHEMA or state.get("project_id") != project.name:
+            raise SchemaError("état de changement restauré incompatible")
+        state["destination_freshness"] = "NOT_CHECKED_AFTER_RESTORE"
+        for repository, row in state.get("repositories", {}).items():
+            source_connectors._safe_repo(repository)
+            if not isinstance(row, dict):
+                raise SchemaError("état de dépôt restauré invalide")
+            row["context_stale"] = True
+            remote = row.setdefault("remote", {})
+            if not isinstance(remote, dict):
+                raise SchemaError("fraîcheur distante restaurée invalide")
+            github = remote.get("github")
+            if isinstance(github, dict):
+                github["state"] = "LOCAL_SNAPSHOT_AFTER_RESTORE"
+                github["remote_confirmed"] = False
+            else:
+                remote["github"] = "NOT_CHECKED_AFTER_RESTORE"
+            remote["notion"] = "NOT_CHECKED_AFTER_RESTORE"
+        _write(path, state)
+        marked += 1
+    return marked
+
+
+def catch_up_safely(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
+    try:
+        return catch_up(project, repo_root)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        reason = _error_text(project, exc)
+        with contextlib.suppress(OSError, ValueError):
+            _record_project_error(project, reason)
+        return {"status": "ERROR", "reason": reason}
+
+
+def refresh_analysis_safely(project: Path, repository: str, base: dict[str, Any],
+                            target: dict[str, Any]) -> dict[str, Any]:
+    try:
+        prepare_reference(project, repository, target, base=base)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        reason = _error_text(project, exc)
+        with contextlib.suppress(OSError, ValueError):
+            _record_error(project, repository, reason)
+        return {"status": "ERROR", "reason": reason}
+    return process_pending(project, repository)
+
+
+def delivery_text(preparation: dict[str, Any], analysis: dict[str, Any]) -> str:
+    results = analysis.get("results", [])
+    errors = [row for row in results if row.get("status") == "ERROR"]
+    if preparation.get("status") == "ERROR" and not results:
+        return " Livraison réussie ; analyse non réalisée : " + str(preparation.get("reason")) \
+            + " `/reprise` affichera la reprise."
+    if errors:
+        return " Livraison réussie ; analyse à reprendre : " + str(errors[0].get("reason"))
+    analysed = next((row for row in results if row.get("status") == "ANALYSED"), None)
+    if analysed:
+        return f" Analyse locale terminée : dossier `{analysed.get('dossier_id')}`."
+    completed = next((row for row in results if row.get("status") == "REFERENCE_COMPLETED"), None)
+    if completed:
+        return " Référence identique complétée, sans second dossier."
+    if any(row.get("status") == "UNCHANGED" for row in results):
+        return " Référence enregistrée, aucun dossier inutile."
+    if any(row.get("status") == "ERROR" for row in results) or preparation.get("status") == "ERROR":
+        return " Livraison réussie ; analyse à reprendre : " + str(preparation.get("reason"))
+    return " Livraison réussie ; analyse locale enregistrée."

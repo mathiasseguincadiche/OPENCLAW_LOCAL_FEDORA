@@ -4,6 +4,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Dossier de changement G11-2 — 27 décembre 2026
+
+- Nouveau dossier JSON local par projet et dépôt, avec conséquences, décisions contextualisées, historique, réserves et clôture calculée. [Guide](docs/G11_CHANGEMENT.md).
+- Analyse déterministe après livraison `COMPLETE` ou actualisation GitHub approuvée, rattrapage par `/projet`, `/reprise` et `/changement`, sans modèle ni surveillance permanente.
+- Commande native `/changement` (toolkit 0.14.0) : consultation, analyse, décisions humaines, détail, pagination et demande de clôture. Les missions G11-3 et publications G11-4 ne sont pas incluses.
+- Export privé vérifié, import limité au même dépôt, sauvegarde/restauration avec recalcul du contexte et destinations distantes explicitement non reconfirmées.
+- [Résultats et limites](docs/validation/G11_2_RESULTATS.md) : contre-audit et décision de fusion restent requis ; réception physique `NOT_RUN`.
+
 ### Repérage des documents à relire — 27 décembre 2026
 
 `clawfedora_impact` compare maintenant deux états d'un projet. [Résultats, limites et mode d'emploi](docs/validation/G11_1B_RESULTATS.md).

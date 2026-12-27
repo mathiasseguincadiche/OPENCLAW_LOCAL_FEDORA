@@ -2,7 +2,7 @@
 
 [← Étude G11](../ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) · [Mesures](G11_MESURES_IMPACT.md) · [Validation et preuves](README.md)
 
-**Seul le repérage existe (G11-1B).** Les scénarios 1 à 8, 10, 26 à 30, 32, 33, 41 à 43 et 72 ont été joués pour cette partie : [relevé](G11_1B_RESULTATS.md#scénarios-de-la-matrice). Tous les autres, et tout ce qui touche au dossier, à la clôture ou au PC, sont `NOT_RUN`. Cette matrice fixe les attentes avant d'écrire le code. Les scénarios 1 à 40 viennent du mandat, 41 à 48 de l'étude, 49 à 74 du contre-audit CA-600.
+**Le repérage (G11-1B) et le dossier de changement (G11-2) ont des relevés logiciels séparés.** Les scénarios 1 à 8, 10, 26 à 30, 32, 33, 41 à 43 et 72 ont été joués pour le repérage : [relevé](G11_1B_RESULTATS.md#scénarios-de-la-matrice). Les scénarios logiciels de G11-2 sont reliés à leurs preuves dans [son relevé](G11_2_RESULTATS.md#matrice-des-scénarios), sans modifier les attentes ci-dessous. Les parties OpenClaw réel `C` et physique `P` non exécutées restent `NOT_RUN`, ainsi que les lots G11-3 et G11-4. Cette matrice fixe les attentes avant d'écrire le code. Les scénarios 1 à 40 viennent du mandat, 41 à 48 de l'étude, 49 à 74 du contre-audit CA-600.
 
 | Type | Où | Ce que cela prouve |
 | --- | --- | --- |

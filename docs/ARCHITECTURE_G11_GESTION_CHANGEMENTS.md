@@ -741,7 +741,7 @@ La retouche fine d'un Word, d'un PowerPoint ou d'un Draw.io existant appartient 
 | Publier | `/depot`, `/page`, `/approuver` | Existe |
 | Préparer la carte, gros relevés | Terminal | Existe, à compléter |
 
-Les huit commandes proposées en font trop : 32 commandes ClawFedora existent déjà, et une petite fenêtre n'en montre que quelques-unes. **Une seule suffit : `/changement`.** Elle affiche, ouvre, classe et clôt. Les phrases comme « Que faut-il mettre à jour ? » passent par le Mentor, qui répond à partir du dossier et ne ferme rien.
+Les huit commandes proposées en font trop : 33 commandes ClawFedora existent désormais, et une petite fenêtre n'en montre que quelques-unes. **Une seule suffit : `/changement`.** Elle affiche, ouvre, classe et clôt. Les phrases comme « Que faut-il mettre à jour ? » passent par le Mentor, qui répond à partir du dossier et ne ferme rien.
 
 ### Expliquer sans ralentir
 
@@ -897,6 +897,8 @@ Le jeu réservé n'est pas nécessaire pour commencer. L'annotation l'est avant 
 | Réception | Analyse faite sans demande après une livraison, ou signalée comme due ; décision périmée dès que sa source change, et seulement alors ; clôture impossible avec une ligne ouverte ; aucun mélange entre deux projets ; reprise après arrêt ; commande utilisable au clavier |
 | Retour arrière | Retirer la commande ; les fichiers restent lisibles |
 | Décision humaine | Niveaux et textes affichés |
+
+**Suivi d’implémentation, sans modification du contrat :** [guide utilisateur](G11_CHANGEMENT.md) et [résultats G11-2](validation/G11_2_RESULTATS.md). La PR dédiée reste soumise au contre-audit et à la décision de Mathias ; G11-3 n’est pas commencé.
 
 ### G11-3 — Missions de mise à jour (moyen)
 

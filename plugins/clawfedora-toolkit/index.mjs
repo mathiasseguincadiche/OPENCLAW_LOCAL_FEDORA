@@ -543,6 +543,7 @@ const integrationCommands = [
   ["depot", "Lire un dépôt GitHub ou préparer une PR brouillon, confirmée par un code (/depot).", "operator.sessions.write"],
   ["page", "Lire une page Notion ou préparer la modification d'un bloc, confirmée par un code (/page).", "operator.sessions.write"],
   ["capacites", "Afficher ce qui est configuré : Web, fichiers, laboratoire, bureau.", "operator.sessions.read"],
+  ["changement", "Consulter ou analyser le dossier de changement, décider et demander la clôture (/changement).", "operator.sessions.read"],
 ];
 // ADR 3.3: the operator scope is checked again here, on the caller's own scopes. A caller
 // without Gateway scopes (an agent turn, a channel) gets nothing. The host compares names
@@ -664,6 +665,11 @@ async function projectCommand(api, op, scope, ctx) {
   }
   try {
     const args = text(ctx.args) ?? "";
+    if (op === "changement" &&
+        /^\s*(analyser|reprendre|decider|clore|abandonner|exporter|importer)(?:\s|$)/iu.test(args) &&
+        !holds(ctx?.gatewayClientScopes, "operator.sessions.write")) {
+      return { text: "Commande réservée à l'utilisateur de la Control UI." };
+    }
     const mission = missionCommands.some(([name]) => name === op);
     const titles = [];
     const proof = op === "projet" && args.trim() ? { origin: await origin(api, ctx) } :

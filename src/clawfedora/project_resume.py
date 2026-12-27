@@ -13,7 +13,13 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from clawfedora import chat_proposals, milestone_evidence, project_engine, project_roadmap
+from clawfedora import (
+    change_dossier,
+    chat_proposals,
+    milestone_evidence,
+    project_engine,
+    project_roadmap,
+)
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.project_common import assert_no_symlinks, read_json, sha256_file, validate_task_id
 from clawfedora.project_control import is_paused
@@ -470,6 +476,7 @@ def overview(
             {"status": "IN_PROJECT_CONTEXT", "source": "notes_acceptees", "items": []}
         ),
         "provenance": "persisted_project_state_not_previous_chat_messages",
+        "change_dossier": change_dossier.mentor_status(project),
     }
     if check_evidence:
         result["source_integrity"] = _sources(project)
@@ -580,9 +587,24 @@ def render(report: dict[str, Any]) -> str:
             lines.append(f"{label} du {audit['recorded_at'][:10]} à renouveler.")
         else:
             lines.append(f"{label} à vérifier.")
+    changes = report.get("change_dossier", {})
+    if changes:
+        lines += ["", "**Dossier de changement**", "État calculé localement : "
+                  + str(changes.get("state", "UNVERIFIED"))]
+        for dossier in changes.get("dossiers", []):
+            lines.append(f"- `{dossier['id']}` · {dossier['title']} · {dossier['state']} · "
+                         + json.dumps(dossier["counts"], ensure_ascii=False, sort_keys=True))
+            if dossier.get("next_action"):
+                lines.append("  Prochaine action : " + dossier["next_action"]["target"])
+        if changes.get("pending") or changes.get("errors"):
+            lines.append("Analyse documentaire à reprendre : "
+                         + str(len(changes["pending"]) + len(changes["errors"])) + " élément(s).")
+        lines.append("Destinations distantes : "
+                     + str(changes.get("destination_freshness", "NOT_CHECKED"))
+                     + " ; `/changement detail ID ITEM` explique les motifs et les limites.")
     lines.append(
         "Cette vue ne reprend pas l'historique d'un autre fil. Aucun agent, test, "
-        "déploiement, validation ni jalon n'a été lancé ou modifié. "
+        "déploiement, validation ni jalon n'est lancé par cette lecture. "
         "Un jalon « Réalisé » reste déclaratif ; « Vérifié » renvoie à une preuve de "
         "jalon. Consulter les preuves et le SHA source avant toute conclusion."
     )

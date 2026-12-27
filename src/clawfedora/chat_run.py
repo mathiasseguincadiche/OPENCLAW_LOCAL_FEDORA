@@ -15,7 +15,7 @@ from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
-from clawfedora import approval_view, chat_approvals, chat_files, chat_flow
+from clawfedora import approval_view, change_dossier, chat_approvals, chat_files, chat_flow
 from clawfedora.learning import awaiting, pending_feedback
 from clawfedora.project_common import (
     assert_no_symlinks,
@@ -372,5 +372,10 @@ def apply_approval(
             )
         # Final packaging happens without releasing the same lock used for the approval
         # digest: another project operation cannot change evidence between these steps.
-        _complete_locked(repo, project)
-        return "✅ Livraison finale approuvée. Le paquet est validé et le projet est **COMPLETE**."
+        preparation = _complete_locked(repo, project)
+    notice = ""
+    if preparation is not None:
+        analysis = change_dossier.process_delivery_safely(repo, project)
+        notice = change_dossier.delivery_text(preparation, analysis)
+    return ("✅ Livraison finale approuvée. Le paquet est validé et le projet est **COMPLETE**."
+            + notice)

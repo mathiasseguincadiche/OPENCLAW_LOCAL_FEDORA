@@ -90,7 +90,7 @@ def serialize_json(payload: dict[str, Any]) -> bytes:
     )
 
 
-def write_json(path: Path, payload: dict[str, Any]) -> None:
+def write_json(path: Path, payload: dict[str, Any], *, mode: int | None = None) -> None:
     # Serialize first: invalid data must not disturb the previous valid state.
     encoded = serialize_json(payload)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -99,9 +99,18 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
     fd, name = tempfile.mkstemp(prefix=".state-", suffix=".tmp", dir=path.parent)
     temporary = Path(name)
     try:
+        if mode is not None:
+            os.fchmod(fd, mode)
         with os.fdopen(fd, "wb") as handle:
             handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
         temporary.replace(path)
+        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(directory)
+        finally:
+            os.close(directory)
     finally:
         temporary.unlink(missing_ok=True)
 

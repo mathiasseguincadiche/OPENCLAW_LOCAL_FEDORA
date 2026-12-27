@@ -148,6 +148,7 @@ Le code et les tests automatiques existent. Les performances GPU, la vraie compa
 | Contrôler le GPU et les performances | [02 — Premier essai](fiches/02-premier-essai.md) |
 | Discuter, charger un petit fichier, utiliser les commandes | [03 — Discuter](fiches/03-discuter.md) |
 | Gérer les sources, les tâches et les approbations | [04 — Atelier Projets](fiches/04-atelier-projets.md) |
+| Suivre les conséquences d’un changement | [Dossier de changement G11-2](G11_CHANGEMENT.md) |
 | Comprendre sans exercices imposés | [05 — Apprendre](fiches/05-apprendre.md) |
 | Produire PDF, DOCX, ODT, Terraform et Draw.io | [06 — Fichiers et schémas](fiches/06-fichiers-et-schemas.md) |
 | Choisir un agent et comprendre ses outils | [07 — Rôles et outils](fiches/07-roles-et-outils.md) |

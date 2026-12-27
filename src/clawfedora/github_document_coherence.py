@@ -99,14 +99,20 @@ def _rules(raw: object) -> list[dict[str, Any]]:
         if not isinstance(ident, str) or not KEY.fullmatch(ident) or ident in known:
             raise inv.InventoryError("identifiant de règle invalide ou répété")
         known.add(ident)
-        if kind == "version" and set(row) == {"id", "kind", "authority", "declarations"}:
+        if kind == "version" and {"id", "kind", "authority", "declarations"} <= set(row) <= {
+                "id", "kind", "authority", "declarations", "depends_on"}:
             declarations = row["declarations"]
             if not isinstance(declarations, list) or not 1 <= len(declarations) <= 8:
                 raise inv.InventoryError("une à huit déclarations par version requises")
-            rules.append({
+            rule = {
                 "id": ident, "kind": kind, "authority": _selector(row["authority"]),
                 "declarations": [_selector(entry) for entry in declarations],
-            })
+            }
+            if "depends_on" in row:
+                if row["depends_on"] != "value":
+                    raise inv.InventoryError("depends_on vaut value pour une version")
+                rule["depends_on"] = "value"
+            rules.append(rule)
         elif kind == "path" and set(row) == {"id", "kind", "document", "target"}:
             document = _path(row["document"])
             if not links._markdown(document):

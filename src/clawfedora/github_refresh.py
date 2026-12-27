@@ -272,7 +272,12 @@ def refresh(
             except OSError:
                 shutil.rmtree(target)
                 raise
-            return {**result, "status": "RECORDED", "remote_writes": False}
+            recorded = {**result, "status": "RECORDED", "remote_writes": False}
+    from clawfedora import change_dossier
+    analysis = change_dossier.refresh_analysis_safely(
+        project, repository, {"commit": old_commit}, {"commit": commit}
+    )
+    return {**recorded, "change_analysis": analysis}
 
 
 def build_parser() -> argparse.ArgumentParser:

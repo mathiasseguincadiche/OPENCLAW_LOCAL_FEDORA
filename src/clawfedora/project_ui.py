@@ -12,6 +12,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+from clawfedora import change_dossier
 from clawfedora.core_config import AGENT_IDS, core_contract, daily_limits
 from clawfedora.github_refresh import inspect as github_updates
 from clawfedora.learning import checkpoints, contract
@@ -352,18 +353,23 @@ def clarify(repo: Path, runtime: Path, project: Path, identifier: str, answer: s
             transition_project(repo, project, "ANALYZED", actor="human", reason="web_answers")
 
 
-def _complete_locked(repo: Path, project: Path) -> None:
+def _complete_locked(repo: Path, project: Path) -> dict[str, Any] | None:
     """Finalize an approved project while the caller holds the shared worker lock.
 
     Keeping approval validation and packaging under one lock prevents a competing mutation
     between the digest check and the final package write.
     """
     package_project(repo, project, actor="human")
+    preparation = change_dossier.prepare_delivery_safely(repo, project)
     transition_project(
         repo, project, "COMPLETE", actor="human", reason="web_final_approval", human_approved=True
     )
+    return preparation
 
 
 def complete(repo: Path, runtime: Path, project: Path) -> None:
+    preparation = None
     with worker_lock(runtime, allow_gaming=True):
-        _complete_locked(repo, project)
+        preparation = _complete_locked(repo, project)
+    if preparation is not None:
+        change_dossier.process_delivery_safely(repo, project)

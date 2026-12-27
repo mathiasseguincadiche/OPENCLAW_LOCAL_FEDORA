@@ -447,7 +447,7 @@ def test_the_plugin_and_the_engine_know_the_same_commands(runtime: Path) -> None
                            "projets", "projet", "reprise", "etat"}
     assert {name for name, wanted in scopes.items() if wanted == ["operator.sessions.read"]} == {
         "projets", "reprise", "etat", "questions", "pratique",
-        "sources", "chercher", "propositions", "voir", "livrables", "capacites"}
+        "sources", "chercher", "propositions", "voir", "livrables", "capacites", "changement"}
 
 
 def test_shared_texts_name_native_commands_only() -> None:
