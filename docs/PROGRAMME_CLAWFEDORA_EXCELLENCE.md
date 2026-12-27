@@ -44,6 +44,11 @@ Après E00, livrer par petits lots, sans régression de la référence
 qualifiée. Les optimisations et la sécurité accompagnent chaque lot ;
 E11 et E12 consolident leurs résultats, sans les reporter à la fin.
 
+**G11, fil commun et non chantier de plus.** L'[étude G11](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md)
+propose de suivre les conséquences documentaires d'un changement jusqu'à
+leur clôture. Elle sert surtout E09, puis E13, et s'appuie sur E03, E04,
+E05 et E12. Proposition à valider par Mathias ; code après E00.
+
 Les états initiaux désignent les **nouveaux objectifs** E00–E13, pas
 la disparition des briques C01–C10 déjà réalisées et testées en CI.
 Le blocage matériel E00 n'est pas un échec constaté.

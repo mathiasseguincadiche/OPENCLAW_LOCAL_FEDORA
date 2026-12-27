@@ -240,3 +240,4 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 | Retrait définitif de l'Atelier | Préparé et réversible (T6b). Reste seul à offrir : profil d'accompagnement, reprise d'une revue d'image, page des mesures, éditions riches de Notion | GO de Mathias après usage réel ; pour chaque fonction, la remplacer ou l'abandonner |
 | `check_native_*.py` en CI | Exige un changement de workflow | Décision de Mathias |
 | D09 (G04-8) | Inchangé | Décision de Mathias |
+| G11, gestion des changements | [Étude G11-0](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) rendue, aucun code | Valider l'architecture, puis D1 à D4 (§30 de l'étude) |
