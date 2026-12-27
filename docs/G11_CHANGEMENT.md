@@ -18,7 +18,7 @@ Dans le projet de référence, jamais dans une base externe :
 | `context/change-state.json` | Dernière référence réellement analysée, reprise et fraîcheur connue |
 | `context/change-snapshots/` | Instantanés locaux nécessaires aux livraisons analysées |
 
-Le schéma est celui de la [section 10 de l’architecture](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md#10-modèle-de-données). Les écritures utilisent un fichier temporaire privatif, synchronisé puis renommé atomiquement. Un verrou local sérialise les décisions. Les limites sont 100 dossiers par projet et 200 conséquences par dossier ; au-delà, l’opération est refusée sans coupe silencieuse.
+Le schéma est celui de la [section 10 de l’architecture](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md#10-modèle-de-données). Les écritures utilisent un fichier temporaire privatif, synchronisé puis renommé atomiquement. Pour synchroniser le répertoire, le temporaire normalisé doit rester sous le parent visé et son parent résolu doit être exactement celui-ci ; le descripteur est ouvert avant la promotion et fermé dans tous les cas. Un verrou local sérialise les décisions. Les limites sont 100 dossiers par projet et 200 conséquences par dossier ; au-delà, l’opération est refusée sans coupe silencieuse.
 
 Un seul dossier reste ouvert par projet et par dépôt. Les références suivantes l’alimentent. Après clôture, le fichier devient une preuve en lecture seule ; une évolution ultérieure ouvre un nouveau dossier dont la base est l’arrivée précédente.
 
