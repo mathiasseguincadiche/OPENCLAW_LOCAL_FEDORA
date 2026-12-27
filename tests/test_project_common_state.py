@@ -92,3 +92,22 @@ def test_directory_fsync_uses_the_staged_files_parent(
     write_json(state, {"revision": 1})
     assert opened == [tmp_path]
     assert read_json(state) == {"revision": 1}
+
+
+def test_directory_fsync_refuses_a_divergent_staged_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = tmp_path / "state.json"
+    original = os.path.realpath
+
+    def divergent(path: os.PathLike[str] | str) -> str:
+        value = Path(path)
+        if value.name.startswith(".state-"):
+            return str(tmp_path / "elsewhere" / value.name)
+        return original(path)
+
+    monkeypatch.setattr(project_common.os.path, "realpath", divergent)
+    with pytest.raises(ValueError, match="répertoire temporaire divergent"):
+        write_json(state, {"revision": 1})
+    assert not state.exists()
+    assert not list(tmp_path.glob(".state-*.tmp"))

@@ -100,18 +100,23 @@ def write_json(path: Path, payload: dict[str, Any], *, mode: int | None = None) 
     temporary = Path(name)
     try:
         root = os.path.realpath(path.parent)
-        candidate = os.path.realpath(temporary.parent)
-        if candidate != root or os.path.commonpath((root, candidate)) != root:
+        prefix = root if root.endswith(os.sep) else root + os.sep
+        child = os.path.realpath(temporary)
+        if child.startswith(prefix):
+            candidate = os.path.dirname(child)
+            if candidate != root:
+                raise ValueError("répertoire temporaire divergent")
+            directory = os.open(candidate, os.O_RDONLY | os.O_DIRECTORY)
+        else:
             raise ValueError("répertoire temporaire divergent")
-        if mode is not None:
-            os.fchmod(fd, mode)
-        with os.fdopen(fd, "wb") as handle:
-            handle.write(encoded)
-            handle.flush()
-            os.fsync(handle.fileno())
-        temporary.replace(path)
-        directory = os.open(candidate, os.O_RDONLY | os.O_DIRECTORY)
         try:
+            if mode is not None:
+                os.fchmod(fd, mode)
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(encoded)
+                handle.flush()
+                os.fsync(handle.fileno())
+            temporary.replace(path)
             os.fsync(directory)
         finally:
             os.close(directory)
