@@ -386,11 +386,12 @@ def _history(dossier: dict[str, Any], action: str, *, item: str | None = None,
 
 
 def _save_new_dossier(project: Path, dossier: dict[str, Any]) -> None:
+    identifier = _identifier(dossier.get("id"))
     folder = _folder(project, create=True)
     existing = list_dossiers(project)
-    if len(existing) >= MAX_DOSSIERS and not (folder / f"{dossier['id']}.json").exists():
+    if len(existing) >= MAX_DOSSIERS and not (folder / f"{identifier}.json").exists():
         raise ChangeError(f"limite de {MAX_DOSSIERS} dossiers atteinte")
-    _write(folder / f"{dossier['id']}.json", validate_dossier(dossier, project_id=project.name))
+    _write(folder / f"{identifier}.json", validate_dossier(dossier, project_id=project.name))
 
 
 def save_dossier(project: Path, dossier: dict[str, Any], *,

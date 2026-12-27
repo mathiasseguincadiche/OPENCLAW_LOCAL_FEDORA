@@ -564,3 +564,15 @@ def test_ca_604_03_import_does_not_present_a_ported_audit_as_rechecked(
     detail = cd.command(target, f"detail {dossier['id']} i-01")
     assert "PORTED_NOT_RECHECKED_AFTER_IMPORT" in detail
     assert "Preuve de clôture : VERIFIED_INDEPENDENT_AUDIT" not in detail
+
+
+def test_codeql_new_dossier_identifier_is_validated_before_path_construction(
+    tmp_path: Path,
+) -> None:
+    root = bare_project(tmp_path)
+    value = dossier_fixture(root)
+    value["id"] = "../outside"
+    with pytest.raises(cd.SchemaError, match="identifiant"):
+        cd._save_new_dossier(root, value)
+    assert not (root / "context/outside.json").exists()
+    assert list(root.rglob("outside.json")) == []
