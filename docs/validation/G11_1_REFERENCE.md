@@ -282,7 +282,7 @@ PYTHONPATH=src .venv/bin/python scripts/validation/g11_mesure.py reconcilier CLA
 PYTHONPATH=src .venv/bin/python scripts/validation/g11_mesure.py mesurer --reference reference.json --controles --opsdesk CLONE > campagne.json
 ```
 
-Chaque campagne note le commit et l'empreinte du moteur, les empreintes des données, la version de Python, la machine, la commande, la date et les durées.
+Chaque campagne note l'empreinte du moteur, son commit (« inconnu » si Git refuse de répondre), les empreintes des données, la version de Python, la machine, la commande, la date et les durées.
 
 La CI ne lit que les projets inventés. Les cas OpsDesk se rejouent à la demande.
 

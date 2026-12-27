@@ -4,6 +4,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -377,6 +378,15 @@ def test_campagne_incomplete_affichee() -> None:
     assert bilan["totaux"]["cas_manquants"] == ["G11-SYN-902"]
 
 
+def test_moteur_identifie_meme_si_git_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Conteneur Fedora de la CI : le dépôt appartient à un autre compte."""
+    monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
+    lu = campagne({"G11-SYN-901": {}}, moteur("a.md"))["moteur"]
+    assert lu["commit"] is None and lu["modifie_localement"] is None
+    assert lu["fichier_sha256"] == ref.empreinte(
+        Path(mes.document_impact.__file__).read_bytes())
+
+
 def test_regression_et_references_differentes() -> None:
     reponses = {"G11-SYN-901": {"a.md": ligne("a.md"), "b.md": ligne("b.md")}, "G11-SYN-902": {}}
     avant, apres = campagne(reponses, moteur("a.md")), campagne(reponses, moteur("b.md"))
@@ -420,7 +430,10 @@ def test_vrai_moteur_appele_sans_le_modifier(tmp_path: Path) -> None:
     assert resultat["controles_existants"] == {"liens": ["LISEZ.md"]}
     assert bilan["moteur"]["fichier_sha256"] == hashlib.sha256(
         Path(document_impact.__file__).read_bytes()).hexdigest()
-    assert len(bilan["moteur"]["commit"]) == 40
+    # Le commit est celui que donne Git, ou « inconnu » si Git refuse ce dépôt.
+    git = subprocess.run(["git", "-C", str(Path(__file__).parent), "rev-parse", "HEAD"],
+                         capture_output=True, text=True, check=False)
+    assert bilan["moteur"]["commit"] == (git.stdout.strip() if git.returncode == 0 else None)
 
 
 def _reserve(tmp_path: Path, nombre: int = 8, extra: str | None = None) -> tuple[Path, str]:

@@ -438,11 +438,15 @@ def controles_existants(cas: dict[str, Any]) -> dict[str, Any]:
 def _moteur_utilise() -> dict[str, Any]:
     fichier = Path(document_impact.__file__).resolve()
     depot = fichier.parents[2]
+    try:
+        commit = ref._git(depot, "rev-parse", "HEAD").decode().strip()
+        modifie = bool(ref._git(depot, "status", "--porcelain", "--", str(fichier)).strip())
+    except DonneesInvalides:
+        # Copie sans Git, ou dépôt d'un autre compte : inconnu, jamais supposé propre.
+        commit, modifie = None, None
     return {"nom": "clawfedora.document_impact.inspect",
             "fichier_sha256": empreinte(fichier.read_bytes()),
-            "commit": ref._git(depot, "rev-parse", "HEAD").decode().strip(),
-            "modifie_localement": bool(ref._git(
-                depot, "status", "--porcelain", "--", str(fichier)).strip())}
+            "commit": commit, "modifie_localement": modifie}
 
 
 def mesurer(construits: list[dict[str, Any]], reponses: dict[str, Any], donnees: dict[str, str],
