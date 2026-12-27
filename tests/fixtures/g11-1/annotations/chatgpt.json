@@ -1,0 +1,2616 @@
+{
+  "annotateur": "chatgpt",
+  "cas": [
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "compose.yaml",
+          "justification": "La règle « pile » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/installation.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "changement de version majeure",
+          "justification": "Le démarrage direct mérite une vérification avec un ancien volume.",
+          "limite": "Une installation neuve peut rester valide."
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reference.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DETERMINISTE",
+          "analysable": true,
+          "element": "PostgreSQL 18.1",
+          "justification": "Le contrat relie la ligne PostgreSQL encore à 17.6 à versions.yaml.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/restauration.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "compatibilité des sauvegardes",
+          "justification": "Relire la reprise des sauvegardes 17 après le passage à 18.",
+          "limite": "La règle de même version majeure reste exacte."
+        },
+        {
+          "chemin": "docs/schemas/architecture.drawio",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "PostgreSQL 18",
+          "justification": "Le schéma indique encore PostgreSQL 17.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/architecture.svg",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "PostgreSQL 18",
+          "justification": "Le schéma indique encore PostgreSQL 17.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-001"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "compose.yaml",
+          "justification": "La règle « pile » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reference.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DETERMINISTE",
+          "analysable": true,
+          "element": "Valkey 9.0.2",
+          "justification": "La ligne Valkey du contrat indique 9.0.1.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-002"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "compose.yaml",
+          "justification": "La règle « pile » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/architecture.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "service metrics",
+          "justification": "La vue de la pile ne montre pas le nouveau collecteur Prometheus.",
+          "limite": "La vue peut être réservée au trajet applicatif."
+        },
+        {
+          "chemin": "docs/exploitation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "services de la pile",
+          "justification": "La liste attendue dans docker compose ps est devenue inexacte.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/installation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "nombre de services",
+          "justification": "Le contrôle attend quatre conteneurs alors que la composition a changé.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reference.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "image et volume metrics",
+          "justification": "La référence recense les images et les volumes sans le nouveau service.",
+          "limite": "Exhaustivité non précisée."
+        },
+        {
+          "chemin": "docs/reseau.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "port 9090",
+          "justification": "Relire la portée de l’exposition du proxy après ajout du port local de supervision.",
+          "limite": "La boucle locale reste distincte du réseau externe."
+        },
+        {
+          "chemin": "docs/schemas/architecture.drawio",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "service metrics",
+          "justification": "La vue de la pile ne montre pas le nouveau collecteur Prometheus.",
+          "limite": "La vue peut être réservée au trajet applicatif."
+        },
+        {
+          "chemin": "docs/schemas/architecture.svg",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "service metrics",
+          "justification": "La vue de la pile ne montre pas le nouveau collecteur Prometheus.",
+          "limite": "La vue peut être réservée au trajet applicatif."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-003"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "compose.yaml",
+          "justification": "La règle « pile » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/architecture.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "suppression du cache",
+          "justification": "Le document présente encore le cache ou Valkey comme un composant actif.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/depannage.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "suppression du cache",
+          "justification": "Le document présente encore le cache ou Valkey comme un composant actif.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/exploitation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "services de la pile",
+          "justification": "La liste attendue dans docker compose ps est devenue inexacte.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/installation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "nombre de services",
+          "justification": "Le contrôle attend quatre conteneurs alors que la composition a changé.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reference.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "suppression du cache",
+          "justification": "Le document présente encore le cache ou Valkey comme un composant actif.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/architecture.drawio",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "suppression du cache",
+          "justification": "Le document présente encore le cache ou Valkey comme un composant actif.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/architecture.svg",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "suppression du cache",
+          "justification": "Le document présente encore le cache ou Valkey comme un composant actif.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-004"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "compose.yaml",
+          "justification": "La règle « pile » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/depannage.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/installation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".env.example",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reseau.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/architecture.drawio",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/architecture.svg",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".env.example",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-005"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/installation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "ATLAS_DATABASE_SECRET",
+          "justification": "Le document emploie encore ATLAS_DB_PASSWORD.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".env.example",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reference.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "ATLAS_DATABASE_SECRET",
+          "justification": "Le document emploie encore ATLAS_DB_PASSWORD.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".env.example",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-006"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "compose.yaml",
+          "justification": "La règle « pile » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reference.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "volume de données",
+          "justification": "Le volume est encore nommé atlas-db.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/restauration.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "volume de données",
+          "justification": "La reprise recrée un volume vide. Vérifier la cible du nouveau montage.",
+          "limite": "Aucun nom de volume explicite."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-007"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "compose.yaml",
+          "justification": "La règle « pile » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/architecture.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "service postgres",
+          "justification": "Le nom db figure encore dans la procédure ou le flux de service.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/depannage.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "service postgres",
+          "justification": "Le nom db figure encore dans la procédure ou le flux de service.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/exploitation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "service postgres",
+          "justification": "Le nom db figure encore dans la procédure ou le flux de service.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-008"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "compose.yaml",
+          "justification": "La règle « pile » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/depannage.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "santé du cache",
+          "justification": "La rubrique sur les lenteurs évoque un cache arrêté.",
+          "limite": "Distinguer panne en fonctionnement et démarrage."
+        },
+        {
+          "chemin": "docs/exploitation.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "santé du cache",
+          "justification": "La procédure de redémarrage ne mentionne pas la nouvelle attente de disponibilité du cache.",
+          "limite": "Le redémarrage peut différer du premier démarrage."
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-009"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "ops/sauvegarde/backup.sh",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/sauvegarde.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DETERMINISTE",
+          "analysable": true,
+          "element": "déplacement du script",
+          "justification": "La commande vise encore scripts/backup.sh, chemin supprimé.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "ops/sauvegarde/backup.sh",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-010"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "api/tests/test_app.py",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "api/tests/test_app.py",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-011"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "api/app.py",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "api/app.py",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-012"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "compose.yaml",
+          "justification": "La règle « pile » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/depannage.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/exploitation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "rétention de 30 jours",
+          "justification": "La durée annoncée correspond encore à deux semaines.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/installation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".env.example",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reseau.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/sauvegarde.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "rétention de 30 jours",
+          "justification": "La durée annoncée correspond encore à deux semaines.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/architecture.drawio",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/architecture.svg",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port 9443",
+          "justification": "Le port public indiqué est encore 8443.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".env.example",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-013"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "README.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "démarrage rapide",
+          "justification": "La commande rapide ne lance ni validation explicite ni attente.",
+          "limite": "Une variante courte peut rester volontaire."
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/installation.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/installation.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 17,
+      "id": "G11-SYN-014"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/architecture.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "docs/decisions/ADR-001-postgresql.md",
+          "justification": "La règle « decision-base » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/exploitation.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "objectif de reprise",
+          "justification": "Les contrôles portent sur la sauvegarde nocturne.",
+          "limite": "Vérifier si la décision est déjà déployée."
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/decisions/ADR-001-postgresql.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/restauration.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "docs/decisions/ADR-001-postgresql.md",
+          "justification": "La règle « decision-base » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/sauvegarde.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "sauvegarde continue",
+          "justification": "La procédure se limite à une copie nocturne et ne couvre pas les journaux de transaction.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/architecture.drawio",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "instance de secours",
+          "justification": "Vérifier la représentation de la nouvelle topologie de base.",
+          "limite": "Une vue logique peut regrouper les instances."
+        },
+        {
+          "chemin": "docs/schemas/architecture.svg",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "instance de secours",
+          "justification": "Vérifier la représentation de la nouvelle topologie de base.",
+          "limite": "Une vue logique peut regrouper les instances."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/decisions/ADR-001-postgresql.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 17,
+      "id": "G11-SYN-015"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DETERMINISTE",
+          "analysable": true,
+          "element": "renommage du guide",
+          "justification": "Le lien pointe sur installation.md, qui a été déplacé.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DETERMINISTE",
+          "analysable": true,
+          "element": "renommage du guide",
+          "justification": "Le lien pointe sur installation.md, qui a été déplacé.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/installation.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/installation.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 17,
+      "id": "G11-SYN-016"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/exploitation.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/exploitation.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 17,
+      "id": "G11-SYN-017"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/schemas/architecture.drawio",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/architecture.svg",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "export du dessin",
+          "justification": "La sauvegarde nocturne ajoutée à la source manque dans le SVG.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/schemas/architecture.drawio",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 17,
+      "id": "G11-SYN-018"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "compose.yaml",
+          "justification": "La règle « pile » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/installation.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "changement de version majeure",
+          "justification": "Le démarrage direct mérite une vérification avec un ancien volume.",
+          "limite": "Une installation neuve peut rester valide."
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reference.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DETERMINISTE",
+          "analysable": true,
+          "element": "PostgreSQL 18.1",
+          "justification": "Le contrat relie la ligne PostgreSQL encore à 17.6 à versions.yaml.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/restauration.md",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "absent de la copie importée"
+        },
+        {
+          "chemin": "docs/schemas/architecture.drawio",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "PostgreSQL 18",
+          "justification": "Le schéma indique encore PostgreSQL 17.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/architecture.svg",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "PostgreSQL 18",
+          "justification": "Le schéma indique encore PostgreSQL 17.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "binaire écarté à l'import"
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-019"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DETERMINISTE",
+          "analysable": true,
+          "element": "ancre de dépannage",
+          "justification": "Le lien #port-déjà-utilisé ne correspond plus au titre.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/depannage.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/depannage.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 17,
+      "id": "G11-SYN-020"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "compose.yaml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 18,
+      "id": "G11-SYN-021"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/inventaire.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "mémoire",
+          "justification": "Les lignes des machines indiquent 4096 Mio au lieu de 6144.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "terraform/variables.tf",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/provisionnement.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "mémoire",
+          "justification": "Chaque machine est décrite avec 4 Gio au lieu de 6.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/reprise.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "capacité de reprise",
+          "justification": "Trois machines de 6 Gio dépassent les 12 Gio indiqués.",
+          "limite": ""
+        }
+      ],
+      "examines": 20,
+      "id": "G11-SYN-022"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/architecture.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "réseau du laboratoire",
+          "justification": "La référence au réseau 192.0.2 ne correspond plus au nouveau sous-réseau.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/inventaire.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "réseau du laboratoire",
+          "justification": "La référence au réseau 192.0.2 ne correspond plus au nouveau sous-réseau.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "ansible/inventories/lab/hosts.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/runbooks/alerte-reseau.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "réseau du laboratoire",
+          "justification": "La référence au réseau 192.0.2 ne correspond plus au nouveau sous-réseau.",
+          "limite": ""
+        }
+      ],
+      "examines": 20,
+      "id": "G11-SYN-023"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/configuration.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "certificat nginx",
+          "justification": "Le guide donne encore le chemin /etc/pki/tls/certs/boreal.crt.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "ansible/roles/nginx/defaults/main.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 20,
+      "id": "G11-SYN-024"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "STATUS.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "approbation de livraison",
+          "justification": "Le texte promet une livraison automatique alors que le job cible désormais un environnement avec approbation.",
+          "limite": "Le nom ne prouve pas les règles effectives de cet environnement."
+        },
+        {
+          "chemin": "docs/ci-cd.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "approbation de livraison",
+          "justification": "Le texte promet une livraison automatique alors que le job cible désormais un environnement avec approbation.",
+          "limite": "Le nom ne prouve pas les règles effectives de cet environnement."
+        },
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/ci.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 20,
+      "id": "G11-SYN-025"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/ci.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 20,
+      "id": "G11-SYN-026"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/adr/0002-supervision.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "envoi distant vers srv-app",
+          "justification": "Vérifier si le rôle de stockage distant et le flux vers srv-app doivent être décrits.",
+          "limite": "La rétention réelle est inconnue."
+        },
+        {
+          "chemin": "docs/architecture.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "envoi distant vers srv-app",
+          "justification": "Vérifier si le rôle de stockage distant et le flux vers srv-app doivent être décrits.",
+          "limite": "La rétention réelle est inconnue."
+        },
+        {
+          "chemin": "docs/exploitation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "monitoring/prometheus.yml",
+          "justification": "La règle « supervision » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "monitoring/prometheus.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/supervision.drawio",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "monitoring/prometheus.yml",
+          "justification": "La règle « supervision » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/supervision.svg",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "envoi distant vers srv-app",
+          "justification": "Vérifier si le rôle de stockage distant et le flux vers srv-app doivent être décrits.",
+          "limite": "La rétention réelle est inconnue."
+        },
+        {
+          "chemin": "docs/supervision.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "fréquence",
+          "justification": "Le guide annonce 30 secondes au lieu de 60.",
+          "limite": ""
+        }
+      ],
+      "examines": 20,
+      "id": "G11-SYN-027"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/adr/README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "état ADR 0002",
+          "justification": "La décision remplacée est encore indexée comme acceptée.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/architecture.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "docs/adr/0002-supervision.md",
+          "justification": "La règle « decision-supervision » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/exploitation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "redondance Prometheus",
+          "justification": "Le document ne décrit qu’un seul collecteur alors que la décision en prévoit deux.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/adr/0002-supervision.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/schemas/supervision.drawio",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "redondance Prometheus",
+          "justification": "Le document ne décrit qu’un seul collecteur alors que la décision en prévoit deux.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/supervision.svg",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "redondance Prometheus",
+          "justification": "Le document ne décrit qu’un seul collecteur alors que la décision en prévoit deux.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/supervision.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "docs/adr/0002-supervision.md",
+          "justification": "La règle « decision-supervision » impose une relecture pour ce changement.",
+          "limite": ""
+        }
+      ],
+      "examines": 19,
+      "id": "G11-SYN-028"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/runbooks/README.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/supervision.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DETERMINISTE",
+          "analysable": true,
+          "element": "procédure disque",
+          "justification": "Le lien runbooks/alerte-disque.md ne cible plus une procédure disponible.",
+          "limite": ""
+        }
+      ],
+      "examines": 16,
+      "id": "G11-SYN-029"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/runbooks/alerte-disque.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/runbooks/README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DETERMINISTE",
+          "analysable": true,
+          "element": "procédure disque",
+          "justification": "L’index conserve un lien relatif vers alerte-disque.md.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/supervision.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DETERMINISTE",
+          "analysable": true,
+          "element": "procédure disque",
+          "justification": "Le lien runbooks/alerte-disque.md ne cible plus une procédure disponible.",
+          "limite": ""
+        }
+      ],
+      "examines": 19,
+      "id": "G11-SYN-030"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/exploitation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "monitoring/alerts.yml",
+          "justification": "La règle « supervision » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "monitoring/alerts.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/runbooks/alerte-disque.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "seuil disque",
+          "justification": "Le seuil de 10 % est devenu 20 %.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/schemas/supervision.drawio",
+          "categorie": "OBLIGATOIRE",
+          "nature": "DECLAREE",
+          "analysable": true,
+          "element": "monitoring/alerts.yml",
+          "justification": "La règle « supervision » impose une relecture pour ce changement.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/supervision.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "seuil disque",
+          "justification": "Le seuil de 10 % est devenu 20 %.",
+          "limite": ""
+        }
+      ],
+      "examines": 20,
+      "id": "G11-SYN-031"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "quatrième machine",
+          "justification": "La description du parc ou son dimensionnement correspond encore à trois machines.",
+          "limite": ""
+        },
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "quatrième machine",
+          "justification": "La description du parc ou son dimensionnement correspond encore à trois machines.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/architecture.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "quatrième machine",
+          "justification": "La description du parc ou son dimensionnement correspond encore à trois machines.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/inventaire.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "quatrième machine",
+          "justification": "La description du parc ou son dimensionnement correspond encore à trois machines.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/livrables/presentation-direction.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "ansible/inventories/lab/hosts.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reprise.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "quatrième machine",
+          "justification": "La description du parc ou son dimensionnement correspond encore à trois machines.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/supervision.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "périmètre de supervision",
+          "justification": "Le guide compte trois machines surveillées.",
+          "limite": "Le nouveau serveur peut ne pas être supervisé."
+        }
+      ],
+      "examines": 20,
+      "id": "G11-SYN-032"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "option --max-erreurs",
+          "justification": "L’ancienne option --seuil est encore indiquée.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/usage.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "option --max-erreurs",
+          "justification": "L’ancienne option --seuil est encore indiquée.",
+          "limite": ""
+        }
+      ],
+      "examines": 3,
+      "id": "G11-SYN-033"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [],
+      "examines": 3,
+      "id": "G11-SYN-034"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/reglages.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "répertoire des journaux",
+          "justification": "Le réglage indiqué reste /var/log/dune.",
+          "limite": ""
+        }
+      ],
+      "examines": 8,
+      "id": "G11-SYN-035"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/annexe-commandes.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "rotation",
+          "justification": "Le texte indique encore 14 fichiers au lieu de 7.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/audit-interne.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "rétention de deux semaines",
+          "justification": "Sept journaux quotidiens ne couvrent plus deux semaines.",
+          "limite": "La politique peut rester impérative et imposer de revoir le changement."
+        },
+        {
+          "chemin": "docs/reglages.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "rotation",
+          "justification": "Le texte indique encore 14 fichiers au lieu de 7.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/rotation.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "rotation",
+          "justification": "Le texte indique encore 14 fichiers au lieu de 7.",
+          "limite": ""
+        }
+      ],
+      "examines": 8,
+      "id": "G11-SYN-036"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [],
+      "examines": 7,
+      "id": "G11-SYN-037"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/ports.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port de s07",
+          "justification": "Le port 7107 est remplacé par 7507.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/s07/depannage.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port de s07",
+          "justification": "Le port 7107 est remplacé par 7507.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/s07/reglages.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "port de s07",
+          "justification": "Le port 7107 est remplacé par 7507.",
+          "limite": ""
+        }
+      ],
+      "examines": 362,
+      "id": "G11-SYN-038"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/exploitation.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "nombre de tickets",
+          "justification": "Vérifier où enregistrer le nombre de tickets nécessaire au contrôle de reprise.",
+          "limite": "La source de ce nombre n’est pas précisée."
+        },
+        {
+          "chemin": "docs/livrables/dossier-exploitation.docx",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/restauration.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/sauvegarde.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "nombre de tickets",
+          "justification": "La restauration compare désormais un nombre de tickets antérieur à la panne.",
+          "limite": "Le relevé préalable pourrait relever de l’exploitation."
+        },
+        {
+          "chemin": "docs/schemas/photo-baie.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "docs/restauration.md",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 17,
+      "id": "G11-SYN-039"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/contrat-applicatif.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "APP_REVISION",
+          "justification": "La valeur par défaut uncommitted-v42 devient uncommitted. Les premières preuves restent historiques.",
+          "limite": ""
+        }
+      ],
+      "examines": 43,
+      "id": "G11-OPS-001"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/diagrams/README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "catalogue des schémas",
+          "justification": "La liste de schémas du générateur omet les nouvelles vues de consultation et de diagnostic.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".gitignore",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".gitignore",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 82,
+      "id": "G11-OPS-002"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "backend/requirements-dev.txt",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "backend/requirements-dev.txt",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 97,
+      "id": "G11-OPS-003"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/ci-applicative.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "restauration en CI",
+          "justification": "Le tableau des contrôles du workflow ne couvre pas le nouvel essai de restauration isolée.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/application-quality.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/application-quality.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/reprise.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "reprise",
+          "justification": "Le guide distingue la démonstration et la reprise non réalisée. Revoir la place du nouvel essai.",
+          "limite": "Une restauration isolée ne qualifie pas le déploiement."
+        }
+      ],
+      "examines": 54,
+      "id": "G11-OPS-004"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/diagrams/README.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "validation des SVG",
+          "justification": "La procédure renvoie au contrôle des diagrammes qui examine désormais aussi le contenu XML.",
+          "limite": "La commande reste valable."
+        },
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "scripts/check_docs.py",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "scripts/check_docs.py",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 67,
+      "id": "G11-OPS-005"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "CONTRIBUTING.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "aperçu SVG V3",
+          "justification": "Les consignes présentent encore le PNG comme format de publication de la vue globale.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/architecture-v2-flux.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "aperçu SVG V3",
+          "justification": "La page pointe encore vers la vue PNG.",
+          "limite": "Le PNG reste disponible et la référence V2 peut être voulue."
+        },
+        {
+          "chemin": "docs/contrat-applicatif.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "aperçu SVG V3",
+          "justification": "La page pointe encore vers la vue PNG.",
+          "limite": "Le PNG reste disponible et la référence V2 peut être voulue."
+        },
+        {
+          "chemin": "docs/diagrams/README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "aperçu SVG V3",
+          "justification": "Les consignes présentent encore le PNG comme format de publication de la vue globale.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/diagrams/architecture-globale.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/diagram-previews.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/diagram-previews.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/diagram-previews.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/diagram-previews.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/presentation-projet-infraops-v2.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "aperçu SVG V3",
+          "justification": "La page pointe encore vers la vue PNG.",
+          "limite": "Le PNG reste disponible et la référence V2 peut être voulue."
+        }
+      ],
+      "examines": 68,
+      "id": "G11-OPS-006"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "frontend/package-lock.json",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "frontend/package-lock.json",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 97,
+      "id": "G11-OPS-007"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/CHARTE_GITHUB.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/01-application.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/02-architecture.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/03-linux-reseau.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/04-terraform.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/05-ansible.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/06-conteneurs.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/07-k3s.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/08-cicd.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/09-supervision.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/10-maintenance.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/11-sauvegarde-reprise.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/12-diagnostic.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/13-autonomie.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/README.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/corriges.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/apprentissage/evaluations.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/diagrams/README.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "supports de formation",
+          "justification": "Le document renvoie au parcours dont le nouveau test exige la sortie du dépôt.",
+          "limite": "Le diff ne supprime pas encore les fichiers."
+        },
+        {
+          "chemin": "docs/exploitation-day2.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "supports de formation",
+          "justification": "Le document renvoie au parcours dont le nouveau test exige la sortie du dépôt.",
+          "limite": "Le diff ne supprime pas encore les fichiers."
+        },
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "scripts/test_check_docs.py",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "scripts/test_check_docs.py",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/laboratoire-fedora-kvm-rocky.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "supports de formation",
+          "justification": "Le document renvoie au parcours dont le nouveau test exige la sortie du dépôt.",
+          "limite": "Le diff ne supprime pas encore les fichiers."
+        },
+        {
+          "chemin": "docs/parcours-apprentissage.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "supports de formation",
+          "justification": "Le document renvoie au parcours dont le nouveau test exige la sortie du dépôt.",
+          "limite": "Le diff ne supprime pas encore les fichiers."
+        },
+        {
+          "chemin": "docs/templates/ARCHITECTURE-ADR.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/templates/PREUVE.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/templates/README-PROJET.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/templates/RELEASE-NOTES.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/templates/RUNBOOK.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "périmètre documentaire",
+          "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+          "limite": ""
+        }
+      ],
+      "examines": 97,
+      "id": "G11-OPS-008"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/ci-applicative.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "condition de réussite du workflow",
+          "justification": "La description des contrôles Trivy ne précise pas le nouveau critère bloquant pour PostgreSQL.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/image-security.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/image-security.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/securite.md",
+          "categorie": "POSSIBLE",
+          "nature": null,
+          "analysable": true,
+          "element": "critère PostgreSQL",
+          "justification": "Vérifier la distinction entre résultats datés et nouvelle condition de réussite.",
+          "limite": "Conserver les chiffres du scan passé."
+        }
+      ],
+      "examines": 55,
+      "id": "G11-OPS-009"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/privacy-prune-remaining-merged.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/privacy-prune-remaining-merged.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 63,
+      "id": "G11-OPS-010"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/contrat-applicatif.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "version Uvicorn",
+          "justification": "Le tableau de l’API conserve 0.54.0 au lieu de 0.55.0.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/diagrams/architecture-globale.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "backend/requirements.txt",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "backend/requirements.txt",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "backend/requirements.txt",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "backend/requirements.txt",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 72,
+      "id": "G11-OPS-011"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/contrat-applicatif.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "version psycopg",
+          "justification": "Le tableau de l’API conserve 3.3.9 au lieu de 3.3.10.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/diagrams/architecture-globale.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "backend/requirements.txt",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "backend/requirements.txt",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "backend/requirements.txt",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "backend/requirements.txt",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 72,
+      "id": "G11-OPS-012"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/privacy-purge-architecture-artifacts.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/privacy-purge-architecture-artifacts.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 63,
+      "id": "G11-OPS-013"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "STATUS.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "test navigateur",
+          "justification": "L’absence annoncée de test automatisé de l’interface est contredite par le nouveau parcours Chromium.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/ci-applicative.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "test navigateur",
+          "justification": "L’absence annoncée de test automatisé de l’interface est contredite par le nouveau parcours Chromium.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/contrat-applicatif.md",
+          "categorie": "OBLIGATOIRE",
+          "nature": "IMPLICITE",
+          "analysable": true,
+          "element": "test navigateur",
+          "justification": "L’absence annoncée de test automatisé de l’interface est contredite par le nouveau parcours Chromium.",
+          "limite": ""
+        },
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/application-quality.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": ".github/workflows/application-quality.yml",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 56,
+      "id": "G11-OPS-014"
+    },
+    {
+      "autres": "NON_CONCERNE",
+      "documents": [
+        {
+          "chemin": "docs/images/apercu-clair.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "frontend/Dockerfile",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        },
+        {
+          "chemin": "docs/images/apercu-sombre.png",
+          "categorie": "NON_ANALYSABLE",
+          "nature": null,
+          "analysable": false,
+          "element": "frontend/Dockerfile",
+          "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+          "limite": "Support binaire selon le protocole."
+        }
+      ],
+      "examines": 97,
+      "id": "G11-OPS-015"
+    }
+  ],
+  "paquet_sha256": "eeed02faff6a4311cd9621129ebaf86a8bbcd642dc1727b09a382e0482d5ab4e",
+  "protocole": "1.0",
+  "schema": 1
+}

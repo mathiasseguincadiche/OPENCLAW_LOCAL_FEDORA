@@ -9,9 +9,10 @@ Ce jeu sert à juger le repérage des documents touchés par un changement. Il e
 | Étape | État |
 | --- | --- |
 | Cas, règles et outil de mesure | Fait, testé en CI |
-| Annotation de Claude | Figée, réponses non publiées |
-| Annotation de ChatGPT | **En attente** |
-| Comparaison et arbitrage de Mathias | À faire |
+| Annotation de Claude | Publiée sans retouche, empreinte identique à celle annoncée |
+| Annotation de ChatGPT | Publiée sans retouche, SHA-256 `1730c73a0e3b64e3999043c6609a9e390dbedab93d7d2688ef6ab75a9c90bc83` |
+| Comparaison | Faite : [154 écarts et décisions demandées](G11_1_ARBITRAGE.md) |
+| Arbitrage de Mathias | **En attente** |
 | Mesure du moteur actuel | **`NOT_RUN`**, elle attend le jeu réconcilié |
 | Jeu réservé | À écrire par ChatGPT ou Mathias |
 
@@ -171,7 +172,7 @@ Ces cas préparent les scénarios ; ils ne les réussissent pas. Tous restent `N
 ## Annotation en deux temps
 
 1. Claude et ChatGPT répondent chacun de leur côté, avec le même [guide](G11_1_ANNOTATION.md).
-2. Claude ne publie que l'[empreinte de ses réponses](../../tests/fixtures/g11-1/annotation-claude.sha256). Mathias en garde le fichier et ne le transmet pas avant la réponse de ChatGPT.
+2. Claude ne publie que l'[empreinte de ses réponses](../../tests/fixtures/g11-1/annotation-claude.sha256). Mathias en a gardé le fichier jusqu'à la réponse de ChatGPT.
 3. Les deux réponses sont publiées, sans retouche. L'empreinte prouve que celle de Claude n'a pas changé.
 4. L'outil liste les écarts, avec une matrice de confusion et un compte séparé pour OpsDesk. Chaque écart reçoit un type et une recommandation. Mathias tranche, par groupes de cas semblables, avec une raison écrite. Le jeu réconcilié est figé par son empreinte.
 

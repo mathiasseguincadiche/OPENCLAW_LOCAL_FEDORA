@@ -20,6 +20,7 @@ import g11_reference as ref  # noqa: E402
 
 DOCS = {"G11-SYN-901": ["a.md", "b.md", "c.md", "d.md", "e.png"], "G11-SYN-902": ["a.md"]}
 SHA = "0" * 64
+CHATGPT = "1730c73a0e3b64e3999043c6609a9e390dbedab93d7d2688ef6ab75a9c90bc83"
 DONNEES = {"reference_sha256": "1"}
 
 
@@ -178,6 +179,35 @@ def test_arbitrage_garde_les_originaux() -> None:
         mes.reconcilier(a, b, {**constat, "desaccords": [b_md]}, DOCS)
     with pytest.raises(ref.DonneesInvalides, match="autres annotations"):
         mes.reconcilier(a, b, {**constat, "annotations": {}}, DOCS)
+
+
+def test_annotations_publiees_intactes_et_arbitrage_fidele() -> None:
+    """Les originaux gardent leur empreinte ; l'arbitrage reprend exactement leurs écarts."""
+    publie = json.loads((ref.DONNEES / "inventaire.json").read_text())["cas"]
+    paquet = json.loads((ref.DONNEES / "paquet.json").read_text())["sha256"]
+    lues = []
+    for nom, sha in (("claude", (ref.DONNEES / "annotation-claude.sha256").read_text().strip()),
+                     ("chatgpt", CHATGPT)):
+        brut = (ref.DONNEES / f"annotations/{nom}.json").read_bytes()
+        assert ref.empreinte(brut) == sha
+        # La liste des documents est contrôlée par l'inventaire ; ici, seuls les cités comptent.
+        lues.append(json.loads(brut))
+    documents = {c["id"]: sorted({x["chemin"] for lu in lues for b in lu["cas"]
+                                  if b["id"] == c["id"] for x in b["documents"]})
+                 for c in publie}
+    valides = []
+    for lu in lues:
+        for bloc in lu["cas"]:
+            bloc["examines"] = len(documents[bloc["id"]])
+        valides.append(mes.valider_annotation(json.dumps(lu).encode(), documents, paquet))
+    ecarts = mes.comparer_annotations(valides[0], valides[1], documents)["desaccords"]
+    arbitrage = json.loads((ref.DONNEES / "arbitrage.json").read_text())
+    assert arbitrage["annotations"]["chatgpt"] == CHATGPT
+    champs = ("id", "chemin", "sur", "claude", "chatgpt")
+    assert [{c: e[c] for c in champs} for e in arbitrage["desaccords"]] == [
+        {c: e[c] for c in champs} for e in ecarts]
+    assert all(e["type"] in mes.DESACCORDS and e["elements"] and e["groupe"]
+               for e in arbitrage["desaccords"])
 
 
 # --- Calculs -------------------------------------------------------------------------------

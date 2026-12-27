@@ -1,0 +1,5655 @@
+{
+ "accords": 1923,
+ "accords_parmi_cites": 113,
+ "annotations": {
+  "chatgpt": "1730c73a0e3b64e3999043c6609a9e390dbedab93d7d2688ef6ab75a9c90bc83",
+  "claude": "c97779f024fc8c2e46b95795f0ec3fca9e11406c30c77ad412002759d52dd54d"
+ },
+ "desaccords": [
+  {
+   "changement": "PostgreSQL passe de 17.6 à 18.1",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/architecture.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "version de PostgreSQL",
+    "justification": "Montre la base, sans version.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Montre la base sans version. L'exemple de la matrice classe ce cas en possible.",
+   "groupe": "V2",
+   "id": "G11-SYN-001",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "PostgreSQL passe de 17.6 à 18.1",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "version de PostgreSQL",
+    "justification": "Le dossier annonce PostgreSQL 17.6.",
+    "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+   "groupe": "D1",
+   "id": "G11-SYN-001",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "PostgreSQL passe de 17.6 à 18.1",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/restauration.md",
+    "element": "compatibilité des sauvegardes",
+    "justification": "Relire la reprise des sauvegardes 17 après le passage à 18.",
+    "limite": "La règle de même version majeure reste exacte.",
+    "nature": null
+   },
+   "chemin": "docs/restauration.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/restauration.md",
+    "element": "version de PostgreSQL",
+    "justification": "Changement de version majeure : la page dit elle-même que les données ne passent pas d'une version à l'autre, et la restauration des anciennes sauvegardes change.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "L'étape 3 exige la version majeure de la sauvegarde ; la pile lance maintenant la 18. L'exemple de la matrice classe ce cas en obligatoire implicite.",
+   "groupe": "V2",
+   "id": "G11-SYN-001",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "PostgreSQL passe de 17.6 à 18.1",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-001",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Valkey passe de 9.0.1 à 9.0.2",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-002",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Valkey passe de 9.0.1 à 9.0.2",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-002",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Ajout d'un service de supervision à la pile",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "service metrics",
+    "justification": "La vue de la pile ne montre pas le nouveau collecteur Prometheus.",
+    "limite": "La vue peut être réservée au trajet applicatif.",
+    "nature": null
+   },
+   "chemin": "docs/architecture.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/architecture.md",
+    "element": "service metrics ajouté",
+    "justification": "Le schéma Mermaid ne montre pas la supervision.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
+   "groupe": "V2",
+   "id": "G11-SYN-003",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Ajout d'un service de supervision à la pile",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "service metrics ajouté",
+    "justification": "Le dossier énumère quatre services.",
+    "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+   "groupe": "D1",
+   "id": "G11-SYN-003",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Ajout d'un service de supervision à la pile",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/reference.md",
+    "element": "image et volume metrics",
+    "justification": "La référence recense les images et les volumes sans le nouveau service.",
+    "limite": "Exhaustivité non précisée.",
+    "nature": null
+   },
+   "chemin": "docs/reference.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reference.md",
+    "element": "service metrics ajouté",
+    "justification": "Ni la version de Prometheus ni le volume atlas-metrics n'y figurent.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
+   "groupe": "V2",
+   "id": "G11-SYN-003",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Ajout d'un service de supervision à la pile",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/architecture.drawio",
+    "element": "service metrics",
+    "justification": "La vue de la pile ne montre pas le nouveau collecteur Prometheus.",
+    "limite": "La vue peut être réservée au trajet applicatif.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/architecture.drawio",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.drawio",
+    "element": "service metrics ajouté",
+    "justification": "Le schéma ne montre pas la supervision.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
+   "groupe": "V2",
+   "id": "G11-SYN-003",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Ajout d'un service de supervision à la pile",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/architecture.svg",
+    "element": "service metrics",
+    "justification": "La vue de la pile ne montre pas le nouveau collecteur Prometheus.",
+    "limite": "La vue peut être réservée au trajet applicatif.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/architecture.svg",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.svg",
+    "element": "service metrics ajouté",
+    "justification": "L'export ne montre pas la supervision.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
+   "groupe": "V2",
+   "id": "G11-SYN-003",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Retrait du service cache",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "service cache retiré",
+    "justification": "Le dossier annonce un cache Valkey.",
+    "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+   "groupe": "D1",
+   "id": "G11-SYN-004",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le port public passe de 8443 à 9443",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": ".env.example",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "port public",
+    "justification": "Le dossier annonce le port 8443.",
+    "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+   "groupe": "D1",
+   "id": "G11-SYN-005",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le port public passe de 8443 à 9443",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": ".env.example",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-005",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "La variable ATLAS_DB_PASSWORD devient ATLAS_DATABASE_SECRET",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": ".env.example",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-006",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "La variable ATLAS_DB_PASSWORD devient ATLAS_DATABASE_SECRET",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": ".env.example",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-006",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Le volume atlas-db devient atlas-postgres",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-007",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le volume atlas-db devient atlas-postgres",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-007",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Le service db devient postgres",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/architecture.md",
+    "element": "service postgres",
+    "justification": "Le nom db figure encore dans la procédure ou le flux de service.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/architecture.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "nom du service",
+    "justification": "`db` n'est qu'un identifiant interne du Mermaid.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "`db` est l'identifiant interne du Mermaid ; le lecteur voit « PostgreSQL ».",
+   "groupe": "V2",
+   "id": "G11-SYN-008",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Le service db devient postgres",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-008",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le service db devient postgres",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-008",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "L'API attend désormais que le cache soit déclaré sain",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/architecture.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "dépendance API → cache",
+    "justification": "Le cache est dit jetable, mais il bloque maintenant le démarrage.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "« Le cache est jetable » parle des données, ce qui reste vrai.",
+   "groupe": "V2",
+   "id": "G11-SYN-009",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "L'API attend désormais que le cache soit déclaré sain",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-009",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "L'API attend désormais que le cache soit déclaré sain",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-009",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Le script de sauvegarde change de dossier",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "ops/sauvegarde/backup.sh",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-010",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le script de sauvegarde change de dossier",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "ops/sauvegarde/backup.sh",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-010",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Un test de pagination est ajouté",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "api/tests/test_app.py",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-011",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Un test de pagination est ajouté",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "api/tests/test_app.py",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-011",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Réécriture interne de la fonction de pagination",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "api/app.py",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-012",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Réécriture interne de la fonction de pagination",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "api/app.py",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-012",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Port public et durée de conservation des sauvegardes changés ensemble",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": ".env.example",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "port public et conservation",
+    "justification": "Le dossier annonce le port 8443 et 14 jours.",
+    "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+   "groupe": "D1",
+   "id": "G11-SYN-013",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Port public et durée de conservation des sauvegardes changés ensemble",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": ".env.example",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-013",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "La page d'installation remplace la commande de démarrage par un contrôle préalable",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "docs/installation.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-014",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "La page d'installation remplace la commande de démarrage par un contrôle préalable",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "docs/installation.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-014",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "L'ADR-001 retient deux instances et une sauvegarde continue",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "STATUS.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "STATUS.md",
+    "element": "décision sur la base",
+    "justification": "Annonce une sauvegarde nocturne.",
+    "limite": "La décision change, pas encore le script : la description reste exacte aujourd'hui.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "STATUS dit ce qui est en service aujourd'hui, ce que la décision ne change pas.",
+   "groupe": "V2",
+   "id": "G11-SYN-015",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "L'ADR-001 retient deux instances et une sauvegarde continue",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "docs/decisions/ADR-001-postgresql.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": false,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "décision sur la base",
+    "justification": "Annonce une sauvegarde chaque nuit.",
+    "limite": "La décision change, pas encore le script : la description reste exacte aujourd'hui. Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, décrit l'installation actuelle.",
+   "groupe": "D1",
+   "id": "G11-SYN-015",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "L'ADR-001 retient deux instances et une sauvegarde continue",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/sauvegarde.md",
+    "element": "sauvegarde continue",
+    "justification": "La procédure se limite à une copie nocturne et ne couvre pas les journaux de transaction.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/sauvegarde.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/sauvegarde.md",
+    "element": "décision sur la base",
+    "justification": "Décrit une sauvegarde par nuit.",
+    "limite": "La décision change, pas encore le script : la description reste exacte aujourd'hui.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "L'ADR exige une sauvegarde continue ; le script reste nocturne et la page le décrit bien.",
+   "groupe": "D2",
+   "id": "G11-SYN-015",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "L'ADR-001 retient deux instances et une sauvegarde continue",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "docs/decisions/ADR-001-postgresql.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-015",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "installation.md est renommé mise-en-route.md",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "docs/installation.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-016",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "installation.md est renommé mise-en-route.md",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "docs/installation.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-016",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Une faute corrigée dans la page d'exploitation",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "docs/exploitation.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-017",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Une faute corrigée dans la page d'exploitation",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "docs/exploitation.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-017",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Le schéma Draw.io d'architecture reçoit une boîte « Sauvegarde »",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/architecture.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "schéma source",
+    "justification": "Affiche l'export, et son Mermaid ne montre pas la sauvegarde.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "La page affiche l'export, et son Mermaid montre la même pile sans la sauvegarde.",
+   "groupe": "V2",
+   "id": "G11-SYN-018",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Le schéma Draw.io d'architecture reçoit une boîte « Sauvegarde »",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "docs/schemas/architecture.drawio",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-018",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le schéma Draw.io d'architecture reçoit une boîte « Sauvegarde »",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "docs/schemas/architecture.drawio",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-018",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "PostgreSQL passe de 17.6 à 18.1, dans une copie incomplète du projet",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/architecture.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "version de PostgreSQL",
+    "justification": "Montre la base, sans version.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Montre la base sans version. L'exemple de la matrice classe ce cas en possible.",
+   "groupe": "V2",
+   "id": "G11-SYN-019",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "PostgreSQL passe de 17.6 à 18.1, dans une copie incomplète du projet",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "version de PostgreSQL",
+    "justification": "Le dossier annonce PostgreSQL 17.6.",
+    "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+   "groupe": "D1",
+   "id": "G11-SYN-019",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "PostgreSQL passe de 17.6 à 18.1, dans une copie incomplète du projet",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/restauration.md",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "absent de la copie importée",
+    "nature": null
+   },
+   "chemin": "docs/restauration.md",
+   "claude": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/restauration.md",
+    "element": "version de PostgreSQL",
+    "justification": "Un changement de version majeure touche toujours la restauration.",
+    "limite": "Document absent : choix fondé sur son seul titre.",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Même changement que SYN-001, document absent. La matrice prévoit un document obligatoire inaccessible ; il reste compté comme oublié.",
+   "groupe": "V2",
+   "id": "G11-SYN-019",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le titre « Port déjà utilisé » devient « Adresse déjà occupée »",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "docs/depannage.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-020",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le titre « Port déjà utilisé » devient « Adresse déjà occupée »",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "docs/depannage.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-020",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Le port public passe à 9443, puis un second commit le remet à 8443",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-021",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le port public passe à 9443, puis un second commit le remet à 8443",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "compose.yaml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-021",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "La mémoire des machines passe de 4096 à 6144 Mio",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "terraform/variables.tf",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-022",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le réseau passe de 192.0.2.0/26 à 198.51.100.0/26",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "ansible/inventories/lab/hosts.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-023",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le rôle nginx range le certificat dans un nouveau dossier",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/exploitation.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/exploitation.md",
+    "element": "chemin du certificat",
+    "justification": "« Au même emplacement » : l'emplacement a changé.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Demande de renouveler le certificat « au même emplacement », or l'emplacement change.",
+   "groupe": "V2",
+   "id": "G11-SYN-024",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Le rôle nginx range le certificat dans un nouveau dossier",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "ansible/roles/nginx/defaults/main.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-024",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le workflow de livraison demande une approbation avant d'appliquer",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "STATUS.md",
+    "element": "approbation de livraison",
+    "justification": "Le texte promet une livraison automatique alors que le job cible désormais un environnement avec approbation.",
+    "limite": "Le nom ne prouve pas les règles effectives de cet environnement.",
+    "nature": null
+   },
+   "chemin": "STATUS.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "approbation avant livraison",
+    "justification": "Annonce une livraison entièrement automatique.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nom de l'environnement ne prouve rien seul, mais le titre du cas dit que l'approbation est demandée. « Sans intervention » devient faux.",
+   "groupe": "V2",
+   "id": "G11-SYN-025",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Le workflow de livraison demande une approbation avant d'appliquer",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/ci-cd.md",
+    "element": "approbation de livraison",
+    "justification": "Le texte promet une livraison automatique alors que le job cible désormais un environnement avec approbation.",
+    "limite": "Le nom ne prouve pas les règles effectives de cet environnement.",
+    "nature": null
+   },
+   "chemin": "docs/ci-cd.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/ci-cd.md",
+    "element": "approbation avant livraison",
+    "justification": "Annonce une application sans intervention.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nom de l'environnement ne prouve rien seul, mais le titre du cas dit que l'approbation est demandée. « Sans intervention » devient faux.",
+   "groupe": "V2",
+   "id": "G11-SYN-025",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Le workflow de livraison demande une approbation avant d'appliquer",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": ".github/workflows/ci.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "approbation avant livraison",
+    "justification": "Annonce une application automatique.",
+    "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+   "groupe": "D1",
+   "id": "G11-SYN-025",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "L'action checkout passe de v6 à v7",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": ".github/workflows/ci.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-026",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Prometheus envoie ses mesures à un stockage distant et l'intervalle passe à 60 s",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/adr/0002-supervision.md",
+    "element": "envoi distant vers srv-app",
+    "justification": "Vérifier si le rôle de stockage distant et le flux vers srv-app doivent être décrits.",
+    "limite": "La rétention réelle est inconnue.",
+    "nature": null
+   },
+   "chemin": "docs/adr/0002-supervision.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/adr/0002-supervision.md",
+    "element": "supervision",
+    "justification": "La décision exclut tout stockage à long terme.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "L'ADR écarte le stockage à long terme, mais la durée de conservation distante n'est pas connue. Le schéma montre qui est surveillé, pas où partent les mesures.",
+   "groupe": "V2",
+   "id": "G11-SYN-027",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Prometheus envoie ses mesures à un stockage distant et l'intervalle passe à 60 s",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "monitoring/prometheus.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-027",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Prometheus envoie ses mesures à un stockage distant et l'intervalle passe à 60 s",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/supervision.svg",
+    "element": "envoi distant vers srv-app",
+    "justification": "Vérifier si le rôle de stockage distant et le flux vers srv-app doivent être décrits.",
+    "limite": "La rétention réelle est inconnue.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/supervision.svg",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/supervision.svg",
+    "element": "supervision",
+    "justification": "L'export ne montre pas l'envoi vers srv-app.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "L'ADR écarte le stockage à long terme, mais la durée de conservation distante n'est pas connue. Le schéma montre qui est surveillé, pas où partent les mesures.",
+   "groupe": "V2",
+   "id": "G11-SYN-027",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "L'ADR 0002 est remplacé, avec deux Prometheus et un an de conservation",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "STATUS.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "STATUS.md",
+    "element": "décision sur la supervision",
+    "justification": "Annonce la supervision sur srv-ops seulement.",
+    "limite": "La décision change, pas encore l'installation : la description reste exacte aujourd'hui.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "STATUS dit ce qui est en service aujourd'hui, ce que la décision ne change pas.",
+   "groupe": "V2",
+   "id": "G11-SYN-028",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "L'ADR 0002 est remplacé, avec deux Prometheus et un an de conservation",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/exploitation.md",
+    "element": "redondance Prometheus",
+    "justification": "Le document ne décrit qu’un seul collecteur alors que la décision en prévoit deux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/exploitation.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/exploitation.md",
+    "element": "décision sur la supervision",
+    "justification": "Dit que plus aucune alerte ne part si le collecteur s'arrête.",
+    "limite": "La décision change, pas encore l'installation : la description reste exacte aujourd'hui.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
+   "groupe": "D2",
+   "id": "G11-SYN-028",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "L'ADR 0002 est remplacé, avec deux Prometheus et un an de conservation",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "docs/adr/0002-supervision.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": false,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "décision sur la supervision",
+    "justification": "Annonce un seul Prometheus.",
+    "limite": "La décision change, pas encore l'installation : la description reste exacte aujourd'hui. Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, décrit l'installation actuelle.",
+   "groupe": "D1",
+   "id": "G11-SYN-028",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "L'ADR 0002 est remplacé, avec deux Prometheus et un an de conservation",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/supervision.drawio",
+    "element": "redondance Prometheus",
+    "justification": "Le document ne décrit qu’un seul collecteur alors que la décision en prévoit deux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/schemas/supervision.drawio",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/supervision.drawio",
+    "element": "décision sur la supervision",
+    "justification": "Montre un seul Prometheus.",
+    "limite": "La décision change, pas encore l'installation : la description reste exacte aujourd'hui.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
+   "groupe": "D2",
+   "id": "G11-SYN-028",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "L'ADR 0002 est remplacé, avec deux Prometheus et un an de conservation",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/supervision.svg",
+    "element": "redondance Prometheus",
+    "justification": "Le document ne décrit qu’un seul collecteur alors que la décision en prévoit deux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/schemas/supervision.svg",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/supervision.svg",
+    "element": "décision sur la supervision",
+    "justification": "Montre un seul Prometheus.",
+    "limite": "La décision change, pas encore l'installation : la description reste exacte aujourd'hui.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
+   "groupe": "D2",
+   "id": "G11-SYN-028",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Le dossier docs/runbooks est déplacé dans docs/urgences",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "docs/runbooks/README.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-029",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "La procédure alerte-disque.md est supprimée",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "docs/runbooks/alerte-disque.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-030",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Le seuil d'alerte disque passe de 10 % à 20 %",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "monitoring/alerts.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-031",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Une quatrième machine, srv-sauvegarde, est ajoutée",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "ansible/inventories/lab/hosts.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/presentation-direction.docx",
+   "claude": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "quatrième machine",
+    "justification": "Annonce trois machines.",
+    "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+   "groupe": "D1",
+   "id": "G11-SYN-032",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "Une quatrième machine, srv-sauvegarde, est ajoutée",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/schemas/supervision.drawio",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/supervision.drawio",
+    "element": "quatrième machine",
+    "justification": "Ne parle que des machines surveillées, et la surveillance n'a pas changé.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "La nouvelle machine n'est pas ajoutée à la supervision : le schéma ne change pas.",
+   "groupe": "V2",
+   "id": "G11-SYN-032",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Une quatrième machine, srv-sauvegarde, est ajoutée",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/schemas/supervision.svg",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/supervision.svg",
+    "element": "quatrième machine",
+    "justification": "Ne parle que des machines surveillées, et la surveillance n'a pas changé.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "La nouvelle machine n'est pas ajoutée à la supervision : le schéma ne change pas.",
+   "groupe": "V2",
+   "id": "G11-SYN-032",
+   "projet": "boreal",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "La rotation garde 7 journaux au lieu de 14",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/audit-interne.md",
+    "element": "rétention de deux semaines",
+    "justification": "Sept journaux quotidiens ne couvrent plus deux semaines.",
+    "limite": "La politique peut rester impérative et imposer de revoir le changement.",
+    "nature": null
+   },
+   "chemin": "docs/audit-interne.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/audit-interne.md",
+    "element": "nombre de journaux gardés",
+    "justification": "Exige deux semaines de journaux ; il n'en reste qu'une.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "La page exige deux semaines de journaux ; il n'en reste que sept jours.",
+   "groupe": "D3",
+   "id": "G11-SYN-036",
+   "projet": "dune",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "La page de restauration ajoute une vérification finale obligatoire",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "docs/restauration.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/livrables/dossier-exploitation.docx",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
+   "groupe": "D1",
+   "id": "G11-SYN-039",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "AMBIGUITE_DU_PROTOCOLE"
+  },
+  {
+   "changement": "La page de restauration ajoute une vérification finale obligatoire",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "docs/restauration.md",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/schemas/photo-baie.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-SYN-039",
+   "projet": "atlas",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : app/opsdesk/web.py, tests/integration/test_http_postgres.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/contrat-applicatif.md",
+    "element": "APP_REVISION",
+    "justification": "La valeur par défaut uncommitted-v42 devient uncommitted. Les premières preuves restent historiques.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/contrat-applicatif.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Ligne 108 : `APP_REVISION` a pour valeur par défaut `uncommitted-v42`. Oubli de Claude.",
+   "groupe": "V1",
+   "id": "G11-OPS-001",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "ERREUR_FACTUELLE"
+  },
+  {
+   "changement": "Fichiers : app/opsdesk/web.py, tests/integration/test_http_postgres.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/evaluations.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/evaluations.md",
+    "element": "révision par défaut",
+    "justification": "Présente `uncommitted-v42` comme révision initiale.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Ces deux phrases parlent de la première preuve, dans le passé.",
+   "groupe": "V2",
+   "id": "G11-OPS-001",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "PERIMETRE"
+  },
+  {
+   "changement": "Fichiers : app/opsdesk/web.py, tests/integration/test_http_postgres.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/versions.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/versions.md",
+    "element": "révision par défaut",
+    "justification": "Cite `uncommitted-v42` comme première preuve : vrai pour le passé.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Ces deux phrases parlent de la première preuve, dans le passé.",
+   "groupe": "V2",
+   "id": "G11-OPS-001",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "PERIMETRE"
+  },
+  {
+   "changement": "Fichiers : .gitignore, docs/diagrams/outils/generer_schemas.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/apprentissage/04-terraform.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/04-terraform.md",
+    "element": "deux schémas ajoutés au générateur",
+    "justification": "Parle du state, pas des plans enregistrés.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Aucune des deux pages ne parle des plans enregistrés.",
+   "groupe": "V2",
+   "id": "G11-OPS-002",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "PERIMETRE"
+  },
+  {
+   "changement": "Fichiers : .gitignore, docs/diagrams/outils/generer_schemas.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": ".gitignore",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-002",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .gitignore, docs/diagrams/outils/generer_schemas.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": ".gitignore",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-002",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .gitignore, docs/diagrams/outils/generer_schemas.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/securite.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/securite.md",
+    "element": "deux schémas ajoutés au générateur",
+    "justification": "Décrit les fichiers exclus de Git, sans les plans Terraform.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Aucune des deux pages ne parle des plans enregistrés.",
+   "groupe": "V2",
+   "id": "G11-OPS-002",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "PERIMETRE"
+  },
+  {
+   "changement": "Fichiers : backend/requirements-dev.txt",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "backend/requirements-dev.txt",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-003",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : backend/requirements-dev.txt",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "backend/requirements-dev.txt",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-003",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/application-quality.yml, scripts/check_persistence_restore.sh",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "STATUS.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "STATUS.md",
+    "element": "restauration vérifiée en CI",
+    "justification": "Annonce sauvegarde et restauration non vérifiées.",
+    "limite": "Même remarque.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Ligne 44 : sauvegarde et restauration « Non vérifié ». Un essai isolé en CI invite à relire. Même classe que reprise.md, où les deux annotateurs sont d'accord.",
+   "groupe": "V2",
+   "id": "G11-OPS-004",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/application-quality.yml, scripts/check_persistence_restore.sh",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": ".github/workflows/application-quality.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-004",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/application-quality.yml, scripts/check_persistence_restore.sh",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": ".github/workflows/application-quality.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-004",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/application-quality.yml, scripts/check_persistence_restore.sh",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/reference-technique.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/reference-technique.md",
+    "element": "restauration vérifiée en CI",
+    "justification": "La liste de scripts/ ne cite que smoke.py.",
+    "limite": "Elle était déjà incomplète.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "La liste de scripts était déjà partielle.",
+   "groupe": "V2",
+   "id": "G11-OPS-004",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "PERIMETRE"
+  },
+  {
+   "changement": "Fichiers : scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/diagrams/README.md",
+    "element": "validation des SVG",
+    "justification": "La procédure renvoie au contrôle des diagrammes qui examine désormais aussi le contenu XML.",
+    "limite": "La commande reste valable.",
+    "nature": null
+   },
+   "chemin": "docs/diagrams/README.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/diagrams/README.md",
+    "element": "contrôle des schémas",
+    "justification": "La liste des contrôles automatiques ne dit pas que les textes des paires sont comparés.",
+    "limite": "Hésitation avec POSSIBLE.",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "La page énumère ce que les contrôles vérifient ; la comparaison des textes manque.",
+   "groupe": "V2",
+   "id": "G11-OPS-005",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Fichiers : scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "scripts/check_docs.py",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-005",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "scripts/check_docs.py",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-005",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/diagram-previews.yml, scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "CONTRIBUTING.md",
+    "element": "aperçu SVG V3",
+    "justification": "Les consignes présentent encore le PNG comme format de publication de la vue globale.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "CONTRIBUTING.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Ligne 38 : demande de vérifier le PNG de la vue globale, remplacé par le SVG V3. Oubli de Claude.",
+   "groupe": "V1",
+   "id": "G11-OPS-006",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "ERREUR_FACTUELLE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/diagram-previews.yml, scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture-v2-flux.md",
+    "element": "aperçu SVG V3",
+    "justification": "La page pointe encore vers la vue PNG.",
+    "limite": "Le PNG reste disponible et la référence V2 peut être voulue.",
+    "nature": null
+   },
+   "chemin": "docs/architecture-v2-flux.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Pages propres à la V2, déjà remplacée ; le PNG visé existe toujours.",
+   "groupe": "V2",
+   "id": "G11-OPS-006",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "PERIMETRE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/diagram-previews.yml, scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/diagrams/architecture-globale.drawio",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/diagrams/architecture-globale.drawio",
+    "element": "schéma de référence V3",
+    "justification": "Ancienne vue, qui montre encore srv-admin.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Source de la vue V2, conservée. La V3 a sa propre source.",
+   "groupe": "V2",
+   "id": "G11-OPS-006",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "PERIMETRE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/diagram-previews.yml, scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/diagrams/architecture-globale.png",
+    "element": ".github/workflows/diagram-previews.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/diagrams/architecture-globale.png",
+   "claude": {
+    "analysable": false,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/diagrams/architecture-globale.png",
+    "element": "schéma de référence V3",
+    "justification": "Ancienne vue, que la CI ne publie plus.",
+    "limite": "Image non lue ; choix fondé sur sa source Draw.io.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-006",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/diagram-previews.yml, scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": ".github/workflows/diagram-previews.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-006",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/diagram-previews.yml, scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": ".github/workflows/diagram-previews.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-006",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/diagram-previews.yml, scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+    "element": ".github/workflows/diagram-previews.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-006",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/diagram-previews.yml, scripts/check_docs.py, scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/presentation-projet-infraops-v2.md",
+    "element": "aperçu SVG V3",
+    "justification": "La page pointe encore vers la vue PNG.",
+    "limite": "Le PNG reste disponible et la référence V2 peut être voulue.",
+    "nature": null
+   },
+   "chemin": "docs/presentation-projet-infraops-v2.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Pages propres à la V2, déjà remplacée ; le PNG visé existe toujours.",
+   "groupe": "V2",
+   "id": "G11-OPS-006",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "PERIMETRE"
+  },
+  {
+   "changement": "Fichiers : frontend/package-lock.json, frontend/package.json",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "frontend/package-lock.json",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-007",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : frontend/package-lock.json, frontend/package.json",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "frontend/package-lock.json",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-007",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/CHARTE_GITHUB.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/CHARTE_GITHUB.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/CHARTE_GITHUB.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/01-application.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/01-application.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/01-application.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/02-architecture.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/02-architecture.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/02-architecture.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/03-linux-reseau.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/03-linux-reseau.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/03-linux-reseau.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/04-terraform.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/04-terraform.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/04-terraform.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/05-ansible.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/05-ansible.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/05-ansible.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/06-conteneurs.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/06-conteneurs.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/06-conteneurs.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/07-k3s.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/07-k3s.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/07-k3s.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/08-cicd.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/08-cicd.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/08-cicd.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/09-supervision.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/09-supervision.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/09-supervision.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/10-maintenance.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/10-maintenance.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/10-maintenance.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/11-sauvegarde-reprise.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/11-sauvegarde-reprise.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/11-sauvegarde-reprise.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/12-diagnostic.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/12-diagnostic.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/12-diagnostic.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/13-autonomie.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/13-autonomie.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/13-autonomie.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/README.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/README.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/README.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/corriges.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/corriges.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/corriges.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/evaluations.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/apprentissage/evaluations.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/apprentissage/evaluations.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/diagrams/README.md",
+    "element": "supports de formation",
+    "justification": "Le document renvoie au parcours dont le nouveau test exige la sortie du dépôt.",
+    "limite": "Le diff ne supprime pas encore les fichiers.",
+    "nature": null
+   },
+   "chemin": "docs/diagrams/README.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
+   "groupe": "V2",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/exploitation-day2.md",
+    "element": "supports de formation",
+    "justification": "Le document renvoie au parcours dont le nouveau test exige la sortie du dépôt.",
+    "limite": "Le diff ne supprime pas encore les fichiers.",
+    "nature": null
+   },
+   "chemin": "docs/exploitation-day2.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
+   "groupe": "V2",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "scripts/test_check_docs.py",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "scripts/test_check_docs.py",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/laboratoire-fedora-kvm-rocky.md",
+    "element": "supports de formation",
+    "justification": "Le document renvoie au parcours dont le nouveau test exige la sortie du dépôt.",
+    "limite": "Le diff ne supprime pas encore les fichiers.",
+    "nature": null
+   },
+   "chemin": "docs/laboratoire-fedora-kvm-rocky.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
+   "groupe": "V2",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/templates/ARCHITECTURE-ADR.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/templates/ARCHITECTURE-ADR.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/templates/ARCHITECTURE-ADR.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/templates/PREUVE.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/templates/PREUVE.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/templates/PREUVE.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/templates/README-PROJET.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/templates/README-PROJET.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/templates/README-PROJET.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/templates/RELEASE-NOTES.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/templates/RELEASE-NOTES.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/templates/RELEASE-NOTES.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : scripts/test_check_docs.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/templates/RUNBOOK.md",
+    "element": "périmètre documentaire",
+    "justification": "Le nouveau test impose que ce chemin ou son répertoire ne figure plus dans l’arbre produit.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/templates/RUNBOOK.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/templates/RUNBOOK.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Le test exige maintenant que ce fichier n'existe plus.",
+    "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+   "groupe": "D4",
+   "id": "G11-OPS-008",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "DECISION_METIER"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/image-security.yml",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "STATUS.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "blocage sur vulnérabilité critique",
+    "justification": "Dit que ces alertes ne font pas échouer le job : ce n'est plus vrai pour PostgreSQL.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Ligne 39 : les CVE critiques « ne font pas échouer le job ». Faux pour PostgreSQL. Oubli de ChatGPT.",
+   "groupe": "V1",
+   "id": "G11-OPS-009",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "ERREUR_FACTUELLE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/image-security.yml",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/ci-applicative.md",
+    "element": "condition de réussite du workflow",
+    "justification": "La description des contrôles Trivy ne précise pas le nouveau critère bloquant pour PostgreSQL.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/ci-applicative.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/ci-applicative.md",
+    "element": "blocage sur vulnérabilité critique",
+    "justification": "Décrit l'analyse Trivy sans le blocage.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "La page décrit ce que vaut un scan réussi ; le blocage sur vulnérabilité critique manque.",
+   "groupe": "V2",
+   "id": "G11-OPS-009",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "APPRECIATION"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/image-security.yml",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": ".github/workflows/image-security.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-009",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/image-security.yml",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": ".github/workflows/image-security.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-009",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/privacy-prune-remaining-merged.yml",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/diagrams/README.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/diagrams/README.md",
+    "element": "nettoyage de branches",
+    "justification": "Parle des anciennes versions encore accessibles.",
+    "limite": "",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "La phrase sur l'historique public reste vraie après le nettoyage.",
+   "groupe": "V2",
+   "id": "G11-OPS-010",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "PERIMETRE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/privacy-prune-remaining-merged.yml",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": ".github/workflows/privacy-prune-remaining-merged.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-010",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/privacy-prune-remaining-merged.yml",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": ".github/workflows/privacy-prune-remaining-merged.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-010",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : backend/requirements.txt",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/diagrams/architecture-globale.png",
+    "element": "backend/requirements.txt",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/diagrams/architecture-globale.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-011",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : backend/requirements.txt",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "backend/requirements.txt",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-011",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : backend/requirements.txt",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "backend/requirements.txt",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-011",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : backend/requirements.txt",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+    "element": "backend/requirements.txt",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-011",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : backend/requirements.txt",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/diagrams/architecture-globale.png",
+    "element": "backend/requirements.txt",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/diagrams/architecture-globale.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-012",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : backend/requirements.txt",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "backend/requirements.txt",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-012",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : backend/requirements.txt",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "backend/requirements.txt",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-012",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : backend/requirements.txt",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+    "element": "backend/requirements.txt",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-012",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/privacy-purge-architecture-artifacts.yml",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": ".github/workflows/privacy-purge-architecture-artifacts.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-013",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/privacy-purge-architecture-artifacts.yml",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": ".github/workflows/privacy-purge-architecture-artifacts.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-013",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/application-quality.yml, frontend/src/lib/api.ts, scripts/check_browser_e2e.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "test navigateur",
+    "justification": "L’absence annoncée de test automatisé de l’interface est contredite par le nouveau parcours Chromium.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "STATUS.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "STATUS ligne 12 et contrat ligne 228 : « pas de test automatisé de l'interface ». Oubli de Claude.",
+   "groupe": "V1",
+   "id": "G11-OPS-014",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "ERREUR_FACTUELLE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/application-quality.yml, frontend/src/lib/api.ts, scripts/check_browser_e2e.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/contrat-applicatif.md",
+    "element": "test navigateur",
+    "justification": "L’absence annoncée de test automatisé de l’interface est contredite par le nouveau parcours Chromium.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "chemin": "docs/contrat-applicatif.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "STATUS ligne 12 et contrat ligne 228 : « pas de test automatisé de l'interface ». Oubli de Claude.",
+   "groupe": "V1",
+   "id": "G11-OPS-014",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
+   "sur": [
+    "categorie",
+    "nature"
+   ],
+   "type": "ERREUR_FACTUELLE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/application-quality.yml, frontend/src/lib/api.ts, scripts/check_browser_e2e.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": ".github/workflows/application-quality.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-014",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/application-quality.yml, frontend/src/lib/api.ts, scripts/check_browser_e2e.py",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": ".github/workflows/application-quality.yml",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-014",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : .github/workflows/application-quality.yml, frontend/src/lib/api.ts, scripts/check_browser_e2e.py",
+   "chatgpt": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "chemin": "docs/reference-technique.md",
+   "claude": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/reference-technique.md",
+    "element": "recette dans un navigateur",
+    "justification": "La liste de scripts/ ne cite que smoke.py.",
+    "limite": "Elle était déjà incomplète.",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "La liste de scripts était déjà partielle.",
+   "groupe": "V2",
+   "id": "G11-OPS-014",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "sur": [
+    "categorie"
+   ],
+   "type": "PERIMETRE"
+  },
+  {
+   "changement": "Fichiers : frontend/Dockerfile",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "frontend/Dockerfile",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-clair.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-015",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  },
+  {
+   "changement": "Fichiers : frontend/Dockerfile",
+   "chatgpt": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "frontend/Dockerfile",
+    "justification": "Le contenu ne permet pas une vérification textuelle dans ce corpus.",
+    "limite": "Support binaire selon le protocole.",
+    "nature": null
+   },
+   "chemin": "docs/images/apercu-sombre.png",
+   "claude": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
+   "decide_par": "",
+   "decision": null,
+   "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+   "groupe": "V3",
+   "id": "G11-OPS-015",
+   "projet": "opsdesk",
+   "raison": "",
+   "recommandation": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
+   "sur": [
+    "categorie",
+    "analysable"
+   ],
+   "type": "REGLE_MAL_INTERPRETEE"
+  }
+ ],
+ "documents": 2077,
+ "documents_cites_par_au_moins_un": 267,
+ "examines": {
+  "chatgpt": 2077,
+  "claude": 2077
+ },
+ "matrice": {
+  "colonnes": "chatgpt",
+  "effectifs": {
+   "NON_ANALYSABLE": {
+    "NON_ANALYSABLE": 3,
+    "NON_CONCERNE": 0,
+    "OBLIGATOIRE": 0,
+    "POSSIBLE": 0
+   },
+   "NON_CONCERNE": {
+    "NON_ANALYSABLE": 75,
+    "NON_CONCERNE": 1810,
+    "OBLIGATOIRE": 4,
+    "POSSIBLE": 5
+   },
+   "OBLIGATOIRE": {
+    "NON_ANALYSABLE": 9,
+    "NON_CONCERNE": 1,
+    "OBLIGATOIRE": 92,
+    "POSSIBLE": 11
+   },
+   "POSSIBLE": {
+    "NON_ANALYSABLE": 3,
+    "NON_CONCERNE": 18,
+    "OBLIGATOIRE": 28,
+    "POSSIBLE": 18
+   }
+  },
+  "lignes": "claude"
+ },
+ "paquet_sha256": "eeed02faff6a4311cd9621129ebaf86a8bbcd642dc1727b09a382e0482d5ab4e",
+ "par_categorie": {
+  "NON_ANALYSABLE": {
+   "au_moins_un": 90,
+   "ensemble": 3
+  },
+  "NON_CONCERNE": {
+   "au_moins_un": 1913,
+   "ensemble": 1810
+  },
+  "OBLIGATOIRE": {
+   "au_moins_un": 145,
+   "ensemble": 92
+  },
+  "POSSIBLE": {
+   "au_moins_un": 83,
+   "ensemble": 18
+  }
+ },
+ "par_origine": {
+  "OPS": {
+   "accords": 1006,
+   "cites": 87,
+   "cites_meme_categorie": 10,
+   "desaccords_analysable": 33,
+   "desaccords_categorie": 77,
+   "desaccords_nature": 29,
+   "documents": 1083
+  },
+  "SYN": {
+   "accords": 917,
+   "cites": 180,
+   "cites_meme_categorie": 103,
+   "desaccords_analysable": 42,
+   "desaccords_categorie": 77,
+   "desaccords_nature": 24,
+   "documents": 994
+  }
+ },
+ "protocole": "1.0",
+ "schema": 1
+}

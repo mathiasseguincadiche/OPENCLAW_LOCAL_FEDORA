@@ -632,8 +632,8 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 
 ## 7. Prochaine action
 
-**G11-1A, jeu de référence**, en cours : recevoir l'annotation de ChatGPT,
-faire trancher les écarts par Mathias, puis mesurer le moteur actuel
+**G11-1A, jeu de référence**, en cours : faire trancher par Mathias les
+[écarts entre annotations](validation/G11_1_ARBITRAGE.md), puis mesurer le moteur actuel
 ([protocole](validation/G11_1_REFERENCE.md)). **G11-1B**, le nouveau moteur,
 viendra ensuite, sur instruction de Mathias : voir le
 [point de départ](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md#point-de-départ-de-g11-1).

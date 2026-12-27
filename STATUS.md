@@ -136,7 +136,7 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **G11-0 — étude de la gestion des changements (27 décembre 2026).** Architecture sans code : un dossier de changement, clos seulement quand chaque conséquence repérée est traitée ou acceptée. [Étude](docs/ARCHITECTURE_G11_GESTION_CHANGEMENTS.md). Orientation et choix D1 à D4 [validés par Mathias](docs/REGISTRE_DECISIONS_ARCHITECTURE.md#d-g11--gestion-des-changements-décidée-le-27-décembre-2026-non-réalisée) ; corrections CA-600 validées dans leur principe. D1 a été révisée le même jour : G11 est développé et qualifié logiciellement avant la réception du PC. Les 74 scénarios sont `NOT_RUN`.
 
-**G11-1A — jeu de référence du repérage (en cours).** 54 cas : 39 inventés, 15 tirés de commits réels d'OpsDesk. L'annotation de Claude est figée ; celle de ChatGPT est attendue. Le moteur actuel n'est ni modifié ni encore mesuré sur ce jeu. G11-1B n'est pas développé. [Jeu et protocole](docs/validation/G11_1_REFERENCE.md).
+**G11-1A — jeu de référence du repérage (en cours).** 54 cas : 39 inventés, 15 tirés de commits réels d'OpsDesk. Claude et ChatGPT ont annoté séparément ; [154 écarts](docs/validation/G11_1_ARBITRAGE.md) attendent la décision de Mathias. Le moteur actuel n'est ni modifié ni encore mesuré sur ce jeu. G11-1B n'est pas développé. [Jeu et protocole](docs/validation/G11_1_REFERENCE.md).
 
 ## Bilan de préparation F06f — 14 décembre 2026
 
