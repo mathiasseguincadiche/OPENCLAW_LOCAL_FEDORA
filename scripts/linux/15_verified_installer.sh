@@ -46,7 +46,10 @@ else
   command -v zstd >/dev/null || { echo "zstd requis pour Ollama" >&2; exit 127; }
   command -v sudo >/dev/null || { echo "sudo requis pour Ollama" >&2; exit 127; }
   # Extract into /usr/local (isolated from distribution-owned /usr).
-  sudo tar --zstd --no-same-owner --no-same-permissions -xf "$ARCHIVE" -C /usr/local
+  # sudo keeps the caller's umask when it is stricter than its own: with 077, only root
+  # could run Ollama. The mode of existing system directories is left alone.
+  umask 022
+  sudo tar --zstd --no-same-owner --no-same-permissions --no-overwrite-dir -xf "$ARCHIVE" -C /usr/local
   TOOL="/usr/local/bin/ollama"
   [[ -x "$TOOL" ]] || { echo "Binaire Ollama extrait absent" >&2; exit 2; }
   if ! id ollama >/dev/null 2>&1; then

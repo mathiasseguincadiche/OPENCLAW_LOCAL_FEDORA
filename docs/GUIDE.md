@@ -70,7 +70,7 @@ Pour une application Linux à déployer, l'intérêt est de ne pas mélanger arc
 
 → [Parcours DevOps commenté, du besoin au livrable](EXEMPLE_PARCOURS_DEVOPS.md) · [Piloter les projets](fiches/04-atelier-projets.md).
 
-**Et OpenClaw directement ?** Tu pourras faire la même chose dans le navigateur OpenClaw ou un terminal, sans l'Atelier. C'est en préparation : développé et testé, pas encore essayé sur ton PC. → [Discuter dans OpenClaw](fiches/03-discuter.md#discuter-dans-openclaw) · [Conduire un projet](fiches/04-atelier-projets.md#conduire-un-projet-dans-openclaw).
+**Et OpenClaw directement ?** Tu pourras faire la même chose dans le navigateur OpenClaw ou un terminal, sans l'Atelier. C'est développé et répété, pas encore essayé sur ton PC. → [Discuter dans OpenClaw](fiches/03-discuter.md#discuter-dans-openclaw) · [Conduire un projet](fiches/04-atelier-projets.md#conduire-un-projet-dans-openclaw).
 
 ## 5. Quel rôle choisir ?
 

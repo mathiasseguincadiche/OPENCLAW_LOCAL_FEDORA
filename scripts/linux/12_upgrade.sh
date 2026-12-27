@@ -27,6 +27,7 @@ claw_require_storage "$RUNTIME_ROOT"
 [[ -f "$RUNTIME_ROOT/.openclaw-fedora-runtime" ]] || { echo "ERREUR: installation gérée absente" >&2; exit 2; }
 [[ ! -e "$RUNTIME_ROOT/state/gaming-mode" ]] || { echo "ERREUR: reprendre le profil quotidien avant la migration" >&2; exit 2; }
 claw_lock_worker
+claw_require_own_gateway
 # Refuse an incompatible host before stopping services or creating a backup.
 "$SCRIPT_DIR/19_preinstall_check.sh"
 bash "$SCRIPT_DIR/18_npm_closure.sh" --check-prefix

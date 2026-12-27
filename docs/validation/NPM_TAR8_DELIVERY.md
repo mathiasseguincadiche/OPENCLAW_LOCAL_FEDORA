@@ -1,13 +1,9 @@
 # Livraison du runtime npm/tar — candidat contrôlé
 
-**Statut : runtime candidat reconstruit le 22 décembre 2026 (G-SEC-1), déploiement
-refusé jusqu'au rattachement d'une nouvelle release et à la réapprobation par
-Mathias ; installation physique à recevoir.**
-La PR #421 fusionnée et son workflow post-fusion ont validé le verrou,
-l'audit strict, le staging Fedora 45, le rollback et le ZIP reproductible.
-Le brouillon de release existe ; le changement de politique proposé par
-#422 autorise uniquement ce runtime, après validation et fusion de la PR.
-C11 et C12 ne sont pas exécutés sur le poste physique.
+**Statut : candidat OpenClaw 2026.12.21 reconstruit et approuvé le 26 décembre 2026,
+pour un seul brouillon ; installation physique à recevoir.** La politique
+[`policy.json`](../../config/npm-tar8-candidate/policy.json) est la source de vérité :
+versions, brouillon, run et empreintes. C11 et C12 ne sont pas exécutés sur le poste.
 
 ## Contrat de livraison
 
@@ -34,9 +30,7 @@ un brouillon de release GitHub avec ZIP reproductible et SHA-256, sans
 publication. Les PR vérifient la reproductibilité du ZIP sans droit
 d'écriture. Le job main vérifie de nouveau le ZIP et le statut brouillon.
 Le job de création du brouillon est distinct et ne lance aucun code
-candidat. Le brouillon courant (OpenClaw et Parallel 2026.12.7, PR #441) a été
-créé et vérifié par le run
-[48607793451](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/48607793451).
+candidat. Le brouillon courant et son run sont dans le bloc `release` de la politique.
 Aucun brouillon existant n'est écrasé automatiquement.
 La publication publique et l'autorisation de déploiement restent des
 décisions distinctes.
@@ -57,7 +51,7 @@ interroge ensuite le registre officiel pour un audit frais sans
 exception. Un échec réseau ou un avis élevé/critique bloque le résultat.
 Le code du candidat n'est pas exécuté ; aucun préfixe n'est modifié.
 
-Le verdict `NPM_CANDIDATE_VERIFICATION=PASS deployment_approved=false`
+Le verdict `NPM_CANDIDATE_VERIFICATION=PASS`
 ne suffit pas seul à autoriser `--apply`. Le garde exige la politique
 approuvée et l'installation refait un audit frais. Ne pas recopier le
 candidat dans `config/npm-runtime`, ni réintroduire les exceptions.
@@ -147,8 +141,7 @@ pas une attestation exhaustive d'intégrité du disque après installation.
 
 Le verrou exact (PR #420, correctif cross-spawn de la PR #431, OpenClaw 2026.12.7 de la PR #441, G-SEC-1 du 22 décembre 2026, puis OpenClaw 2026.12.21 le 26 décembre) est conservé dans
 `config/npm-tar8-candidate/package-lock.json` avec son manifeste et
-`policy.json`. La provenance correspond au run de reconstruction 48604019655 de la PR #441
-et à l'artefact de preuves 16433946278, dont le SHA-256 a été contrôlé.
+`policy.json`, qui nomme aussi le run et l'artefact de reconstruction.
 Les entrées livrées doivent être identiques aux entrées versionnées,
 et l'archive correspondre au SHA-512 épinglé. Le workflow Dependency
 Audit ajoute un audit strict de ce verrou sur chaque PR, push et
@@ -160,14 +153,9 @@ reconstruction. Les 23 anciennes exceptions npm sont archivées dans
 et retirées du registre actif. Les audits de production utilisent
 exclusivement le verrou candidat et n'acceptent aucune exception npm.
 
-La politique lie l'autorisation au brouillon privé
-`untagged-ca978e8de950f5a714c5` (identifiant de preuve historique ; retrouver le
-brouillon désigné par la politique depuis les [Releases du dépôt](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases)),
-au run de reconstruction main 48607793451 et à l'empreinte ZIP :
-
-```text
-e9f76343744d5472a4ffeb4a0cbbff7ee1c5843e6308618034fa11d34c11261b
-```
+La politique lie l'autorisation à un seul brouillon privé, à son run de
+reconstruction sur `main` et à l'empreinte de son ZIP. Retrouver le brouillon
+depuis les [Releases du dépôt](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases).
 
 Le fichier `policy.json` permet aussi de révoquer l'autorisation.
 Le garde refuse un verrou, une preuve de release ou un lien actif
@@ -231,7 +219,7 @@ untagged-ca978e8de950f5a714c5 ne correspond plus au verrou. Après fusion, le
 run main reconstruit le candidat ; le déclenchement manuel depuis `main`
 avec `prepare_draft_release=true` crée le nouveau brouillon privé. Une PR
 séparée y rattachera les blocs `source` et `release`, puis Mathias décidera
-d'une nouvelle approbation.
+d'une nouvelle approbation. (Fait le 26 décembre, avec la 2026.12.21 : voir plus bas.)
 
 ## Correctif domutils — 22 décembre 2026 (G-SEC-2)
 
@@ -240,13 +228,21 @@ après G-SEC-1. Cette copie n'était tirée que par le `htmlparser2` 10.1.0
 imbriqué sous `linkedom`. L'override `htmlparser2` 12.0.0, la version
 qu'OpenClaw utilise déjà, retire cette chaîne des deux verrous. L'archive npm
 ne change pas. Nouveau verrou candidat `81342255…7417860`. L'audit strict
-repasse sans avis critique ou élevé. `deployment_approved` reste `false`.
+repasse sans avis critique ou élevé. `deployment_approved` restait `false` à cette date.
 Détails : [revue du 22 décembre](../audits/2026-12-22/NPM_CANDIDATE.md#g-sec-2--domutils-322-le-même-jour).
+
+## OpenClaw 2026.12.21 et approbation — 26 décembre 2026
+
+Le candidat passe à OpenClaw et Parallel 2026.12.21. Le run main
+[52000068706](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/52000068706)
+l'a reconstruit et a créé le brouillon privé `untagged-6e555e54750b7cd35ad9`.
+Mathias l'a approuvé en fusionnant la PR #598. Les brouillons précédents ne
+sont plus acceptés. [Rapport](G05_MISE_A_JOUR_2026_12_21.md).
 
 ## Avant installation physique
 
-1. Vérifier que `policy.json` est réapprouvé pour un brouillon construit
-   depuis le verrou courant, et tous les contrôles du commit courant.
+1. Vérifier que `policy.json` contient toujours `deployment_approved: true`,
+   et tous les contrôles du commit courant.
 2. Télécharger le ZIP du brouillon avec le compte propriétaire du dépôt.
 3. Vérifier son SHA-256 exact, puis son contenu ; suivre
    [l'installation simple](../INSTALLATION_SIMPLE_FEDORA45.md).

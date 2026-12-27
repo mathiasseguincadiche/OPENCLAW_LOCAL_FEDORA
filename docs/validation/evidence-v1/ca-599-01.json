@@ -1,0 +1,286 @@
+{
+ "schema": 1,
+ "date": "2026-12-27",
+ "commit_logiciel": "8648050fa9494a5a1f2c928b148f325c5f6ff390",
+ "constat": "CA-599-01",
+ "non_rejoue": "Les 12 autres séries : résultats de campagne.json, commit 642ba571, fichiers qu'elles utilisent inchangés",
+ "simule": [
+  "Fedora et dnf",
+  "SELinux et pare-feu",
+  "GNOME et Wayland",
+  "Intel Arc B580",
+  "modèles",
+  "autre installation : petit serveur web sur le port du Gateway"
+ ],
+ "reel": [
+  "systemd",
+  "ext4 séparé pour /data",
+  "compte utilisateur",
+  "ZIP approuvé",
+  "npm",
+  "OpenClaw 2026.12.21",
+  "Caddy",
+  "relais"
+ ],
+ "ce_qui_est_compare": "état, activation, processus et empreinte du fichier du service étranger ; état de l'Atelier, de la porte d'inférence, du relais et d'Ollama",
+ "parcours": {
+  "compte_neuf_avec_un_service_etranger": [
+   {
+    "etape": "refus-installation",
+    "code": 2,
+    "etat_du_service_etranger": "inchangé"
+   }
+  ],
+  "service_etranger_a_la_place_du_notre_puis_reinstallation": [
+   {
+    "etape": "atelier",
+    "code": 0
+   },
+   {
+    "etape": "relais-etat",
+    "code": 0
+   },
+   {
+    "etape": "refus-desinstallation",
+    "code": 2,
+    "etat_du_service_etranger": "inchangé"
+   },
+   {
+    "etape": "refus-relais-retrait",
+    "code": 2,
+    "etat_du_service_etranger": "inchangé"
+   },
+   {
+    "etape": "refus-reparation",
+    "code": 2,
+    "etat_du_service_etranger": "inchangé"
+   },
+   {
+    "etape": "refus-mise-a-niveau",
+    "code": 2,
+    "etat_du_service_etranger": "inchangé"
+   },
+   {
+    "etape": "refus-jeu",
+    "code": 2,
+    "etat_du_service_etranger": "inchangé"
+   },
+   {
+    "etape": "reecrire",
+    "code": 0
+   },
+   {
+    "etape": "sante2",
+    "code": 0
+   },
+   {
+    "etape": "desinstallation",
+    "code": 0
+   },
+   {
+    "etape": "desinstallation2",
+    "code": 0
+   },
+   {
+    "etape": "install2",
+    "code": 0
+   },
+   {
+    "etape": "sante3",
+    "code": 0
+   },
+   {
+    "etape": "controle",
+    "code": 0
+   },
+   {
+    "etape": "mise-a-niveau",
+    "code": 0
+   },
+   {
+    "etape": "reparation",
+    "code": 0
+   },
+   {
+    "etape": "desinstallation3",
+    "code": 0
+   }
+  ],
+  "compte_neuf_sans_groupes_gpu": [
+   {
+    "etape": "purge",
+    "code": 0
+   },
+   {
+    "etape": "install-neuve",
+    "code": 2
+   }
+  ],
+  "apres_reconnexion": [
+   {
+    "etape": "install-reprise",
+    "code": 0
+   },
+   {
+    "etape": "atelier-etat",
+    "code": 0
+   },
+   {
+    "etape": "refus-web-prive",
+    "code": 2,
+    "etat_du_service_etranger": "inchangé"
+   },
+   {
+    "etape": "refus-desinstallation",
+    "code": 2,
+    "etat_du_service_etranger": "inchangé"
+   }
+  ],
+  "fiche_suivie_a_la_lettre": [
+   {
+    "etape": "install",
+    "code": 0
+   },
+   {
+    "etape": "refus-relay-enable",
+    "code": 2,
+    "etat_du_service_etranger": "inchangé"
+   },
+   {
+    "etape": "refus-desinstallation",
+    "code": 2,
+    "etat_du_service_etranger": "inchangé"
+   },
+   {
+    "etape": "desinstallation",
+    "code": 0
+   }
+  ]
+ },
+ "unites_restantes_apres_desinstallation": 0,
+ "remarques": [
+  "Premier compte neuf : installation arrêtée (code 2) sur b580-vulkan, faute de groupes GPU dans la session ; rejoué à part ci-dessus (V1-14)",
+  "Essai écarté : installation relancée pendant qu'un service étranger était en place ; refusée, comme prévu",
+  "Deux essais écartés : nom d'action erroné dans le script d'essai (private, relay-passwords) ; refaits avec web-private et relay-enable",
+  "Première version de la fiche : le dossier openclaw-gateway.service.d restait en place ; commande corrigée et rejouée"
+ ],
+ "series": [
+  {
+   "serie": "relay",
+   "reussis": 22,
+   "echoues": 0,
+   "duree_s": 254,
+   "controles": {
+    "account_approved_once_by_exact_request": "PASS",
+    "admin_separate": "PASS",
+    "browser_admin": "PASS",
+    "browser_credential_needs_its_own_password": "PASS",
+    "browser_daily_without_admin": "PASS",
+    "cleanup_complete": "PASS",
+    "daily_without_admin": "PASS",
+    "forged_headers_stay_daily": "PASS",
+    "forged_local_requests_refused": "PASS",
+    "gateway_reached_through_the_relay": "PASS",
+    "gateway_stays_on_loopback": "PASS",
+    "http_apis_closed": "PASS",
+    "http_rights_named": "PASS",
+    "no_browser_device_with_admin": "PASS",
+    "off_by_default": "PASS",
+    "other_pages_refused": "PASS",
+    "own_password_required": "PASS",
+    "pages_served": "PASS",
+    "relay_log_without_secret": "PASS",
+    "rollback": "PASS",
+    "switched_by_the_real_cli": "PASS",
+    "worker_and_cli_kept": "PASS"
+   }
+  },
+  {
+   "serie": "rights",
+   "reussis": 14,
+   "echoues": 0,
+   "duree_s": 176,
+   "controles": {
+    "accounts_and_logs_unread": "PASS",
+    "administration_refused": "PASS",
+    "administrator_conversation_left_alone": "PASS",
+    "announced_methods_limited_to_answers": "PASS",
+    "approved_upgrade_changes_nothing": "PASS",
+    "browser_answers_with_these_rights": "PASS",
+    "cleanup_complete": "PASS",
+    "daily_conversations_answer": "PASS",
+    "nothing_more_through_open_methods": "PASS",
+    "project_commands_answer": "PASS",
+    "rights_as_configured": "PASS",
+    "sensitive_methods_were_open_and_are_refused": "PASS",
+    "whole_table_answered": "PASS",
+    "writes_outside_its_conversations_refused": "PASS"
+   }
+  },
+  {
+   "serie": "identity",
+   "reussis": 13,
+   "echoues": 0,
+   "duree_s": 196,
+   "controles": {
+    "admin_identity_separate_and_effective": "PASS",
+    "browser_admin_identity": "PASS",
+    "browser_daily_without_admin": "PASS",
+    "cleanup_complete": "PASS",
+    "daily_chat_admitted_through_gate": "PASS",
+    "daily_identity_after_restart": "PASS",
+    "daily_identity_without_admin": "PASS",
+    "direct_forged_headers_refused": "PASS",
+    "forged_admin_header_through_proxy_stays_daily": "PASS",
+    "loopback_proxy_forgeable_observed": "PASS",
+    "loopback_proxy_refused_by_default": "PASS",
+    "proxy_requires_its_credentials": "PASS",
+    "worker_cli_password_path_kept": "PASS"
+   }
+  },
+  {
+   "serie": "bascule",
+   "reussis": 9,
+   "echoues": 0,
+   "duree_s": 194,
+   "controles": {
+    "atelier_served_before": "PASS",
+    "backup_brings_the_same_choice_back": "PASS",
+    "browser_and_terminal_answer": "PASS",
+    "cleanup_complete": "PASS",
+    "history_archived_and_restorable": "PASS",
+    "no_other_portal": "PASS",
+    "restart_and_kill_lose_nothing": "PASS",
+    "way_back_loses_nothing": "PASS",
+    "worker_and_projects_kept": "PASS"
+   }
+  },
+  {
+   "serie": "admission",
+   "reussis": 19,
+   "echoues": 0,
+   "duree_s": 316,
+   "controles": {
+    "R01_native_refused_while_worker_holds_lock": "PASS",
+    "agent_end_correlated_to_admitted_run": "PASS",
+    "concurrency_no_overlap": "PASS",
+    "gaming_mode_refused": "PASS",
+    "gateway_crash_blocks_until_recovery": "PASS",
+    "gateway_stop_settled_or_blocking": "PASS",
+    "inference_gate_forwards_only_admitted_turns": "PASS",
+    "inference_gate_one_generation_at_a_time_through_the_gate": "PASS",
+    "killed_cli_client_exclusive_until_agent_end": "PASS",
+    "killed_helper_blocks_until_attested_end": "PASS",
+    "lock_released_at_attested_end": "PASS",
+    "native_turns_admitted_holding_lock": "PASS",
+    "no_ticket_left": "PASS",
+    "queued_gateway_turn_serialised": "PASS",
+    "sse_disconnect_settled_or_blocking": "PASS",
+    "ticket_bound_to_its_surface": "PASS",
+    "ticket_not_consumed_by_native_requests": "PASS",
+    "worker_turns_admitted_by_ticket": "PASS",
+    "worker_turns_settled_by_agent_end": "PASS"
+   }
+  }
+ ]
+}

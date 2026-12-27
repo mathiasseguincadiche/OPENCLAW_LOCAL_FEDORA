@@ -32,7 +32,8 @@ cat <<EOF
 UNINSTALL_PLAN runtime=$RUNTIME_ROOT
   service Atelier (et anciens services WebUI/voix s'ils existent): stop verified
   relais du navigateur, s'il est installé: Gateway remis au jeton, services et règle retirés
-  gateway service (managed CLI + state): stop verified, then uninstall
+  gateway service: stop verified, then removed
+  veille de nuit et porte d'inférence: stop, then removed
   managed workspaces: remove
   managed venv: remove
   projects/models/proofs: preserve by default
@@ -46,6 +47,11 @@ if ((APPLY == 0)); then
 fi
 
 claw_lock_worker
+# Before the first effect, relay included: its removal stops and starts the Gateway.
+claw_gateway_can_be_uninstalled 18789 || {
+  echo "UNINSTALL_RESULT=FAIL Gateway non géré par ClawFedora ou inconnu; services, relais et données intacts" >&2
+  exit 2
+}
 # Stop the former WebUI stack and the native Atelier before any deletion.
 if ! claw_retire_webui || ! claw_retire_units clawfedora-dashboard.service; then
   echo "UNINSTALL_RESULT=FAIL arrêt des unités non confirmé; rien n'a été supprimé" >&2
@@ -61,6 +67,17 @@ claw_uninstall_gateway "$STATE_ROOT" || {
   echo "UNINSTALL_RESULT=FAIL Gateway OpenClaw non arrêté de façon vérifiée; données intactes" >&2
   exit 2
 }
+# Their command is in the managed venv, removed below: a timer left behind would fail each night.
+USER_UNITS="$HOME/.config/systemd/user"
+if [[ -e "$USER_UNITS/clawfedora-night-watch.timer" ]]; then
+  bash "$REPO_ROOT/scripts/linux/25_night_watch.sh" remove --apply
+fi
+claw_retire_units clawfedora-inference-gate.service || {
+  echo "UNINSTALL_RESULT=FAIL porte d'inférence non arrêtée; données intactes" >&2
+  exit 2
+}
+rm -f "$USER_UNITS/clawfedora-inference-gate.service" "$USER_UNITS/clawfedora-dashboard.service"
+systemctl --user daemon-reload || true
 rm -f "$HOME/.local/share/applications/clawfedora-atelier.desktop" \
   "$HOME/.local/share/applications/clawfedora-openclaw.desktop"
 

@@ -44,7 +44,7 @@ Le [secrétariat documentaire](../SOCLE_EDITORIAL.md#secrétariat-documentaire) 
 
 Les ports écoutent **en boucle locale** : ce dépôt n'ouvre aucun accès depuis une autre machine.
 
-### Sans l'Atelier (en préparation)
+### Sans l'Atelier
 
 ```text
 Toi → navigateur → relais local → Gateway OpenClaw → porte d'inférence → Ollama

@@ -35,7 +35,7 @@ command -v git >/dev/null 2>&1 || sudo dnf5 install -y git
 # Chaque étape dépend du contrôle du vrai volume secondaire.
 mountpoint -q /data &&
   test "$(stat -c '%d' /data)" != "$(stat -c '%d' /)" &&
-  sudo install -d -m 0750 -o "$(id -un)" -g "$(id -gn)" /data/IA/Openclaw/sources &&
+  sudo install -d -m 0750 -o "$(id -un)" -g "$(id -gn)" /data/IA/Openclaw /data/IA/Openclaw/sources &&
   git -C /data/IA/Openclaw/sources clone https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA.git
 cd "/data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA"
 command -v curl >/dev/null 2>&1 || sudo dnf5 install -y curl
@@ -58,6 +58,8 @@ Lancer ces commandes **après** la vérification du montage `/data` dans le [gui
 
 Après l'installation, ferme ta session et rouvre-la une fois : tu viens d'être ajouté aux groupes `render` et `video`, et ils ne s'appliquent qu'à une nouvelle session.
 
+**La toute première installation s'arrête donc sur `"b580-vulkan": "FAIL"`, sans `INSTALL_RESULT=PASS`.** C'est normal si c'est le seul `FAIL`. Après reconnexion, relance `./menu.sh --action install --apply` : elle reprend ce qui est déjà là et doit finir par `INSTALL_RESULT=PASS`.
+
 Après reconnexion, vérifie le service Atelier dans un nouveau terminal :
 
 ```bash
@@ -74,7 +76,7 @@ complète active normalement le service. Sur une installation plus ancienne :
 ./menu.sh --action atelier-install --apply
 ```
 
-L'Atelier natif est l'interface par défaut ; Open WebUI a été retiré. [OpenClaw seul](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) est en préparation : ne l'active pas pendant l'installation.
+L'Atelier natif est l'interface par défaut ; Open WebUI a été retiré. [OpenClaw seul](09-entretenir.md#utiliser-openclaw-seul-ou-revenir-à-latelier) se met en place après, une fois l'installation reçue : ne l'active pas maintenant.
 
 ## Ce que fait l'installation, dans l'ordre
 

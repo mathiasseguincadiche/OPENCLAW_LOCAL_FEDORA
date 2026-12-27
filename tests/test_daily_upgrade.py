@@ -116,7 +116,8 @@ def test_upgrade_checks_delivery_before_stopping_and_backs_up_before_install(
     bin_dir.mkdir()
     for name in ("systemctl", "sudo"):
         path = bin_dir / name
-        path.write_text('#!/bin/bash\necho "service $*" >> "$UPGRADE_TEST_LOG"\n')
+        path.write_text('#!/bin/bash\n[[ "$2" != show ]] || { echo LoadState=not-found; exit 0; }\n'
+                        'echo "service $*" >> "$UPGRADE_TEST_LOG"\n')
         path.chmod(0o755)
     runtime = tmp_path / "runtime"
     runtime.mkdir()

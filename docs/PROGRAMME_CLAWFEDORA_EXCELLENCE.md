@@ -48,6 +48,10 @@ Les états initiaux désignent les **nouveaux objectifs** E00–E13, pas
 la disparition des briques C01–C10 déjà réalisées et testées en CI.
 Le blocage matériel E00 n'est pas un échec constaté.
 
+Au 26 décembre 2026, le détail de ce qui est écrit, contrôlé en CI et
+restant pour chaque chantier est dans la [qualification V1](validation/V1_QUALIFICATION.md#6-feuille-de-route).
+« Prévu / Non vérifié » veut dire ici : pas encore **reçu sur le PC**.
+
 | ID | Chantier | Dépendances | Avancement | Contrôle |
 | --- | --- | --- | --- | --- |
 | E00 | Réception C11/C12 | — | Prévu | Non vérifié |

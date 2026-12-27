@@ -76,6 +76,7 @@ systemctl --user cat openclaw-gateway.service >/dev/null || {
   exit 2
 }
 claw_lock_worker
+claw_require_own_gateway
 
 # Fail-closed: do not leave the old connected Gateway serving requests while
 # a private marker is being staged but native configuration is still stale.

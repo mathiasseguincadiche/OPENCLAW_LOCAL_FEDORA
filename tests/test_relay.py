@@ -272,7 +272,11 @@ STUBS = {
             '[[ -z "${FAIL:-}" || "$*" != *"$FAIL"* ]] || exit 1\nexec "$@"\n',
     "install": 'args=(); while (($#)); do case "$1" in -o|-g) shift 2;; *) args+=("$1"); '
                'shift;; esac; done; exec /usr/bin/install "${args[@]}"\n',
-    "systemctl": 'echo "systemctl $*" >> "$LOG"\n'
+    "systemctl": 'if [[ "$*" == "--user show "* ]]; then\n'
+                 '  echo LoadState=loaded\n'
+                 '  echo "FragmentPath=$HOME/.config/systemd/user/openclaw-gateway.service"\n'
+                 '  exit 0; fi\n'
+                 'echo "systemctl $*" >> "$LOG"\n'
                  '[[ -z "${FAIL:-}" || "systemctl $*" != *"$FAIL"* ]] || exit 1\n',
     "restorecon": "exit 0\n",
     "semanage": 'case "$2" in -l) cat "$LABELS";; '
@@ -333,6 +337,11 @@ def host(tmp_path: Path, runtime: Path) -> dict[str, Path]:
     cli.parent.mkdir(parents=True)
     cli.write_text(CLI.replace("REQUEST", REQUEST))
     cli.chmod(0o755)
+    unit = home / ".config/systemd/user/openclaw-gateway.service"
+    unit.parent.mkdir(parents=True)
+    unit.write_text(subprocess.run(
+        ["bash", "-c", f"source {ROOT}/scripts/linux/lib/runtime.sh; claw_gateway_unit"],
+        capture_output=True, text=True, check=True).stdout)
     accounts = tmp_path / "comptes"
     accounts.mkdir()
     for name in ("quotidien", "admin"):
@@ -383,7 +392,7 @@ def test_enable_then_disable_leaves_nothing(host: dict[str, Path]) -> None:
     password = _read(host["runtime"])["gateway"]["auth"]["password"]
     assert password not in log + done.stdout + done.stderr
     # The relay answers before the Gateway trusts it.
-    assert log.index("restart clawfedora-relay-net") < log.index("--user restart openclaw-gateway")
+    assert log.index("restart clawfedora-relay-net") < log.index("--user start openclaw-gateway")
 
     done = _disable(host)
     assert done.returncode == 0, done.stderr
@@ -398,11 +407,42 @@ def test_the_account_is_approved_with_the_gateway_stopped(host: dict[str, Path])
     assert _enable(host).returncode == 0
     calls = [line for line in host["log"].read_text().splitlines() if "openclaw-gateway" in line]
     assert calls == [f"systemctl --user {verb} openclaw-gateway.service"
-                     for verb in ("restart", "stop", "start")]
+                     for verb in ("stop", "start", "stop", "start")]
     assert _disable(host).returncode == 0
     host["log"].write_text("")
     assert _enable(host).returncode == 0  # already approved: no second approval
-    assert "--user stop" not in host["log"].read_text()
+    assert host["log"].read_text().count("--user stop") == 1  # the patches, nothing else
+
+
+def test_the_patches_never_meet_a_running_gateway(host: dict[str, Path]) -> None:
+    """Running, the Gateway restarts by itself at the first patch and the second finds
+    nobody (measured with a real systemd). A refused patch still leaves it started."""
+    cli = host["home"] / ".openclaw/bin/openclaw"
+    cli.write_text(cli.read_text().replace(
+        'if sys.argv[1:3] == ["config", "patch"]:',
+        f'last = [l for l in open({str(host["log"])!r}) if "openclaw-gateway" in l][-1:]\n'
+        'if sys.argv[1:3] == ["config", "patch"]:\n'
+        '    if not last or " stop " not in last[0]: sys.exit("ECONNREFUSED")', 1))
+    assert _enable(host).returncode == 0
+    assert _disable(host).returncode == 0
+    cli.write_text("#!/bin/bash\nexit 1\n")
+    host["log"].write_text("")
+    assert _enable(host).returncode != 0
+    calls = [line for line in host["log"].read_text().splitlines() if "openclaw-gateway" in line]
+    assert calls[-1].startswith("systemctl --user start")
+
+
+def test_the_gateway_of_another_installation_is_never_touched(host: dict[str, Path]) -> None:
+    assert _enable(host).returncode == 0
+    unit = host["home"] / ".config/systemd/user/openclaw-gateway.service"
+    unit.write_text("[Service]\nExecStart=/usr/bin/true\n")
+    before = (_read(host["runtime"]), _traces(host))
+    host["log"].write_text("")
+    for done in (_disable(host),
+                 _shell(host, f"claw_relay_gateway {host['runtime']} patch-off")):
+        assert done.returncode == 2 and "n'a pas été écrit par ClawFedora" in done.stderr
+    assert host["log"].read_text() == ""  # no stop, no start, no removal
+    assert (_read(host["runtime"]), _traces(host)) == before
 
 
 @pytest.mark.parametrize("answer", [
@@ -422,7 +462,7 @@ def test_a_label_already_there_is_kept_once(host: dict[str, Path]) -> None:
 
 @pytest.mark.parametrize("env", [
     {"FAIL": "semanage port -a"}, {"FAIL": "restart clawfedora-relay-net"}, {"CODE": "200"},
-    {"CODE": "000"}, {"FAIL": "--user restart openclaw-gateway"}, {"HEALTH": "502"},
+    {"CODE": "000"}, {"FAIL": "--user start openclaw-gateway"}, {"HEALTH": "502"},
 ])
 def test_a_failed_activation_can_always_be_undone(host: dict[str, Path], env: dict[str, str]
                                                   ) -> None:

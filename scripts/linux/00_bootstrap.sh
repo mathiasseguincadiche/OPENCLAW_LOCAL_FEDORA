@@ -80,6 +80,9 @@ if ! id "$TARGET_USER" >/dev/null 2>&1; then
 fi
 TARGET_GROUP="$(id -gn "$TARGET_USER")"
 
+# System files must stay readable by the services: sudo keeps a stricter caller umask.
+umask 022
+
 as_root() {
   if ((EUID == 0)); then
     "$@"

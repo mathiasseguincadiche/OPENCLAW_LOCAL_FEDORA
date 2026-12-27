@@ -13,7 +13,9 @@ Le mode plan ne déclenche aucune installation, inférence ou opération distant
 | --- | --- |
 | Comprendre le projet en quelques minutes | [Présentation](../README.md) puis [Guide de découverte](GUIDE.md) |
 | Vérifier le bilan final et les conditions de passage | [Bilan F06f](audits/2026-12-14/F06F.md) |
+| Savoir si le logiciel est prêt, et ce qui reste à faire | [Qualification V1](validation/V1_QUALIFICATION.md) |
 | Préparer ma campagne, de la référence gelée à la réception | [Carnet opérateur E00](validation/EXCELLENCE_E00_CARNET.md) |
+| Faire les essais sur le PC, commande par commande | [Essais N01 à N16 et mesures B580](validation/RECEPTION_N01_N16.md) |
 | Essayer Fedora sur la machine avant installation (recommandé) | [Live USB : contrôle matériel et limites](LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
 | Installer Fedora et l’atelier | [Installation simple et vérification unique](INSTALLATION_SIMPLE_FEDORA45.md) |
 | Réceptionner l’atelier sur le PC, étape par étape | [Recette globale native](RECETTE_GLOBALE.md) |
@@ -115,7 +117,7 @@ installé ; la validation sur Fedora reste une étape séparée.
 
 ## Interface unique : discussions et pilotage
 
-[Transition vers OpenClaw natif — étude G05-T0 et ADR](ARCHITECTURE_TRANSITION_OPENCLAW.md) : décision de faire de la Control UI et de la TUI/CLI d'OpenClaw l'environnement utilisateur exclusif en cible. Le document fournit la cartographie, les risques et le plan G05-T1..T7. Décision validée, réalisation en cours (G05-T1, T2a, T2b, [T3](validation/G05_T3_PROJECTS_READ.md), [T4a](validation/G05_T4A_MISSIONS.md), [T4b](validation/G05_T4B_DIALOGUES.md), [T5a](validation/G05_T5A_INTEGRATIONS.md), [T5b](validation/G05_T5B_PIECES_JOINTES.md) et [T5c](validation/G05_T5C_COMPACTION.md) fusionnés ; [T5d](validation/G05_T5D_GITHUB_NOTION.md) fusionné ; [T6a](validation/G05_T6A_RELAIS.md) fusionné ; [T6b](validation/G05_T6B_BASCULE.md) fusionné ; [T7](validation/G05_T7_CONSOLIDATION.md) en revue, avec ce qui est prouvé et ce qui manque) : l'Atelier ci-dessous reste l'interface actuelle.
+[Transition vers OpenClaw natif — étude G05-T0 et ADR](ARCHITECTURE_TRANSITION_OPENCLAW.md) : décision de faire de la Control UI et de la TUI/CLI d'OpenClaw l'environnement utilisateur exclusif en cible. Le document fournit la cartographie, les risques et le plan G05-T1..T7. Décision validée, réalisation faite et répétée hors du poste, réception à faire (G05-T1, T2a, T2b, [T3](validation/G05_T3_PROJECTS_READ.md), [T4a](validation/G05_T4A_MISSIONS.md), [T4b](validation/G05_T4B_DIALOGUES.md), [T5a](validation/G05_T5A_INTEGRATIONS.md), [T5b](validation/G05_T5B_PIECES_JOINTES.md) et [T5c](validation/G05_T5C_COMPACTION.md) fusionnés ; [T5d](validation/G05_T5D_GITHUB_NOTION.md) fusionné ; [T6a](validation/G05_T6A_RELAIS.md) fusionné ; [T6b](validation/G05_T6B_BASCULE.md) fusionné ; [T7](validation/G05_T7_CONSOLIDATION.md) fusionné, avec ce qui est prouvé et ce qui manque) : l'Atelier ci-dessous reste l'interface actuelle.
 
 [Registre des décisions d'architecture](REGISTRE_DECISIONS_ARCHITECTURE.md) : décisions prises par Mathias (R03, R04) et composants ajoutés par G05 (porte d'inférence, catalogue de modèles, garde local), avec versions, sauvegarde, reprise et maintenance, et décisions encore demandées.
 
