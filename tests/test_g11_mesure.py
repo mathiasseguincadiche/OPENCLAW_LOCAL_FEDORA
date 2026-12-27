@@ -378,9 +378,10 @@ def test_campagne_incomplete_affichee() -> None:
     assert bilan["totaux"]["cas_manquants"] == ["G11-SYN-902"]
 
 
-def test_moteur_identifie_meme_si_git_refuse(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Conteneur Fedora de la CI : le dépôt appartient à un autre compte."""
-    monkeypatch.setenv("GIT_TEST_ASSUME_DIFFERENT_OWNER", "1")
+def test_moteur_identifie_meme_si_git_refuse(
+        monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Copie sans Git, ou dépôt d'un autre compte comme dans le conteneur Fedora de la CI."""
+    monkeypatch.setenv("GIT_DIR", str(tmp_path / "absent"))
     lu = campagne({"G11-SYN-901": {}}, moteur("a.md"))["moteur"]
     assert lu["commit"] is None and lu["modifie_localement"] is None
     assert lu["fichier_sha256"] == ref.empreinte(
