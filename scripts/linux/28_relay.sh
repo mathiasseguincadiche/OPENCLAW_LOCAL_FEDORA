@@ -52,6 +52,8 @@ esac
 
 claw_require_storage "$RUNTIME_ROOT"
 claw_lock_worker
+# passwords only touches the relay itself.
+[[ "$ACTION" == passwords ]] || claw_require_own_gateway
 
 if [[ "$ACTION" == disable ]]; then
   claw_relay_disable "$RUNTIME_ROOT" || {

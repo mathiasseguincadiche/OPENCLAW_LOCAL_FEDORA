@@ -47,6 +47,11 @@ if ((APPLY == 0)); then
 fi
 
 claw_lock_worker
+# Before the first effect, relay included: its removal stops and starts the Gateway.
+claw_gateway_can_be_uninstalled 18789 || {
+  echo "UNINSTALL_RESULT=FAIL Gateway non géré par ClawFedora ou inconnu; services, relais et données intacts" >&2
+  exit 2
+}
 # Stop the former WebUI stack and the native Atelier before any deletion.
 if ! claw_retire_webui || ! claw_retire_units clawfedora-dashboard.service; then
   echo "UNINSTALL_RESULT=FAIL arrêt des unités non confirmé; rien n'a été supprimé" >&2

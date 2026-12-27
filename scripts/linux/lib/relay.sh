@@ -22,6 +22,7 @@ claw_relay_gateway() {
   local runtime="$1" cli action patch failed=0
   shift
   cli="$(claw_openclaw_bin)" || return 2
+  claw_require_own_gateway || return 2
   systemctl --user stop openclaw-gateway.service || return 1
   for action in "$@"; do
     { patch="$(claw_relay_py "$action" "$runtime")" &&
@@ -203,9 +204,11 @@ claw_relay_remove() {
 }
 
 # The Gateway leaves the relay first; the relay is removed even if that failed, because a
-# relay without its Gateway opens nothing. Safe to run again.
+# relay without its Gateway opens nothing. Safe to run again. A Gateway of another
+# installation is never stopped for it: refused, the relay stays as it was.
 claw_relay_disable() {
   local runtime="$1" state failed=0
+  claw_require_own_gateway || return 2
   if [[ -e "$runtime/state/openclaw/openclaw.json" ]]; then
     state="$(claw_relay_py state "$runtime")" || state=unreadable
   else

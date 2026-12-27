@@ -153,6 +153,13 @@ La commande arrête les services, fait une sauvegarde, installe les versions pr�
 
 Si un précontrôle échoue, le script s'arrête avant la phase d'arrêt des services. Après entrée dans la phase de mutation, il tente d'arrêter les services en cas d'échec ; vérifier leur état réel et la présence de l'archive, car la sauvegarde ou l'arrêt peut lui-même échouer. Conserver les journaux, le SHA et les preuves. Le retour arrière n'est pas automatique : ne pas restaurer un ancien arbre npm ni écraser le runtime actif. Une référence antérieure n'est utilisable que si elle satisfait encore la politique de quarantaine et les contrôles d'intégrité. Préparer une restauration isolée et examiner le plan de récupération avant de relancer une installation.
 
+La mise à niveau ne remplace pas les fichiers du relais déjà installés. Si tu utilises le relais et que `config/relay` a changé, renouvelle-le ensuite ; il demande de nouveaux mots de passe :
+
+```bash
+./menu.sh --action relay-disable --apply
+./menu.sh --action relay-enable --apply
+```
+
 Refais ensuite la mesure du [premier essai](02-premier-essai.md) : une nouvelle version peut changer la vitesse.
 
 Les mises à jour de Fedora (noyau, Mesa) passent par `dnf` comme d'habitude. Après une mise à jour de Mesa ou du noyau, lance `./menu.sh --action check-gpu`.
@@ -201,7 +208,9 @@ La veille ne met jamais rien à jour et ne lance aucun agent. Le planificateur i
 ./menu.sh --action uninstall --apply --purge-data  # supprime aussi les données
 ```
 
-Avant toute suppression, la désinstallation arrête l'Atelier (et d'anciens services Open WebUI s'ils existent encore), puis le Gateway OpenClaw géré, même depuis un terminal neuf. Elle vérifie que le service est inactif et que son port ne répond plus. Elle retire ensuite le relais, la veille de nuit et la porte d'inférence. Si l'arrêt n'est pas confirmé, elle s'interrompt avec `UNINSTALL_RESULT=FAIL` sans rien effacer.
+La commande vérifie d'abord que le service OpenClaw de ton compte est bien celui de ClawFedora. Sinon, elle s'arrête avant de toucher à quoi que ce soit : voir [Un autre service OpenClaw existe déjà](#un-autre-service-openclaw-existe-déjà).
+
+Elle retire ensuite, dans cet ordre : l'Atelier (et d'anciens services Open WebUI s'ils existent encore), le relais, le Gateway, la veille de nuit et la porte d'inférence. Le Gateway est retiré seulement quand son service est inactif et que son port ne répond plus. Si une étape échoue, elle s'interrompt avec `UNINSTALL_RESULT=FAIL` : l'Atelier et le relais sont peut-être déjà retirés, mais tes données sont intactes. Corrige la cause, puis relance la même commande.
 
 La purge cible les données gérées sous `/data/IA/Openclaw` : projets, preuves, état et modèles. Elle se déroule en trois temps :
 
@@ -210,3 +219,34 @@ La purge cible les données gérées sous `/data/IA/Openclaw` : projets, preuves
 3. suppression du reste.
 
 Si un droit manque, rien n'est effacé. Ce n'est pas une suppression complète du dossier : les sources (dépôt cloné), `backups/`, `runtime/` hors environnement Python, le marqueur du runtime, Ollama (binaire, service, compte `ollama`, complément `openclaw-daily.conf`) et les paquets Fedora restent en place. La commande l'affiche dans `CLEANUP_KEEPS`. Le programme OpenClaw reste aussi dans `~/.openclaw` : une réinstallation le reprend.
+
+## Un autre service OpenClaw existe déjà
+
+Un compte Fedora n'a qu'un seul service `openclaw-gateway`. ClawFedora reconnaît le sien à la première ligne du fichier, `# Géré par ClawFedora (11_daily_profile.sh)`. Si le service vient d'ailleurs, toute commande qui devrait l'arrêter, le démarrer ou le remplacer s'arrête avec « n'a pas été écrit par ClawFedora ». Rien n'est changé : il continue de tourner, reste activé et garde ses fichiers.
+
+Regarde d'abord d'où il vient :
+
+```bash
+systemctl --user cat openclaw-gateway.service
+```
+
+- **Tu utilises cette autre installation :** ne fais rien. Les deux ne peuvent pas vivre dans le même compte ; installe ClawFedora dans un autre compte Fedora, sans faire tourner les deux en même temps, car le port est le même.
+- **Tu n'en veux plus**, ou elle vient d'un essai de ClawFedora antérieur au 26 décembre 2026, quand OpenClaw devait écrire ce fichier lui-même : arrête-la, puis mets son fichier de côté.
+
+```bash
+systemctl --user disable --now openclaw-gateway.service
+```
+
+```bash
+mv ~/.config/systemd/user/openclaw-gateway.service ~/ancien-openclaw-gateway.service
+systemctl --user daemon-reload
+```
+
+Si `systemctl --user cat` montre un fichier hors de `~/.config/systemd/user`, ne le déplace pas : il appartient à un paquet, à retirer avec l'outil qui l'a installé.
+
+Relance ensuite l'installation ou la désinstallation voulue. Si ClawFedora est déjà installé et doit le rester, fais d'abord réécrire son service :
+
+```bash
+bash scripts/linux/11_daily_profile.sh configure-gateway --apply
+systemctl --user enable --now openclaw-gateway.service
+```

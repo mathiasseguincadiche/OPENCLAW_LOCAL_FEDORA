@@ -106,6 +106,7 @@ python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py"
 ((EUID != 0)) || { echo "NPM_CLOSURE_RESULT=REFUSED root interdit" >&2; exit 2; }
 claw_require_storage "$RUNTIME_ROOT"
 claw_lock_worker
+claw_require_own_gateway
 # Candidate delivery must be placed explicitly by the operator on managed storage.
 DELIVERY="$RUNTIME_ROOT/runtime/downloads/npm-tar8-candidate"
 [[ -d "$DELIVERY" && ! -L "$DELIVERY" ]] || {

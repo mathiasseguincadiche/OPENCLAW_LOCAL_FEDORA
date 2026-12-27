@@ -383,13 +383,54 @@ WantedBy=default.target
 EOF
 }
 
+# managed | absent | foreign | unknown. Reads only. systemd says which file it uses: another
+# installation may define the same service outside this account's folder.
+claw_gateway_owner() {
+  local own="$HOME/.config/systemd/user/openclaw-gateway.service" answer used
+  answer="$(systemctl --user show -p LoadState -p FragmentPath openclaw-gateway.service 2>/dev/null)" ||
+    { echo unknown; return 0; }
+  used="$(sed -n 's/^FragmentPath=//p' <<<"$answer")"
+  if [[ -e "$own" || -L "$own" ]]; then
+    if claw_gateway_unit_managed "$own" && [[ -z "$used" || "$used" -ef "$own" ]]; then
+      echo managed
+    else
+      echo foreign
+    fi
+  elif grep -qx 'LoadState=not-found' <<<"$answer"; then
+    echo absent
+  else
+    echo foreign
+  fi
+}
+# Call it before the first effect of any command that stops, starts or changes the Gateway.
+claw_require_own_gateway() {
+  case "$(claw_gateway_owner)" in
+    managed|absent) return 0 ;;
+    unknown)
+      echo "ERREUR: systemd ne répond pas pour ce compte; impossible de savoir à qui est le service openclaw-gateway. Rien n'a été changé" >&2 ;;
+    *)
+      echo "ERREUR: le service openclaw-gateway de ce compte n'a pas été écrit par ClawFedora. Rien n'a été changé" >&2
+      echo "  Le voir : systemctl --user cat openclaw-gateway.service" >&2
+      echo "  Que faire : docs/fiches/09-entretenir.md, « Un autre service OpenClaw existe déjà »" >&2 ;;
+  esac
+  return 2
+}
+
 # Stop the managed OpenClaw Gateway, PROVE it is stopped, then remove its service definition.
+# A service of another installation is refused before anything: not stopped, not disabled.
 # Returns 2 before any removal when the stop cannot be confirmed, so callers must not delete
 # anything after a failure.
+claw_gateway_can_be_uninstalled() {
+  claw_require_own_gateway || return 2
+  if [[ "$(claw_gateway_owner)" == absent ]] && claw_port_listening "$1"; then
+    echo "ERREUR: port $1 actif sans service OpenClaw géré; arrêt non confirmé. Rien n'a été changé" >&2
+    return 2
+  fi
+}
 # Usage: claw_uninstall_gateway STATE_DIR [PORT]   (port: config/platform.yaml default_port)
 claw_uninstall_gateway() {
   local state_dir="$1" port="${2:-18789}" unit="openclaw-gateway.service"
-  local unit_known=0 waited=0
+  local waited=0
   local wait_limit="${CLAW_GATEWAY_STOP_WAIT:-10}"
   local units="$HOME/.config/systemd/user"
   local drop_in="$units/$unit.d/openclaw-daily.conf"
@@ -397,12 +438,8 @@ claw_uninstall_gateway() {
     echo "ERREUR: état Gateway absolu géré requis; aucune action" >&2
     return 2
   }
-  if systemctl --user cat "$unit" >/dev/null 2>&1; then unit_known=1; fi
-  if ((unit_known == 0)); then
-    if claw_port_listening "$port"; then
-      echo "ERREUR: port $port actif sans service OpenClaw géré; arrêt non confirmé" >&2
-      return 2
-    fi
+  claw_gateway_can_be_uninstalled "$port" || return 2
+  if [[ "$(claw_gateway_owner)" == absent ]]; then
     echo "GATEWAY_STOP=ABSENT aucun service OpenClaw géré"
     return 0
   fi
@@ -427,12 +464,7 @@ claw_uninstall_gateway() {
     echo "ERREUR: définition du Gateway non retirée; service arrêté, données intactes" >&2
     return 2
   }
-  # Written by 11_daily_profile.sh configure-gateway: ours to remove, nothing else.
-  if claw_gateway_unit_managed "$units/$unit"; then
-    rm -f -- "$units/$unit"
-  else
-    echo "WARN: $unit n'a pas été écrit par ClawFedora; service arrêté et désactivé, définition conservée" >&2
-  fi
+  rm -f -- "$units/$unit"
   if [[ -f "$drop_in" && ! -L "$drop_in" ]]; then
     rm -f -- "$drop_in"
     rmdir -- "$(dirname -- "$drop_in")" 2>/dev/null || true

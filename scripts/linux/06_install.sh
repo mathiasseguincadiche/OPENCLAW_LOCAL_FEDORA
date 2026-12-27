@@ -52,6 +52,7 @@ if ((EUID == 0)); then
   exit 2
 fi
 
+claw_require_own_gateway || { echo "INSTALL_RESULT=FAIL service OpenClaw d'une autre installation, ou inconnu" >&2; exit 2; }
 # Refuse absent or invalid candidate delivery before installing any packages or services.
 DELIVERY="$RUNTIME_ROOT/runtime/downloads/npm-tar8-candidate"
 bash "$LINUX/18_npm_closure.sh" --check-prefix

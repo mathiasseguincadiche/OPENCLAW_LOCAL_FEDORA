@@ -31,6 +31,7 @@ fi
 claw_require_storage "$RUNTIME_ROOT"
 [[ -f "$RUNTIME_ROOT/.openclaw-fedora-runtime" ]] || { echo "ERREUR: runtime non géré" >&2; exit 2; }
 claw_lock_worker
+[[ "$ACTION" == configure-ollama ]] || claw_require_own_gateway
 case "$ACTION" in
   configure-ollama)
     claw_ollama_check_model_path "$RUNTIME_ROOT"
@@ -142,10 +143,6 @@ EOF
   configure-gateway)
     REPO_ROOT="$(claw_repo_root)"
     GATEWAY_UNIT="$HOME/.config/systemd/user/openclaw-gateway.service"
-    if [[ -e "$GATEWAY_UNIT" || -L "$GATEWAY_UNIT" ]] && ! claw_gateway_unit_managed "$GATEWAY_UNIT"; then
-      echo "ERREUR: $GATEWAY_UNIT n'a pas été écrit par ClawFedora; l'examiner et le déplacer d'abord" >&2
-      exit 2
-    fi
     mkdir -p "$HOME/.config/systemd/user/openclaw-gateway.service.d"
     # G05-T2b (CA-573-01): the Gateway reaches Ollama only through this local gate,
     # which forwards a generation only for the turn the admission helper admitted and

@@ -272,7 +272,11 @@ STUBS = {
             '[[ -z "${FAIL:-}" || "$*" != *"$FAIL"* ]] || exit 1\nexec "$@"\n',
     "install": 'args=(); while (($#)); do case "$1" in -o|-g) shift 2;; *) args+=("$1"); '
                'shift;; esac; done; exec /usr/bin/install "${args[@]}"\n',
-    "systemctl": 'echo "systemctl $*" >> "$LOG"\n'
+    "systemctl": 'if [[ "$*" == "--user show "* ]]; then\n'
+                 '  echo LoadState=loaded\n'
+                 '  echo "FragmentPath=$HOME/.config/systemd/user/openclaw-gateway.service"\n'
+                 '  exit 0; fi\n'
+                 'echo "systemctl $*" >> "$LOG"\n'
                  '[[ -z "${FAIL:-}" || "systemctl $*" != *"$FAIL"* ]] || exit 1\n',
     "restorecon": "exit 0\n",
     "semanage": 'case "$2" in -l) cat "$LABELS";; '
@@ -333,6 +337,11 @@ def host(tmp_path: Path, runtime: Path) -> dict[str, Path]:
     cli.parent.mkdir(parents=True)
     cli.write_text(CLI.replace("REQUEST", REQUEST))
     cli.chmod(0o755)
+    unit = home / ".config/systemd/user/openclaw-gateway.service"
+    unit.parent.mkdir(parents=True)
+    unit.write_text(subprocess.run(
+        ["bash", "-c", f"source {ROOT}/scripts/linux/lib/runtime.sh; claw_gateway_unit"],
+        capture_output=True, text=True, check=True).stdout)
     accounts = tmp_path / "comptes"
     accounts.mkdir()
     for name in ("quotidien", "admin"):
@@ -421,6 +430,19 @@ def test_the_patches_never_meet_a_running_gateway(host: dict[str, Path]) -> None
     assert _enable(host).returncode != 0
     calls = [line for line in host["log"].read_text().splitlines() if "openclaw-gateway" in line]
     assert calls[-1].startswith("systemctl --user start")
+
+
+def test_the_gateway_of_another_installation_is_never_touched(host: dict[str, Path]) -> None:
+    assert _enable(host).returncode == 0
+    unit = host["home"] / ".config/systemd/user/openclaw-gateway.service"
+    unit.write_text("[Service]\nExecStart=/usr/bin/true\n")
+    before = (_read(host["runtime"]), _traces(host))
+    host["log"].write_text("")
+    for done in (_disable(host),
+                 _shell(host, f"claw_relay_gateway {host['runtime']} patch-off")):
+        assert done.returncode == 2 and "n'a pas été écrit par ClawFedora" in done.stderr
+    assert host["log"].read_text() == ""  # no stop, no start, no removal
+    assert (_read(host["runtime"]), _traces(host)) == before
 
 
 @pytest.mark.parametrize("answer", [

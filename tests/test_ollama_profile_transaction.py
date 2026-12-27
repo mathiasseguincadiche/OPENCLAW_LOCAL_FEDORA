@@ -208,6 +208,7 @@ def test_install_fails_explicitly_without_compatible_ollama(
         'claw_pin() { if [[ "$1" == ollama ]]; then echo 0.40.19; else echo 2026.12.7; fi; }\n'
         f'claw_runtime_root() {{ echo "{tmp_path}/runtime"; }}\n'
         'claw_require_storage() { :; }\nclaw_lock_worker() { :; }\n'
+        'claw_require_own_gateway() { :; }\n'
         "claw_ollama_require_unit() {" + unit + "\n}\n"
         "claw_extract_ollama_version() {" + version + "\n}\n"
     )

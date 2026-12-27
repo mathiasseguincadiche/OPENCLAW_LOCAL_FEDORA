@@ -36,6 +36,7 @@ python3 -I "$REPO_ROOT/scripts/validation/check_runtime_quarantine.py"
 # No repair while a generation runs: the configuration must not change under it (A04).
 # The lock is held until the end and reused by the backup and configuration steps.
 claw_lock_worker
+claw_require_own_gateway
 "$LINUX/08_backup_restore.sh" backup
 # Repair revalidates and reinstalls the pinned candidate, never registry npm.
 bash "$LINUX/15_verified_installer.sh" openclaw --apply
