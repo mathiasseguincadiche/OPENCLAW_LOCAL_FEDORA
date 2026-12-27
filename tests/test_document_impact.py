@@ -1,0 +1,691 @@
+"""Moteur d'impact : projets inventés pour ces tests, sans rapport avec le jeu de référence."""
+from __future__ import annotations
+
+import base64
+import json
+import re
+import socket
+import subprocess
+import time
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from clawfedora import (
+    document_impact,
+    document_signals,
+    document_states,
+    github_document_coherence,
+    source_connectors,
+)
+from clawfedora.document_impact import brief, inspect, inspect_git, main
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTRAT = ".github/clawfedora-doc-contract.json"
+Tree = dict[str, str | bytes]
+
+
+def poser(racine: Path, arbre: Tree) -> Path:
+    for chemin, contenu in arbre.items():
+        cible = racine / chemin
+        cible.parent.mkdir(parents=True, exist_ok=True)
+        cible.write_bytes(contenu.encode() if isinstance(contenu, str) else contenu)
+    return racine
+
+
+def compare(tmp_path: Path, avant: Tree, apres: dict[str, str | bytes | None],
+            **options: Any) -> dict[str, Any]:
+    """``apres`` ne donne que les écarts ; ``None`` supprime le fichier."""
+    fusion = {c: v for c, v in {**avant, **apres}.items() if v is not None}
+    un, deux = tmp_path / "avant", tmp_path / "apres"
+    un.mkdir()
+    deux.mkdir()
+    return inspect(poser(deux, fusion), before=poser(un, avant), **options)
+
+
+def lignes(rapport: dict[str, Any], file: str | None = None) -> dict[str, dict[str, Any]]:
+    return {r["path"]: r for r in rapport["impacts"] if file in (None, r["queue"])}
+
+
+def codes(rapport: dict[str, Any], chemin: str) -> set[str]:
+    return {e["code"] for e in lignes(rapport).get(chemin, {"evidence": []})["evidence"]}
+
+
+def contrat(*regles: dict[str, Any]) -> str:
+    return json.dumps({"schema": 1, "checks": list(regles)})
+
+
+# Une bibliothèque municipale : rien de commun avec les projets du jeu de référence.
+PILE = """services:
+  catalogue:
+    image: ghcr.io/exemple/catalogue:2.4.1
+    ports: ["9443:443"]
+  recherche:
+    image: meilisearch:1.7.3
+  file-attente:
+    image: valkey:8.0.2
+"""
+BIBLIO: Tree = {
+    "deploy/stack.yaml": PILE,
+    "README.md": "# Bibliothèque\n\nLe site répond sur https://localhost:9443.\n",
+    "docs/pile.md": "# Pile\n\n`catalogue`, `recherche` et `file-attente` tournent ensemble.\n",
+    "docs/horaires.md": "# Horaires\n\nOuvert de 9 h à 18 h.\n",
+    "docs/accueil.md": "# Accueil\n\nLes règles de prêt.\n",
+}
+
+
+# --- Lot A : vrai changement ----------------------------------------------------------------
+
+
+def test_ancien_port_encore_ecrit(tmp_path: Path) -> None:
+    rapport = compare(tmp_path, BIBLIO, {"deploy/stack.yaml": PILE.replace("9443", "9553")})
+    ligne = lignes(rapport, "NOW")["README.md"]
+    assert (ligne["impact"], ligne["proven"]) == ("COMPUTED", False)
+    preuve = ligne["evidence"][0]
+    assert (preuve["code"], preuve["value"], preuve["lines"]) == ("RETIRED_VALUE", "9443", [3])
+    assert "docs/horaires.md" not in lignes(rapport)
+    assert rapport["mode"] == "COMPARED"
+    assert rapport["changes"][0]["change"] == "MODIFIED"
+
+
+@pytest.mark.parametrize("nouveau,raison", [
+    (PILE.replace("services:", "# Mise en page\nservices:"), "commentaires"),
+    (PILE, "aucun écart"),
+])
+def test_changement_sans_effet(tmp_path: Path, nouveau: str, raison: str) -> None:
+    rapport = compare(tmp_path, {**BIBLIO, "docs/pile.md": "# Pile\n\nVoir `deploy/stack.yaml`.\n"},
+                      {"deploy/stack.yaml": nouveau}, changed=["deploy/stack.yaml"])
+    assert raison in rapport["changes"][0]["note"]
+    assert lignes(rapport, "NOW").keys() <= {"docs/pile.md"}
+    assert not any(r["proven"] or r["weight"] != "WEAK" for r in rapport["impacts"])
+
+
+def test_modification_annulee_n_a_aucune_suite(tmp_path: Path) -> None:
+    rapport = compare(tmp_path, BIBLIO, {})
+    assert rapport["impacts"] == [] and rapport["changes"] == []
+
+
+def test_fichier_ajoute_et_fichiers_non_demandes(tmp_path: Path) -> None:
+    rapport = compare(tmp_path, BIBLIO, {"outils/tri.sh": "true\n", "outils/autre.sh": "true\n"},
+                      changed=["outils/tri.sh"])
+    assert rapport["changes"][0]["change"] == "ADDED"
+    assert rapport["changes_not_requested"] == ["outils/autre.sh"]
+
+
+def test_meme_nombre_ailleurs_n_est_pas_une_contradiction(tmp_path: Path) -> None:
+    avant: Tree = {"garde.yaml": "conservation_jours: 21\n",
+                   "docs/garde.md": "# Garde\n\nLa conservation dure trois semaines.\n",
+                   "docs/salle.md": "# Salle\n\nLa salle compte 21 chaises.\n",
+                   "docs/a.md": "# A\n", "docs/b.md": "# B\n"}
+    rapport = compare(tmp_path, avant, {"garde.yaml": "conservation_jours: 45\n"})
+    assert "RETIRED_QUANTITY" in codes(rapport, "docs/garde.md")
+    assert "docs/salle.md" not in lignes(rapport)
+    assert not any(r["proven"] for r in rapport["impacts"])
+
+
+def test_valeur_encore_employee_ailleurs_reste_un_indice_faible(tmp_path: Path) -> None:
+    rapport = compare(tmp_path, {**BIBLIO, "relais.conf": "sortie = 9443\n"},
+                      {"deploy/stack.yaml": PILE.replace("9443", "9553")})
+    preuve = lignes(rapport)["README.md"]["evidence"][0]
+    assert preuve["weight"] == "WEAK" and "encore employé ailleurs" in preuve["reason"]
+
+
+def test_version_majeure_et_reseau_retires(tmp_path: Path) -> None:
+    avant: Tree = {
+        "stack.yaml": "services:\n  cache:\n    image: valkey:8.0.2\n",
+        "reseau.tf": 'plage = "198.51.100.0/25"\n',
+        "docs/cache.md": "# Cache\n\nValkey 8 garde les sessions.\n",
+        "docs/plan.md": "# Plan\n\nLa borne d'accueil est en 198.51.100.14.\n",
+        "docs/autre.md": "# Autre\n\nExtérieur : 198.51.100.200.\n"}
+    rapport = compare(tmp_path, avant, {
+        "stack.yaml": "services:\n  cache:\n    image: valkey:9.1.0\n",
+        "reseau.tf": 'plage = "203.0.113.0/25"\n'})
+    assert codes(rapport, "docs/cache.md") >= {"OLD_VERSION", "MAJOR_VERSION"}
+    assert codes(rapport, "docs/plan.md") == {"RETIRED_NETWORK"}
+    assert "docs/autre.md" not in lignes(rapport)
+
+
+def test_ajout_d_un_membre_designe_les_listes_et_les_comptes(tmp_path: Path) -> None:
+    rapport = compare(
+        tmp_path, {**BIBLIO, "docs/visite.md": "# Visite\n\nTrois conteneurs suffisent.\n"},
+        {"deploy/stack.yaml": PILE + "  vignettes:\n    image: imgproxy:3.24.1\n"})
+    assert "LISTS_SIBLINGS" in codes(rapport, "docs/pile.md")
+    assert "COUNTS_SIBLINGS" in codes(rapport, "docs/visite.md")
+    assert "docs/horaires.md" not in lignes(rapport)
+
+
+def test_commande_retiree_d_une_procedure(tmp_path: Path) -> None:
+    commande = "```sh\njust inventaire --complet\n```\n"
+    avant: Tree = {"docs/geste.md": f"# Geste\n\n{commande}",
+                   "docs/memo.md": f"# Mémo\n\n{commande}", "docs/c.md": "# C\n"}
+    rapport = compare(tmp_path, avant, {
+        "docs/geste.md": "# Geste\n\n```sh\njust stock --complet\n```\n"})
+    assert codes(rapport, "docs/memo.md") == {"RETIRED_COMMAND"}
+
+
+def test_mode_noms_seuls_est_annonce(tmp_path: Path) -> None:
+    poser(tmp_path, {"deploy/compose.yaml": "services: {}\n",
+                     "README.md": "Voir [pile](deploy/compose.yaml).\n", "STATUS.md": "# État\n"})
+    rapport = inspect(tmp_path, ["deploy/compose.yaml"])
+    assert rapport["mode"] == "NAMES_ONLY"
+    assert rapport["changes"][0]["change"] == "NOT_COMPARED"
+    assert any("Previous state" in x for x in rapport["limitations"])
+    assert codes(rapport, "STATUS.md") == {"USUAL_DOCUMENT"}
+    with pytest.raises(ValueError, match="état précédent"):
+        inspect(tmp_path)
+
+
+# --- Lot B : relations déclarées ------------------------------------------------------------
+
+
+def test_regle_de_relecture(tmp_path: Path) -> None:
+    regle = {"id": "horaires", "kind": "review", "when": ["borne/**"],
+             "review": ["docs/horaires.md"], "strict": True}
+    rapport = compare(tmp_path, {**BIBLIO, CONTRAT: contrat(regle), "borne/ui/heures.ini": "a=1\n"},
+                      {"borne/ui/heures.ini": "a=2\n"})
+    ligne = lignes(rapport, "NOW")["docs/horaires.md"]
+    assert ligne["impact"] == "DECLARED" and ligne["document_state"] == "READ"
+    assert ligne["evidence"][0]["rule"] == "horaires" and ligne["evidence"][0]["strict"] is True
+    assert "borne/ui/heures.ini" in ligne["reason"]
+    assert rapport["coverage"]["contract"]["state"] == "APPLIED"
+
+
+def test_regle_limitee_a_une_valeur(tmp_path: Path) -> None:
+    regle = {"id": "prix", "kind": "review", "when": ["tarifs.ini"],
+             "review": ["docs/accueil.md"], "contains": "abonnement"}
+    avant: Tree = {**BIBLIO, "tarifs.ini": "abonnement = 12\nretard = 3\n"}
+    (tmp_path / "x").mkdir()
+    (tmp_path / "y").mkdir()
+    oui = compare(tmp_path / "x", avant, {"tarifs.ini": "abonnement = 15\nretard = 3\n"},
+                  rules=[regle])
+    non = compare(tmp_path / "y", avant, {"tarifs.ini": "abonnement = 12\nretard = 4\n"},
+                  rules=[regle])
+    assert lignes(oui)["docs/accueil.md"]["impact"] == "DECLARED"
+    assert "docs/accueil.md" not in lignes(non)
+
+
+def test_plusieurs_regles_et_document_introuvable(tmp_path: Path) -> None:
+    regles = [{"id": f"r{n}", "kind": "review", "when": ["deploy/*"],
+               "review": ["docs/accueil.md", "docs/perdu.md"]} for n in (1, 2)]
+    rapport = compare(tmp_path, BIBLIO, {"deploy/stack.yaml": PILE.replace("2.4.1", "2.4.2")},
+                      rules=regles)
+    assert [e["rule"] for e in lignes(rapport)["docs/accueil.md"]["evidence"]] == ["r1", "r2"]
+    perdu = lignes(rapport)["docs/perdu.md"]
+    assert (perdu["document_state"], perdu["impact"]) == ("NOT_FOUND", "DECLARED")
+    assert [e["document"] for e in rapport["coverage"]["contract"]["errors"]] == [
+        "docs/perdu.md"] * 2
+
+
+@pytest.mark.parametrize("brut", [
+    "{", '{"schema": 1, "checks": [{"id": "x", "kind": "inconnu"}]}',
+    '{"schema": 1, "schema": 1, "checks": []}',
+    contrat({"id": "x", "kind": "review", "when": ["../a"], "review": ["b.md"]}),
+    contrat({"id": "x", "kind": "review", "when": ["*"], "review": ["b.md"]}),
+    contrat({"id": "x", "kind": "review", "when": ["a"], "review": []}),
+    contrat({"id": "x", "kind": "review", "when": ["a"], "review": ["b.md"], "strict": 1}),
+    contrat({"id": "x", "kind": "review", "when": ["a"], "review": ["b.md"], "contains": ""}),
+])
+def test_contrat_invalide_est_dit_et_n_arrete_rien(tmp_path: Path, brut: str) -> None:
+    rapport = compare(tmp_path, {**BIBLIO, CONTRAT: brut},
+                      {"deploy/stack.yaml": PILE.replace("9443", "9553")})
+    assert rapport["coverage"]["contract"]["state"] == "INVALID"
+    assert any("INVALID" in x for x in rapport["limitations"])
+    assert "README.md" in lignes(rapport)
+
+
+def test_regle_privee_ne_remplace_pas_celle_du_depot(tmp_path: Path) -> None:
+    regle = {"id": "x", "kind": "review", "when": ["deploy/*"], "review": ["docs/accueil.md"]}
+    with pytest.raises(ValueError, match="déjà employé"):
+        compare(tmp_path, {**BIBLIO, CONTRAT: contrat(regle)}, {"deploy/stack.yaml": "a: 1\n"},
+                rules=[regle])
+
+
+@pytest.mark.parametrize("motif,chemin,attendu", [
+    ("a/*", "a/b.yml", True), ("a/*", "a/b/c.yml", False), ("a/**", "a/b/c.yml", True),
+    ("a/*.yml", "a/b.ini", False), ("a.b", "aXb", False)])
+def test_motifs_de_regle(motif: str, chemin: str, attendu: bool) -> None:
+    assert github_document_coherence.matches(motif, chemin) is attendu
+
+
+# --- Lot C : contradictions démontrées ------------------------------------------------------
+
+
+def test_version_declaree_qui_diverge(tmp_path: Path) -> None:
+    regle = {"id": "moteur", "kind": "version",
+             "authority": {"path": "moteur.json", "format": "json", "select": ["v"]},
+             "declarations": [{"path": "docs/fiche.md", "format": "markdown_table",
+                               "select": ["Versions", "Moteur"]}]}
+    fiche = "# Fiche\n\n## Versions\n\n| Nom | Valeur |\n| --- | --- |\n| Moteur | 3.2.0 |\n"
+    rapport = compare(tmp_path, {"moteur.json": '{"v": "3.2.0"}', "docs/fiche.md": fiche,
+                                 CONTRAT: contrat(regle)}, {"moteur.json": '{"v": "3.3.0"}'})
+    preuve = lignes(rapport)["docs/fiche.md"]["evidence"][0]
+    assert (preuve["impact"], preuve["code"]) == ("CONTRADICTION", "VERSION_DRIFT")
+    assert (preuve["value"], preuve["expected"], preuve["lines"]) == ("3.2.0", "3.3.0", [7])
+
+
+def test_reference_vers_un_fichier_supprime(tmp_path: Path) -> None:
+    avant: Tree = {
+        "outils/purge.sh": "true\n", "outils/reste.sh": "true\n",
+        "docs/lien.md": "# L\n\nLancer [la purge](../outils/purge.sh).\n",
+        "docs/passe.md": "# P\n\nAutrefois, `outils/purge.sh` vidait le cache.\n",
+        "docs/externe.md": "# E\n\n[Aide](https://exemple.invalid/outils/purge.sh)\n",
+        "docs/archives/note.md": "# N\n\nVoir `outils/purge.sh`.\n"}
+    rapport = compare(tmp_path, avant, {"outils/purge.sh": None})
+    trouves = lignes(rapport)
+    assert trouves["docs/lien.md"]["proven"] is True
+    assert trouves["docs/lien.md"]["evidence"][0]["lines"] == [3]
+    assert codes(rapport, "docs/passe.md") == {"PAST_REFERENCE"}
+    assert trouves["docs/passe.md"]["proven"] is False
+    assert "docs/externe.md" not in trouves and "docs/archives/note.md" not in trouves
+    assert rapport["changes"][0]["historical_references"] == ["docs/archives/note.md"]
+
+
+def test_titre_supprime_et_lien_casse_par_la_page(tmp_path: Path) -> None:
+    avant: Tree = {"docs/guide.md": "# Guide\n\n## Rendre un livre\n\nTexte.\n",
+                   "docs/index.md": "# I\n\n[Rendre](guide.md#rendre-un-livre)\n"}
+    rapport = compare(tmp_path, avant, {
+        "docs/guide.md": "# Guide\n\n## Retour\n\n[Suite](absent.md)\n"})
+    assert codes(rapport, "docs/index.md") >= {"BROKEN_ANCHOR"}
+    assert codes(rapport, "docs/guide.md") == {"BROKEN_LINK"}
+
+
+def test_lien_non_verifiable_dans_une_copie_incomplete(tmp_path: Path) -> None:
+    rapport = compare(tmp_path, {"docs/a.md": "# A\n"},
+                      {"docs/a.md": "# A\n\n[Affiche](affiche.pdf)\n[Autre](x.md)\n"},
+                      missing={"docs/affiche.pdf": "format non copié"})
+    preuves = {e["reason"].split("`")[1]: e["impact"]
+               for e in lignes(rapport)["docs/a.md"]["evidence"]}
+    assert preuves["docs/x.md"] == "NOT_CHECKED"
+
+
+# --- Lot D : rien d'ignoré en silence -------------------------------------------------------
+
+
+def test_chaque_document_a_un_etat(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(document_impact, "MAX_DOC_BYTES", 400)
+    poser(tmp_path, {
+        "code.py": "x = 1\n", "docs/ok.md": "# Ok\n", "docs/long.md": "é" * 300,
+        "docs/casse.md": b"\xff\xfe\x00", "docs/nul.md": b"a\x00b", "docs/plan.pdf": b"%PDF",
+        "docs/vide.svg": "<svg xmlns='http://www.w3.org/2000/svg'/>", "docs/mal.svg": "<svg",
+        "docs/gros.drawio": "<mxfile>" + " " * 500 + "</mxfile>",
+        "docs/piege.svg": '<!DOCTYPE s [<!ENTITY e "x">]><svg><text>&e;</text></svg>'})
+    (tmp_path / "docs/lie.md").symlink_to(tmp_path / "docs/ok.md")
+    (tmp_path / "node_modules").mkdir()
+    rapport = inspect(tmp_path, ["code.py"], missing={"docs/exclu.docx": "non copié"})
+    etats = {x["path"]: x["state"] for x in rapport["coverage"]["documents"]}
+    assert etats == {
+        "docs/ok.md": "READ", "docs/long.md": "PARTIALLY_READ",
+        "docs/casse.md": "UNREADABLE_CONTENT", "docs/nul.md": "UNREADABLE_CONTENT",
+        "docs/plan.pdf": "UNSUPPORTED_FORMAT", "docs/vide.svg": "NO_VISIBLE_TEXT",
+        "docs/mal.svg": "UNREADABLE_CONTENT", "docs/gros.drawio": "TOO_LARGE",
+        "docs/piege.svg": "UNREADABLE_CONTENT", "docs/lie.md": "NOT_READ",
+        "docs/exclu.docx": "NOT_AVAILABLE"}
+    assert {x["path"] for x in rapport["documents_not_read"]} == {
+        c for c, e in etats.items() if e not in ("READ", "NO_VISIBLE_TEXT")}
+    assert rapport["coverage"]["folders_not_entered"] == ["node_modules"]
+    assert all(x["reason"] for x in rapport["documents_not_read"])
+
+
+def test_erreur_de_lecture_et_limite_globale(tmp_path: Path,
+                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    poser(tmp_path, {"code.py": "x = 1\n", "a.md": "# A\n", "b.md": "# B\n", "c.md": "# C\n"})
+    ouvrir = Path.open
+
+    def refuse(self: Path, *args: Any, **kwargs: Any) -> Any:
+        if self.name == "a.md":
+            raise PermissionError("refus")
+        return ouvrir(self, *args, **kwargs)
+    monkeypatch.setattr(Path, "open", refuse)
+    monkeypatch.setattr(document_impact, "MAX_DOCS", 2)
+    etats = {x["path"]: x["state"]
+             for x in inspect(tmp_path, ["code.py"])["coverage"]["documents"]}
+    assert etats == {"a.md": "READ_ERROR", "b.md": "READ", "c.md": "GLOBAL_LIMIT"}
+
+
+def test_exclusions_de_l_import_github(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    contenu = b"# Accueil\n\n[Affiche](affiche.png)\n"
+    entree = {"type": "blob", "mode": "100644", "sha": "a" * 40}
+    arbre = {"tree": [{**entree, "path": "README.md", "size": len(contenu)},
+                      {**entree, "path": "affiche.png", "size": 3},
+                      {**entree, "path": ".env", "size": 3},
+                      {**entree, "path": "docs/enorme.md", "size": 10**9}]}
+    monkeypatch.setattr(source_connectors, "_github_tree", lambda *_: ("b" * 40, arbre))
+    monkeypatch.setattr(source_connectors, "_github", lambda _: {
+        "encoding": "base64", "content": base64.b64encode(contenu).decode()})
+    manifeste = source_connectors._github_snapshot(tmp_path, "x/y", "c" * 40)
+    assert manifeste["skipped"] == 3
+    # Un nom confidentiel est compté, jamais écrit.
+    assert [x["path"] for x in manifeste["excluded_files"]] == ["affiche.png", "docs/enorme.md"]
+    assert ".env" not in json.dumps(manifeste)
+    (tmp_path / ".source-provenance.json").write_text(json.dumps(manifeste))
+    rapport = inspect(tmp_path, ["README.md"])
+    assert {x["path"]: x["state"] for x in rapport["documents_not_read"]} == {
+        "affiche.png": "NOT_AVAILABLE", "docs/enorme.md": "NOT_AVAILABLE"}
+    assert rapport["coverage"]["import_exclusions"] == 3
+    assert rapport["coverage"]["import_exclusions_not_named"] == 1
+
+
+@pytest.mark.parametrize("brut", ["{", "[]", '{"excluded_files": 3, "skipped": "x"}'])
+def test_provenance_abimee(tmp_path: Path, brut: str) -> None:
+    poser(tmp_path, {"a.md": "# A\n", ".source-provenance.json": brut})
+    assert inspect(tmp_path, ["a.md"])["coverage"]["import_exclusions"] == 0
+
+
+# --- Lot E : taille -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("nombre,limite", [
+    (3, None), (4, None), (5, 4), (8, 4), (16, 4), (46, 12), (350, 88), (362, 91), (1200, 300)])
+def test_tailles(tmp_path: Path, nombre: int, limite: int | None) -> None:
+    arbre: Tree = {f"docs/p{n:04}.md": f"# Page {n}\n\nTexte ordinaire.\n"
+                   for n in range(nombre - 1)}
+    arbre |= {"docs/cible.md": "# Cible\n\nPort 9443.\n", "pile.ini": "port = 9443\n"}
+    debut = time.monotonic()
+    rapport = compare(tmp_path, arbre, {"pile.ini": "port = 9553\n"})
+    assert rapport["coverage"]["by_state"] == {"READ": nombre}
+    assert rapport["coverage"]["usual_reading_limit"] == limite
+    assert list(lignes(rapport)) == ["docs/cible.md"]
+    assert time.monotonic() - debut < 30
+
+
+def test_la_limite_classe_mais_ne_coupe_pas(tmp_path: Path) -> None:
+    arbre: Tree = {f"docs/p{n}.md": f"# P{n}\n\nVoir `reglage.ini`.\n" for n in range(9)}
+    arbre["reglage.ini"] = "mode = lent\n"
+    rapport = compare(tmp_path, arbre, {"reglage.ini": "mode = vite\n"})
+    assert (len(lignes(rapport, "NOW")), len(lignes(rapport, "LATER"))) == (4, 5)
+    # Une relation déclarée ou une valeur précise passe toujours, même au-delà de la limite.
+    (tmp_path / "z").mkdir()
+    regle = {"id": "tout", "kind": "review", "when": ["reglage.ini"],
+             "review": [f"docs/p{n}.md" for n in range(9)]}
+    assert len(lignes(compare(tmp_path / "z", arbre, {"reglage.ini": "mode = vite\n"},
+                              rules=[regle]), "NOW")) == 9
+
+
+def test_trop_de_changements_ou_de_fichiers(tmp_path: Path,
+                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    poser(tmp_path, {f"{n}.md": "# X\n" for n in range(30)})
+    for demande in ([], ["a", "a"], [f"{n}.md" for n in range(26)], [3], "a.md"):
+        with pytest.raises(ValueError):
+            inspect(tmp_path, demande)  # type: ignore[arg-type]
+    vide = tmp_path / "vide"
+    vide.mkdir()
+    monkeypatch.setattr(document_impact, "MAX_DETECTED", 5)
+    with pytest.raises(ValueError, match="réduire l'écart"):
+        inspect(tmp_path, before=vide)
+    monkeypatch.setattr(document_states, "MAX_FILES", 5)
+    with pytest.raises(ValueError, match="limiter le snapshot"):
+        inspect(tmp_path, ["1.md"])
+
+
+def test_ce_depot_est_analysable() -> None:
+    rapport = inspect(ROOT / "docs", ["README.md"])
+    assert rapport["documents_scanned"] > 200
+
+
+# --- Lot F : schémas ------------------------------------------------------------------------
+
+
+def svg(texte: str) -> str:
+    return ('<?xml version="1.0"?><!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" '
+            '"http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">'
+            f'<svg xmlns="http://www.w3.org/2000/svg" id="interne-77"><text>{texte}</text></svg>')
+
+
+def drawio(texte: str) -> str:
+    return (f'<mxfile><diagram name="Plan"><mxGraphModel><root><mxCell id="interne-77" '
+            f'value="&lt;b&gt;{texte}&lt;/b&gt;"/></root></mxGraphModel></diagram></mxfile>')
+
+
+def test_texte_des_schemas(tmp_path: Path) -> None:
+    avant: Tree = {**BIBLIO, "docs/s/pile.svg": svg("borne-pret"),
+                   "docs/s/plan.drawio": drawio("borne-pret"),
+                   "docs/s/flux.mmd": "graph TD\n A[borne-pret] --> B\n",
+                   "docs/inclus.md": "# I\n\n```mermaid\ngraph TD\n A[borne-pret]\n```\n",
+                   "bornes.ini": "nom = borne-pret\ncle = interne-77\n"}
+    rapport = compare(tmp_path, avant, {"bornes.ini": "nom = borne-retour\n"})
+    assert {c for c in lignes(rapport) if "RETIRED_VALUE" in codes(rapport, c)} == {
+        "docs/s/pile.svg", "docs/s/plan.drawio", "docs/s/flux.mmd", "docs/inclus.md"}
+    # L'identifiant interne d'un schéma n'est pas un texte pour le lecteur.
+    assert not any("interne-77" in e["reason"] for r in rapport["impacts"] for e in r["evidence"])
+
+
+def test_source_export_et_page_qui_montre_le_schema(tmp_path: Path) -> None:
+    avant: Tree = {"docs/s/plan.drawio": drawio("A"), "docs/s/plan.svg": svg("A"),
+                   "docs/visite.md": "# V\n\n![Plan](s/plan.svg)\n", "docs/x.md": "# X\n"}
+    rapport = compare(tmp_path, avant, {"docs/s/plan.drawio": drawio("B")})
+    assert codes(rapport, "docs/s/plan.svg") == {"DIAGRAM_PAIR"}
+    assert codes(rapport, "docs/visite.md") == {"SHOWS_DIAGRAM"}
+    assert "docs/x.md" not in lignes(rapport)
+
+
+# --- Lot G : déplacements -------------------------------------------------------------------
+
+
+def test_deplacement_certain(tmp_path: Path) -> None:
+    avant: Tree = {"outils/tri.sh": "echo tri\n", "docs/a.md": "# A\n\nLancer `outils/tri.sh`.\n"}
+    rapport = compare(tmp_path, avant, {"outils/tri.sh": None, "bin/tri.sh": "echo tri\n"})
+    assert [(m["from"], m["to"], m["certainty"]) for m in rapport["moves"]] == [
+        ("outils/tri.sh", "bin/tri.sh", "CERTAIN")]
+    preuves = lignes(rapport)["docs/a.md"]["evidence"]
+    assert len(preuves) == 1 and preuves[0]["new_path"] == "bin/tri.sh"
+
+
+def test_deplacement_ambigu_ou_probable(tmp_path: Path) -> None:
+    corps = "".join(f"ligne {n}\n" for n in range(10))
+    avant: Tree = {"a/un.sh": "echo x\n", "b.md": corps, "docs/a.md": "# A\n\n`a/un.sh`\n"}
+    rapport = compare(tmp_path, avant, {
+        "a/un.sh": None, "c/deux.sh": "echo x\n", "c/trois.sh": "echo x\n",
+        "b.md": None, "d.md": corps.replace("ligne 3", "ligne changée")})
+    trouve = {m["from"]: m for m in rapport["moves"]}
+    assert (trouve["a/un.sh"]["certainty"], trouve["a/un.sh"]["to"]) == ("AMBIGUOUS", None)
+    assert (trouve["b.md"]["certainty"], trouve["b.md"]["to"]) == ("PROBABLE", "d.md")
+    assert "à confirmer" in lignes(rapport)["docs/a.md"]["reason"]
+
+
+def test_dossier_deplace_et_page_deplacee(tmp_path: Path) -> None:
+    avant: Tree = {"vieux/un.md": "# Un\n\n[Aide](../aide.md)\n", "vieux/deux.sh": "true\n",
+                   "aide.md": "# Aide\n\nTout est dans `vieux`, dont [un](vieux/un.md).\n"}
+    rapport = compare(tmp_path, avant, {
+        "vieux/un.md": None, "vieux/deux.sh": None,
+        "neuf/loin/un.md": avant["vieux/un.md"], "neuf/loin/deux.sh": "true\n"})
+    assert {m["certainty"] for m in rapport["moves"]} == {"CERTAIN"}
+    assert lignes(rapport)["aide.md"]["proven"]
+    assert codes(rapport, "neuf/loin/un.md") == {"BROKEN_LINK"}
+
+
+# --- Lot H : historique ---------------------------------------------------------------------
+
+
+def git(racine: Path, *ordre: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(racine), "-c", "user.name=essai", "-c",
+         "user.email=essai@example.invalid", "-c", "commit.gpgsign=false", *ordre],
+        check=True, capture_output=True, text=True).stdout.strip()
+
+
+def commit(racine: Path, arbre: Tree) -> str:
+    poser(racine, arbre)
+    git(racine, "add", "-A")
+    git(racine, "commit", "-qm", "etat")
+    return git(racine, "rev-parse", "HEAD")
+
+
+def test_historique_local_sans_le_futur(tmp_path: Path) -> None:
+    git(tmp_path, "init", "-q")
+    base = ""
+    for n in range(4):
+        base = commit(tmp_path, {"regles.py": f"A = {n}\n", "docs/pret.md": f"# Prêt {n}\n"})
+        commit(tmp_path, {f"libre{n}.txt": "x\n"})
+        commit(tmp_path, {f"autre{n}.txt": "x\n"})
+    cible = commit(tmp_path, {"regles.py": "A = 9\n", "docs/horaires.md": "# H\n"})
+    commit(tmp_path, {"regles.py": "A = 10\n", "docs/horaires.md": "# H 2\n"})
+    commit(tmp_path, {"regles.py": "A = 11\n", "docs/horaires.md": "# H 3\n"})
+    avant = {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+    rapport = inspect_git(tmp_path, base, cible, ["regles.py"])
+    ligne = lignes(rapport)["docs/pret.md"]
+    assert codes(rapport, "docs/pret.md") == {"CHANGED_TOGETHER"} and not ligne["proven"]
+    # Les commits d'arrivée et suivants ne donnent aucune réponse.
+    assert "docs/horaires.md" not in lignes(rapport)
+    assert rapport["coverage"]["history"]["state"] == "COMPLETE"
+    assert avant == {p: p.read_bytes() for p in tmp_path.rglob("*") if p.is_file()}
+
+
+def test_etat_git_lien_symbolique_et_clone_partiel(tmp_path: Path) -> None:
+    depot = tmp_path / "depot"
+    depot.mkdir()
+    git(depot, "init", "-q")
+    commit(depot, {"a.md": "# A\n", "b.ini": "x=1\n"})
+    (depot / "lie.md").symlink_to("a.md")
+    base = commit(depot, {"b.ini": "x=2\n"})
+    cible = commit(depot, {"b.ini": "x=3\n"})
+    git(tmp_path, "clone", "-q", "--depth", "2", f"file://{depot}", "court")
+    rapport = inspect_git(tmp_path / "court", base, cible)
+    assert rapport["coverage"]["history"]["state"] == "PARTIAL"
+    assert any("PARTIAL" in x for x in rapport["limitations"])
+    assert [(x["path"], x["state"]) for x in rapport["documents_not_read"]] == [
+        ("lie.md", "NOT_READ")]
+
+
+def test_historique_absent_ne_bloque_rien(tmp_path: Path) -> None:
+    rapport = compare(tmp_path, BIBLIO, {"deploy/stack.yaml": PILE.replace("9443", "9553")})
+    assert rapport["coverage"]["history"] == {"state": "ABSENT", "commits": 0}
+    assert "README.md" in lignes(rapport, "NOW")
+
+
+# --- Lot I : bruit --------------------------------------------------------------------------
+
+
+def test_un_mot_present_partout_ne_designe_rien(tmp_path: Path) -> None:
+    arbre: Tree = {f"docs/p{n:02}.md": f"# P{n}\n\nPile `borne-pret`.\n" for n in range(20)}
+    arbre["b.ini"] = "nom = borne-pret\n"
+    rapport = compare(tmp_path, arbre, {"b.ini": "nom = borne-retour\n"})
+    assert lignes(rapport, "NOW") == {} and len(lignes(rapport, "LATER")) == 20
+
+
+def test_document_corrige_n_est_plus_signale(tmp_path: Path) -> None:
+    rapport = compare(tmp_path, BIBLIO, {
+        "deploy/stack.yaml": PILE.replace("9443", "9553"),
+        "README.md": "# Bibliothèque\n\nLe site répond sur https://localhost:9553.\n"})
+    assert "README.md" not in lignes(rapport)
+
+
+def test_document_retouche_mais_encore_faux(tmp_path: Path) -> None:
+    rapport = compare(tmp_path, BIBLIO, {
+        "deploy/stack.yaml": PILE.replace("9443", "9553"),
+        "README.md": "# Bibliothèque\n\nNouveau ! Le site répond sur https://localhost:9443.\n"})
+    assert "RETIRED_VALUE" in codes(rapport, "README.md")
+
+
+# --- Résultat, sûreté, généralité -----------------------------------------------------------
+
+
+def test_un_document_plusieurs_motifs_une_seule_ligne(tmp_path: Path) -> None:
+    page = "# Pile\n\n`deploy/stack.yaml` ouvre le port 9443 pour catalogue 2.4.1.\n"
+    rapport = compare(tmp_path, {**BIBLIO, "docs/pile.md": page}, {
+        "deploy/stack.yaml": PILE.replace("9443", "9553").replace("2.4.1", "2.5.0")})
+    assert [r["path"] for r in rapport["impacts"]].count("docs/pile.md") == 1
+    assert codes(rapport, "docs/pile.md") >= {"RETIRED_VALUE", "OLD_VERSION", "CITES_CHANGED_FILE"}
+
+
+def test_lecture_seule_sans_reseau_et_resultats_identiques(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    def interdit(*_: Any, **__: Any) -> None:
+        raise AssertionError("ni réseau ni programme extérieur")
+    monkeypatch.setattr(socket, "socket", interdit)
+    monkeypatch.setattr(subprocess, "Popen", interdit)
+    un = compare(tmp_path, BIBLIO, {"deploy/stack.yaml": PILE.replace("9443", "9553")})
+    avant = {p: (p.stat().st_mtime_ns, p.read_bytes())
+             for p in tmp_path.rglob("*") if p.is_file()}
+    deux = inspect(tmp_path / "apres", before=tmp_path / "avant")
+    assert un == deux
+    assert avant == {p: (p.stat().st_mtime_ns, p.read_bytes())
+                     for p in tmp_path.rglob("*") if p.is_file()}
+
+
+def test_reprise_apres_interruption(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    attendu = compare(tmp_path, BIBLIO, {"deploy/stack.yaml": PILE.replace("9443", "9553")})
+
+    def coupe(*_: Any, **__: Any) -> None:
+        raise KeyboardInterrupt
+    with monkeypatch.context() as patch:
+        patch.setattr(document_impact._Analysis, "run", coupe)
+        with pytest.raises(KeyboardInterrupt):
+            inspect(tmp_path / "apres", before=tmp_path / "avant")
+    assert inspect(tmp_path / "apres", before=tmp_path / "avant") == attendu
+
+
+def test_aucun_secret_dans_le_rapport(tmp_path: Path) -> None:
+    faux = "valeur-inventee-42"
+    avant: Tree = {"app.env": f"DB_PASSWORD={faux}\nJETON=ab12cd34ef56ab12cd34ef56ab12\n",
+                   "docs/a.md": f"# A\n\nDéfinir `DB_PASSWORD`. Exemple : {faux}\n"}
+    rapport = compare(tmp_path, avant, {"app.env": "SITE=1\n"})
+    assert faux not in json.dumps(rapport) and "ab12cd34" not in json.dumps(rapport)
+    assert "DB_PASSWORD" in json.dumps(rapport)
+
+
+def test_version_courte_pour_un_agent(tmp_path: Path) -> None:
+    arbre: Tree = {f"docs/page-numero-{n:04}.md": "# P\n\nVoir `reglage.ini`.\n"
+                   for n in range(400)}
+    arbre["reglage.ini"] = "mode = lent\n"
+    rapport = compare(tmp_path, arbre, {"reglage.ini": "mode = vite\n"})
+    court = brief(rapport)
+    assert len(json.dumps(court, ensure_ascii=False).encode()) <= 24_000
+    assert court["shortened"] is True and court["totals"]["impacts"] == 400
+    assert court["impacts"][0]["path"] == rapport["impacts"][0]["path"]
+    petit = brief(inspect(poser(tmp_path / "p", {"a.md": "# A\n"}), ["a.md"]))
+    assert petit["shortened"] is False
+    with pytest.raises(ValueError, match="trop long"):
+        brief(rapport, budget=10)
+
+
+def test_commande(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    compare(tmp_path, BIBLIO, {"deploy/stack.yaml": PILE.replace("9443", "9553")})
+    regles = tmp_path / "regles.json"
+    regles.write_text(contrat({"id": "x", "kind": "review", "when": ["deploy/*"],
+                               "review": ["docs/accueil.md"]}))
+    base = ["--path", str(tmp_path / "apres"), "--before", str(tmp_path / "avant")]
+    assert main([*base, "--rules", str(regles), "--text"]) == 0
+    texte = capsys.readouterr().out
+    assert "À relire maintenant : 3" in texte and "Relecture obligatoire" in texte
+    assert "9443" in texte and "Mode : COMPARED" in texte
+    assert main(base) == 0
+    assert json.loads(capsys.readouterr().out)["schema"] == 2
+    for refus in ([*base, "--base", "a" * 40], ["--path", str(tmp_path / "rien")],
+                  [*base, "--rules", str(tmp_path / "rien")]):
+        assert main(refus) == 2
+        assert json.loads(capsys.readouterr().out)["assessment"] == "REFUSED"
+
+
+def test_moteur_independant_du_jeu_de_reference() -> None:
+    """Aucun nom de cas, de projet mesuré ni de réponse dans le moteur."""
+    modules = (document_impact, document_signals, document_states, github_document_coherence)
+    source = "\n".join(Path(str(m.__file__)).read_text(encoding="utf-8") for m in modules)
+    assert not re.search(r"g11|opsdesk|annotation-|reference\.json|arbitrage|SYN-\d|OPS-\d",
+                         source, re.I)
+    projets = {c["projet"] for c in yaml.safe_load(
+        (ROOT / "tests/fixtures/g11-1/cas.yaml").read_text(encoding="utf-8"))["cas"]}
+    assert projets and not any(re.search(rf"\b{re.escape(p)}\b", source, re.I) for p in projets)
+
+
+def test_outil_de_l_agent_compare_deux_copies(tmp_path: Path) -> None:
+    from clawfedora.agent_tools import invoke
+    from clawfedora.agents import deploy_workspaces
+    deploy_workspaces(ROOT, tmp_path)
+    role = "ingenieur-devops"
+    atelier = tmp_path / "workspaces" / role
+    poser(atelier / "avant", BIBLIO)
+    poser(atelier / "apres", {**BIBLIO, "deploy/stack.yaml": PILE.replace("9443", "9553")})
+    outil = "clawfedora_impact"
+    rapport = invoke(tmp_path, role, atelier, outil, {"scope": "apres", "base_scope": "avant"})
+    assert rapport["mode"] == "COMPARED" and rapport["shortened"] is False
+    assert rapport["impacts"][0]["path"] == "README.md"
+    (atelier / "lien").symlink_to(tmp_path)
+    for demande in ({"scope": "apres"}, {"scope": "apres", "base_scope": "../avant"},
+                    {"scope": "apres", "base_scope": "/etc"},
+                    {"scope": "apres", "base_scope": "lien"},
+                    {"scope": "apres", "base_scope": "rien"},
+                    {"scope": "apres", "base_scope": "avant", "changed_paths": "x"}):
+        with pytest.raises(ValueError):
+            invoke(tmp_path, role, atelier, outil, demande)

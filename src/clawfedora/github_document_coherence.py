@@ -26,6 +26,7 @@ MAX_READ = 4_000_000
 KEY = re.compile(r"[a-z][a-z0-9_.-]{0,63}")
 VERSION = re.compile(r"v?[0-9][0-9A-Za-z.+_-]{0,78}")
 MODES = {"text", "json", "toml", "yaml", "markdown_table"}
+MAX_PATTERNS = 20
 
 
 def _path(value: object) -> str:
@@ -50,6 +51,36 @@ def _selector(raw: object) -> dict[str, Any]:
     ):
         raise inv.InventoryError("format ou champ de version invalide")
     return {"path": _path(raw["path"]), "format": mode, "select": parts}
+
+
+def _pattern(value: object) -> str:
+    """Relative path where « * » stays in one folder and « ** » crosses them."""
+    if not isinstance(value, str) or not value.strip("*/"):
+        raise inv.InventoryError("motif de règle invalide")
+    _path(value.replace("*", "x"))
+    return value
+
+
+def matches(pattern: str, path: str) -> bool:
+    parts = [".*" if part == "**" else "[^/]*" if part == "*" else re.escape(part)
+             for part in re.split(r"(\*\*|\*)", pattern)]
+    return re.fullmatch("".join(parts), path) is not None
+
+
+def _review(row: dict[str, Any]) -> dict[str, Any]:
+    """« When this changes, read that »: a relation chosen by the project owner."""
+    when, review = row["when"], row["review"]
+    if any(not isinstance(items, list) or not 1 <= len(items) <= MAX_PATTERNS
+           for items in (when, review)):
+        raise inv.InventoryError("une à vingt sources et relectures par règle requises")
+    contains, strict = row.get("contains"), row.get("strict", False)
+    if contains is not None and (not isinstance(contains, str) or not 0 < len(contains) <= 120
+                                 or inv.CONTROL.search(contains)):
+        raise inv.InventoryError("texte déclencheur invalide")
+    if not isinstance(strict, bool):
+        raise inv.InventoryError("strict vaut true ou false")
+    return {"id": row["id"], "kind": "review", "when": [_pattern(item) for item in when],
+            "review": [_path(item) for item in review], "contains": contains, "strict": strict}
 
 
 def _rules(raw: object) -> list[dict[str, Any]]:
@@ -82,6 +113,9 @@ def _rules(raw: object) -> list[dict[str, Any]]:
                 raise inv.InventoryError("source Markdown requise pour un chemin technique")
             rules.append({"id": ident, "kind": kind, "document": document,
                           "target": _path(row["target"])})
+        elif (kind == "review" and {"id", "kind", "when", "review"} <= set(row)
+              <= {"id", "kind", "when", "review", "contains", "strict"}):
+            rules.append(_review(row))
         else:
             raise inv.InventoryError("type ou paramètres de contrôle non pris en charge")
     return rules
@@ -129,6 +163,9 @@ def _table_version(content: str, heading: str, label: str) -> tuple[object, int 
         if len(cells) >= 2 and cells[0].content.strip() == label:
             values = [part.content for part in (cells[1].children or [])
                       if part.type == "code_inline"]
+            plain = cells[1].content.strip()
+            if not values and VERSION.fullmatch(plain):
+                values = [plain]
             line = token.map[0] + 1 if token.map else None
             matches.append((values[0] if values else None, line))
     if len(matches) > 1:
@@ -217,6 +254,15 @@ class Audit:
 
     def compare(self, rule: dict[str, Any]) -> dict[str, Any]:
         base = {"id": rule["id"], "kind": rule["kind"]}
+        if rule["kind"] == "review":
+            # The relation itself is checked here; the impact engine applies it to a change.
+            missing = [path for path in rule["review"] if path not in self.files]
+            unused = [pattern for pattern in rule["when"]
+                      if not any(matches(pattern, path) for path in self.files)]
+            status = "missing_document" if missing else (
+                "missing_technical_path" if unused else "match")
+            return {**base, "status": status, "when": rule["when"], "review": rule["review"],
+                    "missing_documents": missing, "unmatched_sources": unused}
         if rule["kind"] == "path":
             document, target = rule["document"], rule["target"]
             content = self.read(document)

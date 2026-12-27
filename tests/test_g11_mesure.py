@@ -250,7 +250,10 @@ def test_moteur_ne_perd_rien_depuis_la_campagne() -> None:
     reponses = json.loads((ref.DONNEES / "reference.json").read_text())["cas"]
     rejouee = mes.mesurer(ref.tous_les_cas(None), reponses, publiee["donnees"])
     assert rejouee["totaux"]["cas_executes"] == 39
-    assert mes.comparer_campagnes(publiee, rejouee)["perdues"] == []
+    ecart = mes.comparer_campagnes(publiee, rejouee)
+    assert ecart["perdues"] == []
+    # Une seule suggestion facultative est passée en seconde liste, où elle reste affichée.
+    assert ecart["reculees"] == [{"id": "G11-SYN-001", "chemin": "docs/architecture.md"}]
     if rejouee["moteur"]["fichier_sha256"] == publiee["moteur"]["fichier_sha256"]:
         anciens = {r["id"]: r for r in publiee["cas"]}
         for r in rejouee["cas"]:

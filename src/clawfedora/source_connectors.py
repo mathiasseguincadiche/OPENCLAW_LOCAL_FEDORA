@@ -47,6 +47,7 @@ MAX_FILES = 240
 MAX_FILE_BYTES = 1_000_000
 MAX_TOTAL_BYTES = 6_000_000
 MAX_PAGES = 20
+MAX_EXCLUDED_NAMED = 1_000
 MAX_DEPTH = 6
 MAX_RESPONSE_BYTES = 3_000_000
 
@@ -190,7 +191,8 @@ def _github_snapshot(dest: Path, repo: str, commit: str) -> dict[str, Any]:
     quoted = "/".join(urllib.parse.quote(part, safe="") for part in repo.split("/"))
     entries = data["tree"]
     selected: list[tuple[PurePosixPath, str, int]] = []
-    skipped = 0
+    excluded: list[dict[str, str]] = []
+    unnamed = 0
     total = 0
     for entry in entries:
         if not isinstance(entry, dict) or entry.get("type") != "blob":
@@ -201,10 +203,11 @@ def _github_snapshot(dest: Path, repo: str, commit: str) -> dict[str, Any]:
         try:
             rel = _safe_path(path)
         except SourceImportError:
-            skipped += 1
+            # Counted, not named: the name of a private file is private too.
+            unnamed += 1
             continue
         if not _is_text(rel):
-            skipped += 1
+            excluded.append({"path": path[:240], "reason": "format non textuel"})
             continue
         if entry.get("mode") not in ("100644", "100755"):
             raise SourceImportError("lien ou type Git non supporté")
@@ -212,7 +215,7 @@ def _github_snapshot(dest: Path, repo: str, commit: str) -> dict[str, Any]:
         if not isinstance(sha, str) or not SHA40.fullmatch(sha) or type(size) is not int:
             raise SourceImportError("métadonnées blob invalides")
         if size > MAX_FILE_BYTES:
-            skipped += 1
+            excluded.append({"path": path[:240], "reason": f"plus de {MAX_FILE_BYTES} octets"})
             continue
         total += size
         selected.append((rel, sha, size))
@@ -233,7 +236,9 @@ def _github_snapshot(dest: Path, repo: str, commit: str) -> dict[str, Any]:
         _write_text(dest, rel, raw)
     return {
         "provider": "github", "repository": repo, "commit": commit, "tree": tree,
-        "file_count": len(selected), "skipped": skipped, "captured_at": now(),
+        "file_count": len(selected), "skipped": len(excluded) + unnamed, "captured_at": now(),
+        # Named, so that an analysis of this copy can say what it does not contain.
+        "excluded_files": excluded[:MAX_EXCLUDED_NAMED],
         "read_only": True,
     }
 

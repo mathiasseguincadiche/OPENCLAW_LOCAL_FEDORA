@@ -1,23 +1,62 @@
-"""Read-only impact hints when code or diagrams change.
+"""Read-only queue of documents to review when a project changes.
 
-This is a review queue, not an automatic GitHub/Notion synchronization:
-only links in documents that were actually read count as observations.
+Facts, declared relations and hints are kept apart. The engine writes nothing, calls no
+model and no network, and names every document it could not read.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
+import hashlib
 import json
 import posixpath
 import re
-from pathlib import Path
+from collections import Counter
+from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+from clawfedora import document_signals as sig
+from clawfedora import github_document_coherence as coherence
+from clawfedora import github_document_links as doc_links
+from clawfedora.document_states import (
+    MAX_COMMIT_FILES,
+    FolderState,
+    GitState,
+    Move,
+    State,
+    differences,
+    git_history,
+    moves,
+)
+from clawfedora.notion_inventory_diff import _json_object
+
 LINK = re.compile(r"!?\[[^\]\n]*\]\(([^)\n]+)\)")
-MAX_DOCS = 350
-MAX_DOC_BYTES = 160_000
-MAX_SCAN_BYTES = 3_000_000
+MAX_DOCS = 5_000
+MAX_DOC_BYTES = 1_000_000
+MAX_SCAN_BYTES = 24_000_000
 MAX_CHANGES = 25
+MAX_DETECTED = 500
+MAX_LINES = 8
+MAX_VALUES = 400
+PROVENANCE = ".source-provenance.json"
+# Only wording that cannot be an instruction: « supprimer x » is still about the present.
+PAST = re.compile(r"\b(?:ancien(?:ne)?(?:s|ment)?|autrefois|jadis|formerly|previously|deprecated|"
+                  r"obsoletes?|a ete (?:supprime|remplace|renomme|deplace)e?|"
+                  r"(?:was|were|has been) (?:removed|replaced|renamed|moved))\b")
+MAJOR = re.compile(r"\b(?:versions? majeures?|major (?:versions?|upgrades?)|montees? de version)\b")
+DELIVERY = re.compile(r"\b(?:ci|cd|ci/cd|livraisons?|integration continue|pipelines?|workflows?|"
+                      r"continuous integration|delivery)\b")
+GENERAL = {"readme", "status", "changelog", "index", "summary"}
+# Order of the review queue. STRONG hints are always shown first; the others fill the
+# usual reading limit and the rest stays listed under « LATER ».
+ORDER = {"CONTRADICTION": 0, "DECLARED": 1, "STRONG": 2, "MEDIUM": 3, "WEAK": 4}
+LIMITATIONS = [
+    "Text occurrence or Markdown link does not prove a factual inconsistency",
+    "Missing source or document can be excluded from an imported snapshot",
+    "Notion live pages, their images and access rights were not inspected",
+    "No publishing, Git mutations or cloud access",
+]
 
 
 def _relative(value: str) -> str:
@@ -62,92 +101,863 @@ def _links(doc: str, text: str) -> set[str]:
     return linked
 
 
-def inspect(root: Path, changed: list[str]) -> dict[str, Any]:
-    if not root.is_dir() or root.is_symlink():
-        raise ValueError("dossier de projet non lié requis")
-    root = root.resolve(strict=True)
-    if (not isinstance(changed, list) or not 1 <= len(changed) <= MAX_CHANGES
-            or any(not isinstance(path, str) for path in changed)
-            or len(changed) != len(set(changed))):
+def ordinary_limit(documents: int) -> int | None:
+    """Usual reading size of one change: it orders the queue, it never removes a line."""
+    return None if documents <= 4 else max(4, (documents + 3) // 4)
+
+
+class _Reader:
+    """Documents of the current state, with one explicit status each."""
+
+    def __init__(self, state: State, missing: dict[str, str]) -> None:
+        self.state = state
+        self.documents: dict[str, sig.Document] = {}
+        self.status: dict[str, dict[str, str]] = {}
+        names = [p for p in sorted(state.sizes) if sig.is_document(p)]
+        for path, reason in {**state.refused, **missing}.items():
+            if sig.is_document(path) and path not in state.sizes:
+                self._note(path, "NOT_AVAILABLE" if path in missing else "NOT_READ", reason)
+        budget = MAX_SCAN_BYTES
+        readable: list[str] = []
+        for path in names:
+            size = state.sizes[path]
+            if sig.suffix(path) in sig.BINARY_DOCS:
+                self._note(path, "UNSUPPORTED_FORMAT", "contenu binaire non lu")
+            elif len(readable) >= MAX_DOCS or min(size, MAX_DOC_BYTES) > budget:
+                self._note(path, "GLOBAL_LIMIT", "limite globale de lecture atteinte")
+            else:
+                budget -= min(size, MAX_DOC_BYTES)
+                readable.append(path)
+        state.load([p for p in readable if state.sizes[p] <= MAX_DOC_BYTES])
+        for path in readable:
+            self._open(path)
+
+    def _note(self, path: str, status: str, reason: str) -> None:
+        self.status[path] = {"path": path, "state": status, "reason": reason}
+
+    def _open(self, path: str) -> None:
+        raw = self.state.read(path, MAX_DOC_BYTES)
+        size = self.state.sizes[path]
+        if raw is None:
+            return self._note(path, "READ_ERROR", "ouverture refusée")
+        graphic, partial = sig.suffix(path) in sig.GRAPHIC_DOCS, size > MAX_DOC_BYTES
+        if graphic and partial:
+            return self._note(path, "TOO_LARGE", f"schéma de {size} octets")
+        try:
+            # A cut inside one character is not an encoding error.
+            text = raw.decode("utf-8-sig", errors="ignore" if partial else "strict")
+            if "\0" in text:
+                raise ValueError("octet nul")
+            if graphic:
+                text = sig.graphic_text(path, text)
+        except ValueError as error:
+            return self._note(path, "UNREADABLE_CONTENT",
+                              "schéma non lisible" if graphic else str(error)[:80])
+        self.documents[path] = sig.Document(path, text, "labels" if graphic else "text")
+        if partial:
+            self._note(path, "PARTIALLY_READ", f"{MAX_DOC_BYTES} premiers octets sur {size}")
+        elif graphic and not text:
+            self._note(path, "NO_VISIBLE_TEXT", "aucun libellé lisible dans ce schéma")
+        else:
+            self._note(path, "READ", "")
+
+
+class _ContractAudit(coherence.Audit):
+    """Same comparisons as the commit audit, on a state that may not be a Git commit."""
+
+    def read(self, path: str) -> str | None:
+        if path not in self.files:
+            return None
+        if path not in self.cache:
+            data, text = self.blob(path), None
+            if data is not None:
+                self.read_bytes += len(data)
+                if self.read_bytes > coherence.MAX_READ:
+                    raise ValueError("budget de lecture du contrat dépassé")
+                with contextlib.suppress(UnicodeError):
+                    text = data.decode("utf-8-sig")
+            self.cache[path] = None if text is None or "\0" in text else text
+        return self.cache[path]
+
+
+class _Analysis:
+    def __init__(self, after: State, before: State | None, changed: list[str],
+                 rules: list[dict[str, Any]], history: dict[str, Any] | None,
+                 missing: dict[str, str]) -> None:
+        self.after, self.before, self.rules, self.missing = after, before, rules, missing
+        self.history = history or {"state": "ABSENT", "commits": []}
+        self.reader = _Reader(after, missing)
+        self.docs = self.reader.documents
+        self.links = {p: _links(p, d.text) for p, d in self.docs.items()
+                      if sig.suffix(p) in sig.MARKDOWN}
+        self.changed = changed
+        # A file left out of the copy is not a deleted file.
+        self.kinds = {p: k for p, k in differences(before, after).items()
+                      if k != "REMOVED" or p not in missing} if before is not None else {}
+        self.moves = moves(before, after, self.kinds) if before is not None else []
+        self.moved_from: dict[str, Move] = {str(m["from"]): m for m in self.moves}
+        self.moved_to = {m["to"]: m for m in self.moves if m["to"] and m["certainty"] == "CERTAIN"}
+        self.found: dict[str, list[dict[str, Any]]] = {}
+        self.direct: dict[str, set[str]] = {path: set() for path in changed}
+        self.old_mentions: dict[str, set[str]] = {}
+        self.notes: dict[str, str] = {}
+        self.rule_errors: list[dict[str, str]] = []
+        self.common = max(8, min(15, len(self.docs) * 3 // 10))
+        self._technical: list[bytes] | None = None
+
+    # --- evidence ---------------------------------------------------------------------
+
+    def add(self, document: str, change: str, impact: str, weight: str, code: str, reason: str,
+            lines: list[int] | None = None, **details: Any) -> None:
+        # A page about the past stays true. Only an explicit rule can designate it.
+        if sig.is_historical(document) and "rule" not in details:
+            self.old_mentions.setdefault(change, set()).add(document)
+            return
+        # A page changed at the same time may still carry the old value; weaker hints about it
+        # would only repeat that it changed.
+        if document in self.changed and impact in ("OBSERVED", "COMPUTED") and (
+                weight != "STRONG" or sig.is_document(change)):
+            return
+        item = {"impact": impact, "weight": weight, "code": code, "change": change,
+                "reason": reason, "lines": (lines or [])[:MAX_LINES], **details}
+        known = self.found.setdefault(document, [])
+        if not any(k["code"] == code and k["change"] == change and k["reason"] == reason
+                   for k in known):
+            known.append(item)
+
+    def spread(self, hits: dict[str, list[int]], change: str, code: str, reason: str,
+               weight: str, *, most: int | None = None, **details: Any) -> None:
+        """The same words almost everywhere do not designate anything."""
+        current = [p for p in hits if not sig.is_historical(p)]
+        level = "WEAK" if len(current) > (most or self.common) else weight
+        for path, lines in hits.items():
+            self.add(path, change, "COMPUTED", level, code, reason, lines, **details)
+
+    # --- content ----------------------------------------------------------------------
+
+    def text(self, state: State, path: str) -> str | None:
+        if state.sizes.get(path, 0) > MAX_DOC_BYTES:
+            return None
+        raw = state.read(path, MAX_DOC_BYTES)
+        if raw is None or b"\0" in raw:
+            return None
+        try:
+            text = raw.decode("utf-8-sig")
+            return sig.graphic_text(path, text) if sig.suffix(path) in sig.GRAPHIC_DOCS else text
+        except ValueError:
+            return None
+
+    def run(self) -> None:
+        pairs: dict[str, tuple[str, str]] = {}
+        if self.before is not None:
+            for path in self.changed:
+                if self.kinds.get(path) == "MODIFIED":
+                    old, new = self.text(self.before, path), self.text(self.after, path)
+                    if old is None or new is None:
+                        self.notes[path] = "contenu non comparé : binaire, illisible ou trop gros"
+                    else:
+                        pairs[path] = (old, new)
+            for move in self.moves:
+                if move["certainty"] == "PROBABLE" and move["to"] in self.changed:
+                    old, new = self.text(self.before, move["from"]), self.text(
+                        self.after, move["to"])
+                    if old is not None and new is not None:
+                        pairs[move["to"]] = (old, new)
+        # A page that still writes the old value must not hide its removal from the source.
+        technical = sig.current_pieces([new for p, (_, new) in pairs.items()
+                                        if not sig.is_document(p)])
+        everything = technical | sig.current_pieces([new for _, new in pairs.values()])
+        signals = {p: sig.analyse(p, old, new, everything if sig.is_document(p) else technical)
+                   for p, (old, new) in pairs.items()}
+        for path in self.changed:
+            kind = self.kinds.get(path)
+            if self.before is None:
+                self.path_only(path)
+            elif kind == "REMOVED":
+                self.removed(path)
+            elif kind == "MODIFIED":
+                self.citations(path, signals.get(path))
+                if path in signals:
+                    self.modified(signals[path])
+            elif kind == "ADDED" and path in signals:
+                self.modified(signals[path])
+            elif kind is None:
+                self.notes[path] = ("aucun écart entre les deux états" if path in self.after.sizes
+                                    else "absent des deux états")
+            if kind is not None or self.before is None:
+                self.paired(path)
+        self.anchors(pairs)
+        self.new_links()
+        self.contract()
+        self.co_changes(signals)
+
+    def cited(self, path: str) -> dict[str, tuple[list[int], bool]]:
+        """Documents naming this exact path, by link or by text."""
+        result = {}
+        for name, document in self.docs.items():
+            if name == path:
+                continue
+            lines = document.find(path)
+            if path in self.links.get(name, ()):
+                target = PurePosixPath(path).name.casefold()
+                lines = sorted({*lines, *(n for n, line in enumerate(document.lines, 1)
+                                          if target in unquote(line).casefold() and "](" in line)})
+                result[name] = (lines, True)
+            elif lines:
+                result[name] = (lines, False)
+        return result
+
+    def citations(self, path: str, signals: sig.Signals | None) -> None:
+        is_doc = sig.is_document(path)
+        for name, (lines, _) in self.cited(path).items():
+            self.direct[path].add(name)
+            if signals is not None and not signals.functional:
+                self.add(name, path, "OBSERVED", "WEAK", "CITES_UNCHANGED_BEHAVIOUR",
+                         f"cite `{path}`, dont seul un détail a changé : {signals.why_not}", lines)
+            elif is_doc and sig.suffix(path) not in sig.GRAPHIC_DOCS:
+                self.add(name, path, "OBSERVED", "WEAK", "LINKS_TO_CHANGED_DOCUMENT",
+                         f"renvoie à `{path}`, dont le texte a changé mais pas l'emplacement", lines)
+            else:
+                self.add(name, path, "OBSERVED", "MEDIUM", "CITES_CHANGED_FILE",
+                         f"cite `{path}`, qui a changé", lines)
+
+    def still_used(self, value: str) -> bool:
+        """A value removed here but alive in another technical file is not a retired value."""
+        if self._technical is None:
+            names, budget = [], MAX_SCAN_BYTES
+            for path, size in sorted(self.after.sizes.items()):
+                if not sig.is_document(path) and size <= min(MAX_DOC_BYTES, budget) and (
+                        not sig.is_historical(path)
+                        and not sig.LOCKS.fullmatch(PurePosixPath(path).name)):
+                    names.append(path)
+                    budget -= size
+            self.after.load(names)
+            self._technical = [self.after.read(p, MAX_DOC_BYTES) or b"" for p in names]
+        raw = value.encode()
+        pattern = re.compile(rb"(?<![\w.-])" + re.escape(raw) + rb"(?![\w-]|\.\w)", re.I)
+        return any(pattern.search(text) for text in self._technical)
+
+    def path_only(self, path: str) -> None:
+        """Without the previous state, only names are known: say so and stay modest."""
+        for name, (lines, _) in self.cited(path).items():
+            self.direct[path].add(name)
+            self.add(name, path, "OBSERVED", "MEDIUM", "CITES_CHANGED_FILE",
+                     f"cite `{path}`", lines)
+        lower, likely = path.lower(), []
+        if (lower.endswith(("compose.yml", "compose.yaml", ".tf", ".tfvars", ".j2"))
+                or lower.startswith("ansible/")):
+            likely = ["README.md", "STATUS.md", "docs/architecture.md", "docs/installation.md"]
+        elif lower.startswith(".github/workflows/"):
+            likely = ["README.md", "STATUS.md", "docs/ci-cd.md"]
+        for name in likely:
+            if name in self.docs:
+                self.add(name, path, "COMPUTED", "MEDIUM", "USUAL_DOCUMENT",
+                         "page générale souvent concernée par ce type de fichier ; "
+                         "contenu du changement inconnu")
+
+    def removed(self, path: str) -> None:
+        move = self.moved_from.get(path)
+        if move and move["to"] and move["certainty"] == "CERTAIN":
+            what, target = f"a été déplacé vers `{move['to']}`", move["to"]
+        elif move:
+            what = "n'existe plus ; déplacement possible, à confirmer"
+            target = move["to"]
+        else:
+            what, target = "a été supprimé", None
+        names = [path]
+        # A folder that vanished with its last file is a broken reference as well.
+        for parent in PurePosixPath(path).parents:
+            folder = parent.as_posix()
+            if folder != "." and not any(p.startswith(folder + "/") for p in self.after.sizes):
+                names.append(folder)
+        for name in names:
+            for document, (lines, linked) in self.cited(name).items():
+                self.direct[path].add(document)
+                past = [n for n in lines if n <= len(self.docs[document].lines)
+                        and PAST.search(self.docs[document].rows[n - 1])]
+                subject = f"`{path}`" if name == path else f"le dossier `{name}`"
+                if linked or set(lines) - set(past):
+                    self.add(document, path, "CONTRADICTION", "CONTRADICTION", "BROKEN_REFERENCE",
+                             f"{'lien vers' if linked else 'cite'} {subject}, qui {what}"
+                             if name == path else f"cite {subject}, qui n'existe plus", lines,
+                             old_path=path, new_path=target)
+                else:
+                    self.add(document, path, "OBSERVED", "MEDIUM", "PAST_REFERENCE",
+                             f"cite {subject} au passé ; il {what}", lines,
+                             old_path=path, new_path=target)
+
+    def paired(self, path: str) -> None:
+        """One level only: a diagram source, its export, and the pages showing them."""
+        if sig.suffix(path) not in sig.GRAPHIC_DOCS | {".mmd"} or path in self.moved_to:
+            return
+        stem = path[:-len(sig.suffix(path))]
+        source = sig.suffix(path) != ".svg"
+        for ending in (".svg", ".png", ".jpg", ".pdf") if source else (".drawio", ".mmd"):
+            twin = stem + ending
+            known = twin in self.after.sizes or twin in self.missing
+            # From names alone, a missing export may simply be outside this copy.
+            expected = self.before is None and ending == ".svg"
+            if twin == path or twin in self.changed or not (known or expected):
+                continue
+            self.add(twin, path, "COMPUTED", "STRONG", "DIAGRAM_PAIR",
+                     "export de ce schéma, à refaire si le dessin a changé" if source
+                     else "source de cet export, à garder identique")
+            for page in self.cited(twin):
+                self.add(page, path, "COMPUTED", "MEDIUM", "SHOWS_DIAGRAM",
+                         f"montre `{twin}`, qui suit `{path}`")
+
+    def modified(self, signals: sig.Signals) -> None:
+        path = signals.path
+        if not signals.functional:
+            self.notes[path] = signals.why_not
+            return
+        docs = {p: d for p, d in self.docs.items() if p != path}
+        values = sorted(signals.values)
+        if len(values) > MAX_VALUES:
+            self.notes[path] = (f"{len(values)} valeurs retirées : seules les {MAX_VALUES} "
+                                "premières sont recherchées")
+        for value in values[:MAX_VALUES]:
+            hits = {p: lines for p, d in docs.items() if (lines := d.find(value))}
+            self.retired(hits, path, "RETIRED_VALUE", "écrit encore", value)
+        for name in sorted(signals.names):
+            hits = {p: lines for p, d in docs.items()
+                    if (lines := d.find(name) if len(name) >= 4 else d.in_code(name))}
+            self.retired(hits, path, "RETIRED_NAME", "nomme encore", name)
+        for p, document in docs.items():
+            if network := sig.network_hits(document, signals.networks):
+                self.add(p, path, "COMPUTED", "STRONG", "RETIRED_NETWORK",
+                         "donne une adresse de l'ancien réseau", [n for n, _ in network],
+                         value=network[0][1])
+        self.quantities(signals, docs)
+        self.upgrades(signals, docs)
+        self.collections(signals, docs)
+        self.commands(signals, docs)
+        self.delivery(path, docs)
+        self.subjects(signals, docs)
+
+    def retired(self, hits: dict[str, list[int]], path: str, code: str, verb: str,
+                value: str) -> None:
+        if not hits:
+            return
+        # A short name lives in many files for other reasons: only a full value is checked.
+        alive = code == "RETIRED_VALUE" and self.still_used(value)
+        self.spread(hits, path, code, f"{verb} « {value} », retiré de `{path}`"
+                    + (" mais encore employé ailleurs" if alive else ""),
+                    "WEAK" if alive else "STRONG", value=value)
+
+    def quantities(self, signals: sig.Signals, docs: dict[str, sig.Document]) -> None:
+        for kind, value in sorted(signals.amounts):
+            hits: dict[str, list[int]] = {}
+            for p, document in docs.items():
+                # Without a unit, only the same sentence tells what the number counts.
+                lines = sorted({n for n, k, v in document.quantities() if (k, v) == (kind, value)
+                                and document.near(n, signals.context, 0 if kind == "raw" else 6)})
+                if lines:
+                    hits[p] = lines
+            # One digit is everywhere.
+            weight = "WEAK" if kind == "raw" and value < 10 else "STRONG"
+            shown = f"{value:g}" + {"time": " s", "size": " Mio", "share": " %"}.get(kind, "")
+            self.spread(hits, signals.path, "RETIRED_QUANTITY",
+                        f"donne encore l'ancienne valeur ({shown}) près du même sujet", weight,
+                        most=6, value=shown)
+
+    def upgrades(self, signals: sig.Signals, docs: dict[str, sig.Document]) -> None:
+        path = signals.path
+        for name, old, new in signals.upgrades:
+            major = old.split(".")[0] != new.split(".")[0] and "." in old + new
+            exact = re.compile(r"(?<![\w.])" + re.escape(old) + r"(?![\w]|\.\d)")
+            short = re.compile(r"(?<!\w)" + re.escape(sig.fold(name)) + r"\w*\W{0,3}v?"
+                               + re.escape(old.split(".")[0]) + r"(?![\w]|\.\d)")
+            named, written = {}, {}
+            for p, document in docs.items():
+                if not (lines := document.find(name, prefix=len(name) >= 5)):
+                    continue
+                named[p] = lines
+                wrong = [n for n, line in enumerate(document.rows, 1)
+                         if "." in old and exact.search(line) or major and short.search(line)]
+                if wrong:
+                    written[p] = wrong
+            self.spread(written, path, "OLD_VERSION",
+                        f"écrit encore {name} {old} ; la source dit {new}", "STRONG", value=old)
+            if major:
+                self.spread(named, path, "MAJOR_VERSION",
+                            f"parle de {name}, qui change de version majeure ({old} → {new})",
+                            "MEDIUM", value=name)
+                self.spread({p: lines for p, d in docs.items()
+                             if (lines := [n for n, line in enumerate(d.rows, 1)
+                                           if MAJOR.search(line)])},
+                            path, "MAJOR_PROCEDURE",
+                            f"procédure qui dépend d'une version majeure ; {name} passe de "
+                            f"{old} à {new}", "STRONG", value=name)
+
+    def collections(self, signals: sig.Signals, docs: dict[str, sig.Document]) -> None:
+        for group in signals.collections:
+            members, size = group["members"], group["size"]
+            what = " et ".join(x for x in (
+                "ajout de " + ", ".join(group["added"][:3]) if group["added"] else "",
+                "retrait de " + ", ".join(group["removed"][:3]) if group["removed"] else "") if x)
+            hits, counted = {}, {}
+            words = [w for w, n in sig.NUMBERS.items() if n == size]
+            number = re.compile(r"\b(?:" + "|".join([str(size), *words]) + r")\s+(\w{3,}[sx])\b")
+            for p, document in docs.items():
+                seen = [lines for names in members if (lines := sorted(
+                    {n for name in names for n in (document.find(name, prefix=len(name) >= 5)
+                     if len(name) >= 3 else document.in_code(name))}))]
+                if len(seen) * 3 >= size * 2:
+                    hits[p] = sorted({lines[0] for lines in seen})
+                elif group["alike"]:
+                    lines = [document.line(m.start()) for m in number.finditer(document.folded)
+                             if m[1] not in sig._UNITS]
+                    if lines:
+                        counted[p] = lines
+            reason = f"énumère les éléments de « {group['name']} » ; {what}"
+            # After an addition a drawing is incomplete, not wrong: text comes first.
+            drawn = {p for p in hits if docs[p].kind == "labels" and not group["removed"]}
+            self.spread({p: h for p, h in hits.items() if p not in drawn}, signals.path,
+                        "LISTS_SIBLINGS", reason, "STRONG")
+            self.spread({p: h for p, h in hits.items() if p in drawn}, signals.path,
+                        "LISTS_SIBLINGS", reason, "MEDIUM")
+            self.spread(counted, signals.path, "COUNTS_SIBLINGS",
+                        f"compte {size} éléments ; « {group['name']} » en avait {size} ({what})",
+                        "STRONG", most=6)
+
+    def commands(self, signals: sig.Signals, docs: dict[str, sig.Document]) -> None:
+        for command in sorted(signals.commands):
+            hits = {p: d.find(command) for p, d in docs.items() if command in d.code}
+            self.spread(hits, signals.path, "RETIRED_COMMAND",
+                        f"donne encore la commande « {command[:80]} », retirée de "
+                        f"`{signals.path}`", "STRONG")
+        if signals.words:
+            for p, (lines, linked) in self.cited(signals.path).items():
+                rows = self.docs[p].rows
+                shared = [(n, w) for n in lines if n <= len(rows)
+                          for w in sorted(signals.words) if re.search(rf"\b{re.escape(w)}\b",
+                                                                      rows[n - 1])]
+                if linked and shared:
+                    self.add(p, signals.path, "COMPUTED", "STRONG", "SUMMARY_OUTDATED",
+                             f"résume `{signals.path}` avec « {shared[0][1]} », mot retiré du "
+                             "texte", [n for n, _ in shared])
+
+    def delivery(self, path: str, docs: dict[str, sig.Document]) -> None:
+        """A delivery chain behaves differently: pages describing it, not every mention."""
+        if not path.startswith(".github/workflows/") or self._only_actions(path):
+            return
+        hits = {}
+        for p, document in docs.items():
+            name = PurePosixPath(p).stem.casefold()
+            title = document.rows[0] if document.rows else ""
+            lines = [n for n, line in enumerate(document.rows, 1) if DELIVERY.search(line)]
+            if lines and (name == "status" or DELIVERY.search(name.replace("_", " "))
+                          or DELIVERY.search(title)):
+                hits[p] = lines
+        self.spread(hits, path, "DESCRIBES_DELIVERY",
+                    f"décrit la chaîne de contrôle ou de livraison ; `{path}` change", "MEDIUM",
+                    most=4)
+
+    def _only_actions(self, path: str) -> bool:
+        assert self.before is not None
+        old, new = (self.text(s, path) or "" for s in (self.before, self.after))
+        def bare(text: str) -> list[str]:
+            return [re.sub(r"(uses:\s*[^@\s]+)@\S+.*", r"\1", line) for line in text.splitlines()]
+        return bare(old) == bare(new)
+
+    def subjects(self, signals: sig.Signals, docs: dict[str, sig.Document]) -> None:
+        for subject in sorted(signals.subjects):
+            pattern = re.compile(r"\b" + re.escape(subject))
+            hits = {p: [n for n, line in enumerate(d.rows, 1) if pattern.search(line)]
+                    for p, d in docs.items() if pattern.search(d.folded)}
+            current = [p for p in hits if not sig.is_historical(p)]
+            # A rare word designates a subject; a frequent one does not.
+            if 0 < len(current) <= max(3, len(docs) // 12):
+                self.spread(hits, signals.path, "SAME_SUBJECT",
+                            f"parle du réglage modifié (« {subject}… »)", "MEDIUM")
+
+    # --- whole project ----------------------------------------------------------------
+
+    def anchors(self, pairs: dict[str, tuple[str, str]]) -> None:
+        for path, (old, new) in pairs.items():
+            if sig.suffix(path) not in sig.MARKDOWN:
+                continue
+            lost = doc_links._document(old).anchors - doc_links._document(new).anchors
+            for name, document in self.docs.items():
+                if not lost or path not in self.links.get(name, ()) and name != path:
+                    continue
+                for line, href in doc_links._document(document.text).links:
+                    status, target, anchor = doc_links._destination(href, name, None, "")
+                    if status == "internal" and target == path and anchor in lost:
+                        self.direct[path].add(name)
+                        self.add(name, path, "CONTRADICTION", "CONTRADICTION", "BROKEN_ANCHOR",
+                                 f"lien vers `{path}#{anchor}`, titre qui n'existe plus", [line])
+
+    def new_links(self) -> None:
+        """Links that a changed or moved page breaks itself."""
+        if self.before is None:
+            return
+        for path in self.changed:
+            if path not in self.links:
+                continue
+            origin = str(self.moved_to[path]["from"]) if path in self.moved_to else path
+            old = self.text(self.before, origin)
+            known = {posixpath.relpath(t, posixpath.dirname(origin) or ".")
+                     for t in _links(origin, old or "") if t not in self.before.sizes}
+            for target in sorted(self.links[path]):
+                spelled = posixpath.relpath(target, posixpath.dirname(path) or ".")
+                if (target in self.after.sizes or spelled in known
+                        or any(p.startswith(target + "/") for p in self.after.sizes)):
+                    continue
+                proven = target in self.before.sizes or not self.missing
+                self.add(path, path, "CONTRADICTION" if proven else "NOT_CHECKED",
+                         "CONTRADICTION" if proven else "WEAK", "BROKEN_LINK",
+                         f"lien vers `{target}`, absent de l'état étudié"
+                         + ("" if proven else " (copie incomplète)"))
+
+    def contract(self) -> None:
+        files = [{"path": p, "git_blob": p} for p in self.after.sizes]
+        limit = coherence.MAX_READ
+
+        def blob_of(state: State) -> Any:
+            return lambda path: (state.read(path, limit)
+                                 if state.sizes.get(path, limit) <= MAX_DOC_BYTES else None)
+        audit = _ContractAudit({"files": files}, blob_of(self.after))
+        earlier = None if self.before is None else _ContractAudit(
+            {"files": [{"path": p, "git_blob": p} for p in self.before.sizes]},
+            blob_of(self.before))
+        for rule in self.rules:
+            if rule["kind"] == "review":
+                self._review(rule)
+            elif rule["kind"] == "version":
+                self._version(rule, audit, earlier)
+
+    def _review(self, rule: dict[str, Any]) -> None:
+        for target in rule["review"]:
+            if target not in self.after.sizes and target not in self.missing:
+                self.rule_errors.append({"id": rule["id"], "document": target,
+                                         "reason": "document de la règle introuvable"})
+        for path in self.changed:
+            if self.before is not None and path not in self.kinds:
+                continue
+            if not any(coherence.matches(pattern, path) for pattern in rule["when"]):
+                continue
+            if rule["contains"] is not None:
+                texts = [self.text(s, path) or "" for s in (self.before, self.after)
+                         if s is not None]
+                if self.before is None:
+                    self.rule_errors.append({
+                        "id": rule["id"], "document": path,
+                        "reason": "valeur déclencheuse non comparée : état précédent absent"})
+                else:
+                    lost, gained = sig.split_lines(*texts)
+                    if not any(rule["contains"] in x for x in [*(t for _, t in lost), *gained]):
+                        continue
+            for target in rule["review"]:
+                self.add(target, path, "DECLARED", "DECLARED", "REVIEW_RULE",
+                         f"règle « {rule['id']} » : `{path}` change, relire cette page",
+                         rule=rule["id"], strict=rule["strict"])
+
+    def _version(self, rule: dict[str, Any], audit: _ContractAudit,
+                 earlier: _ContractAudit | None) -> None:
+        source = rule["authority"]["path"]
+        paths = [d["path"] for d in rule["declarations"]]
+        touched = [p for p in (source, *paths) if p in self.changed
+                   and (self.before is None or p in self.kinds)]
+        if not touched:
+            return
+        result = audit.compare(rule)
+        previous = {} if earlier is None else {
+            i: d for i, d in enumerate(earlier.compare(rule)["declarations"])}
+        value = result["authority"].get("value")
+        for index, item in enumerate(result["declarations"]):
+            if item["comparison"] == "match" or not (source in touched or item["path"] in touched):
+                continue
+            if item["comparison"] == "version_drift":
+                old = previous.get(index, {})
+                extra = " (écart déjà présent avant)" if (
+                    old.get("comparison") == "version_drift") else ""
+                self.add(item["path"], touched[0], "CONTRADICTION", "CONTRADICTION",
+                         "VERSION_DRIFT", f"règle « {rule['id']} » : {item['value']} écrit ici, "
+                         f"{value} dans `{source}`{extra}",
+                         [item["line"]] if item["line"] else [], rule=rule["id"],
+                         value=item["value"], expected=value)
+            else:
+                self.add(item["path"], touched[0], "DECLARED", "DECLARED", "VERSION_RULE",
+                         f"règle « {rule['id']} » : copie de la version de `{source}`, "
+                         f"non vérifiable ({item['status']})", rule=rule["id"])
+
+    def co_changes(self, signals: dict[str, sig.Signals]) -> None:
+        # A wide commit mixes subjects: it says nothing about one pair of files.
+        commits = [set(c) for c in self.history["commits"] if 2 <= len(c) <= MAX_COMMIT_FILES]
+        if not commits:
+            return
+        counts = Counter(p for c in commits for p in c)
+        for path in self.changed:
+            origin = str(self.moved_to[path]["from"]) if path in self.moved_to else path
+            if (path in signals and not signals[path].functional
+                    or self.before is not None and self.kinds.get(path) != "MODIFIED"):
+                continue
+            mine = [c for c in commits if origin in c]
+            for name, together in Counter(p for c in mine for p in c if p != origin).items():
+                if name not in self.reader.status or together < 2 or together * 2 < len(mine):
+                    continue
+                # A page touched by every commit follows the calendar, not this file.
+                if counts[name] * 2 > len(commits) and len(commits) >= 6:
+                    continue
+                steady = together >= 3 and together * 5 >= len(mine) * 3 and (
+                    PurePosixPath(name).stem.casefold() not in GENERAL)
+                self.add(name, path, "COMPUTED", "MEDIUM" if steady else "WEAK",
+                         "CHANGED_TOGETHER",
+                         f"modifié avec `{path}` dans {together} commits sur {len(mine)} "
+                         "déjà connus", observations=together, commits=len(mine))
+
+    # --- report -----------------------------------------------------------------------
+
+    def report(self) -> list[dict[str, Any]]:
+        rows = []
+        for path, items in self.found.items():
+            items.sort(key=lambda x: (ORDER[x["weight"]], x["code"], x["change"], x["reason"]))
+            best = items[0]
+            status = self.reader.status.get(path)
+            if status is None and path not in self.after.sizes:
+                status = {"state": "NOT_FOUND", "reason": "document introuvable"}
+            rows.append({
+                "path": path, "impact": best["impact"], "weight": best["weight"],
+                "proven": best["impact"] == "CONTRADICTION", "queue": "LATER",
+                "document_state": status["state"] if status else "READ",
+                "document_sha256": self._digest(path),
+                "reason": best["reason"], "evidence": items,
+            })
+        distinct = {r["path"]: len({e["code"] for e in r["evidence"]
+                                    if e["weight"] == r["weight"]}) for r in rows}
+        facts = {r["path"] for r in rows for e in r["evidence"]
+                 if e["impact"] == "OBSERVED" and e["weight"] == r["weight"]}
+        # At equal weight: more independent reasons, then a fact before a calculation.
+        rows.sort(key=lambda r: (ORDER[r["weight"]], -distinct[r["path"]],
+                                 r["path"] not in facts, r["path"]))
+        limit = ordinary_limit(sum(sig.suffix(p) in sig.MARKDOWN for p in self.reader.status))
+        room = float("inf") if limit is None else limit
+        for row in rows:
+            if row["weight"] in ("CONTRADICTION", "DECLARED"):
+                row["queue"] = "NOW"
+            elif row["weight"] == "STRONG" or row["weight"] == "MEDIUM" and room > 0:
+                row["queue"] = "NOW"
+                room -= 1
+        return rows
+
+    def _digest(self, path: str) -> str | None:
+        raw = self.after.read(path, MAX_DOC_BYTES)
+        return None if raw is None or self.after.sizes[path] > MAX_DOC_BYTES else (
+            hashlib.sha256(raw).hexdigest())
+
+
+def load_rules(state: State, extra: object = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Repository contract, then private relations. An invalid contract is said, not guessed."""
+    summary: dict[str, Any] = {"state": "ABSENT", "path": coherence.DEFAULT_CONTRACT, "count": 0}
+    rules: list[dict[str, Any]] = []
+    raw = state.read(coherence.DEFAULT_CONTRACT, MAX_DOC_BYTES)
+    if raw is not None:
+        try:
+            rules = coherence._rules(json.loads(raw.decode("utf-8-sig"),
+                                                object_pairs_hook=_json_object))
+            summary["state"] = "APPLIED"
+        except (ValueError, RecursionError) as error:
+            summary.update(state="INVALID", reason=str(error)[:200])
+    if extra:
+        added = coherence._rules({"schema": 1, "checks": extra})
+        if {r["id"] for r in added} & {r["id"] for r in rules}:
+            raise ValueError("identifiant de règle déjà employé par le contrat du dépôt")
+        rules = rules + added
+        if summary["state"] == "ABSENT":
+            summary["state"] = "APPLIED"
+    return rules, {**summary, "count": len(rules)}
+
+
+def _provenance(state: State) -> tuple[dict[str, str], int]:
+    """What the GitHub import left out of this copy."""
+    raw = state.read(PROVENANCE, MAX_DOC_BYTES)
+    try:
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        return {}, 0
+    if not isinstance(data, dict):
+        return {}, 0
+    rows = data.get("excluded_files")
+    named = {str(r["path"]): str(r.get("reason", "")) for r in rows
+             if isinstance(r, dict) and "path" in r} if isinstance(rows, list) else {}
+    skipped = data.get("skipped")
+    return named, skipped if type(skipped) is int else 0
+
+
+def analyse(after: State, changed: list[str] | None = None, *, before: State | None = None,
+            rules: object = None, history: dict[str, Any] | None = None,
+            missing: dict[str, str] | None = None) -> dict[str, Any]:
+    """Compare two states when both exist; otherwise report from names only."""
+    actual = differences(before, after) if before is not None else {}
+    if changed is None:
+        if before is None:
+            raise ValueError("chemins modifiés ou état précédent requis")
+        if len(actual) > MAX_DETECTED:
+            raise ValueError(f"plus de {MAX_DETECTED} fichiers modifiés : réduire l'écart")
+        changed = list(actual)
+    elif (not isinstance(changed, list) or not 1 <= len(changed) <= MAX_CHANGES
+          or any(not isinstance(path, str) for path in changed)
+          or len(changed) != len(set(changed))):
         raise ValueError("1 à 25 chemins différents requis")
     changed = [_relative(path) for path in changed]
-    candidates = sorted(root.rglob("*.md"))
-    if len(candidates) > MAX_DOCS:
-        raise ValueError("trop de documents : limiter le snapshot")
-    docs: dict[str, tuple[str, set[str]]] = {}
-    budget = MAX_SCAN_BYTES
-    for file in candidates:
-        relative = file.relative_to(root).as_posix()
-        if "/.git/" in "/" + relative or not file.is_file() or _safe(root, relative) is None:
-            continue
-        size = file.stat().st_size
-        if size > MAX_DOC_BYTES or size > budget:
-            continue
-        try:
-            content = file.read_text(encoding="utf-8")
-        except (OSError, UnicodeError):
-            continue
-        budget -= size
-        docs[relative] = (content, _links(relative, content))
-
-    findings: list[dict[str, Any]] = []
+    imported, skipped = _provenance(after)
+    absent = {**imported, **(missing or {})}
+    rows, contract = load_rules(after, rules)
+    work = _Analysis(after, before, changed, rows, history, absent)
+    work.run()
+    impacts = work.report()
+    states = [work.reader.status[p] for p in sorted(work.reader.status)]
+    complete = {"READ", "NO_VISIBLE_TEXT"}
+    findings = []
     for path in changed:
-        source = _safe(root, path)
-        exact: list[str] = []
-        for document, (content, links) in docs.items():
-            if path in links or path in content:
-                exact.append(document)
-        likely: list[str] = []
-        lower = path.lower()
-        if lower.endswith(".drawio"):
-            candidate = path[:-7] + ".svg"
-            if _safe(root, candidate) is not None:
-                likely.append(candidate)
-        elif (lower.endswith(("compose.yml", "compose.yaml", "docker-compose.yml",
-                              ".tf", ".tfvars", ".j2"))
-              or lower.startswith("ansible/")):
-            likely.extend(["README.md", "STATUS.md", "docs/architecture.md",
-                           "docs/installation.md"])
-        elif lower.startswith(".github/workflows/"):
-            likely.extend(["README.md", "STATUS.md", "docs/ci-cd.md"])
-        likely = [p for p in dict.fromkeys(likely) if p not in exact]
+        direct = sorted(p for p in work.direct[path] if not sig.is_historical(p))
+        others = [r for r in impacts if r["path"] not in work.direct[path]
+                  and any(e["change"] == path for e in r["evidence"])]
         findings.append({
             "changed": path,
-            "source_state": ("FOUND" if source is not None and source.is_file()
-                             else "NOT_CHECKED"),
-            "direct_references": exact[:70],
+            "source_state": "FOUND" if path in after.sizes else "NOT_CHECKED",
+            "change": work.kinds.get(path, "UNCHANGED" if before is not None else "NOT_COMPARED"),
+            "note": work.notes.get(path, ""),
+            "direct_references": direct,
             "potential_review": [
-                {"path": doc, "state": "FOUND" if (_safe(root, doc) or Path()).is_file()
-                 else "NOT_CHECKED"}
-                for doc in likely[:10]
-            ],
+                {"path": r["path"], "state": "FOUND" if r["path"] in after.sizes
+                 else "NOT_CHECKED"} for r in others],
+            "historical_references": sorted(work.old_mentions.get(path, ())),
             "notion": "NOT_CHECKED_EXPLICIT_EXPORT_REQUIRED",
         })
+    limits = list(LIMITATIONS)
+    if before is None:
+        limits.append("Previous state not provided: old values, moves and deletions are unknown")
+    if work.history["state"] != "COMPLETE":
+        limits.append(f"Commit history {work.history['state']}: past co-changes may be missing")
+    if contract["state"] != "APPLIED":
+        limits.append(f"Documentary contract {contract['state']}: no declared relation applied")
     return {
-        "assessment": "REVIEW_QUEUE_NOT_SYNCHRONIZATION",
-        "documents_scanned": len(docs),
-        "changes": findings,
-        "limitations": [
-            "Text occurrence or Markdown link does not prove a factual inconsistency",
-            "Missing source or document can be excluded from an imported snapshot",
-            "Notion live pages, their images and access rights were not inspected",
-            "No publishing, Git mutations or cloud access",
-        ],
+        "schema": 2, "assessment": "REVIEW_QUEUE_NOT_SYNCHRONIZATION",
+        "mode": "COMPARED" if before is not None else "NAMES_ONLY",
+        "documents_scanned": len(work.docs), "impacts": impacts, "changes": findings,
+        "moves": work.moves,
+        "changes_not_requested": sorted(set(actual) - set(changed)),
+        "documents_not_read": [s for s in states if s["state"] not in complete],
+        "coverage": {
+            "documents": states,
+            "by_state": dict(sorted(Counter(s["state"] for s in states).items())),
+            "historical_documents": sorted(p for p in work.reader.status if sig.is_historical(p)),
+            "other_files": sum(not sig.is_document(p) for p in after.sizes),
+            "folders_not_entered": sorted(after.pruned),
+            "import_exclusions": skipped,
+            "import_exclusions_not_named": max(0, skipped - len(imported)) if skipped else 0,
+            "history": {"state": work.history["state"],
+                        "commits": len(work.history["commits"])},
+            "contract": {**contract, "errors": work.rule_errors},
+            "usual_reading_limit": ordinary_limit(
+                sum(sig.suffix(p) in sig.MARKDOWN for p in work.reader.status)),
+        },
+        "sources": [{"path": p, "before": before.identity(p) if before else None,
+                     "after": after.identity(p)} for p in changed],
+        "limitations": limits,
     }
+
+
+def inspect(root: Path, changed: list[str] | None = None, *, before: Path | None = None,
+            rules: object = None, history: dict[str, Any] | None = None,
+            missing: dict[str, str] | None = None) -> dict[str, Any]:
+    """Local folders. ``before`` is the previous copy of the same project."""
+    return analyse(FolderState(root), changed, rules=rules, history=history, missing=missing,
+                   before=None if before is None else FolderState(before))
+
+
+def inspect_git(root: Path, base: str, target: str, changed: list[str] | None = None, *,
+                rules: object = None) -> dict[str, Any]:
+    """Two exact commits of a local clone, without touching its files."""
+    return analyse(GitState(root, target), changed, before=GitState(root, base), rules=rules,
+                   history=git_history(root, base))
+
+
+def brief(report: dict[str, Any], budget: int = 24_000) -> dict[str, Any]:
+    """Same report for an agent, whose answer is limited. Every cut is counted."""
+    for lines, reasons in ((60, 4), (30, 3), (15, 2), (6, 1), (2, 1)):
+        rows = [{**{k: r[k] for k in ("path", "queue", "impact", "document_state", "reason")},
+                 "evidence": [{k: e[k] for k in ("impact", "code", "change", "reason", "lines")}
+                              for e in r["evidence"][:reasons]],
+                 "evidence_total": len(r["evidence"])} for r in report["impacts"][:lines]]
+        coverage = {k: v for k, v in report["coverage"].items()
+                    if k not in ("documents", "historical_documents", "folders_not_entered")}
+        changes = [{**c, **{k: c[k][:lines] for k in (
+            "direct_references", "potential_review", "historical_references")}}
+            for c in report["changes"][:lines]]
+        result = {**{k: report[k] for k in ("schema", "assessment", "mode", "documents_scanned",
+                                            "limitations")},
+                  "impacts": rows, "changes": changes, "moves": report["moves"][:lines],
+                  "documents_not_read": report["documents_not_read"][:lines],
+                  "changes_not_requested": report["changes_not_requested"][:lines],
+                  "coverage": coverage,
+                  "totals": {k: len(report[k]) for k in ("impacts", "changes", "moves",
+                             "documents_not_read", "changes_not_requested")}}
+        result["shortened"] = any(result["totals"][k] > lines for k in result["totals"]) or any(
+            len(r["evidence"]) > reasons for r in report["impacts"]) or any(
+            len(c[k]) > lines for c in report["changes"] for k in (
+                "direct_references", "potential_review", "historical_references"))
+        if len(json.dumps(result, ensure_ascii=False).encode()) <= budget:
+            return result
+    raise ValueError("rapport trop long pour l'outil : réduire les chemins modifiés")
+
+
+def as_text(report: dict[str, Any]) -> str:
+    """The queue in plain sentences."""
+    names = {"CONTRADICTION": "Contradiction démontrée", "DECLARED": "Relecture obligatoire",
+             "OBSERVED": "Citation constatée", "COMPUTED": "Indice", "NOT_CHECKED": "Non vérifié"}
+    lines = []
+    for queue, title in (("NOW", "À relire maintenant"), ("LATER", "À consulter ensuite")):
+        rows = [r for r in report["impacts"] if r["queue"] == queue]
+        lines += [f"{title} : {len(rows)}"]
+        for row in rows:
+            lines.append(f"- {row['path']} — {names[row['impact']]}")
+            seen: set[str] = set()
+            for item in row["evidence"]:
+                if item["reason"] in seen:
+                    continue
+                seen.add(item["reason"])
+                where = f" (ligne {', '.join(map(str, item['lines']))})" if item["lines"] else ""
+                lines.append(f"    {item['reason']}{where}")
+    notes = [f"- {c['changed']} : {c['note']}" for c in report["changes"] if c["note"]]
+    lines += ["Remarques sur les fichiers modifiés :", *notes] if notes else []
+    lines.append(f"Non lus en entier : {len(report['documents_not_read'])}")
+    lines += [f"- {x['path']} — {x['state']} : {x['reason']}"
+              for x in report["documents_not_read"]]
+    coverage = report["coverage"]
+    lines.append(f"Historique : {coverage['history']['state']}. "
+                 f"Règles : {coverage['contract']['state']}. Mode : {report['mode']}.")
+    return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Préparer une revue d'impact documentaire locale")
     parser.add_argument("--path", type=Path, required=True)
-    parser.add_argument("--changed", action="append", required=True)
+    parser.add_argument("--changed", action="append")
+    parser.add_argument("--before", type=Path, help="copie précédente du même projet")
+    parser.add_argument("--base", help="commit de départ (SHA complet), dans un clone")
+    parser.add_argument("--target", help="commit d'arrivée (SHA complet)")
+    parser.add_argument("--rules", type=Path, help="relations privées, même format que le contrat")
+    parser.add_argument("--text", action="store_true", help="phrases simples au lieu du JSON")
     args = parser.parse_args(argv)
     try:
-        result = inspect(args.path, args.changed)
-    except (OSError, ValueError) as error:
+        if bool(args.base) != bool(args.target) or args.base and args.before:
+            raise ValueError("--base et --target vont ensemble, sans --before")
+        extra = None
+        if args.rules:
+            extra = json.loads(args.rules.read_text(encoding="utf-8"),
+                               object_pairs_hook=_json_object)["checks"]
+        result = (inspect_git(args.path, args.base, args.target, args.changed, rules=extra)
+                  if args.base else
+                  inspect(args.path, args.changed, before=args.before, rules=extra))
+    except (OSError, ValueError, KeyError, TypeError) as error:
         print(json.dumps({"assessment": "REFUSED", "reason": str(error)},
                          ensure_ascii=False))
         return 2
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(as_text(result) if args.text else json.dumps(result, ensure_ascii=False, indent=2))
     return 0
 
 

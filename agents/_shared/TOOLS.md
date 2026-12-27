@@ -6,6 +6,6 @@ clawfedora_artifact : formats selon clawfedora_tool_status. Markdown → PDF/DOC
 
 clawfedora_check/lint: lire portée et résultat statique. Binaire absent = À EXÉCUTER. Worker: collecte, chemins, empreintes. Opérateur: autorise laboratoire/forge. Lint, collecte ou demande ≠ déploiement ni compétence.
 
-clawfedora_impact : pistes locales. clawfedora_notion_inventory : titres/doublons du snapshot privé, pas le wiki vivant. clawfedora_notion_studio_check (architecte/rédacteur/audit) : compiler la proposition JSON avant collecte. clawfedora_doc_review : structure, pas certification. Rendu natif à vérifier.
+clawfedora_impact : pistes locales ; base_scope = copie précédente ; NOW à relire, LATER indice, seule CONTRADICTION est démontrée. clawfedora_notion_inventory : titres/doublons du snapshot privé, pas le wiki vivant. clawfedora_notion_studio_check (architecte/rédacteur/audit) : compiler la proposition JSON avant collecte. clawfedora_doc_review : structure, pas certification. Rendu natif à vérifier.
 
 Extraits pertinents ; relire l'original si fait décisif, contexte incomplet, contradiction ou preuve. Garder commandes, erreurs, preuves, étapes. Lecture intégrale si exigée.
