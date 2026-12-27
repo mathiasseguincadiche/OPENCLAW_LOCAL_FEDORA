@@ -12,11 +12,12 @@ Le mode plan ne déclenche aucune installation, inférence ou opération distant
 | Je veux… | Ouvrir |
 | --- | --- |
 | Comprendre le projet en quelques minutes | [Présentation](../README.md) puis [Guide de découverte](GUIDE.md) |
+| Savoir dans quel ordre le projet se termine | [Ordre de finalisation](PROGRAMME_CLAWFEDORA_EXCELLENCE.md#ordre-de-finalisation-décision-d1) : le logiciel d'abord, le PC en dernier |
 | Vérifier le bilan final et les conditions de passage | [Bilan F06f](audits/2026-12-14/F06F.md) |
 | Savoir si le logiciel est prêt, et ce qui reste à faire | [Qualification V1](validation/V1_QUALIFICATION.md) |
-| Préparer ma campagne, de la référence gelée à la réception | [Carnet opérateur E00](validation/EXCELLENCE_E00_CARNET.md) |
-| Faire les essais sur le PC, commande par commande | [Essais N01 à N16 et mesures B580](validation/RECEPTION_N01_N16.md) |
-| Essayer Fedora sur la machine avant installation (recommandé) | [Live USB : contrôle matériel et limites](LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
+| Préparer ma campagne, de la référence gelée à la réception (dernière phase) | [Carnet opérateur E00](validation/EXCELLENCE_E00_CARNET.md) |
+| Faire les essais sur le PC, commande par commande (dernière phase) | [Essais N01 à N16 et mesures B580](validation/RECEPTION_N01_N16.md) |
+| Essayer Fedora sur la machine avant installation (recommandé, dernière phase) | [Live USB : contrôle matériel et limites](LIVE_USB_FEDORA45_PREQUALIFICATION.md) |
 | Installer Fedora et l’atelier | [Installation simple et vérification unique](INSTALLATION_SIMPLE_FEDORA45.md) |
 | Réceptionner l’atelier sur le PC, étape par étape | [Recette globale native](RECETTE_GLOBALE.md) |
 | Vérifier que mon installation fonctionne | [Premiers essais](fiches/02-premier-essai.md) : **`./menu.sh --action quick-check`** |

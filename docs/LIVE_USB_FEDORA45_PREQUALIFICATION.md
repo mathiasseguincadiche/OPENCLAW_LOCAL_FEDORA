@@ -2,9 +2,11 @@
 
 [← Documentation](README.md) · [Audit du code](AUDIT_SOURCE_2026_10_27.md) · [État](../STATUS.md)
 
+> **Quand ?** En dernière phase, une fois le candidat gelé et quand Mathias le décide ([décision D1](PROGRAMME_CLAWFEDORA_EXCELLENCE.md#ordre-de-finalisation-décision-d1)). Le développement ne l'attend pas.
+
 ## Ce que cet essai peut valider
 
-**Première étape prévue : essayer Fedora sur la machine depuis la clé Live.**
+**Première étape de la phase physique : essayer Fedora sur la machine depuis la clé Live.**
 Le programme ci-dessous observe le matériel ; il ne lance ni OpenClaw, ni les modèles, ni l'Atelier.
 Il n'existe pas, dans cette version, de procédure qualifiée pour tester tout l'atelier
 sur une simple Live USB sans installation. Ne pas remplacer ce contrôle par

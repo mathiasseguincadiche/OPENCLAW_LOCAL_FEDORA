@@ -8,6 +8,8 @@ Ce carnet est un support vierge de collecte opérateur. Il reprend les
 Il ne lance rien et ne change aucun seuil. Toutes les lignes sont
 NOT_RUN ; aucune preuve native n'est revendiquée.
 
+> **Quand ?** En dernière phase, une fois le candidat gelé et quand Mathias le décide ([décision D1](../PROGRAMME_CLAWFEDORA_EXCELLENCE.md#ordre-de-finalisation-décision-d1)). Le développement ne l'attend pas.
+
 ## Avant le Live USB : ouvrir la campagne
 
 Sur le système actuel, préparer une copie privée de ce carnet et un support
@@ -19,7 +21,7 @@ les procédures et leurs seuils restent la source de vérité.
 
 | Porte | Contrôle avant de poursuivre | Résultat initial | Preuve / décision privée |
 | --- | --- | --- | --- |
-| P0 — Référence | SHA fusionné exact, CI et audits réussis sur ce SHA, alertes fraîches examinées | NOT_RUN | — |
+| P0 — Référence | [Candidat gelé](../PROGRAMME_CLAWFEDORA_EXCELLENCE.md#6-gel-du-candidat-et-phase-physique), SHA fusionné exact, CI et audits réussis sur ce SHA, alertes fraîches examinées | NOT_RUN | — |
 | P1 — Live recommandé | Sauvegarde préalable, ISO stable officielle vérifiée, script Live et observations manuelles sans échec critique, sans mutation des SSD internes | NOT_RUN | — |
 | P2 — Fedora installé | Accord humain distinct, bon disque système, sauvegardes, EXT4 secondaire monté sur /data, 50 Gio données et 8 Gio système au minimum | NOT_RUN | — |
 | P3 — Précontrôles atelier | Fedora/GNOME/Wayland, protections, READY_TO_INSTALL, candidat npm approuvé, ZIP vérifié et audit frais réussi | NOT_RUN | — |
@@ -105,7 +107,9 @@ synthétiques ; conserver une copie sur support distinct protégé.
    données importantes. Ne pas utiliser une ressource de production.
 5. Si OpenClaw doit remplacer l'Atelier au quotidien, dérouler ensuite
    les [essais complémentaires](#openclaw-au-quotidien--essais-complémentaires).
-6. Relire les preuves et décider humainement. Le premier projet
+6. Dérouler G11-5B : la partie physique des scénarios
+   [G11](G11_MATRICE_QUALIFICATION.md#deux-parties-g11-5a-et-g11-5b).
+7. Relire les preuves et décider humainement. Le premier projet
    InfraOps intervient seulement après réception du socle.
 
 Après installation et avec le venv géré disponible, depuis le dépôt
@@ -229,6 +233,7 @@ le poste avec l'opérateur, avant de comparer.
 | C11 physique | NOT_RUN |
 | C12 physique | NOT_RUN |
 | Réception E00 | NOT_RUN |
+| G11-5B, gestion des changements | NOT_RUN |
 | Qualification de l'Atelier | NOT_END_TO_END_QUALIFIED |
 | Qualification d'OpenClaw au quotidien | NOT_END_TO_END_QUALIFIED |
 

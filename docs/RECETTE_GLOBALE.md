@@ -11,7 +11,7 @@ modèles cloud n'est nécessaire. L'Atelier natif est l'interface par défaut.
 L'usage quotidien d'OpenClaw sans l'Atelier se qualifie à part, après cette
 recette : [essais complémentaires du carnet](validation/EXCELLENCE_E00_CARNET.md#openclaw-au-quotidien--essais-complémentaires).
 
-Le dépôt peut être développé, audité et testé en CI avant installation.
+Le dépôt est développé, audité et testé avant installation ([décision D1](PROGRAMME_CLAWFEDORA_EXCELLENCE.md#ordre-de-finalisation-décision-d1)).
 Cette recette ne prétend pas que le PC a déjà été testé.
 
 ## Preuves logicielles par chantier

@@ -76,7 +76,7 @@ L'Atelier natif est l'interface par défaut : chat et projets. L'usage quotidien
 
 ## État et preuves
 
-**Programme de préparation et de réception : [ClawFedora Excellence](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md).** Le programme E00–E13 vise une autonomie utile, une recherche approfondie et des livrables vérifiés pour l'InfraOps. Les objectifs ne sont pas des capacités déjà réceptionnées. E00 reprend C11/C12 sur le PC cible avant toute promotion fonctionnelle.
+**Programme de préparation et de réception : [ClawFedora Excellence](docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md).** Le programme E00–E13 vise une autonomie utile, une recherche approfondie et des livrables vérifiés pour l'InfraOps. Les objectifs ne sont pas des capacités déjà réceptionnées. Le logiciel est terminé et qualifié d'abord ; E00 reprend ensuite C11/C12 sur le PC, en dernière phase.
 
 | Élément | Avancement | Contrôle | Preuve |
 | --- | --- | --- | --- |

@@ -1,5 +1,7 @@
 # Installation simple — Fedora 45 et atelier IA
 
+> **Quand ?** En dernière phase, une fois le candidat gelé et quand Mathias le décide ([décision D1](PROGRAMME_CLAWFEDORA_EXCELLENCE.md#ordre-de-finalisation-décision-d1)). Le développement ne l'attend pas.
+
 ## Choix retenu
 
 **Avant cette installation, consulter le [bilan F06f](audits/2026-12-14/F06F.md) et ouvrir le [carnet E00](validation/EXCELLENCE_E00_CARNET.md).** Un essai recommandé en

@@ -100,7 +100,7 @@ Tout est `NOT_RUN`. Le [carnet E00](EXCELLENCE_E00_CARNET.md#openclaw-au-quotidi
 ## 6. Guides
 
 - [Conduire un projet dans OpenClaw](../fiches/04-atelier-projets.md#conduire-un-projet-dans-openclaw) : les commandes, dans l'ordre d'usage. Un test échoue si l'une manque ou n'existe plus.
-- [Discuter dans OpenClaw](../fiches/03-discuter.md#discuter-dans-openclaw), [le schéma sans l'Atelier](../fiches/11-comment-ca-marche.md#sans-latelier-en-préparation), [dépannage](../fiches/10-depanner.md#la-page-openclaw-ne-souvre-pas).
+- [Discuter dans OpenClaw](../fiches/03-discuter.md#discuter-dans-openclaw), [le schéma sans l'Atelier](../fiches/11-comment-ca-marche.md#sans-latelier), [dépannage](../fiches/10-depanner.md#la-page-openclaw-ne-souvre-pas).
 - Les textes qui disaient « l'Atelier est la seule interface » disent maintenant « l'interface par défaut ». Partout, OpenClaw est annoncé « en préparation ».
 
 ## 7. Auto-audit

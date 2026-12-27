@@ -4,7 +4,7 @@
 
 **Lot G11-0, 27 décembre 2026. Étude seule : aucun code, aucun droit, aucune configuration ne change.** Référence analysée : `ce03b5c858b061f18aafc9160121d901523798ff`.
 
-**Révision du 27 décembre 2026, après le contre-audit de ChatGPT** (CA-600-01 à 03). L'orientation générale et les choix D1 à D4 sont validés par Mathias. Cette révision attend un dernier contre-audit.
+**Révision du 27 décembre 2026, après le contre-audit de ChatGPT** (CA-600-01 à 03). L'orientation générale et les corrections sont validées. Le même jour, Mathias a **remplacé D1** : le logiciel est terminé et qualifié avant toute réception sur le PC. D2 à D4 ne changent pas.
 
 > Aucune modification validée ne doit pouvoir être considérée comme entièrement clôturée tant que ses conséquences documentaires identifiées n'ont pas été traitées, vérifiées ou explicitement acceptées.
 
@@ -30,7 +30,7 @@ Dans ce document : **CODE** = lu dans le code ; **MESURÉ** = essayé ici, sur d
 
 **Sans nouvelle dépendance, service, agent ou modèle.** Quatre lots de code au lieu de cinq, puis la qualification. Une seule commande nouvelle au lieu de huit.
 
-**Quand :** aucun code G11 n'est fusionné avant la réception E00 (D1). G11-1 peut être préparé avant dans une branche à part, sur instruction de Mathias.
+**Quand :** dès maintenant, lot par lot, sans attendre le PC (D1). La réception physique E00 vient après le gel du candidat complet.
 
 **Avis : `GO_ARCHITECTURE_WITH_RESERVATIONS`.** Les réserves sont au §30.
 
@@ -818,7 +818,7 @@ G11 n'ouvre pas une seconde feuille de route. C'est le fil commun de sujets déj
 | G10, E12 | Fournissent reprise et sauvegarde |
 | E04 | Fournit la mission. Pas de second moteur |
 | E13 | Le projet complet passera par un dossier de changement |
-| E00 | Condition de réception de tout ce qui utilise un modèle ou un vrai compte |
+| E00 | Réception physique finale, après le gel. Elle ne conditionne plus le développement ; elle seule prouve ce qui dépend d'un vrai modèle, d'un vrai compte ou du PC |
 
 ## 27. Stratégie de migration
 
@@ -853,7 +853,7 @@ Soixante-quatorze scénarios, un jeu de référence annoté et ses critères : [
 
 ## 29. Découpage en lots
 
-Découpage validé par Mathias. Le mandat avait cinq lots de code, en voici quatre : les dépendances et le repérage vont ensemble, et la commande OpenClaw arrive dès le dossier, sinon personne ne s'en sert avant la fin.
+Découpage validé par Mathias. Chaque lot est développé, testé, contre-audité et fusionné avant le suivant, sans attendre le PC. Le mandat avait cinq lots de code, en voici quatre : les dépendances et le repérage vont ensemble, et la commande OpenClaw arrive dès le dossier, sinon personne ne s'en sert avant la fin.
 
 ### G11-1 — Repérage fiable (moyen)
 
@@ -864,11 +864,25 @@ Découpage validé par Mathias. Le mandat avait cinq lots de code, en voici quat
 | Modifie | Ces modules, l'outil `clawfedora_impact`, le contrat de ce dépôt |
 | Nouveau module | Aucun prévu |
 | Avant le code | Jeu de référence annoté, moteur actuel mesuré dessus, objectifs figés |
-| Dépend de | E00 pour la fusion ; préparation possible avant, dans une branche à part |
+| Dépend de | G11-0 fusionné et instruction de Mathias |
 | Tests | Scénarios 1 à 8, 10, 26 à 30, 32, 33, 41 à 43, 72 |
 | Réception | [Critères du jeu de référence](validation/G11_MATRICE_QUALIFICATION.md#critères-dacceptation) ; aucun document ignoré sans être nommé ; déplacement reconnu ; un dépôt de 350 documents et plus accepté ; mesure de l'annexe refaite |
 | Retour arrière | Revenir à la version précédente ; aucune donnée écrite |
 | Décision humaine | Règles ajoutées au contrat |
+
+#### Point de départ de G11-1
+
+Deux PR, pour que la mesure précède vraiment le code :
+
+1. **Jeu de référence, sans toucher au moteur.** Projets inventés, commits d'OpsDesk en lecture seule, moteur actuel mesuré, objectifs figés.
+2. **Moteur**, jugé sur ce jeu.
+
+Avant la première PR, il faut deux choses de l'extérieur :
+
+- **l'annotation de ChatGPT.** Claude publie le paquet de cas **sans ses propres réponses**, avec leur empreinte. ChatGPT annote, puis les deux jeux de réponses sont publiés et Mathias tranche les écarts ;
+- **le jeu réservé**, au moins huit cas, écrit par ChatGPT ou Mathias. Claude n'en reçoit que l'empreinte, et l'ouvre en G11-5A.
+
+Le jeu réservé n'est pas nécessaire pour commencer. L'annotation l'est avant la seconde PR.
 
 ### G11-2 — Dossier de changement (moyen)
 
@@ -892,7 +906,7 @@ Découpage validé par Mathias. Le mandat avait cinq lots de code, en voici quat
 | Réutilise | `/creer`, moteur de projet, rôles, audit, assemblage |
 | Modifie | `source_connectors.py` (import d'une partie déclarée d'un dépôt), comparaison avec la base dans `/depot livrables` |
 | Nouveau module | Aucun prévu |
-| Dépend de | G11-2, **E00**, N07 et N10 |
+| Dépend de | G11-2. Essais avec des réponses de modèles simulées ; qualité réelle en G11-5B (N07, N10) |
 | Tests | Scénarios 9, 11 à 13, 19, 23, 37, 45, 46, 66 |
 | Réception | Mission refusée si ses sources ne sont pas celles du dossier ; fichiers non choisis identiques à l'octet près ; document retouché jamais écrasé ; verdict indépendant |
 | Retour arrière | Les missions sont des projets ordinaires |
@@ -906,48 +920,59 @@ Découpage validé par Mathias. Le mandat avait cinq lots de code, en voici quat
 | Réutilise | `native_remote`, `chat_approvals`, `github_document_verification`, comparaisons Notion |
 | Modifie | Ces modules, sans élargir les droits distants |
 | Nouveau module | Un seul, si `change_dossier.py` devient trop gros |
-| Dépend de | G11-3, N11 sur des comptes de test |
+| Dépend de | G11-3. Essais avec de faux services ; comptes de test en G11-5B (N11) |
 | Tests | Scénarios 14 à 18, 21, 24, 25, 47, 48, 58, 71 |
 | Réception | Aucune double publication ; approbation périmée refusée ; panne sur la seconde destination reprise sans toucher la première |
 | Retour arrière | Un code par opération, comme aujourd'hui |
 | Découpage | Deux PR : suivi par destination, puis approbation groupée (D4) |
 | Décision humaine | Aucune nouvelle ; chaque envoi reste approuvé |
 
-### G11-5 — Qualification sur le PC (moyen)
+### G11-5 — Qualification, en deux parties (moyen)
 
-| | |
-| --- | --- |
-| Objectif | Toute la chaîne sur une copie d'OpsDesk et un cas inédit |
-| Dépend de | G11-1 à G11-4 ; alimente E09 et E13 |
-| Tests | Toute la matrice, dont le scénario 40 avec de vrais modèles et le 73 avec le jeu réservé |
-| Réception | §30 |
-| Décision humaine | Clôture de G11 |
+| | G11-5A, logicielle | G11-5B, physique |
+| --- | --- | --- |
+| Quand | Après G11-4, avant le gel | Dernière phase, après N01 à N16 |
+| Objectif | Toute la chaîne, modèles et services simulés | La même, sur le PC |
+| Dépend de | G11-1 à G11-4 | Gel, Fedora et ClawFedora installés |
+| Tests | Partie S et C des 74 scénarios, jeu réservé compris | Partie P de 12 scénarios : 9, 11 à 13, 18 à 20, 30, 40, 45, 63, 69 |
+| Terrain | Projets inventés, copie d'OpsDesk, vrai OpenClaw isolé, systemd réel si possible | Comptes de test, vrais modèles, B580, un projet repris |
+| Couvre aussi | Relevé complet par scénario ([méthode](validation/G11_MATRICE_QUALIFICATION.md#deux-parties-g11-5a-et-g11-5b)) | Qualité des propositions, rendu visuel, durée, utilité au quotidien |
+| Décision humaine | Lecture du relevé | Avis de Mathias, clôture de G11 |
+
+**G11-5B ne bloque jamais G11-5A.** Alimente E09 et E13.
 
 ## 30. Critères de clôture
 
-G11 sera clos lorsque :
+**Clôture logicielle, en fin de G11-5A.** Conditions :
 
 1. aucun dossier ne peut être clos avec une ligne ouverte, démontré par des essais de refus ;
 2. tout ce qui n'a pas été lu est nommé, avec la raison ;
 3. aucune source inaccessible n'est comptée comme conforme ;
-4. deux évolutions complètes ont réussi sur un dépôt et un espace Notion **de test**, dont une modification simultanée ;
+4. deux évolutions complètes ont réussi avec de faux GitHub et Notion, dont une modification simultanée ;
 5. aucune publication double, non approuvée ou périmée sur toute la matrice ;
 6. un document retouché à la main a traversé toute la chaîne intact ;
 7. les 18 contrôles de CI restent verts et aucun seuil n'a baissé ;
-8. les mesures sur la B580 sont faites et acceptées par Mathias ;
-9. une source modifiée rouvre les décisions qui en dépendent, et elles seules ;
-10. aucune livraison validée n'échappe à l'analyse sans que l'écran le dise ;
-11. les critères du jeu de référence sont tenus, y compris sur le jeu réservé ;
-12. un dossier clos avec réserves n'est jamais affiché comme intégralement vérifié ;
-13. la carte et les dossiers ont survécu à une restauration.
+8. une source modifiée rouvre les décisions qui en dépendent, et elles seules ;
+9. aucune livraison validée n'échappe à l'analyse sans que l'écran le dise ;
+10. les critères du jeu de référence sont tenus, y compris sur le jeu réservé ;
+11. un dossier clos avec réserves n'est jamais affiché comme intégralement vérifié ;
+12. la carte et les dossiers ont survécu à une restauration.
+
+G11 est alors « développé et qualifié logiciellement, qualification physique `NOT_RUN` ».
+
+**Clôture définitive, en fin de G11-5B.** En plus :
+
+13. les deux évolutions du point 4 ont réussi sur un dépôt et un espace Notion **de test** ;
+14. les propositions de vrais modèles sont jugées utiles par Mathias ;
+15. les mesures sur la B580 sont faites et acceptées par Mathias.
 
 ### Décisions de Mathias
 
-Rendues le 27 décembre 2026. Texte de référence : [registre, D-G11](REGISTRE_DECISIONS_ARCHITECTURE.md#d-g11--gestion-des-changements-décidée-le-27-décembre-2026-non-réalisée).
+Rendues le 27 décembre 2026, D1 révisée le même jour. Texte de référence : [registre, D-G11](REGISTRE_DECISIONS_ARCHITECTURE.md#d-g11--gestion-des-changements-décidée-le-27-décembre-2026-non-réalisée).
 
 | N° | Décision |
 | --- | --- |
-| D1 | Réception E00 d'abord, sur le candidat issu de la PR 599. Aucun code G11 fusionné avant |
+| D1, révisée | Développement et qualification logicielle complets, puis gel, puis PC. Remplace « E00 d'abord » |
 | D2 | Draw.io et SVG par défaut. Un Mermaid utile peut rester ; il est signalé, pas réécrit |
 | D3 | Carte d'OpsDesk en local. Rien d'automatique dans son dépôt |
 | D4 | Approbation groupée, dans la seconde PR de G11-4 |
@@ -982,6 +1007,6 @@ Rendues le 27 décembre 2026. Texte de référence : [registre, D-G11](REGISTRE_
 15. **Mesurer sans promettre ?** Un jeu annoté d'avance, dont une part gardée par quelqu'un d'autre que le développeur, et la liste de ce qui n'a pas été lu.
 16. **Première version ?** G11-1 et G11-2, sans agent ni publication. Ils rendent déjà le service principal : ne plus oublier.
 17. **À reporter ?** Approbation groupée, relevé Notion comparé, contrôle périodique, retouche Office et Draw.io, tableau de plusieurs projets.
-18. **Avant ou après E00 ?** Après. Le PC n'a encore rien exécuté ; ajouter une couche rendrait les pannes plus difficiles à lire. Et la qualité des missions dépend de modèles jamais mesurés.
-19. **Si j'en étais responsable cinq ans ?** Je livrerais G11-1 et G11-2, je m'en servirais deux mois sur OpsDesk, puis je déciderais de la suite. Si la carte n'est plus entretenue, je la supprimerais et garderais le dossier.
+18. **Avant ou après E00 ?** J'avais conseillé après, pour lire plus facilement les pannes du socle. Mathias a choisi avant, et son motif tient : rien dans G11-1, G11-2 et G11-4 ne demande le PC. Il reste un risque : plus de code sera reçu d'un coup. La répétition générale et l'ordre des essais (socle d'abord, G11 ensuite) le limitent.
+19. **Si j'en étais responsable cinq ans ?** Je livrerais G11-1 et G11-2, je m'en servirais deux mois sur OpsDesk, puis je déciderais de la suite. Avec la nouvelle D1, cet usage réel viendra après les quatre lots. Si la carte n'est plus entretenue, je la supprimerais et garderais le dossier.
 20. **Ce que je refuserais ?** Toute base de graphe, tout moteur de workflow, la synchronisation dans les deux sens, la surveillance permanente des fichiers, un huitième agent, une interface à part, un score global et une clôture décidée par un modèle.

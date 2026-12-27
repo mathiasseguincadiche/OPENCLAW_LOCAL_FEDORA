@@ -34,9 +34,12 @@ Ce test ne qualifie pas E03, ne mesure pas une mémoire conversationnelle
 et n'installe pas de modèle d'embeddings. Le corpus comprend des sources
 très courtes ; sa taille ne représente pas un dépôt complet.
 
-## Suite de comparaison native
+## Suite de comparaison
 
-Après E00, conserver le rapport de référence sur un projet synthétique
+La recherche par mots n'utilise pas la B580 : cette suite peut se faire
+avant E00, puis se confirmer sur le PC.
+
+Conserver le rapport de référence sur un projet synthétique
 plus représentatif (documents longs, décisions approuvées, révisions et
 notes privées). Adapter les chemins et les attentes **avant** l'essai ;
 le format existant accepte au plus 25 cas. Préparer séparément des cas

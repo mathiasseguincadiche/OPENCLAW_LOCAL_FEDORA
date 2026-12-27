@@ -137,6 +137,7 @@ jusqu'à réception effective.
 
 Ce lot termine la préparation initiale des recettes E00–E13. Il ne
 termine pas le programme Excellence : les fonctions avancées encore
-absentes doivent être développées après E00, selon les écarts mesurés.
-Le prochain jalon est la réception physique du socle ; ne pas
-multiplier les préparations au lieu d'éprouver le système réel.
+absentes et indispensables à la V1 sont développées **avant** E00, après la
+[revue de couverture](../PROGRAMME_CLAWFEDORA_EXCELLENCE.md#revue-de-couverture-étape-7)
+(décision D1 du 27 décembre 2026, qui remplace l'ordre inverse). La
+réception physique vient en dernier ; elle seule éprouve le système réel.

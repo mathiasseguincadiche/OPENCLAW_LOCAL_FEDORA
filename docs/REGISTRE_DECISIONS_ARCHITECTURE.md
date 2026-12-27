@@ -235,14 +235,16 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 
 ## D-G11 — Gestion des changements (décidée le 27 décembre 2026, non réalisée)
 
-Mathias valide l'orientation de l'[étude G11-0](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) : un dossier de changement local, une seule commande `/changement`, des lots G11-1 à G11-5, sans agent, modèle, service ni dépendance de plus. Les corrections du contre-audit CA-600 attendent un dernier contre-audit. Aucun code.
+Mathias valide l'orientation de l'[étude G11-0](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) : un dossier de changement local, une seule commande `/changement`, des lots G11-1 à G11-5, sans agent, modèle, service ni dépendance de plus. Les corrections CA-600-01 à 03 sont validées dans leur principe après contre-audit. Aucun code.
 
 | N° | Décision |
 | --- | --- |
-| D1 | **Réception E00 d'abord**, sur le candidat issu de la PR 599. G11-1 peut être préparé dans une branche à part, sur instruction. Aucun code G11 fusionné avant E00. Les corrections nécessaires au socle restent possibles ; chaque nouvelle référence de réception est identifiée |
+| D1 (révisée) | **Finir le logiciel avant de toucher au PC.** Développement, qualification logicielle, audit, répétition générale et gel du candidat d'abord. La réception physique E00 vient en dernier et ne bloque plus aucune fusion. [Ordre complet](PROGRAMME_CLAWFEDORA_EXCELLENCE.md#ordre-de-finalisation-décision-d1) |
 | D2 | **Draw.io** pour les schémas d'architecture personnalisés, **SVG** pour la publication, PNG si le support l'exige. Un Mermaid existant est signalé, ni supprimé ni réécrit ; il reste permis là où il est déjà utile. Les agents n'en produisent pas : leur consigne ne change pas |
 | D3 | **Carte d'OpsDesk en local** dans ClawFedora, dans les sauvegardes. Rien d'automatique dans son dépôt. Export volontaire possible |
 | D4 | **Approbation groupée**, dans la seconde PR de G11-4 : aperçu complet, choix des opérations, ensemble exact, fraîcheur contrôlée, suivi par destination. Jamais une autorisation pour la suite |
+
+**Ancienne D1, remplacée le même jour.** « Réception E00 d'abord, sur le candidat issu de la PR 599. Aucun code G11 fusionné avant E00. » Fusionnée avec la PR 600, elle n'est plus en vigueur. Motif de Mathias : le PC n'a pas encore Fedora, et le développement ne doit pas l'attendre. Conséquence : le candidat à recevoir ne sera plus celui de la PR 599, mais le candidat gelé à la fin des travaux.
 
 Deux règles s'y ajoutent : une décision documentaire tombe quand sa source change, et l'analyse locale part seule après une livraison validée. Aucune ne permet de publier.
 

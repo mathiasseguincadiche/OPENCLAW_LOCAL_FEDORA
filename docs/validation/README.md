@@ -1,6 +1,8 @@
 # Validation — parcours court et diagnostics facultatifs
 
-## Premier essai : Live USB sur la machine
+## Premier essai sur le PC, en dernière phase : Live USB
+
+Le logiciel est terminé et gelé avant cette étape ([décision D1](../PROGRAMME_CLAWFEDORA_EXCELLENCE.md#ordre-de-finalisation-décision-d1)).
 
 Suivre la [préqualification Live Fedora 45 / GNOME 51](../LIVE_USB_FEDORA45_PREQUALIFICATION.md).
 Le script observe le matériel, sans installer l’Atelier ni télécharger les modèles. Un essai complet
