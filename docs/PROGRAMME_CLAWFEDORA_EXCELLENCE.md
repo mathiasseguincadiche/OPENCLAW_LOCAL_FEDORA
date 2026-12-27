@@ -102,7 +102,9 @@ propose de suivre les conséquences documentaires d'un changement jusqu'à
 leur clôture. Elle sert surtout E09, puis E13, et s'appuie sur E03, E04,
 E05 et E12. Orientation validée par Mathias, avec quatre
 [décisions](REGISTRE_DECISIONS_ARCHITECTURE.md#d-g11--gestion-des-changements-décidée-le-27-décembre-2026-non-réalisée).
-Prochain chantier de développement : G11-1.
+G11-1A : [jeu de référence](validation/G11_1_REFERENCE.md) figé et
+[moteur actuel mesuré](validation/G11_1_RESULTATS.md).
+G11-1B, le nouveau moteur, n'est pas développé.
 
 Les états initiaux désignent les **nouveaux objectifs** E00–E13, pas
 la disparition des briques C01–C10 déjà réalisées et testées en CI.
@@ -631,9 +633,11 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 
 ## 7. Prochaine action
 
-**G11-1, repérage fiable**, sur instruction de Mathias. Il commence par le
-[jeu de référence](validation/G11_MATRICE_QUALIFICATION.md#jeu-de-référence),
-pas par le code : voir son [point de départ](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md#point-de-départ-de-g11-1).
+**G11-1A**, jeu de référence et [mesure du moteur actuel](validation/G11_1_RESULTATS.md) :
+contre-audit, fusion par Mathias, puis sa décision sur le plafond de lecture et le
+dépôt du jeu réservé. **G11-1B**, le nouveau moteur, viendra ensuite, sur son
+instruction : voir le
+[point de départ](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md#point-de-départ-de-g11-1).
 
 Le programme ne donne aucune autorisation générale d'exécuter des
 actions sur le PC, les VM, les comptes GitHub ou Notion. Les

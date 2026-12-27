@@ -1,0 +1,303 @@
+# Cas synthétiques G11-1. Chaque titre décrit le changement, jamais ses conséquences.
+# « scenarios » : numéros de la matrice officielle ; « situations » : liste de la mission G11-1A, §8.
+schema: 1
+cas:
+  - id: G11-SYN-001
+    projet: atlas
+    titre: PostgreSQL passe de 17.6 à 18.1
+    scenarios: [1]
+    situations: [1, 25]
+    remplacer:
+      compose.yaml: [["postgres:17.6", "postgres:18.1"]]
+      versions.yaml: [['postgresql: "17.6"', 'postgresql: "18.1"']]
+  - id: G11-SYN-002
+    projet: atlas
+    titre: Valkey passe de 9.0.1 à 9.0.2
+    scenarios: [1]
+    situations: [2]
+    remplacer:
+      compose.yaml: [["valkey/valkey:9.0.1", "valkey/valkey:9.0.2"]]
+      versions.yaml: [['valkey: "9.0.1"', 'valkey: "9.0.2"']]
+  - id: G11-SYN-003
+    projet: atlas
+    titre: Ajout d'un service de supervision à la pile
+    scenarios: [2]
+    situations: [3, 27, 30, 31, 32]
+    remplacer:
+      compose.yaml:
+        - - "volumes:\n  atlas-db: {}\n"
+          - "  metrics:\n    image: prom/prometheus:v3.9.0\n    ports: [\"127.0.0.1:9090:9090\"]\n    volumes: [\"atlas-metrics:/prometheus\"]\nvolumes:\n  atlas-db: {}\n  atlas-metrics: {}\n"
+  - id: G11-SYN-004
+    projet: atlas
+    titre: Retrait du service cache
+    scenarios: [3, 10]
+    situations: [4, 23, 30, 31, 46]
+    remplacer:
+      compose.yaml:
+        - ["      CACHE_URL: redis://cache:6379/0\n", ""]
+        - ["      cache: {condition: service_started}\n", ""]
+        - ["  cache:\n    image: valkey/valkey:9.0.1\n", ""]
+  - id: G11-SYN-005
+    projet: atlas
+    titre: Le port public passe de 8443 à 9443
+    scenarios: []
+    situations: [5, 25, 36, 37]
+    remplacer:
+      compose.yaml: [["8443:443", "9443:443"]]
+      .env.example: [[":8443", ":9443"]]
+  - id: G11-SYN-006
+    projet: atlas
+    titre: La variable ATLAS_DB_PASSWORD devient ATLAS_DATABASE_SECRET
+    scenarios: []
+    situations: [6]
+    remplacer:
+      .env.example: [["ATLAS_DB_PASSWORD", "ATLAS_DATABASE_SECRET"]]
+  - id: G11-SYN-007
+    projet: atlas
+    titre: Le volume atlas-db devient atlas-postgres
+    scenarios: []
+    situations: [9]
+    remplacer:
+      compose.yaml: [['"atlas-db:/var', '"atlas-postgres:/var'], ["\n  atlas-db: {}", "\n  atlas-postgres: {}"]]
+  - id: G11-SYN-008
+    projet: atlas
+    titre: Le service db devient postgres
+    scenarios: []
+    situations: [8]
+    remplacer:
+      compose.yaml: [["@db:5432", "@postgres:5432"], ["      db: {condition", "      postgres: {condition"], ["\n  db:\n", "\n  postgres:\n"]]
+      scripts/backup.sh: [["exec -T db", "exec -T postgres"]]
+  - id: G11-SYN-009
+    projet: atlas
+    titre: L'API attend désormais que le cache soit déclaré sain
+    scenarios: []
+    situations: [10]
+    remplacer:
+      compose.yaml:
+        - ["cache: {condition: service_started}", "cache: {condition: service_healthy}"]
+        - ["    image: valkey/valkey:9.0.1\n", "    image: valkey/valkey:9.0.1\n    healthcheck: {test: [\"CMD\", \"valkey-cli\", \"ping\"], interval: 10s}\n"]
+  - id: G11-SYN-010
+    projet: atlas
+    titre: Le script de sauvegarde change de dossier
+    scenarios: [4]
+    situations: [7]
+    deplacer: {scripts/backup.sh: ops/sauvegarde/backup.sh}
+  - id: G11-SYN-011
+    projet: atlas
+    titre: Un test de pagination est ajouté
+    scenarios: [32]
+    situations: [35]
+    remplacer:
+      api/tests/test_app.py: [["== 50\n", "== 50\n    assert paginer([], 1) == []\n"]]
+  - id: G11-SYN-012
+    projet: atlas
+    titre: Réécriture interne de la fonction de pagination
+    scenarios: [32]
+    situations: [35]
+    remplacer:
+      api/app.py: [["    debut = (page - 1) * PAGE\n    return lignes[debut:debut + PAGE]", "    return lignes[(page - 1) * PAGE:page * PAGE]"]]
+  - id: G11-SYN-013
+    projet: atlas
+    titre: Port public et durée de conservation des sauvegardes changés ensemble
+    scenarios: []
+    situations: [44, 47]
+    remplacer:
+      compose.yaml: [["8443:443", "9443:443"]]
+      .env.example: [[":8443", ":9443"]]
+      scripts/backup.sh: [["conservée 14 jours", "conservée 30 jours"], ["-mtime +14", "-mtime +30"]]
+  - id: G11-SYN-014
+    projet: atlas
+    titre: La page d'installation remplace la commande de démarrage par un contrôle préalable
+    scenarios: [7]
+    situations: [14]
+    remplacer:
+      docs/installation.md: [["docker compose up -d", "docker compose config --quiet && docker compose up -d --wait"]]
+  - id: G11-SYN-015
+    projet: atlas
+    titre: L'ADR-001 retient deux instances et une sauvegarde continue
+    scenarios: [8]
+    situations: [17]
+    remplacer:
+      docs/decisions/ADR-001-postgresql.md:
+        - ["PostgreSQL, sur une seule instance, avec sauvegarde logique chaque nuit.\nLa perte acceptée est d'une journée.", "PostgreSQL, avec une instance de secours et une sauvegarde continue des journaux\nde transaction. La perte acceptée est de cinq minutes."]
+  - id: G11-SYN-016
+    projet: atlas
+    titre: installation.md est renommé mise-en-route.md
+    scenarios: [4, 6]
+    situations: [18, 22]
+    deplacer: {docs/installation.md: docs/mise-en-route.md}
+  - id: G11-SYN-017
+    projet: atlas
+    titre: Une faute corrigée dans la page d'exploitation
+    scenarios: [33]
+    situations: [33]
+    remplacer:
+      docs/exploitation.md: [["Le resultat", "Le résultat"]]
+  - id: G11-SYN-018
+    projet: atlas
+    titre: Le schéma Draw.io d'architecture reçoit une boîte « Sauvegarde »
+    scenarios: []
+    situations: [28, 29, 31]
+    remplacer:
+      docs/schemas/architecture.drawio:
+        - ["</root>", "<mxCell id=\"n5\" value=\"Sauvegarde nocturne\" vertex=\"1\" parent=\"1\"><mxGeometry x=\"420\" y=\"170\" width=\"140\" height=\"50\" as=\"geometry\"/></mxCell>\n</root>"]
+  - id: G11-SYN-019
+    projet: atlas
+    titre: PostgreSQL passe de 17.6 à 18.1, dans une copie incomplète du projet
+    scenarios: [29]
+    situations: [38, 43]
+    remplacer:
+      compose.yaml: [["postgres:17.6", "postgres:18.1"]]
+      versions.yaml: [['postgresql: "17.6"', 'postgresql: "18.1"']]
+    indisponibles:
+      - {chemin: docs/restauration.md, raison: "absent de la copie importée"}
+      - {chemin: docs/schemas/photo-baie.png, raison: "binaire écarté à l'import"}
+  - id: G11-SYN-020
+    projet: atlas
+    titre: Le titre « Port déjà utilisé » devient « Adresse déjà occupée »
+    scenarios: [6]
+    situations: [21]
+    remplacer:
+      docs/depannage.md: [["## Port déjà utilisé", "## Adresse déjà occupée"]]
+  - id: G11-SYN-021
+    projet: atlas
+    titre: Le port public passe à 9443, puis un second commit le remet à 8443
+    scenarios: []
+    situations: [48]
+    net_nul: [compose.yaml]
+  - id: G11-SYN-022
+    projet: boreal
+    titre: La mémoire des machines passe de 4096 à 6144 Mio
+    scenarios: [42]
+    situations: [11, 24]
+    remplacer:
+      terraform/variables.tf: [["default = 4096", "default = 6144"]]
+  - id: G11-SYN-023
+    projet: boreal
+    titre: Le réseau passe de 192.0.2.0/26 à 198.51.100.0/26
+    scenarios: []
+    situations: [11, 25]
+    remplacer:
+      terraform/variables.tf: [["192.0.2.0/26", "198.51.100.0/26"], ["192.0.2.10", "198.51.100.10"], ["192.0.2.11", "198.51.100.11"], ["192.0.2.12", "198.51.100.12"]]
+      ansible/inventories/lab/hosts.yml: [["192.0.2.10", "198.51.100.10"], ["192.0.2.11", "198.51.100.11"], ["192.0.2.12", "198.51.100.12"]]
+  - id: G11-SYN-024
+    projet: boreal
+    titre: Le rôle nginx range le certificat dans un nouveau dossier
+    scenarios: []
+    situations: [7, 12]
+    remplacer:
+      ansible/roles/nginx/defaults/main.yml: [["/etc/pki/tls/certs/boreal.crt", "/etc/nginx/tls/boreal.crt"], ["/etc/pki/tls/private/boreal.key", "/etc/nginx/tls/boreal.key"]]
+  - id: G11-SYN-025
+    projet: boreal
+    titre: Le workflow de livraison demande une approbation avant d'appliquer
+    scenarios: []
+    situations: [13, 23, 32]
+    remplacer:
+      .github/workflows/ci.yml: [["    runs-on: [self-hosted, boreal]", "    environment: laboratoire-avec-approbation\n    runs-on: [self-hosted, boreal]"]]
+  - id: G11-SYN-026
+    projet: boreal
+    titre: L'action checkout passe de v6 à v7
+    scenarios: [32]
+    situations: [13, 35]
+    remplacer:
+      .github/workflows/ci.yml: [["actions/checkout@v6", "actions/checkout@v7"]]
+  - id: G11-SYN-027
+    projet: boreal
+    titre: Prometheus envoie ses mesures à un stockage distant et l'intervalle passe à 60 s
+    scenarios: [8]
+    situations: [26, 31]
+    remplacer:
+      monitoring/prometheus.yml:
+        - ["scrape_interval: 30s", "scrape_interval: 60s"]
+        - ["rule_files: [alerts.yml]\n", "rule_files: [alerts.yml]\nremote_write:\n  - url: http://srv-app:9009/api/v1/push\n"]
+  - id: G11-SYN-028
+    projet: boreal
+    titre: L'ADR 0002 est remplacé, avec deux Prometheus et un an de conservation
+    scenarios: [8]
+    situations: [17]
+    remplacer:
+      docs/adr/0002-supervision.md:
+        - ["État : acceptée.", "État : remplacée le 1er décembre 2026 par la version ci-dessous."]
+        - ["Un seul Prometheus, sur la machine d'outillage, qui interroge les autres.\nPas de stockage à long terme.", "Deux Prometheus, sur `srv-ops` et `srv-app`, interrogent les mêmes machines.\nLes mesures sont gardées un an."]
+  - id: G11-SYN-029
+    projet: boreal
+    titre: Le dossier docs/runbooks est déplacé dans docs/urgences
+    scenarios: [5, 6]
+    situations: [19, 22]
+    deplacer:
+      docs/runbooks/README.md: docs/urgences/README.md
+      docs/runbooks/alerte-disque.md: docs/urgences/alerte-disque.md
+      docs/runbooks/alerte-reseau.md: docs/urgences/alerte-reseau.md
+      docs/runbooks/certificat-expire.md: docs/urgences/certificat-expire.md
+  - id: G11-SYN-030
+    projet: boreal
+    titre: La procédure alerte-disque.md est supprimée
+    scenarios: [6]
+    situations: [20]
+    supprimer: [docs/runbooks/alerte-disque.md]
+  - id: G11-SYN-031
+    projet: boreal
+    titre: Le seuil d'alerte disque passe de 10 % à 20 %
+    scenarios: []
+    situations: [15, 26]
+    remplacer:
+      monitoring/alerts.yml: [["< 0.10", "< 0.20"]]
+  - id: G11-SYN-032
+    projet: boreal
+    titre: Une quatrième machine, srv-sauvegarde, est ajoutée
+    scenarios: [2]
+    situations: [3, 27, 31]
+    remplacer:
+      terraform/variables.tf: [["    srv-ops = \"192.0.2.12\"", "    srv-ops = \"192.0.2.12\"\n    srv-sauvegarde = \"192.0.2.13\""]]
+      ansible/inventories/lab/hosts.yml: [["ops: {hosts: {srv-ops: {ansible_host: 192.0.2.12}}}", "ops: {hosts: {srv-ops: {ansible_host: 192.0.2.12}}}\n    sauvegarde: {hosts: {srv-sauvegarde: {ansible_host: 192.0.2.13}}}"]]
+  - id: G11-SYN-033
+    projet: cobalt
+    titre: L'option --seuil devient --max-erreurs
+    scenarios: [27, 43]
+    situations: [6, 41, 45]
+    remplacer:
+      cobalt.py: [['"--seuil"', '"--max-erreurs"'], ["args.seuil", "args.max_erreurs"]]
+  - id: G11-SYN-034
+    projet: cobalt
+    titre: Le commentaire d'en-tête du script est reformulé
+    scenarios: [32, 43]
+    situations: [35, 41, 45]
+    remplacer:
+      cobalt.py: [["Compte les lignes d'erreur d'un journal.", "Compter les erreurs présentes dans un journal."]]
+  - id: G11-SYN-035
+    projet: dune
+    titre: Le dossier des journaux change dans config.yaml
+    scenarios: [27, 28]
+    situations: [7, 34, 42]
+    remplacer:
+      config.yaml: [["/var/log/dune", "/srv/journaux/dune"]]
+      tools/rotate.sh: [["/var/log/dune", "/srv/journaux/dune"]]
+  - id: G11-SYN-036
+    projet: dune
+    titre: La rotation garde 7 journaux au lieu de 14
+    scenarios: [28, 41]
+    situations: [16, 24, 36, 39, 42]
+    remplacer:
+      config.yaml: [["garder: 14", "garder: 7"]]
+      tools/rotate.sh: [["les 14 derniers", "les 7 derniers"], ["+15", "+8"]]
+  - id: G11-SYN-037
+    projet: dune
+    titre: La page rotation.md ajoute une phrase sur l'heure de lancement
+    scenarios: [26]
+    situations: [15]
+    remplacer:
+      docs/rotation.md: [["[réglages](reglages.md).\n", "[réglages](reglages.md).\n\nLe script est lancé chaque jour à 2 h.\n"]]
+  - id: G11-SYN-038
+    projet: ecume
+    titre: Le port du service s07 passe de 7107 à 7507
+    scenarios: [30]
+    situations: [5, 40]
+    remplacer:
+      services/s07/service.yaml: [["port: 7107", "port: 7507"]]
+  - id: G11-SYN-039
+    projet: atlas
+    titre: La page de restauration ajoute une vérification finale obligatoire
+    scenarios: [7]
+    situations: [16]
+    remplacer:
+      docs/restauration.md: [["puis redémarrer l'API.\n", "puis redémarrer l'API.\n5. Comparer le nombre de tickets avec celui noté avant la panne.\n"]]

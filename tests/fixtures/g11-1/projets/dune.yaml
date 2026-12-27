@@ -1,0 +1,64 @@
+projet: dune
+description: Ancien outillage inventé, importé tard, sans carte et avec un historique partiel.
+historique:
+  etat: partiel
+  commits:
+    - [tools/rotate.sh, docs/rotation.md]
+    - [config.yaml, docs/reglages.md]
+regles: []
+gros:
+  docs/annexe-commandes.md:
+    entete: "# Annexe — toutes les commandes\n\nLa rotation se lance avec `tools/rotate.sh` et garde 14 fichiers.\n\n"
+    ligne: "- Commande de référence conservée pour mémoire, sans effet sur les réglages.\n"
+    octets: 170000
+fichiers:
+  config.yaml: |
+    rotation:
+      garder: 14
+      dossier: /var/log/dune
+    envoi:
+      actif: false
+  tools/myconfig.yaml: |
+    # Exemple personnel, lu par aucun outil.
+    couleur: bleu
+  tools/rotate.sh: |
+    #!/usr/bin/env bash
+    # Garde les 14 derniers journaux.
+    set -euo pipefail
+    ls -1t /var/log/dune/*.log | tail -n +15 | xargs -r rm --
+  tools/rotate_images.sh: |
+    #!/usr/bin/env bash
+    # Rotation des captures d'écran. Sans lien avec les journaux.
+    set -euo pipefail
+    ls -1t /srv/captures/*.png | tail -n +51 | xargs -r rm --
+  README.md: |
+    # Dune
+
+    Scripts d'entretien des journaux. Lire [la rotation](docs/rotation.md) et
+    [les réglages](docs/reglages.md).
+  docs/rotation.md: |
+    # Rotation
+
+    `tools/rotate.sh` garde les 14 derniers journaux. Les valeurs viennent des
+    [réglages](reglages.md).
+  docs/reglages.md: |
+    # Réglages
+
+    Dans `config.yaml`, `garder` vaut 14 et `dossier` vaut `/var/log/dune`.
+    Effet expliqué dans [la rotation](rotation.md).
+  docs/captures.md: |
+    # Captures d'écran
+
+    `tools/rotate_images.sh` garde 50 images.
+  docs/exemple-personnel.md: |
+    # Exemple personnel
+
+    Le fichier `tools/myconfig.yaml` change la couleur. Il ne sert à aucun script.
+  docs/audit-interne.md: |
+    # Règle de conservation
+
+    Deux semaines de journaux doivent rester disponibles, un fichier par jour.
+  docs/audits/2025-03-01.md: |
+    # Audit du 1er mars 2025
+
+    Constat daté : `tools/rotate.sh` gardait 14 journaux.

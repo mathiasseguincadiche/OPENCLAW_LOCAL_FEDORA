@@ -1,0 +1,256 @@
+projet: atlas
+description: Pile applicative inventée (tickets internes), décrite par Docker Compose.
+historique:
+  etat: complet
+  commits:
+    - [compose.yaml, versions.yaml, docs/installation.md, docs/reference.md]
+    - [compose.yaml, docs/architecture.md, docs/schemas/architecture.drawio, docs/schemas/architecture.svg]
+    - [compose.yaml, STATUS.md]
+    - [scripts/backup.sh, docs/sauvegarde.md]
+    - [scripts/backup.sh, docs/sauvegarde.md, docs/exploitation.md]
+    - [api/app.py, api/tests/test_app.py]
+    - [compose.yaml, STATUS.md, docs/exploitation.md]
+    - [docs/reseau.md, compose.yaml]
+regles:
+  - {id: decision-base, quand: [docs/decisions/ADR-001-postgresql.md], relire: [docs/architecture.md, docs/restauration.md]}
+  - {id: pile, quand: [compose.yaml], relire: [STATUS.md]}
+docx:
+  docs/livrables/dossier-exploitation.docx:
+    - Dossier d'exploitation Atlas
+    - La pile comprend un proxy, une API, une base PostgreSQL 17.6 et un cache Valkey.
+    - L'application répond sur le port 8443.
+    - Sauvegarde chaque nuit, conservée 14 jours.
+png: [docs/schemas/photo-baie.png]
+fichiers:
+  versions.yaml: |
+    postgresql: "17.6"
+    valkey: "9.0.1"
+    nginx: "1.30.0"
+  .github/clawfedora-doc-contract.json: |
+    {"schema": 1, "checks": [
+      {"id": "postgresql", "kind": "version",
+       "authority": {"path": "versions.yaml", "format": "yaml", "select": ["postgresql"]},
+       "declarations": [
+         {"path": "docs/reference.md", "format": "markdown_table", "select": ["Versions", "PostgreSQL"]}]},
+      {"id": "valkey", "kind": "version",
+       "authority": {"path": "versions.yaml", "format": "yaml", "select": ["valkey"]},
+       "declarations": [
+         {"path": "docs/reference.md", "format": "markdown_table", "select": ["Versions", "Valkey"]}]}
+    ]}
+  compose.yaml: |
+    services:
+      proxy:
+        image: nginx:1.30.0
+        ports: ["8443:443"]
+        depends_on: [api]
+      api:
+        build: ./api
+        environment:
+          DATABASE_URL: postgresql://atlas@db:5432/atlas
+          CACHE_URL: redis://cache:6379/0
+          ATLAS_DB_PASSWORD_FILE: /run/secrets/db
+        depends_on:
+          db: {condition: service_healthy}
+          cache: {condition: service_started}
+      db:
+        image: postgres:17.6
+        volumes: ["atlas-db:/var/lib/postgresql/data"]
+        healthcheck: {test: ["CMD-SHELL", "pg_isready -U atlas"], interval: 10s}
+      cache:
+        image: valkey/valkey:9.0.1
+    volumes:
+      atlas-db: {}
+  .env.example: |
+    ATLAS_DB_PASSWORD=remplacer
+    ATLAS_PUBLIC_URL=https://atlas.example.test:8443
+    ATLAS_LOG_LEVEL=info
+  api/app.py: |
+    """API de tickets. Lit sa configuration dans l'environnement."""
+    import os
+
+    PAGE = 50
+
+
+    def configuration():
+        return {"base": os.environ["DATABASE_URL"], "cache": os.environ.get("CACHE_URL"),
+                "niveau": os.environ.get("ATLAS_LOG_LEVEL", "info")}
+
+
+    def paginer(lignes, page):
+        debut = (page - 1) * PAGE
+        return lignes[debut:debut + PAGE]
+  api/tests/test_app.py: |
+    from app import paginer
+
+
+    def test_paginer():
+        assert len(paginer(list(range(120)), 1)) == 50
+  scripts/backup.sh: |
+    #!/usr/bin/env bash
+    # Sauvegarde logique de la base, conservée 14 jours.
+    set -euo pipefail
+    cible=/srv/sauvegardes/atlas
+    docker compose exec -T db pg_dump -U atlas -Fc atlas > "$cible/atlas-$(date +%F).dump"
+    find "$cible" -name 'atlas-*.dump' -mtime +14 -delete
+  README.md: |
+    # Atlas
+
+    Suivi de tickets interne. Une page web, une API, une base.
+
+    - [Installer](docs/installation.md)
+    - [Exploiter](docs/exploitation.md)
+    - [Toute la documentation](docs/README.md)
+
+    Démarrage rapide : `docker compose up -d`, puis ouvrir <https://atlas.example.test:8443>.
+  STATUS.md: |
+    # État
+
+    | Élément | État |
+    | --- | --- |
+    | Pile de quatre services | En service |
+    | Sauvegarde nocturne | En service |
+    | Supervision | Non commencée |
+  CHANGELOG.md: |
+    # Journal
+
+    ## 1.4
+    - Passage à PostgreSQL 17.6 dans `compose.yaml`.
+    - Ajout du cache Valkey.
+    - Port public 8443.
+  docs/README.md: |
+    # Documentation
+
+    - [Installation](installation.md)
+    - [Exploitation](exploitation.md)
+    - [Dépannage](depannage.md), dont [le port déjà pris](depannage.md#port-déjà-utilisé)
+    - [Sauvegarde](sauvegarde.md) et [restauration](restauration.md)
+    - [Architecture](architecture.md), [réseau](reseau.md), [référence](reference.md)
+    - [Décision sur la base](decisions/ADR-001-postgresql.md)
+    - Ancienne version : [installation 2025](archives/2025-installation.md)
+  docs/installation.md: |
+    # Installation
+
+    1. Copier `.env.example` en `.env` et remplacer `ATLAS_DB_PASSWORD`.
+    2. Lancer la pile décrite dans [compose.yaml](../compose.yaml) :
+
+    ```bash
+    docker compose up -d
+    ```
+
+    3. Vérifier que quatre conteneurs tournent, puis ouvrir `https://atlas.example.test:8443`.
+  docs/exploitation.md: |
+    # Exploitation
+
+    ## Tous les jours
+
+    `docker compose ps` doit montrer `proxy`, `api`, `db` et `cache`.
+
+    ## Redémarrer
+
+    Redémarrer d'abord la base, attendre dix secondes, puis l'API. Le cache peut
+    être vidé sans perte : `docker compose restart cache`.
+
+    ## Sauvegardes
+
+    La sauvegarde tourne la nuit et garde deux semaines d'historique.
+    Le resultat se contrôle chaque lundi.
+  docs/depannage.md: |
+    # Dépannage
+
+    ## Port déjà utilisé
+
+    Un autre programme écoute sur 8443. Le trouver avec `ss -ltnp`.
+
+    ## L'API répond 500
+
+    Regarder `docker compose logs api`, puis tester la base :
+    `docker compose exec db pg_isready`.
+
+    ## Les pages sont lentes
+
+    Le stockage en mémoire est peut-être arrêté. L'API fonctionne sans lui,
+    mais relit tout dans la base.
+  docs/sauvegarde.md: |
+    # Sauvegarde
+
+    Le script `scripts/backup.sh` écrit un fichier par nuit dans `/srv/sauvegardes/atlas`.
+    Les fichiers de plus de 14 jours sont effacés.
+
+    Lancement manuel :
+
+    ```bash
+    bash scripts/backup.sh
+    ```
+  docs/restauration.md: |
+    # Restauration
+
+    1. Arrêter l'API.
+    2. Créer un volume vide pour les données.
+    3. Démarrer uniquement la base, dans la même version majeure que la sauvegarde.
+    4. Relire le dernier fichier avec `pg_restore`, puis redémarrer l'API.
+
+    Le répertoire de données d'une version majeure n'est pas lisible par la suivante.
+  docs/architecture.md: |
+    # Architecture
+
+    ![Vue d'ensemble](schemas/architecture.svg)
+
+    ```mermaid
+    flowchart LR
+      navigateur --> proxy --> api
+      api --> db[(PostgreSQL)]
+      api --> cache[(Valkey)]
+    ```
+
+    L'API est sans état. Les données vivent dans la base ; le cache est jetable.
+    Le choix de la base est expliqué dans [ADR-001](decisions/ADR-001-postgresql.md).
+  docs/reference.md: |
+    # Référence
+
+    ## Versions
+
+    | Composant | Version |
+    | --- | --- |
+    | PostgreSQL | 17.6 |
+    | Valkey | 9.0.1 |
+    | nginx | 1.30.0 |
+
+    ## Variables
+
+    | Nom | Rôle |
+    | --- | --- |
+    | `ATLAS_DB_PASSWORD` | Mot de passe de la base |
+    | `ATLAS_PUBLIC_URL` | Adresse publique |
+    | `ATLAS_LOG_LEVEL` | Détail des journaux |
+
+    ## Volume
+
+    `atlas-db` : données de la base.
+  docs/reseau.md: |
+    # Réseau
+
+    Seul le proxy est exposé, en 8443. La base écoute sur 5432 dans le réseau
+    interne ; ouvrir ce port vers l'extérieur est interdit.
+  docs/decisions/ADR-001-postgresql.md: |
+    # ADR-001 — Base de données
+
+    État : accepté.
+
+    PostgreSQL, sur une seule instance, avec sauvegarde logique chaque nuit.
+    La perte acceptée est d'une journée.
+  docs/archives/2025-installation.md: |
+    # Installation (archive 2025)
+
+    Document conservé pour mémoire, remplacé par la nouvelle page.
+    PostgreSQL 16, port 8080, `compose.yaml` sans cache.
+  docs/schemas/architecture.drawio: |
+    <mxfile><diagram name="Vue"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="n1" value="Proxy nginx :8443" vertex="1" parent="1"><mxGeometry x="20" y="40" width="140" height="50" as="geometry"/></mxCell>
+    <mxCell id="n2" value="API" vertex="1" parent="1"><mxGeometry x="220" y="40" width="140" height="50" as="geometry"/></mxCell>
+    <mxCell id="n3" value="PostgreSQL 17" vertex="1" parent="1"><mxGeometry x="420" y="10" width="140" height="50" as="geometry"/></mxCell>
+    <mxCell id="n4" value="Cache Valkey" vertex="1" parent="1"><mxGeometry x="420" y="90" width="140" height="50" as="geometry"/></mxCell>
+    </root></mxGraphModel></diagram></mxfile>
+  docs/schemas/architecture.svg: |
+    <svg xmlns="http://www.w3.org/2000/svg" width="600" height="160"><title>Vue d'ensemble d'Atlas</title>
+    <text x="30" y="70">Proxy nginx :8443</text><text x="260" y="70">API</text>
+    <text x="440" y="40">PostgreSQL 17</text><text x="440" y="120">Cache Valkey</text></svg>

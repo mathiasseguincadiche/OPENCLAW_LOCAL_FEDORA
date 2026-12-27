@@ -1,0 +1,28 @@
+projet: cobalt
+description: Très petit outil inventé, trois documents, reçu sans historique Git.
+historique: {etat: absent, commits: []}
+regles: []
+fichiers:
+  cobalt.py: |
+    """Compte les lignes d'erreur d'un journal."""
+    import argparse
+
+    p = argparse.ArgumentParser()
+    p.add_argument("journal")
+    p.add_argument("--seuil", type=int, default=10)
+    args = p.parse_args()
+    erreurs = sum("ERROR" in ligne for ligne in open(args.journal, encoding="utf-8"))
+    raise SystemExit(1 if erreurs > args.seuil else 0)
+  README.md: |
+    # Cobalt
+
+    `python cobalt.py --seuil 10 app.log` échoue si le journal contient trop d'erreurs.
+    [Utilisation](docs/usage.md) · [Questions](docs/faq.md)
+  docs/usage.md: |
+    # Utilisation
+
+    Donner le nombre d'erreurs toléré avec `--seuil`. Sans réglage, la limite est de dix.
+  docs/faq.md: |
+    # Questions
+
+    **Quels formats ?** Un fichier texte, une ligne par événement.

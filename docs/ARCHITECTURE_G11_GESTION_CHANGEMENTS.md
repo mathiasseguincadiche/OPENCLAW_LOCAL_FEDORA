@@ -872,7 +872,7 @@ Découpage validé par Mathias. Chaque lot est développé, testé, contre-audit
 
 #### Point de départ de G11-1
 
-Deux PR, pour que la mesure précède vraiment le code :
+Deux PR, pour que la mesure précède vraiment le code. La première, G11-1A, est [en cours](validation/G11_1_REFERENCE.md) ; la seconde, G11-1B, n'est pas développée :
 
 1. **Jeu de référence, sans toucher au moteur.** Projets inventés, commits d'OpsDesk en lecture seule, moteur actuel mesuré, objectifs figés.
 2. **Moteur**, jugé sur ce jeu.

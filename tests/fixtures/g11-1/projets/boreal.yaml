@@ -1,0 +1,215 @@
+projet: boreal
+description: Laboratoire d'infrastructure inventé (Terraform, Ansible, supervision, CI).
+historique:
+  etat: complet
+  commits:
+    - [terraform/main.tf, terraform/variables.tf, docs/provisionnement.md]
+    - [terraform/variables.tf, docs/inventaire.md]
+    - [terraform/variables.tf, docs/inventaire.md, docs/provisionnement.md]
+    - [ansible/roles/nginx/defaults/main.yml, docs/configuration.md]
+    - [ansible/roles/nginx/tasks/main.yml, docs/configuration.md]
+    - [monitoring/prometheus.yml, docs/supervision.md]
+    - [monitoring/alerts.yml, docs/runbooks/alerte-disque.md]
+    - [.github/workflows/ci.yml, docs/ci-cd.md]
+regles:
+  - {id: supervision, quand: ["monitoring/**"], relire: [docs/exploitation.md, docs/schemas/supervision.drawio]}
+  - {id: decision-supervision, quand: [docs/adr/0002-supervision.md], relire: [docs/supervision.md, docs/architecture.md]}
+docx:
+  docs/livrables/presentation-direction.docx:
+    - Présentation du laboratoire Boreal
+    - Trois machines, une supervision par Prometheus installée sur le nœud de service.
+    - Chaque changement est contrôlé puis appliqué automatiquement.
+fichiers:
+  terraform/main.tf: |
+    resource "libvirt_domain" "noeud" {
+      for_each = var.noeuds
+      name     = each.key
+      memory   = var.memoire_mio
+      vcpu     = 2
+      network_interface {
+        network_name = "boreal"
+        addresses    = [each.value]
+      }
+    }
+  terraform/variables.tf: |
+    variable "memoire_mio" {
+      type    = number
+      default = 4096
+    }
+
+    variable "reseau" {
+      type    = string
+      default = "192.0.2.0/26"
+    }
+
+    variable "noeuds" {
+      type = map(string)
+      default = {
+        srv-web = "192.0.2.10"
+        srv-app = "192.0.2.11"
+        srv-ops = "192.0.2.12"
+      }
+    }
+  ansible/site.yml: |
+    - hosts: web
+      become: true
+      roles: [nginx]
+  ansible/inventories/lab/hosts.yml: |
+    all:
+      children:
+        web: {hosts: {srv-web: {ansible_host: 192.0.2.10}}}
+        app: {hosts: {srv-app: {ansible_host: 192.0.2.11}}}
+        ops: {hosts: {srv-ops: {ansible_host: 192.0.2.12}}}
+  ansible/roles/nginx/defaults/main.yml: |
+    nginx_worker_connections: 1024
+    nginx_certificat: /etc/pki/tls/certs/boreal.crt
+    nginx_cle: /etc/pki/tls/private/boreal.key
+  ansible/roles/nginx/tasks/main.yml: |
+    - name: Installer nginx
+      ansible.builtin.dnf: {name: nginx, state: present}
+    - name: Poser la configuration
+      ansible.builtin.template: {src: boreal.conf.j2, dest: /etc/nginx/conf.d/boreal.conf, mode: "0644"}
+      notify: Recharger nginx
+  monitoring/prometheus.yml: |
+    global: {scrape_interval: 30s}
+    rule_files: [alerts.yml]
+    scrape_configs:
+      - job_name: noeuds
+        static_configs:
+          - targets: ["srv-web:9100", "srv-app:9100", "srv-ops:9100"]
+  monitoring/alerts.yml: |
+    groups:
+      - name: disque
+        rules:
+          - alert: DisquePresquePlein
+            expr: node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.10
+            for: 15m
+  .github/workflows/ci.yml: |
+    name: ci
+    on: [push]
+    jobs:
+      controle:
+        runs-on: ubuntu-latest
+        steps:
+          - uses: actions/checkout@v6
+          - run: terraform -chdir=terraform validate
+          - run: ansible-lint ansible
+      appliquer:
+        needs: controle
+        if: github.ref == 'refs/heads/main'
+        runs-on: [self-hosted, boreal]
+        steps:
+          - uses: actions/checkout@v6
+          - run: terraform -chdir=terraform apply -auto-approve
+  README.md: |
+    # Boreal
+
+    Trois machines virtuelles pour s'entraîner à l'infrastructure.
+    Commencer par [le provisionnement](docs/provisionnement.md), puis
+    [la configuration](docs/configuration.md).
+  STATUS.md: |
+    # État
+
+    - Trois machines : créées.
+    - Serveur web : configuré.
+    - Supervision : active sur `srv-ops`.
+    - Livraison : entièrement automatique après une fusion.
+  docs/architecture.md: |
+    # Architecture
+
+    ![Supervision](schemas/supervision.svg)
+
+    `srv-web` reçoit les visiteurs, `srv-app` porte l'application, `srv-ops` porte
+    les outils. Les machines partagent le réseau 192.0.2.0/26.
+    Voir [les décisions](adr/README.md).
+  docs/provisionnement.md: |
+    # Provisionnement
+
+    ```bash
+    terraform -chdir=terraform apply
+    ```
+
+    Chaque machine reçoit 4 Gio de mémoire et deux processeurs. Les valeurs sont
+    dans `terraform/variables.tf`.
+  docs/configuration.md: |
+    # Configuration
+
+    `ansible-playbook -i ansible/inventories/lab/hosts.yml ansible/site.yml`
+
+    Le rôle `nginx` accepte 1024 connexions par processus. Le certificat se trouve
+    dans `/etc/pki/tls/certs/boreal.crt`.
+  docs/ci-cd.md: |
+    # Intégration et livraison
+
+    1. À chaque envoi, la configuration est contrôlée.
+    2. Sur `main`, l'infrastructure est appliquée sans intervention.
+  docs/supervision.md: |
+    # Supervision
+
+    Prometheus, sur `srv-ops`, interroge les trois machines toutes les 30 secondes.
+    Il alerte quand il reste moins de 10 % de disque pendant 15 minutes :
+    voir [la procédure](runbooks/alerte-disque.md).
+  docs/exploitation.md: |
+    # Exploitation
+
+    Le collecteur de métriques vit sur la machine d'outillage. S'il est arrêté,
+    plus aucune alerte ne part : le relancer en priorité.
+
+    Renouveler le certificat du serveur web chaque année, au même emplacement.
+  docs/reprise.md: |
+    # Reprise après sinistre
+
+    1. Recréer les machines : environ 12 Gio de mémoire libre sont nécessaires
+       sur l'hôte.
+    2. Rejouer la configuration.
+    3. Vérifier que les alertes arrivent.
+  docs/inventaire.md: |
+    # Inventaire
+
+    | Machine | Adresse | Mémoire |
+    | --- | --- | --- |
+    | srv-web | 192.0.2.10 | 4096 Mio |
+    | srv-app | 192.0.2.11 | 4096 Mio |
+    | srv-ops | 192.0.2.12 | 4096 Mio |
+  docs/adr/README.md: |
+    # Décisions
+
+    - [0001 — Terraform et libvirt](0001-terraform.md) : acceptée
+    - [0002 — Supervision](0002-supervision.md) : acceptée
+  docs/adr/0001-terraform.md: |
+    # 0001 — Terraform et libvirt
+
+    Les machines sont décrites dans du code et recréées à volonté.
+  docs/adr/0002-supervision.md: |
+    # 0002 — Supervision
+
+    État : acceptée.
+
+    Un seul Prometheus, sur la machine d'outillage, qui interroge les autres.
+    Pas de stockage à long terme.
+  docs/runbooks/README.md: |
+    # Procédures d'urgence
+
+    [Disque](alerte-disque.md) · [Réseau](alerte-reseau.md) · [Certificat](certificat-expire.md)
+  docs/runbooks/alerte-disque.md: |
+    # Alerte disque
+
+    L'alerte part sous 10 % d'espace libre. Vider les journaux, puis agrandir.
+  docs/runbooks/alerte-reseau.md: |
+    # Alerte réseau
+
+    Vérifier l'interface, puis la passerelle 192.0.2.1.
+  docs/runbooks/certificat-expire.md: |
+    # Certificat expiré
+
+    Remplacer le fichier indiqué dans [la configuration](../configuration.md), recharger nginx.
+  docs/schemas/supervision.drawio: |
+    <mxfile><diagram name="Supervision"><mxGraphModel><root><mxCell id="0"/><mxCell id="1" parent="0"/>
+    <mxCell id="p" value="Prometheus (srv-ops)" vertex="1" parent="1"><mxGeometry x="220" y="20" width="160" height="50" as="geometry"/></mxCell>
+    <mxCell id="w" value="srv-web" vertex="1" parent="1"><mxGeometry x="40" y="140" width="120" height="50" as="geometry"/></mxCell>
+    <mxCell id="a" value="srv-app" vertex="1" parent="1"><mxGeometry x="240" y="140" width="120" height="50" as="geometry"/></mxCell>
+    <mxCell id="e1" edge="1" parent="1" source="p" target="w"/><mxCell id="e2" edge="1" parent="1" source="p" target="a"/>
+    </root></mxGraphModel></diagram></mxfile>
+  docs/schemas/supervision.svg: |
+    <svg xmlns="http://www.w3.org/2000/svg" width="440" height="220"><title>Supervision</title>
+    <text x="230" y="50">Prometheus (srv-ops)</text><text x="60" y="170">srv-web</text><text x="260" y="170">srv-app</text></svg>

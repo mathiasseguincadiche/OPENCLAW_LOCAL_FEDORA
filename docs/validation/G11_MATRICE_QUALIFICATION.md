@@ -151,6 +151,8 @@ Pour chaque scénario joué, le relevé donne : exigence, environnement, commit,
 
 L'[historique](G11_MESURES_IMPACT.md#3-rejeu-de-lhistorique) compare des méthodes. Il ne dit pas qui a **raison** : un document oublié à l'époque y compte comme une erreur du repérage, alors que c'est le problème à résoudre. Il faut donc des cas dont la réponse est connue d'avance.
 
+Le jeu existe : [contenu, correspondance et état](G11_1_REFERENCE.md).
+
 ### Construction
 
 1. **Deux origines.** Des petits projets inventés, un par type de changement. Et au moins dix commits réels d'OpsDesk, pris à intervalle régulier dans l'historique, y compris des commits **sans** document modifié.
@@ -185,7 +187,7 @@ Exemple inventé : `db/Dockerfile` passe de `postgres:17` à `postgres:18`.
 | Attendues, retrouvées, oubliées | Obligatoires ; celles proposées ; les autres |
 | Suggestions inutiles | Proposés « non concernés » |
 | Rappel | Retrouvées / attendues, par classe |
-| Précision | Proposés obligatoires ou possibles / tous les proposés |
+| Précision | Proposés lisibles, obligatoires ou possibles / ceux-là plus les inutiles. Les illisibles sont comptés à part |
 | Lecture demandée | Documents proposés, par cas : moyenne et maximum |
 | Analysés, non vérifiés | Deux nombres, avec la liste des seconds |
 | Temps | Par cas ; machine indiquée |
@@ -232,6 +234,8 @@ La limite de lecture vient aussi des mesures : liens et historique proposent en 
 Un objectif manqué ne bloque pas : il est publié, et Mathias décide. Ces nombres sont fixés **avant** le code. Ils peuvent être revus une seule fois, après la mesure du moteur actuel sur le jeu et avant G11-1, avec la raison écrite.
 
 **Ce que ces critères ne prouvent pas.** Réussir à 100 % sur les relations déclarées montre que le code fait ce qu'on lui a dit, pas que les règles sont complètes. Aucune couverture totale des conséquences possibles n'est promise.
+
+**Mesure de départ, 27 décembre 2026 :** [moteur actuel et point à décider sur le critère 6](G11_1_RESULTATS.md).
 
 ## Règles de la campagne
 
