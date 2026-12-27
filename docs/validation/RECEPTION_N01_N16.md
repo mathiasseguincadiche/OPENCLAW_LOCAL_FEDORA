@@ -4,6 +4,8 @@
 
 Ce document dit **quoi faire et quoi regarder**. Les résultats se notent dans la copie privée du carnet. Rien ici n'a été exécuté sur le PC : tout est `NOT_RUN`. Les durées sont indicatives.
 
+> **Quand ?** En dernière phase, une fois le candidat gelé et quand Mathias le décide ([décision D1](../PROGRAMME_CLAWFEDORA_EXCELLENCE.md#ordre-de-finalisation-décision-d1)). Le développement ne l'attend pas.
+
 ## Quand faire quoi
 
 | Moment | Quoi | À faire |
@@ -11,7 +13,8 @@ Ce document dit **quoi faire et quoi regarder**. Les résultats se notent dans l
 | Avant d'installer | Référence et archive | Portes P0 et P1 du carnet ; empreinte du ZIP ; `./menu.sh --action precheck` |
 | Après l'installation (C11, puis C12) | Socle, avec l'Atelier | `quick-check`, `acceptance-inspect`, puis les 21 étapes du carnet |
 | Ensuite, relais activé, Atelier encore là | N01 à N13, N16 | Dans l'ordre |
-| Après la bascule | N14, N15 | En dernier |
+| Après la bascule | N14, N15 | Derniers des essais N |
+| Pour finir | G11-5B, puis le reste de la campagne B580 | [Partie physique des scénarios G11](G11_MATRICE_QUALIFICATION.md#deux-parties-g11-5a-et-g11-5b) |
 
 **Conditions pour commencer N01 :** `quick-check` donne `READY_FOR_FIRST_PROJECT`, et une sauvegarde sur un autre disque a été restaurée dans un dossier vide.
 

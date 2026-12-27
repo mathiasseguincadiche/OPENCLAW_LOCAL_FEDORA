@@ -8,6 +8,8 @@ Fait le 26 décembre 2026, à la demande de Mathias, par Claude. **Claude a écr
 | Préparation de l'installation | `READY_WITH_PREREQUISITES` |
 | Réception sur le PC | `PENDING_PHYSICAL_ACCEPTANCE` |
 
+> **Mise à jour du 27 décembre 2026.** Cet audit daté garde ses résultats, pour les commits indiqués. Son ordre des travaux est remplacé par la [décision D1](../PROGRAMME_CLAWFEDORA_EXCELLENCE.md#ordre-de-finalisation-décision-d1) : E00 n'est plus le chemin critique, mais la dernière phase. Le candidat à installer sera le candidat gelé à la fin des développements. Les groupes B et C du §6 seront réexaminés lors de la revue de couverture.
+
 Les réserves sont au [§7](#7-réserves), les conditions avant d'installer au [§8](#8-avant-dinstaller). Aucune mesure ne vient du PC.
 
 ## 1. Ce que l'audit a changé

@@ -36,6 +36,9 @@ ci-dessous utilisent des identifiants fictifs ; consulter l'aide de
 
 ## Missions à comparer après E00
 
+La mécanique (ordre, reprise, refus) se teste avant, avec des réponses
+simulées. Le tableau vise la qualité avec les vrais modèles.
+
 | Cas | Brief de laboratoire | Résultat et contrôles obligatoires |
 | --- | --- | --- |
 | E04-01 | Expliquer une erreur YAML, sans demander de réalisation | Réponse directe, aucun changement de projet ni rôle superflu |

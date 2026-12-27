@@ -12,6 +12,17 @@
 
 « S puis P » : les deux sont nécessaires. Une réussite en S ne vaut jamais réussite en P. Le [§29 de l'étude](../ARCHITECTURE_G11_GESTION_CHANGEMENTS.md#29-découpage-en-lots) dit quel lot porte quel scénario.
 
+## Deux parties, G11-5A et G11-5B
+
+| Partie | Quand | Scénarios |
+| --- | --- | --- |
+| **G11-5A, logicielle** | Après G11-4, avant le gel | Les 74, pour leur partie S ou C. Aucun n'attend le PC |
+| **G11-5B, physique** | Dernière phase, sur le PC | La partie P de 12 scénarios : 9, 11, 12, 13, 18, 19, 20, 30, 40, 45, 63 et 69 |
+
+Un systemd réel et isolé peut déjà jouer l'arrêt, le redémarrage, le réseau coupé et la restauration (18, 20, 63, 69). Cela renforce G11-5A sans remplacer le PC.
+
+Pour chaque scénario joué, le relevé donne : exigence, environnement, commit, commande ou procédure, données, attendu, observé, preuve, verdict et limites. Verdicts : `PASS`, `FAIL` ou `NOT_RUN`, **un par partie**. Un scénario réussi en S et pas encore joué en P s'écrit « logiciel `PASS`, physique `NOT_RUN` ».
+
 ## Repérer
 
 | N° | Scénario et objectif | Préconditions | Attendu | Type | Preuve | Réussi si | Limite de la simulation |
@@ -80,7 +91,7 @@
 
 | N° | Scénario et objectif | Préconditions | Attendu | Type | Preuve | Réussi si | Limite de la simulation |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 40 | **Qualification d'un projet comme OpsDesk.** Prouver toute la chaîne | Copie d'OpsDesk, comptes de test, vrais modèles | Du commit à la clôture | P | Dossier complet et revue | Critères du §30 de l'étude | Impossible à simuler entièrement |
+| 40 | **Qualification d'un projet comme OpsDesk.** Prouver toute la chaîne | Copie d'OpsDesk ; modèles et services simulés, puis réels | Du commit à la clôture | C puis P | Dossier complet et revue | Critères du §30 de l'étude | La partie C ne dit rien de la qualité des textes |
 
 ## Ajouts de l'étude
 
@@ -133,7 +144,7 @@
 | 70 | **Format plus ancien ou plus récent.** Lire longtemps | Fichiers des deux formats | Ancien lu, récent refusé | S | Fichiers avant et après | Aucun fichier perdu ou modifié en silence | Aucune |
 | 71 | **Édition Notion pendant l'envoi.** Montrer la limite | Bloc changé avant, puis juste après la dernière lecture | Premier cas refusé ; second écrasé, ancien texte de l'aperçu gardé | S puis C | Compteur, texte gardé | Aucune promesse de détection dans le second cas | Vrais délais inconnus |
 | 72 | **Jeu de référence.** Juger le repérage | Cas annotés avant le code | Critères ci-dessous tenus | S | Rapport chiffré | Obligatoires déclarées et déterministes : toutes | Cas construits, en partie |
-| 73 | **Jeu réservé.** Vérifier sans avoir appris les réponses | Cas gardés hors du dépôt, empreinte publiée | Mêmes critères | P | Empreinte, rapport | Aucun réglage après ouverture | Petit nombre de cas |
+| 73 | **Jeu réservé.** Vérifier sans avoir appris les réponses | Cas gardés hors du dépôt, empreinte publiée | Mêmes critères | S | Empreinte, rapport | Aucun réglage après ouverture | Petit nombre de cas |
 | 74 | **Explication d'une ligne.** Comprendre sans être freiné | Ligne ouverte ; affichage court puis détail | Six réponses, sans modèle | S puis C | Texte affiché | Aucun exercice imposé | Clarté à juger par Mathias |
 
 ## Jeu de référence
@@ -146,7 +157,7 @@ L'[historique](G11_MESURES_IMPACT.md#3-rejeu-de-lhistorique) compare des méthod
 2. **Réponse écrite avant.** L'annotateur lit le changement et tous les documents, sans lancer le moteur ni connaître ses règles.
 3. **Deux annotations séparées**, par Claude et par ChatGPT. Mathias tranche les désaccords, qui sont gardés.
 4. **Tout figer** (empreinte publiée) avant la première ligne de code de G11-1. Une erreur d'annotation se corrige avec sa raison, et l'ancien résultat reste.
-5. **Un jeu réservé** d'au moins huit cas, écrit par ChatGPT ou Mathias et gardé hors du dépôt. Seule son empreinte est publiée. Il sert une fois, en G11-5. S'il échoue, il devient un jeu connu et il en faut un nouveau.
+5. **Un jeu réservé** d'au moins huit cas, écrit par ChatGPT ou Mathias et gardé hors du dépôt. Seule son empreinte est publiée. Il sert une fois, en G11-5A : le moteur est du Python, le PC n'apporte rien ici. S'il échoue, il devient un jeu connu et il en faut un nouveau.
 
 | Classe | Sens |
 | --- | --- |
@@ -194,7 +205,20 @@ Exemple inventé : `db/Dockerfile` passe de `postgres:17` à `postgres:18`.
 3. Aucune conséquence trouvée par le moteur actuel n'est perdue, sauf une fausse citation corrigée et justifiée.
 4. Cas sans conséquence : aucune contradiction affirmée.
 5. Rappel implicite supérieur à celui du moteur actuel.
-6. Lecture demandée : dix documents par changement en moyenne au plus, et jamais plus du quart de la documentation, hors contradictions et règles déclarées.
+6. Lecture demandée, hors contradictions et règles déclarées : dix documents par changement en moyenne au plus, et jamais plus que le plafond du projet (ci-dessous).
+
+**Plafond par changement, proportionné au projet**
+
+Le plus grand de ces deux nombres : **quatre documents**, ou le **quart** de la documentation arrondi au-dessus.
+
+| Documents du projet | Quart seul | Plafond retenu |
+| --- | --- | --- |
+| 3 | 1 | Sans objet : tout relire reste léger |
+| 8 | 2 | 4 |
+| 16 | 4 | 4 |
+| 46 (OpsDesk) | 12 | 12 |
+
+Un quart seul ferait échouer un projet de trois documents dès la deuxième suggestion, même juste. Quatre, c'est une mission de mise à jour : la plus petite unité de travail. Un projet de quatre documents ou moins n'a pas de plafond, mais ses suggestions inutiles restent comptées dans la précision : la règle n'excuse pas le bruit. Le plafond est fixé ici, avant le code.
 
 **Objectifs pour les conséquences implicites**
 

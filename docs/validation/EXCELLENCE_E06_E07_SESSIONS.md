@@ -49,8 +49,9 @@ python -m pytest -q tests/test_browser_rehearsal.py tests/test_desktop_native_se
 
 Les cas positifs ci-dessous sont des attentes, pas des capacités
 nouvellement livrées. D'abord rejouer les contrôles C05 et le rendu
-des documentations officielles. Après E00 et les dépendances E02/E04,
-étendre le navigateur existant par lots séparés.
+des documentations officielles. Si la revue de couverture le retient,
+étendre le navigateur existant par lots séparés, sans attendre E00 ;
+la réception sur le PC suit E00 et les dépendances E02/E04.
 
 | Cas | Mission et résultat attendu |
 | --- | --- |

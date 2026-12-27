@@ -52,7 +52,10 @@ dans un conteneur Fedora, sans qualifier la station de travail.
 python -m pytest -q tests/test_document_reception.py tests/test_atlas_office_reception.py
 ~~~
 
-## Préparer la campagne E05 après E00
+## Campagne E05
+
+Les contrôles automatiques se font avant E00. L'ouverture dans les
+applications du PC et l'avis humain viennent après.
 
 Les cas suivants complètent Atlas et doivent être exécutés sur des
 documents fictifs, avec les mêmes sources et versions de moteurs

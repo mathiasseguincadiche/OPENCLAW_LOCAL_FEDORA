@@ -32,24 +32,77 @@ techniques. Ne pas dupliquer l'état des projets, les moteurs ou les
 preuves. Aucun changement de permissions, de dépendances, de modèles
 ou de runtime n'est autorisé par la seule présence de ce programme.
 
-**Décision d'interface du 20 décembre 2026.** [L'ADR-G05-001](ARCHITECTURE_TRANSITION_OPENCLAW.md) remplace, en cible, « l'Atelier natif unique » par OpenClaw natif (Control UI et TUI/CLI). Le worker, les sept rôles, Ollama et les trois modèles sont conservés. Cette décision ne réceptionne aucun chantier E00–E13. Avant E00, aucune capacité native n'est mise en exploitation. Les lots G05-T1 à T7 préparent E04, E05, E02 et E12 sans les réceptionner.
+**Décision d'interface du 20 décembre 2026.** [L'ADR-G05-001](ARCHITECTURE_TRANSITION_OPENCLAW.md) remplace, en cible, « l'Atelier natif unique » par OpenClaw natif (Control UI et TUI/CLI). Le worker, les sept rôles, Ollama et les trois modèles sont conservés. Cette décision ne réceptionne aucun chantier E00–E13. Avant E00, aucune capacité native n'est mise en exploitation sur le PC ; son développement, lui, continue. Les lots G05-T1 à T7 préparent E04, E05, E02 et E12 sans les réceptionner.
 
 ## 2. Ordre et suivi des chantiers
 
-Les dépendances ci-dessous sont des gates de **réception**, non une
-interdiction de préparer en parallèle des tests sans effet de bord.
-Avant E00, limiter les travaux à la préparation et aux correctifs
-nécessaires au socle ; ne pas promouvoir de nouveau comportement.
-Après E00, livrer par petits lots, sans régression de la référence
-qualifiée. Les optimisations et la sécurité accompagnent chaque lot ;
-E11 et E12 consolident leurs résultats, sans les reporter à la fin.
+### Ordre de finalisation (décision D1)
+
+Décision de Mathias du 27 décembre 2026 ([registre](REGISTRE_DECISIONS_ARCHITECTURE.md#d-g11--gestion-des-changements-décidée-le-27-décembre-2026-non-réalisée)) :
+**terminer le développement et la qualification logicielle avant de
+solliciter le PC.** Elle remplace la règle « E00 avant tout nouveau
+comportement ».
+
+| Étape | Contenu | Passage à la suite |
+| --- | --- | --- |
+| 1 | G11-0, étude et décisions | PR fusionnée par Mathias |
+| 2 à 5 | G11-1, G11-2, G11-3, G11-4, dans cet ordre | Critères du lot, CI, contre-audit, fusion |
+| 6 | G11-5A, qualification logicielle | Partie logicielle des scénarios jouée |
+| 7 | Revue de couverture : G03 à G11, E00 à E13 | Chaque exigence classée |
+| 8 | Fonctions indispensables encore manquantes | Plus aucune exigence de classe 4 |
+| 9 | Audit transversal | Constats traités ou acceptés |
+| 10 | Répétition générale en environnement isolé | Les 24 points joués ou justifiés |
+| 11, 12 | Guides ; dépendances et distribution | Documentation et empreintes à jour |
+| 13 à 15 | Candidat final, contre-audit indépendant, gel | [Critères du gel](#6-gel-du-candidat-et-phase-physique) |
+| 16 | PC : Live USB, Fedora, C11, C12, E00, N01 à N16, G11-5B, B580 | Décision de Mathias |
+
+Avant l'étape 16, ne rien demander à Mathias sur son PC : ni clé USB,
+ni session Live, ni installation, ni mesure, ni compte personnel.
+Livrer par petits lots, avec retour arrière. Les optimisations et la
+sécurité accompagnent chaque lot ; E11 et E12 consolident leurs
+résultats, sans les reporter à la fin.
+
+### Trois dimensions, jamais confondues
+
+| Dimension | Question | États |
+| --- | --- | --- |
+| A. Implémentation | Le code, les erreurs, la documentation et les tests existent-ils ? | À développer, en cours, développé |
+| B. Qualification logicielle | A-t-on essayé avec la CI, des données inventées, de faux services, le vrai OpenClaw ou un systemd isolé ? | `NOT_RUN`, partielle, réussie, avec le commit |
+| C. Qualification physique | A-t-on essayé sur le PC, avec la B580, les vrais modèles et les vrais comptes ? | `NOT_RUN` jusqu'à l'étape 16 |
+
+Une fonction dont seule la dimension C manque n'est **pas manquante**.
+Elle n'est **pas entièrement qualifiée** non plus. Une réussite en B ne
+vaut jamais réussite en C. Un travail faisable sans le PC ne se classe
+pas « dépend du matériel » : un outil de mesure s'écrit avant les mesures.
+
+### Revue de couverture (étape 7)
+
+Chaque exigence reçoit une seule classe :
+
+1. disponible et vérifiée logiciellement ;
+2. disponible, qualification physique restante ;
+3. partiellement implémentée ;
+4. manquante et indispensable à la V1 ;
+5. amélioration facultative ;
+6. abandonnée par décision explicite ;
+7. hors périmètre.
+
+Point de départ : la [qualification V1](validation/V1_QUALIFICATION.md#6-feuille-de-route).
+Son groupe C (« après la V1 ») est à réexaminer, pas à promouvoir d'office :
+E01 à E13 ne deviennent pas des obligations. Mathias tranche le périmètre.
+Les sujets suspendus, dont G04-8, le restent jusqu'à sa décision.
+
+### Dépendances de réception
+
+Le tableau suivant ordonne la **réception sur le PC** (dimension C).
+Il n'interdit ni de développer ni de fusionner avant E00.
 
 **G11, fil commun et non chantier de plus.** L'[étude G11](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md)
 propose de suivre les conséquences documentaires d'un changement jusqu'à
 leur clôture. Elle sert surtout E09, puis E13, et s'appuie sur E03, E04,
 E05 et E12. Orientation validée par Mathias, avec quatre
-[décisions](REGISTRE_DECISIONS_ARCHITECTURE.md#d-g11--gestion-des-changements-décidée-le-27-décembre-2026-non-réalisée) ;
-aucun code fusionné avant E00.
+[décisions](REGISTRE_DECISIONS_ARCHITECTURE.md#d-g11--gestion-des-changements-décidée-le-27-décembre-2026-non-réalisée).
+Prochain chantier de développement : G11-1.
 
 Les états initiaux désignent les **nouveaux objectifs** E00–E13, pas
 la disparition des briques C01–C10 déjà réalisées et testées en CI.
@@ -529,14 +582,58 @@ Fiche de preuve pour chaque réception (à renseigner hors Git si privée) :
 Un résultat JSON ou une note de modèle ne remplace pas l'observation
 des effets réels. Publier uniquement des références expurgées.
 
-## 6. Prochaine action
+## 6. Gel du candidat et phase physique
 
-E00 est le chemin critique. Préparer le poste de test, le montage,
-le candidat npm autorisé et les sauvegardes conformément aux guides
-actifs. La première installation, les mesures et la réception physique
-nécessitent l'opérateur sur Fedora. Jusqu'à cette réception, garder
-le socle stable et préparer les corpus et contrats des futurs lots
-sans annoncer leur mise en service.
+**Conditions du gel.** Le candidat final a :
+
+- un SHA Git exact, avec la CI complète et réussie sur ce SHA ;
+- plus aucune exigence de classe 4 ;
+- les versions de Node, Python, OpenClaw et des dépendances, avec leurs fichiers de verrouillage ;
+- une archive npm approuvée par Mathias pour **cette** construction, avec son empreinte et un audit récent ;
+- aucune exception de sécurité expirée ou renouvelée d'office ;
+- une campagne aussi homogène que possible sur un seul commit ; tout résultat plus ancien porte sa date et son commit ;
+- la répétition générale, avec ce qui était réel et ce qui était simulé ;
+- la liste des fonctions disponibles et des limites ;
+- les procédures d'installation, de restauration et de diagnostic ;
+- la matrice des essais physiques restants ;
+- un contre-audit indépendant.
+
+Geler veut dire : le développement prévu est fini. Cela ne qualifie pas
+le PC. Ensuite, seuls une correction nécessaire à la réception, une mise
+à jour indispensable ou un défaut démontré changent la référence. Chaque
+changement est tracé, avec les essais à refaire. Aucune release sans
+décision de Mathias.
+
+**Répétition générale (étape 10).** Dans une machine isolée, avec un
+systemd réel si possible : installation neuve, première configuration,
+démarrage, contrôle, Atelier, relais, OpenClaw, rôles et missions,
+bascule, retour arrière, création puis modification d'un projet, analyse
+automatique, dossier de changement, mise à jour des documents,
+publication simulée, conflit, reprise après interruption, sauvegarde,
+restauration, mise à niveau, réparation, désinstallation, réinstallation.
+La [première répétition](validation/V1_QUALIFICATION.md#2-installation-répétée)
+sert de modèle : elle a trouvé des défauts que la CI ne voyait pas.
+
+**Échéances à suivre avant le gel**
+
+| Sujet | Échéance | Règle |
+| --- | --- | --- |
+| Exception Pillow | **5 janvier 2027** | À réexaminer avant ; aucun renouvellement automatique. Ensuite la CI devient rouge, c'est voulu |
+| Node (V1-11) | Avant le gel | Suivi jusqu'à correction par Fedora ou décision écrite |
+| Audit npm du candidat | Au gel, puis juste avant d'installer | Un avis élevé bloque |
+
+**Phase physique (étape 16), quand Mathias le décide :** sauvegarde du
+PC, références, clé USB, Live USB, compatibilité, accord, installation de
+Fedora, vérification du système et du stockage, mise à jour, précontrôles,
+installation de ClawFedora, C11, C12, [carnet E00](validation/EXCELLENCE_E00_CARNET.md),
+[N01 à N16](validation/RECEPTION_N01_N16.md) dans leur ordre, G11-5B, mesures
+B580, modèles et agents réels, livrables, corrections, décision finale.
+
+## 7. Prochaine action
+
+**G11-1, repérage fiable**, sur instruction de Mathias. Il commence par le
+[jeu de référence](validation/G11_MATRICE_QUALIFICATION.md#jeu-de-référence),
+pas par le code : voir son [point de départ](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md#point-de-départ-de-g11-1).
 
 Le programme ne donne aucune autorisation générale d'exécuter des
 actions sur le PC, les VM, les comptes GitHub ou Notion. Les

@@ -2,7 +2,7 @@
 
 [← Étude G11](../ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) · [Matrice d'essais](G11_MATRICE_QUALIFICATION.md) · [Validation et preuves](README.md)
 
-Mesures faites le 27 décembre 2026 dans un conteneur Linux, en lecture seule, sans modèle. Ce n'est **pas** le PC Fedora : les durées ne valent que comme ordre de grandeur.
+Mesures faites le 27 décembre 2026 dans un conteneur Linux, en lecture seule, sans modèle. Ce n'est **pas** le PC Fedora : les durées ne valent que comme ordre de grandeur. Le repérage n'utilise ni GPU ni modèle : ces mesures et leur suite (G11-1, G11-5A) n'attendent pas le PC.
 
 | Source | Révision |
 | --- | --- |

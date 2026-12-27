@@ -4,7 +4,7 @@
 
 Pour découvrir **ce que tu installes** avant de lancer les scripts, consulte le schéma des composants et le rôle d'OpenClaw/Ollama.
 
-**Premier essai prévu :** [Live USB Fedora 45 / GNOME 51](../LIVE_USB_FEDORA45_PREQUALIFICATION.md).
+**Premier essai sur le PC, en [dernière phase](../PROGRAMME_CLAWFEDORA_EXCELLENCE.md#ordre-de-finalisation-décision-d1) :** [Live USB Fedora 45 / GNOME 51](../LIVE_USB_FEDORA45_PREQUALIFICATION.md).
 Il vérifie le matériel sans installer l'atelier. Cette fiche s'applique ensuite à Fedora installé,
 avec l'[audit historique](../AUDIT_SOURCE_2026_10_27.md) comme contexte et [STATUS](../../STATUS.md) comme état des limites actuelles.
 
