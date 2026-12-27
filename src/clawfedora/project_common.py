@@ -106,7 +106,7 @@ def write_json(path: Path, payload: dict[str, Any], *, mode: int | None = None) 
             handle.flush()
             os.fsync(handle.fileno())
         temporary.replace(path)
-        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+        directory = os.open(temporary.parent, os.O_RDONLY | os.O_DIRECTORY)
         try:
             os.fsync(directory)
         finally:
