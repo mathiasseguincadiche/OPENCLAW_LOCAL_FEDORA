@@ -11,9 +11,10 @@ Ce jeu sert à juger le repérage des documents touchés par un changement. Il e
 | Cas, règles et outil de mesure | Fait, testé en CI |
 | Annotation de Claude | Publiée sans retouche, empreinte identique à celle annoncée |
 | Annotation de ChatGPT | Publiée sans retouche, SHA-256 `1730c73a0e3b64e3999043c6609a9e390dbedab93d7d2688ef6ab75a9c90bc83` |
-| Comparaison | Faite : [154 écarts et décisions demandées](G11_1_ARBITRAGE.md) |
-| Arbitrage de Mathias | **En attente** |
-| Mesure du moteur actuel | **`NOT_RUN`**, elle attend le jeu réconcilié |
+| Comparaison | Faite : [154 écarts](G11_1_ARBITRAGE.md) |
+| Arbitrage de Mathias | Fait le 27 décembre 2026 : D1-A, D2-A, D3-A, D4-A, V1, V2 et V3 validés |
+| [Jeu réconcilié](../../tests/fixtures/g11-1/reference.json) | Figé, SHA-256 `4894801b3ac0e8dd844d5071bda94c4bd948190b7b9715984ac1d3c6b2e7aa52` |
+| Mesure du moteur actuel | Faite : [résultats](G11_1_RESULTATS.md) |
 | Jeu réservé | À écrire par ChatGPT ou Mathias |
 
 Aucun comportement de production n'a été modifié. G11-1B n'est pas développé.
@@ -166,7 +167,9 @@ Ces cas préparent les scénarios ; ils ne les réussissent pas. Tous restent `N
 | Plafonds pour 3, 4, 5, 8, 16, 46, 350 et 362 documents | `test_plafonds`, `test_plafond_depasse_signale_sans_couper` |
 | Régression, deux campagnes, références différentes | `test_regression_et_references_differentes` |
 | Campagne incomplète | `test_campagne_incomplete_affichee` |
-| Réponses d'origine gardées | `test_arbitrage_garde_les_originaux` |
+| Réponses d'origine gardées, jeu figé refait à l'identique | `test_arbitrage_garde_les_originaux`, `test_annotations_publiees_intactes_et_arbitrage_fidele` |
+| Effectifs attendus du jeu | `test_effectifs_du_jeu_reconcilie` |
+| Campagne publiée cohérente, rien de perdu depuis | `test_campagne_publiee_se_recalcule`, `test_moteur_ne_perd_rien_depuis_la_campagne` |
 | Jeu réservé, avec un **faux** jeu | `test_faux_jeu_reserve_lu_et_mesure`, `test_jeu_reserve_mauvais_refuse` |
 
 ## Annotation en deux temps
@@ -198,7 +201,7 @@ Quatre sources restent séparées dans les rapports : le moteur de production, l
 
 ## Critères pour G11-1B
 
-Repris de la [matrice](G11_MATRICE_QUALIFICATION.md#critères-dacceptation), sans changement de seuil.
+[Situation du moteur actuel et point à décider sur le critère 6](G11_1_RESULTATS.md#critères-pour-g11-1b). Repris de la [matrice](G11_MATRICE_QUALIFICATION.md#critères-dacceptation), sans changement de seuil.
 
 | N° | Bloquant | Mesuré par |
 | --- | --- | --- |

@@ -235,6 +235,8 @@ Un objectif manqué ne bloque pas : il est publié, et Mathias décide. Ces nomb
 
 **Ce que ces critères ne prouvent pas.** Réussir à 100 % sur les relations déclarées montre que le code fait ce qu'on lui a dit, pas que les règles sont complètes. Aucune couverture totale des conséquences possibles n'est promise.
 
+**Mesure de départ, 27 décembre 2026 :** [moteur actuel et point à décider sur le critère 6](G11_1_RESULTATS.md).
+
 ## Règles de la campagne
 
 1. Écrire l'essai de refus avant la fonction.

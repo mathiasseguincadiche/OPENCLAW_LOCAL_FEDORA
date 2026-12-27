@@ -2,11 +2,13 @@
 
 [← Jeu de référence G11-1](G11_1_REFERENCE.md) · [Guide d'annotation](G11_1_ANNOTATION.md)
 
-**État : `READY_FOR_HUMAN_ARBITRATION`.** Aucune décision n'est encore prise. Le moteur n'a pas été lancé sur les cas : ces recommandations ne peuvent donc pas être influencées par son résultat.
+**État : arbitré par Mathias le 27 décembre 2026**, après contre-audit de ChatGPT. D1-A, D2-A, D3-A, D4-A, V1, V2 et V3 sont validés en entier. Ils ne concernent que ce jeu de référence, pas les décisions D1 à D4 de G11-0.
 
-Les deux annotations sont publiées sans retouche : [Claude](../../tests/fixtures/g11-1/annotations/claude.json), [ChatGPT](../../tests/fixtures/g11-1/annotations/chatgpt.json). Le [fichier d'arbitrage](../../tests/fixtures/g11-1/arbitrage.json) donne, pour chacun des 154 écarts, les deux justifications complètes, l'élément vérifié, le type et la recommandation.
+Ces recommandations ont été écrites avant de lancer le moteur sur les cas : son résultat n'a pas pu les influencer.
 
-Les recommandations viennent de Claude, qui est aussi un des deux annotateurs. Elles restent à contrôler.
+Les deux annotations sont publiées sans retouche : [Claude](../../tests/fixtures/g11-1/annotations/claude.json), [ChatGPT](../../tests/fixtures/g11-1/annotations/chatgpt.json). Le [fichier d'arbitrage](../../tests/fixtures/g11-1/arbitrage.json) donne, pour chacun des 154 écarts, les deux justifications complètes, l'élément vérifié, le type, la recommandation et la décision.
+
+Les recommandations viennent de Claude, qui est aussi un des deux annotateurs. ChatGPT les a contrôlées avant la décision.
 
 ## Résultats
 
@@ -39,7 +41,7 @@ En lignes Claude, en colonnes ChatGPT.
 | **Non concerné** | 4 | 5 | 1810 | 75 |
 | **Non analysable** | 0 | 0 | 0 | 3 |
 
-## Décisions demandées à Mathias
+## Décisions de Mathias
 
 ### D1. Comment juger un fichier Word ?
 
@@ -47,7 +49,7 @@ En lignes Claude, en colonnes ChatGPT.
 
 | Choix | Conséquence |
 | --- | --- |
-| **A. Selon son contenu réel (recommandé)** | 8 documents sont obligatoires mais illisibles : ils comptent toujours comme oubliés. Le manque du moteur reste visible |
+| **A. Selon son contenu réel (validé)** | 8 documents sont obligatoires mais illisibles : ils comptent toujours comme oubliés. Le manque du moteur reste visible |
 | B. Toujours « non analysable » | Ces 8 oublis disparaissent du calcul. Le rappel paraît meilleur |
 
 | Fichiers contenant l'information touchée ou l'état décrit | Cas |
@@ -64,7 +66,7 @@ En lignes Claude, en colonnes ChatGPT.
 
 | Choix | Conséquence |
 | --- | --- |
-| **A. « Possible » (recommandé)** | La page est encore exacte. La corriger tout de suite la rendrait fausse |
+| **A. « Possible » (validé)** | La page est encore exacte. La corriger tout de suite la rendrait fausse |
 | B. « Obligatoire » | Toute décision ouvre aussitôt une correction : 4 obligatoires de plus |
 
 | Cas | Documents | Claude | ChatGPT | Recommandation | Type | Élément vérifié |
@@ -76,7 +78,7 @@ En lignes Claude, en colonnes ChatGPT.
 
 | Choix | Conséquence |
 | --- | --- |
-| **A. « Obligatoire » (recommandé)** | Le conflit doit remonter : soit la règle change, soit le réglage est refusé |
+| **A. « Obligatoire » (validé)** | Le conflit doit remonter : soit la règle change, soit le réglage est refusé |
 | B. « Possible » | La règle n'est pas fausse, c'est le réglage qui l'est. Le conflit peut passer inaperçu |
 
 | Cas | Documents | Claude | ChatGPT | Recommandation | Type | Élément vérifié |
@@ -89,16 +91,16 @@ En lignes Claude, en colonnes ChatGPT.
 
 | Choix | Conséquence |
 | --- | --- |
-| **A. « Obligatoire » (recommandé)** | Une action est nécessaire, sinon la CI échoue. Mais ce seul cas pèse 22 des 110 conséquences implicites : le rappel sera publié **avec et sans lui** |
+| **A. « Obligatoire » (validé)** | Une action est nécessaire, sinon la CI échoue. Mais ce seul cas pèse 22 des 110 conséquences implicites : le rappel sera publié **avec et sans lui** |
 | B. « Possible » | Leur texte n'est pas faux. Le total implicite descend à 88 |
 
 | Cas | Documents | Claude | ChatGPT | Recommandation | Type | Élément vérifié |
 | --- | --- | --- | --- | --- | --- | --- |
 | OPS-008 | `docs/CHARTE_GITHUB.md`<br>`docs/apprentissage/01-application.md`<br>`docs/apprentissage/02-architecture.md`<br>`docs/apprentissage/03-linux-reseau.md`<br>`docs/apprentissage/04-terraform.md`<br>`docs/apprentissage/05-ansible.md`<br>`docs/apprentissage/06-conteneurs.md`<br>`docs/apprentissage/07-k3s.md`<br>`docs/apprentissage/08-cicd.md`<br>`docs/apprentissage/09-supervision.md`<br>`docs/apprentissage/10-maintenance.md`<br>`docs/apprentissage/11-sauvegarde-reprise.md`<br>`docs/apprentissage/12-diagnostic.md`<br>`docs/apprentissage/13-autonomie.md`<br>`docs/apprentissage/README.md`<br>`docs/apprentissage/corriges.md`<br>`docs/apprentissage/evaluations.md`<br>`docs/templates/ARCHITECTURE-ADR.md`<br>`docs/templates/PREUVE.md`<br>`docs/templates/README-PROJET.md`<br>`docs/templates/RELEASE-NOTES.md`<br>`docs/templates/RUNBOOK.md` | Possible | Obligatoire | **Obligatoire** | décision métier | Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux. |
 
-## À valider en bloc
+## Validé en bloc
 
-Ces lignes se règlent en lisant les documents ou le guide. Elles ne changent aucune règle du projet. Mathias peut accepter l'ensemble ou en sortir une ligne.
+Ces lignes se règlent en lisant les documents ou le guide. Elles ne changent aucune règle du projet. Mathias a accepté l'ensemble.
 
 ### V1. Erreurs de fait
 
@@ -155,7 +157,7 @@ ChatGPT a mieux appliqué le guide : une image non lue est « non analysable ».
 | `docs/images/opsdesk-presentation-du-projet.png` | OPS-006, OPS-011, OPS-012 |
 | `docs/schemas/photo-baie.png` | SYN-001, SYN-002, SYN-005, SYN-006, SYN-007, SYN-008, SYN-009, SYN-010, SYN-011, SYN-012, SYN-013, SYN-014, SYN-015, SYN-016, SYN-017, SYN-018, SYN-020, SYN-021, SYN-039 |
 
-## Jeu obtenu si tout est accepté
+## Jeu obtenu
 
 | | Nombre |
 | --- | --- |
@@ -167,6 +169,4 @@ ChatGPT a mieux appliqué le guide : une image non lue est « non analysable ».
 
 ## Ensuite
 
-1. Mathias répond aux décisions D1 à D4 et valide V1 à V3.
-2. Le jeu réconcilié est construit et figé par son empreinte.
-3. Le moteur actuel est mesuré, sans être modifié.
+Le [jeu réconcilié](../../tests/fixtures/g11-1/reference.json) est figé (SHA-256 `4894801b3ac0e8dd844d5071bda94c4bd948190b7b9715984ac1d3c6b2e7aa52`) et le [moteur actuel est mesuré](G11_1_RESULTATS.md).

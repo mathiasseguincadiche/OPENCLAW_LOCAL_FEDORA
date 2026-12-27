@@ -230,6 +230,34 @@ def test_effectifs_du_jeu_reconcilie() -> None:
     assert sum(not x["analysable"] for x in attendus) == 9
 
 
+def test_campagne_publiee_se_recalcule() -> None:
+    """Les totaux publiés viennent du détail par cas, sur le jeu figé."""
+    campagne_ = json.loads((ref.DONNEES / "campagne-initiale.json").read_text())
+    assert campagne_["donnees"]["reference_sha256"] == REFERENCE
+    assert campagne_["moteur"]["modifie_localement"] is False
+    ids = [r["id"] for r in campagne_["cas"]]
+    assert campagne_["totaux"] == mes.totaux(campagne_["cas"], ids)
+    assert campagne_["sous_ensembles"] == mes.sous_ensembles(campagne_["cas"], ids)
+    parts = campagne_["sous_ensembles"]
+    assert [parts[n]["cas_executes"] for n in (
+        "SYN", "OPS", "sans G11-OPS-008", "OPS sans G11-OPS-008")] == [39, 15, 53, 14]
+
+
+def test_moteur_ne_perd_rien_depuis_la_campagne() -> None:
+    """Projets inventés rejoués : les oublis connus sont permis, une perte ne l'est pas."""
+    publiee = json.loads((ref.DONNEES / "campagne-initiale.json").read_text())
+    reponses = json.loads((ref.DONNEES / "reference.json").read_text())["cas"]
+    rejouee = mes.mesurer(ref.tous_les_cas(None), reponses, publiee["donnees"])
+    assert rejouee["totaux"]["cas_executes"] == 39
+    assert mes.comparer_campagnes(publiee, rejouee)["perdues"] == []
+    if rejouee["moteur"]["fichier_sha256"] == publiee["moteur"]["fichier_sha256"]:
+        anciens = {r["id"]: r for r in publiee["cas"]}
+        for r in rejouee["cas"]:
+            volatils = {"duree_ms", "controles_existants"}
+            assert {k: v for k, v in r.items() if k not in volatils} == {
+                k: v for k, v in anciens[r["id"]].items() if k not in volatils}
+
+
 # --- Calculs -------------------------------------------------------------------------------
 
 
