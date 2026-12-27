@@ -233,6 +233,19 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 | Module amont `skill-workshop` | Coupé : `enabled: false` dans la configuration, et refus de démarrer s'il revient |
 | Catalogue ClawHub au démarrage | Lecture publique acceptée comme résidu documenté, à revoir à la prochaine mise à jour |
 
+## D-G11 — Gestion des changements (décidée le 27 décembre 2026, non réalisée)
+
+Mathias valide l'orientation de l'[étude G11-0](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) : un dossier de changement local, une seule commande `/changement`, des lots G11-1 à G11-5, sans agent, modèle, service ni dépendance de plus. Les corrections du contre-audit CA-600 attendent un dernier contre-audit. Aucun code.
+
+| N° | Décision |
+| --- | --- |
+| D1 | **Réception E00 d'abord**, sur le candidat issu de la PR 599. G11-1 peut être préparé dans une branche à part, sur instruction. Aucun code G11 fusionné avant E00. Les corrections nécessaires au socle restent possibles ; chaque nouvelle référence de réception est identifiée |
+| D2 | **Draw.io** pour les schémas d'architecture personnalisés, **SVG** pour la publication, PNG si le support l'exige. Un Mermaid existant est signalé, ni supprimé ni réécrit ; il reste permis là où il est déjà utile. Les agents n'en produisent pas : leur consigne ne change pas |
+| D3 | **Carte d'OpsDesk en local** dans ClawFedora, dans les sauvegardes. Rien d'automatique dans son dépôt. Export volontaire possible |
+| D4 | **Approbation groupée**, dans la seconde PR de G11-4 : aperçu complet, choix des opérations, ensemble exact, fraîcheur contrôlée, suivi par destination. Jamais une autorisation pour la suite |
+
+Deux règles s'y ajoutent : une décision documentaire tombe quand sa source change, et l'analyse locale part seule après une livraison validée. Aucune ne permet de publier.
+
 ## À décider
 
 | Sujet | Constat | Options |

@@ -13,7 +13,7 @@ Une même identité et un même vocabulaire pour tous les livrables : un lecteur
 5. **Deux axes d'état** : Avancement (Prévu, En cours, Réalisé, Abandonné) et Contrôle (Vérifié, Échec constaté, Non vérifié).
 6. **Aucun qualificatif non démontré** : ni « robuste », ni « sécurisé », ni « performant » sans mesure.
 7. **Une source de vérité par sujet.** GitHub porte la réalisation et la documentation opérationnelle, Notion la formation et le suivi personnel ; un lien remplace une copie.
-8. **Des schémas Draw.io exportés en SVG**, jamais Mermaid, avec un texte alternatif sur chaque image.
+8. **Des schémas Draw.io exportés en SVG**, avec un texte alternatif sur chaque image. Pas de nouveau schéma d'architecture en Mermaid ; un bloc Mermaid existant et utile peut rester ([D2](REGISTRE_DECISIONS_ARCHITECTURE.md#d-g11--gestion-des-changements-décidée-le-27-décembre-2026-non-réalisée)).
 9. **Un contraste WCAG AA** (4,5:1 pour le texte), lisible en thème clair, en thème sombre et sur mobile.
 10. **Court.** Un recruteur comprend le projet en une minute ; un débutant suit la procédure sans aide.
 

@@ -23,7 +23,8 @@ n'est pas une identité de marque dessinée à la main.
 
 ## Schémas Draw.io
 
-Toujours conserver la source éditable et le SVG. Pas de Mermaid.
+Toujours conserver la source éditable et le SVG. Le studio ne produit pas
+de Mermaid ; un bloc existant et utile peut rester.
 
 | Layout | Usage |
 | --- | --- |

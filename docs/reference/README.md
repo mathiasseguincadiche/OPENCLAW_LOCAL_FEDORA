@@ -24,6 +24,7 @@ Les fichiers YAML/JSON du dossier `config/` et le code de `src/` font foi lorsqu
 ## Architecture, modèles et performance
 
 - [Transition vers OpenClaw natif — étude G05-T0 et ADR-G05-001](../ARCHITECTURE_TRANSITION_OPENCLAW.md) : décision validée, réalisation non commencée.
+- [Gestion des changements et cohérence documentaire — étude G11-0](../ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) : orientation validée, aucun code.
 
 - [Qualification des trois modèles sur cible](../EXCELLENCE_NATIVE_QUALIFICATION.md)
 - [Profils d'inférence](../EXCELLENCE_INFERENCE_PROFILES.md)

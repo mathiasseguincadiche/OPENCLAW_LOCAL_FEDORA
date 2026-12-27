@@ -134,6 +134,8 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **Confort de l'interface OpenClaw (fusionné, PR #592).** Mesuré pour la première fois, avec Chromium et l'identité `quotidien` : français, thèmes clair et sombre, petites fenêtres, zoom 200 %, conversation entière au clavier. Quatre défauts mineurs, tous amont. Firefox, Orca et poste : `NOT_RUN`. [Rapport](docs/validation/G05_CONFORT_INTERFACE.md).
 
+**G11-0 — étude de la gestion des changements (27 décembre 2026).** Architecture sans code : un dossier de changement, clos seulement quand chaque conséquence repérée est traitée ou acceptée. [Étude](docs/ARCHITECTURE_G11_GESTION_CHANGEMENTS.md). Orientation et choix D1 à D4 [validés par Mathias](docs/REGISTRE_DECISIONS_ARCHITECTURE.md#d-g11--gestion-des-changements-décidée-le-27-décembre-2026-non-réalisée) ; corrections CA-600 à contre-auditer. Aucun code G11 fusionné avant la réception E00. Les 74 scénarios sont `NOT_RUN`.
+
 ## Bilan de préparation F06f — 14 décembre 2026
 
 La [revue finale F06f](docs/audits/2026-12-14/F06F.md) consolide F01–F06 et définit les conditions de passage vers les essais physiques. La [PR #541](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/541) est fusionnée et sa CI de main est verte : le verdict de préparation est `READY_FOR_LIVE_PREFLIGHT` pour cette référence, et non une autorisation d'installation. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED`. La prochaine étape recommandée est Try Fedora sans mutation des disques internes.
