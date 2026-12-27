@@ -120,31 +120,45 @@ encore une recette réelle : ne pas les déclarer certifiés par la CI.
 ## 3. Changement technique → revue documentaire ciblée
 
 `clawfedora_impact` prépare une liste de relecture **dans un snapshot local
-autorisé**, sans accès réseau, GitHub distant ni Notion distant. Il relève
-les références Markdown ou mentions littérales constatées, plus quelques
-fichiers potentiellement affectés par type de source.
+autorisé**, sans accès réseau, GitHub distant ni Notion distant. Avec la copie
+précédente du projet, il compare les contenus : anciennes valeurs, versions,
+listes, liens cassés, déplacements, règles de relecture, texte des schémas.
 
 Entrée de l'outil :
 
 ~~~json
 {
   "scope": "projects/exemple",
-  "changed_paths": ["docs/diagrams/architecture.drawio", "compose.yaml"]
+  "base_scope": "projects/exemple-avant"
 }
 ~~~
 
-Usage indépendant en terminal sur une copie de projet **déjà disponible** :
+Sans `base_scope`, donner `changed_paths`, la liste des fichiers modifiés. Le
+moteur ne connaît alors que leurs noms, et le rapport l'annonce (`NAMES_ONLY`).
+
+Usage indépendant en terminal, entre deux commits d'un clone **déjà
+disponible** :
 
 ~~~bash
-python -m clawfedora.document_impact --path /chemin/du/snapshot \
-  --changed docs/diagrams/architecture.drawio --changed compose.yaml
+python -m clawfedora.document_impact --path /chemin/du/clone \
+  --base SHA_COMPLET_AVANT --target SHA_COMPLET_APRES --text
 ~~~
 
+Ou entre deux dossiers : `--path APRES --before AVANT`. Sans `--text`, la sortie
+est en JSON.
+
 La sortie vaut `REVIEW_QUEUE_NOT_SYNCHRONIZATION` :
+- `NOW` : à relire maintenant. `LATER` : indices plus faibles, toujours affichés ;
+- seule une ligne `CONTRADICTION` est démontrée. Une ancienne valeur encore
+  écrite reste un indice à lire ;
+- `documents_not_read` nomme chaque document non lu, avec la raison ;
 - `direct_references` signifie une occurrence **lue**, pas une contradiction ;
 - `potential_review` signifie un fichier à vérifier, pas un défaut prouvé ;
 - `NOT_CHECKED` peut signifier source absente du snapshot partiel ;
 - chaque page ou image Notion reste `NOT_CHECKED_EXPLICIT_EXPORT_REQUIRED`.
+
+Ce que le moteur trouve et ce qu'il manque :
+[résultats mesurés](validation/G11_1B_RESULTATS.md).
 
 **Ne jamais** modifier automatiquement Notion après un changement GitHub :
 la source technique, les images publiées et les notes privées ont des droits

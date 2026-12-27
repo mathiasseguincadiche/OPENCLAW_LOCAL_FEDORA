@@ -28,7 +28,8 @@ contrat contient `schema: 1` et un tableau `checks`.
   les clés imbriquées. `text` lit la version du fichier entier et utilise
   une liste vide. `markdown_table` lit la première valeur en code de la
   deuxième colonne. Le sélecteur indique le titre de section et le
-  libellé de la première colonne.
+  libellé de la première colonne. Une cellule sans code est acceptée
+  si elle ne contient que la version.
 - Une règle `path` indique `id`, `document` et `target`. Elle vérifie
   que le chemin technique versionné est cité au début d'un fragment de
   code en ligne ou d'une commande dans un bloc shell. Les exemples sont
@@ -45,5 +46,32 @@ Une déclaration absente ou ambiguë reste à vérifier. La commande
 renvoie `0` si tous les contrôles concordent, `1` si le rapport
 contient des écarts ou des contrôles à revoir et `2` pour un refus.
 Les valeurs déclarées ne prouvent pas les versions installées.
+
+## Règle de relecture
+
+Une règle `review` dit : « si ceci change, relire cela ». Le
+[repérage d'impact](METHODES_V26_CLAWFEDORA.md#3-changement-technique--revue-documentaire-ciblée)
+l'applique à un changement. Le contrôle de cohérence vérifie seulement que
+ses fichiers existent.
+
+~~~json
+{
+  "id": "supervision-exploitation",
+  "kind": "review",
+  "when": ["supervision/**"],
+  "review": ["docs/exploitation.md"]
+}
+~~~
+
+| Champ | Rôle |
+| --- | --- |
+| `when` | Chemins qui déclenchent, 1 à 20. `*` reste dans un dossier, `**` traverse les dossiers |
+| `review` | Documents à relire, 1 à 20 |
+| `contains` | Facultatif : seulement si une ligne modifiée contient ce texte |
+| `strict` | Facultatif, `true` ou `false` : repris dans le rapport. La clôture qui s'en servira viendra avec G11-2 |
+
+Un document de la règle qui n'existe pas est signalé. Un contrat invalide
+est annoncé, et aucune de ses règles n'est appliquée. Une nouvelle règle
+dans le contrat de ce dépôt reste une décision de Mathias.
 
 [Rattacher les preuves CI et les workflows au commit](GITHUB_DOCUMENTARY_CI.md).

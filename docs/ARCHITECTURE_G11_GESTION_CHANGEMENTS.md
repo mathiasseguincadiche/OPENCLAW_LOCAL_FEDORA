@@ -56,7 +56,7 @@ Hors objectif : synchroniser tout automatiquement, garantir qu'aucun document n'
 
 | Capacité | Implémentation | Tests | Preuves | Limites | Réutilisation |
 | --- | --- | --- | --- | --- | --- |
-| Repérer les documents qui citent un fichier | `document_impact.py`, outil `clawfedora_impact` (4 rôles) | `test_v26_method_tools.py` | CI, MESURÉ | Markdown seul, sans suite ni version, omissions muettes, 350 documents | `EXISTING_TO_EXTEND` |
+| Repérer les documents qui citent un fichier | `document_impact.py`, outil `clawfedora_impact` (4 rôles) | `test_v26_method_tools.py` | CI, MESURÉ | Au moment de l'étude : Markdown seul, sans suite ni version, omissions muettes, 350 documents. [Étendu en G11-1B](validation/G11_1B_RESULTATS.md) | `EXISTING_TO_EXTEND` |
 | Comparer deux commits d'un dépôt | `github_refresh.py` | `test_github_refresh.py` | CI, réseau simulé | Pas de renommage ; en ligne de commande seulement | `EXISTING_TO_EXTEND` |
 | Déclarer une source et ses copies | `github_document_coherence.py`, `.github/clawfedora-doc-contract.json` | `test_github_document_coherence.py` | CI, MESURÉ (7 règles) | Versions et chemins ; ne lit pas un `Dockerfile` ni une phrase | `EXISTING_TO_EXTEND` |
 | Vérifier liens et ancres à un commit | `github_document_links.py` | `test_github_document_*.py` | CI, MESURÉ sur OpsDesk | Markdown ; liens externes non suivis | `EXISTING_REUSABLE` |
@@ -862,7 +862,7 @@ Découpage validé par Mathias. Chaque lot est développé, testé, contre-audit
 | Objectif | Une liste juste, avec ses raisons et ses trous |
 | Réutilise | `document_impact`, `github_refresh`, contrat, liens, inventaire à un commit |
 | Modifie | Ces modules, l'outil `clawfedora_impact`, le contrat de ce dépôt |
-| Nouveau module | Aucun prévu |
+| Nouveau module | Aucun prévu. G11-1B en a ajouté deux, `document_states.py` et `document_signals.py`, pour ne pas faire un seul fichier de 1 700 lignes |
 | Avant le code | Jeu de référence annoté, moteur actuel mesuré dessus, objectifs figés |
 | Dépend de | G11-0 fusionné et instruction de Mathias |
 | Tests | Scénarios 1 à 8, 10, 26 à 30, 32, 33, 41 à 43, 72 |
@@ -872,7 +872,7 @@ Découpage validé par Mathias. Chaque lot est développé, testé, contre-audit
 
 #### Point de départ de G11-1
 
-Deux PR, pour que la mesure précède vraiment le code. La première, G11-1A, est [en cours](validation/G11_1_REFERENCE.md) ; la seconde, G11-1B, n'est pas développée :
+Deux PR, pour que la mesure précède vraiment le code. La première, G11-1A, est [fusionnée](validation/G11_1_REFERENCE.md) ; la seconde, G11-1B, est [développée](validation/G11_1B_RESULTATS.md), à contre-auditer. L'actualisation d'un projet importé (`github_refresh`) ne l'appelle pas encore : ce lien appartient au dossier de changement, G11-2.
 
 1. **Jeu de référence, sans toucher au moteur.** Projets inventés, commits d'OpsDesk en lecture seule, moteur actuel mesuré, objectifs figés.
 2. **Moteur**, jugé sur ce jeu.

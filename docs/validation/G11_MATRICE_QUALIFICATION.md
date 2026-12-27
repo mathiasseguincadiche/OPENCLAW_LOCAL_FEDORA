@@ -2,7 +2,7 @@
 
 [← Étude G11](../ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) · [Mesures](G11_MESURES_IMPACT.md) · [Validation et preuves](README.md)
 
-**Tous les essais sont `NOT_RUN` : les fonctions n'existent pas encore.** Cette matrice fixe les attentes avant d'écrire le code. Les scénarios 1 à 40 viennent du mandat, 41 à 48 de l'étude, 49 à 74 du contre-audit CA-600.
+**Seul le repérage existe (G11-1B).** Les scénarios 1 à 8, 10, 26 à 30, 32, 33, 41 à 43 et 72 ont été joués pour cette partie : [relevé](G11_1B_RESULTATS.md#scénarios-de-la-matrice). Tous les autres, et tout ce qui touche au dossier, à la clôture ou au PC, sont `NOT_RUN`. Cette matrice fixe les attentes avant d'écrire le code. Les scénarios 1 à 40 viennent du mandat, 41 à 48 de l'étude, 49 à 74 du contre-audit CA-600.
 
 | Type | Où | Ce que cela prouve |
 | --- | --- | --- |
@@ -207,7 +207,7 @@ Exemple inventé : `db/Dockerfile` passe de `postgres:17` à `postgres:18`.
 3. Aucune conséquence trouvée par le moteur actuel n'est perdue, sauf une fausse citation corrigée et justifiée.
 4. Cas sans conséquence : aucune contradiction affirmée.
 5. Rappel implicite supérieur à celui du moteur actuel.
-6. Lecture demandée, hors contradictions et règles déclarées : dix documents par changement en moyenne au plus, et jamais plus que le plafond du projet (ci-dessous).
+6. Lecture demandée, hors contradictions et règles déclarées : dix documents par changement en moyenne au plus, et jamais plus que le plafond du projet (ci-dessous). **Option A, décidée par Mathias avant le code de G11-1B :** pour juger un cas annoté, le plafond ne descend jamais sous le nombre de conséquences implicites lisibles de ce cas.
 
 **Plafond par changement, proportionné au projet**
 
@@ -235,7 +235,7 @@ Un objectif manqué ne bloque pas : il est publié, et Mathias décide. Ces nomb
 
 **Ce que ces critères ne prouvent pas.** Réussir à 100 % sur les relations déclarées montre que le code fait ce qu'on lui a dit, pas que les règles sont complètes. Aucune couverture totale des conséquences possibles n'est promise.
 
-**Mesure de départ, 27 décembre 2026 :** [moteur actuel et point à décider sur le critère 6](G11_1_RESULTATS.md).
+**Mesure de départ, 27 décembre 2026 :** [ancien moteur](G11_1_RESULTATS.md). **Après G11-1B :** [nouveau moteur](G11_1B_RESULTATS.md).
 
 ## Règles de la campagne
 

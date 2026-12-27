@@ -4,6 +4,16 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Repérage des documents à relire — 27 décembre 2026
+
+`clawfedora_impact` compare maintenant deux états d'un projet. [Résultats, limites et mode d'emploi](docs/validation/G11_1B_RESULTATS.md).
+
+- Il cherche les anciennes valeurs, versions, réseaux, durées, listes et commandes encore écrits, et les liens cassés par le changement.
+- Il lit le texte des schémas SVG et Draw.io, reconnaît les déplacements et accepte 5 000 documents au lieu de 350.
+- Chaque document non lu est nommé, avec sa raison. L'import GitHub nomme aussi ce qu'il laisse de côté.
+- Nouvelle règle `review` dans le contrat documentaire : « si ceci change, relire cela ».
+- Deux listes : à relire maintenant, à consulter ensuite. Les anciens appels de l'outil marchent toujours.
+
 ### Audit final avant installation — 26 décembre 2026
 
 L'installation complète a été répétée pour la première fois sur un vrai systemd isolé. Elle s'arrêtait à trois endroits ; tous sont corrigés. [Rapport](docs/validation/V1_QUALIFICATION.md).
