@@ -15,9 +15,9 @@ Ce jeu sert à juger le repérage des documents touchés par un changement. Il e
 | Arbitrage de Mathias | Fait le 27 décembre 2026 : D1-A, D2-A, D3-A, D4-A, V1, V2 et V3 validés |
 | [Jeu réconcilié](../../tests/fixtures/g11-1/reference.json) | Figé, SHA-256 `4894801b3ac0e8dd844d5071bda94c4bd948190b7b9715984ac1d3c6b2e7aa52` |
 | Mesure du moteur actuel | Faite : [résultats](G11_1_RESULTATS.md) |
-| Jeu réservé | À écrire par ChatGPT ou Mathias |
+| Jeu réservé | Écrit par ChatGPT, 12 scénarios, hors du dépôt, jamais vu par Claude. SHA-256 `75ca836dd4fa292d51b512d8dc4df5e29c2746f256ca16a44c049a4dc922461f` |
 
-Aucun comportement de production n'a été modifié. G11-1B n'est pas développé.
+G11-1A n'a modifié aucun comportement de production. Suite : [nouveau moteur, G11-1B](G11_1B_RESULTATS.md), jugé sur ce jeu sans y toucher.
 
 ## Contenu
 
@@ -216,7 +216,7 @@ Quatre sources restent séparées dans les rapports : le moteur de production, l
 
 **Objectifs non bloquants :** rappel implicite d'au moins 50 %, précision d'au moins 50 %. Un objectif peut être revu une seule fois, après la mesure du moteur actuel et avant le code, avec accord de Mathias.
 
-**Plafonds,** hors contradictions et règles déclarées : dix documents par changement en moyenne ; par projet, le plus grand de quatre et du quart des documents Markdown, arrondi au-dessus. Pas de plafond jusqu'à quatre documents. Un dépassement est signalé, jamais coupé.
+**Plafonds,** hors contradictions et règles déclarées : dix documents par changement en moyenne ; par projet, le plus grand de quatre et du quart des documents Markdown, arrondi au-dessus. Pas de plafond jusqu'à quatre documents. Un dépassement est signalé, jamais coupé. **Option A, décidée par Mathias :** pour juger un cas, le plafond ne descend jamais sous le nombre de ses conséquences implicites lisibles.
 
 | Documents | 3 | 4 | 5 | 8 | 16 | 46 | 350 | 362 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -291,5 +291,5 @@ La CI ne lit que les projets inventés. Les cas OpsDesk se rejouent à la demand
 - 54 cas ne représentent pas tous les projets possibles.
 - Les projets inventés sont petits, et écrits par Claude.
 - OpsDesk est un seul dépôt. Ses commits ne contiennent aucune règle déclarée.
-- L'historique des projets inventés est une simple liste de fichiers modifiés ensemble. G11-1B devra en faire de vrais commits.
+- L'historique des projets inventés est une simple liste de fichiers modifiés ensemble. Les vrais commits sont essayés à part, dans `tests/test_document_impact.py` et sur OpsDesk.
 - Durées et mémoire mesurées ici ne sont pas celles du PC Fedora.

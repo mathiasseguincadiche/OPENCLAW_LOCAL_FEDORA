@@ -139,11 +139,12 @@ const definitions = [
       }
     }
   }, ["kind","content"]],
-  ["clawfedora_impact", "Préparer une revue locale des documents GitHub affectés par un changement de fichier. Ne vérifie pas Notion en direct et ne synchronise rien. Le scope est un répertoire snapshot relatif au workspace.", {
+  ["clawfedora_impact", "Préparer une revue locale des documents GitHub affectés par un changement de fichier. Ne vérifie pas Notion en direct et ne synchronise rien. Le scope est un répertoire snapshot relatif au workspace. Ajouter base_scope (copie précédente du même projet) pour comparer les contenus ; changed_paths devient alors facultatif. NOW = à relire, LATER = indices plus faibles.", {
     scope: {type:"string",minLength:1,maxLength:200},
+    base_scope: {type:"string",minLength:1,maxLength:200},
     changed_paths: {type:"array",minItems:1,maxItems:25,uniqueItems:true,
       items:{type:"string",minLength:1,maxLength:240}}
-  }, ["scope","changed_paths"]],
+  }, ["scope"]],
   ["clawfedora_check", "DevOps/sécurité/audit: syntaxe JSON/YAML/Python et alertes OPS statiques; aucune exécution.", { format: { type: "string", enum: ["json", "yaml", "python", "text"] }, content: string }, ["format", "content"]],
 ];
 definitions.push(

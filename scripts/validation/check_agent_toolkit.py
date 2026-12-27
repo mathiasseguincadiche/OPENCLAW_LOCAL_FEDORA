@@ -67,6 +67,7 @@ for (const [name,role,params] of [
  ['clawfedora_doc_links','redacteur-pedagogique',{scope:'.',document:'guide.md',content:'# Guide'}],
  ['clawfedora_doc_review','redacteur-pedagogique',{kind:'readme',content:'# Guide'}],
  ['clawfedora_impact','ingenieur-devops',{scope:'.',changed_paths:['README.md']}],
+ ['clawfedora_impact','ingenieur-devops',{scope:'.',base_scope:'.'}],
  ['clawfedora_tool_status','chef-operations',{}],
  ['clawfedora_ci_report','chef-operations',{format:'ci-checks',content:JSON.stringify({checks:[{tool:'restore',exit_code:0}]})}],
 ]) {

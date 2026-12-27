@@ -104,7 +104,8 @@ E05 et E12. Orientation validée par Mathias, avec quatre
 [décisions](REGISTRE_DECISIONS_ARCHITECTURE.md#d-g11--gestion-des-changements-décidée-le-27-décembre-2026-non-réalisée).
 G11-1A : [jeu de référence](validation/G11_1_REFERENCE.md) figé et
 [moteur actuel mesuré](validation/G11_1_RESULTATS.md).
-G11-1B, le nouveau moteur, n'est pas développé.
+G11-1B : [nouveau moteur](validation/G11_1B_RESULTATS.md) développé et
+mesuré, à contre-auditer. G11-2 à G11-5 ne sont pas commencés.
 
 Les états initiaux désignent les **nouveaux objectifs** E00–E13, pas
 la disparition des briques C01–C10 déjà réalisées et testées en CI.
@@ -633,11 +634,9 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 
 ## 7. Prochaine action
 
-**G11-1A**, jeu de référence et [mesure du moteur actuel](validation/G11_1_RESULTATS.md) :
-contre-audit, fusion par Mathias, puis sa décision sur le plafond de lecture et le
-dépôt du jeu réservé. **G11-1B**, le nouveau moteur, viendra ensuite, sur son
-instruction : voir le
-[point de départ](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md#point-de-départ-de-g11-1).
+**G11-1B**, [nouveau moteur de repérage](validation/G11_1B_RESULTATS.md) :
+contre-audit de ChatGPT, puis décision et fusion par Mathias. **G11-2**, le
+dossier de changement, viendra ensuite, sur son instruction.
 
 Le programme ne donne aucune autorisation générale d'exécuter des
 actions sur le PC, les VM, les comptes GitHub ou Notion. Les

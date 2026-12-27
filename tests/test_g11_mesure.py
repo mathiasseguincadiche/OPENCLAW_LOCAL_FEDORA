@@ -19,6 +19,8 @@ sys.path.insert(0, str(ROOT / "scripts" / "validation"))
 import g11_mesure as mes  # noqa: E402
 import g11_reference as ref  # noqa: E402
 
+from clawfedora import document_impact  # noqa: E402
+
 DOCS = {"G11-SYN-901": ["a.md", "b.md", "c.md", "d.md", "e.png"], "G11-SYN-902": ["a.md"]}
 SHA = "0" * 64
 CHATGPT = "1730c73a0e3b64e3999043c6609a9e390dbedab93d7d2688ef6ab75a9c90bc83"
@@ -244,13 +246,69 @@ def test_campagne_publiee_se_recalcule() -> None:
         "SYN", "OPS", "sans G11-OPS-008", "OPS sans G11-OPS-008")] == [39, 15, 53, 14]
 
 
+def test_campagne_g11_1b_se_recalcule_et_se_rejoue() -> None:
+    publiee = json.loads((ref.DONNEES / "campagne-g11-1b.json").read_text())
+    initiale = json.loads((ref.DONNEES / "campagne-initiale.json").read_text())
+    ids = [r["id"] for r in publiee["cas"]]
+    assert publiee["donnees"] == initiale["donnees"]
+    assert publiee["moteur"]["modifie_localement"] is False
+    assert publiee["totaux"] == mes.totaux(publiee["cas"], ids)
+    assert publiee["sous_ensembles"] == mes.sous_ensembles(publiee["cas"], ids)
+    assert mes.comparer_campagnes(initiale, publiee)["perdues"] == []
+    reponses = json.loads((ref.DONNEES / "reference.json").read_text())["cas"]
+    rejouee = mes.mesurer(ref.tous_les_cas(None), reponses, publiee["donnees"])
+    natures = [r["par_nature"] for r in rejouee["cas"]]
+    for nature in ("DETERMINISTE", "DECLAREE"):
+        assert all(n[nature][0] == n[nature][1] for n in natures)
+    assert rejouee["totaux"]["couverture"]["ignores_sans_le_dire"] == 0
+    assert rejouee["totaux"]["signaux"]["contradictions_a_tort"] == 0
+    assert rejouee["totaux"]["charge"]["plafonds_depasses"] == []
+    if rejouee["moteur"]["fichiers"] == publiee["moteur"]["fichiers"]:
+        volatils = {"duree_ms", "controles_existants"}
+        anciens = {r["id"]: r for r in publiee["cas"]}
+        for r in rejouee["cas"]:
+            assert {k: v for k, v in r.items() if k not in volatils} == {
+                k: v for k, v in anciens[r["id"]].items() if k not in volatils}
+
+
+def test_option_a_ne_sert_qu_a_juger() -> None:
+    assert [mes.plafond_annote(d, n) for d, n in (
+        (3, 9), (4, 9), (5, 0), (16, 3), (16, 7), (46, 7), (46, 22), (362, 10))] == [
+        None, None, 4, 4, 7, 12, 22, 91]
+    # Le moteur n'a que le plafond ordinaire : la règle des réponses n'y entre jamais.
+    assert document_impact.ordinary_limit(16) == mes.plafond(16) == 4
+    publiee = json.loads((ref.DONNEES / "campagne-g11-1b.json").read_text())
+    assert {r["id"][4:]: [r["plafond_projet"], r["plafond"]] for r in publiee["cas"]
+            if r["plafond_projet"] != r["plafond"]} == {
+        "SYN-003": [4, 6], "SYN-004": [4, 7], "SYN-005": [4, 6], "SYN-013": [4, 8],
+        "OPS-008": [14, 22]}
+
+
+def test_conclusion_obligatoire_releguee_est_une_perte() -> None:
+    def faire(proposes: list[str], suite: list[str], oubliees: list[str]) -> dict[str, Any]:
+        cas = {"id": "G11-SYN-901", "pertinents": proposes, "illisibles_proposes": [],
+               "proposes": proposes, "nommes_non_lus": [], "a_consulter": suite,
+               "oubliees": oubliees}
+        total = {"campagne_complete": True, "pertinence": {"precision": 1},
+                 "detection": {"rappel": 1, "par_nature": {"IMPLICITE": {"rappel": 1}}}}
+        return {"schema": 1, "protocole": "1", "donnees": {}, "moteur": {}, "cas": [cas],
+                "totaux": total}
+    avant = faire(["a.md", "b.md", "c.md"], [], [])
+    ecart = mes.comparer_campagnes(avant, faire([], ["a.md", "b.md"], ["a.md"]))
+    assert [x["chemin"] for x in ecart["perdues"]] == ["a.md", "c.md"]
+    assert [x["chemin"] for x in ecart["reculees"]] == ["b.md"] and ecart["regression"]
+
+
 def test_moteur_ne_perd_rien_depuis_la_campagne() -> None:
     """Projets inventés rejoués : les oublis connus sont permis, une perte ne l'est pas."""
     publiee = json.loads((ref.DONNEES / "campagne-initiale.json").read_text())
     reponses = json.loads((ref.DONNEES / "reference.json").read_text())["cas"]
     rejouee = mes.mesurer(ref.tous_les_cas(None), reponses, publiee["donnees"])
     assert rejouee["totaux"]["cas_executes"] == 39
-    assert mes.comparer_campagnes(publiee, rejouee)["perdues"] == []
+    ecart = mes.comparer_campagnes(publiee, rejouee)
+    assert ecart["perdues"] == []
+    # Une seule suggestion facultative est passée en seconde liste, où elle reste affichée.
+    assert ecart["reculees"] == [{"id": "G11-SYN-001", "chemin": "docs/architecture.md"}]
     if rejouee["moteur"]["fichier_sha256"] == publiee["moteur"]["fichier_sha256"]:
         anciens = {r["id"]: r for r in publiee["cas"]}
         for r in rejouee["cas"]:

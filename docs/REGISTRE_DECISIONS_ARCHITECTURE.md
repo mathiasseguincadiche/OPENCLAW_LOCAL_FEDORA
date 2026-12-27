@@ -246,6 +246,8 @@ Mathias valide l'orientation de l'[étude G11-0](ARCHITECTURE_G11_GESTION_CHANGE
 
 **Ancienne D1, remplacée le même jour.** « Réception E00 d'abord, sur le candidat issu de la PR 599. Aucun code G11 fusionné avant E00. » Fusionnée avec la PR 600, elle n'est plus en vigueur. Motif de Mathias : le PC n'a pas encore Fedora, et le développement ne doit pas l'attendre. Conséquence : le candidat à recevoir ne sera plus celui de la PR 599, mais le candidat gelé à la fin des travaux.
 
+**Plafond de lecture, option A (27 décembre 2026).** Pour juger un cas annoté, le plafond ne descend jamais sous le nombre de ses conséquences implicites lisibles. La règle ne sert qu'à la mesure : en usage réel, une limite range les résultats et n'en cache aucun. [Détail](validation/G11_1B_RESULTATS.md#critère-6--option-a).
+
 Deux règles s'y ajoutent : une décision documentaire tombe quand sa source change, et l'analyse locale part seule après une livraison validée. Aucune ne permet de publier.
 
 ## À décider

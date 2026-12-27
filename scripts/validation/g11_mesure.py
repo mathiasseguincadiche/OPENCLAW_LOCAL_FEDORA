@@ -25,7 +25,13 @@ from typing import Any
 import g11_reference as ref
 from g11_reference import DonneesInvalides, empreinte, en_json
 
-from clawfedora import document_impact, github_document_coherence, github_document_links
+from clawfedora import (
+    document_impact,
+    document_signals,
+    document_states,
+    github_document_coherence,
+    github_document_links,
+)
 
 CATEGORIES = ("OBLIGATOIRE", "POSSIBLE", "NON_CONCERNE", "NON_ANALYSABLE")
 NATURES = ("DETERMINISTE", "DECLAREE", "IMPLICITE")
@@ -39,7 +45,7 @@ CAS_LOURD = "G11-OPS-008"  # 22 des conséquences implicites à lui seul
 MOYENNE_MAX = 10
 RESERVE_MAX = 50_000_000
 NEUTRE = {"categorie": "NON_CONCERNE", "nature": None, "analysable": True}
-Moteur = Callable[[Path, list[str]], dict[str, Any]]
+Moteur = Callable[..., dict[str, Any]]
 
 
 # --- Annotations ---------------------------------------------------------------------------
@@ -215,10 +221,31 @@ def reconcilier(a: dict[str, Any], b: dict[str, Any], arbitrage: dict[str, Any],
 # --- Mesure du moteur réel -----------------------------------------------------------------
 
 
+ETATS = {"complet": "COMPLETE", "partiel": "PARTIAL", "absent": "ABSENT"}
+
+
+def entrees(cas: dict[str, Any], avant: Path) -> dict[str, Any]:
+    """Ce qu'un vrai projet fournit : état précédent, règles, passé, trous de la copie.
+
+    Aucune réponse attendue, aucun identifiant de cas : le moteur ne sait pas qu'il est mesuré.
+    """
+    passe = cas.get("passe") or {"state": ETATS[cas["historique"]["etat"]],
+                                 "commits": cas["historique"].get("commits", [])}
+    return {"before": avant, "history": passe, "missing": dict(cas["absents"]),
+            "rules": [{"id": r["id"], "kind": "review", "when": r["quand"],
+                       "review": r["relire"]} for r in cas["regles"]]}
+
+
 @contextmanager
 def _lectures(racine: Path) -> Iterator[set[str]]:
     """Note les fichiers que le moteur ouvre vraiment, sans rien changer à son résultat."""
-    origine, lus = Path.read_text, set()
+    origine, ouvrir, lus = Path.read_text, Path.open, set()
+
+    def ouverture(self: Path, *args: Any, **kwargs: Any) -> Any:
+        flux = ouvrir(self, *args, **kwargs)
+        if self.is_relative_to(racine):
+            lus.add(self.relative_to(racine).as_posix())
+        return flux
 
     def espion(self: Path, *args: Any, **kwargs: Any) -> str:
         texte = origine(self, *args, **kwargs)
@@ -226,27 +253,59 @@ def _lectures(racine: Path) -> Iterator[set[str]]:
             lus.add(self.relative_to(racine).as_posix())
         return texte
     Path.read_text = espion  # type: ignore[method-assign,assignment]
+    Path.open = ouverture  # type: ignore[method-assign,assignment]
     try:
         yield lus
     finally:
         Path.read_text = origine  # type: ignore[method-assign]
+        Path.open = ouvrir  # type: ignore[method-assign]
 
 
 def _interroger(cas: dict[str, Any], moteur: Moteur) -> dict[str, Any]:
     connus = set(cas["documents"])
-    with tempfile.TemporaryDirectory() as dossier:
+    with tempfile.TemporaryDirectory() as dossier, tempfile.TemporaryDirectory() as ancien:
         racine = Path(dossier).resolve()
         ref.ecrire_arbre(cas["apres"], racine)
+        fournies: dict[str, Any] = {}
+        if moteur is document_impact.inspect:
+            ref.ecrire_arbre(cas["avant"], Path(ancien))
+            fournies = entrees(cas, Path(ancien))
         with _lectures(racine) as lus:
             debut = time.perf_counter()
             rapport, erreur = None, None
             try:
-                rapport = moteur(racine, cas["touches"])
+                rapport = moteur(racine, cas["touches"], **fournies)
             except (OSError, ValueError) as raison:
                 erreur = str(raison)
             duree = time.perf_counter() - debut
     proposes, fantomes, nommes = set(), set(), set()
-    if rapport is not None:
+    detail: dict[str, Any] = {}
+    if rapport is not None and "impacts" in rapport:
+        # Depuis G11-1B : une ligne par document. « LATER » reste visible, mais ne compte pas
+        # comme proposé : ni dans le rappel, ni dans la précision, ni dans la charge.
+        for ligne in rapport["impacts"]:
+            if ligne["queue"] == "NOW":
+                (proposes if ligne["document_state"] not in ("NOT_AVAILABLE", "NOT_FOUND")
+                 else fantomes).add(ligne["path"])
+        nommes = {x["path"] for x in rapport["documents_not_read"]}
+        declares = {x["path"] for x in rapport["coverage"]["documents"]
+                    if x["state"] in ("READ", "PARTIALLY_READ", "NO_VISIBLE_TEXT")}
+        if not declares <= lus:
+            raise DonneesInvalides(f"lus sans avoir été ouverts : {sorted(declares - lus)}")
+        # Un fichier ouvert pour son empreinte n'est pas lu : il faut les deux constats.
+        lus &= declares
+        detail = {
+            "a_consulter": sorted({x["path"] for x in rapport["impacts"]
+                                   if x["queue"] == "LATER"} & connus),
+            "contradictions_affirmees": sorted({x["path"] for x in rapport["impacts"]
+                                                if x["proven"]} & connus),
+            "motifs_du_moteur": {x["path"]: sorted({e["code"] for e in x["evidence"]})
+                                 for x in rapport["impacts"] if x["path"] in connus},
+            "etats_non_lus": {x["path"]: x["state"] for x in rapport["documents_not_read"]
+                              if x["path"] in connus},
+            "deplacements": [{k: m[k] for k in ("from", "to", "certainty")}
+                             for m in rapport["moves"]]}
+    elif rapport is not None:
         for ligne in rapport["changes"]:
             proposes |= set(ligne["direct_references"])
             for item in ligne["potential_review"]:
@@ -256,10 +315,13 @@ def _interroger(cas: dict[str, Any], moteur: Moteur) -> dict[str, Any]:
     return {"erreur": erreur, "duree_ms": round(duree * 1000, 3), "lus": sorted(lus & connus),
             "proposes": sorted(proposes & connus), "hors_liste": sorted(proposes - connus),
             "inexistants": sorted(fantomes - connus),
-            "nommes_non_lus": sorted(nommes & connus)}
+            "nommes_non_lus": sorted(nommes & connus), **detail}
 
 
-def _motif(chemin: str, cas: dict[str, Any], erreur: str | None) -> str:
+def _motif(chemin: str, cas: dict[str, Any], erreur: str | None,
+           declares: dict[str, str] | None = None) -> str:
+    if declares and chemin in declares:
+        return declares[chemin]
     if chemin in cas["absents"]:
         return "absent de la copie"
     if erreur is not None:
@@ -280,6 +342,15 @@ def plafond(documents: int) -> int | None:
     return None if documents <= 4 else max(4, (documents + 3) // 4)
 
 
+def plafond_annote(documents: int, implicites_lisibles: int) -> int | None:
+    """Option A, validée par Mathias : ne pas punir un moteur qui aurait tout juste.
+
+    Le second nombre vient des réponses : cette règle ne sert qu'à juger, jamais au moteur.
+    """
+    ordinaire = plafond(documents)
+    return None if ordinaire is None else max(ordinaire, implicites_lisibles)
+
+
 def evaluer(cas: dict[str, Any], reponses: dict[str, Any],
             observation: dict[str, Any]) -> dict[str, Any]:
     """Un cas, en nombres entiers et en listes. Les ratios viennent après."""
@@ -295,12 +366,14 @@ def evaluer(cas: dict[str, Any], reponses: dict[str, Any],
     illisibles = sorted(c for c in proposes
                         if c not in inutiles and not classes[c]["analysable"])
     pertinents = sorted(proposes - set(inutiles) - set(illisibles))
-    non_lus = {c: _motif(c, cas, observation["erreur"])
+    non_lus = {c: _motif(c, cas, observation["erreur"], observation.get("etats_non_lus"))
                for c in cas["documents"] if c not in observation["lus"]}
-    signales = proposes | set(observation["nommes_non_lus"])
+    signales = proposes | set(observation["nommes_non_lus"]) | set(
+        observation.get("a_consulter", ()))
     muets = sorted(c for c in non_lus if c not in signales and observation["erreur"] is None)
     markdown = sum(c.endswith(".md") for c in (*cas["apres"], *cas["absents"]))
-    limite = plafond(markdown)
+    limite = plafond_annote(markdown, sum(
+        x["nature"] == "IMPLICITE" and x["analysable"] for x in attendus.values()))
     # Contradictions et règles déclarées sont hors plafond ; tout le reste compte.
     charge = [c for c in proposes if classes[c]["nature"] not in ("DETERMINISTE", "DECLAREE")]
     return {
@@ -321,10 +394,20 @@ def evaluer(cas: dict[str, Any], reponses: dict[str, Any],
         "par_type": {t: [n, sum(PurePosixPath(c).suffix == t for c in observation["lus"])]
                      for t, n in sorted(Counter(
                          PurePosixPath(c).suffix for c in cas["documents"]).items())},
-        "plafond": limite, "charge": len(charge),
+        "plafond_projet": plafond(markdown), "plafond": limite, "charge": len(charge),
         "plafond_depasse": limite is not None and len(charge) > limite,
         "rappel": ratio(len(trouves), len(attendus)),
         "precision": ratio(len(pertinents), len(pertinents) + len(inutiles)),
+        **({} if "contradictions_affirmees" not in observation else {
+            "contradictions_a_tort": sorted(
+                c for c in observation["contradictions_affirmees"]
+                if classes[c]["nature"] != "DETERMINISTE"),
+            "deterministes_prouvees": sorted(
+                c for c in observation["contradictions_affirmees"]
+                if classes[c]["nature"] == "DETERMINISTE"),
+            "a_consulter_par_classe": {c: sum(
+                classes[x]["categorie"] == c for x in observation["a_consulter"])
+                for c in CATEGORIES}}),
     }
 
 
@@ -355,6 +438,7 @@ def totaux(resultats: list[dict[str, Any]], attendus: list[str]) -> dict[str, An
         somme[1] += len(r["proposes"])
     manquants = sorted(set(attendus) - {r["id"] for r in faits})
     moyenne = ratio(sum(charges), len(faits))
+    detailles = [r for r in faits if "contradictions_a_tort" in r]
     return {
         "campagne_complete": not manquants and bool(attendus), "cas_attendus": len(attendus),
         "cas_executes": len(faits), "cas_manquants": manquants,
@@ -392,6 +476,14 @@ def totaux(resultats: list[dict[str, Any]], attendus: list[str]) -> dict[str, An
             "sans_suggestion_inutile": sum(
                 r["attendues"] == 0 and not r["inutiles"] and r["erreur"] is None for r in faits)},
         "duree_totale_ms": round(sum(r["duree_ms"] for r in faits), 3),
+        # Absent des campagnes antérieures à G11-1B, qui se recalculent donc à l'identique.
+        **({} if not detailles else {"signaux": {
+            "contradictions_affirmees": sum(
+                len(r["contradictions_affirmees"]) for r in detailles),
+            "contradictions_a_tort": sum(len(r["contradictions_a_tort"]) for r in detailles),
+            "deterministes_prouvees": sum(len(r["deterministes_prouvees"]) for r in detailles),
+            "a_consulter": {c: sum(r["a_consulter_par_classe"][c] for r in detailles)
+                            for c in CATEGORIES}}}),
     }
 
 
@@ -438,14 +530,19 @@ def controles_existants(cas: dict[str, Any]) -> dict[str, Any]:
 def _moteur_utilise() -> dict[str, Any]:
     fichier = Path(document_impact.__file__).resolve()
     depot = fichier.parents[2]
+    parties = [Path(str(m.__file__)).resolve() for m in (
+        document_impact, document_signals, document_states, github_document_coherence,
+        github_document_links)]
     try:
         commit = ref._git(depot, "rev-parse", "HEAD").decode().strip()
-        modifie = bool(ref._git(depot, "status", "--porcelain", "--", str(fichier)).strip())
+        modifie = bool(ref._git(depot, "status", "--porcelain", "--",
+                               *map(str, parties)).strip())
     except DonneesInvalides:
         # Copie sans Git, ou dépôt d'un autre compte : inconnu, jamais supposé propre.
         commit, modifie = None, None
     return {"nom": "clawfedora.document_impact.inspect",
             "fichier_sha256": empreinte(fichier.read_bytes()),
+            "fichiers": {p.name: empreinte(p.read_bytes()) for p in parties},
             "commit": commit, "modifie_localement": modifie}
 
 
@@ -482,11 +579,17 @@ def comparer_campagnes(avant: dict[str, Any], apres: dict[str, Any]) -> dict[str
     anciens = {r["id"]: r for r in avant["cas"]}
     nouveaux = {r["id"]: r for r in apres["cas"]}
     # Un document illisible déjà signalé doit le rester : proposé, ou nommé comme non lu.
-    perdues = [{"id": i, "chemin": c} for i in sorted(anciens.keys() & nouveaux.keys())
-               for c in anciens[i]["pertinents"] + anciens[i]["illisibles_proposes"]
-               if c not in nouveaux[i]["proposes"] and not (
-                   c in anciens[i]["illisibles_proposes"]
-                   and c in nouveaux[i]["nommes_non_lus"])]
+    absentes = [{"id": i, "chemin": c} for i in sorted(anciens.keys() & nouveaux.keys())
+                for c in anciens[i]["pertinents"] + anciens[i]["illisibles_proposes"]
+                if c not in nouveaux[i]["proposes"] and not (
+                    c in anciens[i]["illisibles_proposes"]
+                    and c in nouveaux[i]["nommes_non_lus"])]
+    # Encore affichée, mais dans la seconde liste : dit à part, et seulement si la relecture
+    # n'était pas obligatoire. Une obligatoire reléguée est une perte.
+    reculees = [x for x in absentes
+                if x["chemin"] in nouveaux[x["id"]].get("a_consulter", ())
+                and x["chemin"] not in nouveaux[x["id"]]["oubliees"]]
+    perdues = [x for x in absentes if x not in reculees]
 
     def implicite(campagne: dict[str, Any]) -> Any:
         return campagne["totaux"]["detection"]["par_nature"]["IMPLICITE"]["rappel"]
@@ -494,6 +597,7 @@ def comparer_campagnes(avant: dict[str, Any], apres: dict[str, Any]) -> dict[str
         "complete": (avant["totaux"]["campagne_complete"]
                      and apres["totaux"]["campagne_complete"]),
         "moteurs": [avant["moteur"], apres["moteur"]], "perdues": perdues,
+        "reculees": reculees,
         "regression": bool(perdues),
         "rappel": [c["totaux"]["detection"]["rappel"] for c in (avant, apres)],
         "rappel_implicite": [implicite(avant), implicite(apres)],

@@ -142,3 +142,41 @@ def test_cli_keeps_a_private_report_when_a_check_needs_review(
     assert coherence.main(args) == 1
     assert output.stat().st_mode & 0o777 == 0o600
     assert coherence.main(args) == 2
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="Git requis pour la recette locale")
+def test_review_rule_is_checked_for_existing_files(tmp_path: Path) -> None:
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", "-C", str(tmp_path), "-c", "user.name=Atlas",
+             "-c", "user.email=atlas@example.invalid", "-c", "commit.gpgsign=false", *args],
+            check=True, capture_output=True, text=True).stdout.strip()
+
+    def rule(ident: str, when: str, review: str) -> dict[str, Any]:
+        return {"id": ident, "kind": "review", "when": [when], "review": [review]}
+    (tmp_path / ".github").mkdir()
+    (tmp_path / "ops").mkdir()
+    (tmp_path / "ops/probe.yaml").write_text("a: 1\n", encoding="utf-8")
+    (tmp_path / "GUIDE.md").write_text(
+        "# Guide\n\n## Active\n\n| Nom | Valeur |\n| --- | --- |\n| Atlas | 1.2.3 |\n"
+        "| Texte | environ 1.2.3 |\n", encoding="utf-8")
+    (tmp_path / "VERSION").write_text("1.2.3\n", encoding="utf-8")
+    (tmp_path / coherence.DEFAULT_CONTRACT).write_text(json.dumps({"schema": 1, "checks": [
+        rule("good", "ops/**", "GUIDE.md"), rule("lost", "ops/**", "ABSENT.md"),
+        rule("unused", "other/*", "GUIDE.md"),
+        {"id": "plain", "kind": "version", "authority": _selector("VERSION", "text"),
+         "declarations": [_selector("GUIDE.md", "markdown_table", "Active", "Atlas"),
+                          _selector("GUIDE.md", "markdown_table", "Active", "Texte")]},
+    ]}), encoding="utf-8")
+    git("init", "-q")
+    git("add", ".")
+    git("commit", "-qm", "Atlas")
+    report = coherence.audit_local(tmp_path, git("rev-parse", "HEAD"))
+    rows = {row["id"]: row for row in report["checks"]}
+    assert [rows[i]["status"] for i in ("good", "lost", "unused")] == [
+        "match", "missing_document", "missing_technical_path"]
+    assert rows["lost"]["missing_documents"] == ["ABSENT.md"]
+    assert rows["unused"]["unmatched_sources"] == ["other/*"]
+    # A plain cell counts only when it holds nothing but the version.
+    assert rows["plain"]["declarations"][0]["comparison"] == "match"
+    assert rows["plain"]["declarations"][1]["comparison"] != "match"

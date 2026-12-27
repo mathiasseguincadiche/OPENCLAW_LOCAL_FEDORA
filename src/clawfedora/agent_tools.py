@@ -24,6 +24,7 @@ from clawfedora.diagram_publication import annotate, publication_check, readabil
 from clawfedora.diagram_review import inspect_page
 from clawfedora.diagram_routing import avoid_nodes, route_inline_nested
 from clawfedora.diagram_visual import configure_visual, target_readability
+from clawfedora.document_impact import brief as brief_impact
 from clawfedora.document_impact import inspect as inspect_impact
 from clawfedora.document_review import inspect_document
 from clawfedora.drawio import decorate_page, export_page_svg, inspect_diagram, multi_view_diagram
@@ -596,15 +597,21 @@ def invoke(
         return result
     if tool == "clawfedora_impact":
         scope = data.get("scope")
-        changed = data.get("changed_paths")
-        if (not isinstance(scope, str) or not scope or Path(scope).is_absolute()
-                or ".." in Path(scope).parts or not isinstance(changed, list)):
+        changed, base = data.get("changed_paths"), data.get("base_scope")
+        if not isinstance(changed, list) and (base is None or changed is not None):
             raise ValueError("snapshot relatif et chemins modifiés requis")
-        target = root / scope
-        if not target.is_dir() or not target.resolve().is_relative_to(root.resolve()):
-            raise ValueError("snapshot hors workspace")
-        assert_no_symlinks(target, label="snapshot documentaire")
-        return inspect_impact(target, changed)
+        folders = []
+        for name in (scope,) if base is None else (scope, base):
+            if (not isinstance(name, str) or not name or Path(name).is_absolute()
+                    or ".." in Path(name).parts):
+                raise ValueError("snapshot relatif et chemins modifiés requis")
+            target = root / name
+            if not target.is_dir() or not target.resolve().is_relative_to(root.resolve()):
+                raise ValueError("snapshot hors workspace")
+            assert_no_symlinks(target, label="snapshot documentaire")
+            folders.append(target)
+        return brief_impact(inspect_impact(
+            folders[0], changed, before=folders[1] if base is not None else None))
     if tool == "clawfedora_tool_status":
         return {
             "available": available(),

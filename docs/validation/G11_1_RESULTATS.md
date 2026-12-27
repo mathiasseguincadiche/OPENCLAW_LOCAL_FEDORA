@@ -2,6 +2,8 @@
 
 [← Jeu de référence G11-1](G11_1_REFERENCE.md) · [Arbitrage](G11_1_ARBITRAGE.md) · [Matrice G11](G11_MATRICE_QUALIFICATION.md)
 
+**Page historique :** elle décrit l'ancien moteur et n'est plus modifiée, sauf ce renvoi vers les [résultats de G11-1B](G11_1B_RESULTATS.md).
+
 **Le vrai moteur, non modifié, retrouve 53 conséquences sur 138 (38,4 %).** Quand il propose un document, il a raison quatre fois sur dix (40,1 %). C'est le point de départ de G11-1B, pas une réussite.
 
 Mesuré le 27 décembre 2026 dans un conteneur Linux, sur des données inventées et des commits publics d'OpsDesk. Rien n'est mesuré sur le PC Fedora.
@@ -118,7 +120,7 @@ Objectifs non bloquants, gardés à 50 % : rappel implicite, aujourd'hui 31,8 % 
 | **A. Plafond du cas = le plus grand du plafond actuel et du nombre de conséquences implicites lisibles (recommandé)** | Le bruit reste plafonné partout ; seuls ces cinq cas changent. La moyenne de dix documents reste |
 | B. Garder la règle telle quelle | Pour réussir, le moteur devrait taire de vraies conséquences dans ces cinq cas |
 
-La matrice permet cette révision une seule fois, avant le code, avec l'accord de Mathias. Tant qu'il n'a pas décidé, la règle actuelle s'applique et l'outil n'est pas modifié.
+La matrice permet cette révision une seule fois, avant le code, avec l'accord de Mathias. **Décision de Mathias, avant le code de G11-1B : option A.** Les nombres de cette page restent ceux de l'ancienne règle. [Suite](G11_1B_RESULTATS.md#critère-6--option-a).
 
 ## Détail par cas
 

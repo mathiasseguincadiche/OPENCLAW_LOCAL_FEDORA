@@ -21,6 +21,8 @@ from typing import Any
 
 import yaml
 
+from clawfedora.document_states import git_history
+
 ROOT = Path(__file__).resolve().parents[2]
 DONNEES = ROOT / "tests/fixtures/g11-1"
 PROTOCOLE = "1.0"
@@ -298,11 +300,14 @@ def construire_opsdesk(clone: Path, cas: dict[str, Any]) -> dict[str, Any]:
             del apres[chemin]
         else:
             apres[chemin] = _git(clone, "cat-file", "blob", f"{cas['apres']}:{chemin}")
-    return _cas_construit(
+    construit = _cas_construit(
         cas["id"], "opsdesk", "Changement technique réel d'OpsDesk", avant,
         dict(sorted(apres.items())), sorted(c for _, c in cas["technique"]), regles=[],
         historique={"etat": "complet"}, absents={}, net_nul=False,
         reference={"avant": cas["avant"], "apres": cas["apres"]})
+    # Hors du paquet figé : seulement les commits antérieurs au changement étudié.
+    construit["passe"] = git_history(clone, cas["avant"])
+    return construit
 
 
 def tous_les_cas(clone: Path | None, donnees: Path = DONNEES) -> list[dict[str, Any]]:
