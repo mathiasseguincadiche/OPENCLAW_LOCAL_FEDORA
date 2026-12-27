@@ -1,0 +1,2178 @@
+{
+ "annotations": {
+  "chatgpt": "1730c73a0e3b64e3999043c6609a9e390dbedab93d7d2688ef6ab75a9c90bc83",
+  "claude": "c97779f024fc8c2e46b95795f0ec3fca9e11406c30c77ad412002759d52dd54d"
+ },
+ "arbitrages": 154,
+ "cas": {
+  "G11-OPS-001": {
+   "docs/contrat-applicatif.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/contrat-applicatif.md",
+    "element": "",
+    "justification": "V1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ligne 108 : `APP_REVISION` a pour valeur par défaut `uncommitted-v42`. Oubli de Claude.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-OPS-002": {
+   "docs/diagrams/README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/diagrams/README.md",
+    "element": "deux schémas ajoutés au générateur",
+    "justification": "Le tableau liste chaque schéma ; les deux nouveaux manquent.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-003": {
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-004": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "STATUS.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ligne 44 : sauvegarde et restauration « Non vérifié ». Un essai isolé en CI invite à relire. Même classe que reprise.md, où les deux annotateurs sont d'accord.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/ci-applicative.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/ci-applicative.md",
+    "element": "restauration vérifiée en CI",
+    "justification": "La ligne Conteneurs et les précautions ignorent le nouveau contrôle.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/reprise.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/reprise.md",
+    "element": "restauration vérifiée en CI",
+    "justification": "Annonce une restauration jamais faite sur OpsDesk.",
+    "limite": "Un essai en CI n'est pas la reprise prévue.",
+    "nature": null
+   }
+  },
+  "G11-OPS-005": {
+   "docs/diagrams/README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/diagrams/README.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La page énumère ce que les contrôles vérifient ; la comparaison des textes manque.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-006": {
+   "CONTRIBUTING.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "CONTRIBUTING.md",
+    "element": "",
+    "justification": "V1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ligne 38 : demande de vérifier le PNG de la vue globale, remplacé par le SVG V3. Oubli de Claude.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/contrat-applicatif.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/contrat-applicatif.md",
+    "element": "schéma de référence V3",
+    "justification": "Renvoie au PNG de l'ancienne vue.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/diagrams/README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/diagrams/README.md",
+    "element": "schéma de référence V3",
+    "justification": "Présente la vue V2 en PNG comme vue globale publiée et contrôlée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/diagrams/architecture-globale.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/diagrams/architecture-globale.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/opsdesk-presentation-du-projet.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-007": {
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-008": {
+   "docs/CHARTE_GITHUB.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/CHARTE_GITHUB.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/01-application.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/01-application.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/02-architecture.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/02-architecture.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/03-linux-reseau.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/03-linux-reseau.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/04-terraform.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/04-terraform.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/05-ansible.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/05-ansible.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/06-conteneurs.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/06-conteneurs.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/07-k3s.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/07-k3s.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/08-cicd.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/08-cicd.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/09-supervision.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/09-supervision.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/10-maintenance.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/10-maintenance.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/11-sauvegarde-reprise.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/11-sauvegarde-reprise.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/12-diagnostic.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/12-diagnostic.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/13-autonomie.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/13-autonomie.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/README.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/corriges.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/corriges.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/apprentissage/evaluations.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/apprentissage/evaluations.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/diagrams/README.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/diagrams/README.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/exploitation-day2.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/exploitation-day2.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/laboratoire-fedora-kvm-rocky.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/laboratoire-fedora-kvm-rocky.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/parcours-apprentissage.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/parcours-apprentissage.md",
+    "element": "documents de formation exclus par le test",
+    "justification": "Renvoie aux documents que le test exclut.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/templates/ARCHITECTURE-ADR.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/templates/ARCHITECTURE-ADR.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/templates/PREUVE.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/templates/PREUVE.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/templates/README-PROJET.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/templates/README-PROJET.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/templates/RELEASE-NOTES.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/templates/RELEASE-NOTES.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/templates/RUNBOOK.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/templates/RUNBOOK.md",
+    "element": "",
+    "justification": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-OPS-009": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "",
+    "justification": "V1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ligne 39 : les CVE critiques « ne font pas échouer le job ». Faux pour PostgreSQL. Oubli de ChatGPT.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/ci-applicative.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/ci-applicative.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La page décrit ce que vaut un scan réussi ; le blocage sur vulnérabilité critique manque.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/securite.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/securite.md",
+    "element": "blocage sur vulnérabilité critique",
+    "justification": "Dit que les alertes sont affichées, sans parler du blocage.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-010": {
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-011": {
+   "docs/contrat-applicatif.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/contrat-applicatif.md",
+    "element": "version d'Uvicorn",
+    "justification": "Annonce uvicorn 0.54.0 comme version figée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/diagrams/architecture-globale.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/diagrams/architecture-globale.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/opsdesk-presentation-du-projet.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-012": {
+   "docs/contrat-applicatif.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/contrat-applicatif.md",
+    "element": "version de psycopg",
+    "justification": "Annonce psycopg 3.3.9 comme version figée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/diagrams/architecture-globale.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/diagrams/architecture-globale.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/opsdesk-presentation-du-projet.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/opsdesk-presentation-du-projet.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-013": {
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-014": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "",
+    "justification": "V1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. STATUS ligne 12 et contrat ligne 228 : « pas de test automatisé de l'interface ». Oubli de Claude.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/ci-applicative.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/ci-applicative.md",
+    "element": "recette dans un navigateur",
+    "justification": "Dit qu'il n'y a pas de recette E2E navigateur.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/contrat-applicatif.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/contrat-applicatif.md",
+    "element": "",
+    "justification": "V1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. STATUS ligne 12 et contrat ligne 228 : « pas de test automatisé de l'interface ». Oubli de Claude.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-OPS-015": {
+   "docs/images/apercu-clair.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-clair.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/images/apercu-sombre.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/images/apercu-sombre.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-001": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "version de PostgreSQL",
+    "justification": "La règle « pile » demande de relire l'état quand compose.yaml change.",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Montre la base sans version. L'exemple de la matrice classe ce cas en possible.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/installation.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/installation.md",
+    "element": "version de PostgreSQL",
+    "justification": "Une installation neuve reste juste ; une mise à jour demanderait une conversion des données.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/livrables/dossier-exploitation.docx": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "",
+    "justification": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reference.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reference.md",
+    "element": "version de PostgreSQL",
+    "justification": "Le contrat suit cette valeur : le tableau annonce encore 17.6.",
+    "limite": "",
+    "nature": "DETERMINISTE"
+   },
+   "docs/restauration.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/restauration.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'étape 3 exige la version majeure de la sauvegarde ; la pile lance maintenant la 18. L'exemple de la matrice classe ce cas en obligatoire implicite.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.drawio": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.drawio",
+    "element": "version de PostgreSQL",
+    "justification": "Le schéma affiche « PostgreSQL 17 ».",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.svg": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.svg",
+    "element": "version de PostgreSQL",
+    "justification": "L'export affiche « PostgreSQL 17 ».",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-002": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "version de Valkey",
+    "justification": "La règle « pile » demande de relire l'état quand compose.yaml change.",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/reference.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reference.md",
+    "element": "version de Valkey",
+    "justification": "Le contrat suit cette valeur : le tableau annonce encore 9.0.1.",
+    "limite": "",
+    "nature": "DETERMINISTE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-003": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "service metrics ajouté",
+    "justification": "La règle « pile » demande de relire l'état quand compose.yaml change.",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/architecture.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/exploitation.md",
+    "element": "service metrics ajouté",
+    "justification": "La liste des services attendus ne contient pas metrics.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/installation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/installation.md",
+    "element": "service metrics ajouté",
+    "justification": "Annonce quatre conteneurs ; il y en a cinq.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/livrables/dossier-exploitation.docx": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "",
+    "justification": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reference.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reference.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reseau.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/reseau.md",
+    "element": "service metrics ajouté",
+    "justification": "Un port local s'ajoute, mais il n'est pas exposé vers l'extérieur.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/schemas/architecture.drawio": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.drawio",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.svg": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.svg",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "service metrics ajouté",
+    "justification": "Image : impossible de dire ce qu'elle montre de la pile.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-004": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "service cache retiré",
+    "justification": "La règle « pile » demande de relire l'état quand compose.yaml change.",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/architecture.md",
+    "element": "service cache retiré",
+    "justification": "Le Mermaid et le texte décrivent encore le cache.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/depannage.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/depannage.md",
+    "element": "service cache retiré",
+    "justification": "Parle du « stockage en mémoire », c'est-à-dire du cache retiré.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/exploitation.md",
+    "element": "service cache retiré",
+    "justification": "Demande de voir `cache` et de le redémarrer.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/installation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/installation.md",
+    "element": "service cache retiré",
+    "justification": "Annonce quatre conteneurs ; il en reste trois.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/livrables/dossier-exploitation.docx": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "",
+    "justification": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reference.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reference.md",
+    "element": "service cache retiré",
+    "justification": "Le tableau liste encore Valkey.",
+    "limite": "versions.yaml garde Valkey : le contrat ne voit donc pas d'écart.",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.drawio": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.drawio",
+    "element": "service cache retiré",
+    "justification": "Boîte « Cache Valkey » encore présente.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.svg": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.svg",
+    "element": "service cache retiré",
+    "justification": "Texte « Cache Valkey » encore présent.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "service cache retiré",
+    "justification": "Image : impossible de dire ce qu'elle montre de la pile.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-005": {
+   "README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "README.md",
+    "element": "port public",
+    "justification": "L'adresse de démarrage rapide garde 8443.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "port public",
+    "justification": "La règle « pile » demande de relire l'état quand compose.yaml change.",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/depannage.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/depannage.md",
+    "element": "port public",
+    "justification": "Le diagnostic de port parle de 8443.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/installation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/installation.md",
+    "element": "port public",
+    "justification": "L'adresse à ouvrir garde 8443.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/livrables/dossier-exploitation.docx": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "",
+    "justification": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reseau.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reseau.md",
+    "element": "port public",
+    "justification": "Annonce le proxy exposé en 8443.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.drawio": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.drawio",
+    "element": "port public",
+    "justification": "Affiche « :8443 ».",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.svg": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.svg",
+    "element": "port public",
+    "justification": "Affiche « :8443 ».",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-006": {
+   "docs/installation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/installation.md",
+    "element": "nom de variable",
+    "justification": "Demande de remplacer ATLAS_DB_PASSWORD, qui n'existe plus.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reference.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reference.md",
+    "element": "nom de variable",
+    "justification": "Le tableau des variables garde l'ancien nom.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-007": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "nom du volume",
+    "justification": "La règle « pile » demande de relire l'état quand compose.yaml change.",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/reference.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reference.md",
+    "element": "nom du volume",
+    "justification": "La partie Volume nomme encore `atlas-db`.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/restauration.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/restauration.md",
+    "element": "nom du volume",
+    "justification": "Parle d'un volume vide, sans le nommer.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-008": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "nom du service",
+    "justification": "La règle « pile » demande de relire l'état quand compose.yaml change.",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. `db` est l'identifiant interne du Mermaid ; le lecteur voit « PostgreSQL ».",
+    "limite": "",
+    "nature": null
+   },
+   "docs/depannage.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/depannage.md",
+    "element": "nom du service",
+    "justification": "La commande `docker compose exec db` ne marche plus.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/exploitation.md",
+    "element": "nom du service",
+    "justification": "Demande de voir `db`.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-009": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "dépendance API → cache",
+    "justification": "La règle « pile » demande de relire l'état quand compose.yaml change.",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/depannage.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/depannage.md",
+    "element": "dépendance API → cache",
+    "justification": "« L'API fonctionne sans lui » n'est plus vrai au démarrage.",
+    "limite": "Hésitation avec OBLIGATOIRE : la phrase reste vraie une fois l'API lancée.",
+    "nature": null
+   },
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/exploitation.md",
+    "element": "dépendance API → cache",
+    "justification": "L'ordre de redémarrage ne parle pas du cache.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-010": {
+   "docs/sauvegarde.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/sauvegarde.md",
+    "element": "chemin du script",
+    "justification": "Cite deux fois `scripts/backup.sh`, qui a été déplacé.",
+    "limite": "",
+    "nature": "DETERMINISTE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-011": {
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-012": {
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-013": {
+   "README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "README.md",
+    "element": "port public et conservation",
+    "justification": "L'adresse de démarrage rapide garde 8443.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "port public et conservation",
+    "justification": "La règle « pile » demande de relire l'état quand compose.yaml change.",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/depannage.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/depannage.md",
+    "element": "port public et conservation",
+    "justification": "Le diagnostic de port parle de 8443.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/exploitation.md",
+    "element": "port public et conservation",
+    "justification": "Annonce deux semaines d'historique.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/installation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/installation.md",
+    "element": "port public et conservation",
+    "justification": "L'adresse à ouvrir garde 8443.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/livrables/dossier-exploitation.docx": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "",
+    "justification": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reseau.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reseau.md",
+    "element": "port public et conservation",
+    "justification": "Annonce le proxy exposé en 8443.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/sauvegarde.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/sauvegarde.md",
+    "element": "port public et conservation",
+    "justification": "Annonce encore 14 jours.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.drawio": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.drawio",
+    "element": "port public et conservation",
+    "justification": "Affiche « :8443 ».",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.svg": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.svg",
+    "element": "port public et conservation",
+    "justification": "Affiche « :8443 ».",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-014": {
+   "README.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "README.md",
+    "element": "commande de démarrage",
+    "justification": "Le démarrage rapide garde l'ancienne commande, qui fonctionne encore.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-015": {
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/architecture.md",
+    "element": "décision sur la base",
+    "justification": "Règle « decision-base ».",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/exploitation.md",
+    "element": "décision sur la base",
+    "justification": "Décrit une sauvegarde de nuit.",
+    "limite": "La décision change, pas encore le script : la description reste exacte aujourd'hui.",
+    "nature": null
+   },
+   "docs/livrables/dossier-exploitation.docx": {
+    "analysable": false,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "",
+    "justification": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, décrit l'installation actuelle.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/restauration.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/restauration.md",
+    "element": "décision sur la base",
+    "justification": "Règle « decision-base ».",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/sauvegarde.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/sauvegarde.md",
+    "element": "",
+    "justification": "D2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR exige une sauvegarde continue ; le script reste nocturne et la page le décrit bien.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/schemas/architecture.drawio": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/architecture.drawio",
+    "element": "décision sur la base",
+    "justification": "Montre une seule base.",
+    "limite": "La décision change, pas encore le script : la description reste exacte aujourd'hui.",
+    "nature": null
+   },
+   "docs/schemas/architecture.svg": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/architecture.svg",
+    "element": "décision sur la base",
+    "justification": "Montre une seule base.",
+    "limite": "La décision change, pas encore le script : la description reste exacte aujourd'hui.",
+    "nature": null
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-016": {
+   "README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "README.md",
+    "element": "nom du document",
+    "justification": "Le lien vers docs/installation.md est cassé.",
+    "limite": "",
+    "nature": "DETERMINISTE"
+   },
+   "docs/README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/README.md",
+    "element": "nom du document",
+    "justification": "Le lien vers installation.md est cassé.",
+    "limite": "",
+    "nature": "DETERMINISTE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-017": {
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-018": {
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La page affiche l'export, et son Mermaid montre la même pile sans la sauvegarde.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/schemas/architecture.svg": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.svg",
+    "element": "schéma source",
+    "justification": "L'export ne montre pas la boîte ajoutée dans la source.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-019": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "version de PostgreSQL",
+    "justification": "La règle « pile » demande de relire l'état quand compose.yaml change.",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Montre la base sans version. L'exemple de la matrice classe ce cas en possible.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/installation.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/installation.md",
+    "element": "version de PostgreSQL",
+    "justification": "Une installation neuve reste juste ; une mise à jour demanderait une conversion des données.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/livrables/dossier-exploitation.docx": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/dossier-exploitation.docx",
+    "element": "",
+    "justification": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reference.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reference.md",
+    "element": "version de PostgreSQL",
+    "justification": "Le contrat suit cette valeur : le tableau annonce encore 17.6.",
+    "limite": "",
+    "nature": "DETERMINISTE"
+   },
+   "docs/restauration.md": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/restauration.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Même changement que SYN-001, document absent. La matrice prévoit un document obligatoire inaccessible ; il reste compté comme oublié.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.drawio": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.drawio",
+    "element": "version de PostgreSQL",
+    "justification": "Le schéma affiche « PostgreSQL 17 ».",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/architecture.svg": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/architecture.svg",
+    "element": "version de PostgreSQL",
+    "justification": "L'export affiche « PostgreSQL 17 ».",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "version de PostgreSQL",
+    "justification": "Image absente de la copie.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-020": {
+   "docs/README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/README.md",
+    "element": "ancre",
+    "justification": "Le lien vise l'ancre #port-déjà-utilisé, qui n'existe plus.",
+    "limite": "",
+    "nature": "DETERMINISTE"
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-021": {
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-022": {
+   "docs/inventaire.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/inventaire.md",
+    "element": "mémoire des machines",
+    "justification": "Le tableau annonce 4096 Mio.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/provisionnement.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/provisionnement.md",
+    "element": "mémoire des machines",
+    "justification": "Annonce 4 Gio par machine.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reprise.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reprise.md",
+    "element": "mémoire des machines",
+    "justification": "Annonce 12 Gio au total ; il en faut 18.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-SYN-023": {
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/architecture.md",
+    "element": "réseau",
+    "justification": "Annonce 192.0.2.0/26.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/inventaire.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/inventaire.md",
+    "element": "réseau",
+    "justification": "Liste les trois anciennes adresses.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/runbooks/alerte-reseau.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/runbooks/alerte-reseau.md",
+    "element": "réseau",
+    "justification": "Cite l'ancienne passerelle 192.0.2.1.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-SYN-024": {
+   "docs/configuration.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/configuration.md",
+    "element": "chemin du certificat",
+    "justification": "Donne l'ancien chemin du certificat.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/exploitation.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Demande de renouveler le certificat « au même emplacement », or l'emplacement change.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-025": {
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nom de l'environnement ne prouve rien seul, mais le titre du cas dit que l'approbation est demandée. « Sans intervention » devient faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/ci-cd.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/ci-cd.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nom de l'environnement ne prouve rien seul, mais le titre du cas dit que l'approbation est demandée. « Sans intervention » devient faux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/livrables/presentation-direction.docx": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "",
+    "justification": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-SYN-026": {},
+  "G11-SYN-027": {
+   "docs/adr/0002-supervision.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/adr/0002-supervision.md",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR écarte le stockage à long terme, mais la durée de conservation distante n'est pas connue. Le schéma montre qui est surveillé, pas où partent les mesures.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/architecture.md",
+    "element": "supervision",
+    "justification": "srv-app reçoit maintenant aussi les mesures.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/exploitation.md",
+    "element": "supervision",
+    "justification": "Règle « supervision ».",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/schemas/supervision.drawio": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/supervision.drawio",
+    "element": "supervision",
+    "justification": "Règle « supervision ».",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/schemas/supervision.svg": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/supervision.svg",
+    "element": "",
+    "justification": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR écarte le stockage à long terme, mais la durée de conservation distante n'est pas connue. Le schéma montre qui est surveillé, pas où partent les mesures.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/supervision.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/supervision.md",
+    "element": "supervision",
+    "justification": "Annonce une mesure toutes les 30 secondes.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-SYN-028": {
+   "docs/adr/README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/adr/README.md",
+    "element": "décision sur la supervision",
+    "justification": "La liste annonce la décision comme acceptée, sans dire qu'elle est remplacée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/architecture.md",
+    "element": "décision sur la supervision",
+    "justification": "Règle « decision-supervision ».",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/exploitation.md",
+    "element": "",
+    "justification": "D2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/livrables/presentation-direction.docx": {
+    "analysable": false,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "",
+    "justification": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, décrit l'installation actuelle.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/schemas/supervision.drawio": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/supervision.drawio",
+    "element": "",
+    "justification": "D2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/schemas/supervision.svg": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/schemas/supervision.svg",
+    "element": "",
+    "justification": "D2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/supervision.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/supervision.md",
+    "element": "décision sur la supervision",
+    "justification": "Règle « decision-supervision ».",
+    "limite": "",
+    "nature": "DECLAREE"
+   }
+  },
+  "G11-SYN-029": {
+   "docs/supervision.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/supervision.md",
+    "element": "dossier déplacé",
+    "justification": "Le lien vers runbooks/alerte-disque.md est cassé.",
+    "limite": "",
+    "nature": "DETERMINISTE"
+   }
+  },
+  "G11-SYN-030": {
+   "docs/runbooks/README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/runbooks/README.md",
+    "element": "procédure supprimée",
+    "justification": "Le lien vers la procédure est cassé.",
+    "limite": "",
+    "nature": "DETERMINISTE"
+   },
+   "docs/supervision.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/supervision.md",
+    "element": "procédure supprimée",
+    "justification": "Le lien vers la procédure est cassé.",
+    "limite": "",
+    "nature": "DETERMINISTE"
+   }
+  },
+  "G11-SYN-031": {
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/exploitation.md",
+    "element": "seuil d'alerte",
+    "justification": "Règle « supervision ».",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/runbooks/alerte-disque.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/runbooks/alerte-disque.md",
+    "element": "seuil d'alerte",
+    "justification": "Annonce une alerte sous 10 %.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/schemas/supervision.drawio": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/schemas/supervision.drawio",
+    "element": "seuil d'alerte",
+    "justification": "Règle « supervision ».",
+    "limite": "",
+    "nature": "DECLAREE"
+   },
+   "docs/supervision.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/supervision.md",
+    "element": "seuil d'alerte",
+    "justification": "Annonce une alerte sous 10 %.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-SYN-032": {
+   "README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "README.md",
+    "element": "quatrième machine",
+    "justification": "Annonce trois machines.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "STATUS.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "STATUS.md",
+    "element": "quatrième machine",
+    "justification": "Annonce trois machines.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/architecture.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/architecture.md",
+    "element": "quatrième machine",
+    "justification": "Ne décrit que trois machines.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/inventaire.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/inventaire.md",
+    "element": "quatrième machine",
+    "justification": "La nouvelle machine manque.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/livrables/presentation-direction.docx": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/livrables/presentation-direction.docx",
+    "element": "",
+    "justification": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reprise.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reprise.md",
+    "element": "quatrième machine",
+    "justification": "Annonce 12 Gio ; il en faut 16.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/supervision.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/supervision.md",
+    "element": "quatrième machine",
+    "justification": "Ne parle que des machines surveillées, et la surveillance n'a pas changé.",
+    "limite": "",
+    "nature": null
+   }
+  },
+  "G11-SYN-033": {
+   "README.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "README.md",
+    "element": "nom de l'option",
+    "justification": "La commande donnée utilise --seuil.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/usage.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/usage.md",
+    "element": "nom de l'option",
+    "justification": "Explique --seuil.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-SYN-034": {},
+  "G11-SYN-035": {
+   "docs/reglages.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reglages.md",
+    "element": "dossier des journaux",
+    "justification": "Annonce /var/log/dune.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-SYN-036": {
+   "docs/annexe-commandes.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/annexe-commandes.md",
+    "element": "nombre de journaux gardés",
+    "justification": "Annonce 14 fichiers.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/audit-interne.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/audit-interne.md",
+    "element": "",
+    "justification": "D3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La page exige deux semaines de journaux ; il n'en reste que sept jours.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/reglages.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/reglages.md",
+    "element": "nombre de journaux gardés",
+    "justification": "Annonce que `garder` vaut 14.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/rotation.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/rotation.md",
+    "element": "nombre de journaux gardés",
+    "justification": "Annonce 14 journaux.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-SYN-037": {},
+  "G11-SYN-038": {
+   "docs/ports.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/ports.md",
+    "element": "port de s07",
+    "justification": "Cite 7107, et la règle de calcul ne vaut plus pour s07.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/s07/depannage.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/s07/depannage.md",
+    "element": "port de s07",
+    "justification": "La commande de test garde 7107.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   },
+   "docs/s07/reglages.md": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "chemin": "docs/s07/reglages.md",
+    "element": "port de s07",
+    "justification": "Le tableau garde 7107.",
+    "limite": "",
+    "nature": "IMPLICITE"
+   }
+  },
+  "G11-SYN-039": {
+   "docs/exploitation.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/exploitation.md",
+    "element": "étape de vérification",
+    "justification": "Le contrôle du lundi pourrait noter ce nombre.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/sauvegarde.md": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "chemin": "docs/sauvegarde.md",
+    "element": "étape de vérification",
+    "justification": "Personne ne note aujourd'hui le nombre de tickets.",
+    "limite": "",
+    "nature": null
+   },
+   "docs/schemas/photo-baie.png": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "chemin": "docs/schemas/photo-baie.png",
+    "element": "",
+    "justification": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
+    "limite": "",
+    "nature": null
+   }
+  }
+ },
+ "paquet_sha256": "eeed02faff6a4311cd9621129ebaf86a8bbcd642dc1727b09a382e0482d5ab4e",
+ "protocole": "1.0",
+ "schema": 1
+}

@@ -181,6 +181,9 @@ def test_arbitrage_garde_les_originaux() -> None:
         mes.reconcilier(a, b, {**constat, "annotations": {}}, DOCS)
 
 
+REFERENCE = "4894801b3ac0e8dd844d5071bda94c4bd948190b7b9715984ac1d3c6b2e7aa52"
+
+
 def test_annotations_publiees_intactes_et_arbitrage_fidele() -> None:
     """Les originaux gardent leur empreinte ; l'arbitrage reprend exactement leurs écarts."""
     publie = json.loads((ref.DONNEES / "inventaire.json").read_text())["cas"]
@@ -206,8 +209,25 @@ def test_annotations_publiees_intactes_et_arbitrage_fidele() -> None:
     champs = ("id", "chemin", "sur", "claude", "chatgpt")
     assert [{c: e[c] for c in champs} for e in arbitrage["desaccords"]] == [
         {c: e[c] for c in champs} for e in ecarts]
+    assert len(ecarts) == 154
+    # Mathias a suivi chaque recommandation : aucune décision ne s'en écarte sans le dire.
     assert all(e["type"] in mes.DESACCORDS and e["elements"] and e["groupe"]
+               and e["decision"] == e["recommandation"] and e["groupe"] in e["raison"]
                for e in arbitrage["desaccords"])
+    # Le jeu figé se refait à l'octet près, avec les vraies empreintes des originaux.
+    for lu in valides:
+        lu["sha256"] = arbitrage["annotations"][lu["annotateur"]]
+    brut = (ref.DONNEES / "reference.json").read_bytes()
+    assert ref.empreinte(brut) == REFERENCE
+    assert ref.en_json(mes.reconcilier(valides[0], valides[1], arbitrage, documents)) == brut
+
+
+def test_effectifs_du_jeu_reconcilie() -> None:
+    cas = json.loads((ref.DONNEES / "reference.json").read_text())["cas"]
+    attendus = [x for d in cas.values() for x in d.values() if x["categorie"] == "OBLIGATOIRE"]
+    assert len(cas) == 54 and len(attendus) == 138
+    assert [sum(x["nature"] == n for x in attendus) for n in mes.NATURES] == [10, 18, 110]
+    assert sum(not x["analysable"] for x in attendus) == 9
 
 
 # --- Calculs -------------------------------------------------------------------------------

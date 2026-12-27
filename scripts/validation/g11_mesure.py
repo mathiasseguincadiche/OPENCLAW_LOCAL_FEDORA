@@ -35,6 +35,7 @@ JEU_RESERVE = "JEU_RESERVE"
 DESACCORDS = ("ERREUR_FACTUELLE", "ERREUR_DE_CHEMIN", "REGLE_MAL_INTERPRETEE", "PERIMETRE",
               "APPRECIATION", "AMBIGUITE_DU_PROTOCOLE", "DECISION_METIER")
 PROPRIETAIRE = "Mathias"
+CAS_LOURD = "G11-OPS-008"  # 22 des conséquences implicites à lui seul
 MOYENNE_MAX = 10
 RESERVE_MAX = 50_000_000
 NEUTRE = {"categorie": "NON_CONCERNE", "nature": None, "analysable": True}
@@ -394,6 +395,16 @@ def totaux(resultats: list[dict[str, Any]], attendus: list[str]) -> dict[str, An
     }
 
 
+def sous_ensembles(resultats: list[dict[str, Any]], attendus: list[str]) -> dict[str, Any]:
+    """Mêmes calculs, projets inventés et OpsDesk à part, puis sans le cas qui pèse le plus."""
+    choix: dict[str, Callable[[str], bool]] = {
+        "SYN": lambda i: "-SYN-" in i, "OPS": lambda i: "-OPS-" in i,
+        f"sans {CAS_LOURD}": lambda i: i != CAS_LOURD,
+        f"OPS sans {CAS_LOURD}": lambda i: "-OPS-" in i and i != CAS_LOURD}
+    return {nom: totaux([r for r in resultats if garde(r["id"])],
+                        [i for i in attendus if garde(i)]) for nom, garde in choix.items()}
+
+
 def controles_existants(cas: dict[str, Any]) -> dict[str, Any]:
     """Liens et contrat du produit, à part : ils ne sont pas appelés par le moteur d'impact."""
     trouves: list[dict[str, set[str]]] = []
@@ -455,7 +466,8 @@ def mesurer(construits: list[dict[str, Any]], reponses: dict[str, Any], donnees:
             "machine": platform.machine(),
             "memoire_max_processus_kio": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss},
         "commande": ["python", *sys.argv], "cas": resultats,
-        "totaux": totaux(resultats, [c["id"] for c in construits])}
+        "totaux": totaux(resultats, [c["id"] for c in construits]),
+        "sous_ensembles": sous_ensembles(resultats, [c["id"] for c in construits])}
 
 
 def comparer_campagnes(avant: dict[str, Any], apres: dict[str, Any]) -> dict[str, Any]:

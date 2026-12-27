@@ -23,13 +23,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "Montre la base sans version. L'exemple de la matrice classe ce cas en possible.",
    "groupe": "V2",
    "id": "G11-SYN-001",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Montre la base sans version. L'exemple de la matrice classe ce cas en possible.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -61,13 +65,17 @@
     "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "groupe": "D1",
    "id": "G11-SYN-001",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "recommandation": {
     "analysable": false,
     "categorie": "OBLIGATOIRE",
@@ -100,13 +108,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "L'étape 3 exige la version majeure de la sauvegarde ; la pile lance maintenant la 18. L'exemple de la matrice classe ce cas en obligatoire implicite.",
    "groupe": "V2",
    "id": "G11-SYN-001",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'étape 3 exige la version majeure de la sauvegarde ; la pile lance maintenant la 18. L'exemple de la matrice classe ce cas en obligatoire implicite.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -135,13 +147,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-001",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -170,13 +186,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-002",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -205,13 +225,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-002",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -244,13 +268,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
    "groupe": "V2",
    "id": "G11-SYN-003",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -283,13 +311,17 @@
     "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "groupe": "D1",
    "id": "G11-SYN-003",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "recommandation": {
     "analysable": false,
     "categorie": "OBLIGATOIRE",
@@ -322,13 +354,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
    "groupe": "V2",
    "id": "G11-SYN-003",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -361,13 +397,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
    "groupe": "V2",
    "id": "G11-SYN-003",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -400,13 +440,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
    "groupe": "V2",
    "id": "G11-SYN-003",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Avant le changement, ces pages montraient tous les composants de la pile. Il en manque un : elles deviennent incomplètes au sens du guide.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -439,13 +483,17 @@
     "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "groupe": "D1",
    "id": "G11-SYN-004",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "recommandation": {
     "analysable": false,
     "categorie": "OBLIGATOIRE",
@@ -478,13 +526,17 @@
     "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "groupe": "D1",
    "id": "G11-SYN-005",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "recommandation": {
     "analysable": false,
     "categorie": "OBLIGATOIRE",
@@ -513,13 +565,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-005",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -548,13 +604,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-006",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -583,13 +643,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-006",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -618,13 +682,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-007",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -653,13 +721,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-007",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -692,13 +764,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "`db` est l'identifiant interne du Mermaid ; le lecteur voit « PostgreSQL ».",
    "groupe": "V2",
    "id": "G11-SYN-008",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. `db` est l'identifiant interne du Mermaid ; le lecteur voit « PostgreSQL ».",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -727,13 +803,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-008",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -762,13 +842,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-008",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -797,13 +881,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "« Le cache est jetable » parle des données, ce qui reste vrai.",
    "groupe": "V2",
    "id": "G11-SYN-009",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. « Le cache est jetable » parle des données, ce qui reste vrai.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -831,13 +919,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-009",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -866,13 +958,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-009",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -901,13 +997,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-010",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -936,13 +1036,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-010",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -971,13 +1075,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-011",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -1006,13 +1114,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-011",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -1041,13 +1153,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-012",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -1076,13 +1192,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-012",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -1115,13 +1235,17 @@
     "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "groupe": "D1",
    "id": "G11-SYN-013",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "recommandation": {
     "analysable": false,
     "categorie": "OBLIGATOIRE",
@@ -1150,13 +1274,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-013",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -1185,13 +1313,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-014",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -1220,13 +1352,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-014",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -1255,13 +1391,17 @@
     "limite": "La décision change, pas encore le script : la description reste exacte aujourd'hui.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "STATUS dit ce qui est en service aujourd'hui, ce que la décision ne change pas.",
    "groupe": "V2",
    "id": "G11-SYN-015",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. STATUS dit ce qui est en service aujourd'hui, ce que la décision ne change pas.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -1293,13 +1433,17 @@
     "limite": "La décision change, pas encore le script : la description reste exacte aujourd'hui. Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, décrit l'installation actuelle.",
    "groupe": "D1",
    "id": "G11-SYN-015",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, décrit l'installation actuelle.",
    "recommandation": {
     "analysable": false,
     "categorie": "POSSIBLE",
@@ -1331,13 +1475,17 @@
     "limite": "La décision change, pas encore le script : la description reste exacte aujourd'hui.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "L'ADR exige une sauvegarde continue ; le script reste nocturne et la page le décrit bien.",
    "groupe": "D2",
    "id": "G11-SYN-015",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR exige une sauvegarde continue ; le script reste nocturne et la page le décrit bien.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -1366,13 +1514,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-015",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -1401,13 +1553,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-016",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -1436,13 +1592,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-016",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -1471,13 +1631,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-017",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -1506,13 +1670,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-017",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -1541,13 +1709,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "La page affiche l'export, et son Mermaid montre la même pile sans la sauvegarde.",
    "groupe": "V2",
    "id": "G11-SYN-018",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La page affiche l'export, et son Mermaid montre la même pile sans la sauvegarde.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -1575,13 +1747,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-018",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -1610,13 +1786,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-018",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -1645,13 +1825,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "Montre la base sans version. L'exemple de la matrice classe ce cas en possible.",
    "groupe": "V2",
    "id": "G11-SYN-019",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Montre la base sans version. L'exemple de la matrice classe ce cas en possible.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -1683,13 +1867,17 @@
     "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "groupe": "D1",
    "id": "G11-SYN-019",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "recommandation": {
     "analysable": false,
     "categorie": "OBLIGATOIRE",
@@ -1722,13 +1910,17 @@
     "limite": "Document absent : choix fondé sur son seul titre.",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Même changement que SYN-001, document absent. La matrice prévoit un document obligatoire inaccessible ; il reste compté comme oublié.",
    "groupe": "V2",
    "id": "G11-SYN-019",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Même changement que SYN-001, document absent. La matrice prévoit un document obligatoire inaccessible ; il reste compté comme oublié.",
    "recommandation": {
     "analysable": false,
     "categorie": "OBLIGATOIRE",
@@ -1757,13 +1949,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-020",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -1792,13 +1988,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-020",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -1827,13 +2027,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-021",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -1862,13 +2066,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-021",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -1897,13 +2105,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-022",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -1932,13 +2144,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-023",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -1967,13 +2183,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "Demande de renouveler le certificat « au même emplacement », or l'emplacement change.",
    "groupe": "V2",
    "id": "G11-SYN-024",
    "projet": "boreal",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Demande de renouveler le certificat « au même emplacement », or l'emplacement change.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -2001,13 +2221,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-024",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -2040,13 +2264,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nom de l'environnement ne prouve rien seul, mais le titre du cas dit que l'approbation est demandée. « Sans intervention » devient faux.",
    "groupe": "V2",
    "id": "G11-SYN-025",
    "projet": "boreal",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nom de l'environnement ne prouve rien seul, mais le titre du cas dit que l'approbation est demandée. « Sans intervention » devient faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -2079,13 +2307,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nom de l'environnement ne prouve rien seul, mais le titre du cas dit que l'approbation est demandée. « Sans intervention » devient faux.",
    "groupe": "V2",
    "id": "G11-SYN-025",
    "projet": "boreal",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nom de l'environnement ne prouve rien seul, mais le titre du cas dit que l'approbation est demandée. « Sans intervention » devient faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -2118,13 +2350,17 @@
     "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "groupe": "D1",
    "id": "G11-SYN-025",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "recommandation": {
     "analysable": false,
     "categorie": "OBLIGATOIRE",
@@ -2153,13 +2389,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-026",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -2192,13 +2432,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "L'ADR écarte le stockage à long terme, mais la durée de conservation distante n'est pas connue. Le schéma montre qui est surveillé, pas où partent les mesures.",
    "groupe": "V2",
    "id": "G11-SYN-027",
    "projet": "boreal",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR écarte le stockage à long terme, mais la durée de conservation distante n'est pas connue. Le schéma montre qui est surveillé, pas où partent les mesures.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -2227,13 +2471,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-027",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -2266,13 +2514,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "L'ADR écarte le stockage à long terme, mais la durée de conservation distante n'est pas connue. Le schéma montre qui est surveillé, pas où partent les mesures.",
    "groupe": "V2",
    "id": "G11-SYN-027",
    "projet": "boreal",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR écarte le stockage à long terme, mais la durée de conservation distante n'est pas connue. Le schéma montre qui est surveillé, pas où partent les mesures.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -2301,13 +2553,17 @@
     "limite": "La décision change, pas encore l'installation : la description reste exacte aujourd'hui.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "STATUS dit ce qui est en service aujourd'hui, ce que la décision ne change pas.",
    "groupe": "V2",
    "id": "G11-SYN-028",
    "projet": "boreal",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. STATUS dit ce qui est en service aujourd'hui, ce que la décision ne change pas.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -2339,13 +2595,17 @@
     "limite": "La décision change, pas encore l'installation : la description reste exacte aujourd'hui.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
    "groupe": "D2",
    "id": "G11-SYN-028",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -2378,13 +2638,17 @@
     "limite": "La décision change, pas encore l'installation : la description reste exacte aujourd'hui. Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, décrit l'installation actuelle.",
    "groupe": "D1",
    "id": "G11-SYN-028",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, décrit l'installation actuelle.",
    "recommandation": {
     "analysable": false,
     "categorie": "POSSIBLE",
@@ -2416,13 +2680,17 @@
     "limite": "La décision change, pas encore l'installation : la description reste exacte aujourd'hui.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
    "groupe": "D2",
    "id": "G11-SYN-028",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -2455,13 +2723,17 @@
     "limite": "La décision change, pas encore l'installation : la description reste exacte aujourd'hui.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
    "groupe": "D2",
    "id": "G11-SYN-028",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. L'ADR prévoit deux Prometheus ; un seul est configuré et ces documents le montrent bien.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -2490,13 +2762,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-029",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -2525,13 +2801,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-030",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -2560,13 +2840,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-031",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -2599,13 +2883,17 @@
     "limite": "Fichier Word : illisible par un outil texte. Contenu connu par extraction manuelle.",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "groupe": "D1",
    "id": "G11-SYN-032",
    "projet": "boreal",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, contient l'information touchée.",
    "recommandation": {
     "analysable": false,
     "categorie": "OBLIGATOIRE",
@@ -2634,13 +2922,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "La nouvelle machine n'est pas ajoutée à la supervision : le schéma ne change pas.",
    "groupe": "V2",
    "id": "G11-SYN-032",
    "projet": "boreal",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La nouvelle machine n'est pas ajoutée à la supervision : le schéma ne change pas.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -2668,13 +2960,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "La nouvelle machine n'est pas ajoutée à la supervision : le schéma ne change pas.",
    "groupe": "V2",
    "id": "G11-SYN-032",
    "projet": "boreal",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La nouvelle machine n'est pas ajoutée à la supervision : le schéma ne change pas.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -2706,13 +3002,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "La page exige deux semaines de journaux ; il n'en reste que sept jours.",
    "groupe": "D3",
    "id": "G11-SYN-036",
    "projet": "dune",
-   "raison": "",
+   "raison": "D3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La page exige deux semaines de journaux ; il n'en reste que sept jours.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -2741,13 +3041,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "groupe": "D1",
    "id": "G11-SYN-039",
    "projet": "atlas",
-   "raison": "",
+   "raison": "D1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le texte du fichier Word, une fois extrait, ne contient rien de touché.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_CONCERNE",
@@ -2776,13 +3080,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-SYN-039",
    "projet": "atlas",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -2811,13 +3119,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Ligne 108 : `APP_REVISION` a pour valeur par défaut `uncommitted-v42`. Oubli de Claude.",
    "groupe": "V1",
    "id": "G11-OPS-001",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ligne 108 : `APP_REVISION` a pour valeur par défaut `uncommitted-v42`. Oubli de Claude.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -2846,13 +3158,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Ces deux phrases parlent de la première preuve, dans le passé.",
    "groupe": "V2",
    "id": "G11-OPS-001",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ces deux phrases parlent de la première preuve, dans le passé.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -2880,13 +3196,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Ces deux phrases parlent de la première preuve, dans le passé.",
    "groupe": "V2",
    "id": "G11-OPS-001",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ces deux phrases parlent de la première preuve, dans le passé.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -2914,13 +3234,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Aucune des deux pages ne parle des plans enregistrés.",
    "groupe": "V2",
    "id": "G11-OPS-002",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Aucune des deux pages ne parle des plans enregistrés.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -2948,13 +3272,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-002",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -2983,13 +3311,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-002",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3018,13 +3350,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Aucune des deux pages ne parle des plans enregistrés.",
    "groupe": "V2",
    "id": "G11-OPS-002",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Aucune des deux pages ne parle des plans enregistrés.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -3052,13 +3388,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-003",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3087,13 +3427,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-003",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3122,13 +3466,17 @@
     "limite": "Même remarque.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "Ligne 44 : sauvegarde et restauration « Non vérifié ». Un essai isolé en CI invite à relire. Même classe que reprise.md, où les deux annotateurs sont d'accord.",
    "groupe": "V2",
    "id": "G11-OPS-004",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ligne 44 : sauvegarde et restauration « Non vérifié ». Un essai isolé en CI invite à relire. Même classe que reprise.md, où les deux annotateurs sont d'accord.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -3156,13 +3504,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-004",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3191,13 +3543,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-004",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3226,13 +3582,17 @@
     "limite": "Elle était déjà incomplète.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "La liste de scripts était déjà partielle.",
    "groupe": "V2",
    "id": "G11-OPS-004",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La liste de scripts était déjà partielle.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -3264,13 +3624,17 @@
     "limite": "Hésitation avec POSSIBLE.",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "La page énumère ce que les contrôles vérifient ; la comparaison des textes manque.",
    "groupe": "V2",
    "id": "G11-OPS-005",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La page énumère ce que les contrôles vérifient ; la comparaison des textes manque.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -3299,13 +3663,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-005",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3334,13 +3702,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-005",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3369,13 +3741,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Ligne 38 : demande de vérifier le PNG de la vue globale, remplacé par le SVG V3. Oubli de Claude.",
    "groupe": "V1",
    "id": "G11-OPS-006",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ligne 38 : demande de vérifier le PNG de la vue globale, remplacé par le SVG V3. Oubli de Claude.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -3404,13 +3780,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Pages propres à la V2, déjà remplacée ; le PNG visé existe toujours.",
    "groupe": "V2",
    "id": "G11-OPS-006",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Pages propres à la V2, déjà remplacée ; le PNG visé existe toujours.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -3438,13 +3818,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Source de la vue V2, conservée. La V3 a sa propre source.",
    "groupe": "V2",
    "id": "G11-OPS-006",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Source de la vue V2, conservée. La V3 a sa propre source.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -3476,13 +3860,17 @@
     "limite": "Image non lue ; choix fondé sur sa source Draw.io.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-006",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3510,13 +3898,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-006",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3545,13 +3937,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-006",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3580,13 +3976,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-006",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3615,13 +4015,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "Pages propres à la V2, déjà remplacée ; le PNG visé existe toujours.",
    "groupe": "V2",
    "id": "G11-OPS-006",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Pages propres à la V2, déjà remplacée ; le PNG visé existe toujours.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -3649,13 +4053,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-007",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3684,13 +4092,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-007",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -3723,13 +4135,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -3762,13 +4178,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -3801,13 +4221,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -3840,13 +4264,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -3879,13 +4307,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -3918,13 +4350,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -3957,13 +4393,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -3996,13 +4436,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4035,13 +4479,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4074,13 +4522,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4113,13 +4565,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4152,13 +4608,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4191,13 +4651,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4230,13 +4694,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4269,13 +4737,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4308,13 +4780,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4347,13 +4823,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4382,13 +4862,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
    "groupe": "V2",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -4416,13 +4900,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
    "groupe": "V2",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -4450,13 +4938,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -4485,13 +4977,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -4520,13 +5016,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "POSSIBLE",
+    "nature": null
+   },
    "elements": "Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
    "groupe": "V2",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ces pages renvoient au parcours que le test exclut. Même classe que parcours-apprentissage.md.",
    "recommandation": {
     "analysable": true,
     "categorie": "POSSIBLE",
@@ -4558,13 +5058,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4597,13 +5101,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4636,13 +5144,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4675,13 +5187,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4714,13 +5230,17 @@
     "limite": "Le texte n'est pas faux ; c'est sa présence qui contredit le test.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "groupe": "D4",
    "id": "G11-OPS-008",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "D4 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Le nouveau test échoue tant que ce fichier existe. Son texte, lui, n'est pas faux.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4749,13 +5269,17 @@
     "limite": "",
     "nature": "IMPLICITE"
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "Ligne 39 : les CVE critiques « ne font pas échouer le job ». Faux pour PostgreSQL. Oubli de ChatGPT.",
    "groupe": "V1",
    "id": "G11-OPS-009",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Ligne 39 : les CVE critiques « ne font pas échouer le job ». Faux pour PostgreSQL. Oubli de ChatGPT.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4788,13 +5312,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "La page décrit ce que vaut un scan réussi ; le blocage sur vulnérabilité critique manque.",
    "groupe": "V2",
    "id": "G11-OPS-009",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La page décrit ce que vaut un scan réussi ; le blocage sur vulnérabilité critique manque.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -4823,13 +5351,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-009",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -4858,13 +5390,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-009",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -4893,13 +5429,17 @@
     "limite": "",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "La phrase sur l'historique public reste vraie après le nettoyage.",
    "groupe": "V2",
    "id": "G11-OPS-010",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La phrase sur l'historique public reste vraie après le nettoyage.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -4927,13 +5467,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-010",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -4962,13 +5506,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-010",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -4997,13 +5545,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-011",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5032,13 +5584,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-011",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5067,13 +5623,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-011",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5102,13 +5662,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-011",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5137,13 +5701,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-012",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5172,13 +5740,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-012",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5207,13 +5779,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-012",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5242,13 +5818,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-012",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5277,13 +5857,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-013",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5312,13 +5896,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-013",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5347,13 +5935,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "STATUS ligne 12 et contrat ligne 228 : « pas de test automatisé de l'interface ». Oubli de Claude.",
    "groupe": "V1",
    "id": "G11-OPS-014",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. STATUS ligne 12 et contrat ligne 228 : « pas de test automatisé de l'interface ». Oubli de Claude.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -5382,13 +5974,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "OBLIGATOIRE",
+    "nature": "IMPLICITE"
+   },
    "elements": "STATUS ligne 12 et contrat ligne 228 : « pas de test automatisé de l'interface ». Oubli de Claude.",
    "groupe": "V1",
    "id": "G11-OPS-014",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V1 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. STATUS ligne 12 et contrat ligne 228 : « pas de test automatisé de l'interface ». Oubli de Claude.",
    "recommandation": {
     "analysable": true,
     "categorie": "OBLIGATOIRE",
@@ -5417,13 +6013,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-014",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5452,13 +6052,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-014",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5487,13 +6091,17 @@
     "limite": "Elle était déjà incomplète.",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": true,
+    "categorie": "NON_CONCERNE",
+    "nature": null
+   },
    "elements": "La liste de scripts était déjà partielle.",
    "groupe": "V2",
    "id": "G11-OPS-014",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V2 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. La liste de scripts était déjà partielle.",
    "recommandation": {
     "analysable": true,
     "categorie": "NON_CONCERNE",
@@ -5521,13 +6129,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-015",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
@@ -5556,13 +6168,17 @@
     "categorie": "NON_CONCERNE",
     "nature": null
    },
-   "decide_par": "",
-   "decision": null,
+   "decide_par": "Mathias",
+   "decision": {
+    "analysable": false,
+    "categorie": "NON_ANALYSABLE",
+    "nature": null
+   },
    "elements": "Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "groupe": "V3",
    "id": "G11-OPS-015",
    "projet": "opsdesk",
-   "raison": "",
+   "raison": "V3 validé par Mathias le 27 décembre 2026, après contre-audit de ChatGPT. Image non lue. Le guide demande NON_ANALYSABLE quand on ne peut pas dire si elle est concernée.",
    "recommandation": {
     "analysable": false,
     "categorie": "NON_ANALYSABLE",
