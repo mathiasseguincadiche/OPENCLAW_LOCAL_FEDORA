@@ -151,6 +151,8 @@ Pour chaque scénario joué, le relevé donne : exigence, environnement, commit,
 
 L'[historique](G11_MESURES_IMPACT.md#3-rejeu-de-lhistorique) compare des méthodes. Il ne dit pas qui a **raison** : un document oublié à l'époque y compte comme une erreur du repérage, alors que c'est le problème à résoudre. Il faut donc des cas dont la réponse est connue d'avance.
 
+Le jeu existe : [contenu, correspondance et état](G11_1_REFERENCE.md).
+
 ### Construction
 
 1. **Deux origines.** Des petits projets inventés, un par type de changement. Et au moins dix commits réels d'OpsDesk, pris à intervalle régulier dans l'historique, y compris des commits **sans** document modifié.

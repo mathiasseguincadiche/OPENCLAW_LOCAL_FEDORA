@@ -1,0 +1,32 @@
+projet: ecume
+description: Grand dépôt inventé et généré, 40 services, plus de 350 documents et 2 000 fichiers.
+historique:
+  etat: complet
+  commits:
+    - [services/s07/service.yaml, docs/s07/reglages.md]
+    - [services/s07/service.yaml, docs/s07/reglages.md, docs/s07/supervision.md]
+    - [services/s12/service.yaml, docs/s12/reglages.md]
+regles: []
+serie:
+  nombre: 40
+  modeles:
+    services/s{n}/service.yaml: "nom: s{n}\nport: 71{n}\nrepliques: 2\n"
+    docs/s{n}/README.md: "# Service s{n}\n\n[Installer](installation.md) · [Réglages](reglages.md) · [Exploiter](exploitation.md)\n"
+    docs/s{n}/installation.md: "# Installer s{n}\n\nAppliquer `services/s{n}/service.yaml`, puis contrôler les répliques.\n"
+    docs/s{n}/reglages.md: "# Réglages de s{n}\n\n| Clé | Valeur |\n| --- | --- |\n| port | 71{n} |\n| répliques | 2 |\n"
+    docs/s{n}/exploitation.md: "# Exploiter s{n}\n\nRedémarrer une réplique à la fois.\n"
+    docs/s{n}/depannage.md: "# Dépanner s{n}\n\nTester `curl http://127.0.0.1:71{n}/sante`.\n"
+    docs/s{n}/supervision.md: "# Surveiller s{n}\n\nUne alerte part après deux minutes sans réponse.\n"
+    docs/s{n}/sauvegarde.md: "# Sauvegarder s{n}\n\nCe service ne garde aucune donnée.\n"
+    docs/s{n}/securite.md: "# Sécurité de s{n}\n\nLe service n'est joignable que depuis le réseau interne.\n"
+    docs/s{n}/historique.md: "# Historique de s{n}\n\nCréé en 2025.\n"
+  fichiers_neutres: 1600
+fichiers:
+  README.md: |
+    # Écume
+
+    Quarante services. [Ports](docs/ports.md).
+  docs/ports.md: |
+    # Ports
+
+    Chaque service écoute sur 7100 plus son numéro : `s07` répond sur 7107.

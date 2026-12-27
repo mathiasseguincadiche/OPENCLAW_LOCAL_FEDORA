@@ -1,0 +1,231 @@
+{
+ "cas": [
+  {
+   "apres": "2f817714c5e97401c457f41af2f15b6d60f7585d",
+   "avant": "b41d8e3a94c92a15977309aeea6e779d05fc7dbe",
+   "groupe": "A",
+   "id": "G11-OPS-001",
+   "technique": [
+    [
+     "M",
+     "app/opsdesk/web.py"
+    ],
+    [
+     "M",
+     "tests/integration/test_http_postgres.py"
+    ]
+   ]
+  },
+  {
+   "apres": "5cd4562ac4740dd8d9df62dbaf457d9b66be974a",
+   "avant": "1a3d60decebf1c26a70c275be90ab876ee353bcd",
+   "groupe": "A",
+   "id": "G11-OPS-002",
+   "technique": [
+    [
+     "M",
+     ".gitignore"
+    ],
+    [
+     "M",
+     "docs/diagrams/outils/generer_schemas.py"
+    ]
+   ]
+  },
+  {
+   "apres": "1a9319f6e3838d95add925235793bbaeffefc27a",
+   "avant": "38c98a5e353979a6634f8e920881fc06ebb20217",
+   "groupe": "A",
+   "id": "G11-OPS-003",
+   "technique": [
+    [
+     "M",
+     "backend/requirements-dev.txt"
+    ]
+   ]
+  },
+  {
+   "apres": "262cb21a6d1a8d95f7b8a113d7233e26c96d869d",
+   "avant": "0d54be05bdbd1e4f0b271781671cd3e03e93824b",
+   "groupe": "A",
+   "id": "G11-OPS-004",
+   "technique": [
+    [
+     "M",
+     ".github/workflows/application-quality.yml"
+    ],
+    [
+     "A",
+     "scripts/check_persistence_restore.sh"
+    ]
+   ]
+  },
+  {
+   "apres": "d5c1400234169e0b7785b64f721040819d4ac7cc",
+   "avant": "4c0275437555a5fa7935158ef7debdd79af78135",
+   "groupe": "A",
+   "id": "G11-OPS-005",
+   "technique": [
+    [
+     "M",
+     "scripts/check_docs.py"
+    ],
+    [
+     "M",
+     "scripts/test_check_docs.py"
+    ]
+   ]
+  },
+  {
+   "apres": "1e4bbd51f4daebd95ace4bbb51d446fff49621f4",
+   "avant": "64523268df6ca9d19bba82317cab1c8ad700f969",
+   "groupe": "A",
+   "id": "G11-OPS-006",
+   "technique": [
+    [
+     "M",
+     ".github/workflows/diagram-previews.yml"
+    ],
+    [
+     "M",
+     "scripts/check_docs.py"
+    ],
+    [
+     "M",
+     "scripts/test_check_docs.py"
+    ]
+   ]
+  },
+  {
+   "apres": "f010db6ba7d0175ecf782766e8c05db590b3b510",
+   "avant": "38c98a5e353979a6634f8e920881fc06ebb20217",
+   "groupe": "B",
+   "id": "G11-OPS-007",
+   "technique": [
+    [
+     "M",
+     "frontend/package-lock.json"
+    ],
+    [
+     "M",
+     "frontend/package.json"
+    ]
+   ]
+  },
+  {
+   "apres": "41f47a61edc3e7d4fdce21d99f21462d21501a6c",
+   "avant": "eb407632f5c405ed425da3d103fc8db0d8dc703e",
+   "groupe": "B",
+   "id": "G11-OPS-008",
+   "technique": [
+    [
+     "M",
+     "scripts/test_check_docs.py"
+    ]
+   ]
+  },
+  {
+   "apres": "ff6435aaf2114c38f4227991ece96796d0035c8c",
+   "avant": "7974d9d6ae0ede55cf3dde6d1a44b980935a49f2",
+   "groupe": "B",
+   "id": "G11-OPS-009",
+   "technique": [
+    [
+     "M",
+     ".github/workflows/image-security.yml"
+    ]
+   ]
+  },
+  {
+   "apres": "79f41cf4557b997948d89622f7e1cd5cba630b96",
+   "avant": "c2d327f383984beb70b10b8a3dd765a71b2edeab",
+   "groupe": "B",
+   "id": "G11-OPS-010",
+   "technique": [
+    [
+     "A",
+     ".github/workflows/privacy-prune-remaining-merged.yml"
+    ]
+   ]
+  },
+  {
+   "apres": "39e802120e95558a61a588c7cf77c7b28f4f4a1a",
+   "avant": "f1e80e027c7ff775cf6f3489d401bdc0f2226874",
+   "groupe": "B",
+   "id": "G11-OPS-011",
+   "technique": [
+    [
+     "M",
+     "backend/requirements.txt"
+    ]
+   ]
+  },
+  {
+   "apres": "7b0bc142902f84faf1e2989a99c60e4b2c1821b3",
+   "avant": "5b8a53553963fa8903d2cb16c7f3dc6639ab6dff",
+   "groupe": "B",
+   "id": "G11-OPS-012",
+   "technique": [
+    [
+     "M",
+     "backend/requirements.txt"
+    ]
+   ]
+  },
+  {
+   "apres": "c2d327f383984beb70b10b8a3dd765a71b2edeab",
+   "avant": "c8409b7cca2a1d4e0718c5a2dfc8b89bcff3e7f3",
+   "groupe": "C-suppression",
+   "id": "G11-OPS-013",
+   "technique": [
+    [
+     "D",
+     ".github/workflows/privacy-purge-architecture-artifacts.yml"
+    ]
+   ]
+  },
+  {
+   "apres": "c7dde0dedb63f98f7dec84d0552962a0a60c1100",
+   "avant": "ab627e69df0d476e35ec6222fcfdbbf8b7f7057f",
+   "groupe": "C-composants",
+   "id": "G11-OPS-014",
+   "technique": [
+    [
+     "M",
+     ".github/workflows/application-quality.yml"
+    ],
+    [
+     "M",
+     "frontend/src/lib/api.ts"
+    ],
+    [
+     "A",
+     "scripts/check_browser_e2e.py"
+    ]
+   ]
+  },
+  {
+   "apres": "006d60915a0305130d143a4d9f4e98d3c969d0b7",
+   "avant": "63bc0a69dc9f52e1061d67a9507cb481f0bc7151",
+   "groupe": "C-infrastructure",
+   "id": "G11-OPS-015",
+   "technique": [
+    [
+     "M",
+     "frontend/Dockerfile"
+    ]
+   ]
+  }
+ ],
+ "depot": "mathiasseguincadiche/opsdesk",
+ "ecartes": {
+  "aucun fichier technique": 186,
+  "plus de 60 fichiers": 2,
+  "sans parent": 1
+ },
+ "eligibles": {
+  "A": 40,
+  "B": 78
+ },
+ "revision": "079eb1048adab265bef4e59332e361b642db09e3"
+}
