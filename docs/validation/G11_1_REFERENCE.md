@@ -160,7 +160,7 @@ Ces cas préparent les scénarios ; ils ne les réussissent pas. Tous restent `N
 | Document inexistant, catégorie inconnue, contradiction, mauvaise empreinte | `test_annotation_contradictoire_refusee`, `test_annotation_de_tete_refusee` |
 | Rappel, précision, totaux connus d'avance | `test_rappel_precision_et_totaux_connus` |
 | Rien d'attendu, rien de proposé | `test_rien_propose_et_rien_attendu` |
-| Obligatoire illisible | `test_obligatoire_absent_reste_oublie_meme_nomme` |
+| Obligatoire illisible | `test_obligatoire_absent_reste_oublie_meme_nomme`, `test_illisible_n_ameliore_aucun_score` (CA-602-01) |
 | Refus du moteur | `test_erreur_du_moteur_comptee_en_oubli` |
 | Plafonds pour 3, 4, 5, 8, 16, 46, 350 et 362 documents | `test_plafonds`, `test_plafond_depasse_signale_sans_couper` |
 | Régression, deux campagnes, références différentes | `test_regression_et_references_differentes` |
@@ -173,7 +173,7 @@ Ces cas préparent les scénarios ; ils ne les réussissent pas. Tous restent `N
 1. Claude et ChatGPT répondent chacun de leur côté, avec le même [guide](G11_1_ANNOTATION.md).
 2. Claude ne publie que l'[empreinte de ses réponses](../../tests/fixtures/g11-1/annotation-claude.sha256). Mathias en garde le fichier et ne le transmet pas avant la réponse de ChatGPT.
 3. Les deux réponses sont publiées, sans retouche. L'empreinte prouve que celle de Claude n'a pas changé.
-4. L'outil liste les écarts. Mathias tranche, avec une raison écrite. Le jeu réconcilié est figé par son empreinte.
+4. L'outil liste les écarts, avec une matrice de confusion et un compte séparé pour OpsDesk. Chaque écart reçoit un type et une recommandation. Mathias tranche, par groupes de cas semblables, avec une raison écrite. Le jeu réconcilié est figé par son empreinte.
 
 **Limite connue.** Claude a écrit les cas inventés et connaît les règles du moteur actuel. Son annotation n'est donc pas neutre. Celle de ChatGPT compte d'autant plus.
 
@@ -184,7 +184,9 @@ Les définitions sont celles de la [matrice](G11_MATRICE_QUALIFICATION.md#indica
 - **Proposé** : cité par le moteur, dans « références directes » ou « revue possible », si le fichier existe. Les suggestions vers un fichier absent sont comptées à part.
 - **Lu** : fichier vraiment ouvert pendant l'appel. L'outil observe la lecture, sans changer le moteur.
 - **Obligatoire illisible** : reste oublié, même nommé.
-- **`NON_ANALYSABLE`** : ni juste ni inutile ; hors du calcul de précision, compté à part.
+- **Précision** : proposés lisibles, obligatoires ou possibles / (ceux-là + tous les inutiles).
+- **Document illisible proposé** (`analysable: false`), quelle que soit sa catégorie : il n'améliore ni ne baisse la précision et reste compté à part. Seule exception : `NON_CONCERNE` reste une suggestion inutile. Il compte toujours dans la lecture demandée.
+- **Document illisible déjà signalé** par l'ancien moteur : le nouveau doit encore le proposer ou le nommer comme non lu, sinon c'est une perte.
 - **Refus du moteur** : tout l'attendu est oublié. Ce n'est jamais un cas réussi.
 - **Zéro au dénominateur** : « sans objet ».
 - **Ignoré sans le dire** : non lu, et ni proposé ni nommé.

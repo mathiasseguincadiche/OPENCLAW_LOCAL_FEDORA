@@ -187,7 +187,7 @@ Exemple inventé : `db/Dockerfile` passe de `postgres:17` à `postgres:18`.
 | Attendues, retrouvées, oubliées | Obligatoires ; celles proposées ; les autres |
 | Suggestions inutiles | Proposés « non concernés » |
 | Rappel | Retrouvées / attendues, par classe |
-| Précision | Proposés obligatoires ou possibles / tous les proposés |
+| Précision | Proposés lisibles, obligatoires ou possibles / ceux-là plus les inutiles. Les illisibles sont comptés à part |
 | Lecture demandée | Documents proposés, par cas : moyenne et maximum |
 | Analysés, non vérifiés | Deux nombres, avec la liste des seconds |
 | Temps | Par cas ; machine indiquée |

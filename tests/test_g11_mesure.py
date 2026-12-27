@@ -138,6 +138,13 @@ def test_desaccords_listes_sans_les_trancher() -> None:
     constat = mes.comparer_annotations(a, b, DOCS)
     assert (constat["documents"], constat["accords"]) == (6, 4)
     assert (constat["documents_cites_par_au_moins_un"], constat["accords_parmi_cites"]) == (3, 1)
+    assert constat["matrice"]["effectifs"]["POSSIBLE"]["OBLIGATOIRE"] == 1
+    assert constat["matrice"]["effectifs"]["OBLIGATOIRE"]["OBLIGATOIRE"] == 2
+    assert constat["par_categorie"]["OBLIGATOIRE"] == {"ensemble": 2, "au_moins_un": 3}
+    assert constat["par_origine"] == {"SYN": {
+        "accords": 4, "cites": 3, "cites_meme_categorie": 2, "desaccords_categorie": 1,
+        "desaccords_nature": 2, "documents": 6}}
+    assert constat["examines"] == {"claude": 6, "chatgpt": 6}
     assert [(e["chemin"], e["sur"]) for e in constat["desaccords"]] == [
         ("b.md", ["categorie", "nature"]), ("c.md", ["nature"])]
     assert all(e["decision"] is None for e in constat["desaccords"])
@@ -154,10 +161,14 @@ def test_arbitrage_garde_les_originaux() -> None:
     with pytest.raises(ref.DonneesInvalides, match="non tranché"):
         mes.reconcilier(a, b, constat, DOCS)
     b_md, c_md = constat["desaccords"]
-    b_md |= {"type": "APPRECIATION", "raison": "relecture inutile", "decision": {
+    b_md |= {"type": "APPRECIATION", "decide_par": "Mathias",
+             "raison": "relecture inutile", "decision": {
         "categorie": "NON_CONCERNE", "nature": None, "analysable": True}}
-    c_md |= {"type": "ERREUR_DE_FAIT", "raison": "lien cassé", "decision": {
+    c_md |= {"type": "ERREUR_FACTUELLE", "raison": "lien cassé", "decision": {
         "categorie": "OBLIGATOIRE", "nature": "DETERMINISTE", "analysable": True}}
+    with pytest.raises(ref.DonneesInvalides, match="Mathias requise"):
+        mes.reconcilier(a, b, constat, DOCS)
+    c_md["decide_par"] = "Mathias"
     final = mes.reconcilier(a, b, constat, DOCS)
     assert {c: x["nature"] for c, x in final["cas"]["G11-SYN-901"].items()} == {
         "a.md": "IMPLICITE", "c.md": "DETERMINISTE"}
@@ -181,7 +192,7 @@ def test_rappel_precision_et_totaux_connus() -> None:
     un, deux = bilan["cas"]
     # 3 attendues, 1 retrouvée : e.png est proposé mais illisible, donc oublié.
     assert (un["attendues"], un["retrouvees"], un["oubliees"]) == (3, ["a.md"], ["b.md", "e.png"])
-    assert un["rappel"] == round(1 / 3, 4) and un["precision"] == 0.75
+    assert un["rappel"] == round(1 / 3, 4) and un["precision"] == round(2 / 3, 4)
     assert un["inutiles"] == ["d.md"] and un["lus"] == ["a.md", "d.md"]
     assert un["inexistants"] == ["fantome.md"]
     assert deux["rappel"] is None and deux["precision"] == 0
@@ -190,10 +201,47 @@ def test_rappel_precision_et_totaux_connus() -> None:
     assert t["detection"]["par_nature"]["DETERMINISTE"] == {
         "attendues": 1, "retrouvees": 0, "rappel": 0.0}
     assert t["detection"]["par_nature"]["DECLAREE"]["rappel"] is None
-    # Second cas : seul a.md existe et il est inutile. 3 utiles sur 5 proposés.
-    assert t["pertinence"]["proposes"] == 5 and t["pertinence"]["precision"] == 0.6
+    # Second cas : seul a.md existe et il est inutile. e.png, illisible, sort du calcul.
+    assert t["pertinence"]["proposes"] == 5 and t["pertinence"]["precision"] == 0.5
+    assert t["pertinence"]["illisibles_proposes"] == 1
     assert t["sans_consequence"] == {"cas": 1, "sans_suggestion_inutile": 0}
     assert t["campagne_complete"] is True and t["charge"]["maximum"] == 4
+
+
+@pytest.mark.parametrize("categorie,nature,analysable,rappel,precision", [
+    ("OBLIGATOIRE", "IMPLICITE", True, 1.0, 0.5),
+    ("OBLIGATOIRE", "IMPLICITE", False, 0.0, 0.0),
+    ("POSSIBLE", None, True, None, 0.5),
+    ("POSSIBLE", None, False, None, 0.0),
+    ("NON_ANALYSABLE", None, False, None, 0.0),
+    ("NON_CONCERNE", None, True, None, 0.0),
+    ("NON_CONCERNE", None, False, None, 0.0),
+])
+def test_illisible_n_ameliore_aucun_score(categorie: str, nature: str | None, analysable: bool,
+                                          rappel: float | None, precision: float) -> None:
+    """CA-602-01 : a.md varie, b.md est toujours une suggestion inutile."""
+    reponses = {"G11-SYN-901": {"a.md": ligne("a.md", categorie, nature, analysable)}}
+    bilan = campagne(reponses, moteur("a.md", "b.md"))
+    cas, total = bilan["cas"][0], bilan["totaux"]
+    assert (cas["rappel"], cas["precision"]) == (rappel, precision)
+    assert (total["detection"]["rappel"], total["pertinence"]["precision"]) == (rappel, precision)
+    # Chaque proposé est rangé une fois, et la charge de lecture le compte toujours.
+    rangs = cas["pertinents"] + cas["inutiles"] + cas["illisibles_proposes"]
+    assert sorted(rangs) == cas["proposes"] == ["a.md", "b.md"] and cas["charge"] == 2
+
+
+def test_illisible_seul_propose_donne_une_precision_sans_objet() -> None:
+    reponses = {"G11-SYN-901": {"a.md": ligne("a.md", analysable=False)}}
+    bilan = campagne(reponses, moteur("a.md"))
+    assert bilan["cas"][0]["precision"] is None and bilan["cas"][0]["rappel"] == 0.0
+
+
+def test_illisible_signale_puis_tu_est_une_regression() -> None:
+    reponses = {"G11-SYN-901": {"a.md": ligne("a.md", analysable=False)}}
+    avant = campagne(reponses, moteur("a.md"))
+    assert mes.comparer_campagnes(avant, campagne(reponses, moteur()))["regression"] is True
+    nomme = campagne(reponses, moteur(non_lus=("a.md",)))
+    assert mes.comparer_campagnes(avant, nomme)["regression"] is False
 
 
 def test_rien_propose_et_rien_attendu() -> None:

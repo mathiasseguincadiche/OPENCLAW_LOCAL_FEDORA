@@ -32,6 +32,9 @@ NATURES = ("DETERMINISTE", "DECLAREE", "IMPLICITE")
 AUTRES = ("NON_CONCERNE", "NON_EXAMINES")
 CHAMPS = {"chemin", "categorie", "nature", "analysable", "element", "justification", "limite"}
 JEU_RESERVE = "JEU_RESERVE"
+DESACCORDS = ("ERREUR_FACTUELLE", "ERREUR_DE_CHEMIN", "REGLE_MAL_INTERPRETEE", "PERIMETRE",
+              "APPRECIATION", "AMBIGUITE_DU_PROTOCOLE", "DECISION_METIER")
+PROPRIETAIRE = "Mathias"
 MOYENNE_MAX = 10
 RESERVE_MAX = 50_000_000
 NEUTRE = {"categorie": "NON_CONCERNE", "nature": None, "analysable": True}
@@ -114,7 +117,7 @@ def valider_annotation(brut: bytes, documents: dict[str, list[str]],
         if len(chemins) != len(set(chemins)):
             raise DonneesInvalides(f"{ident} : document classé deux fois")
         cas[ident] = {"documents": {x["chemin"]: x for x in lignes},
-                      "complet": bloc["autres"] == "NON_CONCERNE"}
+                      "examines": bloc["examines"], "complet": bloc["autres"] == "NON_CONCERNE"}
     incomplets = sorted(i for i in documents if i not in cas or not cas[i]["complet"])
     return {"annotateur": source["annotateur"], "sha256": empreinte(brut),
             "paquet_sha256": paquet_sha256, "cas": cas, "incomplets": incomplets}
@@ -135,15 +138,27 @@ def comparer_annotations(a: dict[str, Any], b: dict[str, Any],
         raise DonneesInvalides("annotation incomplète : "
                                + ", ".join(a["incomplets"] + b["incomplets"]))
     ecarts, identiques, utiles = [], 0, 0
+    origines: dict[str, Counter[str]] = {}
+    matrice = {x: dict.fromkeys(CATEGORIES, 0) for x in CATEGORIES}
     for ident, chemins in documents.items():
         for chemin in chemins:
             x, y = _jugement(a, ident, chemin), _jugement(b, ident, chemin)
             sur = [c for c in ("categorie", "nature", "analysable") if x[c] != y[c]]
             utiles += {x["categorie"], y["categorie"]} != {"NON_CONCERNE"}
             identiques += not sur
+            matrice[x["categorie"]][y["categorie"]] += 1
+            compte = origines.setdefault(ident.split("-")[1], Counter())
+            compte["documents"] += 1
+            compte["accords"] += not sur
+            compte["cites"] += {x["categorie"], y["categorie"]} != {"NON_CONCERNE"}
+            compte["cites_meme_categorie"] += (
+                x["categorie"] == y["categorie"] != "NON_CONCERNE")
+            for champ in sur:
+                compte[f"desaccords_{champ}"] += 1
             if sur:
                 ecarts.append({"id": ident, "chemin": chemin, "sur": sur, a["annotateur"]: x,
-                               b["annotateur"]: y, "type": None, "decision": None, "raison": ""})
+                               b["annotateur"]: y, "type": None, "decision": None,
+                               "decide_par": "", "raison": ""})
     total = sum(map(len, documents.values()))
     return {"schema": 1, "protocole": ref.PROTOCOLE, "paquet_sha256": a["paquet_sha256"],
             "annotations": {a["annotateur"]: a["sha256"], b["annotateur"]: b["sha256"]},
@@ -153,6 +168,14 @@ def comparer_annotations(a: dict[str, Any], b: dict[str, Any],
             "accords_parmi_cites": utiles - len(
                 [e for e in ecarts if {e[a["annotateur"]]["categorie"],
                                        e[b["annotateur"]]["categorie"]} != {"NON_CONCERNE"}]),
+            "matrice": {"lignes": a["annotateur"], "colonnes": b["annotateur"], "effectifs": matrice},
+            # Par classe : cités ensemble, sur tous ceux que l'un ou l'autre a cités.
+            "par_categorie": {c: {"ensemble": matrice[c][c], "au_moins_un": (
+                sum(matrice[c].values()) + sum(m[c] for m in matrice.values()) - matrice[c][c])}
+                for c in CATEGORIES},
+            "par_origine": {o: dict(sorted(n.items())) for o, n in sorted(origines.items())},
+            "examines": {x["annotateur"]: sum(c["examines"] for c in x["cas"].values())
+                         for x in (a, b)},
             "desaccords": ecarts}
 
 
@@ -171,8 +194,10 @@ def reconcilier(a: dict[str, Any], b: dict[str, Any], arbitrage: dict[str, Any],
     cas = {i: dict(copy.deepcopy(bloc["documents"])) for i, bloc in a["cas"].items()}
     for (ident, chemin), ecart in recus.items():
         decision = ecart["decision"]
-        if decision is None or ecart["type"] not in ("ERREUR_DE_FAIT", "APPRECIATION"):
+        if decision is None or ecart["type"] not in DESACCORDS:
             raise DonneesInvalides(f"{ident}, {chemin} : désaccord non tranché")
+        if ecart["decide_par"] != PROPRIETAIRE:
+            raise DonneesInvalides(f"{ident}, {chemin} : décision de {PROPRIETAIRE} requise")
         if not str(ecart["raison"]).strip():
             raise DonneesInvalides(f"{ident}, {chemin} : raison requise")
         cas[ident].pop(chemin, None)
@@ -263,6 +288,12 @@ def evaluer(cas: dict[str, Any], reponses: dict[str, Any],
     # Un obligatoire illisible reste oublié, même nommé : il ne peut pas améliorer le score.
     trouves = {c for c, x in attendus.items() if x["analysable"] and c in proposes}
     par = Counter(classes[c]["categorie"] for c in proposes)
+    # CA-602-01 : illisible, une suggestion juste ne compte ni pour ni contre la précision.
+    # Une suggestion inutile reste inutile, même vers un fichier illisible.
+    inutiles = sorted(c for c in proposes if classes[c]["categorie"] == "NON_CONCERNE")
+    illisibles = sorted(c for c in proposes
+                        if c not in inutiles and not classes[c]["analysable"])
+    pertinents = sorted(proposes - set(inutiles) - set(illisibles))
     non_lus = {c: _motif(c, cas, observation["erreur"])
                for c in cas["documents"] if c not in observation["lus"]}
     signales = proposes | set(observation["nommes_non_lus"])
@@ -283,9 +314,7 @@ def evaluer(cas: dict[str, Any], reponses: dict[str, Any],
         "par_nature": {n: [sum(x["nature"] == n for x in attendus.values()),
                            sum(attendus[c]["nature"] == n for c in trouves)] for n in NATURES},
         "proposes_par_classe": {c: par[c] for c in CATEGORIES},
-        "pertinents": sorted(
-            c for c in proposes if classes[c]["categorie"] in ("OBLIGATOIRE", "POSSIBLE")),
-        "inutiles": sorted(c for c in proposes if classes[c]["categorie"] == "NON_CONCERNE"),
+        "pertinents": pertinents, "inutiles": inutiles, "illisibles_proposes": illisibles,
         "non_lus": non_lus, "ignores_sans_le_dire": muets,
         "non_analysables": sorted(c for c, x in classes.items() if not x["analysable"]),
         "par_type": {t: [n, sum(PurePosixPath(c).suffix == t for c in observation["lus"])]
@@ -294,8 +323,7 @@ def evaluer(cas: dict[str, Any], reponses: dict[str, Any],
         "plafond": limite, "charge": len(charge),
         "plafond_depasse": limite is not None and len(charge) > limite,
         "rappel": ratio(len(trouves), len(attendus)),
-        "precision": ratio(par["OBLIGATOIRE"] + par["POSSIBLE"],
-                           len(proposes) - par["NON_ANALYSABLE"]),
+        "precision": ratio(len(pertinents), len(pertinents) + len(inutiles)),
     }
 
 
@@ -306,7 +334,8 @@ def totaux(resultats: list[dict[str, Any]], attendus: list[str]) -> dict[str, An
     classes = {c: sum(r["proposes_par_classe"][c] for r in faits) for c in CATEGORIES}
     attendues = sum(r["attendues"] for r in faits)
     trouvees = sum(len(r["retrouvees"]) for r in faits)
-    utiles = classes["OBLIGATOIRE"] + classes["POSSIBLE"]
+    utiles = sum(len(r["pertinents"]) for r in faits)
+    inutiles = sum(len(r["inutiles"]) for r in faits)
     proposes = sum(classes.values())
     charges = [r["charge"] for r in faits]
     motifs = Counter(m for r in faits for m in r["non_lus"].values())
@@ -338,8 +367,10 @@ def totaux(resultats: list[dict[str, Any]], attendus: list[str]) -> dict[str, An
             "par_nature": {n: {"attendues": a, "retrouvees": t, "rappel": ratio(t, a)}
                            for n, (a, t) in natures.items()}},
         "pertinence": {
-            "proposes": proposes, "par_classe": classes, "inutiles": classes["NON_CONCERNE"],
-            "precision": ratio(utiles, proposes - classes["NON_ANALYSABLE"])},
+            "proposes": proposes, "par_classe": classes, "pertinents": utiles,
+            "inutiles": inutiles,
+            "illisibles_proposes": sum(len(r["illisibles_proposes"]) for r in faits),
+            "precision": ratio(utiles, utiles + inutiles)},
         "couverture": {
             "disponibles": sum(r["disponibles"] for r in faits),
             "lus": sum(len(r["lus"]) for r in faits),
@@ -434,8 +465,12 @@ def comparer_campagnes(avant: dict[str, Any], apres: dict[str, Any]) -> dict[str
             raise DonneesInvalides(f"campagnes non comparables : {cle} différent")
     anciens = {r["id"]: r for r in avant["cas"]}
     nouveaux = {r["id"]: r for r in apres["cas"]}
+    # Un document illisible déjà signalé doit le rester : proposé, ou nommé comme non lu.
     perdues = [{"id": i, "chemin": c} for i in sorted(anciens.keys() & nouveaux.keys())
-               for c in anciens[i]["pertinents"] if c not in nouveaux[i]["pertinents"]]
+               for c in anciens[i]["pertinents"] + anciens[i]["illisibles_proposes"]
+               if c not in nouveaux[i]["proposes"] and not (
+                   c in anciens[i]["illisibles_proposes"]
+                   and c in nouveaux[i]["nommes_non_lus"])]
 
     def implicite(campagne: dict[str, Any]) -> Any:
         return campagne["totaux"]["detection"]["par_nature"]["IMPLICITE"]["rappel"]
