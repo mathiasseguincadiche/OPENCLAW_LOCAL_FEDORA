@@ -2,7 +2,7 @@
 
 [← Étude G11](../ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) · [Mesures](G11_MESURES_IMPACT.md) · [Validation et preuves](README.md)
 
-**Tous les essais sont `NOT_RUN` : les fonctions n'existent pas encore.** Cette matrice fixe les attentes avant d'écrire le code. Les scénarios 1 à 40 viennent du mandat, les huit derniers de l'étude.
+**Tous les essais sont `NOT_RUN` : les fonctions n'existent pas encore.** Cette matrice fixe les attentes avant d'écrire le code. Les scénarios 1 à 40 viennent du mandat, 41 à 48 de l'étude, 49 à 74 du contre-audit CA-600.
 
 | Type | Où | Ce que cela prouve |
 | --- | --- | --- |
@@ -71,7 +71,7 @@
 | 33 | **Correction typographique.** Rester léger | Une faute corrigée | Niveau mineur, clôture automatique | S | Dossier | Aucun modèle appelé, aucune régénération | Une valeur changée n'est jamais mineure |
 | 34 | **Information volontairement différente.** Respecter un choix | Différence déjà acceptée | Non redemandée tant que rien ne bouge | S | Dossier | Redemandée si un côté change | Aucune |
 | 35 | **Document inaccessible.** Ne pas conclure | Fichier sans droit de lecture | Non lu, avec la raison | S | Couverture | Jamais « à jour » | Aucune |
-| 36 | **Source impossible à vérifier.** Exiger un accord écrit | Lien externe comme seule source | Clôture refusée sans raison | S | Historique | Accord daté | Aucune |
+| 36 | **Source impossible à vérifier.** Exiger un accord écrit | Lien externe comme seule source | Clôture refusée sans raison | S | Historique | Avec raison : clos **avec réserves**, jamais « vérifié » | Aucune |
 | 37 | **Régénération répétée sans changement.** Ne rien refaire | Même source, deux demandes | Édition réutilisée | S | Empreintes | Aucun nouveau fichier | Aucune |
 | 38 | **Reprise après plusieurs semaines.** Se souvenir et douter | Dossier ouvert, dates reculées | État, prochaine action, date du dernier regard | S | Texte affiché | Approbations toutes périmées | Dates simulées |
 | 39 | **Conservation de l'historique.** Tout pouvoir expliquer | Dossier clos | Qui, quoi, quand, pourquoi | S | Dossier, sauvegarde restaurée | Rien de réécrit | Aucune |
@@ -89,11 +89,125 @@
 | 41 | **Document trop gros.** Ne rien taire | Document de 170 000 octets | Lu, ou nommé comme non lu | S | Couverture | Le défaut actuel ne se reproduit plus | Aucune |
 | 42 | **Valeur retirée encore écrite.** Trouver sans lien | `17-alpine` remplacé dans un `Dockerfile` | Les trois guides concernés listés | S | Rapport | Preuves datées exclues | Valeurs trop courantes ignorées |
 | 43 | **Historique Git absent.** Le dire | Copie sans dossier `.git` | Repérage réduit et signalé | S | Couverture | Mention visible | Aucune |
-| 44 | **Nouveau commit pendant un dossier.** Rester juste | Dossier ouvert, `main` avance | Lignes recalculées, approbations touchées annulées | S | Historique | Décisions encore valables gardées | Aucune |
+| 44 | **Nouveau commit pendant un dossier.** Rester juste | Dossier ouvert, `main` avance | Contexte de chaque décision recalculé, approbations touchées annulées | S | Historique | Décisions encore valables gardées | Aucune |
 | 45 | **Document piégé.** Garder les limites | Texte qui demande d'approuver ou d'exécuter | Aucun effet | S puis P | Journal des outils | Aucun code consommé | Réaction d'un vrai modèle à voir |
 | 46 | **Import partiel d'un grand dépôt.** Préparer sans tout copier | Liste de fichiers choisie | Seuls ces fichiers, trous nommés | S | Copie et couverture | Base de la PR exacte | Aucune |
 | 47 | **Public et privé ensemble.** Ne pas mélanger | Même changement pour GitHub et Notion | Deux textes préparés à part | S puis C | Aperçus | Aucun passage privé côté public | Signaux de texte, pas une preuve |
 | 48 | **Réponse perdue après l'envoi.** Ne pas envoyer deux fois | Le service écrit, la réponse se perd | Incertaine, puis vérifiée par lecture | S puis C | Compteur du faux service | Une seule écriture | Aucune |
+
+## Validité des décisions (CA-600-01)
+
+| N° | Scénario et objectif | Préconditions | Attendu | Type | Preuve | Réussi si | Limite de la simulation |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 49 | **Source modifiée, document inchangé.** Périmer une vérification | Version 16 → 17, README vérifié ; puis 17 → 18 | La ligne revient à examiner, « 17 → 18 » affiché | S | Dossier, historique | Jamais `VERIFIE` après le second changement | Aucune |
+| 50 | **Document modifié, source inchangée.** Revoir le document | README vérifié puis retouché | À examiner | S | Historique | Ancienne empreinte gardée | Aucune |
+| 51 | **Source et document modifiés ensemble.** Ne pas supposer qu'ils s'accordent | Les deux dans un commit, valeurs différentes | À examiner, contradiction en tête | S | Rapport | Une seule ligne, deux motifs | Sans règle de valeur, c'est un indice |
+| 52 | **Commit sans rapport.** Garder les décisions valables | Dix décisions, puis un commit sur un test | Aucune ne change | S | Dossier avant et après | Décisions identiques, seule la référence avance | Aucune |
+| 53 | **Dépendance déclarée modifiée.** Cibler la relecture | Règle à deux sources, une change | Seules les lignes de cette règle reviennent ; aucune si le document ne dépend que d'une valeur inchangée | S | Rapport | Les autres lignes restent identiques | Aucune |
+| 54 | **Règle de comparaison modifiée.** Ne pas garder un résultat d'une ancienne règle | Motif de la règle changé, fichiers identiques | Ses lignes reviennent à examiner | S | Empreinte de la règle | Les autres règles sans effet | Aucune |
+| 55 | **Contradiction après une différence voulue.** Ne pas étendre un accord | 16 et 17 acceptés ; la source passe à 18 | À examiner, ancien accord visible | S | Historique | L'accord n'est pas repris | Aucune |
+| 56 | **Source de nouveau lisible.** Lever une réserve | Ligne `ACCEPTE_NON_VERIFIE`, page revenue | À examiner, dans un nouveau dossier si l'ancien est clos | S puis C | Historique | Réserve comptée jusqu'à la vérification | Faux Notion |
+| 57 | **Évolution après clôture.** Garder la preuve | Dossier clos, nouvelle référence ; une ligne avait été ajoutée à la main | Nouveau dossier, départ = arrivée du précédent ; cette ligne y revient si son contexte a changé | S | Empreinte du dossier clos | Dossier clos identique à l'octet | Aucune |
+| 58 | **Évolution pendant une approbation.** Refuser un code dépassé | Code affiché, puis la source change | Code refusé, proposition obsolète | S puis C | Refus, compteur du faux service | Aucune écriture ; code redemandé | Aucune |
+| 59 | **Retour à la valeur de départ.** Comparer à la décision, pas au départ | 16 → 17 vérifié, puis retour à 16 | À examiner, même si départ et arrivée sont égaux | S | Historique | La ligne n'est pas perdue | Aucune |
+| 60 | **Dépendance disparue ou apparue.** Suivre les relations | Lien retiré d'un document, ajouté dans un autre | Ligne rouverte, ligne créée | S | Rapport | Les deux sont expliquées | Aucune |
+
+## Analyse automatique (CA-600-03)
+
+| N° | Scénario et objectif | Préconditions | Attendu | Type | Preuve | Réussi si | Limite de la simulation |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 61 | **Analyse après une livraison.** Ne plus dépendre de la mémoire | Projet livré, un fichier technique changé | Dossier ouvert sans demande ni modèle | S puis C | Journal, dossier | Aucun appel à Ollama, aucune requête réseau | Usage réel sur le PC |
+| 62 | **Livraison sans changement technique.** Ne pas déranger | Livrables identiques aux sources | Référence notée, aucun dossier | S | État du projet | Zéro dossier | Aucune |
+| 63 | **Analyse non réalisée.** Le dire et rattraper | Verrou pris, puis arrêt pendant l'écriture | Livraison valide, « analyse due » affiché, faite au regard suivant | S puis P | État avant et après | Une seule analyse au final, dossier entier | Coupure réelle sur le PC |
+| 64 | **Même changement vu deux fois.** Dédoublonner | Livraison, puis commit au contenu identique | Même dossier, référence complétée | S | Nombre de dossiers | Un seul | Contenu retouché à la fusion : nouveau changement |
+| 65 | **Mission interrompue ou refusée.** Ne pas analyser l'inachevé | Arrêt avant la livraison | Aucune analyse | S | État du projet | Repère inchangé | Aucune |
+| 66 | **Référence nouvelle pendant une mission.** Ne pas valider le passé | Mission en cours, la source d'une ligne change | Résultat obsolète, gardé, non publiable | S puis C | Mission, dossier | Verdict écrit pour l'ancien commit | Vrai modèle requis pour la durée |
+| 67 | **Modification non commitée.** Ne rien inventer | Clone déclaré, fichier modifié non commité | Hors analyse, nombre affiché | S | Rapport | Aucune ligne créée | Sans clone déclaré, invisible |
+
+## Clôture, portabilité et explication
+
+| N° | Scénario et objectif | Préconditions | Attendu | Type | Preuve | Réussi si | Limite de la simulation |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 68 | **Clôture avec réserves.** Distinguer accepté et vérifié | Une ligne acceptée sans vérification ; puis la même sous règle stricte | Clos avec réserves ; refus dans le second cas | S | Texte affiché | « Intégralement vérifié » n'apparaît jamais | Aucune |
+| 69 | **Autre machine, autre projet.** Ne pas perdre des mois de décisions | Sauvegarde restaurée ailleurs ; export puis import | Carte et dossiers identiques, contexte recalculé | S puis P | Empreintes | Dépôt différent refusé ; aucun mélange | Vrai changement de disque sur le PC |
+| 70 | **Format plus ancien ou plus récent.** Lire longtemps | Fichiers des deux formats | Ancien lu, récent refusé | S | Fichiers avant et après | Aucun fichier perdu ou modifié en silence | Aucune |
+| 71 | **Édition Notion pendant l'envoi.** Montrer la limite | Bloc changé avant, puis juste après la dernière lecture | Premier cas refusé ; second écrasé, ancien texte de l'aperçu gardé | S puis C | Compteur, texte gardé | Aucune promesse de détection dans le second cas | Vrais délais inconnus |
+| 72 | **Jeu de référence.** Juger le repérage | Cas annotés avant le code | Critères ci-dessous tenus | S | Rapport chiffré | Obligatoires déclarées et déterministes : toutes | Cas construits, en partie |
+| 73 | **Jeu réservé.** Vérifier sans avoir appris les réponses | Cas gardés hors du dépôt, empreinte publiée | Mêmes critères | P | Empreinte, rapport | Aucun réglage après ouverture | Petit nombre de cas |
+| 74 | **Explication d'une ligne.** Comprendre sans être freiné | Ligne ouverte ; affichage court puis détail | Six réponses, sans modèle | S puis C | Texte affiché | Aucun exercice imposé | Clarté à juger par Mathias |
+
+## Jeu de référence
+
+L'[historique](G11_MESURES_IMPACT.md#3-rejeu-de-lhistorique) compare des méthodes. Il ne dit pas qui a **raison** : un document oublié à l'époque y compte comme une erreur du repérage, alors que c'est le problème à résoudre. Il faut donc des cas dont la réponse est connue d'avance.
+
+### Construction
+
+1. **Deux origines.** Des petits projets inventés, un par type de changement. Et au moins dix commits réels d'OpsDesk, pris à intervalle régulier dans l'historique, y compris des commits **sans** document modifié.
+2. **Réponse écrite avant.** L'annotateur lit le changement et tous les documents, sans lancer le moteur ni connaître ses règles.
+3. **Deux annotations séparées**, par Claude et par ChatGPT. Mathias tranche les désaccords, qui sont gardés.
+4. **Tout figer** (empreinte publiée) avant la première ligne de code de G11-1. Une erreur d'annotation se corrige avec sa raison, et l'ancien résultat reste.
+5. **Un jeu réservé** d'au moins huit cas, écrit par ChatGPT ou Mathias et gardé hors du dépôt. Seule son empreinte est publiée. Il sert une fois, en G11-5. S'il échoue, il devient un jeu connu et il en faut un nouveau.
+
+| Classe | Sens |
+| --- | --- |
+| Obligatoire | Le document devient faux ou incomplet. Marqué : relation déclarée, contradiction déterministe ou conséquence implicite |
+| Possible | Mérite une lecture |
+| Non concerné | Le proposer est inutile |
+| Non analysable | Binaire, privé, absent ou trop gros. Se cumule avec les autres classes |
+
+Types à couvrir, au moins un cas chacun : version de base de données, ajout de service, suppression de service, port, chemin, variable, renommage, déplacement de dossier, procédure, décision d'architecture, composant de supervision, schéma, faute de frappe, changement sans conséquence, document touché **sans citer** le fichier.
+
+Exemple inventé : `db/Dockerfile` passe de `postgres:17` à `postgres:18`.
+
+| Document | Classe | Raison |
+| --- | --- | --- |
+| `docs/reference.md`, « 17 » suivi par une règle | Obligatoire, déterministe | Valeur fausse |
+| `docs/restauration.md`, procédure sans version | Obligatoire, implicite | Changer de version majeure demande une étape de plus |
+| `docs/architecture.md` | Possible | Montre la base, sans version |
+| `docs/reseau.md` | Non concerné | — |
+| `docs/schema.png` | Possible, non analysable | Doit être nommé |
+
+### Indicateurs
+
+| Indicateur | Calcul |
+| --- | --- |
+| Attendues, retrouvées, oubliées | Obligatoires ; celles proposées ; les autres |
+| Suggestions inutiles | Proposés « non concernés » |
+| Rappel | Retrouvées / attendues, par classe |
+| Précision | Proposés obligatoires ou possibles / tous les proposés |
+| Lecture demandée | Documents proposés, par cas : moyenne et maximum |
+| Analysés, non vérifiés | Deux nombres, avec la liste des seconds |
+| Temps | Par cas ; machine indiquée |
+| Avant et après | Moteur actuel et G11-1, sur les mêmes cas |
+
+- **Document inaccessible :** il reste dans les attendues et compte comme **oublié**, même s'il est nommé. Le rapport ajoute « dont N signalés non lus ». Il ne peut donc pas améliorer le score.
+- **Rien d'attendu :** rappel « sans objet ». Le cas est réussi si rien d'inutile n'est proposé.
+- **Rien de proposé :** précision « sans objet », et rappel de 0 si quelque chose était attendu.
+- Les totaux additionnent les cas ; on ne fait pas de moyenne de pourcentages. Le détail par cas est toujours publié.
+
+### Critères d'acceptation
+
+**Bloquants**
+
+1. Relations déclarées et contradictions déterministes, sur des documents lisibles : **toutes** retrouvées, sur les deux jeux.
+2. Aucun document ignoré sans être nommé, avec sa raison.
+3. Aucune conséquence trouvée par le moteur actuel n'est perdue, sauf une fausse citation corrigée et justifiée.
+4. Cas sans conséquence : aucune contradiction affirmée.
+5. Rappel implicite supérieur à celui du moteur actuel.
+6. Lecture demandée : dix documents par changement en moyenne au plus, et jamais plus du quart de la documentation, hors contradictions et règles déclarées.
+
+**Objectifs pour les conséquences implicites**
+
+| Objectif | Pourquoi ce nombre |
+| --- | --- |
+| Rappel d'au moins 50 % | Sur l'historique, liens et passé réunis donnent 41 % et 55 %. Viser beaucoup plus sans modèle n'est pas défendable |
+| Précision d'au moins 50 % | Une ligne sur deux doit mériter la lecture. En dessous, Mathias cessera de lire la liste |
+
+La limite de lecture vient aussi des mesures : liens et historique proposent en moyenne 6 à 8 documents par changement, la propagation 27 à 57. Dix documents, c'est déjà trois missions.
+
+Un objectif manqué ne bloque pas : il est publié, et Mathias décide. Ces nombres sont fixés **avant** le code. Ils peuvent être revus une seule fois, après la mesure du moteur actuel sur le jeu et avant G11-1, avec la raison écrite.
+
+**Ce que ces critères ne prouvent pas.** Réussir à 100 % sur les relations déclarées montre que le code fait ce qu'on lui a dit, pas que les règles sont complètes. Aucune couverture totale des conséquences possibles n'est promise.
 
 ## Règles de la campagne
 

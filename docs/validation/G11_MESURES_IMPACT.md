@@ -6,7 +6,7 @@ Mesures faites le 27 décembre 2026 dans un conteneur Linux, en lecture seule, s
 
 | Source | Révision |
 | --- | --- |
-| Ce dépôt | `ce03b5c858b061f18aafc9160121d901523798ff`, historique partiel (213 commits) |
+| Ce dépôt | `ce03b5c858b061f18aafc9160121d901523798ff`, historique complet (753 commits). La première mesure n'en voyait que 213 |
 | OpsDesk, dépôt public | `079eb1048adab265bef4e59332e361b642db09e3`, historique complet (423 commits) |
 
 ## 1. Le moteur actuel sur OpsDesk
@@ -40,36 +40,92 @@ La colonne « Ce qui manque » vient d'une recherche de texte (`17-alpine`, `srv
 
 Question posée : **quand du code a changé avec des documents, les documents repérés sont-ils ceux que l'auteur a réellement modifiés ?**
 
-Retenus : les commits hors fusion, de 60 fichiers au plus, qui modifient au moins un fichier technique et un document existant. Archives, preuves et journal des changements sont exclus. Soit 59 commits pour OpsDesk et 121 ici.
+Retenus : les commits hors fusion, de 60 fichiers au plus, qui modifient ou suppriment au moins un fichier technique et modifient un document existant.
 
 - **Retrouvés** : part des documents réellement modifiés qui ont été repérés.
 - **Justes** : part des documents repérés qui ont réellement été modifiés.
 
-| Méthode, sans modèle | OpsDesk : retrouvés / justes | Ce dépôt : retrouvés / justes |
+| Méthode, sans modèle | OpsDesk, 59 commits : retrouvés / justes | Ce dépôt, 445 commits : retrouvés / justes |
 | --- | --- | --- |
-| Moteur actuel : chemins et liens | 34 % / 46 % | 29 % / 25 % |
-| Suivre les liens de proche en proche | 89 % / 20 % | 66 % / 2 % |
-| Valeur retirée encore écrite ailleurs | 10 % / 58 % | 8 % / 16 % |
-| Fichiers modifiés ensemble dans le passé | 23 % / 47 % | 40 % / 42 % |
-| Moteur actuel + modifiés ensemble | 41 % / 41 % | 51 % / 29 % |
-| Les mêmes, seconde moitié de l'historique | 42 % / 34 % | 69 % / 29 % |
+| Moteur actuel : chemins et liens | 34 % / 46 % | 21 % / 24 % |
+| Suivre les liens de proche en proche | 89 % / 20 % | 50 % / 3 % |
+| Valeur retirée encore écrite ailleurs | 10 % / 58 % | 8 % / 31 % |
+| Fichiers modifiés ensemble dans le passé | 23 % / 47 % | 46 % / 28 % |
+| Moteur actuel + modifiés ensemble | 41 % / 41 % | 55 % / 24 % |
+| Les mêmes, seconde moitié de l'historique | 42 % / 34 % | 54 % / 23 % |
 
 Lecture :
 
-1. **Suivre les liens de proche en proche ne trie rien.** Sur OpsDesk, 34 ou 35 documents sur 46 ressortent pour chacun des quatre fichiers essayés. Ici, la médiane est de 134 documents par commit.
-2. **L'historique Git est le meilleur complément aux liens.** Il ne demande rien à personne et sert davantage quand le projet vieillit.
-3. **Aucune méthode n'est complète.** Liens et historique réunis laissent échapper de 31 % à 59 % des documents, selon le dépôt et la période. Les oublis les plus fréquents sont `STATUS.md` et `README.md` : une règle déclarée les couvre mieux qu'un calcul.
+1. **Suivre les liens de proche en proche ne trie rien.** Sur OpsDesk, 34 ou 35 documents sur 46 ressortent pour chacun des quatre fichiers essayés, et 27 en moyenne par commit. Ici, 57 en moyenne.
+2. **L'historique Git est le meilleur complément aux liens** parmi les méthodes essayées, et il ne demande rien à personne.
+3. **Aucune méthode n'est complète.** Liens et historique réunis laissent échapper de 45 % à 59 % des documents. Dans la première mesure, les oublis les plus fréquents étaient `STATUS.md` et `README.md` : une règle déclarée les couvre mieux qu'un calcul.
 
-## 4. Limites de ces mesures
+### Correction du 27 décembre 2026
 
-- « Modifié dans le même commit » n'est pas « rendu faux par le changement ». Un commit mélange parfois plusieurs sujets, et un document oublié à l'époque compte comme une erreur du repérage.
+La première publication mesurait ce dépôt sur un **clone partiel** : 213 commits, 121 retenus. Ces résultats restent justes dans ce périmètre :
+
+| Méthode | Première mesure, partielle | Historique complet |
+| --- | --- | --- |
+| Chemins et liens | 29 % / 25 % | 21 % / 24 % |
+| Proche en proche | 66 % / 2 % | 50 % / 3 % |
+| Valeur retirée | 8 % / 16 % | 8 % / 31 % |
+| Modifiés ensemble | 40 % / 42 % | 46 % / 28 % |
+| Liens + ensemble | 51 % / 29 % | 55 % / 24 % |
+| Les mêmes, seconde moitié | 69 % / 29 % | 54 % / 23 % |
+
+J'en avais conclu que l'historique « sert davantage quand le projet vieillit ». **C'était faux** : sur l'historique complet, la seconde moitié ne fait pas mieux. Les chiffres d'OpsDesk ne changent pas : son historique était déjà complet.
+
+## 4. Périmètre exact et limites
+
+### Commits retenus et écartés
+
+| Commits | OpsDesk | Ce dépôt |
+| --- | --- | --- |
+| Total, dont fusions | 423, dont 116 | 753, dont 57 |
+| Sans parent | 1 | 1 |
+| Plus de 60 fichiers | 2 | 8 |
+| Aucun fichier technique | 88 | 40 |
+| Fichiers techniques seulement ajoutés | 16 | 64 |
+| Technique changé, **aucun document existant modifié** | 141 | 138 |
+| **Retenus** | **59** | **445** |
+
+L'avant-dernière ligne compte beaucoup. Sur les 141 commits d'OpsDesk, le moteur actuel aurait proposé 314 documents, soit 2,2 par commit. Rien ne dit s'ils étaient inutiles ou oubliés. **La colonne « justes » ne les compte pas.** Seul un [jeu annoté](G11_MATRICE_QUALIFICATION.md#jeu-de-référence) peut répondre.
+
+### Effet des ajouts de fichiers
+
+Un fichier technique est tout fichier suivi qui n'est ni Markdown, ni archive, ni preuve, ni journal des changements : images et schémas compris. Le programme retient les statuts M (modifié) et D (supprimé). **Un fichier ajouté (A) n'est donc pas une cause de recherche**, car aucun document ne pouvait encore le citer. En les comptant :
+
+| Moteur actuel / liens + historique | Sans les ajouts | Avec les ajouts |
+| --- | --- | --- |
+| OpsDesk : commits retenus | 59 | 66 |
+| OpsDesk : retrouvés | 34 % / 41 % | 33 % / 40 % |
+| Ce dépôt : commits retenus | 445 | 481 |
+| Ce dépôt : retrouvés | 21 % / 55 % | 20 % / 52 % |
+
+Les conclusions tiennent, mais les nombres publiés sont **légèrement favorables**. Et l'ajout d'un service dans un nouveau fichier est un cas que ces méthodes voient mal.
+
+### Autres choix et limites
+
+| Sujet | Traitement |
+| --- | --- |
+| Déplacement, renommage | Vu comme une suppression et un ajout. L'ancien chemin est recherché ; un document déplacé n'est pas compté parmi les documents modifiés |
+| Document nouveau ou supprimé | Non compté comme conséquence. 13 documents créés dans les commits retenus d'OpsDesk, 271 ici |
+| Fichier binaire | Son chemin est recherché, son contenu n'est pas lu. SVG, Draw.io, PNG et `.lock` sont exclus de « valeur retirée » |
+| Taille des documents | Le programme ne reprend pas la limite de 160 000 octets du moteur. Aucun document ne la dépasse aux deux révisions indiquées ; l'historique n'a pas été contrôlé |
+| Limite de 350 documents | Non reprise non plus |
+| Historique partiel | Le programme l'annonce désormais. La première version ne le faisait pas |
+| Erreur de lecture Git | Le programme s'arrête. La première version pouvait la prendre pour un résultat vide |
+| Dénominateur nul | Affiché « sans objet » |
+| Poids | Chaque document compte une fois par commit : un gros commit pèse plus |
+| Apprentissage | L'historique d'un commit ne contient que les commits placés avant lui dans l'ordre de Git |
+
+- « Modifié dans le même commit » n'est pas « rendu faux par le changement ». Un commit mélange parfois plusieurs sujets.
 - Les seuils (2 changements communs, 40 % des cas) ont été choisis avant l'essai et non optimisés. Deux dépôts du même auteur ne prouvent rien pour d'autres.
 - Notion, les fichiers Office et le contenu des images ne sont pas mesurés.
-- La méthode « valeur retirée » ignore les fichiers SVG, Draw.io et `.lock`.
 
 ## 5. Refaire la mesure
 
-Copier ce programme hors du dépôt, puis le lancer avec le Python du dépôt et le chemin d'un clone complet. Il ne fait que lire Git.
+Copier ce programme hors du dépôt, puis le lancer depuis la racine de ce dépôt, avec son Python et le chemin d'un clone **complet** placé sur la révision voulue. Il ne fait que lire Git. Ajouter `AMD` à la fin compte aussi les ajouts. Durée ici : 5 s pour OpsDesk, 35 s pour ce dépôt.
 
 ```python
 import collections, re, subprocess, sys
@@ -77,13 +133,15 @@ import collections, re, subprocess, sys
 sys.path.insert(0, "src")
 from clawfedora.document_impact import _links
 
-ROOT, CACHE = sys.argv[1], {}
+ROOT, STATUSES, CACHE = sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "MD", {}
 TOKEN = re.compile(r"[A-Za-z0-9][A-Za-z0-9_./:@-]{3,79}")
 SKIP = (".svg", ".drawio", ".png", ".lock")
 
 
 def git(*args):
     done = subprocess.run(["git", "-C", ROOT, *args], capture_output=True)
+    if done.returncode:
+        raise SystemExit(f"lecture Git impossible : {args[0]} (code {done.returncode})")
     return done.stdout.decode("utf-8", "replace")
 
 
@@ -103,23 +161,46 @@ def values(line):
     return {item for item in found if len(item) >= 4 and re.search(r"[\d_./:-]", item)}
 
 
+def rate(part, whole):
+    return f"{part}/{whole} = " + (f"{100 * part / whole:.0f} %" if whole else "sans objet")
+
+
 together, seen, rows = collections.defaultdict(collections.Counter), collections.Counter(), []
-for commit in git("rev-list", "--no-merges", "--reverse", "--topo-order", "HEAD").split():
-    parent = git("rev-parse", "--verify", "-q", commit + "^").strip()
-    if not parent:
+tally, silent = collections.Counter(), []
+if git("rev-parse", "--is-shallow-repository").strip() == "true":
+    print("ATTENTION : historique partiel")
+for entry in git("rev-list", "--no-merges", "--reverse", "--topo-order", "--parents",
+                 "HEAD").splitlines():
+    commit, *parents = entry.split()
+    if not parents:
+        tally["sans parent"] += 1
         continue
+    parent = parents[0]
     names = [line.split("\t") for line in
              git("diff", "--name-status", "--no-renames", parent, commit).splitlines()]
     if len(names) > 60:
+        tally["plus de 60 fichiers"] += 1
         continue
-    code = [p for s, p in names if not p.endswith(".md") and not old(p) and s in "MD"]
+    changed = [p for _, p in names if not p.endswith(".md") and not old(p)]
+    code = [p for s, p in names if not p.endswith(".md") and not old(p) and s in STATUSES]
     tree = {}
     for line in git("ls-tree", "-r", parent).splitlines():
         meta, path = line.split("\t", 1)
         if path.endswith(".md") and not old(path):
             tree[path] = meta.split()[2]
     real = {p for s, p in names if s == "M" and p in tree}
-    if code and real:
+    if not changed:
+        tally["aucun fichier technique"] += 1
+    elif not code:
+        tally["ajouts techniques seuls"] += 1
+    elif not real:
+        tally["technique sans document existant modifié"] += 1
+        silent.append(sum(any(c in body or c in _links(p, body) for c in code)
+                          for p, body in ((p, text(blob)) for p, blob in tree.items())))
+    else:
+        tally["retenus"] += 1
+        tally["documents créés, non comptés"] += sum(
+            s == "A" and p.endswith(".md") and not old(p) for s, p in names)
         docs = {path: text(blob) for path, blob in tree.items()}
         links = {path: _links(path, body) for path, body in docs.items()}
         direct = {p for p in docs if any(c in docs[p] or c in links[p] for c in code)}
@@ -141,15 +222,19 @@ for commit in git("rev-list", "--no-merges", "--reverse", "--topo-order", "HEAD"
         rows.append((real, {"chemins et liens": direct, "proche en proche": closure,
                             "valeur retirée": stale, "modifiés ensemble": past,
                             "liens + ensemble": direct | past}))
-    changed = [p for _, p in names if not p.endswith(".md") and not old(p)]
     for path in changed:
         seen[path] += 1
         together[path].update(p for _, p in names if p.endswith(".md") and not old(p))
 
+for reason, count in tally.items():
+    print(f"{count:5} {reason}")
+print("documents signalés par commit technique sans document modifié :",
+      rate(sum(silent), len(silent)).split(" = ")[0], "; commits sans aucun signalement :",
+      silent.count(0))
 for label, part in (("tout", rows), ("seconde moitié", rows[len(rows) // 2:])):
-    for name in rows[0][1]:
+    for name in part[0][1] if part else ():
         good = sum(len(real & found[name]) for real, found in part)
         listed = sum(len(found[name]) for _, found in part)
         total = sum(len(real) for real, _ in part)
-        print(f"{label:15} {name:18} retrouvés {good}/{total} justes {good}/{listed}")
+        print(f"{label:15} {name:18} retrouvés {rate(good, total)} ; justes {rate(good, listed)}")
 ```
