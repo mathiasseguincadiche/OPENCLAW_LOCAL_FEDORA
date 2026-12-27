@@ -58,6 +58,8 @@ Lancer ces commandes **après** la vérification du montage `/data` dans le [gui
 
 Après l'installation, ferme ta session et rouvre-la une fois : tu viens d'être ajouté aux groupes `render` et `video`, et ils ne s'appliquent qu'à une nouvelle session.
 
+**La toute première installation s'arrête donc sur `"b580-vulkan": "FAIL"`, sans `INSTALL_RESULT=PASS`.** C'est normal si c'est le seul `FAIL`. Après reconnexion, relance `./menu.sh --action install --apply` : elle reprend ce qui est déjà là et doit finir par `INSTALL_RESULT=PASS`.
+
 Après reconnexion, vérifie le service Atelier dans un nouveau terminal :
 
 ```bash

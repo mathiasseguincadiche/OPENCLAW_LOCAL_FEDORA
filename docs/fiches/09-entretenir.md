@@ -231,14 +231,15 @@ systemctl --user cat openclaw-gateway.service
 ```
 
 - **Tu utilises cette autre installation :** ne fais rien. Les deux ne peuvent pas vivre dans le même compte ; installe ClawFedora dans un autre compte Fedora, sans faire tourner les deux en même temps, car le port est le même.
-- **Tu n'en veux plus**, ou elle vient d'un essai de ClawFedora antérieur au 26 décembre 2026, quand OpenClaw devait écrire ce fichier lui-même : arrête-la, puis mets son fichier de côté.
+- **Tu n'en veux plus**, ou elle vient d'un essai de ClawFedora antérieur au 26 décembre 2026, quand OpenClaw devait écrire ce fichier lui-même : arrête-la, puis mets ses fichiers de côté.
 
 ```bash
 systemctl --user disable --now openclaw-gateway.service
 ```
 
 ```bash
-mv ~/.config/systemd/user/openclaw-gateway.service ~/ancien-openclaw-gateway.service
+mkdir ~/ancien-openclaw
+mv ~/.config/systemd/user/openclaw-gateway.service* ~/ancien-openclaw/
 systemctl --user daemon-reload
 ```
 

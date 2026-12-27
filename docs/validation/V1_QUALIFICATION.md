@@ -1,6 +1,6 @@
 # Qualification logicielle V1 — audit final avant installation
 
-Fait le 26 décembre 2026, à la demande de Mathias, par Claude. **Claude a écrit une grande partie de ce code : cet audit n'est pas indépendant.** Il ne remplace ni un contre-audit, ni les essais sur le PC.
+Fait le 26 décembre 2026, à la demande de Mathias, par Claude. **Claude a écrit une grande partie de ce code : cet audit n'est pas indépendant.** Il ne remplace ni un contre-audit, ni les essais sur le PC. Complété le 27 décembre après le contre-audit de ChatGPT : voir [§3 bis](#3-bis-correction-du-27-décembre).
 
 | Décision | Verdict |
 | --- | --- |
@@ -27,7 +27,9 @@ L'installation complète n'avait jamais été répétée avec un vrai systemd. J
 | V1-09 | P3 | Messages du script npm restés à l'ancien état ; message de fin incertaine citant une commande interne | Lecture | Messages corrigés | Corrigé |
 | V1-10 | P3 | Un test dépendait de la place libre du disque de la machine | Échec sous 15 % libres | Disque simulé dans ce test | Corrigé |
 | V1-11 | P2 | Node 24.22.3 n'a pas les correctifs du 9 décembre. OpenClaw l'affiche à chaque commande | Message d'OpenClaw 2026.12.21 | `dnf upgrade` avant l'installation ; aucun Node hors de Fedora | Ouvert, dépend de Fedora |
-| V1-12 | P3 | Une mise à niveau ne remplace pas les fichiers du relais déjà installés | Lecture | Écrit dans la fiche | Documenté |
+| V1-12 | P3 | Une mise à niveau ne remplace pas les fichiers du relais déjà installés | Lecture | [Écrit dans la fiche](../fiches/09-entretenir.md#mettre-à-niveau), au moment de la mise à niveau | Documenté |
+| V1-13 (CA-599-01) | P1 | La désinstallation arrêtait et désactivait le service `openclaw-gateway` d'une autre installation, avant de voir qu'il n'était pas à ClawFedora. Le relais, la mise à niveau, la réparation, l'accès web, le mode jeu et le remplacement d'OpenClaw avaient le même défaut | Contre-audit de ChatGPT, tests rouges | À qui est le service : vérifié avant le premier effet, partout. Un service étranger garde son état, son activation et ses fichiers | Corrigé |
+| V1-14 | P2 | Sur un compte neuf, la première installation s'arrête sur `b580-vulkan` : la session ne connaît pas encore ses groupes GPU. Caché jusque-là, car le compte d'essai avait déjà ces groupes | Installation répétée sur un compte neuf | [Écrit dans le guide](../fiches/01-installer.md) : se reconnecter, relancer l'installation | Documenté |
 
 Les tests ajoutés échouent sur l'ancien code et passent sur le nouveau. Le plus important : [`tests/test_host_installation.py`](../../tests/test_host_installation.py).
 
@@ -101,6 +103,30 @@ Aucun essai n'a été retiré. Pièces jointes, 42 puis 38 : un même contrôle 
 | Tests documentaires | Machine d'essai | Réussi | Ce lot |
 | Tout ce qui dépend du PC | Fedora, B580, vrais modèles | `NOT_RUN` | — |
 
+## 3 bis. Correction du 27 décembre
+
+Commit logiciel actuel : `8648050fa9494a5a1f2c928b148f325c5f6ff390`. Il ajoute la correction CA-599-01 à `642ba571`, dans les scripts de `scripts/linux` et leurs tests. Rien ne change dans `src`, `config`, `plugins` ni dans le verrou d'OpenClaw. Les résultats du §2 et du §3 restent ceux de `642ba571` ; seuls ceux-ci sont rattachés au nouveau commit :
+
+| Contrôle | Environnement | Résultat |
+| --- | --- | --- |
+| Service étranger en place : installation, désinstallation (relais actif puis inactif), activation et retrait du relais, réparation, mise à niveau, mode jeu, accès web | systemd réel, autre installation simulée | Refusés, service et relais inchangés |
+| Fiche suivie à la lettre, puis désinstallation deux fois, réinstallation, mise à niveau, réparation, désinstallation | systemd réel | Réussi, aucune unité restante |
+| Compte neuf, reconnexion, installation relancée (V1-14) | systemd réel | Arrêt attendu, puis réussi |
+| Série : Relais du navigateur | Vrai OpenClaw | 22 réussis, 0 échec, 254 s |
+| Série : Droits de l'identité quotidienne | Vrai OpenClaw | 14 réussis, 0 échec, 176 s |
+| Série : Deux identités | Vrai OpenClaw | 13 réussis, 0 échec, 196 s |
+| Série : Bascule et retour | Vrai OpenClaw | 9 réussis, 0 échec, 194 s |
+| Série : Admission des générations | Vrai OpenClaw | 19 réussis, 0 échec, 316 s |
+| Tests Python | Machine d'essai, en trois parts | 5 023 réussis, 23 ignorés, 0 échec |
+| Tests réservés à un compte normal | Machine d'essai, sans root | 88 réussis |
+| `validate`, `ruff`, `mypy`, `shellcheck` | Machine d'essai | Réussi ; mêmes 68 remarques d'information |
+
+Les douze séries non rejouées n'utilisent aucun fichier modifié. [Relevé](evidence-v1/ca-599-01.json).
+
+**Comment le service est reconnu.** ClawFedora lit la première ligne du fichier, et demande à systemd quel fichier il utilise vraiment. Un fichier d'une autre origine, un lien, un service masqué ou fourni par un paquet est étranger. Si systemd ne répond pas, la commande refuse aussi.
+
+**Anciennes installations.** ClawFedora n'a jamais été installé sur le PC. Un service écrit par OpenClaw lors d'un essai plus ancien n'a pas notre première ligne : il est donc traité comme étranger. La marche à suivre est dans la fiche [Un autre service OpenClaw existe déjà](../fiches/09-entretenir.md#un-autre-service-openclaw-existe-déjà).
+
 ## 4. Matrice de traçabilité
 
 `IMPLEMENTED_VERIFIED` veut dire : contrôlé sur cette version, avec des données fictives. Ce n'est jamais une preuve sur le PC.
@@ -125,7 +151,7 @@ Aucun essai n'a été retiré. Pièces jointes, 42 puis 38 : un même contrôle 
 | Confort et accessibilité | Interface d'OpenClaw | Série confort, Chromium | §3 | IMPLEMENTED_PARTIAL | Firefox et Orca : N12 |
 | Bascule et retour | `29_bascule.sh`, `daily_surface.py` | Série bascule | §2 et §3 | IMPLEMENTED_VERIFIED | N14 |
 | Sauvegarde, restauration, reconstitution | `lifecycle.py`, `08_backup_restore.sh` | `tests/test_backup_acceptance.py` | §2 | IMPLEMENTED_VERIFIED | N15, copie externe réelle |
-| Mise à niveau, réparation, désinstallation | `12_`, `09_`, `10_` | `tests/test_uninstall_gateway.py` et autres | §2 | IMPLEMENTED_VERIFIED | À observer sur le PC |
+| Mise à niveau, réparation, désinstallation, service d'une autre installation respecté | `12_`, `09_`, `10_` | `tests/test_uninstall_gateway.py` et autres | §2 et §3 bis | IMPLEMENTED_VERIFIED | À observer sur le PC |
 | Performance sur la B580 | `gpu_acceptance.py` | Réponses simulées | — | REQUIRES_PHYSICAL_HOST | Campagne B580 |
 | Retrait de l'Atelier | Bascule réversible seulement | Série bascule | §5 | DEFERRED_BY_DECISION | Décision après N14 |
 | Routes de modèles distants | Retirées | Tests de refus | CI | NOT_APPLICABLE | Aucune |
@@ -177,7 +203,7 @@ G06 à G10 n'ont jamais été ouverts comme lots : ces lignes rattachent leurs s
 ## 7. Réserves
 
 1. **Matériel, vrais modèles, vrai Fedora : `NOT_RUN`.** Aucune vitesse, aucune qualité de réponse n'est connue.
-2. Node de Fedora sans les correctifs du 9 décembre (V1-11), tant que Fedora ne livre pas une version plus récente.
+2. Node de Fedora sans les correctifs du 9 décembre (V1-11), tant que Fedora ne livre pas une version plus récente. **À revoir avant d'installer** (§8).
 3. Cinq avis de sécurité modérés restent dans le candidat. Zéro élevé, zéro critique.
 4. Exception Pillow, propriétaire Mathias, jusqu'au **5 janvier 2027** : la fonction touchée n'est jamais appelée. La 13.0.0 était toujours la dernière version publiée le 26 décembre : il faudra prolonger avec une nouvelle justification, ou corriger. Après cette date, la CI devient rouge, c'est voulu.
 5. « Connect My GitHub » n'est pas qualifié pour `admin` (R07). Un programme lancé par ton compte Fedora peut joindre Ollama directement (R12).
@@ -189,7 +215,7 @@ G06 à G10 n'ont jamais été ouverts comme lots : ces lignes rattachent leurs s
 1. Relire et fusionner la PR de ce lot, puis vérifier les 18 contrôles de `main`.
 2. Relancer l'audit npm quelques jours avant : un nouvel avis élevé bloque l'installation, c'est voulu.
 3. Avoir une sauvegarde de ce que contient le PC, sur un autre support.
-4. Installer Fedora 45, monter le second disque sur `/data`, faire `sudo dnf upgrade`.
+4. Installer Fedora 45, monter le second disque sur `/data`, faire `sudo dnf upgrade`. Vérifier ensuite Node avec `node --version` (V1-11) : OpenClaw demande 24.24.0 ou plus récent. Si Fedora ne le livre pas encore, c'est à Mathias de choisir entre attendre et accepter la réserve par écrit.
 5. Suivre le [guide](../INSTALLATION_SIMPLE_FEDORA45.md). Première commande du dépôt :
 
 ```bash

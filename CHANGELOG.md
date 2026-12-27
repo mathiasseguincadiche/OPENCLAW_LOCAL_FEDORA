@@ -13,6 +13,8 @@ L'installation complète a été répétée pour la première fois sur un vrai s
 - Avec `umask 077` dans le terminal, Ollama n'était utilisable que par root.
 - Relais du navigateur : l'activation échouait, car le Gateway se redémarrait tout seul entre deux réglages.
 - La désinstallation retire aussi la veille de nuit et la porte d'inférence.
+- Le service OpenClaw d'une autre installation n'est plus jamais arrêté, désactivé ou modifié : la commande s'arrête avant (contre-audit CA-599-01).
+- Guide : sur un compte neuf, l'installation est à relancer après la reconnexion.
 - Nouvelle procédure pour tout reconstituer après une panne de disque, et procédures détaillées des essais N01 à N16.
 
 ### Fin des propositions automatiques — 26 décembre 2026

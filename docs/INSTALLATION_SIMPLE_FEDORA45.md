@@ -162,16 +162,18 @@ Podman est contrôlé à titre informatif avant installation ; il n'est pas requ
 pour le parcours natif.
 
 **Déconnecter puis reconnecter la session GNOME** pour prendre en compte
-les groupes GPU `render` et `video`.
+les groupes GPU `render` et `video`. Avant cela, la toute première installation
+s'arrête sur `"b580-vulkan": "FAIL"`, sans `INSTALL_RESULT=PASS`. C'est normal si c'est le seul `FAIL`.
 
 Après reconnexion, le nouveau terminal revient normalement dans ton dossier personnel. **Revenir explicitement dans le dépôt** avant d'appeler `./menu.sh` :
 
 ```bash
 cd "/data/IA/Openclaw/sources/OPENCLAW_LOCAL_FEDORA"
+./menu.sh --action install --apply     # reprend et doit finir par INSTALL_RESULT=PASS
 ./menu.sh --action atelier-status
 ```
 
-L'installation principale a déjà créé le service utilisateur de l'Atelier. Si son statut est conforme, ouvrir **`http://127.0.0.1:18890`**,
+L'installation principale a créé le service utilisateur de l'Atelier. Si son statut est conforme, ouvrir **`http://127.0.0.1:18890`**,
 puis utiliser la section **Discussions** pour les sept agents et les projets.
 Si nécessaire après une installation plus ancienne :
 
