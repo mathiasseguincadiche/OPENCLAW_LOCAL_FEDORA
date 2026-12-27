@@ -99,6 +99,10 @@ def write_json(path: Path, payload: dict[str, Any], *, mode: int | None = None) 
     fd, name = tempfile.mkstemp(prefix=".state-", suffix=".tmp", dir=path.parent)
     temporary = Path(name)
     try:
+        root = os.path.realpath(path.parent)
+        candidate = os.path.realpath(temporary.parent)
+        if candidate != root or os.path.commonpath((root, candidate)) != root:
+            raise ValueError("répertoire temporaire divergent")
         if mode is not None:
             os.fchmod(fd, mode)
         with os.fdopen(fd, "wb") as handle:
@@ -106,7 +110,7 @@ def write_json(path: Path, payload: dict[str, Any], *, mode: int | None = None) 
             handle.flush()
             os.fsync(handle.fileno())
         temporary.replace(path)
-        directory = os.open(temporary.parent, os.O_RDONLY | os.O_DIRECTORY)
+        directory = os.open(candidate, os.O_RDONLY | os.O_DIRECTORY)
         try:
             os.fsync(directory)
         finally:
