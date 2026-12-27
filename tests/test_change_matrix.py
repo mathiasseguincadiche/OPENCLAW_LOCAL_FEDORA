@@ -375,8 +375,11 @@ def test_exceptional_closure_never_hides_a_report_but_can_record_a_reserve(
     cd.save_dossier(reserved, value)
     cd.decide(reserved, value["id"], "i-01", "NON_VERIFIABLE", "Source absente")
     cd.decide(reserved, value["id"], "i-02", "VERIFIE", "Relu")
+    from test_change_counter_audit import write_audit_proof
+    value = cd.load_dossier(reserved, value["id"])
+    proof = write_audit_proof(reserved, value)
     closed = cd.close_dossier(reserved, value["id"], "Accord exceptionnel motivé",
-                              proof="context/preuve.json", with_reserves=True,
+                              proof=proof.relative_to(reserved).as_posix(), with_reserves=True,
                               exception_authorized=True)
     assert closed["closed"]["state"] == "CLOS_AVEC_RESERVES"
     assert closed["closed"]["reserves"] == ["i-01"]

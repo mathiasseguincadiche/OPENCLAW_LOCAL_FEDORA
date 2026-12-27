@@ -10,6 +10,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Analyse déterministe après livraison `COMPLETE` ou actualisation GitHub approuvée, rattrapage par `/projet`, `/reprise` et `/changement`, sans modèle ni surveillance permanente.
 - Commande native `/changement` (toolkit 0.14.0) : consultation, analyse, décisions humaines, détail, pagination et demande de clôture. Les missions G11-3 et publications G11-4 ne sont pas incluses.
 - Export privé vérifié, import limité au même dépôt, sauvegarde/restauration avec recalcul du contexte et destinations distantes explicitement non reconfirmées.
+- Correctifs CA-604 : clôture bloquée par une analyse du même dépôt à reprendre, règles locales comparées même à commit identique, preuves d’audit liées et relues, clôture possible distinguée de la clôture effective, réserves conservées dans les vues globales et conséquences préfixées par leur dossier.
 - [Résultats et limites](docs/validation/G11_2_RESULTATS.md) : contre-audit et décision de fusion restent requis ; réception physique `NOT_RUN`.
 
 ### Repérage des documents à relire — 27 décembre 2026

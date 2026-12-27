@@ -10,10 +10,12 @@ import sys
 import tempfile
 from pathlib import Path
 
+from clawfedora import session_projects
 from clawfedora.agent_tools import TOOL_ROLES
 from clawfedora.agents import deploy_workspaces
 from clawfedora.core_config import root_contract
 from clawfedora.openclaw_config import build_openclaw_patch
+from clawfedora.project_intake import create_project
 
 repo = Path(__file__).resolve().parents[2]
 cli = shutil.which("openclaw")
@@ -26,6 +28,19 @@ if json.loads((package / "package.json").read_text())["version"] != expected:
 with tempfile.TemporaryDirectory(prefix="clawfedora-native-tools-") as temporary:
     runtime = Path(temporary)
     deploy_workspaces(repo, runtime)
+    brief = runtime / "native-change.md"
+    brief.write_text("Vérifier la lecture native du dossier de changement.", encoding="utf-8")
+    project = create_project(
+        repo, runtime, "native-change", "Projet natif changement", intake_items=[brief],
+    )
+    session_projects.handle(runtime, repo, {
+        "agent": "chef-operations",
+        "session_key": "agent:chef-operations:native-change",
+        "session_id": "session-0001",
+        "op": "projet",
+        "args": project.name,
+        "origin": {"fork": None, "blank": True},
+    })
     toolkit = runtime / "runtime/extensions/clawfedora-toolkit"
     shutil.copytree(repo / "plugins/clawfedora-toolkit", toolkit)
     toolkit.chmod(0o750)
@@ -44,10 +59,51 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-tools-") as temporary
         + json.dumps(str(runtime))
         + ";\nconst expectedTools="
         + json.dumps(sorted(TOOL_ROLES))
+        + ";\nconst expectedCommands="
+        + json.dumps(sorted([
+            "projets", "projet", "reprise", "etat", "creer", "importer", "analyser",
+            "questions", "repondre", "planifier", "valider", "approuver", "lancer", "pause",
+            "pratique", "auditer", "relire", "modifier", "livrer", "sources", "joindre",
+            "chercher", "garder", "propositions", "voir", "accepter", "refuser", "livrables",
+            "fichiers", "depot", "page", "capacites", "changement",
+        ]))
         + ";\n"
         + """
 const registry=await loadOpenClawPlugins({config,onlyPluginIds:['clawfedora-toolkit'],
  activate:false,cache:false,throwOnLoadError:true});
+const commands=registry.commands.filter(entry=>entry.pluginId==='clawfedora-toolkit')
+ .map(entry=>entry.command);
+const commandNames=commands.map(command=>command.name).sort();
+if(JSON.stringify(commandNames)!==JSON.stringify(expectedCommands))
+ throw new Error('Native command registration differs: '+JSON.stringify(commandNames));
+for(const command of commands) {
+ if(command.requireAuth!==true || command.acceptsArgs!==true ||
+    !Array.isArray(command.requiredScopes) || command.requiredScopes.length!==1 ||
+    typeof command.handler!=='function')
+  throw new Error('Native command authorization contract differs: '+command.name);
+}
+const changeCommand=commands.find(command=>command.name==='changement');
+if(changeCommand.requiredScopes[0]!=='operator.sessions.read')
+ throw new Error('Native /changement read scope differs');
+const refused=await changeCommand.handler({args:'etat',gatewayClientScopes:[]});
+if(!refused.text?.startsWith('Commande réservée'))
+ throw new Error('Native /changement accepted a caller without operator scope');
+const nativeContext={agentId:'chef-operations',sessionKey:'agent:chef-operations:native-change',
+ sessionId:'session-0001',workspaceDir:runtime+'/workspaces/chef-operations',
+ gatewayClientScopes:['operator.read']};
+const changeStatus=await changeCommand.handler({...nativeContext,args:'etat'});
+if(!changeStatus.text?.includes('Projet : native-change') ||
+   !changeStatus.text.includes('Aucun dossier de changement'))
+ throw new Error('Native /changement read display differs: '+changeStatus.text);
+const changeList=await changeCommand.handler({...nativeContext,args:'liste'});
+if(!changeList.text?.includes('Page 1 · 0 conséquence(s) au total'))
+ throw new Error('Native /changement list display differs: '+changeList.text);
+const writeRefused=await changeCommand.handler({...nativeContext,
+ args:'decider chg-2026-01-01-native i-01 VERIFIE Relu'});
+if(!writeRefused.text?.startsWith('Commande réservée'))
+ throw new Error('Native /changement write gate accepted a read-only scope');
+console.log('NATIVE_COMMAND_REGISTRATION=PASS count='+commands.length+' changement=read');
+console.log('NATIVE_CHANGE_READ=PASS status=list write_gate=refused');
 const registered=registry.tools.flatMap(tool=>tool.names).sort();
 if(JSON.stringify(registered)!==JSON.stringify(expectedTools))
  throw new Error('Native tool registration differs from Python contract');

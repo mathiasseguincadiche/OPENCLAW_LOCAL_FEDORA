@@ -167,6 +167,14 @@ def _reference(value: Any, *, label: str) -> dict[str, Any]:
     return result
 
 
+def _same_commit_reference(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    if left == right:
+        return True
+    left_commit = left.get("commit") or left.get("repository_commit")
+    right_commit = right.get("commit") or right.get("repository_commit")
+    return left_commit is not None and left_commit == right_commit
+
+
 def _decision(value: Any) -> dict[str, Any] | None:
     if value is None:
         return None
@@ -292,6 +300,17 @@ def validate_dossier(value: Any, *, project_id: str | None = None) -> dict[str, 
             raise SchemaError("clôture invalide")
         if not isinstance(closed.get("at"), str) or not str(closed.get("note", "")).strip():
             raise SchemaError("clôture sans date ou motif")
+        if closed.get("proof") is not None:
+            _relative(closed["proof"], label="preuve de clôture")
+        if closed.get("proof_sha256") is not None and (
+                not isinstance(closed["proof_sha256"], str)
+                or not HEX64.fullmatch(closed["proof_sha256"])):
+            raise SchemaError("empreinte de preuve de clôture invalide")
+        if closed.get("proof_binding") is not None and not isinstance(closed["proof_binding"], dict):
+            raise SchemaError("liaison de preuve de clôture invalide")
+        if closed.get("proof_verification") is not None and not isinstance(
+                closed["proof_verification"], str):
+            raise SchemaError("nature de preuve de clôture invalide")
     return copy.deepcopy(value)
 
 
@@ -452,9 +471,10 @@ def _strict_item(item: dict[str, Any]) -> bool:
     return any(reason.get("strict") is True for reason in item.get("reasons", []))
 
 
-def closure_status(dossier: dict[str, Any], *, at: datetime | None = None) -> dict[str, Any]:
+def closure_status(dossier: dict[str, Any], *, at: datetime | None = None,
+                   analysis_blockers: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     counts = Counter(effective_state(item, at=at) for item in dossier.get("items", []))
-    blockers: list[dict[str, Any]] = []
+    blockers: list[dict[str, Any]] = copy.deepcopy(analysis_blockers or [])
     for item in dossier.get("items", []):
         state = effective_state(item, at=at)
         if state in OPEN_STATES:
@@ -476,31 +496,162 @@ def closure_status(dossier: dict[str, Any], *, at: datetime | None = None) -> di
     reserves = [item["id"] for item in dossier.get("items", [])
                 if effective_state(item, at=at) == "ACCEPTE_NON_VERIFIE"]
     closed = dossier.get("closed")
+    closure_possible = None if blockers else (
+        "CLOS_AVEC_RESERVES" if reserves else "CLOS"
+    )
     if closed is not None:
         reserves = list(closed.get("reserves", reserves))
         computed = str(closed["state"])
-    elif blockers:
-        computed = "OUVERT"
-    elif reserves:
-        computed = "CLOS_AVEC_RESERVES"
+        closure_possible = None
     else:
-        computed = "CLOS"
+        computed = "OUVERT"
     destinations = [destination for item in dossier.get("items", [])
                     for destination in item.get("destinations", [])]
-    if any(destination.get("state") == "VERIFIEE" for destination in destinations) and any(
+    if closed is None and any(
+            destination.get("state") == "VERIFIEE" for destination in destinations) and any(
             destination.get("state") != "VERIFIEE" for destination in destinations):
         computed = "PUBLIE_EN_PARTIE"
+    fully_verified = bool(
+        closed is not None and closed.get("state") == "CLOS" and not blockers
+        and not reserves and dossier.get("items")
+        and counts.get("VERIFIE") == len(dossier["items"])
+        and coverage.get("analysis_complete") is not False
+        and all(destination.get("state") == "VERIFIEE" for destination in destinations)
+    )
     return {
         "state": computed,
+        "closure_possible": closure_possible,
+        "closable": closed is None and not blockers,
         "counts": dict(sorted(counts.items())),
         "blockers": blockers,
         "reserves": reserves,
         "can_close": not blockers,
         "with_reserves": bool(reserves),
         "not_read": len(coverage.get("not_read", [])),
-        "fully_verified": bool(dossier.get("items"))
-        and counts.get("VERIFIE") == len(dossier["items"]),
+        "fully_verified": fully_verified,
     }
+
+
+def _analysis_blockers(dossier: dict[str, Any],
+                       state: dict[str, Any]) -> list[dict[str, Any]]:
+    repository = dossier["source"]["repository"]
+    row = state.get("repositories", {}).get(repository, {})
+    blockers: list[dict[str, Any]] = []
+    if isinstance(row.get("pending"), dict):
+        blockers.append({
+            "item": None, "state": "ANALYSE_EN_ATTENTE",
+            "target": row["pending"].get("target"), "repository": repository,
+        })
+    if isinstance(row.get("last_error"), dict):
+        blockers.append({
+            "item": None, "state": "ANALYSE_EN_ERREUR",
+            "target": row["last_error"].get("target"), "repository": repository,
+            "reason": row["last_error"].get("reason"),
+        })
+    if row.get("context_stale") is True:
+        blockers.append({
+            "item": None, "state": "CONTEXTE_A_RECALCULER",
+            "target": None, "repository": repository,
+        })
+    project_error = state.get("project_error")
+    repositories = state.get("repositories", {})
+    if isinstance(project_error, dict) and (
+            project_error.get("scope") != "delivery" or set(repositories) == {repository}):
+        blockers.append({
+            "item": None, "state": "ANALYSE_PROJET_EN_ERREUR",
+            "target": None, "repository": repository,
+            "reason": project_error.get("reason"),
+        })
+    return blockers
+
+
+def _project_closure(project: Path, dossier: dict[str, Any],
+                     state: dict[str, Any] | None = None) -> dict[str, Any]:
+    return closure_status(
+        dossier, analysis_blockers=_analysis_blockers(
+            dossier, _load_state(project) if state is None else state,
+        ),
+    )
+
+
+def _audit_binding(project: Path, dossier: dict[str, Any]) -> dict[str, Any]:
+    content = {key: copy.deepcopy(dossier[key]) for key in (
+        "id", "project_id", "title", "level", "source", "opened_by", "changes",
+        "coverage", "items", "analyses",
+    )}
+    return {
+        "schema": 1,
+        "kind": "clawfedora-change-audit",
+        "project_id": project.name,
+        "dossier_id": dossier["id"],
+        "repository": dossier["source"]["repository"],
+        "target": copy.deepcopy(dossier["source"]["target"]),
+        "content_sha256": _digest(content),
+    }
+
+
+def _verify_audit_proof(project: Path, dossier: dict[str, Any],
+                        reference: str | None) -> tuple[str, dict[str, Any]]:
+    expected = "evidence/review_report.json"
+    if reference != expected:
+        raise ClosureError(
+            f"preuve d'audit indépendant requise : {expected}, liée au projet, au dossier "
+            "et à sa référence"
+        )
+    path = project / expected
+    root = project.resolve()
+    resolved = path.resolve()
+    current = project
+    for part in Path(expected).parts:
+        current = current / part
+        if current.is_symlink():
+            raise ClosureError("preuve d'audit indépendant : lien symbolique refusé")
+    if root not in resolved.parents or not resolved.is_file():
+        raise ClosureError("preuve d'audit indépendant absente ou vide")
+    try:
+        raw = resolved.read_bytes()
+    except OSError as exc:
+        raise ClosureError("preuve d'audit indépendant impossible à lire") from exc
+    if not raw or len(raw) > MAX_FILE_BYTES:
+        raise ClosureError("preuve d'audit indépendant vide ou trop volumineuse")
+    try:
+        report = json.loads(raw)
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise ClosureError("preuve d'audit indépendant illisible") from exc
+    if not isinstance(report, dict):
+        raise ClosureError("preuve d'audit indépendant illisible")
+    if report.get("verdict") != "PASS" or report.get("reviewer") != "auditeur-qualite":
+        raise ClosureError("preuve d'audit indépendant absente, en échec ou non indépendante")
+    binding = _audit_binding(project, dossier)
+    if report.get("change_dossier") != binding:
+        raise ClosureError(
+            "preuve d'audit indépendant non liée à ce projet, à ce dossier et à cette référence"
+        )
+    from clawfedora import project_engine
+    from clawfedora.project_common import sha256_file
+    try:
+        inventory = project_engine.audited_inventory(project)
+    except (OSError, ValueError) as exc:
+        raise ClosureError("inventaire de la preuve d'audit impossible à vérifier") from exc
+    if report.get("sealed_inventory") != inventory:
+        raise ClosureError("preuve d'audit indépendant périmée : inventaire scellé divergent")
+    proof_hashes = report.get("proof_hashes")
+    if not isinstance(proof_hashes, dict):
+        raise ClosureError("preuves scellées de l'audit indépendant invalides")
+    for relative, digest in proof_hashes.items():
+        if not isinstance(relative, str) or not isinstance(digest, str):
+            raise ClosureError("preuves scellées de l'audit indépendant invalides")
+        candidate = project / _relative(relative, label="preuve scellée")
+        resolved_proof = candidate.resolve()
+        current = project
+        linked = False
+        for part in Path(relative).parts:
+            current = current / part
+            linked = linked or current.is_symlink()
+        if root not in resolved_proof.parents or linked or not candidate.is_file() \
+                or sha256_file(candidate) != digest:
+            raise ClosureError("preuve scellée de l'audit indépendant absente ou périmée")
+    return hashlib.sha256(raw).hexdigest(), binding
 
 
 def decide(project: Path, identifier: str, item_id: str, state: str, note: str, *,
@@ -529,11 +680,11 @@ def decide(project: Path, identifier: str, item_id: str, state: str, note: str, 
             raise ChangeError(f"transition interdite: {current} -> {state}")
         if state == "PROPOSE":
             raise ChangeError("PROPOSE exige les missions et l'audit indépendants de G11-3")
-        if current == "PROPOSE" and state == "VERIFIE" and (
-                not proof or not item.get("destinations") or any(
-                    row.get("state") != "VERIFIEE" for row in item["destinations"]
-                )):
-            raise ChangeError("VERIFIE depuis PROPOSE exige une preuve et chaque destination relue")
+        if current == "PROPOSE" and state == "VERIFIE":
+            raise ChangeError(
+                "VERIFIE depuis PROPOSE reste indisponible en G11-2 : les missions, l'audit "
+                "et les preuves de destination de G11-3/G11-4 sont requis"
+            )
         if state == "ACCEPTE_NON_VERIFIE" and _strict_item(item):
             raise ChangeError("une exigence stricte interdit ACCEPTE_NON_VERIFIE")
         if state == "REPORTE" and until is None:
@@ -570,8 +721,18 @@ def close_dossier(project: Path, identifier: str, note: str, *, by: str = "opera
         raise ChangeError("la clôture exige un motif")
     with _lock(project):
         dossier, _ = _load_for_update(project, identifier, expected_sha256)
-        status = closure_status(dossier)
+        status = _project_closure(project, dossier)
         exceptional = exception_authorized and bool(status["blockers"])
+        local_blockers = [
+            blocker for blocker in status["blockers"]
+            if blocker["state"] in {
+                "ANALYSE_EN_ATTENTE", "ANALYSE_EN_ERREUR", "ANALYSE_PROJET_EN_ERREUR",
+                "CONTEXTE_A_RECALCULER",
+            }
+        ]
+        if local_blockers:
+            raise ClosureError("clôture refusée : " + ", ".join(
+                str(blocker["state"]) for blocker in local_blockers))
         if exceptional and (not proof or any(
                 blocker["state"] != "NON_VERIFIABLE" or blocker.get("item") is None
                 for blocker in status["blockers"])):
@@ -588,12 +749,18 @@ def close_dossier(project: Path, identifier: str, note: str, *, by: str = "opera
         reserves = bool(reserve_items)
         if reserves != with_reserves:
             raise ClosureError("le type de clôture ne correspond pas aux réserves calculées")
-        if dossier["level"] == "structurant" and not proof:
-            raise ClosureError("un changement structurant exige une preuve d'audit indépendant")
+        proof_sha256 = None
+        proof_binding = None
+        proof_verification = "NOT_REQUIRED_DECLARED_REFERENCE" if proof else None
+        if exceptional or dossier["level"] == "structurant":
+            proof_sha256, proof_binding = _verify_audit_proof(project, dossier, proof)
+            proof_verification = "VERIFIED_INDEPENDENT_AUDIT"
         previous = copy.deepcopy(dossier.get("closed"))
         dossier["closed"] = {
             "state": "CLOS_AVEC_RESERVES" if reserves else "CLOS",
             "at": now(), "by": by, "note": note.strip(), "proof": proof,
+            "proof_sha256": proof_sha256, "proof_binding": proof_binding,
+            "proof_verification": proof_verification,
             "counts": status["counts"], "reserves": reserve_items,
             "not_read": status["not_read"], "exception": exceptional,
         }
@@ -667,19 +834,28 @@ def _repositories(project: Path) -> dict[str, tuple[Path, str]]:
 
 
 def status(project: Path) -> dict[str, Any]:
+    if not (project / CHANGES).is_dir():
+        return _status_locked(project)
+    with _lock(project):
+        return _status_locked(project)
+
+
+def _status_locked(project: Path) -> dict[str, Any]:
     state = _load_state(project)
     dossiers = list_dossiers(project)
     open_rows = [row for row in dossiers if row.get("closed") is None]
     summaries = []
     for dossier in dossiers:
-        closure = closure_status(dossier)
+        closure = _project_closure(project, dossier, state)
         next_item = next((item for item in dossier["items"]
                           if effective_state(item) in OPEN_STATES), None)
         summaries.append({
             "id": dossier["id"], "title": dossier["title"], "level": dossier["level"],
             "repository": dossier["source"]["repository"], "closed": dossier.get("closed"),
-            "state": closure["state"], "counts": closure["counts"],
+            "state": closure["state"], "closure_possible": closure["closure_possible"],
+            "closable": closure["closable"], "counts": closure["counts"],
             "blockers": len(closure["blockers"]), "reserves": closure["reserves"],
+            "fully_verified": closure["fully_verified"],
             "next_action": ({"item": next_item["id"], "target": next_item["target"]}
                             if next_item else None),
         })
@@ -696,10 +872,29 @@ def status(project: Path) -> dict[str, Any]:
         error = row.get("last_error")
         if error and (complete or not (error.get("target") or {}).get("delivery")):
             errors.append({"repository": repository, **error})
+    reserved = any(row["reserves"] for row in summaries)
+    abandoned = any((row["closed"] or {}).get("state") == "ABANDONNE" for row in summaries)
+    if pending or errors:
+        global_state = "ANALYSE_DUE"
+    elif open_rows:
+        global_state = "OUVERT"
+    elif not dossiers:
+        global_state = "INCONNU"
+    elif reserved:
+        global_state = "CLOS_AVEC_RESERVES"
+    elif abandoned:
+        global_state = "PARTIEL"
+    else:
+        global_state = "CLOS"
+    fully_verified = bool(
+        dossiers and not pending and not errors and not open_rows and not reserved
+        and not abandoned and all(row["fully_verified"] for row in summaries)
+    )
     return {
         "project_id": project.name,
-        "state": "ANALYSE_DUE" if pending or errors else (
-            "OUVERT" if open_rows else "INCONNU" if not dossiers else "CLOS"),
+        "state": global_state,
+        "fully_verified": fully_verified,
+        "reserves": sorted({item for row in summaries for item in row["reserves"]}),
         "dossiers": summaries,
         "open_count": len(open_rows),
         "pending": pending,
@@ -711,7 +906,13 @@ def status(project: Path) -> dict[str, Any]:
 
 def render_status(project: Path) -> str:
     report = status(project)
-    lines = [f"Projet : {project.name}"]
+    lines = [
+        f"Projet : {project.name}",
+        f"État global : {report['state']} · intégralement vérifié : "
+        + ("oui" if report["fully_verified"] else "non"),
+    ]
+    if report["reserves"]:
+        lines.append("Réserves au niveau du projet : " + ", ".join(report["reserves"]))
     if report["pending"] or report["errors"]:
         lines.append("Analyse locale à reprendre : " + "; ".join(
             str(row.get("reason") or row.get("kind") or "référence non analysée")
@@ -720,13 +921,15 @@ def render_status(project: Path) -> str:
         lines.append("Aucun dossier de changement. Historique antérieur à G11-2 : jamais contrôlé.")
     for row in report["dossiers"]:
         lines.append(f"Changement : {row['title']} (`{row['id']}`) · {row['state']}")
+        if row["closure_possible"]:
+            lines.append(f"Clôture possible, mais non enregistrée : {row['closure_possible']}.")
         counts = ", ".join(
             f"{key}={value}" for key, value in row["counts"].items()
         ) or "aucune conséquence"
         lines.append(counts)
         if row["reserves"]:
             lines.append("Réserves non vérifiées : " + ", ".join(row["reserves"]))
-        if row["blockers"]:
+        if row["blockers"] and row["closed"] is None:
             lines.append(f"Clôture impossible : {row['blockers']} élément(s) à traiter.")
         if row["next_action"]:
             lines.append(f"Prochaine action : examiner {row['next_action']['target']} "
@@ -767,9 +970,12 @@ def mentor_status(project: Path) -> dict[str, Any]:
                 })
             dossiers.append({
                 "id": summary["id"], "title": summary["title"], "state": summary["state"],
-                "counts": summary["counts"], "next_action": summary["next_action"],
-                "blockers": closure_status(dossier)["blockers"][:20],
-                "reserves": summary["reserves"], "items": items,
+                "closure_possible": summary["closure_possible"],
+                "closable": summary["closable"], "counts": summary["counts"],
+                "next_action": summary["next_action"],
+                "blockers": _project_closure(project, dossier)["blockers"][:20],
+                "reserves": summary["reserves"], "fully_verified": summary["fully_verified"],
+                "items": items,
                 "items_truncated": len(dossier["items"]) > len(items),
                 "not_read": copy.deepcopy(dossier["coverage"].get("not_read", [])[:20]),
             })
@@ -784,6 +990,7 @@ def mentor_status(project: Path) -> dict[str, Any]:
             }
         return {
             "state": report["state"], "open_count": report["open_count"],
+            "fully_verified": report["fully_verified"], "reserves": report["reserves"],
             "pending": copy.deepcopy(report["pending"]), "errors": copy.deepcopy(report["errors"]),
             "destination_freshness": report["destination_freshness"],
             "dossiers": dossiers, "dossiers_truncated": len(report["dossiers"]) > len(dossiers),
@@ -846,10 +1053,17 @@ def command(project: Path, args: str = "", *, repo_root: Path | None = None) -> 
             raise ChangeError("page invalide") from exc
         if page < 1:
             raise ChangeError("page invalide")
-        rows = [item for dossier in list_dossiers(project, include_closed=False)
-                for item in dossier["items"]]
+        context = _lock(project) if (project / CHANGES).is_dir() else contextlib.nullcontext()
+        with context:
+            rows = [(dossier["id"], item)
+                    for dossier in list_dossiers(project, include_closed=False)
+                    for item in dossier["items"]]
+        rows.sort(key=lambda row: (row[0], row[1]["id"], row[1]["target"]))
         selected = rows[(page - 1) * 20:page * 20]
-        lines = [f"{item['id']} · {effective_state(item)} · {item['target']}" for item in selected]
+        lines = [
+            f"{identifier} / {item['id']} · {effective_state(item)} · {item['target']}"
+            for identifier, item in selected
+        ]
         lines.append(f"Page {page} · {len(rows)} conséquence(s) au total")
         return "\n".join(lines)
     if action in {"detail", "motifs", "non-lus", "reserves", "cloture"}:
@@ -862,7 +1076,7 @@ def command(project: Path, args: str = "", *, repo_root: Path | None = None) -> 
         if dossier is None:
             raise ChangeError("dossier ouvert inconnu")
         decide(project, identifier, item_id, state, note, until=until, proof=proof)
-        return f"Décision {state} enregistrée pour {item_id}."
+        return f"Décision {state} enregistrée pour {identifier} / {item_id}."
     if action == "clore" and len(words) >= 3:
         identifier = words[1]
         with_reserves = words[2] == "avec-reserves"
@@ -891,6 +1105,11 @@ def command(project: Path, args: str = "", *, repo_root: Path | None = None) -> 
 
 
 def _inspection(project: Path, action: str, args: list[str]) -> str:
+    with _lock(project):
+        return _inspection_locked(project, action, args)
+
+
+def _inspection_locked(project: Path, action: str, args: list[str]) -> str:
     if not args:
         raise ChangeError("identifiant du dossier requis")
     dossier = next((row for row in list_dossiers(project) if row["id"] == args[0]), None)
@@ -902,10 +1121,10 @@ def _inspection(project: Path, action: str, args: list[str]) -> str:
             for row in dossier["coverage"]["not_read"]
         ) or "Aucun document non lu recensé."
     if action == "reserves":
-        closure = closure_status(dossier)
+        closure = _project_closure(project, dossier)
         return "\n".join(closure["reserves"]) or "Aucune réserve acceptée."
     if action == "cloture":
-        closure = closure_status(dossier)
+        closure = _project_closure(project, dossier)
         return json.dumps(closure, ensure_ascii=False, indent=2)
     if len(args) != 2:
         raise ChangeError("identifiant du dossier et de la conséquence requis")
@@ -915,17 +1134,33 @@ def _inspection(project: Path, action: str, args: list[str]) -> str:
     if action == "motifs":
         return json.dumps(item["reasons"], ensure_ascii=False, indent=2)
     decision = item.get("decision")
+    proof_lines = []
+    if isinstance(decision, dict) and decision.get("proof"):
+        proof_lines.append(
+            "Pièce justificative déclarée : " + str(decision["proof"])
+            + " · référence humaine, contenu non certifié par une décision ordinaire"
+        )
+    closed = dossier.get("closed")
+    if isinstance(closed, dict) and closed.get("proof"):
+        proof_lines.append(
+            "Preuve de clôture : " + str(closed.get("proof_verification") or "NON_VERIFIEE")
+            + " · " + str(closed["proof"])
+            + (" · SHA-256 " + str(closed["proof_sha256"])
+               if closed.get("proof_sha256") else "")
+        )
     return "\n".join([
         f"Document : {item['target']}",
         f"État : {effective_state(item)}",
         f"Changement analysé : {dossier['source']['base']} → {dossier['source']['target']}",
         "Pourquoi : " + "; ".join(str(reason.get("reason") or reason.get("code"))
                                   for reason in item["reasons"]),
-        "Preuves : " + json.dumps(item["reasons"], ensure_ascii=False),
+        "Preuves : " + json.dumps(item["reasons"], ensure_ascii=False)
+        + " · motifs de repérage, pas un audit technique",
         "Limites : " + json.dumps(dossier["coverage"].get("not_read", []), ensure_ascii=False),
         "Vérification : relire le document sur la référence cible et comparer son contexte à "
         + json.dumps(decision.get("context") if decision else item.get("observed_context"),
                      ensure_ascii=False),
+        *proof_lines,
     ])
 
 
@@ -981,6 +1216,13 @@ def _private_map(project: Path) -> tuple[list[dict[str, Any]], dict[str, str], d
             raise SchemaError("un livrable mappé doit être dans deliverables ou diagrams")
         mapping[package_path] = _relative(repository, label="destination du livrable")
     return rules, mapping, raw
+
+
+def _documentary_inputs(project: Path, rules: list[dict[str, Any]] | None,
+                        ) -> tuple[list[dict[str, Any]], str]:
+    private_rules, mapping, _raw = _private_map(project)
+    effective = private_rules if rules is None else rules
+    return effective, _digest({"rules": effective, "delivery_paths": mapping})
 
 
 def _reason(evidence: dict[str, Any]) -> dict[str, Any]:
@@ -1567,9 +1809,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         raise ChangeError("origine d'analyse invalide")
     if uncommitted is not None and (type(uncommitted) is not int or uncommitted < 0):
         raise ChangeError("nombre de modifications non commitées invalide")
-    private_rules, _mapping, _raw = _private_map(project)
-    rules = private_rules if rules is None else rules
-    rules_digest = _digest(rules)
+    rules, rules_digest = _documentary_inputs(project, rules)
     destination_digest = (_digest(destination_updates)
                           if destination_updates is not None else None)
     with _lock(project, create=True):
@@ -1580,7 +1820,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         if "delivery" in target and "snapshot" not in target:
             preliminary = _digest({
                 "base": base, "target": target, "base_content": base_digest,
-                "target_content": target_digest, "rules": rules_digest, "engine": 2,
+                "target_content": target_digest, "rules": rules_digest, "engine": 3,
                 "recalculate": recalculate,
                 "destinations": destination_digest,
             })
@@ -1588,12 +1828,19 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
             target = {**target, "snapshot": snapshot}
         analysis_id = _digest({
             "base": base, "target": target, "base_content": base_digest,
-            "target_content": target_digest, "rules": rules_digest, "engine": 2,
+            "target_content": target_digest, "rules": rules_digest, "engine": 3,
             "recalculate": recalculate,
             "destinations": destination_digest,
         })
         last = row.get("last_analysis")
         if not recalculate and isinstance(last, dict) and last.get("analysis_id") == analysis_id:
+            if row.get("pending") or row.get("last_error") or state.get("project_error"):
+                row["pending"] = None
+                row["last_error"] = None
+                _clear_delivery_error(state)
+                _write(project / STATE, state)
+                return {"status": "DUPLICATE_RECOVERED", "dossier_id": last.get("dossier_id"),
+                        "analysis_id": analysis_id}
             return {"status": "DUPLICATE", "dossier_id": last.get("dossier_id"),
                     "analysis_id": analysis_id}
         recovered = _recover_analysis(
@@ -1707,7 +1954,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         return {
             "status": "ANALYSED", "dossier_id": dossier["id"], "analysis_id": analysis_id,
             "items": len(dossier["items"]), "coverage": coverage,
-            "closure": closure_status(dossier),
+            "closure": _project_closure(project, dossier, state),
         }
 
 
@@ -1764,28 +2011,46 @@ def prepare_reference(project: Path, repository: str, target: dict[str, Any], *,
     with _lock(project, create=True):
         state = _load_state(project)
         row = _repo_state(state, repository)
+        _rules, rules_digest = _documentary_inputs(project, None)
         last = row.get("last_analysis")
         if base is None:
             base = copy.deepcopy(last["target"]) if isinstance(last, dict) else _latest_reference(
                 project, repository
             )
         base = _reference(base, label="base")
-        if isinstance(last, dict) and not row.get("pending") and (
-                last.get("target") == target
-                or target.get("commit") is not None
-                and (last.get("target", {}).get("commit")
-                     or last.get("target", {}).get("repository_commit")) == target.get("commit")):
+        same_reference = isinstance(last, dict) and _same_commit_reference(
+            last.get("target", {}), target,
+        )
+        same_base = isinstance(last, dict) and (
+            _same_commit_reference(last.get("base", {}), base)
+            or _same_commit_reference(last.get("target", {}), base)
+        )
+        if row.get("last_error") and same_reference and isinstance(last, dict) \
+                and last.get("rules_sha256") == rules_digest \
+                and _same_commit_reference(last.get("target", {}), base):
+            base = copy.deepcopy(last["base"])
+            same_base = True
+        existing = row.get("pending")
+        if isinstance(existing, dict) and existing.get("kind") == "reference" \
+                and existing.get("base") == base and existing.get("target") == target \
+                and existing.get("opened_by") == opened_by \
+                and existing.get("rules_sha256") == rules_digest \
+                and existing.get("uncommitted") == uncommitted:
+            return {"status": "PENDING", "pending": existing}
+        if same_reference and same_base and not existing and isinstance(last, dict) \
+                and last.get("rules_sha256") == rules_digest and not row.get("last_error"):
             return {"status": "DUPLICATE", "target": target}
         pending = {
             "kind": "reference", "base": base, "target": target, "opened_by": opened_by,
-            "created_at": now(),
+            "created_at": now(), "rules_sha256": rules_digest,
             **({"uncommitted": uncommitted} if uncommitted is not None else {}),
         }
         row["pending"] = pending
         row["last_error"] = None
-        row["remote"] = {**row.get("remote", {}), "github": {
-            "at": now(), "commit": target.get("commit"), "state": "LOCAL_SNAPSHOT_KNOWN",
-        }}
+        if not same_reference:
+            row["remote"] = {**row.get("remote", {}), "github": {
+                "at": now(), "commit": target.get("commit"), "state": "LOCAL_SNAPSHOT_KNOWN",
+            }}
         _write(project / STATE, state)
         return {"status": "PREPARED", "pending": pending}
 
@@ -1963,22 +2228,33 @@ def prepare_delivery(repo_root: Path | None, project: Path) -> dict[str, Any]:
     with _lock(project, create=True):
         state = _load_state(project)
         row = _repo_state(state, repository)
+        _rules, rules_digest = _documentary_inputs(project, None)
         last = row.get("last_analysis")
         latest = _latest_reference(project, repository)
         target = {"delivery": aggregate, "repository_commit": latest["commit"]}
+        base = copy.deepcopy(last["target"]) if isinstance(last, dict) else latest
+        base = _reference(base, label="base")
+        if isinstance(last, dict) and (row.get("last_error") or state.get("project_error")) \
+                and last.get("target", {}).get("delivery") == aggregate \
+                and (last.get("target", {}).get("commit")
+                     or last.get("target", {}).get("repository_commit")) == latest["commit"] \
+                and last.get("rules_sha256") == rules_digest:
+            base = _reference(last["base"], label="base")
+        existing = row.get("pending")
+        if isinstance(existing, dict) and existing.get("kind") == "delivery" \
+                and existing.get("base") == base and existing.get("target") == target \
+                and existing.get("rules_sha256") == rules_digest \
+                and existing.get("package_manifest") == package_path.relative_to(project).as_posix():
+            return {"status": "PENDING", "pending": existing}
         if isinstance(last, dict) and last.get("target", {}).get("delivery") == aggregate \
                 and (last.get("target", {}).get("commit")
                      or last.get("target", {}).get("repository_commit")) == latest["commit"] \
-                and not row.get("pending"):
-            if row.get("last_error") is not None or state.get("project_error") is not None:
-                row["last_error"] = None
-                state["project_error"] = None
-                _write(project / STATE, state)
+                and last.get("rules_sha256") == rules_digest and not existing \
+                and not row.get("last_error") and state.get("project_error") is None:
             return {"status": "DUPLICATE", "target": target}
-        base = copy.deepcopy(last["target"]) if isinstance(last, dict) else latest
         pending = {
-            "kind": "delivery", "base": _reference(base, label="base"), "target": target,
-            "opened_by": "livraison", "created_at": now(),
+            "kind": "delivery", "base": base, "target": target,
+            "opened_by": "livraison", "created_at": now(), "rules_sha256": rules_digest,
             "package_manifest": package_path.relative_to(project).as_posix(),
         }
         row["pending"] = pending
@@ -2096,14 +2372,14 @@ def catch_up(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
         if row.get("context_stale"):
             prepared = prepare_context_recalculation(project, repository)
             results.append(process_pending(project, repository)
-                           if prepared["status"] == "PREPARED" else prepared)
+                           if prepared["status"] in {"PREPARED", "PENDING"} else prepared)
             continue
         project_error = state.get("project_error") or {}
         if (read_json(project / "project.json").get("status") == "COMPLETE"
                 and project_error.get("scope") == "delivery"):
             prepared = prepare_delivery_safely(repo_root, project)
             results.append(process_pending(project, repository)
-                           if prepared["status"] == "PREPARED" else prepared)
+                           if prepared["status"] in {"PREPARED", "PENDING"} else prepared)
             continue
         last = row.get("last_analysis")
         if not isinstance(last, dict):
@@ -2117,7 +2393,13 @@ def catch_up(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
             prepare_reference(project, repository, latest, base=last["target"])
             results.append(process_pending(project, repository))
         else:
-            results.append({"status": "UP_TO_DATE_LOCAL_REFERENCE", "repository": repository})
+            prepared = prepare_reference(
+                project, repository, latest, base=last["target"], opened_by="demande",
+            )
+            results.append(process_pending(project, repository)
+                           if prepared["status"] in {"PREPARED", "PENDING"} else {
+                               "status": "UP_TO_DATE_LOCAL_REFERENCE", "repository": repository,
+                           })
     return {"status": "CATCH_UP", "results": results}
 
 
@@ -2139,8 +2421,14 @@ def analyse_project(project: Path, repository: str | None = None, *,
     if row.get("pending"):
         return process_pending(project, repository)
     manifest = read_json(project / "project.json")
-    if manifest.get("status") == "COMPLETE" and row.get("last_error"):
-        prepare_delivery(repo_root, project)
+    error = row.get("last_error") or {}
+    delivery_error = (state.get("project_error") or {}).get("scope") == "delivery" or bool(
+        (error.get("target") or {}).get("delivery")
+    )
+    if manifest.get("status") == "COMPLETE" and delivery_error:
+        prepared = prepare_delivery(repo_root, project)
+        if prepared["status"] == "DUPLICATE":
+            return {**prepared, "repository": repository}
         return process_pending(project, repository)
     last = row.get("last_analysis")
     latest = _latest_reference(project, repository)
@@ -2150,7 +2438,12 @@ def analyse_project(project: Path, repository: str | None = None, *,
     target = last.get("target", {})
     known_commit = target.get("commit") or target.get("repository_commit")
     if last.get("target") == latest or known_commit == latest.get("commit"):
-        return {"status": "DUPLICATE", "repository": repository, "target": latest}
+        prepared = prepare_reference(
+            project, repository, latest, base=last["target"], opened_by="demande",
+        )
+        if prepared["status"] == "DUPLICATE":
+            return {"status": "DUPLICATE", "repository": repository, "target": latest}
+        return process_pending(project, repository)
     prepare_reference(project, repository, latest, base=last["target"], opened_by="demande")
     return process_pending(project, repository)
 
@@ -2264,6 +2557,11 @@ def import_project(project: Path, source: Path) -> dict[str, Any]:
     for raw in raw_dossiers:
         value = validate_dossier(raw, project_id=envelope.get("project_id"))
         value["project_id"] = project.name
+        closed = value.get("closed")
+        if isinstance(closed, dict) and (
+                closed.get("proof_verification") == "VERIFIED_INDEPENDENT_AUDIT"):
+            closed["proof_original_verification"] = closed["proof_verification"]
+            closed["proof_verification"] = "PORTED_NOT_RECHECKED_AFTER_IMPORT"
         value = validate_dossier(value, project_id=project.name)
         if value["id"] in dossiers_by_id or value["source"]["repository"] not in current_repositories:
             raise SchemaError("dossier dupliqué ou rattaché à un autre dépôt")
@@ -2383,12 +2681,14 @@ def catch_up_safely(project: Path, repo_root: Path | None = None) -> dict[str, A
 def refresh_analysis_safely(project: Path, repository: str, base: dict[str, Any],
                             target: dict[str, Any]) -> dict[str, Any]:
     try:
-        prepare_reference(project, repository, target, base=base)
+        prepared = prepare_reference(project, repository, target, base=base)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         reason = _error_text(project, exc)
         with contextlib.suppress(OSError, ValueError):
             _record_error(project, repository, reason)
         return {"status": "ERROR", "reason": reason}
+    if prepared["status"] == "DUPLICATE":
+        return {**prepared, "repository": repository}
     return process_pending(project, repository)
 
 

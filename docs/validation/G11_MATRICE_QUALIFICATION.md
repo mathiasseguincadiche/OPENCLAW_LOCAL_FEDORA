@@ -4,6 +4,8 @@
 
 **Le repérage (G11-1B) et le dossier de changement (G11-2) ont des relevés logiciels séparés.** Les scénarios 1 à 8, 10, 26 à 30, 32, 33, 41 à 43 et 72 ont été joués pour le repérage : [relevé](G11_1B_RESULTATS.md#scénarios-de-la-matrice). Les scénarios logiciels de G11-2 sont reliés à leurs preuves dans [son relevé](G11_2_RESULTATS.md#matrice-des-scénarios), sans modifier les attentes ci-dessous. Les parties OpenClaw réel `C` et physique `P` non exécutées restent `NOT_RUN`, ainsi que les lots G11-3 et G11-4. Cette matrice fixe les attentes avant d'écrire le code. Les scénarios 1 à 40 viennent du mandat, 41 à 48 de l'étude, 49 à 74 du contre-audit CA-600.
 
+**Transferts explicites :** les scénarios **38 et 44 restent `PARTIAL`** dans le relevé G11-2. Leurs parties locales — reprise, contexte, règles et destinations — sont testées ; l'expiration et l'annulation des approbations de publication restent à qualifier en **G11-4**, sans faux mécanisme d'approbation en G11-2.
+
 | Type | Où | Ce que cela prouve |
 | --- | --- | --- |
 | **S** | Tests automatiques, données inventées, faux services | La logique et les refus |

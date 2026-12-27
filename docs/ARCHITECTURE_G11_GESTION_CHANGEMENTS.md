@@ -398,7 +398,7 @@ Le projet garde un **repère** : la dernière référence analysée. À chaque r
 | Modèle, worker ou Ollama indisponible | Sans effet : l'analyse est du Python local |
 | Verrou pris, disque plein, erreur | La livraison reste valide. « Analyse non réalisée » s'affiche, avec la raison ; reprise au prochain regard |
 | Changements successifs | Ajoutés au dossier ouvert |
-| Doublon | Même départ, même arrivée, mêmes règles : même dossier, aucune écriture |
+| Doublon | Même départ, même arrivée, même contenu, mêmes règles et même correspondance locale des livrables : même dossier, aucune écriture. Une carte locale modifiée est réanalysée même à commit identique, sans publication distante |
 | Livraison puis commit identique | Empreintes égales : le commit complète la référence du dossier, sans second dossier |
 | Redémarrage | Le repère n'avance qu'après l'écriture complète du dossier. Sinon, l'analyse est refaite |
 
@@ -510,6 +510,8 @@ Les six décisions suivent la même règle. Voici ce que chacune a de particulie
 | `CLOS` | « Conséquences repérées traitées au commit … », avec le compte par décision |
 | `CLOS_AVEC_RESERVES` | « Clos avec N conséquence(s) **non vérifiée(s)** », liste comprise |
 
+`CLOS` et `CLOS_AVEC_RESERVES` ci-dessus décrivent le résultat de clôture, jamais la seule satisfaction des conditions. Tant que `closed` n'a pas été enregistré par Mathias, le dossier reste `OUVERT` et porte séparément `closure_possible` et `closable`. Seule la clôture automatique d'un changement mineur peut enregistrer `closed` sans nouvelle décision humaine. Une référence en attente, une erreur d'analyse ou un contexte à recalculer sur le même dépôt ajoute un blocage ; ceux d'un dépôt indépendant n'en ajoutent pas.
+
 Les six résultats restent toujours comptés à part : vérifié, accepté sans vérification, différence voulue, sans objet, reporté, publié en partie. « Intégralement vérifié » ne s'écrit que si toutes les lignes sont `VERIFIE`. Le nombre de documents non lus est rappelé à chaque clôture. Un document non lu mais **visé** par une règle ou un lien est une ligne `NON_VERIFIABLE`, pas un simple nombre.
 
 **`REPORTE` ne clôt pas.** Le dossier reste ouvert et visible, sans bloquer le reste du travail.
@@ -527,6 +529,8 @@ La règle s'adapte à l'importance :
 | Structurant | Architecture, sécurité, données | Chaque ligne classée une par une, audit indépendant, clôture par Mathias |
 
 Le niveau est proposé par des règles simples (type de fichier, valeur, lien touché). Mathias peut le relever ; l'abaisser demande une raison.
+
+Pour un changement structurant ou une exception, une chaîne `proof` ne suffit pas. La preuve attendue est le `evidence/review_report.json` du mécanisme d'audit existant, avec verdict `PASS`, reviewer `auditeur-qualite`, inventaire scellé encore valide et liaison `change_dossier` au projet, au dossier, à la référence et au contenu analysé. Les décisions ordinaires conservent une pièce justificative déclarée sans la présenter comme un audit vérifié. Après import, une ancienne vérification est conservée comme historique mais marquée `PORTED_NOT_RECHECKED_AFTER_IMPORT`.
 
 ## 16. Approbations humaines
 

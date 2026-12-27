@@ -9,7 +9,7 @@
 **Environnement :** conteneur Linux, Python 3.12.14, données temporaires synthétiques et clone OpsDesk en lecture seule  
 **Verdict recommandé :** `GO_CHANGE_DOSSIER_WITH_RESERVATIONS`, soumis au contre-audit de ChatGPT et à la décision exclusive de Mathias.
 
-Ce verdict ne déclare ni fusion, ni réception Fedora, ni trajet OpenClaw réel réussi. Les réserves et cases ouvertes restent ci-dessous. Le SHA exact de la tête et les checks GitHub sont ceux affichés par la PR ; ils ne sont pas recopiés dans ce fichier pour éviter une auto-référence de commit et ne doivent jamais être déduits d'un ancien run.
+Ce verdict ne déclare ni fusion, ni réception Fedora. Les contrôles OpenClaw réels sont distingués du harnais Node et ne sont attribués qu'au workflow du SHA exact considéré. Les réserves et cases ouvertes restent ci-dessous. Le SHA exact de la tête et les checks GitHub sont ceux affichés par la PR ; ils ne sont pas recopiés dans ce fichier pour éviter une auto-référence de commit et ne doivent jamais être déduits d'un ancien run.
 
 ## 1. Objectifs et réalisation
 
@@ -27,6 +27,8 @@ G11-2 ajoute le dossier local qui conserve les conséquences du moteur G11-1B, l
 - l'export privé vérifié, l'import limité au même dépôt, le recalcul des dossiers ouverts et la conservation en lecture seule des dossiers clos importés ;
 - le marquage `NOT_CHECKED_AFTER_RESTORE` et le recalcul après restauration, sans publication distante.
 
+Le contre-audit CA-604 a ensuite ajouté les blocages de clôture liés au suivi du dépôt, la comparaison des entrées documentaires locales à commit identique, la vérification effective des preuves d’audit, la distinction clôture possible/effective, la conservation des réserves dans les vues globales et l’identification dossier/conséquence dans les listes.
+
 G11-3 et G11-4 ne sont pas commencés. Aucune mission de mise à jour, publication automatique, approbation groupée, base de données, dépendance, surveillance ou nouveau service n'a été ajouté.
 
 ## 2. Matrice des scénarios
@@ -42,9 +44,9 @@ G11-3 et G11-4 ne sont pas commencés. Aucune mission de mise à jour, publicati
 | 34 | `test_s34_s55_difference_voulue_survives_independent_change_but_not_contradiction` | PASS | — | — |
 | 35 | `test_read_error_is_named_and_blocks_closure` | PASS | — | `READ_ERROR` simulé, pas un disque réel |
 | 36 | `test_closure_refuses_open_lines_and_distinguishes_reserves` | PASS | — | — |
-| 38 | `test_s38_status_shows_next_action_and_last_known_remote_date` | **PARTIAL** | — | État/date PASS ; expiration des approbations de publication à requalifier en G11-4 |
+| 38 | `test_s38_status_shows_next_action_and_last_known_remote_date`, `test_ca_604_01_restore_and_lock_race_are_linearizable` | **PARTIAL** | — | État/date/reprise PASS ; expiration des approbations de publication transférée explicitement à G11-4 |
 | 39 | `test_backup_restore_preserves_dossier_but_marks_destinations_and_context_to_recheck` | PASS | — | Historique et octets du dossier conservés |
-| 44 | `test_postgresql_17_to_18_reopens_only_the_dependent_decision`, `test_destination_change_is_isolated_and_blocks_closure` | **PARTIAL** | — | Contexte PASS ; codes d'approbation G11-4 non implémentés |
+| 44 | `test_postgresql_17_to_18_reopens_only_the_dependent_decision`, `test_destination_change_is_isolated_and_blocks_closure`, tests `test_ca_604_02_*` | **PARTIAL** | — | Contexte local et règles à commit identique PASS ; annulation des codes d'approbation transférée explicitement à G11-4 |
 | 49 | `test_postgresql_17_to_18_reopens_only_the_dependent_decision` | PASS | — | « 17 → 18 » conservé |
 | 50 | `test_s50_document_change_alone_reopens_verification` | PASS | — | — |
 | 51 | `test_s51_source_and_document_together_keep_one_contradiction_first` | PASS | — | Une ligne, contradiction puis motif de document |
@@ -83,20 +85,26 @@ Les scénarios 38 et 44 restent donc partiellement ouverts pour leurs approbatio
 
 | Contrôle | Environnement | Résultat | Preuve | SHA |
 | --- | --- | --- | --- | --- |
-| Tests dédiés G11-2 | Python 3.12.14 local | **66 passed** | six fichiers `tests/test_change_*.py` | base `4fa4abf…` + diff G11-2 |
-| Campagne ciblée de non-régression | Python 3.12.14 local | **523 passed** | document impact, G11, missions, projets, livraison, sauvegarde, plugin et nouveaux tests | idem |
+| Tests dédiés G11-2 après CA-604 | Python 3.12.14 local | **82 passed** | sept fichiers `tests/test_change_*.py`, dont 16 reproducteurs CA-604 | base `4fa4abf…` + diff G11-2 et correctifs |
+| Campagne ciblée initiale de non-régression | Python 3.12.14 local | **523 passed** | document impact, G11, missions, projets, livraison, sauvegarde, plugin et nouveaux tests | SHA initial `2aa0468…` |
+| Campagne ciblée après CA-604 | Python 3.12.14 local | **342 passed** | G11-2, sessions/projets, reprise, missions, intégrations natives et cycle de vie | diff CA-604 |
 | `make validate` | Local | **PASS**, `CONTRACT_RESULT=PASS` | sortie de commande | idem |
 | `make lint` | Local | **PASS** | Ruff ; mypy : 248 fichiers | idem |
 | `make docs` | Local | **39 passed** | liens, exactitude, contrat et navigation | idem |
 | `make test` | Local | **interrompu par la limite de 570 s à environ 60 %** | couverture consolidée non obtenue ; un échec documentaire identifié puis corrigé | idem |
-| Suite Python complète par groupes | Local, six groupes alphabétiques | **5242 passed, 21 skipped, 0 failed** | A–B 270/11 ; C–D 1266/1 ; E–H 923/4 ; I–L 380/1 ; M–P 1700/2 ; Q–Z 703/2 (réussites/skips) | idem |
+| Suite Python complète par groupes après CA-604 | Local, six groupes alphabétiques | **5258 passed, 21 skipped, 0 failed** | A–B 270/11 ; C–D 1282/1 ; E–H 923/4 ; I–L 380/1 ; M–P 1700/2 ; Q–Z 703/2 (réussites/skips) | diff CA-604 |
 | `make shellcheck` | Local | **partiellement exécuté** | `bash -n` PASS ; `shellcheck: not found`, code 127 | idem |
 | `make native-schema` | Local | **NOT_RUN** | CLI OpenClaw absent | idem |
 | `make native-tools` | Local | **NOT_RUN** | CLI OpenClaw épinglé absent | idem |
-| `make native-prompt` | Local | **NOT_RUN** | CLI OpenClaw absent | idem |
-| Mesure G11-1B | Clone OpsDesk en lecture seule | **résultats fonctionnels identiques** | commande de mesure ci-dessous | idem |
+| `make native-prompt` | Local | **NOT_RUN** | CLI OpenClaw absent ; Node local 22.24.0 inférieur au prérequis Node 24 | idem |
+| Workflow natif initial | CI GitHub, archive OpenClaw 2026.12.21 et Node 24 | **PASS sur le SHA initial** | run 52088051350 : schéma, toolkit, prompt et terminaison ; 18 checks réussis et un `main only` ignoré sur l'ensemble de la PR | `2aa0468f38cb10bcd912f4200f298d30a25a40d5` |
+| Contrôle natif `/changement` étendu | CI GitHub du SHA de corrections | **à relever sur ce SHA, jamais déduit du run initial** | `check_agent_toolkit.py` : 33 commandes, scopes, refus sans autorisation, `etat`, `liste` et gate d'écriture | diff CA-604 |
+| Archive OpenClaw approuvée | Téléchargement local pour inspection, sans installation | **SHA-512 conforme** | `config/install_artifact_integrity.json` ; paquet 2026.12.21, Node `>=24.16 <25 || >=26.1` | archive épinglée |
+| Tests G11-1A/B et moteur documentaire | Python 3.12.14 local | **152 passed** | `test_g11_mesure.py`, `test_g11_reference.py`, `test_document_impact.py`, `test_github_document_coherence.py` | diff CA-604 |
+| Mesure G11-1B | Clone OpsDesk en lecture seule | **résultats fonctionnels identiques** | commande de mesure ci-dessous ; 54 cas et empreinte de référence inchangée | diff CA-604 |
+| Comparaison des campagnes G11-1B | Script officiel `comparer-campagnes` | **regression=false**, `perdues=[]`, `reculees=[]` | sortie JSON de la commande pendant la campagne ; rappel et précision identiques | diff CA-604 |
 
-La suite complète a été exécutée par groupes après l'interruption de `make test` : 5242 réussites, 21 tests ignorés et aucun échec. Les skips sont les dépendances facultatives absentes, navigateurs réservés à la CI, systemd ou privilèges root ; ils ne sont pas transformés en réussites. La couverture consolidée reste à obtenir en CI sur le SHA final. Une interruption de commande n'est pas comptée comme une réussite.
+La suite complète a été exécutée par groupes après l'interruption initiale de `make test` puis rejouée après CA-604 : **5258 réussites, 21 tests ignorés et aucun échec**. Les skips sont les dépendances facultatives absentes, navigateurs réservés à la CI, systemd ou privilèges root ; ils ne sont pas transformés en réussites. La couverture consolidée reste à obtenir en CI sur le SHA final. Une interruption de commande n'est pas comptée comme une réussite.
 
 ### Commande de mesure G11-1B rejouée
 
@@ -124,7 +132,7 @@ Le jeu figé conserve le SHA-256 `4894801b3ac0e8dd844d5071bda94c4bd948190b7b9715
 | Liste secondaire | 28 suggestions, dont 2 obligatoires | 24 non concernées + 2 obligatoires + 2 possibles |
 | Listes réunies | 114/164, environ 69,5 % | 114/164, 69,51 % |
 
-Les différences binaires avec `campagne-g11-1b.json` sont limitées aux durées, à la commande, à la date, à l'environnement et aux empreintes de moteur. Python local est 3.12.14 contre 3.13.18 pour la publication ; la durée locale de 7,673 s contre 2,415 s ne doit donc pas être attribuée au seul changement de code. `document_impact.py`, `document_signals.py` et `document_states.py` ont conservé leurs empreintes publiées. `github_document_coherence.py` change uniquement pour accepter le champ additif `depends_on: "value"` ; les mesures fonctionnelles sont inchangées.
+La comparaison CA-604 avec `campagne-g11-1b.json` retourne `regression: false`, `perdues: []` et `reculees: []`. Les différences binaires sont limitées aux durées, à la commande, à la date, à l'environnement et aux empreintes de moteur. Le rejeu CA-604 a pris 372,161 s hors processus, principalement pour reconstruire l'historique Git dans ce sandbox ; le total moteur mesuré est 8,268844 s. Ces durées ne sont pas comparées comme une régression de code. `document_impact.py`, `document_signals.py` et `document_states.py` ont conservé leurs empreintes publiées. `github_document_coherence.py` change uniquement pour accepter le champ additif `depends_on: "value"` ; les mesures fonctionnelles sont inchangées.
 
 ## 5. Anomalies rencontrées et corrections
 
@@ -145,7 +153,21 @@ Les différences binaires avec `campagne-g11-1b.json` sont limitées aux durées
 | G11-2-13 | P1 | La dernière décision close était choisie par nom de fichier | Revue de reprise après plusieurs clôtures | Tri par date de clôture puis identifiant | `test_latest_closed_decision_uses_closure_date_not_filename` | Corrigé |
 | G11-2-14 | P1 | L'agrégat du manifeste et les liens d'import n'étaient pas assez vérifiés | Revue d'intégrité | Recalcul de l'agrégat, taille des fichiers et liens d'import validés | tests manifeste, taille et `test_import_rejects_an_analysis_linked_to_a_missing_dossier` | Corrigé |
 
-## 6. Cases d'acceptation
+## 6. Traitement du contre-audit CA-604
+
+Les reproducteurs initiaux de CA-604-01 à CA-604-03 ont produit **4 échecs sur 4 tests** avant correction : clôture acceptée avec suivi en attente, `DUPLICATE` à règle locale modifiée, et deux familles de preuves invalides acceptées. La revue du diff a ensuite produit **2 échecs supplémentaires** sur le départ ignoré et le `NO_PENDING` du hook, corrigés avec leurs tests. Les tests ci-dessous sont dans `tests/test_change_counter_audit.py` ; les fixtures déjà existantes ont seulement été complétées avec une vraie preuve liée lorsqu'elles exerçaient une clôture exceptionnelle.
+
+| ID | Constat et cause technique | Reproduction | Correction | Test de non-régression | Résultat et réserves |
+| --- | --- | --- | --- | --- | --- |
+| **CA-604-01 — P1** | **Confirmé.** `close_dossier()` calculait seulement les lignes du dossier et ignorait `pending`, `last_error`, `project_error` et `context_stale`. | Dossier traité puis référence en attente, erreur, restauration ; témoin avec dépôt indépendant | `_project_closure()` ajoute les blocages du même dépôt ; clôture, inspection et statut partagent ce calcul sous le verrou. Une exception ne peut pas masquer ces blocages | `test_ca_604_01_pending_failed_and_stale_analyses_block_only_their_repository`, `test_ca_604_01_restore_and_lock_race_are_linearizable` | **Corrigé.** Le témoin indépendant reste closable ; la course est sérialisée. Le dépôt indépendant n'est pas bloqué |
+| **CA-604-02 — P1** | **Confirmé.** `analyse_project()`, `catch_up()`, `prepare_reference()` et `prepare_delivery()` pouvaient.return `DUPLICATE` avant de comparer la carte locale. | Même commit avec règle modifiée ; suppression, ajout, retour, reprise, livraison et mapping identiques | `_documentary_inputs()` inclut règles normalisées et `delivery_paths` ; les chemins manuels, reprise et livraison préparent une analyse si cette empreinte change. Le départ est également comparé ; un pending identique n'est pas réécrit, le hook retourne le vrai `DUPLICATE` et la fraîcheur GitHub n'avance pas pour un changement local. Une erreur force une tentative, tandis qu'un `last_analysis` strictement identique permet `DUPLICATE_RECOVERED` sans réécrire le dossier | tests `test_ca_604_02_*` : doublon sans réécriture, modification/suppression/addition/retour, décision indépendante, reprise et livraison | **Corrigé.** Les décisions pertinentes rouvrent, les indépendantes restent valides. Aucune publication distante ajoutée |
+| **CA-604-03 — P1** | **Confirmé.** Une chaîne de chemin satisfaisait les exigences de preuve sans lecture ni liaison. | Absence, chemin inexistant, fichier vide/sans rapport, autre projet, ancienne référence, contenu modifié, reviewer non indépendant ; témoin valide | `_verify_audit_proof()` exige le rapport d'audit existant `PASS` de `auditeur-qualite`, la liaison canonique `change_dossier`, l'inventaire scellé et les hashes. `PROPOSE → VERIFIE` reste refusé en G11-2. Une preuve ordinaire est explicitement déclarative | tests `test_ca_604_03_*`, dont preuve valide et import `PORTED_NOT_RECHECKED_AFTER_IMPORT` | **Corrigé avec limite explicite.** Tant qu'un rapport lié n'existe pas, la clôture structurante/exceptionnelle est refusée. Aucun faux auditeur G11-3 |
+| **CA-604-04 — P2** | **Confirmé.** `closure_status()` retournait `CLOS` avant l'écriture de `closed`. | Dossier ouvert mais traitable, puis clôture effective | `state` reste `OUVERT` ; `closure_possible` et `closable` indiquent seulement la possibilité. `CLOS*` exige `closed`. L'exception mineure automatique est préservée | `test_ca_604_04_closable_is_not_closed_before_the_human_write` | **Corrigé.** Affichage avant/après distinct |
+| **CA-604-05 — P2** | **Confirmé.** Le statut global pouvait agréger des réserves en `CLOS` et `fully_verified` ignorait la clôture effective. | Projet avec dossier vérifié, réservé, abandonné et ouvert | État global `CLOS_AVEC_RESERVES` ou `PARTIEL` selon le cas ; réserves et `fully_verified` propagés à `/changement`, `/projet`, `/reprise`, Mentor et exports | `test_ca_604_05_global_views_preserve_reserves_and_abandonment` | **Corrigé.** Une réserve ou un abandon interdit le verdict global intégralement vérifié |
+| **CA-604-06 — P2** | **Confirmé.** La liste agrégeait `i-01` sans identifiant de dossier. | Deux dossiers ouverts contenant chacun `i-01`, détail et décision | Lignes triées et préfixées `ID_DOSSIER / i-01`, pagination stable, détail et décision conservant le dossier | `test_ca_604_06_list_detail_and_decision_keep_dossier_identity` | **Corrigé.** Aucune nouvelle commande |
+| **CA-604-07 — maintenabilité** | **Confirmé comme risque de maintenance, pas comme défaut fonctionnel.** Le module dépasse 2 600 lignes et 100 fonctions ; `analyse_states()` et `import_project()` sont les plus complexes. | Revue AST des responsabilités et des 20 fonctions les plus longues, dépendances et tests | Pas de découpage artificiel dans cette PR : interface publique stable, correctifs locaux et caractérisation existante. Extraction future à évaluer séparément entre schéma/persistance, analyse/réconciliation, présentation/commandes et portabilité, avec tests de comportement | Campagne G11-2 et non-régression complète | **Recommandation documentée, pas de refonte non autorisée.** Ce point reste à reconsidérer après G11-4 |
+
+## 7. Cases d'acceptation
 
 - [x] Schéma officiel, persistance atomique, décisions conservées et isolation démontrée.
 - [x] Livraisons `COMPLETE`, actualisations approuvées, analyse due et interruption récupérable.
@@ -155,14 +177,14 @@ Les différences binaires avec `campagne-g11-1b.json` sont limitées aux durées
 - [x] Sauvegarde/restauration logicielle, export/import et recalcul testés.
 - [x] `/changement` utilisable dans le harnais natif ; fonctionnement déterministe sans modèle.
 - [x] Résultats G11-1B préservés ; aucune publication distante automatique ni nouveau droit ajoutée.
-- [ ] **Parties OpenClaw réel `C`** : CLI épinglé absent localement ; harnais Node seulement.
+- [ ] **Parties OpenClaw réel `C`** : exécution directe locale `NOT_RUN` (CLI absent et Node 22) ; le run initial est vert, mais les contrôles `/changement` étendus et tous les checks doivent être relevés sur le SHA final de la PR.
 - [ ] **Scénarios 38 et 44, approbations de publication** : appartiennent à G11-4.
 - [x] **Contrôles documentaires finaux** : 39 tests réussis.
-- [x] **Suite Python complète locale** : 5242 réussites, 21 skips, aucun échec par groupes.
+- [x] **Suite Python complète locale après CA-604** : 5258 réussites, 21 skips, aucun échec par groupes.
 - [ ] **Checks GitHub du dernier SHA** : à relever sur la PR, jamais déduits d'un ancien commit.
 - [ ] **Réception physique `P`** : Fedora, B580, coupure réelle, autre disque et vrais comptes `NOT_RUN`.
 
-## 7. Limites et suite
+## 8. Limites et suite
 
 Le moteur conserve ses limites publiées : le progrès vient principalement des cas synthétiques et la généralisation sur OpsDesk reste insuffisante (`12/35`, précision `45,2 %`). Une suggestion reste une suggestion, un document non lu n'est pas conforme et l'absence de suggestion ne prouve rien.
 
