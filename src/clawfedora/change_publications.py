@@ -404,7 +404,7 @@ def _identity(plan: dict[str, Any], place: str) -> tuple[str, str, dict[str, Any
 def _each(project: Path, links: dict[str, Any],
           act: Callable[[dict[str, Any], dict[str, Any], dict[str, Any]], None]) -> None:
     """Write one step on every row of an operation, all or none."""
-    reference = project_path(project.parent, links["reference"]) \
+    reference = project_path(project.parent.parent, links["reference"]) \
         if links["reference"] != project.name else project
     with cd._lock(reference):
         dossier = _open(reference, links["dossier"])
@@ -526,7 +526,7 @@ def _receipt(reference: Path, row: dict[str, Any]) -> dict[str, Any] | None:
     """The receipt of an operation, kept in the project that sent it."""
     from clawfedora.native_remote import RECEIPTS
 
-    holder = project_path(reference.parent, str(row.get("project"))) \
+    holder = project_path(reference.parent.parent, str(row.get("project"))) \
         if row.get("project") != reference.name else reference
     if row.get("receipt"):
         return read_json(holder / str(row["receipt"]))
@@ -919,6 +919,7 @@ def confirm_remote(project: Path, repository: str, commit: str) -> None:
         for dossier in cd.list_dossiers(project, repository=repository, include_closed=False):
             for item in dossier["items"]:
                 observe(dossier, item, copy_of_main, commit)
+                _settle(dossier, item, "publication")
             _save(project, dossier)
 
 
@@ -1076,6 +1077,13 @@ def advice(identifier: str, item: dict[str, Any], row: dict[str, Any]) -> str:
         REFUSED: "classer la ligne ; un nouvel aperçu reste possible",
         UNVERIFIED: verify,
     }[row["state"]]
+
+
+def left_open(dossier: dict[str, Any]) -> list[str]:
+    """Sendings a person still has to look at on GitHub or Notion when a dossier is given up."""
+    return [f"{row['to']} : {row['state']}" + (f" ({row['result']})" if row.get("result") else "")
+            for item in dossier["items"] for row in item.get("destinations", [])
+            if tracked(row) and row["state"] in {APPROVED, ATTEMPTED, UNCERTAIN}]
 
 
 def summary(dossier: dict[str, Any]) -> list[str]:
@@ -1244,6 +1252,11 @@ def settle_divergence(reference: Path, identifier: str, name: str, choice: str, 
         raise PublicationStateError("une raison écrite est requise")
     states = {"reference": "A_ACTUALISER", "garder": "DIFFERENCE_VOULUE", "reporter": "REPORTE"}
     if choice in states:
+        item = _line(cd.load_dossier(reference, identifier), name)
+        if choice != "reference" and cd.effective_state(item) == "PROPOSE":
+            if choice == "reporter" and not until:
+                raise PublicationStateError("`reporter` demande `--until AAAA-MM-JJ`")
+            cd.decide(reference, identifier, name, "A_EXAMINER", note)
         cd.decide(reference, identifier, name, states[choice], note, until=until)
         return (f"{name} : {states[choice]}, {CHOICES[choice]}." + (
             f" Suite : `/changement mission {identifier} {name}`." if choice == "reference" else ""))
@@ -1290,7 +1303,8 @@ def judge(reference: Path, identifier: str, name: str, number: str, verdict: str
         elif row["state"] in {ATTEMPTED, APPROVED} and row.get("receipt_state") != "DONE":
             raise PublicationStateError("envoi en cours ou interrompu : `/changement reprendre`, "
                                         "puis relire la destination")
-        elif row["state"] == ATTEMPTED:
+        elif row["state"] == ATTEMPTED \
+                and (row.get("check") or {}).get("result") != "INACCESSIBLE":
             raise PublicationStateError("une PR est ouverte : ferme-la sur GitHub, puis relis la "
                                         "destination")
         else:

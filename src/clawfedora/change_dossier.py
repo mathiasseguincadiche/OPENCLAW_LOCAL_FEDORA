@@ -995,11 +995,16 @@ def abandon_dossier(project: Path, identifier: str, note: str, *,
                     expected_sha256: str | None = None) -> dict[str, Any]:
     if not note.strip():
         raise ChangeError("l'abandon exige un motif")
+    from clawfedora import change_publications
+
     with _lock(project):
         dossier, _ = _load_for_update(project, identifier, expected_sha256)
+        left = change_publications.left_open(dossier)
         dossier["closed"] = {"state": "ABANDONNE", "at": now(), "by": "operator",
-                             "note": note.strip(), "propositions_kept": True}
-        _history(dossier, "abandonner", previous=None, note=note.strip())
+                             "note": note.strip(), "propositions_kept": True,
+                             **({"destinations_open": left} if left else {})}
+        _history(dossier, "abandonner", previous=None, note=note.strip(),
+                 **({"destinations_open": left} if left else {}))
         _write(dossier_path(project, identifier), validate_dossier(dossier, project_id=project.name))
         return dossier
 
@@ -1526,8 +1531,11 @@ def command(project: Path, args: str = "", *, repo_root: Path | None = None) -> 
                                 exception_authorized=exception)
         return _closure_text(dossier)
     if action == "abandonner" and len(words) >= 3:
-        abandon_dossier(project, words[1], " ".join(words[2:]))
-        return "Dossier abandonné, propositions conservées."
+        left = abandon_dossier(project, words[1], " ".join(words[2:]))["closed"].get(
+            "destinations_open")
+        return "Dossier abandonné, propositions conservées." + (
+            " Rien n'est annulé à distance, à toi de regarder : " + " ; ".join(left)
+            if left else "")
     if action == "exporter" and len(words) == 2:
         result = export_project(project, _file_argument(words[1]))
         digest = result["payload_sha256"]
