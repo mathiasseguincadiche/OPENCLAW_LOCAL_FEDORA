@@ -4,6 +4,18 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Publications suivies G11-4A — 28 décembre 2026
+
+- Un dossier de changement suit chaque destination GitHub ou Notion : état, reçu, preuve, historique. Une PR créée n'est pas une publication vérifiée. [Guide](docs/G11_CHANGEMENT.md#publier-et-vérifier).
+- `/depot actualiser` garde un nouveau commit depuis OpenClaw, après un code (CLAUDE-604-25). `/depot verifier` et `/page verifier` relisent sans écrire.
+- Après une réponse perdue ou une coupure, l'état est `INCERTAINE` : rien n'est renvoyé avant une relecture.
+- `/page suivre`, `/page modifier … pour`, `/page retour` : bloc rattaché à une ligne, ancien texte gardé en privé avant chaque envoi, retour préparé avec un nouveau code.
+- `/changement destinations`, `divergence`, `trancher`, `destination` : cinq décisions possibles, aucune fusion automatique.
+- `PROPOSE` devient `VERIFIE` quand chaque destination a été relue identique. Le retour de sa propre publication n'ouvre aucun dossier.
+- `/depot livrables` accepte une liste de fichiers, nomme ceux qu'il n'envoie pas et envoie les schémas d'une mission par paires.
+- Le script `github_pr` refuse les fichiers d'une mission.
+- [Résultats et limites](docs/validation/G11_4A_RESULTATS.md) : GitHub, Notion et modèles simulés ; réception physique `NOT_RUN`.
+
 ### Missions de mise à jour G11-3 — 28 décembre 2026
 
 - `/changement mission` prépare les nouvelles versions des lignes choisies dans un projet séparé, après un code à usage unique. Les documents actuels ne sont jamais remplacés. [Guide](docs/G11_CHANGEMENT.md#préparer-les-nouvelles-versions).

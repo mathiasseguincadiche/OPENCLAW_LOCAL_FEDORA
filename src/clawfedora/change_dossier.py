@@ -1003,8 +1003,7 @@ def abandon_dossier(project: Path, identifier: str, note: str, *,
         dossier["closed"] = {"state": "ABANDONNE", "at": now(), "by": "operator",
                              "note": note.strip(), "propositions_kept": True,
                              **({"destinations_open": left} if left else {})}
-        _history(dossier, "abandonner", previous=None, note=note.strip(),
-                 **({"destinations_open": left} if left else {}))
+        _history(dossier, "abandonner", previous=None, note=note.strip(), destinations_open=left)
         _write(dossier_path(project, identifier), validate_dossier(dossier, project_id=project.name))
         return dossier
 

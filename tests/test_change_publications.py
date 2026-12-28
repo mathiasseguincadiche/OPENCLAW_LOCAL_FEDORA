@@ -957,3 +957,40 @@ def test_only_the_written_transitions_exist() -> None:
     assert cp.APPROVED not in cp.ALLOWED[cp.FAILED] | cp.ALLOWED[cp.OBSOLETE]
     assert {state for state, after in cp.ALLOWED.items() if cp.ATTEMPTED in after} == {
         cp.APPROVED, cp.ATTEMPTED, cp.UNCERTAIN}
+
+
+def test_14_github_and_notion_changed_together_give_two_rows_and_no_merge(desk: Desk) -> None:
+    mission = desk.mission()
+    desk.draft(mission)
+    desk.do(desk.reference, "page", f"suivre {LINK} {desk.line()}")
+    desk.forge.commit({OPS: "Réécrit sur GitHub.\n"})
+    desk.forge.blocks[BLOCK] = "Réécrit sur Notion"
+    sent = desk.writes()
+    desk.refresh()
+    desk.verify("page")
+    said = cd.command(desk.reference, f"divergence {desk.line()}")
+    assert "A_ECLAIRCIR" in said and "EXTERNE" in said and "Rien n'est fusionné" in said
+    assert desk.writes() == sent and state(desk.reference, OPS) == "A_EXAMINER"
+
+
+def test_38_weeks_later_nothing_old_can_be_sent(
+        desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
+    mission = desk.mission()
+    _said, action, code = desk.show(mission, "depot", desk.draft_args(mission))
+    real = chat_approvals.time.time
+    monkeypatch.setattr(chat_approvals.time, "time", lambda: real() + 30 * 86400)
+    said = cd.command(desk.reference, f"destinations {desk.line()}")
+    assert "PREPAREE" in said and "plus de 15 minutes" in said and "préparée 20" in said
+    with pytest.raises(ValueError):
+        desk.approve(mission, action, code)
+    assert desk.writes() == 0
+
+
+def test_keeping_a_difference_on_a_proposed_line_examines_it_first(desk: Desk) -> None:
+    desk.mission()
+    line = desk.line()
+    with pytest.raises(cp.PublicationStateError, match="--until"):
+        cd.command(desk.reference, f"trancher {line} reporter Plus tard")
+    assert state(desk.reference, OPS) == "PROPOSE"  # refused before any step
+    cd.command(desk.reference, f"trancher {line} garder Voulu ici")
+    assert state(desk.reference, OPS) == "DIFFERENCE_VOULUE"

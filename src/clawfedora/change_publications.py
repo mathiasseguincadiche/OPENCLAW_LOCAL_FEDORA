@@ -262,7 +262,7 @@ def published(item: dict[str, Any], repository: str) -> list[str]:
     target = wanted.get(github_place(repository, item["target"]))
     if target is not None and document != target:
         missing.append("la copie du dépôt gardée ici date d'avant la publication : "
-                       f"`/depot actualiser {repository}`")
+                       f"/depot actualiser {repository}")
     return missing
 
 
@@ -621,7 +621,8 @@ def _pull(row: dict[str, Any]) -> dict[str, Any] | None:
         found = source_connectors._github_list(
             f"{_api(repository)}/pulls?state=all&head={owner}:{urllib.parse.quote(branch, safe='')}")
     ours = [pull for pull in found if (pull.get("head") or {}).get("ref") == branch
-            and ((pull.get("base") or {}).get("repo") or {}).get("full_name") == repository]
+            and str(((pull.get("base") or {}).get("repo") or {}).get("full_name")).casefold()
+            == repository.casefold()]
     if number and not ours:
         raise PublicationStateError("la PR relue n'est pas celle de cette destination")
     if len(ours) > 1:
@@ -1118,7 +1119,9 @@ def _render_row(dossier: dict[str, Any], item: dict[str, Any], number: int,
     if not tracked(row):
         return [*lines, "   " + advice(dossier["id"], item, row)]
     if (row.get("remote") or {}).get("step") in PULLS:
-        lines.append(f"   {PULLS[row['remote']['step']]} : {row.get('result')}")
+        step_text = PULLS[row["remote"]["step"]]
+        lines.append(f"   PR : {row.get('result')}" + (
+            "" if step_text == row.get("reason") else f" · {step_text}"))
     if row.get("divergence"):
         lines.append(f"   Divergence observée ({row['divergence']}) : "
                      f"`/changement divergence {dossier['id']} {item['id']}`")

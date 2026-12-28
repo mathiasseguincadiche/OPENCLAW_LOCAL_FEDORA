@@ -23,7 +23,7 @@ Le mode plan ne déclenche aucune installation, inférence ou opération distant
 | Vérifier que mon installation fonctionne | [Premiers essais](fiches/02-premier-essai.md) : **`./menu.sh --action quick-check`** |
 | Discuter avec le mentor ou un spécialiste | [Fiche 03 — Discussion](fiches/03-discuter.md) |
 | Créer ou reprendre un projet | [Fiche 04 — Atelier Projets](fiches/04-atelier-projets.md) |
-| Suivre les conséquences documentaires d’un changement | [Dossier de changement et missions de mise à jour](G11_CHANGEMENT.md) |
+| Suivre les conséquences documentaires d’un changement | [Dossier de changement, missions de mise à jour et publications suivies](G11_CHANGEMENT.md) |
 | Savoir ce qui est réellement testé | [État et limites](../STATUS.md) |
 
 ## Les 11 fiches pédagogiques

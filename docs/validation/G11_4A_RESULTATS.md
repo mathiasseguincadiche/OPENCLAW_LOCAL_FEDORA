@@ -1,0 +1,125 @@
+[← Matrice G11](G11_MATRICE_QUALIFICATION.md) · [Guide](../G11_CHANGEMENT.md#publier-et-vérifier) · [Résultats G11-3](G11_3_RESULTATS.md) · [Index des validations](README.md)
+
+# G11-4A — Publications suivies une par une : résultats et limites
+
+- **Date :** 28 décembre 2026
+- **Base :** `8b9697270a9c000ef8bb930fb9b7850c80da3d07` (G11-3 fusionné ; contrôles GitHub de `main` : 17 réussis, 1 ignoré, 0 échec)
+- **Branche :** `claude/g11-4a-publications-destinations`
+- **Environnement :** conteneur Linux, projets inventés, faux GitHub et faux Notion sur la machine locale
+
+**Verdict proposé :** `GO_INDIVIDUAL_PUBLICATIONS_WITH_RESERVATIONS`, soumis au contre-audit de ChatGPT et à la décision de Mathias. Cet audit est celui du développeur : il n'est pas indépendant.
+
+## 1. Ce qui est réel, simulé ou non joué
+
+| Partie | État |
+| --- | --- |
+| Dossiers, missions, codes, reçus, verrous, connecteurs, comparaison | Code réel, joué par les tests |
+| GitHub et Notion | **Simulés** : vraies requêtes HTTP vers un faux service local |
+| Réponses des agents | **Simulées** |
+| Commandes dans OpenClaw 2026.12.21 | Réelles pour lire, actualiser, comparer, écrire, relire et consulter. **Pas jouées** pour une publication rattachée à un dossier |
+| Vrais comptes GitHub et Notion, Fedora, B580 | `NOT_RUN` |
+
+Aucune publication réelle n'a eu lieu dans un projet ou une page de Mathias.
+
+## 2. Réalisation
+
+- `change_publications.py` : états, transitions, relecture, reprise, affichage. Pas de base, de service ni d'agent en plus.
+- Les destinations sont dans le dossier JSON existant. Les anciennes lignes restent lisibles et ne sont jamais déclarées prouvées.
+- L'envoi reste celui de G05 : un code à usage unique, 15 minutes, une tentative. Le code couvre maintenant la ligne, son contexte et les fichiers écartés.
+- Une erreur dit si elle est **certaine** (rien n'a changé) ou non. Le doute l'emporte.
+- `/depot actualiser` réutilise `github_refresh` : même filtre, même registre, même analyse.
+- La relecture GitHub compare le contenu de `main` au contenu approuvé. Un numéro de PR ou un nom de branche ne suffit pas.
+
+**Choix à connaître.** Une PR ouverte reste `TENTEE` avec un reçu `DONE` : elle est créée, pas publiée. Et une ligne ne devient `VERIFIE` qu'après l'actualisation de la copie locale, pour que la décision porte sur la bonne version.
+
+## 3. Scénarios officiels
+
+Tests dans `tests/test_change_publications.py`. S : partie logicielle. C : dans OpenClaw réel. P : sur le PC.
+
+| N° | Preuve | S | C ou P |
+| --- | --- | --- | --- |
+| 14 | `test_14_github_and_notion_changed_together…` | `PASS` | C `NOT_RUN` |
+| 15 | `test_the_previous_text_stays_out…`, `test_a_private_notion_text_is_announced…` | `PASS` | — |
+| 16, 17 | `test_g_offline_nothing_becomes_conform…` | `PASS` | — |
+| 18 | Même test : consulter ne fait aucune requête | `PASS` | P `NOT_RUN` |
+| 21 | `test_f_only_the_failed_destination…` | `PASS` | C `NOT_RUN` |
+| 24 | `test_a_code_dies_when_its_context_moves`, `test_i_a_file_added_after_the_preview…` | `PASS` | C : contenu modifié, `PASS` ; dossier, `NOT_RUN` |
+| 25 | `test_a_github_goes_from_a_change…`, `test_a_refresh_alone…` | `PASS` | C `NOT_RUN` |
+| 38 | `test_38_weeks_later…` | `PASS` | — |
+| 44 | `test_c_a_new_commit_refuses_the_old_preview_and_keeps_other_decisions` | `PASS` | — |
+| 47 | Textes préparés à part, passage privé annoncé dans l'aperçu | `PASS` | C `NOT_RUN` |
+| 48 | `test_e_a_lost_answer…`, `test_e_a_lost_notion_answer…` | `PASS` | C `NOT_RUN` |
+| 58 | `test_c_a_refresh_during_the_approval…` | `PASS` | C `NOT_RUN` |
+| 71 | `test_d_notion_changed_before…`, `test_d_notion_changed_after…` | `PASS` | C `NOT_RUN` |
+
+Un scénario « S puis C » dont la partie C manque reste **`PARTIAL`** au total : 14, 21, 24, 25, 47, 48, 58 et 71. Les parties C sont pour G11-5A.
+
+Les scénarios **38 et 44**, partiels depuis G11-2, sont complets pour ce que la matrice demande. Le **37** reste `PARTIAL`.
+
+**Répartition :** G11-4B reprend l'approbation groupée et rejoue 14, 21, 24, 47, 48 et 58 pour un ensemble de destinations.
+
+## 4. Parcours complets
+
+| Parcours | Résultat |
+| --- | --- |
+| A. GitHub normal, jusqu'à la ligne vérifiée | `PASS` |
+| B. Notion normal, une seule écriture | `PASS` |
+| C. Nouveau commit pendant la préparation ou l'approbation | `PASS` |
+| D. Notion modifié avant, pendant et après l'envoi | `PASS`, limite du scénario 71 |
+| E. Réponse perdue, aucun second envoi | `PASS` |
+| F. GitHub réussi, Notion en échec | `PASS` |
+| G. Hors ligne puis reprise | `PASS` |
+| H. Document personnel : original gardé | `PASS` |
+| I. Livrables mélangés, aucun fichier oublié | `PASS` |
+| J. Deux projets isolés | `PASS` |
+| K. Sauvegarde ancienne restaurée | `PASS` |
+| L. Source jointe modifiée après l'aperçu | `PASS` |
+
+**Interruptions :** neuf points de coupure, plus une coupure pendant la relecture. Aucun second envoi dans les dix cas.
+
+## 5. Défauts trouvés pendant le développement
+
+| ID | Priorité | Problème | Correction | Test |
+| --- | --- | --- | --- | --- |
+| G11-4A-01 | P1 | Depuis une mission, le projet de référence était cherché au mauvais endroit | Bon dossier racine | Tous les parcours GitHub |
+| G11-4A-02 | P1 | Le script `github_pr` envoyait un dossier de mission sans contrôle | Refus ; usages ordinaires inchangés | `test_the_command_line_is_not_a_way_around…` |
+| G11-4A-03 | P1 | Une page Notion suivie pouvait être modifiée sans passer par sa ligne | Refus, avec la bonne commande | `test_a_followed_block_is_not_changed…` |
+| G11-4A-04 | P2 | Dépôt disparu avec une PR ouverte : aucune sortie possible | Refus écrit accepté si la relecture est impossible | `test_a_vanished_repository…` |
+| G11-4A-05 | P2 | Un abandon ne disait pas ce qui restait ouvert à distance | Liste affichée et gardée | `test_giving_up_a_dossier…` |
+| G11-4A-06 | P2 | « Garder » ou « reporter » était refusé sur une ligne `PROPOSE` | La ligne repasse d'abord à examiner | `test_keeping_a_difference…` |
+
+## 6. Contrôles
+
+| Contrôle | Environnement | Résultat |
+| --- | --- | --- |
+@@CONTROLES@@
+
+Les contrôles GitHub du commit exact sont ceux affichés par la PR. Un résultat ne passe jamais d'un commit à un autre.
+
+**Non-régression.** Jeu figé `4894801b…` inchangé. Les tests CA-604-01 à 10, CA-605-01 à 06 et G11-3-01 à 05 passent sans modification. Le jeu réservé n'a pas été consulté.
+
+## 7. Limites
+
+- **Notion :** pas d'écriture conditionnelle. Un mot tapé pendant l'envoi peut être perdu, sans détection garantie.
+- Un bloc Notion à la fois, en texte simple. Pas de création, de déplacement ni de suppression.
+- GitHub : textes seulement, branche `main` seulement. PDF, Word, PowerPoint et images se placent à la main, sans vérification automatique.
+- Un dépôt dont GitHub coupe la liste des fichiers ne peut pas être vérifié.
+- `/depot verifier` traite une ligne à la fois. `/depot actualiser` les reconnaît toutes.
+- Un passage privé est signalé s'il reprend une ligne d'au moins 30 caractères d'un texte Notion gardé. Une reformulation échappe.
+- La comparaison d'un schéma et de son SVG porte sur les valeurs chiffrées, pas sur le dessin.
+- Le fichier `VERSION`, sans extension, n'est pas lu par l'import réel : une ligne qui en dépend revient à examiner. Comportement antérieur, non modifié ici.
+- Aucune surveillance : un état distant date de la dernière lecture demandée.
+- Les messages d'erreur réels de GitHub et de Notion peuvent être plus variés que ceux du faux service. En cas de doute, l'état est `INCERTAINE`.
+
+## 8. Pillow, sujet séparé
+
+L'exception CVE-2026-137940 expire le **5 janvier 2027**. PyPI et OSV, relus le 28 décembre 2026 : Pillow 13.0.0 est la dernière version, aucune version corrigée. Le défaut touche `ImageMath`, que ClawFedora n'appelle pas. **Rien n'est changé dans cette PR.** Après le 5 janvier, le contrôle devient rouge : c'est à Mathias de décider.
+
+## 9. Suites
+
+| Lot | Obligation |
+| --- | --- |
+| G11-4B | Approbation groupée, publications coordonnées |
+| G11-5A | Parties C des scénarios ci-dessus, dans OpenClaw réel ; scénario 37 ; jeu réservé |
+| Après G11-4 | Découper `change_dossier.py`, sans changer son comportement |
+| G11-5B | Vrais comptes de test, Fedora, B580 |

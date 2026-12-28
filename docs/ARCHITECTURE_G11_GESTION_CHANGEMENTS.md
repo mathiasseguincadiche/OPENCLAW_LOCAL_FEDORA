@@ -935,6 +935,8 @@ Le jeu réservé n'est pas nécessaire pour commencer. L'annotation l'est avant 
 | Découpage | Deux PR : suivi par destination, puis approbation groupée (D4) |
 | Décision humaine | Aucune nouvelle ; chaque envoi reste approuvé |
 
+**Suivi d’implémentation, sans modification du contrat :** première PR, G11-4A, dans `change_publications.py` ; [guide](G11_CHANGEMENT.md#publier-et-vérifier) et [résultats](validation/G11_4A_RESULTATS.md). Une PR ouverte reste `TENTEE`, avec un reçu `DONE` : seule la relecture de `main` donne `VERIFIEE`. L’approbation groupée (G11-4B) n’est pas commencée.
+
 ### G11-5 — Qualification, en deux parties (moyen)
 
 | | G11-5A, logicielle | G11-5B, physique |

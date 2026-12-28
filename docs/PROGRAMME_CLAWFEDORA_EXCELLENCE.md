@@ -107,7 +107,8 @@ G11-1A : [jeu de référence](validation/G11_1_REFERENCE.md) figé et
 G11-1B : [nouveau moteur](validation/G11_1B_RESULTATS.md) développé et
 mesuré, à contre-auditer. G11-2 : [dossier de changement](validation/G11_2_RESULTATS.md)
 fusionné. G11-3 : [missions de mise à jour](validation/G11_3_RESULTATS.md)
-développées, à contre-auditer. G11-4 et G11-5 ne sont pas commencés.
+fusionnées. G11-4A : [publications suivies](validation/G11_4A_RESULTATS.md)
+développées, à contre-auditer. G11-4B et G11-5 ne sont pas commencés.
 
 Les états initiaux désignent les **nouveaux objectifs** E00–E13, pas
 la disparition des briques C01–C10 déjà réalisées et testées en CI.
@@ -623,8 +624,8 @@ sert de modèle : elle a trouvé des défauts que la CI ne voyait pas.
 
 | Sujet | Échéance | Règle |
 | --- | --- | --- |
-| Exception Pillow | **5 janvier 2027** | À réexaminer avant ; aucun renouvellement automatique. Ensuite la CI devient rouge, c'est voulu |
-| Actualiser un dépôt GitHub depuis OpenClaw (CLAUDE-604-25) | Au plus tard G11-4A | Usage quotidien sans terminal systématique |
+| Exception Pillow | **5 janvier 2027** | Vérifié le 28 décembre 2026 : toujours aucune version corrigée. À décider avant ; aucun renouvellement automatique. Ensuite la CI devient rouge, c'est voulu |
+| Actualiser un dépôt GitHub depuis OpenClaw (CLAUDE-604-25) | G11-4A | Fait : `/depot actualiser`, à contre-auditer |
 | Proposer le niveau structurant (CLAUDE-604-26) | G11-3 | Fait : proposé avec sa raison, jamais imposé |
 | Découper `change_dossier.py` | Après G11-4 | Lot séparé, sans changement de comportement |
 | Copies de livraison et fichiers non commités (CLAUDE-604-28) | Consolidation finale | À réexaminer |
@@ -641,10 +642,10 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 
 ## 7. Prochaine action
 
-**G11-3**, [missions de mise à jour](validation/G11_3_RESULTATS.md), développé le
+**G11-4A**, [publications suivies](validation/G11_4A_RESULTATS.md), développé le
 28 décembre 2026 : contre-audit de ChatGPT de sa PR, puis décision et fusion
 éventuelle par Mathias.
-**G11-4A** ne commencera qu'après validation et fusion de G11-3, sur son instruction.
+**G11-4B** (approbation groupée) ne commencera qu'après, sur son instruction.
 
 Le programme ne donne aucune autorisation générale d'exécuter des
 actions sur le PC, les VM, les comptes GitHub ou Notion. Les

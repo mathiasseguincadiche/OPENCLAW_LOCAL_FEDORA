@@ -4,6 +4,11 @@ Cette procédure accompagne les projets évolutifs, comme OpsDesk. Elle conserve
 un historique de révisions GitHub à SHA complet au sein **du même projet
 ClawFedora**. Elle ne modifie ni le dépôt distant ni les fichiers de l'intake.
 
+**Usage quotidien :** dans la conversation du projet, `/depot actualiser propriétaire/dépôt`
+fait la même chose après un code ([guide](G11_CHANGEMENT.md#actualiser-un-dépôt)). Les
+différences s'affichent alors après la lecture, qui ne se fait qu'une fois. Ce qui suit
+décrit la version terminal.
+
 ## Préparation : lier le dépôt une première fois
 
 Le projet doit déjà avoir importé une version GitHub en utilisant
