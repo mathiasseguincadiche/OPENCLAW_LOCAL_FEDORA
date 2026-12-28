@@ -171,8 +171,9 @@ class FakeForge(FakeRemotes):
         pull = self.pulls[number - 1]
         files = {name: text for name, text in self.commits[self.refs[pull["head"]]].items()
                  if self.commits[pull["start"]].get(name) != text}
-        pull |= {"state": "closed", "merged": True}
-        return self.commit({**files, **change})
+        merged = self.commit({**files, **change})
+        pull |= {"state": "closed", "merged": True, "merge_commit": merged}
+        return merged
 
     def close_pull(self, number: int) -> None:
         self.pulls[number - 1]["state"] = "closed"
@@ -181,7 +182,9 @@ class FakeForge(FakeRemotes):
         pull = self.pulls[number - 1]
         return {"number": number, "state": pull["state"], "draft": True,
                 "merged_at": "2027-01-01T00:00:00Z" if pull.get("merged") else None,
-                "head": {"ref": pull["head"], "sha": self.refs.get(pull["head"], pull["start"])},
+                "merge_commit_sha": pull.get("merge_commit"),
+                "head": {"ref": pull["head"], "repo": {"full_name": self.repo},
+                         "sha": self.refs.get(pull["head"], pull["start"])},
                 "base": {"ref": "main", "repo": {"full_name": self.repo}},
                 "html_url": f"https://github.com/{self.repo}/pull/{number}"}
 

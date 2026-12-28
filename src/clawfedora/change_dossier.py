@@ -580,7 +580,7 @@ def closure_status(dossier: dict[str, Any], *, at: datetime | None = None,
             blockers.append({"item": item["id"], "state": "EXIGENCE_STRICTE",
                              "target": item["target"]})
         for destination in item.get("destinations", []):
-            if why := change_publications.blocker(state, destination):
+            if why := change_publications.blocker(state, destination, item["target"]):
                 blockers.append({"item": item["id"], "state": why,
                                  "target": destination.get("to")})
     coverage = dossier.get("coverage", {})

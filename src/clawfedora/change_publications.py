@@ -58,13 +58,15 @@ ALLOWED: dict[str, set[str]] = {
     ATTEMPTED: {ATTEMPTED, VERIFIED, FAILED, OBSOLETE, UNCERTAIN, REFUSED},
     UNCERTAIN: {ATTEMPTED, VERIFIED, FAILED, OBSOLETE, REFUSED, UNCERTAIN},
     VERIFIED: {VERIFIED, OBSOLETE, PREPARED, UNCERTAIN},
-    FAILED: {PREPARED, VERIFIED, OBSOLETE, REFUSED},
+    FAILED: {PREPARED, ATTEMPTED, VERIFIED, OBSOLETE, REFUSED},  # a closed PR can be reopened
     OBSOLETE: {PREPARED, VERIFIED, OBSOLETE, REFUSED},
     REFUSED: {PREPARED},
 }
 PULL_OPEN, PULL_CLOSED, PULL_MERGED = "PR_OUVERTE", "PR_FERMEE_SANS_FUSION", "PR_FUSIONNEE"
 PULLS = {PULL_OPEN: "PR brouillon créée, ta fusion est attendue",
          PULL_CLOSED: "PR fermée sans fusion", PULL_MERGED: "PR fusionnée"}
+SAME_NOT_MERGED, TO_CONFIRM, SOURCES_MOVED = (
+    "IDENTIQUE_SANS_FUSION", "FUSION_A_CONFIRMER", "SOURCES_CHANGEES")
 TEXTS = Path("context/notion-textes")
 ACTIONS = ("destinations", "destination", "divergence", "trancher")
 CHOICES = {
@@ -105,10 +107,13 @@ def context_sha256(item: dict[str, Any]) -> str:
 
 
 def basis_sha256(item: dict[str, Any]) -> str:
-    """The sources and rules a text was approved for. The document itself is not in it: it
-    changes when it is published, and that makes no other text false."""
+    """The sources and rules a text was approved for. The document itself, and the value it
+    declares, are not in it: they change when it is published, which makes no text false."""
     context = item.get("observed_context") or {}
-    return cd._digest({name: context.get(name) for name in ("sources", "rules")})
+    rules = context.get("rules") or {}
+    own = {item["target"], *(f"{rule}:document" for rule in rules)}
+    return cd._digest({"rules": rules, "sources": {
+        name: value for name, value in (context.get("sources") or {}).items() if name not in own}})
 
 
 # ------------------------------------------------------------------------- the row itself
@@ -152,8 +157,17 @@ def _supported(row: dict[str, Any]) -> None:
             row.get("expected_sha256") and row.get("observed_sha256") == row["expected_sha256"]
             and row.get("verified_at") and row.get("proof")):
         raise cd.SchemaError("destination VERIFIEE sans relecture identique au contenu approuvé")
+    if state == VERIFIED and row["operation"] == DRAFT and not _merged(row):
+        raise cd.SchemaError("PR déclarée publiée sans la preuve de sa fusion")
     if state in {FAILED, OBSOLETE, REFUSED, UNCERTAIN} and not str(row.get("reason", "")).strip():
         raise cd.SchemaError(f"destination {state} sans raison")
+
+
+def _merged(row: dict[str, Any]) -> bool:
+    """GitHub itself said that this pull request was merged. The same words on the main branch
+    never say it: someone else may have put them there."""
+    remote = row.get("remote") or {}
+    return remote.get("step") == PULL_MERGED and bool(remote.get("merged_at"))
 
 
 def step(row: dict[str, Any], state: str, why: str, **facts: Any) -> None:
@@ -196,6 +210,14 @@ def _verify(row: dict[str, Any], sha256: str, reference: str, why: str) -> None:
          proof=f"relecture du {now()[:16]} · {reference} · SHA-256 {sha256}")
 
 
+def _by_other_hands(row: dict[str, Any], sha256: str, reference: str, why: str) -> None:
+    """The right words are there, but not through a pull request approved here. The approval
+    leaves the row (its history keeps it), so that only a person can finish the line."""
+    row |= {"operation": BY_HAND, "expected_sha256": sha256, "approved_at": None,
+            "approved_sha256": None}
+    _verify(row, sha256, reference, why)
+
+
 # -------------------------------------------------------------- what a row allows or forbids
 
 def guard(row: dict[str, Any] | None, expected: str) -> None:
@@ -223,7 +245,7 @@ def guard(row: dict[str, Any] | None, expected: str) -> None:
                                     "il n'est pas renvoyé")
 
 
-def blocker(state: str, row: dict[str, Any]) -> str | None:
+def blocker(state: str, row: dict[str, Any], target: str) -> str | None:
     """Why this destination still forbids closing its line, or ``None``."""
     found = str(row.get("state", UNVERIFIED))
     if not tracked(row):
@@ -238,8 +260,9 @@ def blocker(state: str, row: dict[str, Any]) -> str | None:
     if found in {FAILED, OBSOLETE, PREPARED} and state in {
             "SANS_OBJET", "DIFFERENCE_VOULUE", "ACCEPTE_NON_VERIFIE"}:
         return None  # nothing of ours is there, and a person decided that nothing has to be
-    if found == OBSOLETE and state == "VERIFIE" and row["kind"] == GITHUB:
-        return None  # the new text of this very file was read again by a person
+    if found == OBSOLETE and state == "VERIFIE" and row["kind"] == GITHUB \
+            and row["path"] == target:
+        return None  # this very file, as it is now, was read again by a person
     return "DESTINATION_" + found
 
 
@@ -261,6 +284,8 @@ def published(item: dict[str, Any], repository: str) -> list[str]:
         if row is None or not tracked(row) or row["state"] != VERIFIED or row.get("recheck") \
                 or row.get("expected_sha256") != expected:
             missing.append(f"{place} pas encore relue identique")
+        elif row.get("basis_sha256") != basis_sha256(item):
+            missing.append(f"{place} publiée pour une version précédente des sources")
     missing += [f"{row['to']} : {MEANING.get(str(row.get('state')), 'état inconnu')}"
                 for row in item.get("destinations", [])
                 if row["to"] not in wanted and row.get("state") != REFUSED
@@ -457,7 +482,10 @@ def approve(project: Path, plan: dict[str, Any], approved_sha256: str) -> None:
 
 def attempt(project: Path, plan: dict[str, Any], receipt: str) -> None:
     def act(_dossier: dict[str, Any], item: dict[str, Any], link: dict[str, Any]) -> None:
-        step(find(item, link["to"]) or {"to": link["to"]}, ATTEMPTED, "reçu écrit, envoi unique",
+        row = find(item, link["to"])
+        if row is None or row["state"] != APPROVED:
+            raise PublicationStateError(f"{link['to']} : aucun envoi sans accord en cours")
+        step(row, ATTEMPTED, "reçu écrit, envoi unique",
              attempted_at=now(), receipt=receipt, receipt_state="ATTEMPTED")
 
     _each(project, plan["links"], act)
@@ -631,9 +659,13 @@ def _pull(row: dict[str, Any]) -> dict[str, Any] | None:
         owner = urllib.parse.quote(repository.split("/")[0], safe="")
         found = source_connectors._github_list(
             f"{_api(repository)}/pulls?state=all&head={owner}:{urllib.parse.quote(branch, safe='')}")
-    ours = [pull for pull in found if (pull.get("head") or {}).get("ref") == branch
-            and str(((pull.get("base") or {}).get("repo") or {}).get("full_name")).casefold()
-            == repository.casefold()]
+    def here(end: dict[str, Any] | None, name: str) -> bool:
+        return (end or {}).get("ref") == name and str(
+            ((end or {}).get("repo") or {}).get("full_name")).casefold() == repository.casefold()
+
+    # A fork may use the same branch name; a PR may be turned towards another base.
+    ours = [pull for pull in found
+            if here(pull.get("head"), branch) and here(pull.get("base"), "main")]
     if number and not ours:
         raise PublicationStateError("la PR relue n'est pas celle de cette destination")
     if len(ours) > 1:
@@ -663,7 +695,8 @@ def look_at_github(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     for row in rows:
         facts: dict[str, Any] = {"head": head, "main": main[str(row["path"])]}
         branch = str(row.get("branch") or "")
-        if branch and row["state"] in {ATTEMPTED, UNCERTAIN}:
+        if branch and (row["state"] in {ATTEMPTED, UNCERTAIN} or row["operation"] == DRAFT
+                       and row["state"] in {FAILED, OBSOLETE} and row.get("receipt")):
             if branch not in sent:
                 pull, tip = _pull(row), _branch(repository, branch)
                 sent[branch] = {
@@ -671,14 +704,59 @@ def look_at_github(rows: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
                         "url": f"https://github.com/{repository}/pull/{int(pull['number'])}",
                         "step": PULL_MERGED if pull.get("merged_at") else
                         PULL_OPEN if pull.get("state") == "open" else PULL_CLOSED,
-                        "commit": str((pull.get("head") or {}).get("sha"))},
+                        "commit": str((pull.get("head") or {}).get("sha")),
+                        "merged_at": pull.get("merged_at"),
+                        "merge_commit": pull.get("merge_commit_sha")
+                        if pull.get("merged_at") else None},
                     "tip": tip, "files": _contents(repository, tip, paths) if tip else {}}
             facts |= {**sent[branch], "branch_sha256": sent[branch]["files"].get(row["path"])}
         seen[row["to"]] = facts
     return seen
 
 
-def _judge_github(row: dict[str, Any], facts: dict[str, Any]) -> str:
+def _judge_same(item: dict[str, Any], row: dict[str, Any], facts: dict[str, Any], sha256: str,
+                reference: str, seen: dict[str, Any]) -> str:
+    """The approved bytes are on the main branch. Whose publication is it, and for which
+    sources? Two questions the bytes do not answer."""
+    if row["state"] == REFUSED:
+        row |= seen
+        return "contenu identique dans le dépôt, mais tu avais refusé cette destination"
+    if row["operation"] == DRAFT and not _merged(row):
+        if (facts.get("pull") or {}).get("step") == PULL_OPEN:
+            known = bool(row.get("receipt") and row.get("approved_at"))
+            step(row, ATTEMPTED if known else UNCERTAIN,
+                 "le même contenu est déjà sur la branche principale, mais cette PR n'est pas "
+                 "fusionnée", divergence=SAME_NOT_MERGED,
+                 **({"receipt_state": "DONE"} if known else {}), **seen)
+            return ("contenu identique sur la branche principale, mais ta PR est encore ouverte : "
+                    "ce n'est pas sa publication. Ferme-la ou fusionne-la, puis relis")
+        _by_other_hands(row, sha256, reference,
+                        "contenu identique, arrivé sans la fusion d'une PR envoyée d'ici")
+        row["basis_sha256"] = basis_sha256(item) if _wanted_now(item, row) else \
+            row.get("basis_sha256")
+        if row["basis_sha256"] != basis_sha256(item):
+            return _too_old(row, seen)
+        return ("contenu identique, mais arrivé sans la fusion de ta PR : à toi de classer la "
+                "ligne, rien n'est clos automatiquement")
+    if row.get("basis_sha256") != basis_sha256(item):
+        return _too_old(row, seen)
+    if row["operation"] == DRAFT:
+        remote = row["remote"]
+        reference += (f" · PR {row.get('result')} fusionnée le {str(remote['merged_at'])[:16]}, "
+                      f"commit {_short(remote.get('merge_commit'))}")
+    _verify(row, sha256, reference, "contenu approuvé relu sur la branche principale" + (
+        ", PR fusionnée" if row["operation"] == DRAFT else ""))
+    return "vérifiée : le dépôt contient exactement le contenu approuvé" + (
+        " et ta PR est fusionnée" if row["operation"] == DRAFT else "")
+
+
+def _wanted_now(item: dict[str, Any], row: dict[str, Any]) -> bool:
+    """These bytes are the current, still valid proposal of the line."""
+    return cd.effective_state(item) == "PROPOSE" and _required(
+        item, row["repository"]).get(row["to"]) == row.get("expected_sha256")
+
+
+def _judge_github(item: dict[str, Any], row: dict[str, Any], facts: dict[str, Any]) -> str:
     """One row against what was just read. Returns the sentence shown to the person."""
     main, reference = facts["main"], f"{row['repository']} au commit {facts['head']}"
     seen = _observed(row, main, reference)
@@ -687,16 +765,13 @@ def _judge_github(row: dict[str, Any], facts: dict[str, Any]) -> str:
         row["remote"] = {**(row.get("remote") or {}), **pull}
         row["result"] = pull["url"]
     if main is not None and main == row.get("expected_sha256"):
-        if row["state"] == REFUSED:
-            row |= seen
-            return "contenu identique dans le dépôt, mais tu avais refusé cette destination"
-        _verify(row, main, reference, "contenu approuvé relu sur la branche principale")
-        return "vérifiée : le dépôt contient exactement le contenu approuvé"
+        return _judge_same(item, row, facts, main, reference, seen)
     if row["state"] == VERIFIED:
         step(row, OBSOLETE, "le fichier du dépôt a changé depuis sa vérification",
              divergence="EXTERNE", **seen)
         return "divergence : le fichier du dépôt n'est plus celui qui avait été vérifié"
-    if row["state"] not in {ATTEMPTED, UNCERTAIN}:
+    if row["state"] not in {ATTEMPTED, UNCERTAIN} and not (
+            row["state"] == FAILED and pull and pull["step"] != PULL_CLOSED):
         row |= seen
         return "relue : le contenu prévu n'y est pas, rien n'a été envoyé d'ici"
     if pull and pull["step"] == PULL_MERGED:
@@ -713,8 +788,17 @@ def _judge_github(row: dict[str, Any], facts: dict[str, Any]) -> str:
         return "une PR ouverte existe déjà sur cette branche : rien n'est renvoyé"
     if pull:
         same = facts.get("branch_sha256") == row.get("expected_sha256")
+        old = row.get("basis_sha256") != basis_sha256(item)
+        elsewhere = main != row.get("base_sha256")
         step(row, ATTEMPTED, PULLS[PULL_OPEN], receipt_state="DONE",
-             divergence=None if same else "AVANT_FUSION", **seen)
+             divergence=SOURCES_MOVED if old else "AVANT_FUSION" if not same else
+             "A_ECLAIRCIR" if elsewhere else None, **seen)
+        if old:
+            return ("PR ouverte, mais les sources ont changé depuis ton accord : ferme-la et "
+                    "prépare une nouvelle version")
+        if same and elsewhere:
+            return ("PR ouverte et conforme à ton accord, mais le fichier a changé ailleurs dans le "
+                    "dépôt : compare avant de fusionner")
         return ("PR retrouvée, ouverte et conforme : elle n'est pas refaite, ta fusion est attendue"
                 if same else "PR ouverte, mais son contenu a changé depuis ton accord : relis-la "
                              "sur GitHub avant de fusionner")
@@ -729,7 +813,7 @@ def _judge_github(row: dict[str, Any], facts: dict[str, Any]) -> str:
 
 def _too_old(row: dict[str, Any], seen: dict[str, Any]) -> str:
     """The approved words are there, but they were approved for other sources: no proof."""
-    why = "texte publié comme approuvé, mais pour une version précédente des sources"
+    why = "contenu publié comme approuvé, mais pour une version précédente des sources"
     if row["state"] == OBSOLETE:
         row |= {**seen, "reason": why}
     else:
@@ -807,7 +891,7 @@ def check(project: Path, identifier: str, name: str, kind: str) -> str:
             current = find(item, seen["to"])
             if current is None or current.get("at") != seen.get("at"):
                 raise PublicationStateError("le dossier a changé pendant la relecture : recommencer")
-            text = (_judge_github(current, facts[seen["to"]]) if kind == GITHUB
+            text = (_judge_github(item, current, facts[seen["to"]]) if kind == GITHUB
                     else _judge_notion(item, current, *facts[seen["to"]]))
             if current["state"] == OBSOLETE and seen["state"] == VERIFIED:
                 _reopen(dossier, item, current)
@@ -823,6 +907,24 @@ def check(project: Path, identifier: str, name: str, kind: str) -> str:
                         "projet au même commit")
         _save(reference, dossier)
     return " ; ".join(said)
+
+
+def confirm_merges(project: Path, repository: str) -> list[str]:
+    """After a refresh: the copy shows bytes, only the pull request says that it was merged.
+    Same approved reading of the same repository; a failure leaves the row unproven."""
+    if not (project / cd.CHANGES).is_dir():
+        return []
+    said = []
+    for dossier in cd.list_dossiers(project, repository=repository, include_closed=False):
+        for item in dossier["items"]:
+            if any(tracked(row) and row["kind"] == GITHUB and row["operation"] == DRAFT
+                   and row["state"] in {ATTEMPTED, UNCERTAIN} and row["repository"] == repository
+                   for row in item.get("destinations", [])):
+                try:
+                    said.append(check(project, dossier["id"], item["id"], GITHUB))
+                except (OSError, ValueError) as exc:
+                    said.append(f"{item['id']} : PR non relue ({exc}), rien n'est déclaré publié")
+    return said
 
 
 def _unreadable(reference: Path, identifier: str, name: str, places: list[str],
@@ -890,15 +992,6 @@ def kept_texts(project: Path, block: str | None = None) -> list[dict[str, Any]]:
         raise PublicationStateError("textes Notion : dossier lié refusé")
     rows = [{**read_json(path), "file": path.name} for path in sorted(folder.glob("*.json"))]
     return [row for row in rows if block is None or row.get("block") == block]
-
-
-def private_passages(project: Path, contents: list[tuple[str, bytes]]) -> list[str]:
-    """Files that repeat a long line of a kept Notion text. A signal, not a proof of absence."""
-    reference, _request = reference_of(project)
-    lines = {line.strip() for row in kept_texts(reference) for line in str(row["text"]).split("\n")
-             if len(line.strip()) >= 30}
-    return [name for name, raw in contents
-            if any(line in raw.decode("utf-8", "replace") for line in lines)]
 
 
 # -------------------------------------------------- a new reference of the repository
@@ -984,7 +1077,8 @@ def observe(dossier: dict[str, Any], item: dict[str, Any], state: State | None,
     returned = _returned(item, repository, state)
     reference = f"copie de {repository} au commit {commit}"
     for path, sha256 in returned.items():
-        row = find(item, github_place(repository, path))
+        place = github_place(repository, path)
+        row = find(item, place)
         if row is None:
             row = new_row(GITHUB, BY_HAND, item, repository=repository, path=path, commit=commit)
             row["expected_sha256"] = sha256
@@ -993,11 +1087,20 @@ def observe(dossier: dict[str, Any], item: dict[str, Any], state: State | None,
         if not tracked(row) or row["state"] == REFUSED or (
                 row["state"] == VERIFIED and same and not row.get("recheck")):
             continue
-        if not same:  # another version than the one approved here: placed by hand
-            row |= {"expected_sha256": sha256, "approved_at": None, "approved_sha256": None}
+        if row["state"] in {ATTEMPTED, UNCERTAIN} and row["operation"] == DRAFT:
+            # The bytes came back; whether our pull request brought them is another question.
+            row |= {**_observed(row, sha256, reference), "divergence": TO_CONFIRM,
+                    "recheck": row.get("recheck")}
+            continue
+        if not same or not (row["operation"] == DRAFT and _merged(row)):
+            _by_other_hands(row, sha256, reference,
+                            "contenu proposé retrouvé dans le nouveau commit, sans PR d'ici")
+            if _wanted_now(item, row):
+                row["basis_sha256"] = basis_sha256(item)
+        if row.get("basis_sha256") != basis_sha256(item):
+            _too_old(row, _observed(row, sha256, reference))
+            continue
         _verify(row, sha256, reference, "contenu approuvé retrouvé dans le nouveau commit")
-        if row.get("remote"):
-            row["remote"] = {**row["remote"], "step": PULL_MERGED}
         cd._history(dossier, "destination-verifiee", item=item["id"], destination=row["to"],
                     commit=commit, by="analysis")
     for row in item.get("destinations", []):
@@ -1036,17 +1139,21 @@ def accept_return(dossier: dict[str, Any], item: dict[str, Any], observed: dict[
 
 
 def outdated(item: dict[str, Any], changes: list[dict[str, Any]]) -> None:
-    """The sources moved: what was written on Notion was true for the previous ones only."""
+    """The sources moved: what was published was true for the previous ones only, on GitHub as
+    on Notion. The file itself changing is not that: ``observe`` compares its bytes."""
     moved = [row for row in changes if not str(row["field"]).startswith("destination ")]
     for row in item.get("destinations", []):
-        if not tracked(row) or not moved and row.get("basis_sha256") == basis_sha256(item):
+        old = tracked(row) and row.get("basis_sha256") != basis_sha256(item)
+        if not tracked(row) or not (moved or old):
             continue
-        if row["kind"] == NOTION and row["state"] == VERIFIED:
+        if row["state"] == VERIFIED and (old or row["kind"] == NOTION):
             # The last reading is older than the change: a person cannot judge from it.
             step(row, OBSOLETE, "les sources ou le document ont changé depuis cette publication",
                  observed_sha256=None)
         elif row["state"] in {PREPARED, APPROVED}:
             step(row, OBSOLETE, "le contexte de la décision a changé : aperçu et code à refaire")
+        elif row["state"] in {ATTEMPTED, UNCERTAIN} and row["kind"] == GITHUB and old:
+            row["divergence"] = SOURCES_MOVED
 
 
 def unsettle(dossier: dict[str, Any], why: str) -> bool:
@@ -1085,6 +1192,9 @@ def advice(identifier: str, item: dict[str, Any], row: dict[str, Any]) -> str:
     refuse = f"`/changement destination {name} N refuser raison`"
     if row.get("recheck") and row["state"] != REFUSED:
         return f"relire d'abord, rien n'est renvoyé : {verify}"
+    if row["state"] == ATTEMPTED and row.get("divergence") == SOURCES_MOVED:
+        return (f"les sources ont changé : ferme cette PR sur GitHub, {verify}, puis prépare une "
+                "nouvelle version")
     if row["state"] == ATTEMPTED and row.get("receipt_state") == "DONE":
         return f"relis la PR sur GitHub et fusionne-la ou ferme-la, puis {verify}"
     if row["state"] == VERIFIED:
@@ -1099,9 +1209,8 @@ def advice(identifier: str, item: dict[str, Any], row: dict[str, Any]) -> str:
         UNCERTAIN: f"relire avant tout nouvel envoi : {verify} ; si rien ne permet de savoir, "
                    f"{refuse}",
         FAILED: f"{prepare_again} ; ou {refuse}",
-        OBSOLETE: f"{prepare_again} ; ou {refuse}" + (
-            f" ; ou, si le texte reste juste, {verify} puis `/changement destination {name} N "
-            "conforme raison`" if row["kind"] == NOTION else ""),
+        OBSOLETE: f"{prepare_again} ; ou {refuse} ; ou, si le texte reste juste, {verify} puis "
+                  f"`/changement destination {name} N conforme raison`",
         REFUSED: "classer la ligne ; un nouvel aperçu reste possible",
         UNVERIFIED: verify,
     }[row["state"]]
@@ -1321,11 +1430,14 @@ def judge(reference: Path, identifier: str, name: str, number: str, verdict: str
         if verdict == "conforme":
             # Only for a text just read, followed or published for older sources. The bytes are
             # named in the proof; an uncertain sending is never settled by a sentence.
-            if row["kind"] != NOTION or row.get("recheck") or not row.get("observed_sha256") \
+            if row.get("recheck") or not row.get("observed_sha256") \
                     or row["operation"] != FOLLOWED and row["state"] != OBSOLETE:
                 raise PublicationStateError(
-                    "`conforme` ne vaut que pour un bloc Notion relu depuis le dernier "
-                    "changement ; une publication se vérifie par relecture (`verifier`)")
+                    "`conforme` ne vaut que pour un contenu relu depuis le dernier changement ; "
+                    "une publication se vérifie par relecture (`verifier`)")
+            if row["kind"] == GITHUB and not (
+                    _merged(row) and row["observed_sha256"] == row.get("expected_sha256")):
+                row |= {"operation": BY_HAND, "approved_at": None, "approved_sha256": None}
             step(row, VERIFIED, note.strip(), expected_sha256=row["observed_sha256"],
                  base_sha256=row["observed_sha256"], divergence=None, verified_at=now(),
                  context_sha256=context_sha256(item), basis_sha256=basis_sha256(item),

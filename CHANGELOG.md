@@ -4,6 +4,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Contre-audit de la PR 606 — 28 décembre 2026
+
+- CA-606-01 : une PR qui reprend un texte Notion privé est refusée, par toutes les voies d'envoi. `/depot passages` montre les passages ; un accord écrit et limité permet de les rendre publics.
+- CA-606-02 : seule la fusion lue sur GitHub vaut publication ; un contenu identique ne suffit plus.
+- CA-606-03 : une publication GitHub devient obsolète quand ses sources changent, comme sur Notion.
+
 ### Publications suivies G11-4A — 28 décembre 2026
 
 - Un dossier de changement suit chaque destination GitHub ou Notion : état, reçu, preuve, historique. Une PR créée n'est pas une publication vérifiée. [Guide](docs/G11_CHANGEMENT.md#publier-et-vérifier).

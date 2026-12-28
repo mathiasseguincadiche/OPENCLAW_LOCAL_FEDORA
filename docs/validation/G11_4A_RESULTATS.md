@@ -30,7 +30,7 @@ Aucune publication réelle n'a eu lieu dans un projet ou une page de Mathias.
 - `/depot actualiser` réutilise `github_refresh` : même filtre, même registre, même analyse.
 - La relecture GitHub compare le contenu de `main` au contenu approuvé. Un numéro de PR ou un nom de branche ne suffit pas.
 
-**Choix à connaître.** Une PR ouverte reste `TENTEE` avec un reçu `DONE` : elle est créée, pas publiée. Et une ligne ne devient `VERIFIE` qu'après l'actualisation de la copie locale, pour que la décision porte sur la bonne version.
+**Choix à connaître.** Une PR n'est « publiée » que si GitHub confirme sa fusion **et** si le contenu relu est identique. Une PR ouverte reste `TENTEE` avec un reçu `DONE` : elle est créée, pas publiée. Et une ligne ne devient `VERIFIE` qu'après l'actualisation de la copie locale, pour que la décision porte sur la bonne version.
 
 ## 3. Scénarios officiels
 
@@ -47,7 +47,7 @@ Tests dans `tests/test_change_publications.py`. S : partie logicielle. C : dans 
 | 25 | `test_a_github_goes_from_a_change…`, `test_a_refresh_alone…` | `PASS` | C `NOT_RUN` |
 | 38 | `test_38_weeks_later…` | `PASS` | — |
 | 44 | `test_c_a_new_commit_refuses_the_old_preview_and_keeps_other_decisions` | `PASS` | — |
-| 47 | Textes préparés à part, passage privé annoncé dans l'aperçu | `PASS` | C `NOT_RUN` |
+| 47 | `test_every_way_to_a_draft_has_the_same_gate`, `test_an_agreement_covers_nothing_else` : passage privé refusé | `PASS` | C `NOT_RUN` |
 | 48 | `test_e_a_lost_answer…`, `test_e_a_lost_notion_answer…` | `PASS` | C `NOT_RUN` |
 | 58 | `test_c_a_refresh_during_the_approval…` | `PASS` | C `NOT_RUN` |
 | 71 | `test_d_notion_changed_before…`, `test_d_notion_changed_after…` | `PASS` | C `NOT_RUN` |
@@ -88,10 +88,26 @@ Les scénarios **38 et 44**, partiels depuis G11-2, sont complets pour ce que la
 | G11-4A-05 | P2 | Un abandon ne disait pas ce qui restait ouvert à distance | Liste affichée et gardée | `test_giving_up_a_dossier…` |
 | G11-4A-06 | P2 | « Garder » ou « reporter » était refusé sur une ligne `PROPOSE` | La ligne repasse d'abord à examiner | `test_keeping_a_difference…` |
 | G11-4A-07 | P1 | Un texte Notion approuvé pour l'ancienne version redevenait vérifié après une relecture, alors que la source avait changé | L'approbation est liée aux sources et aux règles ; relu trop vieux, il reste `OBSOLETE` | `test_a_notion_text_approved_for_the_old_version…`, `test_a_rule_that_moves_during…` |
+| G11-4A-08 | P2 | Publier le document sur GitHub rendait périmée la page Notion de la même ligne | La valeur écrite dans le document ne fait plus partie des sources | `test_publishing_the_file_does_not_make_the_page_old` |
 
-G11-4A-07 a été trouvé en relisant le code, après une première suite complète réussie.
+G11-4A-08 a été trouvé en corrigeant le contre-audit. G11-4A-07 a été trouvé en relisant le code, après une première suite complète réussie.
 
-## 6. Contrôles
+## 6. Contre-audit de ChatGPT sur `931651d4`
+
+Les trois constats sont confirmés dans le code et corrigés. Tests : `tests/test_publication_counter_audit.py`. Sur l'ancien code, 25 des 31 cas échouent ; les 6 autres vérifient ce qui devait rester vrai, ou le nouveau module seul.
+
+| ID | Défaut confirmé | Correction |
+| --- | --- | --- |
+| CA-606-01 | Un passage Notion privé donnait un avertissement, sans arrêter l'envoi. Seules les lignes identiques d'au moins 30 caractères étaient vues, dans une seule des commandes | Refus avant tout code, pour toutes les voies d'envoi (`/depot livrables`, `/depot travail`, `!github`, tableau de bord, script), titre et description compris. Sont privés : textes suivis, texte en attente, pages importées, y compris ceux du projet de référence. Casse, accents, ponctuation, retours à la ligne et balises ne trompent plus la comparaison. Textes illisibles : refus |
+| CA-606-01, sortie | — | Accord écrit séparé, lié aux passages, aux octets, au dépôt et au commit ; puis aperçu et code. Le refus et les reçus ne citent jamais le texte |
+| CA-606-02 | Un contenu identique sur `main` suffisait pour déclarer la PR fusionnée, même ouverte ou fermée | La fusion est lue sur GitHub : bonne PR, bon dépôt, bonne branche, vers `main`. Date et commit de fusion sont gardés comme preuve, revérifiée à chaque lecture du dossier. PR non relue : rien n'est déclaré publié |
+| CA-606-03 | Une publication GitHub restait `VERIFIEE` après un changement de ses sources, et une PR fusionnée ensuite le devenait | Même règle que Notion : `OBSOLETE`, sauf jugement écrit après une nouvelle relecture. PR ouverte signalée. Une décision sur une ligne ne couvre plus les autres fichiers de cette ligne |
+
+**Trois attentes de tests G11-4A ont changé.** L'avertissement privé est devenu un refus. Une publication dont la source n'est plus lue devient `OBSOLETE`, sa fusion restant un fait. Une PR rouverte sur GitHub repasse de `ECHEC` à `TENTEE` ; en échange, un envoi exige maintenant un accord en cours.
+
+Le prompt détaillé de ce contre-audit n'a pas été reçu : la correction part des trois intitulés transmis par Mathias.
+
+## 7. Contrôles
 
 | Contrôle | Environnement | Résultat |
 | --- | --- | --- |
@@ -107,24 +123,25 @@ Les contrôles GitHub du commit exact sont ceux affichés par la PR. Un résulta
 
 **Non-régression.** Jeu figé `4894801b…` inchangé. Les tests CA-604-01 à 10, CA-605-01 à 06 et G11-3-01 à 05 passent sans modification. Le jeu réservé n'a pas été consulté.
 
-## 7. Limites
+## 8. Limites
 
 - **Notion :** pas d'écriture conditionnelle. Un mot tapé pendant l'envoi peut être perdu, sans détection garantie.
 - Un bloc Notion à la fois, en texte simple. Pas de création, de déplacement ni de suppression.
 - GitHub : textes seulement, branche `main` seulement. PDF, Word, PowerPoint et images se placent à la main, sans vérification automatique.
 - Un dépôt dont GitHub coupe la liste des fichiers ne peut pas être vérifié.
 - `/depot verifier` traite une ligne à la fois. `/depot actualiser` les reconnaît toutes.
-- Un passage privé est signalé s'il reprend une ligne d'au moins 30 caractères d'un texte Notion gardé. Une reformulation échappe.
+- **Textes privés :** six mots de suite, ou une ligne courte entière, sont reconnus. Une reformulation, une traduction, un mot isolé ou un texte Notion que ClawFedora n'a jamais lu échappent à ce contrôle. Un dossier copié hors d'un projet n'est pas contrôlé.
+- Un dépôt privé suit la même règle qu'un dépôt public : sa visibilité peut changer.
 - La comparaison d'un schéma et de son SVG porte sur les valeurs chiffrées, pas sur le dessin.
 - Le fichier `VERSION`, sans extension, n'est pas lu par l'import réel : une ligne qui en dépend revient à examiner. Comportement antérieur, non modifié ici.
 - Aucune surveillance : un état distant date de la dernière lecture demandée.
 - Les messages d'erreur réels de GitHub et de Notion peuvent être plus variés que ceux du faux service. En cas de doute, l'état est `INCERTAINE`.
 
-## 8. Pillow, sujet séparé
+## 9. Pillow, sujet séparé
 
 L'exception CVE-2026-137940 expire le **5 janvier 2027**. PyPI et OSV, relus le 28 décembre 2026 : Pillow 13.0.0 est la dernière version, aucune version corrigée. Le défaut touche `ImageMath`, que ClawFedora n'appelle pas. **Rien n'est changé dans cette PR.** Après le 5 janvier, le contrôle devient rouge : c'est à Mathias de décider.
 
-## 9. Suites
+## 10. Suites
 
 | Lot | Obligation |
 | --- | --- |

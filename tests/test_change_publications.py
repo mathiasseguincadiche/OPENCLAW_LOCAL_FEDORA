@@ -743,7 +743,9 @@ def test_a_source_the_import_no_longer_reads_is_never_conform(opened: Callable[.
     desk.draft(mission)
     desk.forge.merge(1)
     desk.refresh()
-    assert desk.row()["state"] == "VERIFIEE"  # what was published is a fact
+    row = desk.row()
+    assert row["remote"]["step"] == "PR_FUSIONNEE"  # what was published is a fact
+    assert row["state"] == "OBSOLETE"  # it no longer proves anything about its sources (CA-606-03)
     assert state(desk.reference, OPS) == "A_EXAMINER"  # its source is not known any more
 
 
@@ -898,16 +900,6 @@ def test_i_a_file_added_after_the_preview_kills_the_code(desk: Desk) -> None:
 
 # --------------------------------------------------------- public and private, old rows
 
-def test_a_private_notion_text_is_announced_before_a_public_draft(desk: Desk) -> None:
-    project, stage = _mixed(desk)
-    sentence = "Une phrase privée assez longue pour être reconnue ici."
-    cp.keep_text(project, PAGE, BLOCK, sentence, "date", "relecture")
-    (stage / "guide.md").write_text(f"# Guide\n\n{sentence}\n")
-    said, _action, _code = desk.show(
-        project, "depot", f"livrables {REPO} {SECOND} atelier/mixte deliverables/lot guide.md")
-    assert "texte Notion gardé en privé" in said
-
-
 def test_the_previous_text_stays_out_of_every_shared_record(desk: Desk) -> None:
     desk.mission()
     desk.edit()
@@ -956,7 +948,8 @@ def test_only_the_written_transitions_exist() -> None:
     assert cp.PREPARED not in cp.ALLOWED[cp.UNCERTAIN] | cp.ALLOWED[cp.ATTEMPTED]
     assert cp.APPROVED not in cp.ALLOWED[cp.FAILED] | cp.ALLOWED[cp.OBSOLETE]
     assert {state for state, after in cp.ALLOWED.items() if cp.ATTEMPTED in after} == {
-        cp.APPROVED, cp.ATTEMPTED, cp.UNCERTAIN}
+        cp.APPROVED, cp.ATTEMPTED, cp.UNCERTAIN,
+        cp.FAILED}  # a closed pull request reopened on GitHub; ``attempt`` asks for APPROVED
 
 
 def test_14_github_and_notion_changed_together_give_two_rows_and_no_merge(desk: Desk) -> None:

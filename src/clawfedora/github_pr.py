@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
-from clawfedora import public_boundary, remote_tokens
+from clawfedora import private_texts, public_boundary, remote_tokens
 
 API = "https://api.github.com"
 REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,99}/[A-Za-z0-9][A-Za-z0-9_.-]{0,99}\Z")
@@ -173,13 +173,16 @@ def _inspected(root: Path, allow_workflows: bool) -> Iterator[tuple[str, bytes, 
 def make_plan(
     *, repo: str, base: str, base_sha: str, branch: str,
     changes: Path, allow_workflows: bool, only: list[str] | None = None,
+    disclosed: str | None = None,
 ) -> dict[str, Any]:
+    """``disclosed``: the written agreement of a person to make named private words public."""
     _valid_repo(repo)
     _valid_sha(base_sha)
     _valid_branch(branch)
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,99}", base):
         raise PublicationError("branche de base invalide")
     files = collect_files(changes, allow_workflows=allow_workflows, only=only)
+    _no_private_words(changes, repo, base_sha, files, disclosed)
     manifest = {
         "repository": repo, "base": base, "base_sha": base_sha,
         "branch": branch, "files": [
@@ -210,6 +213,23 @@ def make_plan(
             "avant d'autoriser la création d'une branche et d'une PR brouillon."
         ),
     }
+
+
+def _no_private_words(changes: Path, repo: str, base_sha: str, files: list[tuple[str, bytes]],
+                      disclosed: str | None) -> None:
+    project = private_texts.project_of(changes)
+    if project is None:
+        if disclosed is not None:
+            raise PublicationError("accord de rendre public hors d'un projet : refusé")
+        return
+    try:
+        private_texts.require(project, repo, base_sha, files, disclosed)
+    except PublicationError:
+        raise
+    except (OSError, ValueError, KeyError) as exc:
+        raise PublicationError(
+            str(exc) if isinstance(exc, private_texts.PrivateTextError) else
+            "textes privés illisibles : impossible de vérifier, rien n'est envoyé") from None
 
 
 def _api_request(
@@ -261,14 +281,14 @@ def _expected_sha(record: dict[str, Any], label: str) -> str:
 def publish_draft(
     *, repo: str, base: str, base_sha: str, branch: str, changes: Path,
     title: str, body: str, approve_repo: str, approve_manifest: str = "",
-    allow_workflows: bool = False, only: list[str] | None = None,
+    allow_workflows: bool = False, only: list[str] | None = None, disclosed: str | None = None,
 ) -> dict[str, Any]:
     """Only explicit caller-driven publication. Never merges or updates main."""
     with nothing_sent():  # up to here, GitHub shows no branch and no pull request
         token, prefix, created_sha, count = _new_commit(
             repo=repo, base=base, base_sha=base_sha, branch=branch, changes=changes, title=title,
             body=body, approve_repo=approve_repo, approve_manifest=approve_manifest,
-            allow_workflows=allow_workflows, only=only)
+            allow_workflows=allow_workflows, only=only, disclosed=disclosed)
     try:
         _api_request(
             prefix + "/git/refs", method="POST", token=token,
@@ -290,13 +310,15 @@ def publish_draft(
 def _new_commit(
     *, repo: str, base: str, base_sha: str, branch: str, changes: Path,
     title: str, body: str, approve_repo: str, approve_manifest: str,
-    allow_workflows: bool, only: list[str] | None,
+    allow_workflows: bool, only: list[str] | None, disclosed: str | None,
 ) -> tuple[str, str, str, int]:
     """Every check, then a commit that no branch names yet: nobody can see it."""
     plan = make_plan(
         repo=repo, base=base, base_sha=base_sha, branch=branch, changes=changes,
-        allow_workflows=allow_workflows, only=only,
+        allow_workflows=allow_workflows, only=only, disclosed=disclosed,
     )
+    _no_private_words(changes, repo, base_sha, [
+        ("titre et description de la PR", f"{title}\n{body}".encode())], None)
     if approve_repo != repo:
         raise PublicationError("l'approbation explicite du dépôt ne correspond pas")
     if approve_manifest != plan["manifest_sha256"]:
@@ -411,12 +433,11 @@ def _not_a_mission(changes: Path) -> None:
     """This tool does not know the change dossiers: a mission's documents never take it."""
     from clawfedora.change_missions import only_native_route
 
-    for folder in (changes.absolute(), *changes.resolve().parents, changes.resolve()):
-        if (folder / "project.json").is_file():
-            try:
-                only_native_route(folder)
-            except ValueError as exc:
-                raise PublicationError(str(exc)) from exc
+    if (project := private_texts.project_of(changes)) is not None:
+        try:
+            only_native_route(project)
+        except ValueError as exc:
+            raise PublicationError(str(exc)) from exc
 
 
 def main(argv: list[str] | None = None) -> int:

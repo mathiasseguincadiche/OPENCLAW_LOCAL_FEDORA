@@ -249,7 +249,14 @@ L’écran montre la dernière référence gardée et sa date, le dossier ouvert
 4. Relis la PR sur GitHub, puis fusionne-la ou ferme-la toi-même.
 5. Dans le projet de référence : `/depot verifier ID ITEM`, puis `/depot actualiser propriétaire/dépôt`.
 
-**PR créée n’est pas publié.** La ligne devient `VERIFIE` seulement quand le fichier relu sur `main` est exactement celui que tu as approuvé. Si tu modifies le texte avant la fusion, c’est une divergence : la ligne revient vers toi. Quand ta propre publication revient, aucun nouveau dossier ne s’ouvre.
+**PR créée n’est pas publié.** La ligne devient `VERIFIE` seulement quand GitHub dit que **cette PR est fusionnée** et que le fichier relu sur `main` est exactement celui que tu as approuvé. Le même texte arrivé autrement ne suffit pas : si ta PR est encore ouverte, elle reste en attente ; si elle est fermée sans fusion, la destination passe en « déposé à la main » et c’est toi qui classes la ligne. Si tu modifies le texte avant la fusion, c’est une divergence : la ligne revient vers toi. Quand ta propre publication revient, aucun nouveau dossier ne s’ouvre.
+
+**Texte Notion privé.** Si un fichier reprend un texte Notion gardé sur ton PC, la PR est **refusée** avant tout code. Le refus nomme le fichier, sans citer le texte. Deux choix :
+
+1. retirer le passage du fichier (le plus sûr) ;
+2. le rendre public, si tu le veux vraiment : `/depot passages` suivi de la même commande montre les passages et donne un mot `rendre-public:…` à ajouter à la fin. L’aperçu les montre encore, puis demande le code habituel. Ce mot ne vaut que pour ces passages, ces fichiers et ce commit.
+
+Un passage déjà présent dans la copie du dépôt n’est pas bloqué. Une reformulation ou une traduction n’est **pas** reconnue : relis l’aperçu.
 
 **Fichiers mélangés.** Une PR ne porte que du texte. Si le dossier contient aussi un PDF, un Word ou une image, la commande nomme ces fichiers et te donne la liste des autres. Ajoute cette liste à la fin : `… deliverables/lot guide.md,schema.drawio,schema.svg`. Les fichiers écartés restent affichés, à placer à la main. Un schéma Draw.io et son SVG partent ensemble ; un écart entre leurs valeurs est signalé.
 
@@ -283,7 +290,7 @@ Le `LIEN` est celui du **bloc** : dans Notion, « Copier le lien du bloc ». Un 
 
 Une page Notion ne modifie jamais du code.
 
-**Une nouvelle version arrive.** Un texte Notion approuvé pour l’ancienne devient `OBSOLETE`, même s’il n’a pas bougé. Prépare un nouveau texte ; ou, s’il reste juste, `/page verifier ID ITEM` puis `/changement destination ID ITEM N conforme raison`.
+**Une nouvelle version arrive.** Un texte approuvé pour l’ancienne devient `OBSOLETE`, sur GitHub comme sur Notion, même s’il n’a pas bougé. Une PR encore ouverte est signalée : ferme-la. Prépare un nouveau texte ; ou, s’il reste juste, `/depot verifier ID ITEM` ou `/page verifier ID ITEM`, puis `/changement destination ID ITEM N conforme raison`.
 
 ### Publication partielle, coupure, résultat incertain
 

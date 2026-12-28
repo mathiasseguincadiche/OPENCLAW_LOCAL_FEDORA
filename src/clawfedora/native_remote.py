@@ -37,6 +37,7 @@ from clawfedora import (
     github_pr,
     github_refresh,
     notion_write,
+    private_texts,
     project_work_pr,
     remote_tokens,
     source_connectors,
@@ -78,6 +79,8 @@ HELP = {
 - `/depot verifier DOSSIER LIGNE` : relit la PR et le dépôt, sans rien envoyer.
 - `/depot travail propriétaire/dépôt SHA atelier/branche jalon chemin,chemin` :
   PR brouillon du jalon en cours.
+- `/depot passages livrables …` ou `/depot passages travail …` : montre les textes Notion privés
+  que cette PR rendrait publics. Sans ton accord écrit, elle est refusée.
 
 Aucune fusion, aucune branche existante modifiée.""",
     "page": """`/page` prépare, tu relis tout, puis un code autorise. Rien d'autre n'est envoyé.
@@ -136,7 +139,7 @@ def _deliverables(runtime: Path, project: Path, plan: dict[str, Any]
     aside = _set_aside(plan, github_pr.inventory(stage))
     made = github_pr.make_plan(repo=plan["repo"], base="main", base_sha=plan["sha"],
                                branch=plan["branch"], changes=stage, allow_workflows=False,
-                               only=plan.get("only"))
+                               only=plan.get("only"), disclosed=plan.get("disclose"))
     known = {item["path"]: item["sha256"] for item in made["files"]}
     files = github_pr.collect_files(stage, only=plan.get("only"))
     contents = dict(files)
@@ -161,9 +164,7 @@ def _deliverables(runtime: Path, project: Path, plan: dict[str, Any]
                     + ". Cette PR ne sera « vérifiée » qu'après ta fusion et une relecture.  ")
     rows += [f"⚠ {exact(text)}  " for name in contents
              if (text := change_publications.pair_warning(name, contents))]
-    rows += [f"⚠ {exact(name)} reprend un passage d'un texte Notion gardé en privé sur ce PC : "
-             "vérifie qu'il peut être public.  "
-             for name in change_publications.private_passages(project, files)]
+    rows += _made_public(project, plan, files)
     personal = change_missions.personal_documents(project, [name for name, _content in files])
     rows += [f"⚠ {exact(name)} : {change_missions.REPLACEMENTS[change_missions.READ_AGAIN]}.  "
              for name in personal]
@@ -186,6 +187,39 @@ def _deliverables(runtime: Path, project: Path, plan: dict[str, Any]
     return {"manifest": made["manifest_sha256"], "title": chat_github.DRAFT_TITLE,
             "aside": aside, **({"links": links} if links else {}),
             "body": "\n\n".join([chat_github.DRAFT_BODY, *warning])}, rows
+
+
+def _made_public(project: Path, plan: dict[str, Any], files: list[tuple[str, bytes]]) -> list[str]:
+    """The agreement was checked: its words are shown again, just before the code."""
+    if "disclose" not in plan:
+        return []
+    found = private_texts.passages(project, plan["repo"], plan["sha"], files)
+    return ["⚠ **Textes Notion privés que cette PR rend publics, avec ton accord écrit** :  ",
+            *(f"> {exact(name)} : {exact(text)}  " for name, texts in found.items()
+              for text in texts)]
+
+
+def _passages(project: Path, plan: dict[str, Any], command: str) -> str:
+    """What a draft would reveal. Offline, prepares nothing and gives no code."""
+    if plan["kind"] == "github-livrables":
+        stage = _stage(project, plan["stage"])
+    else:
+        stage = project_work_pr._directory(project, plan["milestone"])
+    files = github_pr.collect_files(stage, only=plan.get("only"))
+    found = private_texts.passages(project, plan["repo"], plan["sha"], files)
+    if not found:
+        return ("Aucun passage reconnu. Une reformulation ne se reconnaît pas : relis quand même "
+                "l'aperçu complet.")
+    word = private_texts.MARK + private_texts.agreement(
+        project, plan["repo"], plan["sha"], files, found)
+    return "\n".join([
+        "**Textes Notion privés présents dans cette PR** :", "",
+        *(f"- {exact(name)} : « {exact(text)} »" for name, texts in found.items()
+          for text in texts), "",
+        "Le plus sûr : retire-les des fichiers. Si tu veux vraiment les rendre publics, tape la "
+        "commande ainsi ; elle montrera tout, puis demandera encore un code :", "",
+        f"```\n/{command} {word}\n```", "",
+        "Ce mot ne vaut que pour ces passages, ces fichiers et ce commit."])
 
 
 def _stage(project: Path, label: str) -> Path:
@@ -236,12 +270,13 @@ def _compared(old: str, new: str) -> list[str]:
 
 def _work(runtime: Path, project: Path, plan: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
     made = project_work_pr.plan(runtime, project.name, plan["repo"], plan["sha"], plan["branch"],
-                                plan["milestone"], plan["paths"])
+                                plan["milestone"], plan["paths"], plan.get("disclose"))
     original = project_work_pr._linked(project, plan["repo"], plan["sha"])
     known = {item["path"]: item for item in made["files"]}
     rows = ["Comparaison complète avec la copie du dépôt gardée dans le projet "
             "(**−** retiré, **+** ajouté, · inchangé).  "]
     stage = project_work_pr._directory(project, plan["milestone"])
+    rows += _made_public(project, plan, github_pr.collect_files(stage))
     for name, content in github_pr.collect_files(stage):
         item = known.pop(name)
         old = (original / name).read_bytes() if item["change"] == "modified" else b""
@@ -347,6 +382,7 @@ def _refresh(runtime: Path, project: Path, plan: dict[str, Any]
                         "encore valables sont gardées.  ")
     rows += ["- Les missions en cours gardent leur commit : leur résultat est comparé au nouveau. "
              "Une PR préparée avant demande un nouvel aperçu et un nouveau code.  ",
+             "- Une PR envoyée d'ici est relue aussi : un texte identique ne prouve pas sa fusion.  ",
              f"- Limites : textes seulement, {source_connectors.MAX_FILES} fichiers au plus, même "
              "périmètre que la première lecture. Ce qui n'est pas lu est nommé.  "]
     return {}, rows
@@ -406,6 +442,7 @@ KINDS: dict[str, tuple[str, str, tuple[str, ...], tuple[str, ...], Builder]] = {
 }
 NAMES = {"repo": "Dépôt", "sha": "Commit", "branch": "Nouvelle branche", "stage": "Dossier",
          "paths": "Périmètre déclaré", "milestone": "Jalon", "only": "Fichiers choisis",
+         "disclose": "Accord de rendre public",
          "dossier": "Dossier de changement", "item": "Ligne",
          "page": "Page", "block": "Bloc", "title": "Titre de la PR",
          "body": "Description de la PR"}
@@ -431,7 +468,8 @@ def _build(runtime: Path, project: Path, plan: dict[str, Any]
                  "perd."]
         if source_connectors._local_only(project):
             rows.append("- ⚠ Ce projet contient des **notes Notion personnelles**, réservées à "
-                        "ce PC : vérifiez que rien n'en est repris.")
+                        "ce PC. Les passages reconnus sont refusés ; une reformulation ne se "
+                        "reconnaît pas : relisez.")
     last = next((r for r in _receipts(project) if r.get("target") == _target(plan)), None)
     if action == WRITE and last is not None and last.get("state") != "DONE":
         rows.append("- ⚠ Une tentative précédente sur cette cible n'a pas abouti : **contrôlez "
@@ -520,8 +558,17 @@ def command(runtime: Path, project: Path, op: str, args: str) -> str:
         args, page = matched.group(1), matched.group(2)
     first, _, text = args.partition("\n")
     words = first.split()
+    only_passages = op == "depot" and words[0] == "passages"
+    if only_passages:
+        words = words[1:]
+        if not words or words[0] not in ("livrables", "travail"):
+            raise ValueError("usage : `/depot passages` suivi de la commande `livrables` ou "
+                             "`travail` complète")
     name, rest = words[0], words[1:]
     plan: dict[str, Any] = {"kind": f"{SERVICES[op]}-{name}"}
+    if name in ("livrables", "travail") and op == "depot" and rest \
+            and rest[-1].startswith(private_texts.MARK):
+        plan["disclose"] = rest.pop().removeprefix(private_texts.MARK)
     if text and name != "modifier":
         raise ValueError(f"une seule ligne attendue : `/{op}` montre l'usage")
     if plan["kind"] == "notion-relire" and not rest:
@@ -569,6 +616,8 @@ def command(runtime: Path, project: Path, op: str, args: str) -> str:
                  "paths": sorted(rest[4].split(","))}
     else:
         raise ValueError(f"commande incomplète ou inconnue : `/{op}` montre l'usage")
+    if only_passages:
+        return _passages(project, plan, f"{op} {name} {' '.join(rest)}")
     return _offer(runtime, project, plan, f"{op} {' '.join(words)}", page)
 
 
@@ -617,11 +666,14 @@ def _refreshed(runtime: Path, project: Path, plan: dict[str, Any]) -> str:
     known = change_dossier._latest_reference(project, repository)["commit"]
     if commit == known:
         change_publications.confirm_remote(project, repository, commit)
-        return f"aucun nouveau commit : {commit} est toujours le dernier de la branche principale"
+        return " ; ".join([
+            f"aucun nouveau commit : {commit} est toujours le dernier de la branche principale",
+            *change_publications.confirm_merges(project, repository)])
     done = github_refresh.refresh(runtime, project.name, repository, commit, apply=True,
                                   by_code=True)
     kinds = {"added": "ajouté(s)", "modified": "modifié(s)", "removed": "supprimé(s)"}
     counts = {kind: sum(row["change"] == kind for row in done["changes"]) for kind in kinds}
+    seen = change_publications.confirm_merges(project, repository)
     analysis = done["change_analysis"]
     text = (f"nouvelle référence {commit} (avant : {known}) : "
             + (", ".join(f"{count} {kinds[kind]}" for kind, count in counts.items() if count)
@@ -633,7 +685,7 @@ def _refreshed(runtime: Path, project: Path, plan: dict[str, Any]) -> str:
     label = change_dossier.RESULTS.get(analysis["status"], analysis["status"])
     return text + label.lower() + (
         f", dossier {analysis['dossier_id']}" if analysis.get("dossier_id") else "") \
-        + " ; `/changement` montre la suite"
+        + "".join(f" ; {row}" for row in seen) + " ; `/changement` montre la suite"
 
 
 def _send(repo: Path, runtime: Path, project: Path, plan: dict[str, Any], *,
@@ -659,7 +711,7 @@ def _send(repo: Path, runtime: Path, project: Path, plan: dict[str, Any], *,
         return _draft(project_work_pr.publish(
             runtime, project.name, plan["repo"], plan["sha"], plan["branch"], plan["milestone"],
             plan["paths"], approve_repo=plan["repo"], approve_sha256=plan["approval"],
-            title=plan["title"], body=plan["body"]))
+            title=plan["title"], body=plan["body"], disclosed=plan.get("disclose")))
     with contextlib.ExitStack() as held:
         with _unsent():
             held.enter_context(worker_lock(runtime))
@@ -673,7 +725,8 @@ def _send(repo: Path, runtime: Path, project: Path, plan: dict[str, Any], *,
                 repo=plan["repo"], base="main", base_sha=plan["sha"], branch=plan["branch"],
                 changes=stage, title=plan["title"],
                 body=plan["body"], approve_repo=plan["repo"],
-                approve_manifest=plan["manifest"], only=plan.get("only")))
+                approve_manifest=plan["manifest"], only=plan.get("only"),
+                disclosed=plan.get("disclose")))
         if kind == "notion-comparer":
             return _compare(runtime, project, plan), {}
         if kind == "notion-modifier":
@@ -772,6 +825,8 @@ def _once(repo: Path, runtime: Path, project: Path, action: str, code: str) -> s
     if plan["kind"] == "notion-modifier":
         receipt |= {"block": plan["block"],
                     "expected_sha256": change_publications.digest(plan["new"])}
+    if "disclose" in plan:
+        receipt["disclosed"] = plan["disclose"]
     folder = project / RECEIPTS
     if folder.is_symlink():
         raise ValueError("reçus : dossier lié refusé")
@@ -844,5 +899,5 @@ def _keep_previous(project: Path, plan: dict[str, Any]) -> str:
 def _asked(payload: dict[str, Any] | None) -> dict[str, Any]:
     """What the person asked, without what the preparation had added to it."""
     asked = ("kind", "repo", "sha", "branch", "stage", "milestone", "paths", "page", "block",
-             "text", "only", "dossier", "item")
+             "text", "only", "disclose", "dossier", "item")
     return {name: payload[name] for name in asked if name in payload} if payload else {}
