@@ -281,7 +281,7 @@ def test_c_a_customised_document_keeps_its_text_and_its_mermaid(
     audit(runtime, mission)
     project_ui.complete(ROOT, runtime, mission)
     proposal = decision(reference, FREE)["proposal"]
-    assert proposal["origin"] == cm.MANUAL and not proposal["replaceable"]
+    assert proposal["origin"] == cm.MANUAL and proposal["replacement"] == cm.READ_AGAIN
     assert any("Mermaid" in text for text in proposal["limits"])
 
 

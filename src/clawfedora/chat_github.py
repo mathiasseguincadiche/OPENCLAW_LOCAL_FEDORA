@@ -123,6 +123,8 @@ def run(runtime: Path, current: str | None, arguments: str) -> str:
     if len(words) > 9:
         return "GitHub : trop d'arguments."
     try:
+        from clawfedora.change_missions import only_native_route
+
         project = _project(runtime, current)
         action = words[0]
         if action == "audit" and len(words) <= 2:
@@ -215,6 +217,7 @@ def run(runtime: Path, current: str | None, arguments: str) -> str:
             repo, sha, branch, label = words[1:]
             if read_json(project / "project.json").get("status") != "COMPLETE":
                 raise ValueError("projet non terminé : terminer d'abord l'audit et la livraison")
+            only_native_route(project)
             stage = _stage(project, label)
             with worker_lock(runtime):
                 plan = make_plan(
@@ -241,6 +244,7 @@ def run(runtime: Path, current: str | None, arguments: str) -> str:
                     raise ValueError("approbation différente du plan")
                 if read_json(project / "project.json").get("status") != "COMPLETE":
                     raise ValueError("projet non terminé")
+                only_native_route(project)
                 stage = _stage(project, plan["stage"])
                 _record(project, "pr", plan, "ATTEMPTED")
                 result = publish_draft(

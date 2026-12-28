@@ -157,6 +157,7 @@ La mission reçoit les fichiers de la référence d’arrivée du dossier, contr
 | La livraison n’est pas encore dans GitHub | Attends le commit exact. Sinon, `livraison` joint les fichiers livrés dans un dossier séparé |
 | Une version arrive pendant la mission | La mission finit sur sa référence, puis les contextes sont comparés |
 | Rien n’a changé pour cette ligne | La proposition reste utilisable |
+| Un fichier ajouté avec `avec` a changé, disparu ou bougé | Toutes les lignes de cette mission sont à réexaminer : ClawFedora ne sait pas laquelle s’en servait. Pour limiter cet effet, prépare une mission par document |
 | La ligne dépend de ce qui a changé | Le résultat est **obsolète** : gardé, jamais publiable, ligne à examiner |
 
 Le verdict de l’Auditeur vaut pour un commit précis. Il ne dit jamais que tout le projet est à jour.
@@ -167,14 +168,37 @@ Le verdict de l’Auditeur vaut pour un commit précis. Il ne dit jamais que tou
 | --- | --- |
 | Texte, Markdown, configuration jusqu’à 12 000 octets | Nouvelle version complète, à côté, avec les différences |
 | Texte plus long | Liste des passages à changer : une réponse locale risquerait d’être coupée |
-| PDF, Word, ODT, PowerPoint ou Excel produit ici et inchangé | Nouvelle édition refaite depuis sa source |
-| Le même, retouché à la main | Gardé à l’octet près. Les écarts de texte sont montrés pour Word et ODT |
-| Fichier Word, PowerPoint ou PDF présent seulement dans le dépôt | Non lu : la ligne reste `NON_VERIFIABLE`, à comparer à l’œil |
-| Schéma Draw.io produit ici et inchangé | Schéma et SVG refaits ensemble |
-| Schéma Draw.io personnalisé, SVG seul | Liste des éléments à changer |
+| Fichier Office ou PDF | Voir le tableau suivant |
+| Schéma Draw.io **et** SVG produits ici et inchangés | Refaits ensemble, même si tu n’as choisi que l’un des deux ; l’aperçu le dit |
+| L’un des deux est retouché, personnel ou absent | Liste des éléments à changer. Aucun des deux n’est refait |
 | Bloc Mermaid | Gardé à l’identique et signalé ; une réponse qui le modifie est refusée |
-| Source inchangée | Éditions actuelles réutilisées |
+| Texte finalement inchangé | Éditions actuelles gardées ; la mission conserve ses propres copies pour l’audit |
 | Ligne non choisie | Aucun fichier touché |
+
+### Fichiers Office et PDF : ce qui est possible
+
+| Situation | Refaire | Réutiliser | Version à côté | Lister les passages | Ce que tu fais |
+| --- | --- | --- | --- | --- | --- |
+| Produit par ClawFedora, avec sa source, inchangé (PDF compris) | Oui, si la source change | Oui, si elle ne change pas | Oui | — | Relire la nouvelle édition |
+| Produit ici, puis retouché | Non | Gardé tel quel | Non pour ce fichier ; sa source, oui | Écarts de texte pour Word et ODT seulement | Reporter les changements dans ton fichier |
+| Fichier du dépôt, sa source texte est aussi dans le dépôt | Non | — | Pour le texte source seulement | Pour le texte source seulement | Refaire toi-même le fichier depuis la source |
+| Word, PowerPoint, Excel ou PDF du dépôt, sans source | Non | — | Non | Non | Comparer à l’œil, puis `ACCEPTE_NON_VERIFIE` avec une raison |
+| Fichier texte absent de l’import | Non | — | Non | Non | Importer une copie qui le contient |
+| Autre fichier non lisible | Non | — | Non | Non | Comparer à l’œil |
+
+« Produit ici » veut dire : livré par ce projet, avec une empreinte connue, et un seul dépôt lié. Avec plusieurs dépôts, l’origine n’est plus prouvée et le fichier est traité comme personnel.
+
+### Remplacer un document
+
+Une mission ne remplace jamais rien. Chaque proposition dit ce que tu devras faire :
+
+| Mention | Sens |
+| --- | --- |
+| `POSSIBLE` | Document produit ici et inchangé : la nouvelle version peut prendre sa place après ton accord |
+| `A_RELIRE` | Document personnel ou retouché : une PR brouillon en remplacerait le texte. L’aperçu et la PR te le signalent |
+| `REPORT_HUMAIN` | Liste de changements : tu les reportes toi-même |
+
+C’est une information, pas un verrou. La protection, c’est ton code d’approbation, puis ta décision de fusionner.
 
 ### Arrêts
 
@@ -186,7 +210,7 @@ Une tâche a deux essais, puis s’arrête. Une coupure garde les tâches finies
 
 ### Vers une PR brouillon
 
-`/depot livrables`, dans la conversation de la mission, compare la proposition au bon commit et refuse un autre dépôt, une autre base ou une proposition obsolète ou refusée. Le suivi des destinations viendra avec G11-4. Limite : si une tâche produit aussi un PDF ou un fichier Office, son dossier n’est pas accepté par cette commande, qui ne publie que du texte.
+`/depot livrables`, dans la conversation de la mission, compare la proposition au bon commit et refuse un autre dépôt, une autre base ou une proposition obsolète ou refusée. C’est la seule commande acceptée : `/depot travail`, `!github` et le tableau de bord refusent une mission. Le suivi des destinations viendra avec G11-4. Limite : si une tâche produit aussi un PDF ou un fichier Office, son dossier n’est pas accepté par cette commande, qui ne publie que du texte.
 
 ## Sauvegarde, restauration, export et import
 

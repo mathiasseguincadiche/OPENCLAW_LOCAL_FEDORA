@@ -231,6 +231,15 @@ def _decision(value: Any) -> dict[str, Any] | None:
             _relative(row.get("path"), label="fichier proposé")
             if row.get("destination") is not None:
                 _relative(row["destination"], label="destination proposée")
+        if proposal.get("replacement") not in {"POSSIBLE", "A_RELIRE", "REPORT_HUMAIN"}:
+            raise SchemaError("remplacement proposé inconnu")
+        joined = proposal.get("joined")  # absent: nothing would say when it becomes obsolete
+        if not isinstance(joined, dict) or any(
+                digest is not None and not HEX64.fullmatch(str(digest))
+                for digest in joined.values()):
+            raise SchemaError("sources jointes invalides")
+        for path in joined:
+            _relative(path, label="source jointe")
     return copy.deepcopy(value)
 
 
@@ -520,6 +529,25 @@ def compare_context(before: dict[str, Any], after: dict[str, Any]) -> list[dict[
         differences.append({"field": path, "before": old, "after": new})
 
     walk(before, after, "")
+    return differences
+
+
+def joined_differences(joined: dict[str, Any], after: State, missing: dict[str, str],
+                       ) -> list[dict[str, Any]]:
+    """What moved among the files a person joined to a mission. The dossier's own context does
+    not follow them: without this, a proposal would outlive the sources it was written from."""
+    differences = []
+    for path, before in sorted(joined.items()):
+        now_there = after.identity(path)
+        if now_there == before:
+            continue
+        found: str | None = now_there
+        if found is None and path in missing:
+            found = f"indisponible ({missing[path]})"
+        elif found is None and (place := next(
+                (name for name in sorted(after.sizes) if after.identity(name) == before), None)):
+            found = f"déplacé vers {place}"
+        differences.append({"field": f"sources.{path}", "before": before, "after": found})
     return differences
 
 
@@ -2103,7 +2131,8 @@ def _next_item_id(items: list[dict[str, Any]]) -> str:
 def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]], after: State,
                      rules: list[dict[str, Any]], versions: dict[str, Any], analysis_id: str,
                      report: dict[str, Any], document_hashes: dict[str, str] | None = None,
-                     carried: list[dict[str, Any]] | None = None) -> None:
+                     carried: list[dict[str, Any]] | None = None,
+                     missing: dict[str, str] | None = None) -> None:
     items = dossier.setdefault("items", [])
     for row in carried or []:
         items.append(copy.deepcopy(row))
@@ -2150,6 +2179,9 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
                 before_context, move_context["from"], move_context["to"]
             )
         changes = compare_context(before_context, observed)
+        if decision.get("state") == "PROPOSE":
+            changes += joined_differences(
+                (decision.get("proposal") or {}).get("joined") or {}, after, missing or {})
         # Said unreadable by a person while the file is here: only a real return reopens it.
         if previous_availability == "NON_VERIFIABLE" and item["availability"] == "A_EXAMINER" \
                 and before_context.get("document") is None:
@@ -2520,7 +2552,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         dossier["coverage"] = coverage
         _reconcile_items(
             dossier, groups, after, applied, _version_values(after, applied), analysis_id,
-            report, document_hashes, carried,
+            report, document_hashes, carried, missing,
         )
         if destination_updates is not None:
             for item in dossier["items"]:

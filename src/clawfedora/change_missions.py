@@ -29,7 +29,7 @@ from typing import Any
 from clawfedora import approval_view, chat_approvals, source_connectors
 from clawfedora import change_dossier as cd
 from clawfedora.approval_view import exact
-from clawfedora.document_states import State
+from clawfedora.document_states import FolderState, State
 from clawfedora.project_common import (
     assert_no_symlinks,
     now,
@@ -69,7 +69,18 @@ MANUAL, PRODUCED, RETOUCHED = "MANUEL", "PRODUIT_INCHANGE", "PRODUIT_RETOUCHE"
 ORIGINS = {
     MANUAL: "aucune production connue : tes choix sont conservés",
     PRODUCED: "produit par ClawFedora et inchangé depuis",
-    RETOUCHED: "produit par ClawFedora puis retouché : jamais remplacé",
+    RETOUCHED: "produit par ClawFedora puis retouché : tes retouches sont conservées",
+}
+# What may happen to the current document. Nothing here is a lock: every replacement is a draft
+# pull request that a person reads and merges. It decides what that person is told, and where.
+SIMPLE, READ_AGAIN, BY_HAND = "POSSIBLE", "A_RELIRE", "REPORT_HUMAIN"
+REPLACEMENTS = {
+    SIMPLE: "document produit ici et inchangé : la nouvelle version peut prendre sa place, après "
+            "ton accord",
+    READ_AGAIN: "document personnel ou retouché : il reste intact ici. Une PR brouillon en "
+                "remplacerait le texte : relis chaque ligne retirée avant de fusionner",
+    BY_HAND: "liste de changements : tu reportes toi-même les passages, le document n'est pas "
+             "remplacé",
 }
 ROLES = {
     "architecte-solutions": "Garder l'architecture, les décisions et les schémas cohérents.",
@@ -86,6 +97,10 @@ _OPERATIONS = re.compile(r"exploit|runbook|procedure|deploi|deploy|sauvegarde|ba
 _MERMAID = re.compile(r"(?ms)^[ \t]*(`{3,}|~{3,})[ \t]*mermaid\b.*?^[ \t]*\1[ \t]*$")
 LIMITS = ("Une génération terminée ne prouve pas que le document est juste : seul le verdict de "
           "l'Auditeur compte, et il vaut pour ce commit seulement.")
+
+
+UNREADABLE = ("l'atelier ne lit pas ce fichier du dépôt (Office, PDF, image, ou absent de la "
+              "copie). Aucune mission ne peut le préparer, ni en lister les passages")
 
 
 class MissionError(cd.ChangeError):
@@ -205,13 +220,23 @@ def assert_running(project: Path) -> dict[str, Any] | None:
     return request
 
 
-def _differences(item: dict[str, Any] | None, line: dict[str, Any]) -> list[dict[str, Any]]:
+def _current(reference: Path, dossier: dict[str, Any]) -> FolderState:
+    """The files of the reference the dossier follows now."""
+    target = dossier["source"]["target"]
+    return cd._snapshot_for_ref(reference, dossier["source"]["repository"],
+                                target if "snapshot" in target
+                                else {"commit": cd._reference_commit(target)})
+
+
+def _differences(item: dict[str, Any] | None, line: dict[str, Any], after: FolderState,
+                 ) -> list[dict[str, Any]]:
     """What moved on this line since the mission was asked."""
     if item is None:
         return [{"field": "ligne", "before": line["target"], "after": "retirée du dossier"}]
     if item["target"] != line["target"]:
         return [{"field": "emplacement", "before": line["target"], "after": item["target"]}]
-    return cd.compare_context(line["context"], item.get("observed_context") or {})
+    return [*cd.compare_context(line["context"], item.get("observed_context") or {}),
+            *cd.joined_differences(line["joined"], after, cd._missing(after.root))]
 
 
 def assert_startable(project: Path) -> dict[str, Any] | None:
@@ -243,10 +268,11 @@ def assert_startable(project: Path) -> dict[str, Any] | None:
                                    "commence pas." + again)
             return request
         rows = {item["id"]: item for item in dossier["items"]}
+        after = _current(reference, dossier)
         for line in request["items"]:
             item = rows.get(line["id"])
             if item is None or cd.effective_state(item) != "A_ACTUALISER" \
-                    or _differences(item, line):
+                    or _differences(item, line, after):
                 raise MissionError(f"la ligne {line['id']} ({line['target']}) a changé depuis la "
                                    "demande : la mission ne commence pas." + again)
     return request
@@ -363,14 +389,20 @@ def _origin(current: str, produced: set[str]) -> str:
     return PRODUCED if current in produced else RETOUCHED if produced else MANUAL
 
 
-def _proposed(dossiers: list[dict[str, Any]], target: str) -> set[str]:
-    """Fingerprints of the versions earlier missions proposed for this document."""
-    return {str(row["sha256"]) for dossier in dossiers for item in dossier["items"]
+def _proposed(dossiers: list[dict[str, Any]], repository: str, target: str) -> set[str]:
+    """Fingerprints of the versions earlier missions wrote for this document, in this repository.
+
+    A closed or abandoned dossier, a refused or obsolete proposal count too: this says who wrote
+    these exact bytes, not whether they were accepted. A version written from a personal
+    document still carries that person's text: it never makes the document ours."""
+    return {str(row["sha256"]) for dossier in dossiers
+            if dossier["source"]["repository"] == repository for item in dossier["items"]
             for decision in [item.get("decision"), *(
                 (event.get("previous") or {}).get("decision") for event in dossier["history"]
                 if event.get("item") == item["id"] and isinstance(event.get("previous"), dict))]
             if isinstance(decision, dict)
-            for row in (decision.get("proposal") or {}).get("files", [])
+            and (decision.get("proposal") or {}).get("origin") == PRODUCED
+            for row in decision["proposal"]["files"]
             if row.get("destination") == target}
 
 
@@ -451,43 +483,83 @@ def _sibling(target: str) -> str | None:
     return None if other is None else target[:-len(_suffix(target))] + other
 
 
-def _line(reference: Path, item: dict[str, Any], after: State, dossiers: list[dict[str, Any]],
-          ) -> dict[str, Any]:
+def _asked_before(dossier: dict[str, Any], item: dict[str, Any]) -> str | None:
+    """The mission whose proposal, sent back since, was made for this very context."""
+    for event in reversed(dossier["history"]):
+        previous = event.get("previous")
+        if event.get("item") != item["id"] or not isinstance(previous, dict):
+            continue
+        decision = previous.get("decision")
+        if isinstance(decision, dict) and decision.get("proposal") \
+                and not previous.get("invalidations") \
+                and not cd.compare_context(decision["context"], item["observed_context"]):
+            return str(decision["mission"])
+    return None
+
+
+def _line(reference: Path, dossier: dict[str, Any], item: dict[str, Any], after: State,
+          dossiers: list[dict[str, Any]]) -> dict[str, Any]:
     """How one chosen line will be prepared, from what is known of its document."""
-    target = item["target"]
+    target, repository = item["target"], dossier["source"]["repository"]
     known, sources = _produced(reference)
     _rules, mapping, _raw = cd._private_map(reference)
+    # The delivery map names no repository: it speaks of this one only when it is alone.
+    alone = set(cd._repositories(reference)) == {repository}
+
+    def origin(path: str) -> str:
+        content = after.read(path, source_connectors.MAX_FILE_BYTES) or b""
+        made = {known[name] for name, place in mapping.items()
+                if alone and place == path and name in known}
+        return _origin(_sha(content), made | _proposed(dossiers, repository, path))
+
     raw = after.read(target, source_connectors.MAX_FILE_BYTES) if target in after.sizes else None
     if raw is None:
         raise MissionError(f"{target} : document absent de la copie du dépôt ; l'importer "
                            "(`/depot lire … chemins`) ou classer la ligne autrement")
-    packages = [name for name, place in mapping.items() if place == target]
-    made = {known[name] for name in packages if name in known} | _proposed(dossiers, target)
+    packages = [name for name, place in mapping.items() if alone and place == target]
     line: dict[str, Any] = {
         "id": item["id"], "target": target, "document_sha256": _sha(raw),
-        "size": len(raw), "role": _role(target), "origin": _origin(_sha(raw), made),
+        "size": len(raw), "role": _role(target), "origin": origin(target),
         "context": copy.deepcopy(item["observed_context"]),
         "reasons": copy.deepcopy(item["reasons"]),
         "decision_note": str((item.get("decision") or {}).get("note", "")),
         "editions": [], "limits": [],
     }
+    if not alone and target in mapping.values():
+        line["limits"].append("plusieurs dépôts sont liés à ce projet : ta correspondance de "
+                              "livraison ne dit pas lequel, elle ne prouve donc pas l'origine")
+    if earlier := _asked_before(dossier, item):
+        line["limits"].append(f"la mission {earlier} a déjà préparé ce document pour ce même "
+                              "contexte : ceci lance une nouvelle génération, l'ancienne "
+                              "proposition est gardée")
     suffix, sibling = _suffix(target), _sibling(target)
     if suffix == ".svg" and sibling not in after.sizes:
-        line |= {"mode": LIST, "limits": ["SVG sans source Draw.io : signalé, jamais refait seul"]}
+        line["mode"] = LIST
+        line["limits"].append("SVG sans source Draw.io : signalé, jamais refait seul")
     elif suffix in {".drawio", ".svg"}:
-        line["mode"] = PAIR if line["origin"] == PRODUCED else LIST
-        if line["mode"] == LIST:
-            line["limits"].append("schéma personnalisé : aucune retouche ciblée n'est possible, "
-                                  "les éléments à changer sont listés")
+        # Both halves are written again together: each one must be ours and untouched.
+        halves = {path: origin(path) if path in after.sizes else None
+                  for path in (target, str(sibling))}
+        if set(halves.values()) == {PRODUCED}:
+            line["mode"] = PAIR
+            line["limits"].append(f"{sibling} est refait aussi : un schéma et son SVG vont "
+                                  "ensemble, les deux originaux restent en place")
+        else:
+            line["mode"] = LIST
+            line["limits"] += [f"{path} : " + (ORIGINS[kind] if kind else
+                                               "absent de la copie, son état est inconnu")
+                               for path, kind in halves.items() if kind != PRODUCED]
+            line["limits"].append("schéma non refait : aucune retouche ciblée n'est possible, les "
+                                  "éléments à changer sont listés")
     elif suffix in OFFICE:
-        line |= {"mode": LIST, "limits": ["aucun outil ne modifie un fichier Office ou PDF existant "
-                                          "(prévu en E05) : les passages à changer sont listés"]}
+        raise MissionError(f"{target} : {UNREADABLE}")
     elif suffix in TEXTS and len(raw) <= MAX_WHOLE_BYTES:
         line["mode"] = WHOLE
     else:
-        line |= {"mode": LIST, "limits": [
+        line["mode"] = LIST
+        line["limits"].append(
             f"document de {len(raw)} octets : au-delà de {MAX_WHOLE_BYTES}, une réponse locale "
-            "risque d'être coupée, les passages à changer sont listés"]}
+            "risque d'être coupée, les passages à changer sont listés")
     if suffix == ".md" and _MERMAID.search(raw.decode("utf-8", "replace")):
         line["limits"].append("schéma Mermaid existant : signalé et gardé à l'identique")
     if suffix in {".md", ".json"} and line["mode"] == WHOLE:
@@ -624,6 +696,11 @@ def _chosen(dossier: dict[str, Any], names: list[str], *, abandoned: bool = Fals
         if state == "PROPOSE":
             raise MissionError(f"{name} : une proposition auditée existe déjà pour ce contexte, rien "
                                f"n'est refait (`/changement proposition {dossier['id']} {name}`)")
+        if state == "NON_VERIFIABLE":
+            raise MissionError(
+                f"{name} : {UNREADABLE}. Compare-le à l'œil, puis `/changement decider "
+                f"{dossier['id']} {name} ACCEPTE_NON_VERIFIE raison`. S'il vient d'un texte du "
+                "dépôt, c'est ce texte qu'une mission peut préparer")
         if state != "A_ACTUALISER":
             raise MissionError(f"{name} est {state} : la classer d'abord A_ACTUALISER "
                                f"(`/changement decider {dossier['id']} {name} A_ACTUALISER raison`)")
@@ -678,7 +755,7 @@ def _build(reference: Path, order: dict[str, Any]) -> tuple[dict[str, Any], dict
                   "decision": copy.deepcopy(item.get("decision")), "limits": []}
                  for item in dossier["items"]]
     else:
-        lines = [_line(reference, item, sources.after, dossiers)
+        lines = [_line(reference, dossier, item, sources.after, dossiers)
                  for item in _chosen(dossier, order["items"])]
         _shared_task(lines)
     requested = sorted({*order.get("paths", []), *(line["target"] for line in lines)}
@@ -699,6 +776,10 @@ def _build(reference: Path, order: dict[str, Any]) -> tuple[dict[str, Any], dict
         line["source"] = sources.places.get(line["target"])
         if (other := _sibling(line["target"])) and other in sources.after.sizes:
             sources.add(other)
+        if not control:
+            # Nobody said which line a joined file serves: it counts for all of them.
+            joined = {*order.get("paths", []), *([other] if other else [])} - {line["target"]}
+            line["joined"] = {path: sources.after.identity(path) for path in sorted(joined)}
     if len(sources.files) > source_connectors.MAX_FILES or sum(
             map(len, sources.files.values())) > source_connectors.MAX_TOTAL_BYTES:
         raise MissionError(f"plus de {source_connectors.MAX_FILES} fichiers ou de "
@@ -722,6 +803,7 @@ def _build(reference: Path, order: dict[str, Any]) -> tuple[dict[str, Any], dict
         "changes": [row for row in dossier["changes"] if row["path"] in requested],
         "sources": {
             "folders": sources.folders(), "requested": requested, "absent": absent,
+            "joined": sorted(set(order.get("paths", []))),
             "files": [{"path": name, "sha256": _sha(raw), "size": len(raw)}
                       for name, raw in sorted(sources.files.items())],
             "out_of_scope": len(others), "out_of_scope_first": others[:200],
@@ -848,6 +930,11 @@ def _summary(reference: Path, request: dict[str, Any]) -> list[str]:
         f"- Fichiers joints : {len(sources['files'])} · autres fichiers du dépôt, non joints : "
         f"{sources['out_of_scope']}",
     ]
+    if sources["joined"]:
+        rows.append(f"- Joints à ta demande : {exact(', '.join(sources['joined']))}. Leur rôle "
+                    "précis n'est pas connu : si l'un d'eux change, toutes les lignes de cette "
+                    "mission sont à réexaminer. Pour limiter cet effet, prépare une mission par "
+                    "document")
     if sources["absent"]:
         rows.append("- Absents : " + exact("; ".join(
             f"{row['path']} ({row['reason']})" for row in sources["absent"][:6])))
@@ -950,10 +1037,12 @@ def _files(mission: Path, line: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
-def _proposal(mission: Path, line: dict[str, Any]) -> dict[str, Any]:
+def _proposal(mission: Path, line: dict[str, Any], reference: Path) -> dict[str, Any]:
     files = _files(mission, line)
     result = {"mode": line["mode"], "origin": line["origin"], "files": files,
-              "replaceable": line["origin"] == PRODUCED and line["mode"] != LIST,
+              "replacement": BY_HAND if line["mode"] == LIST else
+              SIMPLE if line["origin"] == PRODUCED else READ_AGAIN,
+              "joined": copy.deepcopy(line["joined"]),
               "limits": copy.deepcopy(line["limits"]), "unchanged": False}
     if line["mode"] == WHOLE:
         old = (mission / "intake" / line["source"]).read_text(encoding="utf-8")
@@ -966,9 +1055,14 @@ def _proposal(mission: Path, line: dict[str, Any]) -> dict[str, Any]:
         result["unchanged"] = old == new
         if result["removed"] > max(20, len(old.split("\n")) // 3):
             result["limits"].append("plus d'un tiers des lignes est retiré : à comparer avec soin")
+        made = [row for row in line["editions"] if row["state"] == PRODUCED]
+        kept = [row["path"] for row in made if (reference / row["path"]).is_file()
+                and not (reference / row["path"]).is_symlink()
+                and sha256_file(reference / row["path"]) == row["sha256"]]
+        result["limits"] += [f"{row['path']} a été retouché pendant la mission : il est gardé"
+                             for row in made if row["path"] not in kept]
         if old == new:  # same source: the editions already here are the right ones
-            result["reused"] = [row["path"] for row in line["editions"]
-                                if row["state"] == PRODUCED]
+            result["reused"] = kept
     return result
 
 
@@ -993,7 +1087,7 @@ def collect(mission: Path, *, at: datetime | None = None) -> dict[str, Any]:
         if cd._analysis_blockers(reference, dossier, cd._load_state(reference)):
             return {**base, "status": "ANALYSIS_DUE", "results": {}}
         results = ({} if request["type"] == CONTROL else
-                   {line["id"]: _collect_line(dossier, mission, entry, line, review, at)
+                   {line["id"]: _collect_line(dossier, mission, entry, line, review, at, reference)
                     for line in request["items"]})
         entry |= {"state": COLLECTED, "collected_at": now(), "review_sha256": review,
                   "results": results}
@@ -1005,9 +1099,10 @@ def collect(mission: Path, *, at: datetime | None = None) -> dict[str, Any]:
 
 
 def _collect_line(dossier: dict[str, Any], mission: Path, entry: dict[str, Any],
-                  line: dict[str, Any], review: str, at: datetime | None) -> dict[str, Any]:
+                  line: dict[str, Any], review: str, at: datetime | None, reference: Path,
+                  ) -> dict[str, Any]:
     item = next((row for row in dossier["items"] if row["id"] == line["id"]), None)
-    changed = _differences(item, line)
+    changed = _differences(item, line, _current(reference, dossier))
     if item is None or changed:
         return {"state": "OBSOLETE", "differences": changed[:20]}
     state = cd.effective_state(item, at=at)
@@ -1019,7 +1114,7 @@ def _collect_line(dossier: dict[str, Any], mission: Path, entry: dict[str, Any],
         return {"state": "OBSOLETE", "differences": [{
             "field": "décision", "before": "A_ACTUALISER",
             "after": f"reprise par la mission {newer}" if newer else state}]}
-    proposal = _proposal(mission, line)
+    proposal = _proposal(mission, line, reference)
     previous = copy.deepcopy(item["decision"])
     item["decision"] = {
         "state": "PROPOSE", "at": now(), "by": "mission",
@@ -1075,6 +1170,13 @@ def collect_pending(reference: Path) -> list[dict[str, Any]]:
     return results
 
 
+def _why(results: dict[str, Any]) -> str:
+    """The first reasons a result is obsolete, in words."""
+    return " ; ".join(
+        f"{name} : " + ", ".join(cd._difference_text(row) for row in result["differences"][:3])
+        for name, result in results.items() if result["state"] == "OBSOLETE")
+
+
 def delivery_text(result: dict[str, Any]) -> str:
     status = str(result.get("status"))
     if status == "COLLECTED":
@@ -1083,7 +1185,7 @@ def delivery_text(result: dict[str, Any]) -> str:
         old = [name for name, row in rows.items() if row["state"] == "OBSOLETE"]
         text = (f" Dossier `{result['dossier']}` du projet `{result['reference']}` actualisé"
                 + (f" : proposition prête pour {', '.join(ready)}" if ready else "")
-                + (f" ; résultat obsolète pour {', '.join(old)}, gardé mais non publiable"
+                + (f" ; résultat obsolète, gardé mais non publiable ({_why(rows)})"
                    if old else "") + ".")
         return text + " Rien n'est publié."
     if status == "ERROR":
@@ -1110,6 +1212,36 @@ def control_root(reference: Path, dossier: dict[str, Any], proof: str) -> Path |
 
 
 # ------------------------------------------------------------------------ before a publication
+
+def only_native_route(project: Path) -> None:
+    """The other ways to a pull request do not know the dossier: a mission never takes them."""
+    if load(project) is not None:
+        raise MissionError("les documents d'une mission se proposent seulement avec `/depot "
+                           "livrables`, dans la conversation OpenClaw de la mission")
+
+
+def _companions(dossier: dict[str, Any], mission: str, item: str) -> str:
+    """Each line keeps its own state; but a text may have used another one of its mission."""
+    entry = next((row for row in dossier.get("missions", []) if row["id"] == mission), None)
+    lost = [row["id"] for row in dossier["items"] if entry and row["id"] in entry["items"]
+            and row["id"] != item and not (cd.effective_state(row) == "PROPOSE"
+                                           and row["decision"].get("mission") == mission)]
+    return (f"Même mission : {', '.join(lost)} n'est plus une proposition valable. Ce texte a pu "
+            "s'en servir : relis-le avant de l'utiliser." if lost else "")
+
+
+def personal_documents(project: Path, files: list[str]) -> list[str]:
+    """The documents whose own text a draft would replace."""
+    request = load(project)
+    if request is None:
+        return []
+    dossier = _mission_dossier(_reference(project, request), request)
+    return [str(row["destination"]) for item in dossier["items"]
+            if cd.effective_state(item) == "PROPOSE"
+            and item["decision"].get("mission") == project.name
+            and item["decision"]["proposal"]["replacement"] == READ_AGAIN
+            for row in item["decision"]["proposal"]["files"] if row["destination"] in files]
+
 
 def publication_base(project: Path, repository: str, commit: str, stage: str,
                      contents: list[tuple[str, bytes]]) -> tuple[State | None, str]:
@@ -1150,8 +1282,13 @@ def publication_base(project: Path, repository: str, commit: str, stage: str,
             if ready.get(name) != _sha(content):
                 raise MissionError(f"{name} : proposition obsolète, refusée ou non prévue pour le "
                                    "dépôt ; elle est gardée mais ne se publie pas")
-        return cd._snapshot_for_ref(reference, repository, {"commit": commit}), (
-            f"Verdict de l'Auditeur valable pour le commit {request['commit']}.")
+        warnings = sorted({_companions(dossier, project.name, item["id"])
+                           for item in dossier["items"] if cd.effective_state(item) == "PROPOSE"
+                           and item["decision"].get("mission") == project.name
+                           and any(row["destination"] in dict(contents)
+                                   for row in item["decision"]["proposal"]["files"])} - {""})
+        return cd._snapshot_for_ref(reference, repository, {"commit": commit}), " ".join([
+            f"Verdict de l'Auditeur valable pour le commit {request['commit']}.", *warnings])
 
 
 # ---------------------------------------------------------------------------- commands
@@ -1171,7 +1308,8 @@ def _state_text(reference: Path, entry: dict[str, Any]) -> str:
         return "abandonnée, résultats gardés"
     if entry["state"] == COLLECTED:
         old = sum(row["state"] == "OBSOLETE" for row in entry["results"].values())
-        return ("livrée et auditée" + (f", {old} résultat(s) obsolète(s)" if old else ""))
+        return ("livrée et auditée"
+                + (f", {old} résultat(s) obsolète(s) ({_why(entry['results'])})" if old else ""))
     mission = _existing(reference, entry)
     if mission is None:
         return "projet de mission absent"
@@ -1266,7 +1404,11 @@ def _shown(reference: Path, dossier: dict[str, Any], item: dict[str, Any]) -> st
                          "**obsolète** : gardée pour mémoire, elle ne se publie pas"),
             f"Mission : `{decision['mission']}` · verdict de l'Auditeur pour le commit "
             f"{decision['commit']}",
-            f"Nature : {MODES[proposal['mode']]} · {ORIGINS[proposal['origin']]}"]
+            f"Nature : {MODES[proposal['mode']]} · {ORIGINS[proposal['origin']]}",
+            f"Document actuel : {REPLACEMENTS[proposal['replacement']]}"]
+    rows += ["Obsolète parce que : " + exact("; ".join(cd._difference_text(row) for row in
+                                                       invalidation["differences"][:5]))
+             for invalidation in item.get("invalidations", [])]
     rows += [f"Fichier : {exact(row['path'])} · SHA-256 {row['sha256']}" for row in proposal["files"]]
     if "added" in proposal:
         rows.append(f"Lignes : +{proposal['added']} −{proposal['removed']}")
@@ -1275,6 +1417,8 @@ def _shown(reference: Path, dossier: dict[str, Any], item: dict[str, Any]) -> st
                     + (f", édition(s) réutilisée(s) : {', '.join(proposal['reused'])}"
                        if proposal.get("reused") else "") + ".")
     rows += [f"Limite : {exact(text)}" for text in proposal["limits"]]
+    if current and (warning := _companions(dossier, str(decision["mission"]), item["id"])):
+        rows.append(warning)
     entry = next((row for row in dossier.get("missions", [])
                   if row["id"] == decision["mission"]), None)
     mission = _existing(reference, entry) if entry else None

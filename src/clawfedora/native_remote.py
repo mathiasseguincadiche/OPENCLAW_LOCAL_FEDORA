@@ -131,6 +131,11 @@ def _deliverables(runtime: Path, project: Path, plan: dict[str, Any]
             "· inchangé).  " if base is not None else
             "Contenu complet. Un fichier du même nom dans le dépôt serait remplacé dans la "
             "proposition.  ", *([note + "  "] if note else [])]
+    personal = change_missions.personal_documents(project, [name for name, _content in files])
+    rows += [f"⚠ {exact(name)} : {change_missions.REPLACEMENTS[change_missions.READ_AGAIN]}.  "
+             for name in personal]
+    warning = ["À relire ligne par ligne avant toute fusion, car chacun est un document personnel "
+               "ou retouché : " + ", ".join(personal) + "."] if personal else []
     for name, content in files:
         rows += _file(name, content, known.pop(name, ""))
         raw = base.read(name, source_connectors.MAX_FILE_BYTES) \
@@ -146,7 +151,7 @@ def _deliverables(runtime: Path, project: Path, plan: dict[str, Any]
     if known:
         raise ValueError("un fichier a changé pendant la lecture : recommencez")
     return {"manifest": made["manifest_sha256"], "title": chat_github.DRAFT_TITLE,
-            "body": chat_github.DRAFT_BODY}, rows
+            "body": "\n\n".join([chat_github.DRAFT_BODY, *warning])}, rows
 
 
 def _compared(old: str, new: str) -> list[str]:

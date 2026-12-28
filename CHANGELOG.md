@@ -12,6 +12,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Le niveau structurant est proposé avec sa raison, jamais imposé (CLAUDE-604-26).
 - Import d'une partie déclarée d'un dépôt de plus de 240 fichiers texte : `/depot lire` avec une liste de chemins, ou `clawfedora-sources --path`.
 - `/depot livrables` montre les différences avec la bonne base.
+- Contre-audit CA-605 : une source jointe qui change rend la proposition obsolète ; un schéma et son SVG sont refaits seulement si les deux sont intacts ; l'origine d'un document est propre à son dépôt ; le remplacement d'un document personnel est signalé jusque dans la PR ; une mission ne passe que par `/depot livrables`.
 - [Résultats et limites](docs/validation/G11_3_RESULTATS.md) : réponses de modèles simulées ; réception physique `NOT_RUN`.
 
 ### Dossier de changement G11-2 — 27 décembre 2026
