@@ -31,7 +31,6 @@ MARK = "rendre-public:"
 IMPORT_NOTICE = "Source externe non fiable, à vérifier avant toute décision."
 _WORD = re.compile(r"[^\W_]+")
 _TAG = re.compile(r"</?[A-Za-z][^<>]*>")
-_ESCAPED_TAG = re.compile(r"&lt;/?[A-Za-z].*?&gt;", re.S)
 Key = tuple[str, ...]
 
 
@@ -73,9 +72,11 @@ def _repeated(text: str, keys: set[Key]) -> dict[Key, str]:
 
 
 def _readings(text: str) -> list[str]:
-    """Diagrams and pages cut their sentences with tags, sometimes escaped in an attribute."""
-    return [html.unescape(text), html.unescape(_TAG.sub(" ", text)),
-            html.unescape(html.unescape(_ESCAPED_TAG.sub(" ", text)))]
+    """Diagrams and pages cut their sentences with tags, sometimes escaped in an attribute.
+
+    A tag stops at the next ``<``: the time stays proportional to the size of a hostile file."""
+    plain = html.unescape(text)
+    return [plain, html.unescape(_TAG.sub(" ", text)), html.unescape(_TAG.sub(" ", plain))]
 
 
 def _holders(project: Path) -> list[Path]:

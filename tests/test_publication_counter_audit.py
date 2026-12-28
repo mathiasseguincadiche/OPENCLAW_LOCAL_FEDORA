@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from test_change_triggers import SECOND
 
 from clawfedora import change_dossier as cd
 from clawfedora import change_publications as cp
-from clawfedora import github_pr, native_remote, private_texts
+from clawfedora import chat_github, github_pr, native_remote, private_texts
 from clawfedora.project_common import write_json
 
 BLOCK, PAGE, Desk, _mixed = (
@@ -59,11 +60,32 @@ def test_private_words_refuse_the_draft_before_any_code(desk: Desk, content: str
     '<tspan x="1" dy="9">du routeur de Mathilde</tspan></text></svg>',
     '<svg xmlns="http://www.w3.org/2000/svg"><text>&lt;b&gt;Le mot de&lt;/b&gt; passe du routeur '
     "de Mathilde</text></svg>",
+    '<mxCell value="&lt;div&gt;Le mot de &lt;b&gt;passe&lt;/b&gt; du routeur&lt;/div&gt; de '
+    'Mathilde" style="text"/>',
 ])
 def test_words_cut_by_the_markup_of_a_diagram_are_recognised(desk: Desk, content: str) -> None:
     project = _private(desk, content, "schema.svg")
     found = private_texts.passages(project, REPO, SECOND, [("schema.svg", content.encode())])
     assert set(found) == {"schema.svg"}
+
+
+def test_a_hostile_file_does_not_freeze_the_check() -> None:
+    """Without a bound, 100 000 opened tags take minutes instead of a fraction of a second."""
+    started = time.monotonic()
+    for piece in ("&lt;a", "<a", "&amp;lt;a"):
+        private_texts._readings(piece * 100_000)
+    assert time.monotonic() - started < 10
+
+
+@pytest.mark.parametrize("label", ["deliverables/absent", "deliverables/lien",
+                                   "deliverables/lien/dedans", "deliverables/../intake"])
+def test_only_a_real_folder_of_the_project_is_proposed(desk: Desk, label: str) -> None:
+    project, _stage = _mixed(desk)
+    outside = desk.runtime / "dehors/dedans"
+    outside.mkdir(parents=True)
+    (project / "deliverables/lien").symlink_to(outside.parent, target_is_directory=True)
+    with pytest.raises(ValueError, match="dossier"):
+        chat_github._stage(project, label)
 
 
 def test_ordinary_words_are_not_private(desk: Desk) -> None:

@@ -94,7 +94,7 @@ G11-4A-08 a été trouvé en corrigeant le contre-audit. G11-4A-07 a été trouv
 
 ## 6. Contre-audit de ChatGPT sur `931651d4`
 
-Les trois constats sont confirmés dans le code et corrigés. Tests : `tests/test_publication_counter_audit.py`. Sur l'ancien code, 25 des 31 cas échouent ; les 6 autres vérifient ce qui devait rester vrai, ou le nouveau module seul.
+Les trois constats sont confirmés dans le code et corrigés. Tests : `tests/test_publication_counter_audit.py`. Sur l'ancien code, 25 des 31 premiers cas échouent ; les 6 autres vérifient ce qui devait rester vrai, ou le nouveau module seul.
 
 | ID | Défaut confirmé | Correction |
 | --- | --- | --- |
@@ -102,6 +102,8 @@ Les trois constats sont confirmés dans le code et corrigés. Tests : `tests/tes
 | CA-606-01, sortie | — | Accord écrit séparé, lié aux passages, aux octets, au dépôt et au commit ; puis aperçu et code. Le refus et les reçus ne citent jamais le texte |
 | CA-606-02 | Un contenu identique sur `main` suffisait pour déclarer la PR fusionnée, même ouverte ou fermée | La fusion est lue sur GitHub : bonne PR, bon dépôt, bonne branche, vers `main`. Date et commit de fusion sont gardés comme preuve, revérifiée à chaque lecture du dossier. PR non relue : rien n'est déclaré publié |
 | CA-606-03 | Une publication GitHub restait `VERIFIEE` après un changement de ses sources, et une PR fusionnée ensuite le devenait | Même règle que Notion : `OBSOLETE`, sauf jugement écrit après une nouvelle relecture. PR ouverte signalée. Une décision sur une ligne ne couvre plus les autres fichiers de cette ligne |
+
+**Défaut de la correction, trouvé par CodeQL (P2).** Un fichier fabriqué pouvait bloquer la comparaison des textes privés pendant plusieurs minutes. Corrigé et testé. Quatre alertes de chemins sont aussi traitées : le dossier est maintenant choisi parmi ceux du disque, jamais construit depuis la demande.
 
 **Trois attentes de tests G11-4A ont changé.** L'avertissement privé est devenu un refus. Une publication dont la source n'est plus lue devient `OBSOLETE`, sa fusion restant un fait. Une PR rouverte sur GitHub repasse de `ECHEC` à `TENTEE` ; en échange, un envoi exige maintenant un accord en cours.
 
