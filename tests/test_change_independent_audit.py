@@ -840,7 +840,7 @@ def test_claude_604_20_level_rises_freely_and_falls_with_a_reason(tmp_path: Path
     value = dossier_fixture(root)
     cd.save_dossier(root, value)
     assert "audit indépendant" in cd.command(root, f"niveau {value['id']} structurant")
-    assert "ne le produit pas encore (lot G11-3)" in cd.render_status(root)
+    assert f"`/changement audit {value['id']}`" in cd.render_status(root)
     with pytest.raises(cd.ChangeError, match="exige une raison"):
         cd.command(root, f"niveau {value['id']} normal")
     with pytest.raises(cd.ChangeError, match="ne peut pas être mineur"):

@@ -416,7 +416,7 @@ def test_ca_604_03_ordinary_decision_proof_is_a_declaration_and_propose_stays_fu
         "to": "github:docs/exploitation.md", "state": "VERIFIEE", "proposal_sha256": "a" * 64,
     }]
     cd._write(cd.dossier_path(root, value["id"]), proposed)
-    with pytest.raises(cd.ChangeError, match="G11-3/G11-4"):
+    with pytest.raises(cd.ChangeError, match="G11-4"):
         cd.decide(root, value["id"], "i-01", "VERIFIE", "Trop tôt", proof="context/relecture.txt")
 
 

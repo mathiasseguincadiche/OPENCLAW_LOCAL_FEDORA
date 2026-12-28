@@ -195,3 +195,68 @@ def test_dry_run_never_contacts_remote_api(
     ]) == 0
     plan2 = json.loads(capsys.readouterr().out)
     assert plan2["notion_local_only"] is True
+
+
+def _big(monkeypatch: pytest.MonkeyPatch, more: list[dict[str, Any]] | None = None) -> None:
+    content = b"texte\n"
+    names = [f"docs/{number:03}.md" for number in range(260)]
+    names += ["a/README.md", "b/README.md", "VERSION.txt"]
+    tree = [{"type": "blob", "mode": "100644", "path": name, "sha": BLOB, "size": len(content)}
+            for name in names] + (more or [])
+
+    def github(path: str) -> dict[str, Any]:
+        if "/commits/" in path:
+            return {"sha": path.rsplit("/", 1)[1], "commit": {"tree": {"sha": TREE}}}
+        if "/git/trees/" in path:
+            return {"truncated": False, "tree": tree}
+        return {"encoding": "base64", "content": base64.b64encode(content).decode()}
+
+    monkeypatch.setattr(source_connectors, "_github", github)
+
+
+def test_a_repository_over_the_limit_is_read_by_a_declared_part(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runtime, project = _project(tmp_path)
+    _big(monkeypatch, [{"type": "blob", "mode": "100644", "path": "schema.png",
+                        "sha": BLOB, "size": 9}])
+    with pytest.raises(source_connectors.SourceImportError, match="liste des chemins"):
+        source_connectors.import_snapshot(
+            ROOT, runtime, "connector-test", github="example/OpsDesk", commit=COMMIT)
+    asked = ["VERSION.txt", "a/", "b/README.md", "docs/001.md", "absent.md", "schema.png"]
+    source = source_connectors.import_snapshot(
+        ROOT, runtime, "connector-test", github="example/OpsDesk", commit=COMMIT,
+        paths=asked)["source"]
+    part = source["selection"]
+    assert part["requested"] == sorted(asked)
+    # Two files of the same name keep their own folder.
+    assert sorted(part["imported"]) == [
+        "VERSION.txt", "a/README.md", "b/README.md", "docs/001.md"]
+    assert part["absent"] == ["absent.md"] and part["out_of_scope"] == 259
+    assert [row["path"] for row in part["not_imported"]] == ["schema.png"]
+    assert source["excluded_files"][0]["path"] == "schema.png"
+    assert {row["reason"] for row in source["excluded_files"][1:]} == {
+        source_connectors.OUT_OF_SCOPE}
+    directory = project / "intake" / ("GitHub-example-OpsDesk-" + COMMIT[:12])
+    assert len([path for path in directory.rglob("*.md")]) == 3
+    # The next commit keeps the same part: never the whole repository by surprise.
+    again = tmp_path / "again"
+    again.mkdir()
+    next_one = source_connectors.snapshot_again(again, "example/OpsDesk", "d" * 40, source)
+    assert next_one["commit"] == "d" * 40 and next_one["selection"]["imported"] == part["imported"]
+
+
+@pytest.mark.parametrize("paths", [
+    [], ["../secret"], ["/etc/passwd"], ["a", "a"], [""], ["docs//x"], ["x"] * 101])
+def test_a_declared_part_is_checked_before_any_download(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, paths: list[str],
+) -> None:
+    runtime, _project_path = _project(tmp_path)
+
+    def forbidden(_path: str) -> None:
+        raise AssertionError("réseau appelé")
+
+    monkeypatch.setattr(source_connectors, "_github", forbidden)
+    with pytest.raises(source_connectors.SourceImportError):
+        source_connectors.import_snapshot(
+            ROOT, runtime, "connector-test", github="example/OpsDesk", commit=COMMIT, paths=paths)

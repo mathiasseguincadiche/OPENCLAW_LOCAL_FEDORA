@@ -33,6 +33,7 @@ from typing import Any
 
 from clawfedora import (
     approval_view,
+    change_missions,
     chat_approvals,
     chat_files,
     chat_flow,
@@ -51,7 +52,7 @@ from clawfedora.project_worker import run_project_tasks, worker_lock
 MAX_REQUEST_BYTES = 40_000
 MAX_ARGS = 14_000
 ACTIONS = ("creation", "analyse", "plan", "revision", "livraison", "proposition",
-           "lecture", "publication")
+           "lecture", "publication", "mission")
 # Command -> (job, states of the project that allow it).
 JOBS = {
     "importer": ("import", {"INTAKE_READY"}),
@@ -352,6 +353,8 @@ def _approve(runtime: Path, repo: Path, request: dict[str, Any], args: str) -> s
             outcome = chat_approvals.consume(runtime, project.name, action, code, lambda _: None)
             raise ValueError(chat_flow.REFUSALS.get(outcome.reason, "confirmation refusée"))
         return _start(runtime, project, created, native_remote.JOBS[action], code=code)
+    if action == "mission":
+        return change_missions.approve(repo, runtime, project, code)
     if action == "proposition":
         return chat_projects.apply_approval(runtime, action, code, project.name)
     if action in ("revision", "livraison"):

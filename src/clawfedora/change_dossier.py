@@ -29,6 +29,7 @@ from clawfedora import (
 )
 from clawfedora.document_states import FolderState, State, differences
 from clawfedora.project_common import (
+    PROJECT_ID_RE,
     aggregate_records,
     assert_no_symlinks,
     now,
@@ -79,7 +80,7 @@ TRANSITIONS = {
     "A_EXAMINER": {"A_ACTUALISER", "SANS_OBJET", "DIFFERENCE_VOULUE", "REPORTE",
                    "VERIFIE", "NON_VERIFIABLE"},
     "A_ACTUALISER": {"PROPOSE"},
-    "PROPOSE": {"A_ACTUALISER", "VERIFIE"},
+    "PROPOSE": {"A_ACTUALISER", "A_EXAMINER", "VERIFIE"},
     "NON_VERIFIABLE": {"A_EXAMINER", "ACCEPTE_NON_VERIFIE"},
     "REPORTE": {"A_EXAMINER"},
 }
@@ -218,7 +219,43 @@ def _decision(value: Any) -> dict[str, Any] | None:
             raise SchemaError("un report exige une date et une raison")
     if "proof" in value and value["proof"] is not None:
         _relative(value["proof"], label="preuve")
+    if value.get("proposal") is not None:
+        proposal = value["proposal"]
+        if value["state"] != "PROPOSE" or not isinstance(proposal, dict) or not value.get("proof") \
+                or not isinstance(value.get("mission"), str) \
+                or not isinstance(proposal.get("files"), list) or not proposal["files"]:
+            raise SchemaError("proposition de mission invalide")
+        for row in proposal["files"]:
+            if not isinstance(row, dict) or not HEX64.fullmatch(str(row.get("sha256"))):
+                raise SchemaError("fichier proposé invalide")
+            _relative(row.get("path"), label="fichier proposé")
+            if row.get("destination") is not None:
+                _relative(row["destination"], label="destination proposée")
+        if proposal.get("replacement") not in {"POSSIBLE", "A_RELIRE", "REPORT_HUMAIN"}:
+            raise SchemaError("remplacement proposé inconnu")
+        joined = proposal.get("joined")  # absent: nothing would say when it becomes obsolete
+        if not isinstance(joined, dict) or any(
+                digest is not None and not HEX64.fullmatch(str(digest))
+                for digest in joined.values()):
+            raise SchemaError("sources jointes invalides")
+        for path in joined:
+            _relative(path, label="source jointe")
     return copy.deepcopy(value)
+
+
+def _validate_missions(value: Any) -> None:
+    if not isinstance(value, list) or any(not isinstance(row, dict) for row in value):
+        raise SchemaError("missions du dossier invalides")
+    for row in value:
+        if (row.get("state") not in {"ACTIVE", "COLLECTEE", "ABANDONNEE"}
+                or row.get("type") not in {"mise-a-jour", "controle"}
+                or not PROJECT_ID_RE.fullmatch(str(row.get("id")))
+                or not HEX64.fullmatch(str(row.get("request_sha256")))
+                or not isinstance(row.get("items"), list)
+                or not isinstance(row.get("results"), dict)):
+            raise SchemaError("mission du dossier invalide")
+    if len({row["id"] for row in value}) != len(value):
+        raise SchemaError("mission répétée dans le dossier")
 
 
 def _date(value: Any) -> str:
@@ -318,6 +355,7 @@ def validate_dossier(value: Any, *, project_id: str | None = None) -> dict[str, 
     history = value.get("history")
     if not isinstance(history, list) or any(not isinstance(row, dict) for row in history):
         raise SchemaError("historique du dossier invalide")
+    _validate_missions(value.get("missions", []))
     analyses = value.get("analyses", [])
     if not isinstance(analyses, list) or any(not isinstance(row, dict) for row in analyses):
         raise SchemaError("analyses du dossier invalides")
@@ -491,6 +529,25 @@ def compare_context(before: dict[str, Any], after: dict[str, Any]) -> list[dict[
         differences.append({"field": path, "before": old, "after": new})
 
     walk(before, after, "")
+    return differences
+
+
+def joined_differences(joined: dict[str, Any], after: State, missing: dict[str, str],
+                       ) -> list[dict[str, Any]]:
+    """What moved among the files a person joined to a mission. The dossier's own context does
+    not follow them: without this, a proposal would outlive the sources it was written from."""
+    differences = []
+    for path, before in sorted(joined.items()):
+        now_there = after.identity(path)
+        if now_there == before:
+            continue
+        found: str | None = now_there
+        if found is None and path in missing:
+            found = f"indisponible ({missing[path]})"
+        elif found is None and (place := next(
+                (name for name in sorted(after.sizes) if after.identity(name) == before), None)):
+            found = f"déplacé vers {place}"
+        differences.append({"field": f"sources.{path}", "before": before, "after": found})
     return differences
 
 
@@ -675,12 +732,29 @@ def _audit_binding(project: Path, dossier: dict[str, Any]) -> dict[str, Any]:
 
 def _verify_audit_proof(project: Path, dossier: dict[str, Any],
                         reference: str | None) -> tuple[str, dict[str, Any]]:
-    expected = "evidence/review_report.json"
-    if reference != expected:
+    """The verdict of this project, or of the control mission this dossier asked for."""
+    from clawfedora import change_missions
+
+    root: Path | None = project
+    if reference != change_missions.REVIEW:
+        root = change_missions.control_root(project, dossier, reference or "")
+    if root is None:
         raise ClosureError(
-            f"preuve d'audit indépendant requise : {expected}, liée au projet, au dossier "
-            "et à sa référence"
+            f"preuve d'audit indépendant requise : {change_missions.REVIEW}, liée au projet, au "
+            f"dossier et à sa référence ; `/changement audit {dossier['id']}` la prépare"
         )
+    binding = _audit_binding(project, dossier)
+    digest, report = _sealed_review(root)
+    if report.get("change_dossier") != binding:
+        raise ClosureError(
+            "preuve d'audit indépendant non liée à ce projet, à ce dossier et à cette référence"
+        )
+    return digest, binding
+
+
+def _sealed_review(project: Path) -> tuple[str, dict[str, Any]]:
+    """A favourable independent verdict whose files are still exactly those it judged."""
+    expected = "evidence/review_report.json"
     path = project / expected
     root = project.resolve()
     resolved = path.resolve()
@@ -705,11 +779,6 @@ def _verify_audit_proof(project: Path, dossier: dict[str, Any],
         raise ClosureError("preuve d'audit indépendant illisible")
     if report.get("verdict") != "PASS" or report.get("reviewer") != "auditeur-qualite":
         raise ClosureError("preuve d'audit indépendant absente, en échec ou non indépendante")
-    binding = _audit_binding(project, dossier)
-    if report.get("change_dossier") != binding:
-        raise ClosureError(
-            "preuve d'audit indépendant non liée à ce projet, à ce dossier et à cette référence"
-        )
     from clawfedora import project_engine
     from clawfedora.project_common import sha256_file
     try:
@@ -734,7 +803,7 @@ def _verify_audit_proof(project: Path, dossier: dict[str, Any],
         if root not in resolved_proof.parents or linked or not candidate.is_file() \
                 or sha256_file(candidate) != digest:
             raise ClosureError("preuve scellée de l'audit indépendant absente ou périmée")
-    return hashlib.sha256(raw).hexdigest(), binding
+    return hashlib.sha256(raw).hexdigest(), report
 
 
 def _decide_item(dossier: dict[str, Any], item_id: str, state: str, note: str, *,
@@ -759,11 +828,14 @@ def _decide_item(dossier: dict[str, Any], item_id: str, state: str, note: str, *
             + (", ".join(sorted(allowed - {"PROPOSE"})) or "aucune avant une nouvelle analyse")
         )
     if state == "PROPOSE":
-        raise ChangeError("PROPOSE exige les missions et l'audit indépendants de G11-3")
+        raise ChangeError(
+            "PROPOSE ne se déclare pas : seule une mission livrée et auditée l'enregistre "
+            f"(`/changement mission {dossier['id']} {item_id}`)"
+        )
     if current == "PROPOSE" and state == "VERIFIE":
         raise ChangeError(
-            "VERIFIE depuis PROPOSE reste indisponible en G11-2 : les missions, l'audit "
-            "et les preuves de destination de G11-3/G11-4 sont requis"
+            "VERIFIE depuis PROPOSE reste indisponible : la publication contrôlée et les preuves "
+            "de destination de G11-4 sont requises"
         )
     if state == "ACCEPTE_NON_VERIFIE" and _strict_item(item):
         raise ChangeError("une exigence stricte interdit ACCEPTE_NON_VERIFIE")
@@ -950,8 +1022,17 @@ def _repo_state(state: dict[str, Any], repository: str) -> dict[str, Any]:
     return row
 
 
+def _is_mission(project: Path) -> bool:
+    """An update mission serves the dossier of another project: it never opens its own."""
+    from clawfedora import change_missions
+
+    return change_missions.load(project) is not None
+
+
 def _repositories(project: Path) -> dict[str, tuple[Path, str]]:
     found: dict[str, tuple[Path, str]] = {}
+    if _is_mission(project):
+        return found
     intake = project / "intake"
     if not intake.is_dir():
         return found
@@ -1015,6 +1096,8 @@ def _live_reserves(dossiers: list[dict[str, Any]]) -> list[str]:
 
 
 def _status_locked(project: Path) -> dict[str, Any]:
+    from clawfedora import change_missions
+
     state = _load_state(project)
     # What still needs a person comes first, then the most recent closed dossiers.
     dossiers = sorted(list_dossiers(project), key=lambda row: str(
@@ -1025,7 +1108,8 @@ def _status_locked(project: Path) -> dict[str, Any]:
     for dossier in dossiers:
         closure = _project_closure(project, dossier, state)
         next_item = None if dossier.get("closed") else next(
-            (item for item in dossier["items"] if effective_state(item) in OPEN_STATES), None)
+            (item for item in dossier["items"] if effective_state(item) in OPEN_STATES
+             and effective_state(item) not in {"A_ACTUALISER", "PROPOSE"}), None)
         summaries.append({
             "id": dossier["id"], "title": dossier["title"], "level": dossier["level"],
             "repository": dossier["source"]["repository"], "closed": dossier.get("closed"),
@@ -1048,6 +1132,9 @@ def _status_locked(project: Path) -> dict[str, Any]:
             "read": dossier["coverage"]["read"], "not_read": closure["not_read"],
             "audit_required": closure["audit_required"],
             "fully_verified": closure["fully_verified"],
+            "missions": [*change_missions.level_proposal(dossier),
+                         *change_missions.mission_rows(project, dossier),
+                         *change_missions.next_steps(dossier)],
             "next_action": ({"item": next_item["id"], "target": next_item["target"]}
                             if next_item else None),
         })
@@ -1138,7 +1225,8 @@ def _render_open(row: dict[str, Any]) -> list[str]:
         lines.append(f"Clôture impossible : {row['blockers']} élément(s) à traiter.")
     if row["audit_required"]:
         lines.append("Changement structurant : la clôture exige un audit indépendant lié à ce "
-                     "dossier. ClawFedora ne le produit pas encore (lot G11-3).")
+                     f"dossier (`/changement audit {row['id']}`, une fois les lignes traitées).")
+    lines.extend(row["missions"])
     lines.extend(f"Analyse à refaire : {reason} (`/changement analyser`)."
                  for reason in row["analysis_blockers"])
     if not row["analysis_complete"]:
@@ -1151,6 +1239,10 @@ def _render_open(row: dict[str, Any]) -> list[str]:
 
 
 def render_status(project: Path) -> str:
+    from clawfedora import change_missions
+
+    if (request := change_missions.load(project)) is not None:
+        return _bounded_text(change_missions.render(project, request))
     report = status(project)
     closed = [row for row in report["dossiers"] if row["closed"] is not None]
     at_commit = (f" au commit {_short(closed[0]['commit'])}"
@@ -1229,7 +1321,11 @@ def _bounded_text(text: str) -> str:
 
 
 def mentor_status(project: Path) -> dict[str, Any]:
+    from clawfedora import change_missions
+
     try:
+        if (request := change_missions.load(project)) is not None:
+            return change_missions.view(project, request)
         report = status(project)
         dossiers = []
         for summary in report["dossiers"][:3]:
@@ -1255,7 +1351,7 @@ def mentor_status(project: Path) -> dict[str, Any]:
                 "id": summary["id"], "title": summary["title"], "state": summary["state"],
                 "closure_possible": summary["closure_possible"],
                 "closable": summary["closable"], "counts": summary["counts"],
-                "next_action": summary["next_action"],
+                "next_action": summary["next_action"], "missions": summary["missions"][:10],
                 "blockers": _project_closure(project, dossier)["blockers"][:20],
                 "reserves": summary["reserves"], "fully_verified": summary["fully_verified"],
                 "items": items,
@@ -1343,8 +1439,15 @@ RESULTS = {
 
 
 def command(project: Path, args: str = "", *, repo_root: Path | None = None) -> str:
+    from clawfedora import change_missions
+
     words = _words(args)
     action = words[0].lower() if words else "etat"
+    if _is_mission(project) and action not in {"etat", "status", "reprendre"}:
+        raise ChangeError("conversation d'une mission : les décisions se prennent dans celle du "
+                          "projet de référence ; ici, `/changement` montre l'état")
+    if action in change_missions.ACTIONS:
+        return _bounded_text(change_missions.command(project, action, words[1:]))
     if action in {"etat", "status"}:
         return render_status(project)
     if action == "analyser":
@@ -1396,7 +1499,7 @@ def command(project: Path, args: str = "", *, repo_root: Path | None = None) -> 
     if action == "niveau" and len(words) >= 3:
         level = set_level(project, words[1], _state_name(words[2]).lower(), " ".join(words[3:]))
         return f"Niveau {level['level']} enregistré pour {words[1]}." + (
-            " Sa clôture exige un audit indépendant, pas encore produit par ClawFedora (G11-3)."
+            f" Sa clôture exige un audit indépendant (`/changement audit {words[1]}`)."
             if level["level"] == "structurant" else "")
     if action == "clore" and len(words) >= 3:
         identifier = words[1]
@@ -1421,6 +1524,8 @@ def command(project: Path, args: str = "", *, repo_root: Path | None = None) -> 
         "motifs ID ITEM|non-lus ID|reserves ID|cloture ID|"
         "decider ID ITEM[,ITEM…] ETAT [--until DATE] [--proof CHEMIN] raison|"
         "niveau ID mineur|normal|structurant [raison]|"
+        "mission ID [ITEM[,ITEM…]] [avec CHEMIN[,CHEMIN…]] [livraison]|missions [ID]|"
+        "proposition ID ITEM|abandonner-mission ID MISSION raison|audit ID|"
         "clore ID [avec-reserves] [--exception] [--proof CHEMIN] raison|"
         "abandonner ID raison|exporter FICHIER|importer FICHIER]"
     )
@@ -1510,6 +1615,9 @@ def _inspection_locked(project: Path, action: str, args: list[str]) -> str:
     proof_lines = []
     if isinstance(decision, dict) and decision.get("proof"):
         proof_lines.append(
+            f"Verdict de l'Auditeur : {decision['proof']} · valable pour le commit "
+            f"{decision['commit']} (`/changement proposition {dossier['id']} {item['id']}`)"
+            if decision.get("proposal") else
             "Pièce justificative déclarée : " + str(decision["proof"])
             + " · référence humaine, contenu non certifié par une décision ordinaire"
         )
@@ -1561,13 +1669,16 @@ def _inspection_locked(project: Path, action: str, args: list[str]) -> str:
                  + " ; GitHub et Notion ne sont pas relus en direct")
     current = "NON_VERIFIABLE" if state == "NON_VERIFIABLE" else state
     allowed = [] if dossier.get("closed") else sorted(
-        TRANSITIONS.get(current, set()) - {"PROPOSE"})
+        TRANSITIONS.get(current, set()) - {"PROPOSE"}
+        - ({"VERIFIE"} if current == "PROPOSE" else set()))
     if _strict_item(item):
         allowed = [name for name in allowed if name != "ACCEPTE_NON_VERIFIE"]
     if state == "NON_VERIFIABLE" and item.get("availability") != "A_EXAMINER":
         allowed = [name for name in allowed if name != "A_EXAMINER"]
     lines.append("6. Vérification : " + (
         "dossier clos, consultation seule" if dossier.get("closed") else
+        f"préparer la mise à jour (`/changement mission {dossier['id']} {item['id']}`)"
+        if state == "A_ACTUALISER" else
         "relire le document sur la référence d'arrivée, puis "
         + (f"`/changement decider {dossier['id']} {item['id']} ÉTAT raison` ; états possibles : "
            + ", ".join(allowed) if allowed else "attendre l'échéance ou une nouvelle analyse")))
@@ -2020,7 +2131,8 @@ def _next_item_id(items: list[dict[str, Any]]) -> str:
 def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]], after: State,
                      rules: list[dict[str, Any]], versions: dict[str, Any], analysis_id: str,
                      report: dict[str, Any], document_hashes: dict[str, str] | None = None,
-                     carried: list[dict[str, Any]] | None = None) -> None:
+                     carried: list[dict[str, Any]] | None = None,
+                     missing: dict[str, str] | None = None) -> None:
     items = dossier.setdefault("items", [])
     for row in carried or []:
         items.append(copy.deepcopy(row))
@@ -2067,6 +2179,9 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
                 before_context, move_context["from"], move_context["to"]
             )
         changes = compare_context(before_context, observed)
+        if decision.get("state") == "PROPOSE":
+            changes += joined_differences(
+                (decision.get("proposal") or {}).get("joined") or {}, after, missing or {})
         # Said unreadable by a person while the file is here: only a real return reopens it.
         if previous_availability == "NON_VERIFIABLE" and item["availability"] == "A_EXAMINER" \
                 and before_context.get("document") is None:
@@ -2437,7 +2552,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         dossier["coverage"] = coverage
         _reconcile_items(
             dossier, groups, after, applied, _version_values(after, applied), analysis_id,
-            report, document_hashes, carried,
+            report, document_hashes, carried, missing,
         )
         if destination_updates is not None:
             for item in dossier["items"]:
@@ -2827,7 +2942,11 @@ def prepare_delivery_safely(repo_root: Path | None, project: Path) -> dict[str, 
 
 
 def process_delivery_safely(repo_root: Path | None, project: Path) -> dict[str, Any]:
+    from clawfedora import change_missions
+
     try:
+        if _is_mission(project):
+            return {"status": "MISSION", "mission": change_missions.follow(project, repo_root)}
         repositories = _repositories(project)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         reason = _error_text(project, exc)
@@ -3263,8 +3382,14 @@ def after_restore(runtime_root: Path) -> int:
 
 
 def catch_up_safely(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
+    from clawfedora import change_missions
+
     try:
-        return catch_up(project, repo_root)
+        if _is_mission(project):
+            return {"status": "MISSION", "results": [change_missions.follow(project, repo_root)]}
+        result = catch_up(project, repo_root)
+        missions = change_missions.collect_pending(project)
+        return {**result, "missions": missions} if missions else result
     except (OSError, ValueError, KeyError, TypeError) as exc:
         reason = _error_text(project, exc)
         with contextlib.suppress(OSError, ValueError):
@@ -3302,6 +3427,10 @@ def refresh_analysis_safely(project: Path, repository: str, base: dict[str, Any]
 
 
 def delivery_text(preparation: dict[str, Any], analysis: dict[str, Any]) -> str:
+    if analysis.get("status") == "MISSION":
+        from clawfedora import change_missions
+
+        return change_missions.delivery_text(analysis["mission"])
     if preparation.get("status") == "NOT_APPLICABLE":
         return " Aucun dépôt GitHub n'est lié : pas d'analyse documentaire."
     results = analysis.get("results", [])

@@ -48,6 +48,8 @@ MAX_FILE_BYTES = 1_000_000
 MAX_TOTAL_BYTES = 6_000_000
 MAX_PAGES = 20
 MAX_EXCLUDED_NAMED = 1_000
+MAX_SELECTED = 100
+OUT_OF_SCOPE = "hors du périmètre déclaré"
 MAX_DEPTH = 6
 MAX_RESPONSE_BYTES = 3_000_000
 
@@ -186,20 +188,54 @@ def _github_tree(repo: str, commit: str) -> tuple[str, dict[str, Any]]:
     return tree, data
 
 
-def _github_snapshot(dest: Path, repo: str, commit: str) -> dict[str, Any]:
+def selection(paths: list[str]) -> list[str]:
+    """A declared part of a repository: exact files, or folders written with a final ``/``."""
+    if not 1 <= len(paths) <= MAX_SELECTED:
+        raise SourceImportError(f"périmètre déclaré : 1 à {MAX_SELECTED} chemins")
+    for value in paths:
+        _safe_path(value.removesuffix("/"))
+    if len(set(paths)) != len(paths):
+        raise SourceImportError("périmètre déclaré : chemin répété")
+    return sorted(paths)
+
+
+def _asked_by(path: str, paths: list[str]) -> list[str]:
+    return [value for value in paths
+            if path == value or value.endswith("/") and path.startswith(value)]
+
+
+def _github_snapshot(
+    dest: Path, repo: str, commit: str, paths: list[str] | None = None,
+) -> dict[str, Any]:
+    """One exact commit. ``paths`` limits the copy to a declared part: every asked path is then
+    accounted for, imported or named with its reason, and the limits stay the same."""
+    asked = None if paths is None else selection(paths)
     tree, data = _github_tree(repo, commit)
     quoted = "/".join(urllib.parse.quote(part, safe="") for part in repo.split("/"))
     entries = data["tree"]
     selected: list[tuple[PurePosixPath, str, int]] = []
     excluded: list[dict[str, str]] = []
-    unnamed = 0
+    unnamed = outside = 0
     total = 0
+    found: set[str] = set()
     for entry in entries:
         if not isinstance(entry, dict) or entry.get("type") != "blob":
             continue
         path = entry.get("path")
         if not isinstance(path, str):
             raise SourceImportError("chemin GitHub manquant")
+        if asked is not None:
+            matched = _asked_by(path, asked)
+            found.update(matched)
+            if not matched:
+                outside += 1
+                try:
+                    _safe_path(path)
+                except SourceImportError:
+                    unnamed += 1
+                else:
+                    excluded.append({"path": path[:240], "reason": OUT_OF_SCOPE})
+                continue
         try:
             rel = _safe_path(path)
         except SourceImportError:
@@ -220,9 +256,13 @@ def _github_snapshot(dest: Path, repo: str, commit: str) -> dict[str, Any]:
         total += size
         selected.append((rel, sha, size))
         if len(selected) > MAX_FILES or total > MAX_TOTAL_BYTES:
-            raise SourceImportError("dépôt trop volumineux : réduire le périmètre")
+            raise SourceImportError(
+                f"dépôt trop volumineux ({MAX_FILES} fichiers, {MAX_TOTAL_BYTES} octets au plus) : "
+                "réduire le périmètre en donnant la liste des chemins à importer")
     if not selected:
         raise SourceImportError("aucun fichier texte admissible")
+    # What was asked and not copied comes first: a long list never hides it.
+    excluded.sort(key=lambda row: row["reason"] == OUT_OF_SCOPE)
     for rel, sha, expected_size in selected:
         blob = _github(f"/repos/{quoted}/git/blobs/{sha}")
         if blob.get("encoding") != "base64" or not isinstance(blob.get("content"), str):
@@ -240,7 +280,26 @@ def _github_snapshot(dest: Path, repo: str, commit: str) -> dict[str, Any]:
         # Named, so that an analysis of this copy can say what it does not contain.
         "excluded_files": excluded[:MAX_EXCLUDED_NAMED],
         "read_only": True,
+        **({} if asked is None else {"selection": {
+            "requested": asked, "imported": [rel.as_posix() for rel, _sha, _size in selected],
+            "absent": [value for value in asked if value not in found],
+            "not_imported": [row for row in excluded if row["reason"] != OUT_OF_SCOPE],
+            "out_of_scope": outside,
+            "limits": {"files": MAX_FILES, "file_bytes": MAX_FILE_BYTES,
+                       "total_bytes": MAX_TOTAL_BYTES},
+        }}),
     }
+
+
+def snapshot_again(dest: Path, repo: str, commit: str, provenance: dict[str, Any],
+                   ) -> dict[str, Any]:
+    """The same declared part at another commit: a partial copy never becomes a whole one."""
+    declared = provenance.get("selection")
+    if declared is None:
+        return _github_snapshot(dest, repo, commit)
+    if not isinstance(declared, dict) or not isinstance(declared.get("requested"), list):
+        raise SourceImportError("périmètre déclaré illisible")
+    return _github_snapshot(dest, repo, commit, declared["requested"])
 
 
 def _rich(block: dict[str, Any]) -> str:
@@ -388,6 +447,7 @@ def import_snapshot(
     repo_root: Path, runtime: Path, project_id: str, *,
     github: str | None = None, commit: str | None = None,
     notion_page: str | None = None, include_children: bool = False,
+    paths: list[str] | None = None,
 ) -> dict[str, Any]:
     """Download one explicitly chosen immutable snapshot into an INTAKE_READY project."""
     if (github is None) == (notion_page is None):
@@ -397,6 +457,10 @@ def import_snapshot(
         if commit is None:
             raise SourceImportError("--commit requis pour un dépôt GitHub")
         _safe_sha(commit)
+    if paths is not None:
+        if github is None:
+            raise SourceImportError("périmètre déclaré réservé à GitHub")
+        selection(paths)
     if notion_page is not None:
         _safe_page(notion_page)
         if commit is not None:
@@ -415,7 +479,8 @@ def import_snapshot(
             snapshot = Path(folder) / slug
             snapshot.mkdir()
             if github is not None and commit is not None:
-                manifest = _github_snapshot(snapshot, github, commit)
+                manifest = (_github_snapshot(snapshot, github, commit) if paths is None
+                            else _github_snapshot(snapshot, github, commit, paths))
             else:
                 manifest = _notion_snapshot(snapshot, notion_page or "", include_children)
             write_json(snapshot / ".source-provenance.json", manifest)
@@ -445,6 +510,8 @@ def build_parser() -> argparse.ArgumentParser:
     source.add_argument("--github", help="propriétaire/dépôt")
     source.add_argument("--notion-page", help="ID hexadécimal 32 caractères de la page Notion")
     parser.add_argument("--commit", help="SHA GitHub complet et immuable")
+    parser.add_argument("--path", action="append", dest="paths",
+                        help="fichier, ou dossier terminé par / ; répéter pour en déclarer d'autres")
     parser.add_argument("--include-children", action="store_true")
     parser.add_argument("--apply", action="store_true", help="lancer la lecture distante")
     return parser
@@ -460,15 +527,19 @@ def main(argv: list[str] | None = None) -> int:
             _safe_sha(args.commit)
             if args.include_children:
                 raise SourceImportError("--include-children réservé à Notion")
+            if args.paths:
+                selection(args.paths)
         elif args.notion_page:
             _safe_page(args.notion_page)
+            if args.paths:
+                raise SourceImportError("--path réservé à GitHub")
             if args.commit:
                 raise SourceImportError("--commit réservé à GitHub")
         if not args.apply:
             print(json.dumps({
                 "status": "PLAN_ONLY", "project_id": args.project_id,
                 "github": args.github, "commit": args.commit,
-                "notion_page": args.notion_page,
+                "notion_page": args.notion_page, "paths": args.paths,
                 "include_children": args.include_children,
                 "remote_writes": False, "notion_local_only": bool(args.notion_page),
             }, ensure_ascii=False))
@@ -477,6 +548,7 @@ def main(argv: list[str] | None = None) -> int:
         result = import_snapshot(
             args.root, runtime, args.project_id, github=args.github, commit=args.commit,
             notion_page=args.notion_page, include_children=bool(args.include_children),
+            paths=args.paths,
         )
         print(json.dumps(result, ensure_ascii=False))
         return 0

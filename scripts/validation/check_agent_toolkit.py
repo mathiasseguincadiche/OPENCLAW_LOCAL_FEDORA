@@ -213,6 +213,26 @@ expectText('56 line',await change('native-one','detail '+one+' '+external),
 expectText('61 delivery',await change('native-delivery','reprendre',true),
  ['État global : OUVERT','Livraison validée','Conséquences repérées : 2']);
 console.log('NATIVE_CHANGE_JOURNEYS=PASS scenarios=31,56,61,74 delivery=prepared network=none');
+// G11-3: from a chosen line to an update mission, typed by a person, still without any model.
+for(const words of ['mission '+two+' '+readme,'audit '+two,'abandonner-mission '+two+' m raison'])
+ if(!(await change('native-two',words))?.startsWith('Commande réservée'))
+  throw new Error('Native mission write gate accepted a read-only scope: '+words);
+expectText('mission choice',await change('native-two',
+ 'decider '+two+' '+readme+' A_ACTUALISER Version',true),['enregistrée']);
+const offer=await change('native-two','mission '+two+' '+readme,true);
+expectText('mission preview',offer,['Aucun document existant ne sera remplacé','README.md']);
+expectText('mission not created',await change('native-two','missions'),['Aucune mission']);
+const code=/\\/approuver (mission [A-Z0-9]{4})/u.exec(offer)?.[1];
+const approve=commands.find(command=>command.name==='approuver');
+const approving={...nativeContext,sessionKey:'agent:chef-operations:native-two',
+ gatewayClientScopes:['operator.write'],args:code};
+expectText('mission approved',(await approve.handler(approving)).text,
+ ['Mission créée','/projet maj-']);
+if((await approve.handler(approving)).text.includes('Mission créée'))
+ throw new Error('Native mission code accepted twice');
+expectText('mission listed',await change('native-two','missions'),['Mission `maj-',readme]);
+expectText('mission isolated',await change('native-one','missions'),['Aucune mission']);
+console.log('NATIVE_UPDATE_MISSION=PASS code=single-use generation=none network=none');
 const registered=registry.tools.flatMap(tool=>tool.names).sort();
 if(JSON.stringify(registered)!==JSON.stringify(expectedTools))
  throw new Error('Native tool registration differs from Python contract');

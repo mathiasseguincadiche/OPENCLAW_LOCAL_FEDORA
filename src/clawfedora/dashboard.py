@@ -17,6 +17,7 @@ from urllib.request import urlopen
 from clawfedora import (
     atelier_chat,
     atelier_chat_stream,
+    change_missions,
     chat_github,
     daily_surface,
     desktop_portal,
@@ -707,6 +708,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 return 200, github_quality.audit_repository(stage)
             if read_json(project / "project.json").get("status") != "COMPLETE":
                 raise ValueError("livrables à publier : projet non encore livré et audité")
+            change_missions.only_native_route(project)
             repo = str(data["repo"])
             base_sha = str(data["base_sha"])
             branch = str(data["branch"])

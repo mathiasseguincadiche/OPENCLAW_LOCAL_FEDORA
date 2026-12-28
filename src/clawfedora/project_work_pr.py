@@ -145,6 +145,9 @@ def plan(
     allowed_paths = _paths(allowed)
     project = project_path(runtime, project_id)
     assert_no_symlinks(project, label="projet")
+    from clawfedora.change_missions import only_native_route
+
+    only_native_route(project)
     failures = validate_input_integrity(project)
     if failures:
         raise ValueError("sources initiales altérées: " + "; ".join(failures))

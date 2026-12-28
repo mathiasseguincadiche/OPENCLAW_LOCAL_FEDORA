@@ -388,6 +388,9 @@ def store_plan(repo_root: Path, project: Path, payload: dict[str, Any]) -> Path:
     if not isinstance(workstreams, list):
         raise ValueError("plan: workstreams doit être une liste")
     _validate_plan(tasks)
+    from clawfedora.change_missions import check_plan
+
+    check_plan(project, tasks)
     path = _artifact(repo_root, project, "plan")
     write_json(
         path,
@@ -906,12 +909,15 @@ def store_verdict(
     elif normalized == "PASS" and any(c.startswith("[preuve") for t in tasks
                                       for c in t["acceptance_criteria"]):
         raise ValueError("un audit avec références est requis pour les critères de preuve")
+    from clawfedora.change_missions import review_fields
+
     path = _artifact(repo_root, project, kind)
     write_json(
         path,
         {
             "schema_version": "1.0.0",
             "generated_at": now(),
+            **review_fields(project),
             "verdict": normalized,
             "reviewer": reviewer,
             "findings": findings,

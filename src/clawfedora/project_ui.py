@@ -12,7 +12,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from clawfedora import change_dossier
+from clawfedora import change_dossier, change_missions
 from clawfedora.core_config import AGENT_IDS, core_contract, daily_limits
 from clawfedora.github_refresh import inspect as github_updates
 from clawfedora.learning import checkpoints, contract
@@ -200,6 +200,7 @@ def propose(
             raise ValueError("état incompatible avec cette proposition")
         if validate_input_integrity(project):
             raise ValueError("intégrité des sources invalide")
+        change_missions.assert_startable(project)
         workspace = runtime / "workspaces/chef-operations"
         if not (workspace / ".openclaw-fedora-managed").is_file():
             raise ValueError("workspace chef non déployé")
@@ -270,6 +271,12 @@ def propose(
                 "L’architecte conçoit flux et schémas. Aucun code proposé n’est exécuté. Rôles: "
                 + ", ".join(AGENT_IDS)
             )
+            if (form := change_missions.plan_shape(project)) is not None:
+                shape = form
+                instructions += (
+                    ". Mission de mise à jour : garder les identifiants, les rôles et les sorties "
+                    "de la forme ci-dessous, préciser objectifs et critères d'après intake. Une "
+                    "tâche de plus n'écrit que dans work/. Quatre tâches au plus")
         prompt = (
             f"Proposer {kind}; ne modifier aucun fichier ni statut. Snapshot: {snapshot}. "
             f"{instructions} Répondre uniquement en JSON, concis ({output_tokens} tokens), forme: "
@@ -292,6 +299,7 @@ def propose(
             raise ValueError("analyse proposée incomplète")
         if kind == "plan":
             _validate_web_plan(repo, value, from_model=True)
+            change_missions.check_plan(project, value["tasks"])
         draft = {
             "kind": kind,
             "proposal": value,
