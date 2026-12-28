@@ -121,6 +121,8 @@ Le prompt détaillé de ce contre-audit n'a pas été reçu : la correction part
 | ShellCheck | Version 0.9.0 locale | **Échec local** : remarque SC2317 déjà présente sur `main`, aucun script modifié. Fait foi : le contrôle GitHub |
 | Mesure G11-1B | 54 cas figés | 101 sur 138, précision 80,9 %, aucun recul |
 
+**Durée des tests sur GitHub.** Sur une machine lente, la suite Python 3.13 dépasse 12 minutes et GitHub coupait le contrôle avant la fin. `main` en prenait déjà jusqu'à 10. La limite de temps passe à 20 minutes, comme pour le contrôle Fedora 45. Aucun test ni seuil de qualité n'est modifié.
+
 Les contrôles GitHub du commit exact sont ceux affichés par la PR. Un résultat ne passe jamais d'un commit à un autre.
 
 **Non-régression.** Jeu figé `4894801b…` inchangé. Les tests CA-604-01 à 10, CA-605-01 à 06 et G11-3-01 à 05 passent sans modification. Le jeu réservé n'a pas été consulté.
