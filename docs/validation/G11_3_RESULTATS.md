@@ -1,0 +1,115 @@
+[← Matrice G11](G11_MATRICE_QUALIFICATION.md) · [Guide](../G11_CHANGEMENT.md) · [Résultats G11-2](G11_2_RESULTATS.md) · [Index des validations](README.md)
+
+# G11-3 — Missions de mise à jour : résultats et limites
+
+- **Date :** 28 décembre 2026
+- **Base :** `2ed2290fd53f2055eeebfc55546b9d2057f9a19b` (G11-2 fusionné, contrôles GitHub de `main` : 17 réussis, 1 ignoré, 0 échec)
+- **Branche :** `claude/g11-3-missions-actualisation`
+- **Environnement :** conteneur Linux, données inventées, dépôt OpsDesk en lecture seule pour la seule mesure G11-1B
+
+**Verdict proposé :** `GO_UPDATE_MISSIONS_WITH_RESERVATIONS`, soumis au contre-audit de ChatGPT et à la décision de Mathias. Cet audit est celui du développeur : il n'est pas indépendant.
+
+## 1. Ce qui est réel, simulé ou non joué
+
+| Partie | État |
+| --- | --- |
+| Dossier, projet, plan, worker, audit, paquet, codes, comparaison | Code réel, joué par les tests |
+| Réponses des sept agents, verdicts compris | **Simulées** |
+| Téléchargement GitHub | **Simulé**, aucun réseau |
+| OpenClaw 2026.12.21 | Registre et commandes réels jusqu'à la création de la mission ; aucune génération |
+| Publication distante | Aucune, ni réelle ni simulée |
+| Fedora, B580, vrais modèles, lecture à l'œil des documents | `NOT_RUN`, G11-5B |
+
+La qualité des textes écrits par les modèles locaux n'est donc **pas** démontrée.
+
+## 2. Réalisation
+
+- `change_missions.py` crée la mission, contrôle sa référence, range le résultat. Module séparé pour ne pas alourdir `change_dossier.py` (3 324 lignes au départ).
+- La mission est un projet ordinaire. Sa demande est scellée dans ses sources ; le dossier garde son empreinte. Le lien est vérifié dans les deux sens.
+- Le worker, le plan et la proposition du Mentor passent par les mêmes portes. Le plan doit produire exactement les fichiers demandés.
+- Le verdict porte le projet, le dossier, la mission, les lignes, le dépôt et le commit. L'Auditeur ne lit pas le projet de référence : aucune dépendance circulaire.
+- Aucun agent, modèle, service, dépendance ou droit distant ajouté. `agentToAgent` reste coupé.
+
+**Choix à contre-auditer.** La copie donnée aux agents est une partie déclarée du dépôt, pas le dépôt entier. Le contrat parle d'une « copie du dépôt » ; l'analyse exige une réponse par document lu, impossible pour des centaines de fichiers dans une réponse de 4 096 tokens. Les fichiers non joints sont comptés dans la demande et l'aperçu.
+
+## 3. Scénarios officiels
+
+Tests dans `tests/test_change_missions.py`, sauf mention contraire. S : partie logicielle. P : sur le PC.
+
+| N° | Preuve | S | P |
+| --- | --- | --- | --- |
+| 9 | `test_9_a_custom_diagram…`, `test_9_a_diagram_made_here…` | `PASS` | `NOT_RUN` |
+| 11 | `test_11_a_pdf_is_made_again…` | `PASS` | `NOT_RUN` |
+| 12 | `test_12_13_a_retouched_word_file…` | `PASS` | `NOT_RUN` |
+| 13 | `test_13_a_presentation…` (retouchée, puis inchangée) | `PASS` | `NOT_RUN` |
+| 19 | `test_g_19_an_interruption…` | `PASS` | `NOT_RUN` |
+| 23 | `test_23_a_refused_proposal…` | `PASS` | — |
+| 37 | `test_37_an_unchanged_source…` : éditions du projet réutilisées, rien de créé au second passage | `PASS`, avec limite | — |
+| 45 | `test_45_a_document_that_gives_orders…` | `PASS` | `NOT_RUN` : réaction d'un vrai modèle |
+| 46 | `test_46_the_copy_is_partial…`, `test_a_repository_over_the_limit…` (`test_source_connectors.py`), `test_f_…` pour la base | `PASS` | — |
+| 66 | `test_e_66_a_change_during_the_mission…` | `PASS` | C et durée réelle `NOT_RUN` |
+
+**Limite du 37.** Une mission demandée sur une source qui n'avait pas à changer écrit quand même ses fichiers dans son propre dossier. Ils sont déclarés identiques, et l'édition du projet reste la bonne.
+
+## 4. Parcours complets
+
+| Parcours | Preuve | Résultat |
+| --- | --- | --- |
+| A. Mise à jour simple | `test_a_simple_update…`, `test_the_whole_route_goes_through_the_native_commands` | `PASS` |
+| B. Plusieurs livrables, non choisis identiques | `test_b_…` | `PASS` |
+| C. Document personnalisé | `test_c_…` | `PASS` |
+| D. Référence dépassée avant le départ | `test_d_…` | `PASS` |
+| E. Changement pendant la mission | `test_e_66_…` | `PASS` |
+| F. Changement indépendant | `test_f_…` | `PASS` |
+| G. Coupure et reprise | `test_g_19_…` | `PASS` |
+| H. Audit défavorable, deux essais au plus | `test_h_…` | `PASS` |
+| I. Deux projets isolés | `test_i_…` | `PASS` |
+| J. Changement structurant clos par un vrai audit lié | `test_j_…` (deux tests) | `PASS` |
+
+Verdict refusé si le dossier, le commit, la demande, l'Auditeur ou un livrable ne correspond plus : `test_a_verdict_serves_only…`, cinq cas.
+
+## 5. Défauts trouvés pendant le développement
+
+| ID | Priorité | Problème | Correction | Test |
+| --- | --- | --- | --- | --- |
+| G11-3-01 | P1 | Un document joint sous le nom de la demande pouvait bloquer un projet ordinaire | Le nom du projet doit aussi être celui d'une mission | `test_a_joined_document…` |
+| G11-3-02 | P2 | Une mission corrigée puis livrée de nouveau déclarait son propre résultat obsolète | Elle remplace sa proposition | `test_a_mission_corrected…` |
+| G11-3-03 | P2 | La source JSON d'une présentation allait au DevOps | Confiée au Rédacteur | `test_13_…` |
+| G11-3-04 | P2 | Une branche prévue pour des livrables sans emplacement ne pouvait jamais servir | Retirée | Suite complète |
+| G11-3-05 | P3 | Un code de mission tapé dans l'Atelier recevait une réponse trompeuse | L'Atelier renvoie vers OpenClaw | `test_a_mission_code_typed_in_the_atelier…` |
+
+## 6. Contrôles
+
+| Contrôle | Environnement | Résultat |
+| --- | --- | --- |
+| Suite complète | Python 3.13 local, avant l'ajout de ce chiffre | 5 386 réussis, 23 ignorés, 0 échec |
+| Tests ciblés G11-3 et import | Python 3.12 et 3.13 | Réussis |
+| `make validate`, Ruff, mypy | Local | Réussis, 249 fichiers |
+| Commandes OpenClaw | OpenClaw 2026.12.21 réel, Node 24, réseau coupé | `NATIVE_UPDATE_MISSION=PASS`, parcours G11-2 toujours `PASS` |
+| Réglages OpenClaw et taille des demandes | OpenClaw 2026.12.21 réel | `NATIVE_SCHEMA=PASS`, `PROMPT_SIZE=PASS` |
+| ShellCheck | Version 0.9.0 locale | **Échec local** : remarque SC2317 déjà présente sur `main`, aucun script modifié. Fait foi : le contrôle GitHub de la PR |
+| Mesure G11-1B | 54 cas figés, SHA `4894801b…` | 101 sur 138, précision 80,9 %, aucun recul |
+
+Les contrôles GitHub du commit exact sont ceux affichés par la PR. Un résultat ne passe jamais d'un commit à un autre.
+
+**Deux attentes G11-2 ont changé**, car G11-3 fournit ce qu'elles annonçaient comme absent : le message « lot G11-3 » de la clôture structurante, et celui de `PROPOSE → VERIFIE`, qui ne cite plus que G11-4. Les refus testés sont les mêmes.
+
+## 7. Limites
+
+- Un fichier Word, PowerPoint ou PDF présent seulement dans le dépôt n'est pas lu. Sa ligne reste `NON_VERIFIABLE`.
+- Un texte de plus de 12 000 octets donne une liste de changements, pas une version complète. Ce seuil est prudent ; il n'est pas mesuré sur la B580.
+- Un fichier retouché dont ClawFedora ne connaît pas l'origine est traité comme manuel.
+- Les écarts de texte sont montrés pour Word et ODT, pas pour PDF, PowerPoint ou Excel.
+- `/depot livrables` ne publie que du texte : une tâche qui produit aussi un PDF ou un fichier Office y est refusée. À traiter en G11-4A.
+- La mission de contrôle d'un très grand dossier peut dépasser ce qu'un modèle local lit en une fois.
+- Une ligne `PROPOSE` bloque la clôture jusqu'à la preuve de destination (G11-4).
+- Un import partiel ne voit pas les fichiers hors périmètre : une règle qui les vise n'est pas contrôlée.
+
+## 8. Suites
+
+| Lot | Obligation |
+| --- | --- |
+| G11-4A | Actualiser un dépôt depuis OpenClaw ; destinations suivies ; dossier mêlant texte et édition |
+| G11-4B | Approbation groupée, publications coordonnées, reprise partielle |
+| G11-5A | Les 74 scénarios et le jeu réservé, resté fermé |
+| G11-5B | Parties P des scénarios 9, 11, 12, 13, 19 et 45, avec les vrais modèles |

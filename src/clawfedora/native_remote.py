@@ -28,6 +28,7 @@ from typing import Any
 
 from clawfedora import (
     approval_view,
+    change_missions,
     chat_approvals,
     chat_github,
     github_pr,
@@ -63,6 +64,8 @@ HELP = {
     "depot": """`/depot` prépare, tu relis tout, puis un code autorise. Rien d'autre n'est envoyé.
 
 - `/depot lire propriétaire/dépôt SHA` : ajoute au projet les textes du dépôt, à ce commit exact.
+- `/depot lire propriétaire/dépôt SHA chemin,dossier/` : seulement cette partie du dépôt, utile
+  au-delà de 240 fichiers. Ce qui manque est nommé.
 - `/depot livrables propriétaire/dépôt SHA atelier/branche deliverables/dossier` :
   PR brouillon avec les livrables d'un projet terminé.
 - `/depot travail propriétaire/dépôt SHA atelier/branche jalon chemin,chemin` :
@@ -121,10 +124,25 @@ def _deliverables(runtime: Path, project: Path, plan: dict[str, Any]
     made = github_pr.make_plan(repo=plan["repo"], base="main", base_sha=plan["sha"],
                                branch=plan["branch"], changes=stage, allow_workflows=False)
     known = {item["path"]: item["sha256"] for item in made["files"]}
-    rows = ["Contenu complet. Un fichier du même nom dans le dépôt serait remplacé dans la "
-            "proposition.  "]
-    for name, content in github_pr.collect_files(stage):
-        rows += [*_file(name, content, known.pop(name, "")), *_rows(content.decode())]
+    files = github_pr.collect_files(stage)
+    base, note = change_missions.publication_base(
+        project, plan["repo"], plan["sha"], plan["stage"], files)
+    rows = ["Comparaison complète avec la copie du dépôt à ce commit (**−** retiré, **+** ajouté, "
+            "· inchangé).  " if base is not None else
+            "Contenu complet. Un fichier du même nom dans le dépôt serait remplacé dans la "
+            "proposition.  ", *([note + "  "] if note else [])]
+    for name, content in files:
+        rows += _file(name, content, known.pop(name, ""))
+        raw = base.read(name, source_connectors.MAX_FILE_BYTES) \
+            if base is not None and name in base.sizes else None
+        if raw is not None:
+            rows += _compared(raw.decode("utf-8", "replace"), content.decode()) or [
+                "Identique à la copie du dépôt.  "]
+            continue
+        if base is not None:  # the copy skips binary, large, sensitive or undeclared files
+            rows.append("Absent de la copie du projet ; s'il existe dans le dépôt, il sera "
+                        "remplacé :  ")
+        rows += _rows(content.decode())
     if known:
         raise ValueError("un fichier a changé pendant la lecture : recommencez")
     return {"manifest": made["manifest_sha256"], "title": chat_github.DRAFT_TITLE,
@@ -239,7 +257,8 @@ KINDS: dict[str, tuple[str, str, tuple[str, ...], tuple[str, ...], Builder]] = {
                         ("notion-lecture", "notion-ecriture"), (), _edit),
 }
 NAMES = {"repo": "Dépôt", "sha": "Commit", "branch": "Nouvelle branche", "stage": "Dossier",
-         "milestone": "Jalon", "page": "Page", "block": "Bloc", "title": "Titre de la PR",
+         "paths": "Périmètre déclaré", "milestone": "Jalon",
+         "page": "Page", "block": "Bloc", "title": "Titre de la PR",
          "body": "Description de la PR"}
 
 
@@ -253,8 +272,8 @@ def _build(runtime: Path, project: Path, plan: dict[str, Any]
     digest = chat_approvals.scoped_digest(
         project, action, _target(plan), json.dumps(full, sort_keys=True))
     rows = [f"**{title}**  "]
-    rows += [f"- {label} : {exact(str(full[name]))}" for name, label in NAMES.items()
-             if name in full]
+    rows += [f"- {label} : " + exact(", ".join(full[name]) if name == "paths" else str(full[name]))
+             for name, label in NAMES.items() if name in full]
     if action == WRITE and plan["kind"].startswith("github"):
         rows += ["- Base : main", "- État : brouillon, à relire sur GitHub. Aucune fusion.",
                  "- Tout le monde pourra lire ce contenu si le dépôt est public.",
@@ -359,9 +378,11 @@ def command(runtime: Path, project: Path, op: str, args: str) -> str:
         plan = {"kind": "notion-comparer", "page": target, "block": block, "text": text}
     elif plan["kind"] == "notion-lire" and rest:
         plan["page"] = _notion_ids(rest, block=False)[0]
-    elif plan["kind"] == "github-lire" and len(rest) == 2:
+    elif plan["kind"] == "github-lire" and len(rest) in (2, 3):
         plan |= {"repo": source_connectors._safe_repo(rest[0]),
-                 "sha": source_connectors._safe_sha(rest[1])}
+                 "sha": source_connectors._safe_sha(rest[1]),
+                 **({"paths": source_connectors.selection(rest[2].split(","))}
+                    if len(rest) == 3 else {})}
     elif plan["kind"] == "github-livrables" and len(rest) == 4:
         plan |= dict(zip(("repo", "sha", "branch", "stage"), rest, strict=True))
     elif plan["kind"] == "github-travail" and len(rest) == 5:
@@ -379,9 +400,16 @@ def _send(repo: Path, runtime: Path, project: Path, plan: dict[str, Any]) -> str
     if kind in ("github-lire", "notion-lire"):
         done = source_connectors.import_snapshot(
             repo, runtime, project.name, github=plan.get("repo"), commit=plan.get("sha"),
-            notion_page=plan.get("page"))["source"]
-        return (f"{done.get('file_count', done.get('page_count'))} fichier(s) ajouté(s) aux "
+            notion_page=plan.get("page"), paths=plan.get("paths"))["source"]
+        text = (f"{done.get('file_count', done.get('page_count'))} fichier(s) ajouté(s) aux "
                 "sources du projet")
+        if part := done.get("selection"):
+            missing = [*part["absent"], *(row["path"] for row in part["not_imported"])]
+            text += (f" ; périmètre déclaré, {part['out_of_scope']} fichier(s) hors périmètre"
+                     + (f" ; demandés mais absents ou non lus : {', '.join(missing[:10])}"
+                        + (f" et {len(missing) - 10} autre(s)" if len(missing) > 10 else "")
+                        if missing else ""))
+        return text
     if kind == "github-travail":  # takes the worker lock itself
         return str(project_work_pr.publish(
             runtime, project.name, plan["repo"], plan["sha"], plan["branch"], plan["milestone"],
@@ -389,9 +417,13 @@ def _send(repo: Path, runtime: Path, project: Path, plan: dict[str, Any]) -> str
             title=plan["title"], body=plan["body"])["url"])
     with worker_lock(runtime):
         if kind == "github-livrables":
+            stage = chat_github._stage(project, plan["stage"])
+            change_missions.publication_base(  # the dossier may have moved since the preview
+                project, plan["repo"], plan["sha"], plan["stage"],
+                github_pr.collect_files(stage))
             return str(github_pr.publish_draft(
                 repo=plan["repo"], base="main", base_sha=plan["sha"], branch=plan["branch"],
-                changes=chat_github._stage(project, plan["stage"]), title=plan["title"],
+                changes=stage, title=plan["title"],
                 body=plan["body"], approve_repo=plan["repo"],
                 approve_manifest=plan["manifest"])["url"])
         if kind == "notion-comparer":

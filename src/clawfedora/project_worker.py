@@ -434,6 +434,9 @@ def _collection_targets(
         or (project / "context/project_plan.json").is_file()
     ):
         validate_chapter_binding(project, task, selected_task_id=selected_task_id)
+    from clawfedora import change_missions
+
+    change_missions.check_outputs(project, files)
     validated: list[tuple[Path, bytes]] = []
     # Submitted keys select approved outputs; they never construct filesystem paths.
     for relative in expected:
@@ -974,6 +977,8 @@ def run_project_tasks(
     resume: bool = False,
 ) -> list[dict[str, Any]]:
     """Execute an approved plan, stopping before independent validation/review."""
+    from clawfedora import change_missions
+
     results: list[dict[str, Any]] = []
     with worker_lock(runtime):
         orchestration_contract(repo_root)
@@ -1021,6 +1026,9 @@ def run_project_tasks(
         if is_paused(runtime, project):
             write_progress(runtime, project, "paused")
             return results
+        # Started, a mission keeps its reference: a newer one is compared at its end.
+        (change_missions.assert_startable if current_status(project) == "ASSIGNED"
+         else change_missions.assert_running)(project)
         if current_status(project) == "ASSIGNED":
             transition_project(
                 repo_root, project, "IN_PROGRESS", actor="chef-operations", reason="worker_start"
@@ -1403,6 +1411,7 @@ def review_project(
     repo_root: Path, runtime: Path, project: Path, kind: str, *, runner: AgentRunner | None = None
 ) -> Path:
     """Separate read-only auditor session; never mark semantic validation from file existence."""
+    from clawfedora import change_missions
     from clawfedora.document_coherence import AUDIT_PATH, managed_review
     from clawfedora.document_spec import canonical_bytes
     from clawfedora.project_engine import store_verdict
@@ -1432,6 +1441,7 @@ def review_project(
             raise ValueError(f"artifact exchange invalide avant audit: {exchange_failures}")
         if validate_input_integrity(project):
             raise ValueError("intégrité des entrées invalide avant audit")
+        mission = change_missions.assert_running(project)
         catalog = proof_catalog(project)
         preflight_proofs(catalog)
         shutil.copytree(project, snapshot)
@@ -1459,6 +1469,13 @@ def review_project(
                 "FAIL et un constat de correction. Même sans divergence, examine exactitude, "
                 "pédagogie, cohérence sémantique et limites de rendu. "
                 "Ne déclare pas de recette native ni de publication approuvée. "
+            )
+        if mission is not None:
+            coherence_note += (
+                f"Mission liée à un dossier : lis intake/{change_missions.REQUEST}. Compare chaque "
+                "version au document actuel joint dans intake : passage non demandé modifié, "
+                "personnalisation perdue ou fait absent des sources imposent FAIL. Ton verdict "
+                f"vaut pour le commit {mission['commit']} seulement. "
             )
         guard = _guard(snapshot)
         central_guard = _guard(project)

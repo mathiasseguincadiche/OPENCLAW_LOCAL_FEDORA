@@ -4,6 +4,16 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Missions de mise à jour G11-3 — 28 décembre 2026
+
+- `/changement mission` prépare les nouvelles versions des lignes choisies dans un projet séparé, après un code à usage unique. Les documents actuels ne sont jamais remplacés. [Guide](docs/G11_CHANGEMENT.md#préparer-les-nouvelles-versions).
+- Sources contrôlées fichier par fichier au commit du dossier ; une mission sur une ancienne référence refuse de commencer ; un résultat dépassé est gardé mais non publiable.
+- L'audit indépendant est lié au projet, au dossier, à la mission, aux fichiers et au commit. `/changement audit` rend possible la clôture d'un changement structurant.
+- Le niveau structurant est proposé avec sa raison, jamais imposé (CLAUDE-604-26).
+- Import d'une partie déclarée d'un dépôt de plus de 240 fichiers texte : `/depot lire` avec une liste de chemins, ou `clawfedora-sources --path`.
+- `/depot livrables` montre les différences avec la bonne base.
+- [Résultats et limites](docs/validation/G11_3_RESULTATS.md) : réponses de modèles simulées ; réception physique `NOT_RUN`.
+
 ### Dossier de changement G11-2 — 27 décembre 2026
 
 - Nouveau dossier JSON local par projet et dépôt, avec conséquences, décisions contextualisées, historique, réserves et clôture calculée. [Guide](docs/G11_CHANGEMENT.md).

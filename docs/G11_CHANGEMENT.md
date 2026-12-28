@@ -1,11 +1,11 @@
 
-[← Guide](GUIDE.md) · [Architecture G11](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) · [Résultats G11-2](validation/G11_2_RESULTATS.md)
+[← Guide](GUIDE.md) · [Architecture G11](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) · [Résultats G11-2](validation/G11_2_RESULTATS.md) · [Résultats G11-3](validation/G11_3_RESULTATS.md)
 
 # Suivre les conséquences d’un changement
 
-Le dossier de changement conserve ce qui doit être relu après une modification technique, les décisions prises et les preuves de leur contexte. Il ne met à jour aucun document et ne publie rien à ta place.
+Le dossier de changement conserve ce qui doit être relu après une modification technique, les décisions prises et les preuves de leur contexte. Une **mission de mise à jour**, que toi seul lances, prépare les nouvelles versions à côté des documents actuels. Rien n’est remplacé ni publié à ta place.
 
-**État du lot :** G11-2 est soumis à contre-audit dans sa pull request. G11-3 (missions de mise à jour) et G11-4 (publications) ne sont pas implémentés. La réception sur Fedora et les essais avec les vrais comptes restent `NOT_RUN`.
+**État du lot :** G11-2 est fusionné. G11-3 (missions de mise à jour) est développé, à contre-auditer. G11-4 (publications suivies) n’est pas commencé. La réception sur Fedora et les essais avec les vrais comptes restent `NOT_RUN`.
 
 ## Où sont les données ?
 
@@ -51,7 +51,7 @@ Une justification écrite est exigée pour `SANS_OBJET`, `DIFFERENCE_VOULUE`, `N
 
 Plusieurs lignes peuvent recevoir ensemble la même décision, avec une raison : `decider ID i-01,i-02 SANS_OBJET raison`. C’est réservé aux indices calculés et aux décisions identiques à reconduire, 20 lignes au plus, jamais pour un changement structurant. Si une ligne est refusée, aucune n’est modifiée.
 
-`PROPOSE` est refusé dans G11-2 : il exige les missions et l’audit indépendant de G11-3. La transition importée `PROPOSE → VERIFIE` est également refusée tant que les missions, l’audit et les preuves de destination de G11-3/G11-4 ne sont pas disponibles. Les publications et leurs approbations appartiennent à G11-4.
+`PROPOSE` ne se tape pas : seule une mission livrée, avec un verdict favorable de l’Auditeur, l’enregistre. De là, tu peux demander une correction (`A_ACTUALISER`) ou refuser (`A_EXAMINER`), toujours avec une raison. `PROPOSE → VERIFIE` reste refusé jusqu’à G11-4 : il faut prouver que la destination contient bien la proposition.
 
 ### Quand une décision redevient périmée
 
@@ -81,11 +81,13 @@ Un dossier ouvert reste affiché `OUVERT`, même lorsque tous ses éléments son
 
 Pour une décision ordinaire, `--proof` enregistre une **pièce justificative déclarée** : sa présence textuelle ne certifie pas son contenu et n’est pas présentée comme un audit technique. La justification humaine et les motifs de repérage restent distincts.
 
-Pour un changement structurant ou une clôture exceptionnelle, la preuve exigée est `evidence/review_report.json`, produit par le mécanisme d’audit existant. Le contrôle refuse un fichier absent, vide, illisible, non `PASS` ou dont le reviewer n’est pas `auditeur-qualite`. Le champ additif `change_dossier` doit lier le projet, le dossier, le dépôt, la référence cible et le contenu canonique des conséquences et analyses. L’inventaire scellé et les empreintes de preuves doivent encore correspondre aux fichiers actuels. Une ancienne référence, un autre projet ou une modification postérieure à l’audit est donc refusé. À défaut de ce lien, la clôture dépendante reste refusée et la limitation est explicite ; aucun faux auditeur G11-3 n’est simulé.
+Pour un changement structurant ou une clôture exceptionnelle, la preuve exigée est `evidence/review_report.json`, produit par le mécanisme d’audit existant. Le contrôle refuse un fichier absent, vide, illisible, non `PASS` ou dont le reviewer n’est pas `auditeur-qualite`. Le champ additif `change_dossier` doit lier le projet, le dossier, le dépôt, la référence cible et le contenu canonique des conséquences et analyses. L’inventaire scellé et les empreintes de preuves doivent encore correspondre aux fichiers actuels. Une ancienne référence, un autre projet ou une modification postérieure à l’audit est donc refusé. À défaut de ce lien, la clôture reste refusée.
 
 Lors d’un import, une ancienne vérification d’audit est conservée dans l’historique mais devient `PORTED_NOT_RECHECKED_AFTER_IMPORT` : le rapport d’audit n’est pas implicitement reconfirmé dans le nouvel emplacement.
 
-**Aujourd’hui, une clôture structurante ou exceptionnelle est donc toujours refusée** : rien ne produit encore cet audit lié. Il viendra avec G11-3. Les clôtures mineure, normale et avec réserves, ainsi que l’abandon, fonctionnent.
+**Comment obtenir cet audit.** Quand toutes les lignes sont traitées, `/changement audit ID` prépare une mission de contrôle. Elle ne modifie aucun document. L’Auditeur y relit chaque décision au commit examiné. Ensuite : `/changement clore ID --proof MISSION/evidence/review_report.json raison`. Une décision ou une analyse ajoutée après ce contrôle le rend inutilisable : il faut le refaire.
+
+**Niveau proposé.** Si un changement touche une ADR, l’architecture, la sécurité, un schéma de données ou une exigence stricte de ta carte, l’écran propose le niveau `structurant` et dit pourquoi. Rien n’est appliqué ni bloqué. Dès que tu as choisi un niveau, la proposition disparaît.
 
 Une simple correction typographique sans changement de valeur, lien, titre ou commande peut être classée `mineur` et close automatiquement si aucune conséquence n’est repérée. Une modification de valeur ne bénéficie jamais de ce traitement.
 
@@ -106,6 +108,12 @@ La commande unique est `/changement`. La consultation demande le scope de lectur
 | `/changement cloture ID` | Conditions de clôture calculées, sans clore |
 | `/changement decider ID ITEM[,ITEM…] ETAT [--until DATE] [--proof CHEMIN] raison` | Décision humaine traçable |
 | `/changement niveau ID mineur\|normal\|structurant [raison]` | Relever le niveau ; l’abaisser exige une raison |
+| `/changement mission ID` | Lignes à actualiser, rôles et découpage proposé |
+| `/changement mission ID ITEM[,ITEM…] [avec CHEMIN[,CHEMIN…]] [livraison]` | Aperçu complet d’une mission, puis code |
+| `/changement missions [ID]` | Missions du projet et leur état |
+| `/changement proposition ID ITEM` | Différences, origine, limites et verdict d’une proposition |
+| `/changement abandonner-mission ID MISSION raison` | Abandon ; fichiers et preuves gardés |
+| `/changement audit ID` | Mission de contrôle d’un dossier entier |
 | `/changement clore ID [avec-reserves] [--exception] [--proof CHEMIN] raison` | Demande de clôture après contrôle |
 | `/changement abandonner ID raison` | Abandon motivé, propositions conservées |
 | `/changement exporter FICHIER` | Export JSON privé, relu et vérifié par empreinte |
@@ -125,6 +133,61 @@ Exemple :
 /changement clore chg-2026-12-27-abc123 Toutes les lignes sont relues
 ```
 
+## Préparer les nouvelles versions
+
+### Le parcours
+
+1. Dans la conversation du projet, classe les lignes utiles : `/changement decider ID i-01,i-02 A_ACTUALISER raison`. Les lignes déclarées par ta carte se classent une par une.
+2. `/changement mission ID` montre les lignes, les rôles et un découpage. **Une mission prépare quatre documents au plus** : douze documents font trois missions.
+3. `/changement mission ID i-01,i-03` montre l’aperçu. Rien n’est encore créé. Le code affiché vaut 15 minutes, une seule fois, et meurt si le dossier change.
+4. Après `/approuver mission CODE`, ouvre une **nouvelle conversation** et tape `/projet maj-…`.
+5. Suis le parcours habituel : `/analyser`, `/planifier`, `/valider`, `/lancer`, `/auditer`, `/relire`, `/livrer`. Tu peux corriger ou arrêter à chaque étape.
+6. Le résultat revient seul dans le dossier d’origine. Consulte-le avec `/changement proposition ID i-01`.
+
+Accepter une mission n’autorise aucune publication. Une mission n’ouvre jamais de dossier et n’en lance jamais une autre.
+
+### Quelle version les agents lisent
+
+La mission reçoit les fichiers de la référence d’arrivée du dossier, contrôlés un par un : les documents choisis, les fichiers qui justifient la mise à jour, et ceux ajoutés avec `avec`. Les autres fichiers du dépôt sont comptés comme non joints. Aucun accès au réseau.
+
+| Situation | Ce qui se passe |
+| --- | --- |
+| Un commit plus récent est connu avant le démarrage | La mission refuse de commencer et dit comment reprendre |
+| Une source nécessaire manque | La mission est refusée et le fichier est nommé |
+| La livraison n’est pas encore dans GitHub | Attends le commit exact. Sinon, `livraison` joint les fichiers livrés dans un dossier séparé |
+| Une version arrive pendant la mission | La mission finit sur sa référence, puis les contextes sont comparés |
+| Rien n’a changé pour cette ligne | La proposition reste utilisable |
+| La ligne dépend de ce qui a changé | Le résultat est **obsolète** : gardé, jamais publiable, ligne à examiner |
+
+Le verdict de l’Auditeur vaut pour un commit précis. Il ne dit jamais que tout le projet est à jour.
+
+### Ce qui arrive à chaque document
+
+| Document actuel | Résultat de la mission |
+| --- | --- |
+| Texte, Markdown, configuration jusqu’à 12 000 octets | Nouvelle version complète, à côté, avec les différences |
+| Texte plus long | Liste des passages à changer : une réponse locale risquerait d’être coupée |
+| PDF, Word, ODT, PowerPoint ou Excel produit ici et inchangé | Nouvelle édition refaite depuis sa source |
+| Le même, retouché à la main | Gardé à l’octet près. Les écarts de texte sont montrés pour Word et ODT |
+| Fichier Word, PowerPoint ou PDF présent seulement dans le dépôt | Non lu : la ligne reste `NON_VERIFIABLE`, à comparer à l’œil |
+| Schéma Draw.io produit ici et inchangé | Schéma et SVG refaits ensemble |
+| Schéma Draw.io personnalisé, SVG seul | Liste des éléments à changer |
+| Bloc Mermaid | Gardé à l’identique et signalé ; une réponse qui le modifie est refusée |
+| Source inchangée | Éditions actuelles réutilisées |
+| Ligne non choisie | Aucun fichier touché |
+
+### Arrêts
+
+Une tâche a deux essais, puis s’arrête. Une coupure garde les tâches finies. Un audit défavorable ne propose rien : `/modifier` dans la mission, ou abandon. Une mission inachevée n’apparaît jamais comme prête.
+
+### Un dépôt de plus de 240 fichiers texte
+
+`/depot lire propriétaire/dépôt SHA docs/,VERSION.txt` importe seulement cette partie : fichiers exacts, ou dossiers terminés par `/`, 100 chemins au plus. Le résultat nomme les chemins absents ou non lus et compte ceux hors périmètre. Les actualisations suivantes gardent le même périmètre. Les limites de taille ne changent pas. Une règle de ta carte qui vise un fichier hors périmètre ne peut pas être contrôlée.
+
+### Vers une PR brouillon
+
+`/depot livrables`, dans la conversation de la mission, compare la proposition au bon commit et refuse un autre dépôt, une autre base ou une proposition obsolète ou refusée. Le suivi des destinations viendra avec G11-4. Limite : si une tâche produit aussi un PDF ou un fichier Office, son dossier n’est pas accepté par cette commande, qui ne publie que du texte.
+
 ## Sauvegarde, restauration, export et import
 
 Les sauvegardes existantes incluent déjà tout `projects/`, donc la carte, les dossiers, les décisions, l’historique et les instantanés. Après restauration, les destinations passent à `NOT_CHECKED_AFTER_RESTORE` et le contexte des dossiers ouverts est à recalculer. Le dossier clos n’est pas réécrit. Si l’état d’un projet est abîmé, il est signalé et ne bloque pas la restauration des autres. Une restauration locale ne confirme jamais l’état actuel de GitHub ou Notion et ne déclenche aucune publication.
@@ -137,6 +200,6 @@ L’export contient la carte, les dossiers et l’état de suivi, pas une copie 
 
 - Une suggestion `LATER` n’est pas une obligation démontrée ; son absence ne prouve pas l’absence de conséquence.
 - Un document non lu n’est jamais considéré comme conforme. Notion n’est pas contrôlé par l’analyse locale.
-- Les missions de mise à jour, les publications coordonnées, les approbations groupées et la vérification distante en direct sont des lots futurs.
+- Les publications coordonnées, les approbations groupées et la vérification distante en direct sont des lots futurs.
 - Les résultats du moteur G11-1B restent ceux publiés, avec une généralisation réelle encore limitée sur OpsDesk.
 - Les tests logiciels et le harnais Node ne valent pas, à eux seuls, trajet OpenClaw réel `C`. Le workflow natif utilise l’archive OpenClaw `2026.12.21` vérifiée et Node 24 ; ses contrôles de chargement, d’enregistrement des 33 commandes, de lecture et d’autorisation sont distingués des exécutions locales dans [le rapport G11-2](validation/G11_2_RESULTATS.md). La réception Fedora/B580/comptes réels `P` reste `NOT_RUN`.

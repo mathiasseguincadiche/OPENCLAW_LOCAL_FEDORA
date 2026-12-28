@@ -410,3 +410,11 @@ def test_source_inventory_button_is_read_only_and_shows_import_status(
     assert not runner.calls
     _, denied = ask(server, MODEL_IDS[0], ("user", "!sources"))
     assert "Aucun projet sélectionné" in denied
+
+
+def test_a_mission_code_typed_in_the_atelier_is_sent_back_to_openclaw(
+        chat: tuple[Any, Runner, Path, Path]) -> None:
+    server, runner, _project, _runtime = chat
+    status, body = ask(server, MODEL_IDS[0], ("user", "approuver mission K7Q2"))
+    assert status == 200 and "dans la conversation OpenClaw" in body
+    assert runner.calls == []

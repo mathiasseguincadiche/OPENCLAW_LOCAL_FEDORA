@@ -38,7 +38,7 @@ MAX_PENDING = 20
 ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 CODE_LENGTH = 4
 ACTIONS = ("proposition", "creation", "analyse", "plan", "revision", "livraison",
-           "lecture", "publication")
+           "lecture", "publication", "mission")
 # Scope of an approval that belongs to no project yet (creating one).
 GLOBAL = "_global"
 

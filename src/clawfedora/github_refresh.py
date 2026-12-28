@@ -202,6 +202,10 @@ def refresh(
     context = worker_lock(runtime, allow_gaming=True) if apply else nullcontext()
     with context:
         assert_no_symlinks(project, label="projet à actualiser")
+        from clawfedora import change_dossier
+
+        if change_dossier._is_mission(project):
+            raise ValueError("une mission garde sa référence : actualiser le projet de référence")
         failures = validate_input_integrity(project)
         if failures:
             raise ValueError("intake/sources modifiés: " + "; ".join(failures))
@@ -220,7 +224,8 @@ def refresh(
         with tempfile.TemporaryDirectory(prefix="clawfedora-github-update-") as work:
             incoming = Path(work) / "files"
             incoming.mkdir()
-            source = source_connectors._github_snapshot(incoming, repository, commit)
+            source = source_connectors.snapshot_again(
+                incoming, repository, commit, read_json(initial_dir / ".source-provenance.json"))
             # In addition to existing path/size filters, reject embedded credentials.
             _validate_source(incoming, label="nouveau snapshot GitHub")
             new_files = _files(incoming)

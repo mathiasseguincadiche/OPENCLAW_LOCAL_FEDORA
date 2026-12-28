@@ -902,7 +902,7 @@ Le jeu réservé n'est pas nécessaire pour commencer. L'annotation l'est avant 
 | Retour arrière | Retirer la commande ; les fichiers restent lisibles |
 | Décision humaine | Niveaux et textes affichés |
 
-**Suivi d’implémentation, sans modification du contrat :** [guide utilisateur](G11_CHANGEMENT.md) et [résultats G11-2](validation/G11_2_RESULTATS.md). La PR dédiée reste soumise au contre-audit et à la décision de Mathias ; G11-3 n’est pas commencé.
+**Suivi d’implémentation, sans modification du contrat :** [guide utilisateur](G11_CHANGEMENT.md) et [résultats G11-2](validation/G11_2_RESULTATS.md). G11-2 est fusionné (`2ed2290f`).
 
 ### G11-3 — Missions de mise à jour (moyen)
 
@@ -917,6 +917,8 @@ Le jeu réservé n'est pas nécessaire pour commencer. L'annotation l'est avant 
 | Réception | Mission refusée si ses sources ne sont pas celles du dossier ; fichiers non choisis identiques à l'octet près ; document retouché jamais écrasé ; verdict indépendant |
 | Retour arrière | Les missions sont des projets ordinaires |
 | Décision humaine | Plan de chaque mission |
+
+**Suivi d’implémentation, sans modification du contrat :** [guide](G11_CHANGEMENT.md#préparer-les-nouvelles-versions) et [résultats G11-3](validation/G11_3_RESULTATS.md). Un module séparé, `change_missions.py`, a finalement été créé pour ne pas alourdir `change_dossier.py`. La copie de la mission est une partie déclarée du dépôt, pas le dépôt entier : l’analyse demande une réponse par document lu, ce qu’un modèle local ne peut pas donner pour des centaines de fichiers.
 
 ### G11-4 — Divergences et publication suivie (élevé)
 
