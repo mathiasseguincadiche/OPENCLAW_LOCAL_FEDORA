@@ -15,6 +15,10 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Contre-audit CA-605 : une source jointe qui change rend la proposition obsolète ; un schéma et son SVG sont refaits seulement si les deux sont intacts ; l'origine d'un document est propre à son dépôt ; le remplacement d'un document personnel est signalé jusque dans la PR ; une mission ne passe que par `/depot livrables`.
 - [Résultats et limites](docs/validation/G11_3_RESULTATS.md) : réponses de modèles simulées ; réception physique `NOT_RUN`.
 
+### Pillow, prolongation unique — 28 décembre 2026
+
+- Exception CVE-2026-137940 prolongée jusqu'au 19 janvier 2027 au plus, faute de version corrigée publiée. Des tests vérifient que `ImageMath` n'est jamais utilisé. [Justification](docs/audits/2026-12-28/README.md).
+
 ### Dossier de changement G11-2 — 27 décembre 2026
 
 - Nouveau dossier JSON local par projet et dépôt, avec conséquences, décisions contextualisées, historique, réserves et clôture calculée. [Guide](docs/G11_CHANGEMENT.md).

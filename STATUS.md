@@ -130,6 +130,8 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **Revue des alertes de sécurité (26 décembre 2026).** Les 45 alertes affichées par GitHub sont expliquées : les 26 élevées viennent de l'ancien verrou historique, jamais installé ; la version candidate n'en a aucune élevée, sept modérées ou faibles restent suivies. Exception Pillow à revoir avant le 5 janvier 2027. [Revue](docs/audits/2026-12-26/README.md).
 
+**Pillow, exception prolongée une seule fois (28 décembre 2026).** Aucune version corrigée de CVE-2026-137940 n'est publiée. Mathias autorise une prolongation jusqu'au **19 janvier 2027** au plus. ClawFedora n'utilise pas la partie touchée, vérifié par des tests. [Justification](docs/audits/2026-12-28/README.md).
+
 **G05-R18 — droits de `quotidien` (fusionné, PR #590).** Dans le navigateur, l'identité de tous les jours n'a plus que les droits sur ses propres conversations. Outils, partage public, compétences, comptes, secrets et administration lui sont refusés, méthode par méthode. Démontré sur le candidat, données et modèles simulés ; poste `NOT_RUN`. [Rapport R18](docs/validation/G05_R18_DROITS_QUOTIDIENS.md).
 
 **Confort de l'interface OpenClaw (fusionné, PR #592).** Mesuré pour la première fois, avec Chromium et l'identité `quotidien` : français, thèmes clair et sombre, petites fenêtres, zoom 200 %, conversation entière au clavier. Quatre défauts mineurs, tous amont. Firefox, Orca et poste : `NOT_RUN`. [Rapport](docs/validation/G05_CONFORT_INTERFACE.md).
