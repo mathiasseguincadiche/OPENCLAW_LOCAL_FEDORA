@@ -283,6 +283,8 @@ Le `LIEN` est celui du **bloc** : dans Notion, « Copier le lien du bloc ». Un 
 
 Une page Notion ne modifie jamais du code.
 
+**Une nouvelle version arrive.** Un texte Notion approuvé pour l’ancienne devient `OBSOLETE`, même s’il n’a pas bougé. Prépare un nouveau texte ; ou, s’il reste juste, `/page verifier ID ITEM` puis `/changement destination ID ITEM N conforme raison`.
+
 ### Publication partielle, coupure, résultat incertain
 
 - **Partielle :** `/changement destinations ID` montre ce qui est vérifié et ce qui manque. Refais seulement ce qui manque. La clôture reste refusée.

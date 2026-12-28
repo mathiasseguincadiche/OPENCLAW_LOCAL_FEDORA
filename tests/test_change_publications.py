@@ -994,3 +994,62 @@ def test_keeping_a_difference_on_a_proposed_line_examines_it_first(desk: Desk) -
     assert state(desk.reference, OPS) == "PROPOSE"  # refused before any step
     cd.command(desk.reference, f"trancher {line} garder Voulu ici")
     assert state(desk.reference, OPS) == "DIFFERENCE_VOULUE"
+
+
+def test_a_notion_text_approved_for_the_old_version_stays_old_when_read_again(
+        desk: Desk) -> None:
+    desk.mission()
+    desk.edit()
+    desk.forge.commit({"VERSION": "18"})
+    desk.refresh()
+    assert desk.row("notion")["state"] == "OBSOLETE"
+    said = desk.verify("page")
+    assert "version précédente" in said and desk.row("notion")["state"] == "OBSOLETE"
+    cd.decide(desk.reference, desk.dossier["id"], desk.item()["id"], "VERIFIE", "Relu")
+    assert any(row["item"] == desk.item()["id"] and "OBSOLETE" in row["state"]
+               for row in cd._project_closure(desk.reference, desk.dossier)["blockers"])
+    # The way out: a new text, or a person who writes that this one is still right.
+    cd.command(desk.reference, f"destination {desk.line()} 1 conforme Vrai aussi pour 18")
+    assert desk.row("notion")["state"] == "VERIFIEE"
+    desk.forge.commit({"hors-sujet.md": "Sans rapport.\n"})
+    desk.refresh()
+    assert desk.row("notion")["state"] == "VERIFIEE"  # an unrelated commit changes nothing
+
+
+def test_a_person_judges_only_what_was_read_after_the_change(desk: Desk) -> None:
+    desk.mission()
+    desk.edit()
+    desk.forge.commit({"VERSION": "18"})
+    desk.refresh()
+    with pytest.raises(cp.PublicationStateError, match="relu"):
+        cd.command(desk.reference, f"destination {desk.line()} 1 conforme Sans relire")
+
+
+def test_a_source_that_moves_during_an_uncertain_sending_leaves_no_false_proof(
+        desk: Desk) -> None:
+    desk.mission()
+    desk.forge.lose = {f"PATCH /v1/blocks/{BLOCK}"}
+    with pytest.raises(ValueError):
+        desk.edit()
+    desk.forge.lose = set()
+    desk.forge.commit({"VERSION": "18"})
+    desk.refresh()
+    assert desk.row("notion")["state"] == "INCERTAINE"  # read again first
+    said = desk.verify("page")
+    assert "version précédente" in said and desk.row("notion")["state"] == "OBSOLETE"
+    assert desk.writes() == 1
+
+
+def test_a_rule_that_moves_during_the_sending_leaves_no_false_proof(desk: Desk) -> None:
+    desk.mission()
+
+    def during(method: str, _path: str) -> None:
+        if method == "PATCH":
+            edit_map(desk.reference, lambda value: value["checks"][0].update(strict=True))
+            cd.command(desk.reference, "analyser")
+
+    desk.forge.on_request = during
+    desk.edit()
+    row = desk.row("notion")
+    assert (row["state"], row["receipt_state"]) == ("OBSOLETE", "DONE")
+    assert "version précédente" in row["reason"]

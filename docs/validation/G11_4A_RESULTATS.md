@@ -87,6 +87,9 @@ Les scénarios **38 et 44**, partiels depuis G11-2, sont complets pour ce que la
 | G11-4A-04 | P2 | Dépôt disparu avec une PR ouverte : aucune sortie possible | Refus écrit accepté si la relecture est impossible | `test_a_vanished_repository…` |
 | G11-4A-05 | P2 | Un abandon ne disait pas ce qui restait ouvert à distance | Liste affichée et gardée | `test_giving_up_a_dossier…` |
 | G11-4A-06 | P2 | « Garder » ou « reporter » était refusé sur une ligne `PROPOSE` | La ligne repasse d'abord à examiner | `test_keeping_a_difference…` |
+| G11-4A-07 | P1 | Un texte Notion approuvé pour l'ancienne version redevenait vérifié après une relecture, alors que la source avait changé | L'approbation est liée aux sources et aux règles ; relu trop vieux, il reste `OBSOLETE` | `test_a_notion_text_approved_for_the_old_version…`, `test_a_rule_that_moves_during…` |
+
+G11-4A-07 a été trouvé en relisant le code, après une première suite complète réussie.
 
 ## 6. Contrôles
 

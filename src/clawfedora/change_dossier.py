@@ -2176,9 +2176,6 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
     items = dossier.setdefault("items", [])
     for row in carried or []:
         items.append(copy.deepcopy(row))
-    for item in items:
-        if item.get("invalidations"):
-            change_publications.outdated(item, item["invalidations"][-1]["differences"])
     moves = {move["from"]: move for move in report.get("moves", [])
              if move.get("certainty") == "CERTAIN" and move.get("to")}
     unread = {str(row.get("path")) for row in dossier["coverage"].get("not_read", [])
@@ -2215,6 +2212,7 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
         decision = item.get("decision")
         move_context = item.pop("move_context", None)
         came_back = change_publications.observe(dossier, item, committed, commit)
+        change_publications.outdated(item, [])
         if not isinstance(decision, dict):
             continue
         before_context = copy.deepcopy(decision.get("context", {}))

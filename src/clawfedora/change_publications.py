@@ -76,7 +76,7 @@ CHOICES = {
 }
 _DATES = ("prepared_at", "approved_at", "attempted_at", "verified_at", "observed_at")
 _DIGESTS = ("base_sha256", "expected_sha256", "context_sha256", "observed_sha256",
-            "approved_sha256")
+            "approved_sha256", "basis_sha256")
 
 
 class PublicationStateError(cd.ChangeError):
@@ -102,6 +102,13 @@ def notion_place(page: str, block: str) -> str:
 
 def context_sha256(item: dict[str, Any]) -> str:
     return cd._digest(item.get("observed_context") or {})
+
+
+def basis_sha256(item: dict[str, Any]) -> str:
+    """The sources and rules a text was approved for. The document itself is not in it: it
+    changes when it is published, and that makes no other text false."""
+    context = item.get("observed_context") or {}
+    return cd._digest({name: context.get(name) for name in ("sources", "rules")})
 
 
 # ------------------------------------------------------------------------- the row itself
@@ -169,7 +176,7 @@ def new_row(kind: str, operation: str, item: dict[str, Any], **identity: Any) ->
     place = (github_place(identity["repository"], identity["path"]) if kind == GITHUB
              else notion_place(identity["page"], identity["block"]))
     return {"to": place, "kind": kind, "operation": operation, "state": UNVERIFIED,
-            "context_sha256": context_sha256(item), **identity,
+            "context_sha256": context_sha256(item), "basis_sha256": basis_sha256(item), **identity,
             "at": now(), "reason": "destination ajoutée au dossier",
             "history": [{"at": now(), "from": None, "to": UNVERIFIED,
                          "why": "destination ajoutée au dossier"}]}
@@ -431,7 +438,8 @@ def prepare(project: Path, plan: dict[str, Any], base: dict[str, str | None]) ->
         step(row, PREPARED, "aperçu complet montré", **{
             **kept, **identity, "operation": operation, "project": project.name,
             "mission": links["mission"], "expected_sha256": link["expected_sha256"],
-            "context_sha256": link["context_sha256"], "base_sha256": base.get(link["to"]),
+            "context_sha256": link["context_sha256"], "basis_sha256": basis_sha256(item),
+            "base_sha256": base.get(link["to"]),
             "prepared_at": now()})
 
     _each(project, links, act)
@@ -481,8 +489,11 @@ def finish(project: Path, plan: dict[str, Any], result: str, facts: dict[str, An
                  remote={**facts, "step": PULL_OPEN})
             return
         row |= {"receipt_state": "DONE", "result": result}
-        _verify(row, link["expected_sha256"], "bloc relu juste après l'envoi, modifié le "
-                + str(facts.get("last_edited_time")), "bloc relu à l'identique")
+        reference = f"bloc relu juste après l'envoi, modifié le {facts.get('last_edited_time')}"
+        if row.get("basis_sha256") != basis_sha256(item):
+            _too_old(row, _observed(row, link["expected_sha256"], reference))
+            return
+        _verify(row, link["expected_sha256"], reference, "bloc relu à l'identique")
         if _settle(dossier, item, "publication"):
             settled.append(item["id"])
 
@@ -716,7 +727,17 @@ def _judge_github(row: dict[str, Any], facts: dict[str, Any]) -> str:
     return "rien n'a été créé sur GitHub : une nouvelle préparation est possible"
 
 
-def _judge_notion(row: dict[str, Any], text: str, edited: str) -> str:
+def _too_old(row: dict[str, Any], seen: dict[str, Any]) -> str:
+    """The approved words are there, but they were approved for other sources: no proof."""
+    why = "texte publié comme approuvé, mais pour une version précédente des sources"
+    if row["state"] == OBSOLETE:
+        row |= {**seen, "reason": why}
+    else:
+        step(row, OBSOLETE, why, **seen)
+    return why
+
+
+def _judge_notion(item: dict[str, Any], row: dict[str, Any], text: str, edited: str) -> str:
     found, reference = digest(text), f"bloc modifié le {edited}"
     seen = _observed(row, found, reference)
     if row["operation"] == FOLLOWED:
@@ -730,6 +751,8 @@ def _judge_notion(row: dict[str, Any], text: str, edited: str) -> str:
         if row["state"] == REFUSED:
             row |= seen
             return "contenu identique, mais tu avais refusé cette destination"
+        if row.get("basis_sha256") != basis_sha256(item):
+            return _too_old(row, seen)
         _verify(row, found, reference, "contenu approuvé relu dans le bloc Notion")
         return "vérifiée : le bloc contient exactement le texte approuvé"
     if row["state"] == VERIFIED:
@@ -785,7 +808,7 @@ def check(project: Path, identifier: str, name: str, kind: str) -> str:
             if current is None or current.get("at") != seen.get("at"):
                 raise PublicationStateError("le dossier a changé pendant la relecture : recommencer")
             text = (_judge_github(current, facts[seen["to"]]) if kind == GITHUB
-                    else _judge_notion(current, *facts[seen["to"]]))
+                    else _judge_notion(item, current, *facts[seen["to"]]))
             if current["state"] == OBSOLETE and seen["state"] == VERIFIED:
                 _reopen(dossier, item, current)
             said.append(f"{current['to']} : {text}")
@@ -1015,11 +1038,13 @@ def accept_return(dossier: dict[str, Any], item: dict[str, Any], observed: dict[
 def outdated(item: dict[str, Any], changes: list[dict[str, Any]]) -> None:
     """The sources moved: what was written on Notion was true for the previous ones only."""
     moved = [row for row in changes if not str(row["field"]).startswith("destination ")]
-    for row in item.get("destinations", []) if moved else []:
-        if not tracked(row):
+    for row in item.get("destinations", []):
+        if not tracked(row) or not moved and row.get("basis_sha256") == basis_sha256(item):
             continue
         if row["kind"] == NOTION and row["state"] == VERIFIED:
-            step(row, OBSOLETE, "les sources ou le document ont changé depuis cette publication")
+            # The last reading is older than the change: a person cannot judge from it.
+            step(row, OBSOLETE, "les sources ou le document ont changé depuis cette publication",
+                 observed_sha256=None)
         elif row["state"] in {PREPARED, APPROVED}:
             step(row, OBSOLETE, "le contexte de la décision a changé : aperçu et code à refaire")
 
@@ -1074,7 +1099,9 @@ def advice(identifier: str, item: dict[str, Any], row: dict[str, Any]) -> str:
         UNCERTAIN: f"relire avant tout nouvel envoi : {verify} ; si rien ne permet de savoir, "
                    f"{refuse}",
         FAILED: f"{prepare_again} ; ou {refuse}",
-        OBSOLETE: f"{prepare_again} ; ou {refuse}",
+        OBSOLETE: f"{prepare_again} ; ou {refuse}" + (
+            f" ; ou, si le texte reste juste, {verify} puis `/changement destination {name} N "
+            "conforme raison`" if row["kind"] == NOTION else ""),
         REFUSED: "classer la ligne ; un nouvel aperçu reste possible",
         UNVERIFIED: verify,
     }[row["state"]]
@@ -1292,15 +1319,16 @@ def judge(reference: Path, identifier: str, name: str, number: str, verdict: str
         if not tracked(row):
             raise PublicationStateError("destination d'un ancien format : à garder telle quelle")
         if verdict == "conforme":
-            # Only for a text read here and never published from here: the bytes are named.
-            if row["operation"] != FOLLOWED or row.get("recheck") \
-                    or not row.get("observed_sha256"):
+            # Only for a text just read, followed or published for older sources. The bytes are
+            # named in the proof; an uncertain sending is never settled by a sentence.
+            if row["kind"] != NOTION or row.get("recheck") or not row.get("observed_sha256") \
+                    or row["operation"] != FOLLOWED and row["state"] != OBSOLETE:
                 raise PublicationStateError(
-                    "`conforme` ne vaut que pour un bloc suivi et relu ; une publication se "
-                    "vérifie par relecture (`verifier`)")
+                    "`conforme` ne vaut que pour un bloc Notion relu depuis le dernier "
+                    "changement ; une publication se vérifie par relecture (`verifier`)")
             step(row, VERIFIED, note.strip(), expected_sha256=row["observed_sha256"],
                  base_sha256=row["observed_sha256"], divergence=None, verified_at=now(),
-                 context_sha256=context_sha256(item),
+                 context_sha256=context_sha256(item), basis_sha256=basis_sha256(item),
                  proof=f"jugé conforme par une personne · {row.get('observed_ref')} · SHA-256 "
                        f"{row['observed_sha256']}")
         elif row["state"] in {ATTEMPTED, APPROVED} and row.get("receipt_state") != "DONE":
