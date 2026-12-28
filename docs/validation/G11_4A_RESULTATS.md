@@ -95,7 +95,13 @@ G11-4A-07 a été trouvé en relisant le code, après une première suite compl�
 
 | Contrôle | Environnement | Résultat |
 | --- | --- | --- |
-@@CONTROLES@@
+| Suite complète | Python 3.13 local, commit `a916c590` | 5 522 réussis, 23 ignorés, 0 échec |
+| Tests ciblés publications, GitHub et Notion | Python 3.12, même commit | 189 réussis |
+| `make validate`, Ruff, mypy | Local | Réussis, 250 fichiers |
+| Lire, actualiser, écrire, relire, PR brouillon, pannes | OpenClaw 2026.12.21 réel, réseau coupé, faux services | `NATIVE_REMOTE=PASS`, quatre étapes, une par une |
+| Commandes de consultation, réglages, taille des demandes | OpenClaw 2026.12.21 réel | `NATIVE_DESTINATIONS=PASS`, `NATIVE_SCHEMA=PASS`, `PROMPT_SIZE=PASS` |
+| ShellCheck | Version 0.9.0 locale | **Échec local** : remarque SC2317 déjà présente sur `main`, aucun script modifié. Fait foi : le contrôle GitHub |
+| Mesure G11-1B | 54 cas figés | 101 sur 138, précision 80,9 %, aucun recul |
 
 Les contrôles GitHub du commit exact sont ceux affichés par la PR. Un résultat ne passe jamais d'un commit à un autre.
 
