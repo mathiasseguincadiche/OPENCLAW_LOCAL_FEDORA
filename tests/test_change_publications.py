@@ -900,9 +900,9 @@ def test_i_a_file_added_after_the_preview_kills_the_code(desk: Desk) -> None:
 
 def test_a_private_notion_text_is_announced_before_a_public_draft(desk: Desk) -> None:
     project, stage = _mixed(desk)
-    secret = "Une phrase privée assez longue pour être reconnue ici."
-    cp.keep_text(project, PAGE, BLOCK, secret, "date", "relecture")
-    (stage / "guide.md").write_text(f"# Guide\n\n{secret}\n")
+    sentence = "Une phrase privée assez longue pour être reconnue ici."
+    cp.keep_text(project, PAGE, BLOCK, sentence, "date", "relecture")
+    (stage / "guide.md").write_text(f"# Guide\n\n{sentence}\n")
     said, _action, _code = desk.show(
         project, "depot", f"livrables {REPO} {SECOND} atelier/mixte deliverables/lot guide.md")
     assert "texte Notion gardé en privé" in said
