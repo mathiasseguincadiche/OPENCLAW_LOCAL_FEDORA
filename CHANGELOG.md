@@ -12,6 +12,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Export privé vérifié, import limité au même dépôt, sauvegarde/restauration avec recalcul du contexte et destinations distantes explicitement non reconfirmées.
 - Correctifs CA-604 : clôture bloquée par une analyse du même dépôt à reprendre, règles locales comparées même à commit identique, preuves d’audit liées et relues, clôture possible distinguée de la clôture effective, réserves conservées dans les vues globales et conséquences préfixées par leur dossier.
 - Second audit du 28 décembre 2026 : clôture refusée si la carte ou le commit connu a changé depuis l'analyse ; aucun changement sauté après un échec ; contenu livré conservé lors d'un recalcul ; publication du même contenu acceptée après clôture ; `/changement niveau` ; plusieurs lignes nommées avec une raison ; affichage en phrases.
+- CA-604-10 : une réserve n'est levée que par une vérification dans un dossier clos ; elle est rappelée tant qu'elle reste ouverte, même si le document a été déplacé.
 - Persistance : le `fsync` du répertoire confine le temporaire normalisé à son parent exact, sans modifier les opérations historiques de promotion et de nettoyage ; les alertes CodeQL introduites par les premières versions sont corrigées sans désactiver le contrôle.
 - [Résultats et limites](docs/validation/G11_2_RESULTATS.md) : contre-audit et décision de fusion restent requis ; réception physique `NOT_RUN`.
 

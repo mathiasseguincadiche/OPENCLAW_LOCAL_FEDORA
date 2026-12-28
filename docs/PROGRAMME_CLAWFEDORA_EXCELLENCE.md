@@ -624,6 +624,11 @@ sert de modèle : elle a trouvé des défauts que la CI ne voyait pas.
 | Sujet | Échéance | Règle |
 | --- | --- | --- |
 | Exception Pillow | **5 janvier 2027** | À réexaminer avant ; aucun renouvellement automatique. Ensuite la CI devient rouge, c'est voulu |
+| Actualiser un dépôt GitHub depuis OpenClaw (CLAUDE-604-25) | Au plus tard G11-4A | Usage quotidien sans terminal systématique |
+| Proposer le niveau structurant (CLAUDE-604-26) | G11-3 | Avec les audits réellement disponibles |
+| Découper `change_dossier.py` | Après G11-4 | Lot séparé, sans changement de comportement |
+| Copies de livraison et fichiers non commités (CLAUDE-604-28) | Consolidation finale | À réexaminer |
+| Plus de 500 fichiers modifiés (CLAUDE-604-27) | Acceptée pour la V1 | Information claire, jamais un faux résultat de conformité |
 | Node (V1-11) | Avant le gel | Suivi jusqu'à correction par Fedora ou décision écrite |
 | Audit npm du candidat | Au gel, puis juste avant d'installer | Un avis élevé bloque |
 

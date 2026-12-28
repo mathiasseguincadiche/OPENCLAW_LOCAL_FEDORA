@@ -234,7 +234,7 @@ Le compte annoncé de 16 tests de contre-audit est exact ; un dix-septième conc
 | CLAUDE-604-05 | P1 | Règle devenue stricte ou retirée : la ligne gardait l'ancien caractère | Le caractère strict suit la règle actuelle | `test_claude_604_05_*` |
 | CLAUDE-604-06 | P2 | Les règles du contrat du dépôt n'entraient pas dans le contexte des décisions | Elles y entrent, comme les règles privées | `test_claude_604_06_*` |
 | CLAUDE-604-07 | P2 | `depends_on: "value"` n'avait aucun effet : le fichier n'était jamais suivi | Fichier suivi par défaut, valeur seule si c'est déclaré (contrat §10) | `test_claude_604_07_*` |
-| CLAUDE-604-08 | P2 | Une réserve restait comptée après sa vérification dans un autre dossier | Elle tombe à la clôture du dossier qui la vérifie | `test_claude_604_08_*` |
+| CLAUDE-604-08 | P2 | Une réserve restait comptée après sa vérification dans un autre dossier | Elle tombe à la clôture du dossier qui la vérifie. Première version trop large : voir CA-604-10 | `test_claude_604_08_*` |
 | CLAUDE-604-09 | P2 | Une différence voulue ouvrait un dossier à chaque commit sans rapport | Rappelée, mais seule elle n'ouvre plus rien | `test_claude_604_09_*` |
 | CLAUDE-604-10 | P2 | Projet sans dépôt GitHub : « analyse due » permanente après livraison | Dit clairement, sans erreur | `test_claude_604_10_*` |
 | CLAUDE-604-11 | P2 | Une apostrophe dans la raison faisait refuser la commande | Seul le guillemet double groupe des mots ; `vérifié` est accepté | `test_claude_604_11_*` |
@@ -320,3 +320,52 @@ Une règle ajoutée après la clôture ne relit pas les anciens changements. Un 
 ### Maintenabilité
 
 `change_dossier.py` compte environ 3 270 lignes. C'est trop pour un seul fichier à long terme, mais ce n'est pas un défaut de fonctionnement. Le découper dans cette PR mêlerait déplacement et corrections, et rendrait le contre-audit difficile. Recommandation : un lot séparé, sans changement de comportement, avant G11-3, en trois fichiers : stockage et format, analyse et références, commande et affichage. Décision de Mathias.
+
+## 10. CA-604-10 — réserve levée sans vérification (28 décembre 2026)
+
+**Confirmé.** ChatGPT a trouvé ce défaut en relisant `241370715ea91b31b043c4ca0ebe8d8f68435011`. Il venait de la correction CLAUDE-604-08.
+
+**Contrat (§15).** « Une réserve reste comptée au niveau du projet jusqu'à ce qu'un nouveau dossier la vérifie. » Le contrat n'est pas modifié.
+
+**Cause.** `_live_reserves()` retirait la réserve dès qu'un dossier plus récent était clos avec une ligne sur le même document, quelle que soit la décision.
+
+| Nouveau dossier | Avant | Maintenant |
+| --- | --- | --- |
+| Clos, `SANS_OBJET` | **Réserve perdue** | Réserve gardée |
+| Clos, `DIFFERENCE_VOULUE` | **Réserve perdue** | Réserve gardée |
+| Clos, `VERIFIE` | Levée | Levée |
+| Clos, `ACCEPTE_NON_VERIFIE` | Remplacée par la nouvelle | Remplacée par la nouvelle |
+| Abandonné, même avec une ligne vérifiée | Gardée | Gardée |
+| Encore ouvert, même avec une ligne vérifiée | Gardée | Gardée |
+
+Les six cas sont contrôlés dans le calcul, `status()`, `render_status()` et la vue Mentor. `/reprise` nomme maintenant aussi les réserves.
+
+**Rapprochement.** Le même chemin ne suffit plus. La ligne doit rappeler cette réserve (`reserve_from`, déjà présent dans le format), ou porter tous ses motifs dans le même dépôt. Une vérification faite pour un autre motif ne compte pas.
+
+**Deux conséquences traitées**, sans quoi une réserve gardée serait restée sans issue :
+
+- le dossier suivant rappelle toute réserve non levée, même si la dernière décision était `SANS_OBJET` ou venait d'un dossier abandonné ;
+- si le document a été déplacé à l’identique, même après la clôture, la réserve suit son nouveau chemin. Un déplacement avec modification n’est pas suivi avec certitude : la réserve reste alors à l’ancien chemin, visible.
+
+**Tests.** `test_ca_604_10_*` : 18. Sur l'ancien code, 12 échouent et 6 réussissent.
+
+| Contrôle local | Résultat |
+| --- | --- |
+| Suite complète, Python 3.13, huit parties | 5 337 réussites, 23 ignorés, 0 échec |
+| Tests G11-2 et conversations, Python 3.12 | 251 réussites |
+| Ruff, mypy, `make validate`, `make docs` | PASS |
+| OpenClaw 2026.12.21 réel, réseau coupé | Un premier essai, lancé en même temps que huit suites de tests, s'est arrêté sur « Outil refusé » après les trajets de changement. Relancé seul : PASS. La surcharge est l'explication probable, non démontrée |
+
+Le moteur d'analyse G11-1B n'est pas touché : sa mesure n'a pas été rejouée.
+
+**Limites.** Une réserve seule n'ouvre pas de dossier : elle attend le prochain changement utile. Après une différence voulue inchangée, la ligne ne se rouvre que si le document ou sa source change, comme le veut le contrat.
+
+### Points acceptés comme réserves par Mathias
+
+| Point | Décision |
+| --- | --- |
+| CLAUDE-604-25 | Actualisation GitHub depuis OpenClaw, au plus tard dans G11-4A |
+| CLAUDE-604-26 | Proposition du niveau structurant dans G11-3, avec les audits réellement disponibles |
+| CLAUDE-604-27 | Limite de 500 fichiers acceptée pour la V1. L'écran dit « plus de 500 fichiers modifiés » et reste `ANALYSE_DUE` : `test_claude_604_27_*` |
+| CLAUDE-604-28 | Copies de livraison et fichiers non commités : à réexaminer à la consolidation finale |
+| Découpage de `change_dossier.py` | Après G11-4. Cette décision remplace la recommandation de la section 9 |

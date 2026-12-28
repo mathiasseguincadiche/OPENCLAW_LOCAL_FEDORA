@@ -25,6 +25,7 @@ from test_change_triggers import (
 
 from clawfedora import change_dossier as cd
 from clawfedora import project_resume, session_projects
+from clawfedora.lifecycle import create_backup, restore_backup
 from clawfedora.project_common import read_json, write_json
 
 VERSIONS = {
@@ -418,8 +419,8 @@ def test_claude_604_07_only_a_declared_value_replaces_the_file_fingerprint(
 
 
 def external(root: Path, tmp_path: Path, label: str, before: Any, after: Any,
-             missing: dict[str, str] | None = None) -> dict[str, Any]:
-    write_json(root / cd.MAP, {"schema": 1, "checks": [review("ext", "VERSION", "docs/ext.md")]})
+             missing: dict[str, str] | None = None, page: str = "docs/ext.md") -> dict[str, Any]:
+    write_json(root / cd.MAP, {"schema": 1, "checks": [review("ext", "VERSION", page)]})
     return cd.analyse_states(root, "example/ops", ref(label + "-base"), ref(label + "-target"),
                              before, after, missing=missing)
 
@@ -444,6 +445,222 @@ def test_claude_604_08_a_reserve_lives_until_a_later_dossier_verifies_it(tmp_pat
     cd.close_dossier(root, later, "Page relue")
     report = cd.status(root)
     assert later != identifier and report["reserves"] == [] and report["state"] == "CLOS"
+
+
+AWAY = {"docs/ext.md": "exclu de la copie"}
+
+
+def gap(tmp_path: Path) -> tuple[Path, str, Any]:
+    """A first dossier closed with one reserve, then the unreadable page comes back."""
+    root = bare(tmp_path)
+    first, second = state(tmp_path, "a", {"VERSION": "16"}), state(tmp_path, "b", {"VERSION": "17"})
+    back = state(tmp_path, "d", {"VERSION": "17", "docs/ext.md": "17"})
+    external(root, tmp_path, "1", first, second, AWAY)
+    identifier = str(only_dossier(root)["id"])
+    cd.decide(root, identifier, "i-01", "ACCEPTE_NON_VERIFIE", "Page injoignable")
+    cd.close_dossier(root, identifier, "Fini", with_reserves=True)
+    reserves_everywhere(root, [f"{identifier} / i-01"])
+    external(root, tmp_path, "3", second, back)
+    return root, identifier, back
+
+
+def reserves_everywhere(root: Path, expected: list[str]) -> None:
+    """The same count in the calculation, the status, its text, the Mentor and /reprise."""
+    assert cd._live_reserves(cd.list_dossiers(root)) == expected
+    assert cd.status(root)["reserves"] == cd.mentor_status(root)["reserves"] == expected
+    text = cd.render_status(root)
+    assert ("Réserves au niveau du projet : " + ", ".join(expected) in text) is bool(expected)
+    if expected:
+        assert cd.status(root)["fully_verified"] is False
+
+
+def opened(root: Path) -> dict[str, Any]:
+    return cd.list_dossiers(root, include_closed=False)[0]
+
+
+def finish(root: Path, decision: str, *, with_reserves: bool = False) -> str:
+    dossier = opened(root)
+    for item in dossier["items"]:
+        cd.decide(root, dossier["id"], item["id"], decision, "Classé")
+    cd.close_dossier(root, dossier["id"], "Fini", with_reserves=with_reserves)
+    return str(dossier["id"])
+
+
+@pytest.mark.parametrize("case", ["SANS_OBJET", "DIFFERENCE_VOULUE", "VERIFIE",
+                                  "ACCEPTE_NON_VERIFIE", "abandon", "abandon-verified", "open",
+                                  "open-verified"])
+def test_ca_604_10_only_a_verification_lifts_a_reserve(tmp_path: Path, case: str) -> None:
+    root, old, _back = gap(tmp_path)
+    reserve, later = f"{old} / i-01", str(opened(root)["id"])
+    expected, global_state = [reserve], "CLOS_AVEC_RESERVES"
+    if case.endswith("verified"):
+        cd.decide(root, later, "i-01", "VERIFIE", "Relu")
+    if case.startswith("open"):
+        global_state = "OUVERT"
+    elif case.startswith("abandon"):
+        cd.abandon_dossier(root, later, "Sans suite")
+    elif case == "ACCEPTE_NON_VERIFIE":
+        cd.decide(root, later, "i-01", "NON_VERIFIABLE", "De nouveau injoignable")
+        finish(root, case, with_reserves=True)
+        expected = [f"{later} / i-01"]  # the same gap, accepted again: the new line carries it
+    else:
+        finish(root, case)
+        if case == "VERIFIE":
+            expected, global_state = [], "CLOS"
+    reserves_everywhere(root, expected)
+    assert cd.status(root)["state"] == cd.mentor_status(root)["state"] == global_state
+
+
+@pytest.mark.parametrize("decision", ["SANS_OBJET", "DIFFERENCE_VOULUE", "abandon"])
+def test_ca_604_10_a_kept_reserve_can_still_be_verified_later(
+    tmp_path: Path, decision: str,
+) -> None:
+    root, old, back = gap(tmp_path)
+    if decision == "abandon":
+        cd.decide(root, opened(root)["id"], "i-01", "VERIFIE", "Relu")
+        cd.abandon_dossier(root, opened(root)["id"], "Sans suite")
+    else:
+        finish(root, decision)
+    quiet = state(tmp_path, "e", {"VERSION": "17", "docs/ext.md": "17", "x.txt": "x"})
+    assert external(root, tmp_path, "4", back, quiet)["status"] == "UNCHANGED"
+    reserves_everywhere(root, [f"{old} / i-01"])
+    moved = state(tmp_path, "f", {"VERSION": "18", "docs/ext.md": "18", "x.txt": "x"})
+    external(root, tmp_path, "5", quiet, moved)
+    assert opened(root)["items"][0]["reserve_from"] == {
+        "dossier": old, "item": "i-01", "changed": True}
+    finish(root, "VERIFIE")
+    reserves_everywhere(root, [])
+
+
+def test_ca_604_10_an_unrelated_dossier_recalls_the_kept_reserve(tmp_path: Path) -> None:
+    root, old, back = gap(tmp_path)
+    finish(root, "SANS_OBJET")
+    write_json(root / cd.MAP, {"schema": 1, "checks": [
+        review("ext", "VERSION", "docs/ext.md"), review("other", "PORT", "docs/other.md")]})
+    after = state(tmp_path, "e", {"VERSION": "17", "docs/ext.md": "17", "PORT": "1",
+                                  "docs/other.md": "Port"})
+    cd.analyse_states(root, "example/ops", ref("4-base"), ref("4-target"), back, after)
+    lines = {row["target"]: row for row in opened(root)["items"]}
+    assert lines["docs/ext.md"]["reserve_from"]["dossier"] == old
+    other = opened(root)["id"]
+    cd.decide(root, other, lines["docs/other.md"]["id"], "VERIFIE", "Relu")
+    cd.decide(root, other, lines["docs/ext.md"]["id"], "SANS_OBJET", "Hors sujet")
+    cd.close_dossier(root, other, "Fini")
+    reserves_everywhere(root, [f"{old} / i-01"])
+
+
+def test_ca_604_10_a_verification_for_another_reason_does_not_count(tmp_path: Path) -> None:
+    root, old, _back = gap(tmp_path)
+    later = finish(root, "VERIFIE")
+    rows = {row["id"]: row for row in cd.list_dossiers(root)}
+    item = rows[later]["items"][0]
+    item.pop("reserve_from")
+    assert cd._live_reserves(list(rows.values())) == []  # it holds every reason of the reserve
+    item["reasons"] = [{**item["reasons"][0], "rule": "autre", "source": "PORT"}]
+    assert cd._live_reserves(list(rows.values())) == [f"{old} / i-01"]
+    rows[later]["source"]["repository"] = "example/independent"
+    item["reasons"] = copy.deepcopy(rows[old]["items"][0]["reasons"])
+    assert cd._live_reserves(list(rows.values())) == [f"{old} / i-01"]
+
+
+def test_ca_604_10_a_moved_page_keeps_then_lifts_its_reserve(tmp_path: Path) -> None:
+    root, old, back = gap(tmp_path)
+    finish(root, "SANS_OBJET")
+    text = "Page de suivi assez longue pour être reconnue après son déplacement.\n" * 5
+    long = state(tmp_path, "e", {"VERSION": "17", "docs/ext.md": text})
+    external(root, tmp_path, "4", back, long)
+    away = state(tmp_path, "f", {"VERSION": "17", "docs/moved.md": text})
+    external(root, tmp_path, "5", long, away, page="docs/moved.md")
+    assert "docs/moved.md" in {row["target"] for row in opened(root)["items"]}
+    finish(root, "SANS_OBJET")
+    reserves_everywhere(root, [f"{old} / i-01"])
+    last = state(tmp_path, "g", {"VERSION": "18", "docs/moved.md": text + "18"})
+    external(root, tmp_path, "6", away, last, page="docs/moved.md")
+    # One line, where the page is now: the old path has nothing left to check.
+    assert [(row["target"], row["reserve_from"]["dossier"]) for row in opened(root)["items"]] == [
+        ("docs/moved.md", old)]
+    finish(root, "VERIFIE")
+    reserves_everywhere(root, [])
+
+
+def test_ca_604_10_a_new_file_at_the_old_path_keeps_its_own_decision(tmp_path: Path) -> None:
+    root, old, back = gap(tmp_path)
+    finish(root, "SANS_OBJET")
+    text = "Page de suivi assez longue pour être reconnue après son déplacement.\n" * 5
+    steps = [{"VERSION": "17", "docs/ext.md": text},
+             {"VERSION": "17", "docs/moved.md": text},
+             {"VERSION": "18", "docs/moved.md": text + "18", "docs/ext.md": "Autre page"},
+             {"VERSION": "19", "docs/moved.md": text + "19", "docs/ext.md": "Autre page"},
+             {"VERSION": "19", "docs/moved.md": text + "19", "docs/ext.md": "Autre page modifiée"}]
+    write_json(root / cd.MAP, {"schema": 1, "checks": []})
+    before, seen = back, []
+    for number, files in enumerate(steps, 4):
+        after = state(tmp_path, f"s{number}", files)
+        if number == 6:
+            write_json(root / cd.MAP, {"schema": 1, "checks": [
+                review("new", "VERSION", "docs/ext.md"), review("moved", "VERSION", "docs/moved.md"),
+            ]})
+        cd.analyse_states(root, "example/ops", ref(f"{number}-base"), ref(f"{number}-target"),
+                          before, after)
+        before = after
+        if cd.list_dossiers(root, include_closed=False):
+            seen.append({row["target"]: row for row in opened(root)["items"]})
+            finish(root, "SANS_OBJET")
+    assert seen[-1]["docs/ext.md"]["carried_from"]  # its last decision is still known
+    assert seen[-1]["docs/moved.md"]["reserve_from"]["dossier"] == old
+    reserves_everywhere(root, [f"{old} / i-01"])
+
+
+def test_ca_604_10_projects_stay_apart(tmp_path: Path) -> None:
+    (tmp_path / "one").mkdir()
+    (tmp_path / "two").mkdir()
+    one, kept, _ = gap(tmp_path / "one")
+    two, _other, _ = gap(tmp_path / "two")
+    finish(one, "SANS_OBJET")
+    finish(two, "VERIFIE")
+    reserves_everywhere(one, [f"{kept} / i-01"])
+    reserves_everywhere(two, [])
+
+
+@pytest.mark.parametrize("way", ["backup", "import"])
+def test_ca_604_10_a_restored_project_still_counts_and_lifts_the_reserve(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, way: str,
+) -> None:
+    versions = {FIRST: {"VERSION": "16", "docs/ops.md": "Suivi"},
+                SECOND: {"VERSION": "17", "docs/ops.md": "Suivi"},
+                THIRD: {"VERSION": "18", "docs/ops.md": "Suivi 18"},
+                "9" * 40: {"VERSION": "19", "docs/ops.md": "Suivi 19"}}
+    runtime, root, _content = fixture(tmp_path, monkeypatch, versions)
+    write_json(root / cd.MAP, {"schema": 1, "checks": [review("ops", "VERSION", "docs/ops.md")]})
+    refresh(runtime, root, SECOND)
+    old = str(opened(root)["id"])
+    cd.decide(root, old, "i-01", "NON_VERIFIABLE", "Serveur éteint")
+    cd.decide(root, old, "i-01", "ACCEPTE_NON_VERIFIE", "Accepté")
+    cd.close_dossier(root, old, "Fini", with_reserves=True)
+    refresh(runtime, root, THIRD)
+    finish(root, "SANS_OBJET")
+    kept = [f"{old} / i-01"]
+    reserves_everywhere(root, kept)
+    if way == "backup":
+        there = restore_backup(create_backup(runtime, tmp_path / "saves"), tmp_path / "elsewhere")
+        copied = there / "projects" / root.name
+    else:
+        cd.export_project(root, tmp_path / "export.json")
+        there = tmp_path / "other"
+        there.mkdir()
+        _runtime, copied, _content = fixture(there, monkeypatch, versions)
+        there = _runtime
+        (copied / cd.MAP).unlink(missing_ok=True)
+        cd.import_project(copied, tmp_path / "export.json")
+    reserves_everywhere(copied, kept)
+    assert kept[0] in project_resume.render(project_resume.overview(there, copied))
+    if way == "import":
+        return  # an export holds no copy of the repository: the target must have its own
+    cd.catch_up(copied, ROOT)
+    refresh(there, copied, "9" * 40)
+    finish(copied, "VERIFIE")
+    reserves_everywhere(copied, [])
+    reserves_everywhere(root, kept)
 
 
 def test_claude_604_09_a_wanted_difference_does_not_open_unrelated_dossiers(
@@ -720,3 +937,17 @@ def test_resume_shows_counts_and_a_due_analysis_in_words(
     text = project_resume.render(project_resume.overview(runtime, root))
     assert "VERIFIE=1" in text and "État calculé localement : ANALYSE_DUE" in text
     assert "Analyse documentaire à reprendre : 1 élément(s)" in text
+
+
+def test_claude_604_27_a_gap_too_wide_is_said_and_never_reads_as_conform(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(cd.document_impact, "MAX_DETECTED", 1)
+    runtime, root, _content = fixture(tmp_path, monkeypatch, {
+        FIRST: {"VERSION": "16", "README.md": "16"},
+        SECOND: {"VERSION": "17", "README.md": "17"}})
+    refresh(runtime, root, SECOND)
+    report, text = cd.status(root), cd.render_status(root)
+    assert report["state"] == cd.mentor_status(root)["state"] == "ANALYSE_DUE"
+    assert report["fully_verified"] is False
+    assert "plus de 1 fichiers modifiés : réduire l'écart" in text

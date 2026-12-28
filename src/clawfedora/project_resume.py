@@ -597,6 +597,9 @@ def render(report: dict[str, Any]) -> str:
                             or "aucune conséquence"))
             if dossier.get("next_action"):
                 lines.append("  Prochaine action : " + dossier["next_action"]["target"])
+        if changes.get("reserves"):
+            lines.append("Réserves non vérifiées : " + ", ".join(changes["reserves"][:20])
+                         + (" …" if len(changes["reserves"]) > 20 else ""))
         if changes.get("reason"):
             lines.append("Lecture impossible : " + str(changes["reason"]))
         due = [row for key in ("pending", "errors", "stale") for row in changes.get(key, [])]

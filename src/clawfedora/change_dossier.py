@@ -977,23 +977,41 @@ def status(project: Path) -> dict[str, Any]:
         return _status_locked(project)
 
 
-def _live_reserves(dossiers: list[dict[str, Any]]) -> list[str]:
-    """Accepted gaps still open for the project: a later closed dossier may have lifted them."""
-    live: dict[tuple[str, str], str] = {}
+def _covers(item: dict[str, Any], dossier: dict[str, Any], gap: dict[str, Any]) -> bool:
+    """This line is about that accepted gap: it recalls it, or holds every one of its reasons."""
+    link = item.get("reserve_from") or {}
+    if (link.get("dossier"), link.get("item")) == (dossier["id"], gap["id"]):
+        return True
+    return bool(item["target"] == gap["target"]
+                and {_reason_identity(reason) for reason in gap["reasons"]}
+                <= {_reason_identity(reason) for reason in item["reasons"]})
+
+
+def _reserve_rows(dossiers: list[dict[str, Any]]) -> list[tuple[dict[str, Any], dict[str, Any]]]:
+    """Accepted gaps still open: only a later closed VERIFIE lifts one, a new reserve replaces it."""
+    live: list[tuple[dict[str, Any], dict[str, Any]]] = []
     rows = sorted(dossiers, key=lambda row: (row.get("closed") is None, str(
         (row.get("closed") or {}).get("at", "")), row["id"]))
     for dossier in rows:
         closed = dossier.get("closed") or {}
         if closed.get("state") == "ABANDONNE":
             continue
+        found = []
         for item in dossier["items"]:
-            key = (dossier["source"]["repository"], item["target"])
-            if item["id"] in closed.get("reserves", []) \
-                    or effective_state(item) == "ACCEPTE_NON_VERIFIE":
-                live[key] = f"{dossier['id']} / {item['id']}"
-            elif closed:
-                live.pop(key, None)
-    return sorted(live.values())
+            state = effective_state(item)
+            reserve = item["id"] in closed.get("reserves", []) or state == "ACCEPTE_NON_VERIFIE"
+            if reserve or closed and state == "VERIFIE":
+                live = [(older, gap) for older, gap in live
+                        if older["source"]["repository"] != dossier["source"]["repository"]
+                        or not _covers(item, older, gap)]
+            if reserve:
+                found.append((dossier, item))
+        live += found
+    return live
+
+
+def _live_reserves(dossiers: list[dict[str, Any]]) -> list[str]:
+    return sorted(f"{dossier['id']} / {item['id']}" for dossier, item in _reserve_rows(dossiers))
 
 
 def _status_locked(project: Path) -> dict[str, Any]:
@@ -2152,31 +2170,66 @@ def _reconcile_destinations(dossier: dict[str, Any], item: dict[str, Any],
 
 def _carried_items(project: Path, repository: str, after: State,
                    rules: list[dict[str, Any]], versions: dict[str, Any],
-                   analysis_id: str) -> list[dict[str, Any]]:
+                   analysis_id: str,
+                   moves: dict[str, str] | None = None) -> list[dict[str, Any]]:
     carried: list[dict[str, Any]] = []
     closed = [row for row in list_dossiers(project, repository=repository) if row.get("closed")]
     closed.sort(key=lambda row: (str(row["closed"].get("at", "")), row["id"]))
     latest: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+    places: dict[tuple[str, str], str] = {}
     for dossier in closed:
+        for item in dossier["items"]:
+            for link in (item.get("carried_from"), item.get("reserve_from")):
+                if not link:
+                    continue
+                origin_key = (link["dossier"], link["item"])
+                old = places.get(origin_key, item["target"])
+                if old != item["target"]:
+                    latest.pop(old, None)  # its document moved here: the old path has no line left
+                places[origin_key] = item["target"]
+            places[(dossier["id"], item["id"])] = item["target"]
         for item in dossier["items"]:
             if isinstance(item.get("decision"), dict) and not _unlocated_only(item):
                 latest[item["target"]] = (dossier, item)
+    # A gap nobody verified is recalled where its document is now, whatever was decided since.
+    gaps: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {}
+    for origin, gap in _reserve_rows(closed):
+        found = [item["target"] for row in closed for item in row["items"]
+                 if _covers(item, origin, gap)]
+        gaps[found[-1]] = (origin, gap)  # at least its own line
     for target, (dossier, previous) in latest.items():
-        decision = previous["decision"]
+        decision = copy.deepcopy(previous["decision"])
+        recalled = gaps.get(target)
         reasons = copy.deepcopy(previous["reasons"])
+        if recalled is not None and recalled[1]["target"] == target:
+            reasons = _merge_reasons(recalled[1]["reasons"], reasons)
+        moved_to = (moves or {}).get(target) if recalled is not None else None
+        if moved_to is not None and moved_to not in latest:
+            # An open gap follows its document: at the old path, nobody could verify it any more.
+            reasons = [{**reason, "source": moved_to} if reason.get("source") == target
+                       else reason for reason in reasons]
+            decision["context"] = _move_context(decision.get("context", {}), target, moved_to)
+            target = moved_to
+        else:
+            moved_to = None
         _refresh_rules(reasons, rules)
         observed = _build_context(target, reasons, after, rules, versions)
         differences_found = compare_context(decision.get("context", {}), observed)
         state = decision["state"]
-        if state == "ACCEPTE_NON_VERIFIE" or previous["id"] in dossier["closed"].get("reserves", []):
+        link = {} if recalled is None else {"reserve_from": {
+            "dossier": recalled[0]["id"], "item": recalled[1]["id"],
+            "changed": bool(differences_found or moved_to)}}
+        accepted = state == "ACCEPTE_NON_VERIFIE" \
+            or previous["id"] in dossier["closed"].get("reserves", [])
+        if accepted and not link:
+            continue  # lifted since, or recalled where its document moved
+        if accepted or link and not differences_found and state != "DIFFERENCE_VOULUE":
             carried.append({
                 "id": _next_item_id(carried), "target": target,
                 "reasons": reasons, "decision": None,
                 "observed_context": observed, "invalidations": [], "destinations": [],
                 "availability": previous.get("availability", "NON_VERIFIABLE"),
-                "queue": previous.get("queue", "NOW"),
-                "reserve_from": {"dossier": dossier["id"], "item": previous["id"],
-                                 "changed": bool(differences_found)},
+                "queue": previous.get("queue", "NOW"), **link,
             })
         elif differences_found:
             carried.append({
@@ -2188,7 +2241,7 @@ def _carried_items(project: Path, repository: str, after: State,
                 "destinations": copy.deepcopy(previous.get("destinations", [])),
                 "availability": previous.get("availability", "A_EXAMINER"),
                 "queue": previous.get("queue", "NOW"),
-                "carried_from": {"dossier": dossier["id"], "item": previous["id"]},
+                "carried_from": {"dossier": dossier["id"], "item": previous["id"]}, **link,
             })
         elif state == "DIFFERENCE_VOULUE":
             carried.append({
@@ -2198,7 +2251,7 @@ def _carried_items(project: Path, repository: str, after: State,
                 "invalidations": [], "destinations": copy.deepcopy(previous.get("destinations", [])),
                 "availability": previous.get("availability", "A_EXAMINER"),
                 "queue": previous.get("queue", "NOW"),
-                "carried_from": {"dossier": dossier["id"], "item": previous["id"]},
+                "carried_from": {"dossier": dossier["id"], "item": previous["id"]}, **link,
             })
     return carried
 
@@ -2337,7 +2390,9 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         if len(open_rows) > 1:
             raise ChangeError("plusieurs dossiers ouverts pour le même projet et le même dépôt")
         carried = [] if open_rows else _carried_items(
-            project, repository, after, applied, _version_values(after, applied), analysis_id
+            project, repository, after, applied, _version_values(after, applied), analysis_id,
+            {move["from"]: str(move["to"]) for move in report.get("moves", [])
+             if move.get("certainty") == "CERTAIN" and move.get("to")},
         )
         if open_rows and origin is not None and isinstance(last, dict):
             known = last.get("rules") or {}
