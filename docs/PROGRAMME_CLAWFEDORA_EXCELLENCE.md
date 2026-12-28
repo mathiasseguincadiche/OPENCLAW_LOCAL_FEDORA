@@ -624,7 +624,7 @@ sert de modèle : elle a trouvé des défauts que la CI ne voyait pas.
 
 | Sujet | Échéance | Règle |
 | --- | --- | --- |
-| Exception Pillow | **5 janvier 2027** | Vérifié le 28 décembre 2026 : toujours aucune version corrigée. À décider avant ; aucun renouvellement automatique. Ensuite la CI devient rouge, c'est voulu |
+| Exception Pillow | Date dans `config/dependency_audit_exceptions.json` | Aucune version corrigée au 28 décembre 2026. Mathias a autorisé une PR séparée, avec une prolongation jusqu'au 19 janvier 2027 au plus. Aucun renouvellement automatique ; ensuite la CI devient rouge, c'est voulu |
 | Actualiser un dépôt GitHub depuis OpenClaw (CLAUDE-604-25) | G11-4A | Fait : `/depot actualiser`, à contre-auditer |
 | Proposer le niveau structurant (CLAUDE-604-26) | G11-3 | Fait : proposé avec sa raison, jamais imposé |
 | Découper `change_dossier.py` | Après G11-4 | Lot séparé, sans changement de comportement |

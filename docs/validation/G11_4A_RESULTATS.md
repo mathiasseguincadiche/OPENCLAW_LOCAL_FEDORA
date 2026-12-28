@@ -111,9 +111,9 @@ Le prompt détaillé de ce contre-audit n'a pas été reçu : la correction part
 
 | Contrôle | Environnement | Résultat |
 | --- | --- | --- |
-| Suite complète | Python 3.13 local, commit `a916c590` | 5 522 réussis, 23 ignorés, 0 échec |
-| Tests ciblés publications, GitHub et Notion | Python 3.12, même commit | 189 réussis |
-| `make validate`, Ruff, mypy | Local | Réussis, 250 fichiers |
+| Suite complète | Python 3.13 local, code du contre-audit (`42c046ac`) | 5 552 réussis, 23 ignorés, 0 échec |
+| Tests ciblés publications, GitHub et Notion | Python 3.12, même code | 188 réussis |
+| `make validate`, Ruff, mypy | Local | Réussis, 251 fichiers |
 | Lire, actualiser, écrire, relire, PR brouillon, pannes | OpenClaw 2026.12.21 réel, réseau coupé, faux services | `NATIVE_REMOTE=PASS`, quatre étapes, une par une |
 | Commandes de consultation, réglages, taille des demandes | OpenClaw 2026.12.21 réel | `NATIVE_DESTINATIONS=PASS`, `NATIVE_SCHEMA=PASS`, `PROMPT_SIZE=PASS` |
 | ShellCheck | Version 0.9.0 locale | **Échec local** : remarque SC2317 déjà présente sur `main`, aucun script modifié. Fait foi : le contrôle GitHub |
@@ -139,7 +139,7 @@ Les contrôles GitHub du commit exact sont ceux affichés par la PR. Un résulta
 
 ## 9. Pillow, sujet séparé
 
-L'exception CVE-2026-137940 expire le **5 janvier 2027**. PyPI et OSV, relus le 28 décembre 2026 : Pillow 13.0.0 est la dernière version, aucune version corrigée. Le défaut touche `ImageMath`, que ClawFedora n'appelle pas. **Rien n'est changé dans cette PR.** Après le 5 janvier, le contrôle devient rouge : c'est à Mathias de décider.
+L'exception CVE-2026-137940 est traitée dans une PR séparée, sur décision de Mathias du 28 décembre 2026. **Rien n'est changé ici.**
 
 ## 10. Suites
 
