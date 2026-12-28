@@ -90,7 +90,7 @@ def serialize_json(payload: dict[str, Any]) -> bytes:
     )
 
 
-def write_json(path: Path, payload: dict[str, Any]) -> None:
+def write_json(path: Path, payload: dict[str, Any], *, mode: int | None = None) -> None:
     # Serialize first: invalid data must not disturb the previous valid state.
     encoded = serialize_json(payload)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -98,11 +98,29 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
     # cannot truncate each other's temporary file or follow a stale .tmp link.
     fd, name = tempfile.mkstemp(prefix=".state-", suffix=".tmp", dir=path.parent)
     temporary = Path(name)
+    directory = -1
     try:
+        root = os.path.realpath(path.parent)
+        prefix = root if root.endswith(os.sep) else root + os.sep
+        child = os.path.realpath(temporary)
+        if child.startswith(prefix):
+            candidate = os.path.dirname(child)
+            if candidate != root:
+                raise ValueError("répertoire temporaire divergent")
+            directory = os.open(candidate, os.O_RDONLY | os.O_DIRECTORY)
+        else:
+            raise ValueError("répertoire temporaire divergent")
+        if mode is not None:
+            os.fchmod(fd, mode)
         with os.fdopen(fd, "wb") as handle:
             handle.write(encoded)
+            handle.flush()
+            os.fsync(handle.fileno())
         temporary.replace(path)
+        os.fsync(directory)
     finally:
+        if directory >= 0:
+            os.close(directory)
         temporary.unlink(missing_ok=True)
 
 

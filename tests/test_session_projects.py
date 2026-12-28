@@ -15,8 +15,9 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from test_change_dossier import fixture as dossier_fixture
 
-from clawfedora import agent_tools, chat_projects, session_projects
+from clawfedora import agent_tools, change_dossier, chat_projects, session_projects
 from clawfedora.agents import deploy_workspaces
 from clawfedora.knowledge import build_index
 from clawfedora.project_intake import create_project
@@ -387,6 +388,26 @@ def test_commands_list_state_and_resume_without_writing(runtime: Path) -> None:
     assert tree(runtime / "projects") == before
 
 
+def test_project_and_reprise_catch_up_but_mentor_reads_do_not_write(
+    runtime: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    bind(runtime, "alpha")
+    calls: list[tuple[Path, Path]] = []
+
+    def catch_up(project: Path, repo: Path) -> dict[str, Any]:
+        calls.append((project, repo))
+        return {"status": "CATCH_UP", "results": []}
+
+    monkeypatch.setattr(change_dossier, "catch_up_safely", catch_up)
+    for operation in ("projet", "reprise"):
+        answer = session_projects.handle(runtime, ROOT, session(op=operation, args=""))
+        assert "text" in answer
+    assert calls == [(runtime / "projects/alpha", ROOT)] * 2
+    read(runtime, {"operation": "state"})
+    read(runtime, {"operation": "resume"})
+    assert len(calls) == 2
+
+
 def test_the_helper_answers_one_bounded_json_line(runtime: Path) -> None:
     def run(raw: bytes) -> tuple[int, dict[str, Any]]:
         done = subprocess.run(
@@ -478,6 +499,43 @@ def test_the_plugin_binds_then_offers_the_tool(runtime: Path) -> None:
     assert forged.startswith("refused") and "beta" not in forged
     assert mixed["text"].startswith("Refusé") and "copie" in mixed["text"]
     assert stale["text"].startswith("Refusé")
+
+
+def test_change_command_separates_reading_mentor_and_human_writes(runtime: Path) -> None:
+    project = runtime / "projects/alpha"
+    value = dossier_fixture(project)
+    change_dossier.save_dossier(project, value)
+    bind(runtime, "alpha")
+    read_scope = {**CONTEXT, "gatewayClientScopes": ["operator.read"]}
+    identifier = value["id"]
+    steps = [
+        {"kind": "command", "name": "changement", "ctx": {**read_scope, "args": "etat"}},
+        {"kind": "command", "name": "changement", "ctx": {
+            **read_scope, "args": f"detail {identifier} i-01"}},
+        {"kind": "command", "name": "changement", "ctx": {
+            **read_scope, "args": f"decider {identifier} i-01 VERIFIE Relu"}},
+        {"kind": "command", "name": "changement", "ctx": {
+            **read_scope, "args": f"DECIDER {identifier} i-01 VERIFIE Relu"}},
+        {"kind": "command", "name": "changement", "ctx": {
+            **WRITE, "args": f"decider {identifier} i-01 VERIFIE Relu"}},
+        {"kind": "command", "name": "changement", "ctx": {
+            **WRITE, "args": f"clore {identifier} Trop tôt"}},
+        {"kind": "tool", "ctx": CONTEXT, "params": {"operation": "state"}},
+    ]
+    status, detail, refused, uppercase, decided, closure, mentor = drive(
+        runtime, steps, {KEY: {"sessionId": "session-0001", "events": []}}
+    )
+    assert "Évolution de la supervision" in status["text"]
+    assert "Document : docs/exploitation.md" in detail["text"]
+    assert refused["text"].startswith("Commande réservée")
+    assert uppercase["text"].startswith("Commande réservée")
+    assert "Décision VERIFIE enregistrée" in decided["text"]
+    assert "clôture refusée" in closure["text"]
+    assert mentor["change_dossier"]["state"] == "OUVERT"
+    item = change_dossier.load_dossier(project, identifier)["items"][0]
+    assert item["decision"]["state"] == "VERIFIE"
+    shown = {row["id"]: row["state"] for row in mentor["change_dossier"]["dossiers"][0]["items"]}
+    assert shown["i-01"] == "VERIFIE"
 
 
 def said(role: str, text: str, provider: str = "openclaw") -> dict[str, Any]:

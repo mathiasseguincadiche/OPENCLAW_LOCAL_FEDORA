@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from threading import Barrier
 
 import pytest
 
+from clawfedora import project_common
 from clawfedora.project_common import read_json, write_json
 
 
@@ -71,4 +73,41 @@ def test_concurrent_writers_stage_separately(
         for future in futures:
             future.result(timeout=15)
     assert json.loads(state.read_bytes()) in payloads
+    assert not list(tmp_path.glob(".state-*.tmp"))
+
+
+def test_directory_fsync_uses_the_staged_files_parent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = tmp_path / "state.json"
+    opened: list[Path] = []
+    original = os.open
+
+    def recording(path: os.PathLike[str], flags: int, *args: object) -> int:
+        if flags & os.O_DIRECTORY:
+            opened.append(Path(path))
+        return original(path, flags, *args)
+
+    monkeypatch.setattr(project_common.os, "open", recording)
+    write_json(state, {"revision": 1})
+    assert opened == [tmp_path]
+    assert read_json(state) == {"revision": 1}
+
+
+def test_directory_fsync_refuses_a_divergent_staged_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    state = tmp_path / "state.json"
+    original = os.path.realpath
+
+    def divergent(path: os.PathLike[str] | str) -> str:
+        value = Path(path)
+        if value.name.startswith(".state-"):
+            return str(tmp_path / "elsewhere" / value.name)
+        return original(path)
+
+    monkeypatch.setattr(project_common.os.path, "realpath", divergent)
+    with pytest.raises(ValueError, match="répertoire temporaire divergent"):
+        write_json(state, {"revision": 1})
+    assert not state.exists()
     assert not list(tmp_path.glob(".state-*.tmp"))

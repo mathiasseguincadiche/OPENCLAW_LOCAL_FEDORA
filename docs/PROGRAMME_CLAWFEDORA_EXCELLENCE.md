@@ -105,7 +105,9 @@ E05 et E12. Orientation validée par Mathias, avec quatre
 G11-1A : [jeu de référence](validation/G11_1_REFERENCE.md) figé et
 [moteur actuel mesuré](validation/G11_1_RESULTATS.md).
 G11-1B : [nouveau moteur](validation/G11_1B_RESULTATS.md) développé et
-mesuré, à contre-auditer. G11-2 à G11-5 ne sont pas commencés.
+mesuré, à contre-auditer. G11-2 : [dossier de changement](validation/G11_2_RESULTATS.md)
+implémenté dans sa PR dédiée, à contre-auditer puis à faire décider par Mathias.
+G11-3 à G11-5 ne sont pas commencés.
 
 Les états initiaux désignent les **nouveaux objectifs** E00–E13, pas
 la disparition des briques C01–C10 déjà réalisées et testées en CI.
@@ -622,6 +624,11 @@ sert de modèle : elle a trouvé des défauts que la CI ne voyait pas.
 | Sujet | Échéance | Règle |
 | --- | --- | --- |
 | Exception Pillow | **5 janvier 2027** | À réexaminer avant ; aucun renouvellement automatique. Ensuite la CI devient rouge, c'est voulu |
+| Actualiser un dépôt GitHub depuis OpenClaw (CLAUDE-604-25) | Au plus tard G11-4A | Usage quotidien sans terminal systématique |
+| Proposer le niveau structurant (CLAUDE-604-26) | G11-3 | Avec les audits réellement disponibles |
+| Découper `change_dossier.py` | Après G11-4 | Lot séparé, sans changement de comportement |
+| Copies de livraison et fichiers non commités (CLAUDE-604-28) | Consolidation finale | À réexaminer |
+| Plus de 500 fichiers modifiés (CLAUDE-604-27) | Acceptée pour la V1 | Information claire, jamais un faux résultat de conformité |
 | Node (V1-11) | Avant le gel | Suivi jusqu'à correction par Fedora ou décision écrite |
 | Audit npm du candidat | Au gel, puis juste avant d'installer | Un avis élevé bloque |
 
@@ -634,9 +641,10 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 
 ## 7. Prochaine action
 
-**G11-1B**, [nouveau moteur de repérage](validation/G11_1B_RESULTATS.md) :
-contre-audit de ChatGPT, puis décision et fusion par Mathias. **G11-2**, le
-dossier de changement, viendra ensuite, sur son instruction.
+**G11-2**, [dossier de changement](validation/G11_2_RESULTATS.md), second audit et
+corrections faits le 28 décembre 2026 :
+contre-audit de ChatGPT de sa PR, puis décision et fusion éventuelle par Mathias.
+**G11-3** ne commencera qu'après validation et fusion de G11-2, sur son instruction.
 
 Le programme ne donne aucune autorisation générale d'exécuter des
 actions sur le PC, les VM, les comptes GitHub ou Notion. Les

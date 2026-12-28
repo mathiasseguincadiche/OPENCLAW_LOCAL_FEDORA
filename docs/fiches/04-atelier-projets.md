@@ -92,6 +92,7 @@ Développé et répété, pas encore essayé sur le poste. Le moteur est le mêm
 | `/accepter 1`, `/refuser 1` | Ajoute aux notes du projet après un code, ou écarte |
 | `/livrables`, `/fichiers` | Liste les livrables et les fichiers de la conversation |
 | `/capacites` | Ce qui est configuré sur ce poste |
+| `/changement` | Dossier de changement, décisions et clôture ([guide](../G11_CHANGEMENT.md)) |
 | `/depot`, `/page` | GitHub et Notion ([détails](07-roles-et-outils.md#github-et-notion)) |
 
 Quand un code est nécessaire, la réponse affiche la ligne exacte à taper : `/approuver`, l'action, puis le code.

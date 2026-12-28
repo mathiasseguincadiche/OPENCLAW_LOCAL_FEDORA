@@ -39,7 +39,7 @@ def test_every_command_asks_for_a_right_that_the_daily_identity_holds() -> None:
     """The host compares the names exactly: ``operator.read`` would refuse the person."""
     text = (ROOT / "plugins/clawfedora-toolkit/index.mjs").read_text()
     asked = re.findall(r'^  \["\w+", ".*", "(operator\.[a-z.]+)"\],$', text, re.M)
-    assert len(asked) == 32
+    assert len(asked) == 33
     assert set(asked) == {"operator.sessions.read", "operator.sessions.write"}
     assert set(asked) <= set(relay.IDENTITIES["quotidien"])
 

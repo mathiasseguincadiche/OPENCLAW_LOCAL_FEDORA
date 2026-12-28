@@ -517,6 +517,8 @@ def restore_backup(archive: Path, destination: Path) -> Path:
         staging = Path(tmp) / "verified"
         staging.mkdir(mode=0o700)
         _extract_verified_backup(archive, staging)
+        from clawfedora import change_dossier
+        change_dossier.after_restore(staging)
         if target.is_symlink() or (
             target.exists() and (not target.is_dir() or any(target.iterdir()))
         ):

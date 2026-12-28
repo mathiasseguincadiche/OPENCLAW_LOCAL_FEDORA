@@ -105,6 +105,7 @@ Les outils de recherche Web consultent Internet pour récupérer des sources ; l
 | --- | --- |
 | Prendre en main | [Guide de découverte](docs/GUIDE.md) |
 | Discuter et lancer un projet | [Discussions](docs/fiches/03-discuter.md) · [Projets](docs/fiches/04-atelier-projets.md) |
+| Suivre les conséquences d’un changement | [Dossier de changement G11-2](docs/G11_CHANGEMENT.md) |
 | Comprendre les rôles | [Rôles et outils](docs/fiches/07-roles-et-outils.md) |
 | Dépanner | [Dépannage](docs/fiches/10-depanner.md) |
 | Rédiger un livrable | [Socle éditorial](docs/SOCLE_EDITORIAL.md) |

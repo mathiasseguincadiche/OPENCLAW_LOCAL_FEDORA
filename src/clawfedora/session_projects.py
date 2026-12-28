@@ -19,7 +19,8 @@ toolkit from the host's session: either it is blank, or it is a copy (fork) whos
 source session is bound to this exact project. Anything else is refused: a lost binding, a
 used conversation, a worker's session, an incomplete restore.
 
-Nothing here writes to a project, starts a task, approves or resumes anything.
+Nothing here starts a task, approves or resumes anything. A person's /projet or
+/reprise may catch up local change analysis; the model tool remains read-only.
 
 Run by the toolkit as ``python -m clawfedora.session_projects``: one JSON request on
 stdin, one JSON answer on stdout.
@@ -40,7 +41,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from clawfedora import chat_projects, project_resume
+from clawfedora import change_dossier, chat_projects, project_resume
 from clawfedora.core_config import AGENT_IDS
 from clawfedora.native_admission import _read_private, _write_private, repo_root
 from clawfedora.project_common import assert_no_symlinks, project_path, read_json, sha256_file
@@ -256,19 +257,25 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
         return native_status.text(runtime, repo)
     if op == "projet" and args:
         project, manifest = bind(runtime, request, args)
+        change_dossier.catch_up_safely(project, repo)
         return (f"Conversation rattachée à `{project.name}` · "
                 f"{chat_projects._cell(manifest.get('title', ''), 120)}.\n\n"
                 "Le rôle peut maintenant lire ce projet, et lui seul. `/reprise` résume où il "
-                "en est. Rien n'est lancé, repris ni modifié.\n\n"
-                "Cette conversation garde ce projet : pour un autre, ouvrez-en une nouvelle.")
+                "en est. Aucune tâche n'est lancée ; seul le rattrapage documentaire local est "
+                "effectué si nécessaire.\n\n"
+                "Cette conversation garde ce projet : pour un autre, ouvrez-en une nouvelle."
+                "\n\n" + change_dossier.render_status_safely(project))
     if args:
         raise ValueError("`/reprise` ne prend pas d'argument")
     found = bound_project(runtime, request)
     if found is None:
         return FREE
+    change_dossier.catch_up_safely(found[0], repo)
     text = (chat_projects.status_text(repo, runtime, found[0]) if op == "projet" else
             project_resume.render(project_resume.overview(
                 runtime, found[0], check_evidence=True, repo_root=repo)))
+    if op == "projet":
+        text += "\n\n" + change_dossier.render_status_safely(found[0])
     from clawfedora.native_missions import job_line, native_text
 
     text = native_text(text)
@@ -344,14 +351,15 @@ def tool(runtime: Path, repo: Path, request: dict[str, Any]) -> dict[str, Any]:
         report = project_resume.overview(runtime, project, check_evidence=True, repo_root=repo)
         return _bounded({**head, **{k: v for k, v in report.items() if k != "scope"}},
                         ("milestone_evidence", "audit_references", "objectives",
-                         "accepted_decisions", "roadmap"))
+                         "accepted_decisions", "roadmap", "change_dossier"))
     view = project_resume.execution_view(runtime, project, repo, manifest)
     return _bounded({
         **head, "title": project_resume._display(manifest.get("title", project.name)),
         "status": project_resume._display(manifest.get("status", "UNKNOWN"), 40),
         "updated": _updated(manifest),
         "mission": view["mission"], "next_step": view["action_label"],
-        "audits": view["audits"]}, ("audits",))
+        "audits": view["audits"], "change_dossier": change_dossier.mentor_status(project)},
+        ("audits", "change_dossier"))
 
 
 def handle(runtime: Path, repo: Path, request: dict[str, Any]) -> dict[str, Any]:
