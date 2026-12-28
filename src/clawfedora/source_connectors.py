@@ -57,6 +57,8 @@ MAX_RESPONSE_BYTES = 3_000_000
 class SourceImportError(ValueError):
     """A source was refused without exposing response bodies or tokens."""
 
+    status: int | None = None  # what the service answered, when it did answer
+
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(
@@ -66,7 +68,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
         raise SourceImportError("redirection distante refusée")
 
 
-def _get_json(host: str, path: str, headers: dict[str, str]) -> dict[str, Any]:
+def _get_any(host: str, path: str, headers: dict[str, str]) -> object:
     """Only caller-chosen fixed API hosts, no redirects or unbounded responses."""
     if host not in (GITHUB_HOST, NOTION_HOST) or not path.startswith("/") or "//" in path:
         raise SourceImportError("endpoint non autorisé")
@@ -76,19 +78,26 @@ def _get_json(host: str, path: str, headers: dict[str, str]) -> dict[str, Any]:
         with opener.open(request, timeout=20) as response:
             raw = response.read(MAX_RESPONSE_BYTES + 1)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
-        raise SourceImportError("API distante indisponible ou accès refusé") from exc
+        failure = SourceImportError("API distante indisponible ou accès refusé")
+        failure.status = exc.code if isinstance(exc, urllib.error.HTTPError) else None
+        raise failure from exc
     if len(raw) > MAX_RESPONSE_BYTES:
         raise SourceImportError("réponse API trop volumineuse")
     try:
         payload: object = json.loads(raw)
     except (ValueError, UnicodeDecodeError) as exc:
         raise SourceImportError("réponse JSON distante invalide") from exc
+    return payload
+
+
+def _get_json(host: str, path: str, headers: dict[str, str]) -> dict[str, Any]:
+    payload = _get_any(host, path, headers)
     if not isinstance(payload, dict):
         raise SourceImportError("réponse API non structurée")
     return cast(dict[str, Any], payload)
 
 
-def _github(path: str) -> dict[str, Any]:
+def _github_headers() -> dict[str, str]:
     token = remote_tokens.current("GITHUB_TOKEN")
     headers = {
         "Accept": "application/vnd.github+json",
@@ -97,7 +106,18 @@ def _github(path: str) -> dict[str, Any]:
     }
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    return _get_json(GITHUB_HOST, path, headers)
+    return headers
+
+
+def _github(path: str) -> dict[str, Any]:
+    return _get_json(GITHUB_HOST, path, _github_headers())
+
+
+def _github_list(path: str) -> list[dict[str, Any]]:
+    payload = _get_any(GITHUB_HOST, path, _github_headers())
+    if not isinstance(payload, list) or any(not isinstance(row, dict) for row in payload):
+        raise SourceImportError("liste GitHub invalide")
+    return cast(list[dict[str, Any]], payload)
 
 
 def _notion(path: str) -> dict[str, Any]:
@@ -188,6 +208,24 @@ def _github_tree(repo: str, commit: str) -> tuple[str, dict[str, Any]]:
     return tree, data
 
 
+def main_commit(repo: str) -> str:
+    """The exact commit at the head of ``main``, the only base ClawFedora publishes on."""
+    quoted = "/".join(urllib.parse.quote(part, safe="") for part in _safe_repo(repo).split("/"))
+    found = _github(f"/repos/{quoted}/git/ref/heads/main").get("object")
+    return _safe_sha(str(found.get("sha")) if isinstance(found, dict) else "")
+
+
+def read_blob(repo: str, sha: str) -> bytes:
+    quoted = "/".join(urllib.parse.quote(part, safe="") for part in _safe_repo(repo).split("/"))
+    blob = _github(f"/repos/{quoted}/git/blobs/{_safe_sha(sha)}")
+    if blob.get("encoding") != "base64" or not isinstance(blob.get("content"), str):
+        raise SourceImportError("blob GitHub non décodable")
+    try:
+        return base64.b64decode("".join(blob["content"].split()), validate=True)
+    except (ValueError, binascii.Error) as exc:
+        raise SourceImportError("blob GitHub encodé invalide") from exc
+
+
 def selection(paths: list[str]) -> list[str]:
     """A declared part of a repository: exact files, or folders written with a final ``/``."""
     if not 1 <= len(paths) <= MAX_SELECTED:
@@ -211,7 +249,6 @@ def _github_snapshot(
     accounted for, imported or named with its reason, and the limits stay the same."""
     asked = None if paths is None else selection(paths)
     tree, data = _github_tree(repo, commit)
-    quoted = "/".join(urllib.parse.quote(part, safe="") for part in repo.split("/"))
     entries = data["tree"]
     selected: list[tuple[PurePosixPath, str, int]] = []
     excluded: list[dict[str, str]] = []
@@ -264,13 +301,7 @@ def _github_snapshot(
     # What was asked and not copied comes first: a long list never hides it.
     excluded.sort(key=lambda row: row["reason"] == OUT_OF_SCOPE)
     for rel, sha, expected_size in selected:
-        blob = _github(f"/repos/{quoted}/git/blobs/{sha}")
-        if blob.get("encoding") != "base64" or not isinstance(blob.get("content"), str):
-            raise SourceImportError("blob GitHub non décodable")
-        try:
-            raw = base64.b64decode("".join(blob["content"].split()), validate=True)
-        except (ValueError, binascii.Error) as exc:
-            raise SourceImportError("blob GitHub encodé invalide") from exc
+        raw = read_blob(repo, sha)
         if len(raw) != expected_size:
             raise SourceImportError("taille du blob différente de l'inventaire")
         _write_text(dest, rel, raw)

@@ -191,12 +191,15 @@ def inspect(project: Path) -> list[dict[str, Any]]:
 
 def refresh(
     runtime: Path, project_id: str, repository: str, commit: str, *,
-    approve: str | None = None, apply: bool = False,
+    approve: str | None = None, apply: bool = False, by_code: bool = False,
 ) -> dict[str, Any]:
-    """Preview reads only; apply requires the exact digest of that same preview."""
+    """Preview reads only; apply requires the exact digest of that same preview.
+
+    ``by_code``: a person approved this very reading in OpenClaw (``/depot actualiser``). It is
+    done once and changes nothing remote, so the differences are shown after it."""
     repository = source_connectors._safe_repo(repository)
     commit = source_connectors._safe_sha(commit)
-    if apply and (not approve or len(approve) != 64):
+    if apply and not by_code and (not approve or len(approve) != 64):
         raise ValueError("empreinte SHA-256 de prévisualisation requise pour --apply")
     project = project_path(runtime, project_id)
     context = worker_lock(runtime, allow_gaming=True) if apply else nullcontext()
@@ -247,7 +250,7 @@ def refresh(
             }
             if not apply:
                 return result
-            if approve != fingerprint:
+            if not by_code and approve != fingerprint:
                 raise ValueError("empreinte périmée ou divergente: refaire la prévisualisation")
             root = _directory(project, repository)
             root.mkdir(parents=True, exist_ok=True)

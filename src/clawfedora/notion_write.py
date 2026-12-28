@@ -33,6 +33,9 @@ MAX_REPLY = 1_000_000
 class NotionWriteError(ValueError):
     """A refused or unverified Notion operation (never includes response bodies)."""
 
+    status: int | None = None  # what Notion answered, when it did answer
+    certain = False  # True: the block was not changed
+
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(
@@ -98,7 +101,9 @@ def _request(
         with urllib.request.build_opener(_NoRedirect()).open(request, timeout=20) as response:
             raw = response.read(MAX_REPLY + 1)
     except urllib.error.HTTPError as exc:
-        raise NotionWriteError(f"Notion a refusé la requête : HTTP {exc.code}") from None
+        refusal = NotionWriteError(f"Notion a refusé la requête : HTTP {exc.code}")
+        refusal.status = exc.code
+        raise refusal from None
     except (urllib.error.URLError, OSError, TimeoutError) as exc:
         raise NotionWriteError(
             "Notion inaccessible ou résultat ambigu : vérifier la page avant toute relance",
@@ -238,6 +243,38 @@ def _require_fresh_plan(value: object) -> None:
 
 
 def apply(plan_file: Path, page: str, manifest: str) -> dict[str, Any]:
+    """One replacement. The errors say whether the block may have changed: ``certain``."""
+    try:
+        page_id, block_id, kind, new_text, digest = _ready(plan_file, page, manifest)
+    except NotionWriteError as exc:
+        exc.certain = True  # nothing was sent yet
+        raise
+    try:
+        result = _request(
+            "PATCH", f"/v1/blocks/{block_id}", write=True,
+            body={kind: {"rich_text": [
+                {"type": "text", "text": {"content": new_text}},
+            ]}},
+        )
+    except NotionWriteError as exc:
+        # An answered refusal is certain. A server error or a lost answer is not.
+        exc.certain = exc.status is not None and 400 <= exc.status < 500
+        raise
+    if _id(str(result.get("id", ""))) != block_id:
+        raise NotionWriteError("réponse d'écriture inattendue : inspecter Notion")
+    verified, new_kind, content = _block(page_id, block_id)
+    if new_kind != kind or content != new_text:
+        raise NotionWriteError("résultat distant non vérifié : contrôler Notion")
+    return {
+        "mode": "NOTION_BLOCK_UPDATED_VERIFIED", "page_id": page_id,
+        "block_id": block_id, "manifest_sha256": digest,
+        "last_edited_time": verified.get("last_edited_time"),
+        "limitations": "Aucune vérification graphique ou mobile",
+    }
+
+
+def _ready(plan_file: Path, page: str, manifest: str) -> tuple[str, str, str, str, str]:
+    """Every check, the last reading of the block, then the durable single-use marker."""
     data = _load(plan_file)
     expected_keys = {
         "schema", "action", "page_id", "block_id", "block_type",
@@ -277,23 +314,7 @@ def apply(plan_file: Path, page: str, manifest: str) -> dict[str, Any]:
         "manifest_sha256": digest, "marked_at": datetime.now(UTC).isoformat(),
     })
     _require_fresh_plan(data["created_at"])
-    result = _request(
-        "PATCH", f"/v1/blocks/{block_id}", write=True,
-        body={kind: {"rich_text": [
-            {"type": "text", "text": {"content": data["new_text"]}},
-        ]}},
-    )
-    if _id(str(result.get("id", ""))) != block_id:
-        raise NotionWriteError("réponse d'écriture inattendue : inspecter Notion")
-    verified, new_kind, content = _block(page_id, block_id)
-    if new_kind != kind or content != data["new_text"]:
-        raise NotionWriteError("résultat distant non vérifié : contrôler Notion")
-    return {
-        "mode": "NOTION_BLOCK_UPDATED_VERIFIED", "page_id": page_id,
-        "block_id": block_id, "manifest_sha256": digest,
-        "last_edited_time": verified.get("last_edited_time"),
-        "limitations": "Aucune vérification graphique ou mobile",
-    }
+    return page_id, block_id, kind, str(data["new_text"]), digest
 
 
 def build_parser() -> argparse.ArgumentParser:
