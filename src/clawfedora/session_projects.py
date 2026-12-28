@@ -264,7 +264,7 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
                 "en est. Aucune tâche n'est lancée ; seul le rattrapage documentaire local est "
                 "effectué si nécessaire.\n\n"
                 "Cette conversation garde ce projet : pour un autre, ouvrez-en une nouvelle."
-                "\n\n" + change_dossier.render_status(project))
+                "\n\n" + change_dossier.render_status_safely(project))
     if args:
         raise ValueError("`/reprise` ne prend pas d'argument")
     found = bound_project(runtime, request)
@@ -275,7 +275,7 @@ def command(runtime: Path, repo: Path, request: dict[str, Any]) -> str:
             project_resume.render(project_resume.overview(
                 runtime, found[0], check_evidence=True, repo_root=repo)))
     if op == "projet":
-        text += "\n\n" + change_dossier.render_status(found[0])
+        text += "\n\n" + change_dossier.render_status_safely(found[0])
     from clawfedora.native_missions import job_line, native_text
 
     text = native_text(text)

@@ -275,7 +275,7 @@ def test_s57_new_reference_after_closure_preserves_closed_bytes_and_carries_cont
     later = state(tmp_path, "later", {"VERSION": "18", "README.md": "17"})
     result = cd.analyse_states(
         root, REPOSITORY, closed["source"]["target"], ref("later-target"), corrected, later,
-        rules=rules, opened_by="actualisation",
+        opened_by="actualisation",
     )
     assert result["status"] == "ANALYSED" and result["dossier_id"] != closed["id"]
     assert closed_path.read_bytes() == closed_bytes

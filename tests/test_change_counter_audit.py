@@ -43,7 +43,7 @@ def record_last_analysis(root: Path, dossier: dict[str, Any]) -> None:
         "target": dossier["source"]["target"],
         "base_content_sha256": "a" * 64,
         "target_content_sha256": "b" * 64,
-        "rules_sha256": "c" * 64,
+        "rules_sha256": cd._documentary_inputs(root, None)[1],
         "complete": True,
     }
     cd._write(root / cd.STATE, state)
@@ -429,7 +429,8 @@ def test_ca_604_04_closable_is_not_closed_before_the_human_write(tmp_path: Path)
     assert before["closable"] is True and before["can_close"] is True
     assert cd.load_dossier(root, dossier["id"])["closed"] is None
     assert "Clôture possible, mais non enregistrée : CLOS" in cd.render_status(root)
-    assert cd.command(root, f"clore {dossier['id']} Relecture terminée") == "Dossier clos."
+    assert cd.command(root, f"clore {dossier['id']} Relecture terminée").startswith(
+        "Dossier clos. Conséquences repérées traitées au commit bbbbbbbbbbbb")
     after = json.loads(cd.command(root, f"cloture {dossier['id']}"))
     assert after["state"] == "CLOS"
     assert after["closure_possible"] is None and after["closable"] is False
@@ -466,12 +467,13 @@ def test_ca_604_05_global_views_preserve_reserves_and_abandonment(tmp_path: Path
 
     report = cd.status(root)
     assert report["state"] == "OUVERT" and report["fully_verified"] is False
-    assert report["reserves"] == ["i-01"]
+    qualified = [f"{identifiers['reserved']} / i-01"]
+    assert report["reserves"] == qualified
     mentor = cd.mentor_status(root)
-    assert mentor["reserves"] == ["i-01"] and mentor["fully_verified"] is False
+    assert mentor["reserves"] == qualified and mentor["fully_verified"] is False
     reserved = next(row for row in mentor["dossiers"] if row["id"] == identifiers["reserved"])
     assert reserved["state"] == "CLOS_AVEC_RESERVES" and reserved["fully_verified"] is False
-    assert "Réserves au niveau du projet : i-01" in cd.render_status(root)
+    assert f"Réserves au niveau du projet : {qualified[0]}" in cd.render_status(root)
 
     cd.abandon_dossier(root, identifiers["open"], "Abandon du dernier dossier ouvert")
     closed_report = cd.status(root)

@@ -534,7 +534,8 @@ def test_change_command_separates_reading_mentor_and_human_writes(runtime: Path)
     assert mentor["change_dossier"]["state"] == "OUVERT"
     item = change_dossier.load_dossier(project, identifier)["items"][0]
     assert item["decision"]["state"] == "VERIFIE"
-    assert mentor["change_dossier"]["dossiers"][0]["items"][0]["state"] == "VERIFIE"
+    shown = {row["id"]: row["state"] for row in mentor["change_dossier"]["dossiers"][0]["items"]}
+    assert shown["i-01"] == "VERIFIE"
 
 
 def said(role: str, text: str, provider: str = "openclaw") -> dict[str, Any]:

@@ -666,7 +666,7 @@ async function projectCommand(api, op, scope, ctx) {
   try {
     const args = text(ctx.args) ?? "";
     if (op === "changement" &&
-        /^\s*(analyser|reprendre|decider|clore|abandonner|exporter|importer)(?:\s|$)/iu.test(args) &&
+        /^\s*(analyser|reprendre|decider|niveau|clore|abandonner|exporter|importer)(?:\s|$)/iu.test(args) &&
         !holds(ctx?.gatewayClientScopes, "operator.sessions.write")) {
       return { text: "Commande réservée à l'utilisateur de la Control UI." };
     }

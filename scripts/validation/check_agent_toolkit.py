@@ -10,12 +10,93 @@ import sys
 import tempfile
 from pathlib import Path
 
-from clawfedora import session_projects
+from clawfedora import change_dossier, github_refresh, session_projects, source_connectors
 from clawfedora.agent_tools import TOOL_ROLES
 from clawfedora.agents import deploy_workspaces
 from clawfedora.core_config import root_contract
 from clawfedora.openclaw_config import build_openclaw_patch
+from clawfedora.project_common import aggregate_records, read_json, sha256_file, write_json
 from clawfedora.project_intake import create_project
+
+REPOSITORY = "example/synthetic"
+COMMITS = {
+    "a" * 40: {"VERSION": "16", "README.md": "PostgreSQL 16 selon `VERSION`."},
+    "b" * 40: {"VERSION": "17", "README.md": "PostgreSQL 16 selon `VERSION`."},
+    "c" * 40: {"VERSION": "17", "README.md": "PostgreSQL 16 selon `VERSION`.",
+               "docs/externe.md": "Page revenue"},
+}
+CHANGE_MAP = {
+    "schema": 1,
+    "checks": [{"id": "externe", "kind": "review", "when": ["VERSION"],
+                "review": ["docs/externe.md"]}],
+    "delivery_paths": {"deliverables/VERSION": "VERSION"},
+}
+
+
+def synthetic_download(dest: Path, repo: str, commit: str) -> dict[str, object]:
+    """The only simulated part of these journeys: no GitHub, no network."""
+    for name, content in COMMITS[commit].items():
+        (dest / name).parent.mkdir(parents=True, exist_ok=True)
+        (dest / name).write_text(content, encoding="utf-8")
+    absent = [] if "docs/externe.md" in COMMITS[commit] else [
+        {"path": "docs/externe.md", "reason": "source injoignable"}]
+    return {"provider": "github", "repository": repo, "commit": commit, "read_only": True,
+            "file_count": len(COMMITS[commit]), "skipped": len(absent), "excluded_files": absent,
+            "captured_at": "2027-01-01T00:00:00Z"}
+
+
+def record_commit(runtime: Path, project: Path, commit: str, *, analysed: bool = True) -> None:
+    """A refresh a person approved; not analysed: the process stopped just after the ledger."""
+    automatic = change_dossier.refresh_analysis_safely
+    if not analysed:
+        change_dossier.refresh_analysis_safely = lambda *_args: {}
+    try:
+        preview = github_refresh.refresh(runtime, project.name, REPOSITORY, commit)
+        github_refresh.refresh(runtime, project.name, REPOSITORY, commit,
+                               approve=preview["approve_sha256"], apply=True)
+    finally:
+        change_dossier.refresh_analysis_safely = automatic
+
+
+def linked_project(repo: Path, runtime: Path, brief: Path, name: str) -> Path:
+    project = create_project(repo, runtime, name, f"Projet {name}", intake_items=[brief])
+    source_connectors.import_snapshot(repo, runtime, name, github=REPOSITORY, commit="a" * 40)
+    write_json(project / change_dossier.MAP, CHANGE_MAP)
+    bind(repo, runtime, name)
+    return project
+
+
+def bind(repo: Path, runtime: Path, name: str) -> None:
+    session_projects.handle(runtime, repo, {
+        "agent": "chef-operations", "session_key": f"agent:chef-operations:{name}",
+        "session_id": "session-0001", "op": "projet", "args": name,
+        "origin": {"fork": None, "blank": True},
+    })
+
+
+def change_journeys(repo: Path, runtime: Path, brief: Path) -> dict[str, str]:
+    """Two projects with the same files and line numbers, and one validated delivery."""
+    source_connectors._github_snapshot = synthetic_download
+    found = {}
+    for name in ("native-one", "native-two"):
+        project = linked_project(repo, runtime, brief, name)
+        record_commit(runtime, project, "b" * 40)
+        found[name] = change_dossier.list_dossiers(project)[0]["id"]
+    record_commit(runtime, runtime / "projects/native-one", "c" * 40, analysed=False)
+    project = linked_project(repo, runtime, brief, "native-delivery")
+    delivered = project / "deliverables/VERSION"
+    delivered.parent.mkdir(exist_ok=True)
+    delivered.write_text("17", encoding="utf-8")
+    records = [{"path": "deliverables/VERSION", "sha256": sha256_file(delivered), "size": 2}]
+    write_json(project / "deliverables/package_manifest.json", {
+        "schema_version": "1.0.0", "files": records,
+        "aggregate_sha256": aggregate_records(records),
+    })
+    change_dossier.prepare_delivery(repo, project)
+    write_json(project / "project.json", read_json(project / "project.json") | {
+        "status": "COMPLETE"})
+    return found
+
 
 repo = Path(__file__).resolve().parents[2]
 cli = shutil.which("openclaw")
@@ -33,14 +114,8 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-tools-") as temporary
     project = create_project(
         repo, runtime, "native-change", "Projet natif changement", intake_items=[brief],
     )
-    session_projects.handle(runtime, repo, {
-        "agent": "chef-operations",
-        "session_key": "agent:chef-operations:native-change",
-        "session_id": "session-0001",
-        "op": "projet",
-        "args": project.name,
-        "origin": {"fork": None, "blank": True},
-    })
+    bind(repo, runtime, project.name)
+    journeys = change_journeys(repo, runtime, brief)
     toolkit = runtime / "runtime/extensions/clawfedora-toolkit"
     shutil.copytree(repo / "plugins/clawfedora-toolkit", toolkit)
     toolkit.chmod(0o750)
@@ -59,6 +134,8 @@ with tempfile.TemporaryDirectory(prefix="clawfedora-native-tools-") as temporary
         + json.dumps(str(runtime))
         + ";\nconst expectedTools="
         + json.dumps(sorted(TOOL_ROLES))
+        + ";\nconst journeys="
+        + json.dumps(journeys)
         + ";\nconst expectedCommands="
         + json.dumps(sorted([
             "projets", "projet", "reprise", "etat", "creer", "importer", "analyser",
@@ -104,6 +181,38 @@ if(!writeRefused.text?.startsWith('Commande réservée'))
  throw new Error('Native /changement write gate accepted a read-only scope');
 console.log('NATIVE_COMMAND_REGISTRATION=PASS count='+commands.length+' changement=read');
 console.log('NATIVE_CHANGE_READ=PASS status=list write_gate=refused');
+// Scenarios 31, 56, 61 and 74: real registry, real helper process, no model, no network.
+const change=async (project,args,write=false)=>(await changeCommand.handler({...nativeContext,
+ sessionKey:'agent:chef-operations:'+project,
+ gatewayClientScopes:[write?'operator.write':'operator.read'],args})).text;
+const expectText=(label,text,wanted,unwanted=[])=>{
+ for(const part of wanted) if(!text?.includes(part))
+  throw new Error('Native change journey '+label+' lacks "'+part+'": '+text);
+ for(const part of unwanted) if(text.includes(part))
+  throw new Error('Native change journey '+label+' shows "'+part+'": '+text);
+};
+const one=journeys['native-one'], two=journeys['native-two'];
+const lines=(await change('native-one','liste')).split('\\n');
+const line=(name)=>lines.find(text=>text.endsWith(name)).split(' ')[2];
+const readme=line('README.md'), external=line('docs/externe.md');
+expectText('74 detail',await change('native-one','detail '+one+' '+readme),
+ ['1. Changement analysé','2. Pourquoi','3. Preuves','4. Décision enregistrée : aucune',
+  '5. Limites','6. Vérification'],['{']);
+expectText('31 decision',await change('native-one',
+ 'decider '+one+' '+readme+" VERIFIE Relu aujourd'hui, l'un seulement",true),['enregistrée']);
+expectText('31 other project',await change('native-two','detail '+two+' '+readme),
+ ['État : A_EXAMINER','4. Décision enregistrée : aucune'],['seulement']);
+expectText('31 foreign dossier',await change('native-two','etat'),[two,'native-two'],['native-one']);
+expectText('56 reserve',await change('native-one',
+ 'decider '+one+' '+external+' ACCEPTE_NON_VERIFIE Page injoignable',true),['enregistrée']);
+expectText('56 closure',await change('native-one','clore '+one+' avec-reserves Fini',true),
+ ['REFERENCE_NON_ANALYSEE']);
+expectText('56 return',await change('native-one','reprendre',true),['A_EXAMINER=1','VERIFIE=1']);
+expectText('56 line',await change('native-one','detail '+one+' '+external),
+ ['État : A_EXAMINER','Page injoignable','Décision périmée','disponibilité']);
+expectText('61 delivery',await change('native-delivery','reprendre',true),
+ ['État global : OUVERT','Livraison validée','Conséquences repérées : 2']);
+console.log('NATIVE_CHANGE_JOURNEYS=PASS scenarios=31,56,61,74 delivery=prepared network=none');
 const registered=registry.tools.flatMap(tool=>tool.names).sort();
 if(JSON.stringify(registered)!==JSON.stringify(expectedTools))
  throw new Error('Native tool registration differs from Python contract');

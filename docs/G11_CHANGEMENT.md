@@ -25,7 +25,7 @@ Un seul dossier reste ouvert par projet et par dépôt. Les références suivant
 ## Ce qui déclenche une analyse
 
 - une livraison seulement après le passage effectif du projet à `COMPLETE` ;
-- une actualisation GitHub approuvé puis enregistrée par `github_refresh` ;
+- une actualisation GitHub approuvée puis enregistrée par `clawfedora-github-refresh`, dans un terminal : cette étape n'a pas encore de commande OpenClaw ;
 - `/changement analyser` pour une demande manuelle ;
 - `/projet`, `/reprise` ou `/changement reprendre` pour détecter et rattraper une analyse manquante.
 
@@ -33,7 +33,9 @@ Une simple édition de fichier ne déclenche rien. Il n’y a ni surveillance pe
 
 Une livraison réussie reste réussie si son analyse échoue. L’erreur et la référence à reprendre restent visibles. Le repère n’avance qu’après l’écriture complète du dossier et de l’état. Une interruption avant cette écriture est rattrapée sans doublon. Une livraison suivie d’un commit au contenu identique complète la même référence au lieu d’ouvrir un second dossier.
 
-Un doublon exige la même référence de départ, la même arrivée, le même contenu et les mêmes entrées documentaires. Les règles normalisées et la correspondance locale des livrables entrent dans cette comparaison : modifier la carte à commit Git identique déclenche donc une nouvelle analyse locale, sans publication distante. Un vrai doublon ne réécrit ni le dossier ni l’état. Une règle modifiée ne rouvre que les décisions dont le contexte dépend d’elle.
+Un doublon exige la même référence de départ, la même arrivée, le même contenu et les mêmes entrées documentaires. Les règles normalisées et la correspondance locale des livrables entrent dans cette comparaison : modifier la carte à commit Git identique déclenche donc une nouvelle analyse locale, sans publication distante. Un vrai doublon ne réécrit ni le dossier ni l’état. Une règle modifiée ne rouvre que les décisions dont le contexte dépend d’elle. Une règle ajoutée est aussi appliquée aux changements déjà présents dans le dossier ouvert.
+
+Si une analyse échoue, la suivante repart de la dernière référence vraiment analysée : aucun changement n’est sauté.
 
 Les projets antérieurs à G11-2 reçoivent une base locale, sans analyse rétroactive inventée. Un livrable sans emplacement connu produit une ligne `NON_VERIFIABLE` « emplacement à préciser » ; aucun chemin n’est deviné. Les modifications non commitées sont exclues et comptées lorsqu’un clone est déclaré.
 
@@ -45,11 +47,17 @@ Les états de conséquence sont :
 
 Une justification écrite est exigée pour `SANS_OBJET`, `DIFFERENCE_VOULUE`, `NON_VERIFIABLE`, `ACCEPTE_NON_VERIFIE` et `REPORTE`. Un report exige aussi une date et reste visible ; il ne redevient examinable qu’à son échéance. Le retour de `NON_VERIFIABLE` à `A_EXAMINER` doit être constaté par une source redevenue lisible.
 
+`VERIFIE` est refusé pour un document absent ou illisible. L’échéance d’un report doit être future.
+
+Plusieurs lignes peuvent recevoir ensemble la même décision, avec une raison : `decider ID i-01,i-02 SANS_OBJET raison`. C’est réservé aux indices calculés et aux décisions identiques à reconduire, 20 lignes au plus, jamais pour un changement structurant. Si une ligne est refusée, aucune n’est modifiée.
+
 `PROPOSE` est refusé dans G11-2 : il exige les missions et l’audit indépendant de G11-3. La transition importée `PROPOSE → VERIFIE` est également refusée tant que les missions, l’audit et les preuves de destination de G11-3/G11-4 ne sont pas disponibles. Les publications et leurs approbations appartiennent à G11-4.
 
 ### Quand une décision redevient périmée
 
 À chaque analyse, le contexte observé est comparé à celui enregistré avec la dernière décision : empreinte du document, sources et valeurs utilisées, empreintes des règles, motifs et disponibilité. Le SHA global du dépôt n’entre pas dans cette comparaison.
+
+Par défaut, une ligne suit le contenu entier de ses sources. Dans une règle de version, `"depends_on": "value"` demande de ne suivre que la valeur : un autre changement du fichier ne rouvre alors plus ce document.
 
 Une modification du document, d’une source, d’une valeur, d’une règle ou d’un motif rouvre la ligne à `A_EXAMINER` et conserve l’ancienne décision dans l’historique. Un changement entièrement indépendant la préserve. Un déplacement certain suit la décision si aucun lien déclaré ne casse. Le retour d’une source indisponible rouvre aussi une réserve acceptée. `ACCEPTE_NON_VERIFIE` n’est jamais reconduit automatiquement comme décision dans un autre dossier.
 
@@ -59,9 +67,11 @@ Une destination modifiée est invalidée séparément : les autres destinations 
 
 La clôture ordinaire exige que chaque conséquence soit `VERIFIE`, `SANS_OBJET` ou `DIFFERENCE_VOULUE`, que les destinations soient vérifiées lorsqu’elles existent, et que l’analyse obligatoire soit complète. Elle refuse aussi toute analyse en attente, en erreur ou tout contexte à recalculer pour le même dépôt. Une analyse en attente sur un dépôt indépendant ne bloque pas le dossier. La vérification et l’écriture de clôture ont lieu sous le même verrou que l’enregistrement des références.
 
+La clôture compare aussi la carte actuelle et le dernier commit connu à ceux de la dernière analyse. Si l’un a changé, elle est refusée, avec la raison. Lance `/changement analyser`, relis les lignes rouvertes, puis recommence. Les décisions sans rapport restent valables.
+
 Sont notamment refusés : ligne à examiner ou à actualiser, proposition non vérifiée, report, source non vérifiable non acceptée, décision périmée, exigence stricte non satisfaite, analyse incomplète et publication partielle.
 
-Un dossier ouvert reste affiché `OUVERT`, même lorsque tous ses éléments sont traités. Le champ `closure_possible` vaut alors `CLOS` ou `CLOS_AVEC_RESERVES` et `closable` vaut `true` : cela annonce une possibilité, pas une clôture humaine. Les états `CLOS`, `CLOS_AVEC_RESERVES` et `ABANDONNE` ne sont affichés qu’après l’enregistrement effectif du champ `closed`. La clôture automatique d’un changement mineur reste l’exception prévue.
+Un dossier ouvert reste affiché `OUVERT`, même lorsque tous ses éléments sont traités. Le champ `closure_possible` vaut alors `CLOS` ou `CLOS_AVEC_RESERVES` et `closable` vaut `true` (`can_close` a le même sens, et vaut `false` pour un dossier déjà clos ou abandonné) : cela annonce une possibilité, pas une clôture humaine. Les états `CLOS`, `CLOS_AVEC_RESERVES` et `ABANDONNE` ne sont affichés qu’après l’enregistrement effectif du champ `closed`. La clôture automatique d’un changement mineur reste l’exception prévue.
 
 `ACCEPTE_NON_VERIFIE` permet seulement `CLOS_AVEC_RESERVES`, jamais « intégralement vérifié ». Les réserves restent visibles dans l’état global, `/projet`, `/reprise`, la vue Mentor et les exports ; un dossier abandonné empêche également le verdict global « intégralement vérifié ». Une exception motivée, autorisée et accompagnée d’une preuve peut concerner uniquement des sources `NON_VERIFIABLE` ; elle ne masque ni report, ni décision périmée, ni exigence stricte, ni analyse incomplète, ni destination non vérifiée, ni analyse du projet à reprendre.
 
@@ -72,6 +82,8 @@ Pour une décision ordinaire, `--proof` enregistre une **pièce justificative d�
 Pour un changement structurant ou une clôture exceptionnelle, la preuve exigée est `evidence/review_report.json`, produit par le mécanisme d’audit existant. Le contrôle refuse un fichier absent, vide, illisible, non `PASS` ou dont le reviewer n’est pas `auditeur-qualite`. Le champ additif `change_dossier` doit lier le projet, le dossier, le dépôt, la référence cible et le contenu canonique des conséquences et analyses. L’inventaire scellé et les empreintes de preuves doivent encore correspondre aux fichiers actuels. Une ancienne référence, un autre projet ou une modification postérieure à l’audit est donc refusé. À défaut de ce lien, la clôture dépendante reste refusée et la limitation est explicite ; aucun faux auditeur G11-3 n’est simulé.
 
 Lors d’un import, une ancienne vérification d’audit est conservée dans l’historique mais devient `PORTED_NOT_RECHECKED_AFTER_IMPORT` : le rapport d’audit n’est pas implicitement reconfirmé dans le nouvel emplacement.
+
+**Aujourd’hui, une clôture structurante ou exceptionnelle est donc toujours refusée** : rien ne produit encore cet audit lié. Il viendra avec G11-3. Les clôtures mineure, normale et avec réserves, ainsi que l’abandon, fonctionnent.
 
 Une simple correction typographique sans changement de valeur, lien, titre ou commande peut être classée `mineur` et close automatiquement si aucune conséquence n’est repérée. Une modification de valeur ne bénéficie jamais de ce traitement.
 
@@ -90,11 +102,16 @@ La commande unique est `/changement`. La consultation demande le scope de lectur
 | `/changement non-lus ID` | Documents non lus et raisons |
 | `/changement reserves ID` | Réserves acceptées |
 | `/changement cloture ID` | Conditions de clôture calculées, sans clore |
-| `/changement decider ID ITEM ETAT [--until DATE] [--proof CHEMIN] raison` | Décision humaine traçable |
+| `/changement decider ID ITEM[,ITEM…] ETAT [--until DATE] [--proof CHEMIN] raison` | Décision humaine traçable |
+| `/changement niveau ID mineur\|normal\|structurant [raison]` | Relever le niveau ; l’abaisser exige une raison |
 | `/changement clore ID [avec-reserves] [--exception] [--proof CHEMIN] raison` | Demande de clôture après contrôle |
 | `/changement abandonner ID raison` | Abandon motivé, propositions conservées |
 | `/changement exporter FICHIER` | Export JSON privé, relu et vérifié par empreinte |
 | `/changement importer FICHIER` | Import contrôlé dans un contexte compatible et encore vide |
+
+Les états s’écrivent aussi avec accents et en minuscules : `vérifié`. Les apostrophes sont acceptées dans la raison. Pour un export ou un import, donne le chemin complet du fichier.
+
+L’état global suit cet ordre : `ANALYSE_DUE`, `OUVERT`, `INCONNU` (projet jamais analysé), `CLOS_AVEC_RESERVES`, `PARTIEL` (dossier abandonné, ou source connue non lue, par exemple une image), sinon `CLOS` avec le commit.
 
 Exemple :
 
@@ -108,9 +125,9 @@ Exemple :
 
 ## Sauvegarde, restauration, export et import
 
-Les sauvegardes existantes incluent déjà tout `projects/`, donc la carte, les dossiers, les décisions, l’historique et les instantanés. Après restauration, les destinations passent à `NOT_CHECKED_AFTER_RESTORE` et le contexte des dossiers ouverts est à recalculer. Le dossier clos n’est pas réécrit. Une restauration locale ne confirme jamais l’état actuel de GitHub ou Notion et ne déclenche aucune publication.
+Les sauvegardes existantes incluent déjà tout `projects/`, donc la carte, les dossiers, les décisions, l’historique et les instantanés. Après restauration, les destinations passent à `NOT_CHECKED_AFTER_RESTORE` et le contexte des dossiers ouverts est à recalculer. Le dossier clos n’est pas réécrit. Si l’état d’un projet est abîmé, il est signalé et ne bloque pas la restauration des autres. Une restauration locale ne confirme jamais l’état actuel de GitHub ou Notion et ne déclenche aucune publication.
 
-L’export volontaire est un JSON privé en mode `0600`, avec empreinte du payload. L’import refuse un format incompatible ou plus récent, une empreinte invalide, un chemin absolu propre à une machine, un autre dépôt ou un contexte de changement déjà occupé. Les dossiers clos importés sont en `0400`. Les dossiers ouverts sont recalculés au prochain rattrapage.
+L’export volontaire est un JSON privé en mode `0600`, avec empreinte du payload. L’import refuse un format incompatible ou plus récent, une empreinte invalide, un chemin personnel propre à une machine (`/home/…`, `/tmp/…`), un autre dépôt ou un contexte de changement déjà occupé. Les dossiers clos importés sont en `0400`. Les dossiers ouverts sont recalculés au prochain rattrapage.
 
 L’export contient la carte, les dossiers et l’état de suivi, pas une copie complète du dépôt ni une reconfirmation des rapports d’audit ou des destinations. Le projet cible doit déjà posséder les références locales compatibles. Une référence absente produit une erreur visible à reprendre ; elle n’est jamais remplacée par une validation fictive. Une preuve d’audit déjà vérifiée dans le projet source est marquée `PORTED_NOT_RECHECKED_AFTER_IMPORT` dans le dossier clos importé.
 

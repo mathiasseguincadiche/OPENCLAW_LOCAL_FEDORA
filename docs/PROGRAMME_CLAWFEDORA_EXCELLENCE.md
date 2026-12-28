@@ -636,7 +636,8 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 
 ## 7. Prochaine action
 
-**G11-2**, [dossier de changement](validation/G11_2_RESULTATS.md) :
+**G11-2**, [dossier de changement](validation/G11_2_RESULTATS.md), second audit et
+corrections faits le 28 décembre 2026 :
 contre-audit de ChatGPT de sa PR, puis décision et fusion éventuelle par Mathias.
 **G11-3** ne commencera qu'après validation et fusion de G11-2, sur son instruction.
 

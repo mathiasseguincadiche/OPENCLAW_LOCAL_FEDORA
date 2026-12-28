@@ -593,12 +593,16 @@ def render(report: dict[str, Any]) -> str:
                   + str(changes.get("state", "UNVERIFIED"))]
         for dossier in changes.get("dossiers", []):
             lines.append(f"- `{dossier['id']}` · {dossier['title']} · {dossier['state']} · "
-                         + json.dumps(dossier["counts"], ensure_ascii=False, sort_keys=True))
+                         + (", ".join(f"{key}={value}" for key, value in dossier["counts"].items())
+                            or "aucune conséquence"))
             if dossier.get("next_action"):
                 lines.append("  Prochaine action : " + dossier["next_action"]["target"])
-        if changes.get("pending") or changes.get("errors"):
-            lines.append("Analyse documentaire à reprendre : "
-                         + str(len(changes["pending"]) + len(changes["errors"])) + " élément(s).")
+        if changes.get("reason"):
+            lines.append("Lecture impossible : " + str(changes["reason"]))
+        due = [row for key in ("pending", "errors", "stale") for row in changes.get(key, [])]
+        if due:
+            lines.append(f"Analyse documentaire à reprendre : {len(due)} élément(s) "
+                         "(`/changement reprendre`).")
         lines.append("Destinations distantes : "
                      + str(changes.get("destination_freshness", "NOT_CHECKED"))
                      + " ; `/changement detail ID ITEM` explique les motifs et les limites.")

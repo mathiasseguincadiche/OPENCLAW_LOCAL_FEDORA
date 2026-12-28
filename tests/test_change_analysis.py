@@ -45,9 +45,13 @@ def version_rule() -> list[dict[str, Any]]:
 
 def analyse(root: Path, tmp_path: Path, label: str, before: FolderState, after: FolderState,
             rules: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    # Rules live in the project's map, as in real use: a closure compares it with the analysis.
+    if rules is not None:
+        write_json(root / cd.MAP, {"schema": 1, "checks": [
+            {key: value for key, value in rule.items() if value is not None} for rule in rules]})
     return cd.analyse_states(
         root, "example/ops", ref(label + "-base"), ref(label + "-target"), before, after,
-        rules=rules, opened_by="demande", title="PostgreSQL",
+        opened_by="demande", title="PostgreSQL",
     )
 
 

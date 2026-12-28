@@ -55,7 +55,7 @@ def test_scenario_a_validated_delivery_closes_and_reloads_after_restart(
     reloaded = cd.load_dossier(project, closed["id"])
     assert reloaded["closed"]["state"] == "CLOS"
     assert path.read_bytes() == before_restart
-    assert cd.closure_status(reloaded)["can_close"]
+    assert not cd.closure_status(reloaded)["can_close"]
 
 
 def test_delivery_with_identical_technical_content_records_reference_without_dossier(
