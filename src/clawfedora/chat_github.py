@@ -70,8 +70,10 @@ def _project(runtime: Path, current: str | None) -> Path:
 def _stage(project: Path, label: str) -> Path:
     if STAGING.fullmatch(label) is None or ".." in label or label.endswith("."):
         raise ValueError("dossier deliverables/tache attendu")
-    folder = project / label
-    if folder.is_symlink() or not folder.is_dir():
+    # Select a folder found on disk; request values never form filesystem paths.
+    folder = next((path for path in (project / "deliverables").rglob("*")
+                   if path.relative_to(project).as_posix() == label), None)
+    if folder is None or folder.is_symlink() or not folder.is_dir():
         raise ValueError("dossier de livrables absent ou lié")
     if not folder.resolve().is_relative_to((project / "deliverables").resolve()):
         raise ValueError("dossier hors du projet")

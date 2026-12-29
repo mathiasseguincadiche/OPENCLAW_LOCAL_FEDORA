@@ -146,6 +146,8 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **G11-3 — missions de mise à jour (28 décembre 2026).** G11-2 est fusionné (`2ed2290f`). G11-3 est développé, à contre-auditer : missions liées au dossier, contrôle de la référence, documents préservés, verdict lié au commit, import partiel déclaré. Premier contre-audit de ChatGPT traité (CA-605-01 à 06) ; scénario 37 `PARTIAL`. Les réponses des modèles sont simulées ; rien n'est qualifié sur le PC. [Résultats et limites](docs/validation/G11_3_RESULTATS.md).
 
+**G11-4A — publications suivies une par une (28 décembre 2026).** G11-3 est fusionné (`8b969727`). G11-4A est développé, à contre-auditer : un état par destination GitHub ou Notion, relecture avant toute preuve, aucun second envoi après un doute, `/depot actualiser`, ancien texte Notion gardé en privé, divergences présentées sans fusion automatique. GitHub, Notion et les modèles sont simulés ; aucun vrai compte n'a servi, rien n'est qualifié sur le PC. [Résultats et limites](docs/validation/G11_4A_RESULTATS.md).
+
 ## Bilan de préparation F06f — 14 décembre 2026
 
 La [revue finale F06f](docs/audits/2026-12-14/F06F.md) consolide F01–F06 et définit les conditions de passage vers les essais physiques. La [PR #541](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/pull/541) est fusionnée et sa CI de main est verte : le verdict de préparation est `READY_FOR_LIVE_PREFLIGHT` pour cette référence, et non une autorisation d'installation. Le verdict du poste reste `NOT_END_TO_END_QUALIFIED`. La prochaine étape recommandée à cette date était Try Fedora sans mutation des disques internes ; depuis la décision D1, elle attend la phase finale.
