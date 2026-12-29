@@ -1176,6 +1176,15 @@ def observe(dossier: dict[str, Any], item: dict[str, Any], state: State | None,
         {place.split(":", 2)[2] for place in wanted} <= set(returned)
 
 
+def _own_fields(item: dict[str, Any], observed: dict[str, Any]) -> set[str]:
+    """What moves by itself when the document is published: its bytes, and the value it declares.
+    A declared value that still disagrees with its authority is a contradiction, not a return."""
+    sources = observed.get("sources") or {}
+    return {"document", f"sources.{item['target']}", *(
+        f"sources.{rule}:document" for rule in observed.get("rules") or {}
+        if sources.get(f"{rule}:document") == sources.get(rule))}
+
+
 def accept_return(dossier: dict[str, Any], item: dict[str, Any], observed: dict[str, Any],
                   changes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The document changed because it was published: that alone reopens nothing."""
@@ -1183,7 +1192,8 @@ def accept_return(dossier: dict[str, Any], item: dict[str, Any], observed: dict[
     if observed.get("document") != _required(item, repository).get(
             github_place(repository, item["target"])):
         return changes  # a local delivery wrote something else since
-    left = [row for row in changes if row["field"] != "document"]
+    own = _own_fields(item, observed)
+    left = [row for row in changes if row["field"] not in own]
     if not left:
         item["decision"]["context"] = copy.deepcopy(observed)
         cd._history(dossier, "publication-revenue", item=item["id"], by="analysis")

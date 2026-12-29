@@ -5,7 +5,7 @@
 
 Le dossier de changement conserve ce qui doit être relu après une modification technique, les décisions prises et les preuves de leur contexte. Une **mission de mise à jour**, que toi seul lances, prépare les nouvelles versions à côté des documents actuels. Rien n’est remplacé ni publié à ta place.
 
-**État du lot :** G11-2, G11-3 et G11-4A (destinations suivies, publications une par une) sont fusionnés. G11-4B (un seul code pour plusieurs destinations) est développé, à contre-auditer. La réception sur Fedora et les essais avec les vrais comptes restent `NOT_RUN`.
+**État du lot :** G11-2, G11-3, G11-4A (destinations suivies, publications une par une) et G11-4B (un seul code pour plusieurs destinations) sont fusionnés. La [qualification logicielle G11-5A](validation/G11_5A_RESULTATS.md) est jouée, sauf le jeu réservé. La réception sur Fedora et les essais avec les vrais comptes restent `NOT_RUN`.
 
 ## Où sont les données ?
 

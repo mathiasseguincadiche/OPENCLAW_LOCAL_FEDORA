@@ -4,6 +4,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Qualification logicielle G11-5A — 29 décembre 2026
+
+- Les 74 scénarios G11 sont rejoués sur un seul commit : [résultats](docs/validation/G11_5A_RESULTATS.md) et [relevé](docs/validation/G11_5A_RELEVE.md). Jeu réservé `NOT_RUN` ; réception physique `NOT_RUN`.
+- Contrôle candidat `scripts/validation/check_native_changes.py` (hors CI) : sept parcours d'un changement, de la livraison à la clôture, dans OpenClaw réel, avec modèles et services simulés.
+- G11-5A-03 : la fusion de notre propre PR ne rouvre plus une ligne prouvée quand le document écrit la version suivie, ou quand il a changé pendant le dossier.
+- G11-5A-01 : l'état du projet donne la date de la dernière relecture GitHub ou Notion, au lieu de dire « non contrôlé » après une relecture réussie.
+
 ### Contre-audit de la PR 609 par le développeur — 29 décembre 2026
 
 - CA-609-01 : un bloc Notion dont l'origine n'est pas prouvée ne partage plus un code.

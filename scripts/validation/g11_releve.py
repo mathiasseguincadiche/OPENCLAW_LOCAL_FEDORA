@@ -26,6 +26,7 @@ MISSION, MISSION2 = "test_change_missions", "test_change_missions_audit"
 SEUL, ENSEMBLE, PRIVE = (
     "test_change_publications", "test_change_publications_together",
     "test_publication_counter_audit")
+SIMULTANE = "test_change_publications_simultaneous"
 PORTE, LIVRE, BOUT = (
     "test_change_portability", "test_change_delivery_integration", "test_change_end_to_end")
 
@@ -50,7 +51,9 @@ ESSAIS: dict[int, tuple[str, ...]] = {
          "test_12_13_a_retouched_word_file_is_kept_byte_for_byte_and_its_changes_are_said",),
     13: (f"{MISSION}::test_13_a_presentation_is_made_again_only_when_nobody_retouched_it",),
     14: (f"{SEUL}::test_14_github_and_notion_changed_together_give_two_rows_and_no_merge",
-         f"{ENSEMBLE}::test_14_and_24_a_text_changed_after_the_code_refuses_everything"),
+         f"{ENSEMBLE}::test_14_and_24_a_text_changed_after_the_code_refuses_everything",
+         f"{SIMULTANE}::"
+         "test_after_both_sides_changed_the_new_texts_stay_proven_once_merged"),
     15: (f"{SEUL}::test_the_previous_text_stays_out_of_every_shared_record",
          f"{PRIVE}::test_private_words_refuse_the_draft_before_any_code"),
     16: (f"{SEUL}::test_g_offline_nothing_becomes_conform_and_the_resume_is_simple",),
@@ -68,7 +71,8 @@ ESSAIS: dict[int, tuple[str, ...]] = {
          f"{SEUL}::test_i_a_file_added_after_the_preview_kills_the_code",
          f"{ENSEMBLE}::test_14_and_24_a_text_changed_after_the_code_refuses_everything"),
     25: (f"{SEUL}::test_a_github_goes_from_a_change_to_a_verified_line",
-         f"{SEUL}::test_a_refresh_alone_recognises_the_merged_text"),
+         f"{SEUL}::test_a_refresh_alone_recognises_the_merged_text",
+         f"{SIMULTANE}::test_a_document_that_declares_the_version_is_proven_once_merged"),
     26: (f"{IMPACT}::test_un_document_plusieurs_motifs_une_seule_ligne",),
     27: (f"{MATRIX}::test_s27_project_without_map_uses_observed_links_and_shows_coverage",
          f"{IMPACT}::test_historique_absent_ne_bloque_rien"),

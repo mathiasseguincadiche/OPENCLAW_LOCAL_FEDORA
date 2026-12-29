@@ -147,8 +147,10 @@ class Change(remote.Remote):
         self.command(key, command)
         return self.ended(key)
 
-    def conduct(self, key: str, project: str) -> dict[str, Any]:
-        """From the analysis to the delivery, as a person does it."""
+    def conduct(self, key: str, project: str,
+                meanwhile: Callable[[], None] | None = None) -> dict[str, Any]:
+        """From the analysis to the delivery, as a person does it. ``meanwhile``: what happens
+        elsewhere once the writing is done and before the audit."""
         MODEL.project = self.path(project)
         out = {}
         for ask in ("/analyser", "/planifier"):
@@ -158,6 +160,8 @@ class Change(remote.Remote):
             MODEL.files = rewritten(MODEL.project)
         for ask in ("/lancer", "/auditer", "/relire"):
             out[ask] = self.job(key, ask)
+            if meanwhile and ask == "/lancer":
+                meanwhile()
         asked, calls = len(MODEL.asked), len(self.fake.calls)
         out["/livrer"] = self.job(key, self.code(self.text(key, "/livrer")))
         out["delivery_asked"] = len(MODEL.asked) - asked
@@ -425,10 +429,13 @@ def isolation(s: Change, alpha: str, beta: str) -> dict[str, Any]:
     out["accepted"] = s.state(LOST)
     # 66: the source of a line moves while its mission is running.
     running, name = s.open_mission(alpha, OPS)
-    s.fake.commit({VERSION: "18\n", LOST: "Source enfin lisible.\n"})
-    s.approved(alpha, f"/depot actualiser {GITHUB}")
-    out["returned"] = s.state(LOST)
-    out["overtaken"] = s.conduct(running, name)
+
+    def moved() -> None:
+        s.fake.commit({VERSION: "18\n", LOST: "Source enfin lisible.\n"})
+        s.approved(alpha, f"/depot actualiser {GITHUB}")
+        out["returned"] = s.state(LOST)
+
+    out["overtaken"] = s.conduct(running, name, moved)
     out["overtaken_line"] = s.state(OPS)
     out["overtaken_draft"] = s.text(running, (
         f"/depot livrables {GITHUB} {s.fake.refs['main']} atelier/tard "
