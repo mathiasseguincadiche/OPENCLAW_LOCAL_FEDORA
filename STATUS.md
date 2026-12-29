@@ -150,7 +150,7 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **G11-4B — un code pour un ensemble (29 décembre 2026).** Fusionné (`306e73fd`), contre-audité par le développeur seulement (non indépendant) : `/depot ensemble` montre jusqu'à cinq destinations d'un même dossier, puis les envoie avec un seul code, une par une, chacune avec son contrôle, son reçu et son état. Un échec n'annule ni ne relance rien. Les documents personnels gardent leur propre code. Services simulés, rien n'est qualifié sur le PC. [Résultats et limites](docs/validation/G11_4B_RESULTATS.md).
 
-**G11-5A — qualification logicielle (29 décembre 2026).** Les 74 scénarios sont rejoués sur un seul commit : tests, puis sept parcours complets dans OpenClaw réel, avec modèles, GitHub et Notion simulés. Restent le jeu réservé (`NOT_RUN`, fichier détenu par Mathias) et le scénario 37 (`PARTIAL`). La clôture logicielle de G11 n'est donc pas acquise. Rien n'est qualifié sur le PC. [Résultats et limites](docs/validation/G11_5A_RESULTATS.md).
+**G11-5A — qualification logicielle (29 décembre 2026).** Les 74 scénarios sont rejoués sur un seul commit : tests, puis sept parcours complets dans OpenClaw réel, avec modèles, GitHub et Notion simulés. Les cinq constats du contre-audit de ChatGPT sont corrigés, à revérifier. Restent le jeu réservé (`NOT_RUN`, [procédure prête](docs/validation/G11_5A_JEU_RESERVE.md)) et le scénario 37 (`PARTIAL`). La clôture logicielle de G11 n'est donc pas acquise. Rien n'est qualifié sur le PC. [Résultats et limites](docs/validation/G11_5A_RESULTATS.md).
 
 ## Bilan de préparation F06f — 14 décembre 2026
 
