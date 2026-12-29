@@ -33,3 +33,20 @@ def test_annotations_completes() -> None:
     assert "non indépendant" in json.dumps(jeu, ensure_ascii=False)
     for cas in jeu["cas"].values():
         assert not set(cas["obligatoires"]) & set(cas["possibles"])
+
+
+def test_revue_des_annotations() -> None:
+    """Chaque document obligatoire est justifié ; chaque correction garde sa trace."""
+    initial = json.loads(g11_reels.REFERENCE.read_text(encoding="utf-8"))["cas"]
+    revue = json.loads(g11_reels.REVUE.read_text(encoding="utf-8"))
+    assert "non indépendant" in revue["annotateur"]
+    assert set(revue["cas"]) == set(initial)
+    anciennes = set()
+    for cas, fiche in revue["cas"].items():
+        assert set(fiche.get("obligatoires", {})) == set(initial[cas]["obligatoires"])
+        assert fiche.get("obligatoires") or fiche["aucune"]
+        for page, motif in fiche.get("obligatoires", {}).items():
+            assert motif["consequence"] and "passage" in motif
+            if motif["nature"] == "PREEXISTANTE":
+                anciennes.add((cas, page))
+    assert anciennes == {(c["cas"], c["document"]) for c in revue["corrections"]}

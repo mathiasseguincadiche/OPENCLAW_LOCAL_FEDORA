@@ -11,7 +11,7 @@ import hashlib
 import json
 import posixpath
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import unquote, urlsplit
@@ -208,6 +208,7 @@ class _Analysis:
         self.rule_errors: list[dict[str, str]] = []
         self.common = max(8, min(15, len(self.docs) * 3 // 10))
         self._technical: list[bytes] | None = None
+        self._offered: dict[str, set[str]] | None = None
 
     # --- evidence ---------------------------------------------------------------------
 
@@ -309,24 +310,30 @@ class _Analysis:
     def named(self, pairs: dict[str, tuple[str, str]]) -> None:
         """A control or a script that starts naming a page, or its folder, concerns it."""
         pages = [p for p in self.docs if sig.suffix(p) in sig.MARKDOWN]
+        folders = {name: [f.as_posix() for f in PurePosixPath(name).parents if len(f.parts) >= 2]
+                   for name in pages}
+        known = {*pages, *(f for found in folders.values() for f in found)}
         for path in self.changed:
             if not self._searchable(path) or self.kinds.get(path) not in ("ADDED", "MODIFIED"):
                 continue
             old, new = pairs.get(path) or ("", self.text(self.after, path) or "")
-            _, gained = sig.split_lines(old, new)
-            now = "\n".join(gained)
-            for name in pages if now else ():
-                folders = [f.as_posix() for f in PurePosixPath(name).parents if len(f.parts) >= 2]
-                for target in [name, *folders]:
-                    # A page at the root has a short name: only a quoted one is a path.
-                    edge = (r"(?<![\w./-])", r"/?(?![\w/-])") if "/" in target else (
-                        r"[\"'`]", r"[\"'`]")
-                    pattern = re.compile(edge[0] + re.escape(target) + edge[1])
-                    if target in now and pattern.search(now):
-                        self.add(name, path, "OBSERVED", "MEDIUM", "NAMED_BY_SOURCE",
-                                 f"`{path}` nomme maintenant "
-                                 + ("cette page" if target == name else f"le dossier `{target}`"))
-                        break
+            if not known & self._names(old, new):
+                continue
+            # A comment about a page changes nothing for it.
+            named = self._names(sig.without_comments(path, old), sig.without_comments(path, new))
+            for name in pages if known & named else ():
+                if name in named:
+                    self.add(name, path, "OBSERVED", "MEDIUM", "NAMED_BY_SOURCE",
+                             f"`{path}` nomme maintenant cette page")
+                elif folder := next((f for f in folders[name] if f in named), None):
+                    self.add(name, path, "OBSERVED", "MEDIUM", "NAMED_BY_SOURCE",
+                             f"`{path}` nomme maintenant le dossier `{folder}`")
+
+    @staticmethod
+    def _names(old: str, new: str) -> set[str]:
+        """A path with a folder counts anywhere; a page at the root only between quotes."""
+        paths, short = sig.named_paths("\n".join(sig.split_lines(old, new)[1]))
+        return paths | {name for name in short if "/" not in name}
 
     def themes(self, signals: dict[str, sig.Signals]) -> None:
         """« backup.yaml » concerns the page about « Sauvegardes », when few pages are."""
@@ -337,13 +344,17 @@ class _Analysis:
                     and stem.casefold() not in USUAL):
                 title = next((x for x in document.lines if x.startswith(("# ", "= "))), "")
                 about[name] = sig.themes(f"{stem} {title}")
+        by_theme: dict[str, list[str]] = defaultdict(list)
+        for name, found in about.items():
+            for theme in found:
+                by_theme[theme].append(name)
         for path in self.changed:
             known = signals.get(path)
             if (not self._searchable(path) or sig.TESTS.search(path) or path not in self.kinds
                     or known is not None and not known.functional):
                 continue
             for theme in sorted(sig.themes(PurePosixPath(path).stem)):
-                pages = [name for name in about if theme in about[name]]
+                pages = by_theme.get(theme, [])
                 for name in pages if len(pages) <= MAX_THEME_PAGES else ():
                     self.add(name, path, "COMPUTED", "MEDIUM", "SAME_THEME",
                              f"page consacrée au même sujet que `{path}` : {theme}")
@@ -594,12 +605,25 @@ class _Analysis:
                     f"énumère les réglages de `{signals.path}` ; ajout de "
                     + ", ".join(came[:3]), "STRONG")
 
+    def still_offered(self, command: str) -> bool:
+        """Another file of the project may keep the command: then nothing was retired."""
+        if self._offered is None:
+            names = [p for p in self.after.sizes if not sig.is_historical(p)
+                     and sig.offers_commands(p)]
+            self.after.load(names)
+            self._offered = {p: sig.targets(p, self.text(self.after, p) or "") for p in names}
+        return any(sig.offered(command, known) for known in self._offered.values())
+
     def commands(self, signals: sig.Signals, docs: dict[str, sig.Document]) -> None:
         for command in sorted(signals.commands):
-            exact = re.compile(r"(?<![\w-])" + re.escape(command) + r"(?![\w-])")
-            hits = {p: d.find(command) for p, d in docs.items()
-                    if (command in d.code if sig.is_document(signals.path)
-                        else any(exact.search(span) for span in d.code))}
+            if sig.is_document(signals.path):
+                hits = {p: d.find(command) for p, d in docs.items() if command in d.code}
+            elif self.still_offered(command):
+                continue
+            else:
+                exact = sig.command_pattern(command)
+                hits = {p: [n for n, line in enumerate(d.lines, 1) if exact.search(line)]
+                        for p, d in docs.items() if any(exact.search(span) for span in d.code)}
             self.spread(hits, signals.path, "RETIRED_COMMAND",
                         f"donne encore la commande « {command[:80]} », retirée de "
                         f"`{signals.path}`", "STRONG")

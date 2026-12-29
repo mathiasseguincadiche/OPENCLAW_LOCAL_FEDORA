@@ -22,6 +22,7 @@ from clawfedora import document_impact, document_signals
 
 CLAWFEDORA = "270cad1148647a9bea449c80ef36a0dd71db8e71"
 REFERENCE = ref.ROOT / "tests/fixtures/g11-6/annotations.json"
+REVUE = ref.ROOT / "tests/fixtures/g11-6/annotations-revue.json"
 PETITS = ref.ROOT / "tests/fixtures/g11-6/petits.json"
 PAR_GROUPE = 4
 AUTEURS_MAX = 40
@@ -108,8 +109,9 @@ def _bilan(lignes: list[dict[str, Any]]) -> dict[str, Any]:
 def mesurer(clone: Path, nom: str, parties: list[str]) -> dict[str, Any]:
     choisis, resultat = tirage(clone, nom), {}
     reference = json.loads(REFERENCE.read_text(encoding="utf-8"))["cas"]
+    corrections = json.loads(REVUE.read_text(encoding="utf-8"))["corrections"]
     for partie in parties:
-        lignes = []
+        lignes, revues = [], []
         for cas in choisis[partie]:
             vu = interroger(clone, {k: cas[k] for k in ("avant", "apres", "technique")})
             connus = set(vu.pop("documents"))
@@ -128,7 +130,14 @@ def mesurer(clone: Path, nom: str, parties: list[str]) -> dict[str, Any]:
                            "possibles": sorted(demandes & possibles),
                            "oublies": sorted(obligatoires - demandes),
                            "inutiles": sorted(demandes - obligatoires - possibles)})
+            deplaces = {c["document"] for c in corrections if c["cas"] == cas.get("id")}
+            revues.append({**lignes[-1], "retrouves": sorted(demandes & obligatoires - deplaces),
+                           "possibles": sorted(demandes & (possibles | deplaces)),
+                           "oublies": sorted(obligatoires - deplaces - demandes)})
         resultat[partie] = {"bilan": _bilan(lignes), "cas": lignes}
+        if partie == "annotes":
+            # Les annotations initiales restent la mesure de référence.
+            resultat[partie]["bilan_revu"] = _bilan(revues)
     return resultat
 
 

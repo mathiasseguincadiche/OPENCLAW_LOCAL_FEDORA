@@ -783,3 +783,167 @@ def test_historique_ignore_les_preuves_datees(tmp_path: Path) -> None:
     passe = {"state": "COMPLETE", "commits": [[preuve, "docs/jeux.md"]] * 3}
     rapport = compare(tmp_path, LUDO | {preuve: '{"a": 1}'}, {preuve: '{"a": 2}'}, history=passe)
     assert "docs/jeux.md" not in lignes(rapport)
+
+
+# --- CA-611 : contre-audit indépendant -------------------------------------------------
+
+REGLAGES: Tree = {
+    "docs/reglages.md": "# Régler\n\n`APP_HOST` donne l'hôte, `APP_PORT` le port.\n",
+    "docs/autre.md": "# Autre\n",
+}
+DEUX_LUS = 'import os\nA = os.environ["APP_HOST"]\nB = os.getenv("APP_PORT")\n'
+YAML = "services:\n  web:\n    environment:\n      APP_HOST: a\n      APP_PORT: 1\n"
+
+
+@pytest.mark.parametrize(("chemin", "avant", "ajout"), [
+    ("app.env", "APP_HOST=a\nAPP_PORT=1\n", "APP_MODE=ZZ_VALEUR_A\n"),
+    ("app.env", "APP_HOST=a\nAPP_PORT=1\n", 'APP_MODE="ZZ_VALEUR_A ZZ_VALEUR_B"\n'),
+    ("app.env", "APP_HOST=a\nAPP_PORT=1\n", 'APP_MODE="""\nZZ_VALEUR_A=1\n"""\n'),
+    ("app.env", "APP_HOST=a\nAPP_PORT=1\n", 'APP_MODE="x\nZZ_VALEUR_A=1"\n'),
+    ("app.env", "APP_HOST=a\nAPP_PORT=1\n", 'APP_MODE=x"y\nZZ_VALEUR_A=1"\n'),
+    ("app.env", "APP_HOST=a\nAPP_PORT=1\n", "APP_MODE=x \\\nZZ_VALEUR_A=1\n"),
+    ("app.env", "APP_HOST=a\nAPP_PORT=1\n", "# voir ZZ_VALEUR_A=1\nAPP_MODE=x\n"),
+    ("app.env", "APP_HOST=a\nAPP_PORT=1\n", "APP_MODE=x # ZZ_VALEUR_A\n"),
+    ("app.sh", "export APP_HOST=a\nexport APP_PORT=1\n",
+     "export APP_MODE=x\ncat <<FIN\nZZ_VALEUR_A=1\nFIN\n"),
+    ("app.py", DEUX_LUS, 'C = os.environ.get("APP_MODE", "ZZ_VALEUR_A")  # ZZ_VALEUR_B\n'),
+    ("app.py", DEUX_LUS, 'C = os.environ["APP_MODE"]\nD = "ZZ_VALEUR_A"\n'),
+    ("app.js", "a = process.env.APP_HOST; b = process.env.APP_PORT;\n",
+     'c = process.env["APP_MODE"] || "ZZ_VALEUR_A"; // process.env.ZZ_VALEUR_B\n'),
+    ("app.js", "a = process.env.APP_HOST; b = process.env.APP_PORT;\n",
+     "c = process.env.APP_MODE; d = 'process.env.ZZ_VALEUR_A';\n"),
+    ("compose.yaml", YAML, "      APP_MODE: ZZ_VALEUR_A # ZZ_VALEUR_B\n"),
+    ("compose.yaml", YAML, "      APP_MODE: |\n        ZZ_VALEUR_A=1\n"),
+])
+@pytest.mark.parametrize("nom", ["APP_MODE", "APP_PASSWORD"])
+def test_ca_611_01_une_valeur_n_est_jamais_montree(
+        tmp_path: Path, chemin: str, avant: str, ajout: str, nom: str) -> None:
+    rapport = compare(tmp_path, REGLAGES | {chemin: avant},
+                      {chemin: avant + ajout.replace("APP_MODE", nom)})
+    # Le signal reste, avec le nom du réglage ; ni valeur, ni défaut, ni commentaire.
+    assert "LISTS_SETTINGS" in codes(rapport, "docs/reglages.md")
+    for rendu in (json.dumps(rapport), json.dumps(brief(rapport)),
+                  document_impact.as_text(rapport)):
+        assert nom in rendu
+        assert "ZZ_" not in rendu
+
+
+def test_ca_611_01_noms_de_reglages_par_leur_place() -> None:
+    noms = document_signals.environment
+    liste = "x:\n  environment:\n    - APP_A=ZZ_B\n    - APP_C\n  command: ZZ_D\n"
+    assert noms("compose.yaml", liste) == {"APP_A", "APP_C"}
+    assert noms("k8s.yaml", "env:\n  - name: APP_A\n    value: ZZ_B\n") == {"APP_A"}
+    assert noms("reglages.json", '{"APP_A": "ZZ_B", "l": ["ZZ_C"]}') == {"APP_A"}
+    assert noms("Dockerfile", "ENV APP_A=ZZ_B\nARG APP_C\n") == {"APP_A"}
+    assert noms("main.go", 'a := os.Getenv("APP_A") + "ZZ_B"\n') == {"APP_A"}
+    for chemin, abime in (("a.py", "def ("), ("a.json", "{"), ("a.yaml", "a: [")):
+        assert noms(chemin, abime) == set()
+
+
+LIVRES: Tree = {"docs/guide.md": "# Guide\n", "docs/guide-court.md": "# Court\n",
+                "docs/cours/un.md": "# Un\n", "README.md": "# Livres\n",
+                "tests/test_pages.py": "x = 1\n"}
+
+
+@pytest.mark.parametrize("ligne", [
+    'p = "docs/guide.md.bak"', 'p = "docs/guide.md5"', 'p = "docs/guide.md-old"',
+    'p = "docs/guide.mdx"', 'p = "ailleurs/docs/guide.md"', 'p = "../docs/guide.md"',
+    'p = "/docs/guide.md"', 'p = "https://exemple.org/docs/guide.md"', 'p = "guide.md"',
+    'p = "docs/cours-anciens"', 'p = "docs/cours/deux.md"', 'p = "docs/cours.md"',
+    'p = "docs/cours/*.png"', 'p = Path("ailleurs") / "README.md"',
+    'p = os.path.join("ailleurs", "README.md")', 'p = "ailleurs/README.md"', "# docs/guide.md",
+    'p = 1  # voir "docs/guide.md"', '"""Voir docs/guide.md."""',
+    'def f():\n    """Voir docs/guide.md."""',
+])
+def test_ca_611_02_un_autre_chemin_ou_un_commentaire_ne_designe_rien(
+        tmp_path: Path, ligne: str) -> None:
+    avant = LIVRES | {"tests/test_pages.py": ""}
+    rapport = compare(tmp_path, avant, {"tests/test_pages.py": ligne + "\n"})
+    assert not any("NAMED_BY_SOURCE" in codes(rapport, page) for page in lignes(rapport))
+
+
+@pytest.mark.parametrize(("ligne", "page"), [
+    ('p = "docs/guide.md"', "docs/guide.md"), ('p = "./docs/guide.md"', "docs/guide.md"),
+    ('p = "docs/guide.md#titre"', "docs/guide.md"), ("p = 'README.md'", "README.md"),
+    ('p = RACINE / "README.md"', "README.md"), ('p = "docs/cours"', "docs/cours/un.md"),
+    ('p = "docs/cours/"', "docs/cours/un.md"), ('p = "docs/cours/*.md"', "docs/cours/un.md"),
+    ('p = "docs/cours/**/*.md"', "docs/cours/un.md"),
+    ('texte = "lire docs/guide.md."', "docs/guide.md"),
+    ('p = "#"; q = "docs/guide.md"', "docs/guide.md"),
+])
+def test_ca_611_02_les_vraies_references_restent(tmp_path: Path, ligne: str, page: str) -> None:
+    rapport = compare(tmp_path, LIVRES, {"tests/test_pages.py": f"x = 1\n{ligne}\n"})
+    assert {p for p in lignes(rapport) if "NAMED_BY_SOURCE" in codes(rapport, p)} == {page}
+
+
+@pytest.mark.parametrize(("chemin", "texte", "attendu"), [
+    ("a.sh", "a # docs/guide.md\n", False), ("a.sh", 'a "#" docs/guide.md\n', True),
+    ("a.yaml", "# docs/guide.md\n", False), ("a.yaml", "- docs/guide.md\n", True),
+    ("a.js", "// docs/guide.md\n", False), ("a.js", '/* docs/guide.md */ a("b")\n', False),
+    ("a.js", 'a("docs/guide.md")\n', True), ("a.sql", "-- docs/guide.md\n", False),
+    ("a.py", "def (  # docs/guide.md\n", False),
+])
+def test_ca_611_02_commentaires_des_autres_langages(tmp_path: Path, chemin: str, texte: str,
+                                                    attendu: bool) -> None:
+    rapport = compare(tmp_path, LIVRES, {chemin: texte})
+    assert ("NAMED_BY_SOURCE" in codes(rapport, "docs/guide.md")) is attendu
+
+
+def test_ca_611_02_le_calcul_ne_depend_pas_du_nombre_de_pages(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Un texte est lu une fois, que le projet ait trois pages ou trois cents."""
+    vrai, appels = document_signals.named_paths, []
+    monkeypatch.setattr(document_signals, "named_paths", lambda t: appels.append(t) or vrai(t))
+    compte = []
+    for nombre in (3, 300):
+        appels.clear()
+        dossier = tmp_path / str(nombre)
+        dossier.mkdir()
+        avant = LIVRES | {f"docs/p/{n}.md": f"# P{n}\n" for n in range(nombre)}
+        rapport = compare(dossier, avant, {"tests/test_pages.py": 'p = "docs/guide.md"\n'})
+        assert "NAMED_BY_SOURCE" in codes(rapport, "docs/guide.md")
+        compte.append(len(appels))
+    assert compte[0] == compte[1] <= 2
+
+
+MAKE = "build:\n\tx\n\nbuild-all:\n\ty\n\nbuild.prod:\n\tz\n"
+
+
+@pytest.mark.parametrize(("chemin", "avant", "apres", "commande", "retiree"), [
+    ("Makefile", MAKE, MAKE.replace("build:\n\tx\n\n", ""), "make build-all", False),
+    ("Makefile", MAKE, MAKE.replace("build:\n\tx\n\n", ""), "make build.prod", False),
+    ("Makefile", MAKE, MAKE.replace("build:\n\tx\n\n", ""), "make build/x", False),
+    ("Makefile", MAKE, MAKE.replace("build:\n\tx\n\n", ""), "make rebuild", False),
+    ("Makefile", MAKE, MAKE.replace("build:\n\tx\n\nbuild-all:", "build build-all:"),
+     "make build", False),
+    ("Makefile", MAKE, MAKE.replace("build:\n", "build::\n"), "make build", False),
+    ("Makefile", MAKE, MAKE.replace("build:\n", "bui%:\n"), "make build", False),
+    ("Makefile", MAKE, MAKE.replace("build:\n\tx\n\n", ""), "make build", True),
+    ("Makefile", MAKE, MAKE.replace("build:\n\tx\n\n", ""), "make build V=1", True),
+    ("Makefile", MAKE, MAKE.replace("build:\n\tx\n\n", ""), "make build && ls", True),
+    ("Makefile", MAKE, MAKE.replace("build:\n\tx\n\n", ""), "cd a; make build; ls", True),
+    ("Makefile", MAKE, "a:\n\tb\n", "make  build", True),
+    ("justfile", "test:\n  x\ntest-all:\n  y\n", "test-all:\n  y\n", "just test-all", False),
+    ("justfile", "test:\n  x\n", "test nom='a:b' *reste: autre\n  x\n", "just test", False),
+    ("justfile", "test:\n  x\n", "essai:\n  x\nalias test := essai\n", "just test", False),
+    ("justfile", "test:\n  x\n", "@test:\n  x\n", "just test", False),
+    ("justfile", "test:\n  x\ntest-all:\n  y\n", "test-all:\n  y\n", "just test", True),
+    ("package.json", '{"scripts": {"test": "a", "test:unit": "b"}}',
+     '{"scripts": {"test:unit": "b"}}', "npm run test:unit", False),
+    ("package.json", '{"scripts": {"test": "a", "test:unit": "b"}}',
+     '{"scripts": {"test:unit": "b"}}', "npm run test", True),
+    ("package.json", '{"scripts": {"test": "a", "test:unit": "b"}}',
+     '{"scripts": {"test:unit": "b"}}', "npm run test -- --watch", True),
+])
+def test_ca_611_03_commande_exacte(tmp_path: Path, chemin: str, avant: str, apres: str,
+                                   commande: str, retiree: bool) -> None:
+    rapport = compare(tmp_path, {chemin: avant, "docs/a.md": f"# A\n\n`{commande}`\n"},
+                      {chemin: apres})
+    assert ("RETIRED_COMMAND" in codes(rapport, "docs/a.md")) is retiree
+
+
+def test_ca_611_03_commande_gardee_par_un_autre_fichier(tmp_path: Path) -> None:
+    avant = {"Makefile": "include b.mk\nbuild:\n\tx\n", "b.mk": "",
+             "docs/a.md": "# A\n\n`make build`\n"}
+    rapport = compare(tmp_path, avant, {"Makefile": "include b.mk\n", "b.mk": "build:\n\tx\n"})
+    assert "RETIRED_COMMAND" not in codes(rapport, "docs/a.md")

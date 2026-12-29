@@ -5,9 +5,11 @@ Every rule is general and deterministic. No model, no network, no project-specif
 from __future__ import annotations
 
 import ast
+import io
 import ipaddress
 import json
 import re
+import tokenize
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
@@ -32,8 +34,6 @@ TESTS = re.compile(r"(?:^|/)(?:tests?|__tests__|spec)/|(?:^|/)test_[^/]+$|[._](?
 CODE = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".rs", ".java", ".c", ".cpp", ".css",
         ".html", ".sql"}
 ENVIRONMENT = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b")
-READS_ENVIRONMENT = re.compile(r"environ|getenv|\benv\b", re.I)
-TARGET = re.compile(r"^([A-Za-z][\w-]*)[ \t]*:(?!=)", re.M)
 # The same subject in English, as files name it, and in French, as pages name it.
 _THEMES = {word: theme for theme, words in {
     "sauvegarde": "backup restore snapshot retention offsite recovery sauvegarde restauration "
@@ -281,10 +281,8 @@ def _comment_free(path: str, text: str) -> str:
         elif kind == ".json":
             text = json.dumps(json.loads(text), sort_keys=True)
         else:
-            marks = ("//", "/*", "*") if kind in CODE else ("#", ";")
-            text = "\n".join(x.strip() for x in text.splitlines()
-                             if x.strip() and not (x.strip().startswith(marks)
-                                                   and not x.startswith("#!")))
+            text = "\n".join(x.strip() for x in without_comments(path, text).splitlines()
+                             if x.strip())
     except (SyntaxError, ValueError, yaml.YAMLError, RecursionError):
         pass
     return re.sub(r"@sha256:[0-9a-f]{64}|(?<=@)[0-9a-f]{40}\b", "", text)
@@ -458,19 +456,186 @@ def analyse(path: str, old: str, new: str, current: set[str]) -> Signals:
     return signals
 
 
+def without_comments(path: str, text: str) -> str:
+    """Same lines, comments and docstrings blanked: what a file does, not what it says."""
+    kind = suffix(path)
+    if kind == ".py" and (bare := _python_code(text)) is not None:
+        return bare
+    if kind == ".json":
+        return text
+    if kind in (".html", ".xml", ".svg"):
+        pattern = re.compile(r"<!--.*?-->", re.S)
+    elif kind == ".css":
+        pattern = re.compile(_STRINGS + r"|/\*.*?\*/", re.S)
+    elif kind == ".sql":
+        pattern = re.compile(_STRINGS + r"|--[^\n]*|/\*.*?\*/", re.S)
+    elif kind in CODE - {".py"}:
+        pattern = re.compile(_STRINGS + r"|//[^\n]*|/\*.*?\*/", re.S)
+    else:
+        # « ; » opens a comment only at the start of a line; « a#b » is a value.
+        pattern = re.compile(_STRINGS + r"|(?m:^[ \t]*;[^\n]*)|(?:(?<=\s)|(?m:^))#(?!!)[^\n]*",
+                             re.S)
+    return pattern.sub(lambda m: m[0] if m.lastgroup == "string"
+                       else "\n" * m[0].count("\n"), text)
+
+
+_STRINGS = r"""(?P<string>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)"""
+
+
+def _python_code(text: str) -> str | None:
+    try:
+        tree = ast.parse(text)
+        spans = [(*t.start, *t.end) for t in tokenize.generate_tokens(io.StringIO(text).readline)
+                 if t.type == tokenize.COMMENT and not t.string.startswith("#!")]
+    except (SyntaxError, ValueError, RecursionError, tokenize.TokenError):
+        return None
+    rows = [line.encode() for line in text.split("\n")]
+    for node in ast.walk(tree):
+        body = getattr(node, "body", None)
+        if (isinstance(node, ast.Module | ast.FunctionDef | ast.ClassDef | ast.AsyncFunctionDef)
+                and body and isinstance(body[0], ast.Expr)
+                and isinstance(body[0].value, ast.Constant)
+                and isinstance(body[0].value.value, str)):
+            for number in range(body[0].lineno, (body[0].end_lineno or 0) + 1):
+                rows[number - 1] = b""
+    for number, start, _, _ in spans:
+        if rows[number - 1]:
+            rows[number - 1] = rows[number - 1].decode()[:start].encode()
+    return "\n".join(row.decode() for row in rows)
+
+
 def environment(path: str, text: str) -> set[str]:
-    """Settings read from the environment. In code, a constant alone is not a setting."""
-    return {name for line in text.splitlines()
-            if suffix(path) not in CODE or READS_ENVIRONMENT.search(line)
-            for name in ENVIRONMENT.findall(line)}
+    """Names of the settings a file defines or reads, by position only.
+
+    A value, a default, a comment or any other string never looks like a name here,
+    whatever its spelling: a name may be shown in a report, a value may not.
+    """
+    kind, name = suffix(path), PurePosixPath(path).name.casefold()
+    found: set[str] = set()
+    try:
+        if kind == ".py":
+            found = _python_reads(ast.parse(text))
+        elif kind in CODE:
+            found = _code_reads(without_comments(path, text))
+        elif kind in (".yml", ".yaml"):
+            for part in yaml.safe_load_all(text):
+                found |= _keys(part)
+        elif kind == ".json":
+            found = _keys(json.loads(text))
+        elif kind in _ASSIGNED or name.startswith((".env", "env.", "dockerfile",
+                                                     "containerfile")):
+            found = _assigned(text)
+    except (SyntaxError, ValueError, yaml.YAMLError, RecursionError):
+        return set()
+    return {setting for setting in found if ENVIRONMENT.fullmatch(setting)}
+
+
+_ASSIGNED = {".env", ".ini", ".conf", ".cfg", ".properties", ".toml", ".sh", ".bash",
+             ".service", ".container"}
+_ASSIGNMENT = re.compile(r"\s*(?:export\s+|ENV\s+|ARG\s+|Environment=)?([\"']?)([A-Z][A-Z0-9_]*)\1"
+                         r"\s*[:=](?!=)(.*)")
+
+
+def _python_reads(tree: ast.AST) -> set[str]:
+    """« os.environ["X"] », « os.environ.get("X", …) », « os.getenv("X", …) »."""
+    def named(node: ast.AST, *names: str) -> bool:
+        return (isinstance(node, ast.Name) and node.id in names
+                or isinstance(node, ast.Attribute) and node.attr in names)
+    found = set()
+    for node in ast.walk(tree):
+        key: ast.AST | None = None
+        if isinstance(node, ast.Subscript) and named(node.value, "environ"):
+            key = node.slice
+        elif isinstance(node, ast.Call) and node.args and (
+                named(node.func, "getenv")
+                or isinstance(node.func, ast.Attribute) and named(node.func.value, "environ")
+                and node.func.attr in ("get", "pop", "setdefault")):
+            key = node.args[0]
+        if isinstance(key, ast.Constant) and isinstance(key.value, str):
+            found.add(key.value)
+    return found
+
+
+def _code_reads(text: str) -> set[str]:
+    """Same idea for other languages; strings are set aside before looking."""
+    strings: list[str] = []
+
+    def aside(match: re.Match[str]) -> str:
+        strings.append(match[0][1:-1])
+        return f'"{len(strings) - 1}"'
+    bare = re.sub(_STRINGS, aside, text)
+    found = set(re.findall(r"(?:\bprocess|\bimport\.meta)\.env\.([A-Z][A-Z0-9_]*)\b", bare))
+    for number in re.findall(r"(?:\.env\[|\b[Gg]etenv\(|\bLookupEnv\(|\benv::var\()\s*\"(\d+)\"",
+                             bare):
+        found.add(strings[int(number)])
+    return found
+
+
+def _keys(node: Any, listed: bool = False, depth: int = 0) -> set[str]:
+    """Keys, and the « NAME=value » or « name: NAME » entries of an environment list."""
+    found: set[str] = set()
+    if depth > 12:
+        return found
+    if isinstance(node, dict):
+        found = {str(key) for key in node}
+        if listed and isinstance(node.get("name"), str):
+            found.add(node["name"])
+        for key, value in node.items():
+            inside = str(key).casefold() in ("env", "environment") and isinstance(value, list)
+            found |= _keys(value, inside, depth + 1)
+    elif isinstance(node, list):
+        for value in node:
+            if listed and isinstance(value, str):
+                found.add(value.split("=", 1)[0])
+            else:
+                found |= _keys(value, listed, depth + 1)
+    return found
+
+
+def _assigned(text: str) -> set[str]:
+    """Left side of « NAME=value », outside comments and values written on several lines."""
+    found, closing, continued = set(), "", False
+    for line in text.splitlines():
+        if closing:
+            closing = "" if closing in line else closing
+            continue
+        skipped, continued = continued, line.endswith("\\")
+        if document := re.search(r"<<-?\s*[\"']?(\w+)", line):
+            closing = document[1]
+        if skipped or not (match := _ASSIGNMENT.match(line)):
+            continue
+        found.add(match[2])
+        value = match[3].strip()
+        quote = value[:3] if value[:3] in ('"""', "'''") else value[:1]
+        if quote in ('"', "'", '"""', "'''"):
+            closing = "" if quote in value[len(quote):] else quote
+        elif value.count('"') % 2:
+            closing = '"'
+    return found
+
+
+def offers_commands(path: str) -> bool:
+    name = PurePosixPath(path).name.casefold()
+    return name in ("makefile", "gnumakefile", "justfile", "package.json") or name.endswith(".mk")
 
 
 def targets(path: str, text: str) -> set[str]:
-    """Short commands a project offers: « make seed », « just test », « npm run build »."""
+    """Commands a project offers: « make seed », « just test », « npm run build ».
+
+    « % » is kept in a Make pattern: it stands for any name.
+    """
     name = PurePosixPath(path).name.casefold()
-    if name in ("makefile", "gnumakefile", "justfile") or name.endswith(".mk"):
-        tool = "just" if name == "justfile" else "make"
-        return {f"{tool} {target}" for target in TARGET.findall(text)}
+    if name in ("makefile", "gnumakefile") or name.endswith(".mk"):
+        rules = re.findall(r"^([^\s#:=][^:=#\n]*?)[ \t]*&?::?(?![:=])", text, re.M)
+        return {f"make {target}" for rule in rules for target in rule.split()
+                if re.fullmatch(r"[\w%][\w./%+-]*", target)}
+    if name == "justfile":
+        found = set(re.findall(r"^alias[ \t]+([\w-]+)[ \t]*:=", text, re.M))
+        for line in text.splitlines():
+            bare = re.sub(_STRINGS, "", line)
+            if match := re.match(r"@?([A-Za-z_][\w-]*)(?:[ \t][^:]*)?:(?!=)", bare):
+                found.add(match[1])
+        return {f"just {recipe}" for recipe in found}
     if name == "package.json":
         try:
             scripts = json.loads(text)["scripts"]
@@ -479,6 +644,42 @@ def targets(path: str, text: str) -> set[str]:
         except (ValueError, KeyError, TypeError, RecursionError):
             pass
     return set()
+
+
+def offered(command: str, commands: set[str]) -> bool:
+    """Whether a command still exists, by its own name or through a Make pattern."""
+    return command in commands or any(
+        re.fullmatch(".+".join(map(re.escape, known.split("%"))), command)
+        for known in commands if "%" in known)
+
+
+def command_pattern(command: str) -> re.Pattern[str]:
+    """This command and not a longer name: neither « build:prod » nor « build-all »."""
+    return re.compile(r"(?:^|(?<=[\s;&|(\"'`@$]))" + r"\s+".join(map(re.escape, command.split()))
+                      + r"(?=$|[\s;&|)\"'`,<>]|[.:](?:\s|$))")
+
+
+def named_paths(text: str) -> tuple[set[str], set[str]]:
+    """Complete paths written in a text, then the short names written between quotes.
+
+    One pass over the text, whatever the number of pages: « a/b.md.bak » is one path and
+    never « a/b.md ». « a/* » and « a/**/*.md » stand for the folder « a ».
+    """
+    quoted = list(re.finditer(r"([\"'`])([^\"'`\n]+)\1", text))
+    paths, short = set(), set()
+    for raw in [*re.findall(r"[\w./~+*$%@{}-]+", text), *(m[2] for m in quoted)]:
+        path = raw.removeprefix("./").rstrip(".")
+        if match := re.fullmatch(r"(.+?)/\*\*?(?:/\*)?(\.\w+)?", path):
+            path = match[1] if match[2] is None or match[2] in MARKDOWN else ""
+        if "/" in path:
+            paths.add(path.rstrip("/"))
+    for match in quoted:
+        # « "other" / "README.md" » and « join("other", "README.md") » name another file.
+        before = text[max(0, match.start() - 200):match.start()].rstrip()
+        joined = re.search(r"join\(([^()]*)$", before)
+        if not (re.search(r"[\"'`)]\s*/$", before) or joined and re.search(r"[\"'`]", joined[1])):
+            short.add(match[2].removeprefix("./"))
+    return paths, short
 
 
 def _amounts(signals: Signals, lost: list[tuple[int, str]], lines: list[str], new: str) -> None:

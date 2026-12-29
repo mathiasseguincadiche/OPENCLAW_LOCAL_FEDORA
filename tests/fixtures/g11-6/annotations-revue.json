@@ -1,0 +1,351 @@
+{
+ "schema": 1,
+ "date": "2026-12-29",
+ "annotateur": "Claude, développeur du moteur : non indépendant",
+ "regle": "INTRODUITE : la page devient fausse ou incomplète à cause du commit. PREEXISTANTE : elle l'était déjà avant. Les annotations initiales restent dans annotations.json.",
+ "corrections": [
+  {
+   "cas": "G11-OPSV-006",
+   "document": "CONTRIBUTING.md",
+   "de": "obligatoires",
+   "vers": "possibles",
+   "raison": "erreur déjà présente avant le commit"
+  }
+ ],
+ "cas": {
+  "G11-OPSV-001": {
+   "obligatoires": {
+    "README.md": {
+     "ligne": 27,
+     "passage": "[`backend/Containerfile`](backend/Containerfile), [`frontend/Containerfile`](frontend/Containerfi",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "ROADMAP.md": {
+     "ligne": 5,
+     "passage": "et sondes de santé. La cible de production est **Podman + Quadlet sur Rocky Linux, déployée par Ansible**",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "STATUS.md": {
+     "ligne": 21,
+     "passage": "`backend/Containerfile`, `frontend/Containerfile`",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/apprentissage/02-architecture.md": {
+     "ligne": 15,
+     "passage": "Rocky Linux (`srv-admin`, `srv-app`, `srv-k3s`), Podman et Quadlet, une sauvegarde copiée hors des serveu",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/apprentissage/05-ansible.md": {
+     "ligne": 19,
+     "passage": "rraform crée les machines, Ansible les configure, Podman et Quadlet y font tourner l'application.",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/apprentissage/06-conteneurs.md": {
+     "ligne": 1,
+     "passage": "# 06 — Déployer OpsDesk avec Podman et Quadlet",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/apprentissage/README.md": {
+     "ligne": 5,
+     "passage": "Podman et Quadlet en production).",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/apprentissage/corriges.md": {
+     "ligne": 8,
+     "passage": "s à recopier.** Aucun fichier Terraform, Ansible, Quadlet, Kubernetes ou CI complet n'est fourni : ton infr",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/architecture.md": {
+     "ligne": 9,
+     "passage": "ecture.svg) : les trois machines, l'environnement Podman, chaque flux typé avec son port, et ce qui est ré",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/contrat-applicatif.md": {
+     "ligne": 78,
+     "passage": "Podman 5 en cible",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/demarrage.md": {
+     "ligne": 3,
+     "passage": "our la version 2.0.0. Le déploiement sur serveur (Podman et Quadlet sous systemd) est l'objet de l'[exerci",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/README.md": {
+     "ligne": 16,
+     "passage": "[Quadlet](pedagogique-quadlet.svg) ([source](pedagogique-quadlet.drawio))",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/architecture-globale.drawio": {
+     "ligne": 1,
+     "passage": "PODMAN + QUADLET",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/architecture-globale.svg": {
+     "ligne": 3,
+     "passage": "PODMAN + QUADLET",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/architecture.drawio": {
+     "ligne": 1,
+     "passage": "PODMAN + QUADLET · COMPTE opsdesk",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/architecture.svg": {
+     "ligne": 3,
+     "passage": "PODMAN + QUADLET · COMPTE opsdesk",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/pedagogique-ansible.drawio": {
+     "ligne": 1,
+     "passage": "- podman : present",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/pedagogique-ansible.svg": {
+     "ligne": 3,
+     "passage": "- podman : present",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/pedagogique-quadlet.drawio": {
+     "ligne": 1,
+     "passage": "pedagogique-quadlet",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/pedagogique-quadlet.svg": {
+     "ligne": 3,
+     "passage": "compte opsdesk, systemd transforme chaque fichier Quadlet en service, puis le service crée la ressource.",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/presentation-mobile.drawio": {
+     "ligne": 1,
+     "passage": "Terraform · Ansible · Podman + Quadlet",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/presentation-mobile.svg": {
+     "ligne": 3,
+     "passage": "Terraform · Ansible · Podman + Quadlet",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/presentation.drawio": {
+     "ligne": 1,
+     "passage": "Podman + Quadlet",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/diagrams/presentation.svg": {
+     "ligne": 3,
+     "passage": "Podman + Quadlet",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/exploitation-day2.md": {
+     "ligne": 5,
+     "passage": "es commandes sont données pour la cible retenue : Podman et Quadlet sur `srv-app`, sous le compte `opsdesk",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/laboratoire-fedora-kvm-rocky.md": {
+     "ligne": 7,
+     "passage": "Terraform, playbook Ansible, Dockerfile, fichier Quadlet, manifeste K3s ou pipeline complet n’est fourni i",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/provenance.md": {
+     "ligne": 9,
+     "passage": "Application v2 : `backend/`, `frontend/`, tests, Containerfiles, `compose.yaml`, `scripts/smoke.py`",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/reference-technique.md": {
+     "ligne": 3,
+     "passage": "ts d'accès, la configuration, le déploiement avec Quadlet, le développement local et les tests. Pour compre",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    },
+    "docs/securite.md": {
+     "ligne": 25,
+     "passage": "`backend/Containerfile`, `frontend/Containerfile`",
+     "consequence": "décrit Podman, Quadlet ou les Containerfile comme choix en vigueur ; le commit passe le projet à Docker Compose et renomme ces fichiers",
+     "nature": "INTRODUITE"
+    }
+   }
+  },
+  "G11-OPSV-002": {
+   "obligatoires": {
+    "README.md": {
+     "passage": null,
+     "consequence": "trois des sept titres exigés manquent (« Le projet en 30 secondes », « Aperçu de l'application », « Démarrage rapide ») : le contrôle ajouté échoue tant que la page n'est pas reprise",
+     "nature": "INTRODUITE"
+    },
+    "docs/apprentissage/08-cicd.md": {
+     "ligne": 7,
+     "passage": "aucun workflow dans le dépôt à ce jour",
+     "consequence": "le commit ajoute le premier workflow : la phrase devient fausse",
+     "nature": "INTRODUITE"
+    },
+    "docs/reference-technique.md": {
+     "ligne": 129,
+     "passage": "scripts/       smoke.py : test de bout en bout d'un déploiement",
+     "consequence": "`scripts/` ne contenait que ce fichier ; `check_docs.py` s'y ajoute : la description du dossier devient incomplète",
+     "nature": "INTRODUITE"
+    }
+   }
+  },
+  "G11-OPSV-003": {
+   "obligatoires": {
+    "STATUS.md": {
+     "ligne": 20,
+     "passage": "PostgreSQL 1 CRITICAL + 26 HIGH dans `gosu`",
+     "consequence": "l'image construite par le projet retire `gosu` : ces alertes ne décrivent plus l'image employée",
+     "nature": "INTRODUITE"
+    },
+    "docs/reference-technique.md": {
+     "ligne": 24,
+     "passage": "| `db` | `postgres:17-alpine` | 5432 |",
+     "consequence": "la pile démarre maintenant `opsdesk-db`, construite depuis `db/Dockerfile`",
+     "nature": "INTRODUITE"
+    },
+    "docs/securite.md": {
+     "ligne": 57,
+     "passage": "PostgreSQL officiel est conservé",
+     "consequence": "le projet emploie sa propre image, et le scan compare quatre images au lieu de trois",
+     "nature": "INTRODUITE"
+    }
+   }
+  },
+  "G11-OPSV-004": {
+   "obligatoires": {
+    "docs/diagrams/architecture-globale.svg": {
+     "passage": null,
+     "consequence": "l'essai du dépôt affirme maintenant que ce fichier n'existe plus : le garder fait échouer le contrôle",
+     "nature": "INTRODUITE"
+    }
+   }
+  },
+  "G11-OPSV-005": {
+   "aucune": "le commit ne change que des commentaires : aucun document ne devient faux"
+  },
+  "G11-OPSV-006": {
+   "obligatoires": {
+    "CONTRIBUTING.md": {
+     "ligne": 30,
+     "passage": "il ne construit ni ne publie les images applicatives",
+     "consequence": "la phrase était déjà fausse avant ce commit : `application-quality.yml`, présent dans l'état antérieur, construit déjà les images. Le nouveau workflow ne crée pas cette erreur",
+     "nature": "PREEXISTANTE"
+    },
+    "STATUS.md": {
+     "ligne": 20,
+     "passage": "| Scan Trivy v2 | Réalisé |",
+     "consequence": "la ligne ne connaît qu'un scan daté ; un scan de chaque semaine existe maintenant. Page incomplète, pas fausse",
+     "nature": "INTRODUITE"
+    },
+    "docs/ci-applicative.md": {
+     "ligne": 21,
+     "passage": "Les scans de vulnérabilité des images restent suivis dans [l'issue #51]",
+     "consequence": "la page décrit les workflows du projet et renvoie le scan des images à un suivi manuel ; un workflow le fait maintenant. Page incomplète, pas fausse",
+     "nature": "INTRODUITE"
+    },
+    "docs/exploitation-day2.md": {
+     "ligne": 64,
+     "passage": "Scan ponctuel V26",
+     "consequence": "le scan devient hebdomadaire : « ponctuel » devient faux",
+     "nature": "INTRODUITE"
+    }
+   }
+  },
+  "G11-OPSV-007": {
+   "aucune": "le workflow retiré était à usage unique et aucune page ne le citait"
+  },
+  "G11-OPSV-008": {
+   "obligatoires": {
+    "docs/contrat-applicatif.md": {
+     "ligne": 68,
+     "passage": "vite 8.3.8",
+     "consequence": "la version écrite devient fausse",
+     "nature": "INTRODUITE"
+    }
+   }
+  },
+  "G11-CLFV-001": {
+   "obligatoires": {
+    "docs/PLAN_QUALITE_2026.md": {
+     "ligne": 43,
+     "passage": "Tester la migration SQLite depuis une copie cohérente de v0.11.4",
+     "consequence": "une partie de ce travail à faire est maintenant assurée par le script : le plan ne dit plus l'état réel",
+     "nature": "INTRODUITE"
+    },
+    "docs/fiches/09-entretenir.md": {
+     "ligne": 53,
+     "passage": "bash scripts/linux/14_webui_canary.sh --apply --with-db-copy",
+     "consequence": "la fiche décrit ce que vérifie cette commande ; elle compare maintenant les données avant et après, et refuse si une donnée disparaît. Page incomplète, pas fausse",
+     "nature": "INTRODUITE"
+    }
+   }
+  },
+  "G11-CLFV-002": {
+   "obligatoires": {
+    "docs/RECETTE_GLOBALE.md": {
+     "ligne": 25,
+     "passage": "Le premier imprime le parcours et les preuves attendues",
+     "consequence": "la page est le guide de cette campagne ; le parcours gagne une étape éditoriale dont elle ne parle pas. Page incomplète, pas fausse",
+     "nature": "INTRODUITE"
+    }
+   }
+  },
+  "G11-CLFV-003": {
+   "obligatoires": {
+    "README.md": {
+     "passage": null,
+     "consequence": "le test ajouté exige le nom du programme dans cette page : il échoue tant qu'elle ne le cite pas",
+     "nature": "INTRODUITE"
+    },
+    "STATUS.md": {
+     "passage": null,
+     "consequence": "le test ajouté exige le nom du programme dans cette page : il échoue tant qu'elle ne le cite pas",
+     "nature": "INTRODUITE"
+    },
+    "docs/README.md": {
+     "passage": null,
+     "consequence": "le test ajouté exige le nom du programme dans cette page : il échoue tant qu'elle ne le cite pas",
+     "nature": "INTRODUITE"
+    }
+   }
+  },
+  "G11-CLFV-004": {
+   "aucune": "le même réglage change de fichier, avec la même valeur ; la page possible raconte cette mesure"
+  },
+  "G11-CLFV-005": {
+   "aucune": "seule la liste des propositions de Dependabot change ; les pages possibles parlent du même blocage de versions, sans devenir fausses"
+  },
+  "G11-CLFV-006": {
+   "aucune": "seul un test change ; le comportement livré est le même"
+  },
+  "G11-CLFV-007": {
+   "aucune": "seule l'isolation d'une étape de construction change ; la page possible décrit cette construction"
+  },
+  "G11-CLFV-008": {
+   "aucune": "le comportement redevient celui que les pages décrivaient"
+  }
+ }
+}
