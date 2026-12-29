@@ -2,7 +2,9 @@
 
 [← Plan d'essai](G11_6_PLAN.md) · [Résultats G11-1B](G11_1B_RESULTATS.md) · [Résultats G11-5A](G11_5A_RESULTATS.md) · [Matrice G11](G11_MATRICE_QUALIFICATION.md)
 
-**Verdict proposé :** `CANDIDATE_IMPACT_ENGINE_READY_FOR_INDEPENDENT_QUALIFICATION`. Cela veut dire « prêt à être jugé », pas « jugé ». Toutes les mesures ci-dessous viennent du développeur. Un seuil est manqué de peu (partie 3).
+**Verdict proposé :** `CANDIDATE_IMPACT_ENGINE_READY_FOR_INDEPENDENT_QUALIFICATION`. Cela veut dire « prêt à être jugé », pas « jugé ». Toutes les mesures ci-dessous viennent du développeur.
+
+> **Second candidat, 29 décembre 2026.** ChatGPT a audité le premier candidat, `ae7da159fc40d5218fe6fc2370a83025a45cd8e7`, et trouvé trois défauts. Ils sont corrigés ([partie 8](#8-corrections-du-contre-audit-ca-611)). Les chiffres du premier candidat restent écrits à côté des nouveaux. Le second jeu réservé n'a pas été ouvert.
 
 ## 1. Point de départ
 
@@ -35,6 +37,8 @@ Le 29 décembre 2026, Mathias décide un dernier lot d'amélioration avant la co
 
 ## 3. Avant et après
 
+Ces chiffres sont ceux du **premier candidat**. Seule la ligne « OpsDesk, auteurs, contrôle » change avec le second : voir la [partie 8](#8-corrections-du-contre-audit-ca-611).
+
 | Jeu | Rappel avant | Rappel après | Précision avant | Précision après |
 | --- | --- | --- | --- | --- |
 | Connu, 54 cas | 101 / 138 (73,2 %) | **115 / 138 (83,3 %)** | 80,9 % | 82,4 % |
@@ -51,7 +55,7 @@ Les jeux « annotés » et « contrôle » n'ont servi qu'après le choix du can
 
 **À lire avant de conclure :**
 
-- **Seuil manqué.** Sur les commits d'auteurs d'OpsDesk, la précision perd 5,4 points ; le plan en permettait cinq. Cinq pages justes de plus coûtent treize pages de trop, sur quatorze commits. Le moteur n'a pas été retouché après cette lecture : ce serait régler sur le contrôle. **Mathias décide.**
+- **Seuil manqué par le premier candidat.** Sur les commits d'auteurs d'OpsDesk, la précision perd 5,4 points ; le plan en permettait cinq. Cinq pages justes de plus coûtent treize pages de trop, sur quatorze commits. Le moteur n'a pas été retouché après cette lecture : ce serait régler sur le contrôle. **Mathias décide.**
 - **Sur le jeu connu, les quatorze conséquences gagnées viennent toutes d'OPS-008.** Sans lui, OpsDesk reste à 12 sur 13. Le reste du jeu connu ne montre aucune perte, et aucun gain.
 - Le petit projet est inventé par le développeur, qui savait quelles faiblesses viser. Il ne prouve rien seul.
 - Sur ClawFedora, la précision reste faible avant comme après : beaucoup de pages citent les mêmes fichiers.
@@ -79,16 +83,16 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 
 ## 5. Ce qui change dans le moteur
 
-- Deux fichiers, 136 lignes de plus environ. Aucune dépendance, aucun service, aucun appel réseau ou modèle.
+- Deux fichiers, 372 lignes ajoutées, dont 259 pour les corrections CA-611. Aucune dépendance, aucun service, aucun appel réseau ou modèle.
 - Trois motifs nouveaux : `SAME_THEME`, `NAMED_BY_SOURCE`, `LISTS_SETTINGS`. Le format du rapport, des dossiers et des missions ne change pas.
 - Un indice reste un indice : aucun de ces motifs n'affirme une contradiction, et la limite de lecture demeure.
 - Le texte d'une page sert à la trouver, jamais à donner un ordre à un agent.
 - **Retour arrière :** reprendre les deux fichiers de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
 
-| Fichier | SHA-256 du candidat |
+| Fichier | SHA-256 du second candidat |
 | --- | --- |
-| `document_impact.py` | `a6c3b86be63950f67623d84b495178f07478ca388ecb348f1c683e1eb8d70e3a` |
-| `document_signals.py` | `f3834b771e6aa0a55f64aa543b0255458d55bb3b066a5d64db469b753d266fc6` |
+| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` |
+| `document_signals.py` | `e02bfe13570d191c0777a36d39c56e44e03c8a61631e25adf44f1d1ae02b0113` |
 | `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b`, inchangé |
 | `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19`, inchangé |
 | `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2`, inchangé |
@@ -104,15 +108,74 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 | 5. Rappel implicite en hausse | 66,4 % → 79,1 % |
 | 6. Lecture demandée | 2,3 pages en moyenne, 14 au plus ; aucun plafond dépassé |
 
-Durée du jeu connu : 2,4 s → 2,6 à 2,8 s selon la charge. Sur ClawFedora entier : 1,94 s → 2,14 s, 87 → 88 Mio. Mesuré dans le conteneur de développement, pas sur le PC.
+Premier candidat, durée du jeu connu : 2,4 s → 2,6 à 2,8 s selon la charge. Sur ClawFedora entier : 1,94 s → 2,14 s, 87 → 88 Mio. Mesuré dans le conteneur de développement, pas sur le PC.
 
 ## 7. Pour la qualification indépendante
 
 Le second jeu réservé, SHA-256 `4aa40ea7060f7983da8c4f060b6a7016be6e452804103ba2411f1193fe20374f`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes de la partie 5, et le nom et l'empreinte du nouveau ZIP. Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
 
-ChatGPT est aussi invité à relire [`annotations.json`](../../tests/fixtures/g11-6/annotations.json) et [`petits.json`](../../tests/fixtures/g11-6/petits.json), écrits par le développeur.
+ChatGPT est aussi invité à relire [`annotations.json`](../../tests/fixtures/g11-6/annotations.json), sa [revue justifiée](../../tests/fixtures/g11-6/annotations-revue.json) et [`petits.json`](../../tests/fixtures/g11-6/petits.json), écrits par le développeur.
 
 Rien n'est qualifié sur le PC, la carte B580 ou les vrais modèles.
+
+## 8. Corrections du contre-audit CA-611
+
+Les trois constats ont été reproduits avant toute correction. Les nouveaux essais donnent 56 échecs sur le premier candidat, et aucun sur le second.
+
+| Constat | Défaut reproduit | Correction |
+| --- | --- | --- |
+| CA-611-01 | Une valeur, un commentaire ou une valeur par défaut écrits comme un nom de réglage apparaissaient dans le motif | Un réglage est reconnu par sa place, jamais par son allure. Dans le doute, le moteur se tait |
+| CA-611-02 | `docs/guide.md.bak` désignait `docs/guide.md` ; un commentaire suffisait | Un chemin est lu en entier, puis comparé. Commentaires et textes d'aide du code ne comptent plus |
+| CA-611-03 | `make build` retiré était « retrouvé » dans `make build:prod`, et `npm run test` dans `npm run test:unit` | La commande doit être exacte. Une commande encore offerte, même par un autre fichier, n'est pas retirée |
+
+Trois autres faux signaux de même nature sont corrigés avec eux : plusieurs cibles sur une ligne Make, recettes `just` avec paramètres ou alias, chemin formé par `dossier / "README.md"`.
+
+**Limite connue.** `RETIRED_VALUE`, déjà présent avant G11-6, cite une ancienne valeur quand la page l'écrit elle-même : c'est ce qu'il faut corriger dans la page. Les lignes au nom sensible (mot de passe, jeton, secret, clé) en sont exclues. Ce comportement n'a pas changé.
+
+### Mesures rejouées
+
+Le code a été figé dans le commit `f6f3472698f2bfa9483ac270514c1c41bbfae3ac` avant ces mesures. [Détail](preuves/G11_6_MESURES_CA611.json).
+
+| Jeu | Moteur validé | Premier candidat | Second candidat |
+| --- | --- | --- | --- |
+| Connu, rappel | 101 / 138 | 115 / 138 | 115 / 138 |
+| Connu, précision | 80,9 % | 82,4 % | 82,4 % |
+| OpsDesk annotés, rappel | 20 / 41 | 22 / 41 | 22 / 41 |
+| OpsDesk annotés, précision | 81,8 % | 82,5 % | 82,5 % |
+| ClawFedora annotés, rappel | 2 / 6 | 6 / 6 | 6 / 6 |
+| ClawFedora annotés, précision | 13,0 % | 30,8 % | 30,8 % |
+| **OpsDesk contrôle, rappel** | 30 / 121 (24,8 %) | 35 / 121 (28,9 %) | **33 / 121 (27,3 %)** |
+| **OpsDesk contrôle, précision** | 50,8 % | 45,5 % | **33 / 65 (50,8 %)** |
+| ClawFedora contrôle, rappel | 40 / 125 | 50 / 125 | 50 / 125 |
+| ClawFedora contrôle, précision | 24,7 % | 27,8 % | 27,8 % |
+| Petit projet, rappel | 1 / 12 | 9 / 12 | 9 / 12 |
+
+- **Le seuil de précision est tenu.** Le second candidat ne perd plus de précision sur ce jeu. Tout l'écart vient de deux commits, où une page ou un dossier n'était nommé que dans un commentaire ou un texte d'aide : exactement le défaut CA-611-02. Rien n'a été réglé sur ce jeu.
+- **Ce n'est pas une preuve neuve.** Le développeur connaissait déjà le résultat du contrôle avant de corriger. Seul le second jeu réservé peut juger.
+- **Deux pages justes sont perdues** sur ces deux commits : elles n'étaient trouvées que grâce à un commentaire. L'une reste en seconde liste.
+- Les six critères historiques sont tenus, et les listes du jeu connu sont identiques cas par cas à celles du premier candidat.
+
+### Annotations relues
+
+Chaque document obligatoire a maintenant son passage antérieur, avec sa ligne, et la conséquence du commit, dans [`annotations-revue.json`](../../tests/fixtures/g11-6/annotations-revue.json). Les annotations initiales ne changent pas.
+
+- **Une correction de fait.** `G11-OPSV-006` : la phrase de `CONTRIBUTING.md` était déjà fausse avant le commit. Le document passe d'obligatoire à possible.
+- **Effet :** OpsDesk annotés passe de 22 / 41 à 22 / 40 pour le rappel. La précision ne bouge pas. **Les chiffres du tableau restent ceux des annotations initiales.**
+- Quatre pages sont seulement incomplètes, pas fausses ; la revue le dit. C'est le point le plus discutable, à juger par ChatGPT.
+
+### Calcul sur un gros projet
+
+Projets inventés, avec un ajout de 400 chemins par fichier technique. Mesuré dans le conteneur de développement, pas sur le PC.
+
+| Pages | Fichiers techniques changés | Moteur validé | Premier candidat | Second candidat |
+| --- | --- | --- | --- | --- |
+| 500 | 20 | 0,3 s | 1,7 s | 0,4 s |
+| 2 000 | 40 | 0,8 s | 8,6 s | 1,0 s |
+| 5 000 | 40 | 1,4 s | **22,2 s** | **1,5 s** |
+
+La remarque de ChatGPT était fondée : le premier candidat relisait tout le texte pour chaque page. Le texte est maintenant lu une ou deux fois par fichier changé, quel que soit le nombre de pages ; un essai le vérifie. La mémoire ne change presque pas.
+
+Sur ClawFedora entier : 1,93 s, puis 2,19 s, puis 2,36 s. Lire le code sans ses commentaires coûte donc un peu : **22 % de plus que le moteur validé**.
 
 ## Refaire les mesures
 
