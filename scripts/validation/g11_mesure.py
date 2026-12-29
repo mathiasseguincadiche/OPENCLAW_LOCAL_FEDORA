@@ -22,6 +22,7 @@ from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+import g11_provenance
 import g11_reference as ref
 from g11_reference import DonneesInvalides, empreinte, en_json
 
@@ -552,6 +553,7 @@ def mesurer(construits: list[dict[str, Any]], reponses: dict[str, Any], donnees:
     """Campagne complète : contexte, détail par cas et totaux."""
     if not construits:
         raise DonneesInvalides("jeu vide")
+    debut = g11_provenance.etat()
     resultats = [evaluer(c, reponses[c["id"]], _interroger(c, moteur)) for c in construits
                  if c["id"] in reponses]
     if controles:
@@ -560,6 +562,7 @@ def mesurer(construits: list[dict[str, Any]], reponses: dict[str, Any], donnees:
             resultat["controles_existants"] = controles_existants(cas)
     return {
         "schema": 1, "protocole": ref.PROTOCOLE, "genre": genre, "moteur": _moteur_utilise(),
+        "provenance": g11_provenance.sceau(debut),
         "donnees": dict(sorted(donnees.items())),
         "date": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
         "environnement": {

@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Relevé G11-5A : un verdict par partie pour chacun des 74 scénarios de la matrice.
 
-    pytest TESTS --junitxml S.xml      puis      g11_releve.py --junit S.xml --natif DOSSIER
+    pytest TESTS --junitxml S.xml
+    g11_releve.py --junit S.xml --natif DOSSIER --mesure mesure.json --preuves PREUVES.json
+    g11_releve.py --depuis PREUVES.json
 
-L'attendu est lu dans la matrice, jamais recopié ici. Un essai absent donne ``NOT_RUN``, jamais
-``PASS``. ``--tests`` écrit la liste des fichiers à jouer.
+L'attendu est lu dans la matrice, jamais recopié ici. Un échec passe avant tout. Un essai absent,
+ignoré, incomplet ou contradictoire a son propre mot, jamais ``PASS``. Chaque preuve est rattachée
+au commit où elle a été jouée (``g11_provenance``). ``--tests`` écrit les fichiers à jouer.
 """
 
 from __future__ import annotations
@@ -14,12 +17,18 @@ import hashlib
 import json
 import re
 import sys
+from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 from xml.etree import ElementTree
 
-ROOT = Path(__file__).resolve().parents[2]
-MATRICE = ROOT / "docs/validation/G11_MATRICE_QUALIFICATION.md"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import g11_provenance as prov  # noqa: E402
+
+ROOT = prov.ROOT
+MATRICE = ROOT / prov.MATRICE
 PASS, FAIL, NOT_RUN = "PASS", "FAIL", "NOT_RUN"
+CONTRADICTOIRE, INCOMPLET, IGNORE, PARTIAL = "CONTRADICTOIRE", "INCOMPLET", "IGNORE", "PARTIAL"
 IMPACT, MESURE, MATRIX, AUDIT = (
     "test_document_impact", "test_g11_mesure", "test_change_matrix", "test_change_independent_audit")
 DOSSIER, ANALYSE, SORTIE = "test_change_dossier", "test_change_analysis", "test_change_triggers"
@@ -197,6 +206,11 @@ NATIFS: dict[int, tuple[str, ...]] = {
     31: ("isolation.31_two_projects_two_dossiers",),
     40: ("opsdesk.40_change_found_and_files_left_out_counted",
          "opsdesk.40_closed_from_commit_to_end",
+         "opsdesk.40_closed_with_its_proofs_and_its_reserves",
+         "opsdesk.40_merge_confirmed_by_the_pull_request",
+         "opsdesk.40_open_proposal_holds_the_approved_text_only",
+         "opsdesk.40_open_proposal_is_not_published",
+         "opsdesk.40_original_kept_until_the_merge",
          "opsdesk.40_proposal_audited_then_drafted_with_a_code",
          "opsdesk.40_verified_after_the_merge_only",),
     47: ("isolation.47_private_passage_refused_before_any_code",),
@@ -228,70 +242,185 @@ def scenarios() -> dict[int, list[str]]:
     return trouves
 
 
-def joues(junit: Path) -> dict[str, list[bool]]:
-    """Chaque essai, et chacune de ses variantes : réussi, ou non."""
-    faits: dict[str, list[bool]] = {}
+# Garanties d'un parcours OpenClaw entier. Elles comptent pour chacun de ses scénarios : un
+# parcours qui laisse un processus, un jeton ou un envoi sans code n'a rien démontré.
+COMMUNES = ("cleanup_complete", "no_code_kept_in_a_project", "token_in_its_own_files_only")
+TRANSVERSES: dict[str, tuple[str, ...]] = {
+    "chain": ("closed_with_its_proofs", "group_code_used_once",
+              "group_opens_each_token_for_its_own_service", "group_shows_all_then_sends_once",
+              "partly_published_is_not_closed"),
+    "both": ("personal_texts_never_grouped", "simultaneous_evolution_closed",
+             "simultaneous_evolution_ends_with_both_texts_kept"),
+    "stale": (), "partial": (), "lost": (), "isolation": (),
+    "opsdesk": ("real_repository_untouched", "writes_only_what_was_approved"),
+}
+
+
+def _nom(texte: str) -> str:
+    return re.sub(r"\[.*", "", texte, flags=re.DOTALL)
+
+
+def _issue(cas: ElementTree.Element) -> str:
+    """Un échec, même au nettoyage du test, passe avant un « ignoré »."""
+    if cas.find("failure") is not None or cas.find("error") is not None:
+        return "echec"
+    return "ignore" if cas.find("skipped") is not None else "reussi"
+
+
+def lire_junit(junit: Path, commit: str) -> tuple[list[dict[str, Any]], dict[str, dict[str, int]]]:
+    """Chaque essai, avec le compte de ses variantes : réussies, échouées, ignorées,
+    contradictoires, et le nombre prévu au départ."""
+    sources, issues, prevus = [], {}, {}  # type: ignore[var-annotated]
     chemins = sorted(junit.glob("*.xml")) if junit.is_dir() else [junit]
-    for cas in (c for x in chemins for c in ElementTree.parse(x).getroot().iter("testcase")):
-        if cas.find("skipped") is not None:
-            continue
-        nom = f"{(cas.get('classname') or '').rpartition('.')[2]}::" + re.sub(
-            r"\[.*", "", cas.get("name") or "", flags=re.DOTALL)
-        faits.setdefault(nom, []).append(
-            cas.find("failure") is None and cas.find("error") is None)
-    return faits
+    for chemin in chemins:
+        brut = chemin.read_bytes()
+        racine = ElementTree.fromstring(brut)
+        dits = {p.get("name"): p.get("value") or "" for p in racine.iter("property")}
+        lien = prov.rattacher(
+            chemin.name, json.loads(dits.get("g11_provenance") or "null"), commit)
+        if dits.get("g11_selection") != "complete" or "g11_prevus" not in dits:
+            raise prov.ProvenanceRefusee(
+                f"{chemin.name} : sélection partielle ou inconnue, preuve refusée")
+        for nom, nombre in json.loads(dits["g11_prevus"]).items():
+            prevus[nom] = max(nombre, prevus.get(nom, 0))
+        cas = list(racine.iter("testcase"))
+        for un in cas:
+            # Un module qui ne se charge pas n'a pas de classe : son nom est dans ``name``.
+            module = (un.get("classname") or un.get("name") or "").rpartition(".")[2]
+            entier = f"{module}::{un.get('name') or ''}"
+            issues.setdefault(entier, set()).add(_issue(un))
+        sources.append({"genre": "tests", "fichier": chemin.name, "essais": len(cas),
+                        "sha256": hashlib.sha256(brut).hexdigest(), **lien})
+    faits: dict[str, dict[str, int]] = {}
+    for entier, vues in issues.items():
+        compte = faits.setdefault(_nom(entier), {})
+        issue = "contradictoire" if len(vues) > 1 else next(iter(vues))
+        compte[issue] = compte.get(issue, 0) + 1
+    for nom, nombre in prevus.items():
+        faits.setdefault(nom, {})["prevu"] = nombre
+    return sources, faits
 
 
-def code_sha256() -> str:
-    """Empreinte du code joué : un relevé ne mélange pas deux versions."""
-    total = hashlib.sha256()
-    for chemin in sorted([*(ROOT / "src").rglob("*.py"), *(ROOT / "plugins").rglob("*.[jt]s"),
-                          *(ROOT / "scripts/validation").glob("*.py")]):
-        if "node_modules" not in chemin.parts and chemin.name != Path(__file__).name:
-            total.update(str(chemin.relative_to(ROOT)).encode() + b"\0"
-                         + chemin.read_bytes() + b"\0")
-    return total.hexdigest()
+def _unique(paires: list[tuple[str, Any]]) -> dict[str, Any]:
+    if len({cle for cle, _ in paires}) != len(paires):
+        raise prov.ProvenanceRefusee("clé JSON répétée dans un résultat natif, preuve refusée")
+    return dict(paires)
 
 
-def natifs(dossier: Path) -> dict[int, dict[str, str]]:
-    """Verdicts des contrôles OpenClaw, rangés par le numéro qu'ils portent."""
-    faits: dict[int, dict[str, str]] = {}
+def lire_natifs(dossier: Path, commit: str) -> tuple[
+        list[dict[str, Any]], dict[str, list[str]], dict[str, Any] | None]:
+    """Tous les verdicts de chaque parcours. Deux passages différents restent tous les deux."""
+    sources: list[dict[str, Any]] = []
+    faits: dict[str, list[str]] = {}
+    candidat, attendu = None, prov.candidat_attendu(commit)
     for chemin in sorted(dossier.glob("*.json")):
-        resultat = json.loads(chemin.read_text(encoding="utf-8"))
-        if resultat.get("code_sha256") != code_sha256():
-            raise SystemExit(f"{chemin.name} : joué sur un autre code, relevé refusé")
-        for nom, verdict in resultat["verdicts"].items():
-            numero = nom.partition(".")[2].partition("_")[0]
-            if numero.isdigit():
-                faits.setdefault(int(numero), {})[nom] = verdict
-    return faits
+        brut = chemin.read_bytes()
+        vu = json.loads(brut, object_pairs_hook=_unique)
+        lien = prov.rattacher(chemin.name, vu.get("provenance"), commit)
+        lu = prov.candidat(chemin.name, vu.get("candidate"), attendu)
+        if candidat not in (None, lu):
+            raise prov.ProvenanceRefusee(
+                f"{chemin.name} : fichiers OpenClaw différents d'un autre parcours")
+        candidat, etape = lu, vu.get("step")
+        if etape not in TRANSVERSES or not vu.get("verdicts") or any(
+                nom.partition(".")[0] != etape for nom in vu["verdicts"]):
+            raise prov.ProvenanceRefusee(f"{chemin.name} : parcours inconnu ou mal nommé")
+        for nom, valeur in vu["verdicts"].items():
+            faits.setdefault(nom, []).append(str(valeur))
+        sources.append({"genre": "OpenClaw", "fichier": chemin.name, "parcours": etape,
+                        "sha256": hashlib.sha256(brut).hexdigest(), "secondes": vu.get("seconds"),
+                        "nettoyage": vu.get("cleanup"), **lien,
+                        **({"essai": vu["reproduce"]} if vu.get("reproduce") else {})})
+    return sources, faits, candidat
 
 
-def verdict(resultats: list[bool]) -> str:
-    return NOT_RUN if not resultats else PASS if all(resultats) else FAIL
+def lire_mesure(chemin: Path, commit: str) -> dict[str, Any]:
+    brut = chemin.read_bytes()
+    vu = json.loads(brut)
+    lien = prov.rattacher(chemin.name, vu.get("provenance"), commit)
+    totaux = vu["totaux"]
+    return {"genre": "mesure", "fichier": chemin.name, "sha256": hashlib.sha256(brut).hexdigest(),
+            **lien, "donnees": vu["donnees"], "moteur": vu["moteur"]["fichiers"],
+            "cas": len(vu["cas"]), "totaux": totaux}
 
 
-def releve(junit: Path, natif: Path) -> tuple[list[str], dict[str, str]]:
-    faits, ouverts = joues(junit), natifs(natif)
+def _voir(faits: dict[str, int]) -> str:
+    """L'état d'un seul essai, toutes variantes comprises."""
+    vus = sum(n for cle, n in faits.items() if cle != "prevu")
+    if faits.get("echec"):
+        return FAIL
+    if faits.get("contradictoire"):
+        return CONTRADICTOIRE
+    if not vus:
+        return NOT_RUN
+    if faits.get("ignore") == vus and vus >= faits.get("prevu", vus):
+        return IGNORE
+    return PASS if faits.get("reussi") == vus and vus == faits.get("prevu") else INCOMPLET
+
+
+def _voir_natif(valeurs: list[str]) -> str:
+    if len(set(valeurs)) > 1:
+        return CONTRADICTOIRE
+    if not valeurs:
+        return NOT_RUN
+    return {PASS: PASS, FAIL: FAIL}.get(valeurs[0], INCOMPLET)
+
+
+def verdict(etats: Iterable[str]) -> str:
+    """Un échec d'abord, puis une contradiction. ``PASS`` seulement si tout est là et réussi."""
+    vus = list(etats)
+    for grave in (FAIL, CONTRADICTOIRE):
+        if grave in vus:
+            return grave
+    if len(set(vus)) == 1:
+        return vus[0]
+    return INCOMPLET if vus else NOT_RUN
+
+
+def _detail(nom: str, faits: dict[str, int]) -> str:
+    vus = sum(n for cle, n in faits.items() if cle != "prevu")
+    dit = f"`{nom.partition('::')[2]}` : {faits.get('reussi', 0)}/{max(vus, faits.get('prevu', 0))}"
+    autres = [f"{faits[cle]} {mot}" for cle, mot in (
+        ("echec", "en échec"), ("contradictoire", "contradictoire(s)"), ("ignore", "ignoré(s)"))
+        if faits.get(cle)]
+    manque = faits.get("prevu", 0) - vus
+    autres += [f"{manque} non joué(s)"] if manque > 0 else []
+    return dit + (f" ({', '.join(autres)})" if autres else "") if vus or manque > 0 else (
+        f"`{nom.partition('::')[2]}` : absent")
+
+
+def _numero(nom: str) -> int | None:
+    debut = nom.partition(".")[2].partition("_")[0]
+    return int(debut) if debut.isdigit() else None
+
+
+def releve(essais: dict[str, dict[str, int]], ouverts: dict[str, list[str]]) -> tuple[
+        list[str], dict[str, str]]:
     lignes = ["| N° | Exigence | Données | Attendu, puis « réussi si » | Observé et preuve "
               "| S | C | P | Limites |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     bilan = {}
     for numero, (titre, donnees, attendu, genre, _preuve, si, limite) in scenarios().items():
         noms = ESSAIS[numero]
-        absents = [nom for nom in noms if nom not in faits]
-        s = verdict([ok for nom in noms for ok in faits.get(nom, [])]) if not absents else NOT_RUN
-        vus = ouverts.get(numero, {})
-        manque = [nom for nom in NATIFS.get(numero, ()) if nom not in vus]
-        c = NOT_RUN if manque and all(v == PASS for v in vus.values()) else verdict(
-            [v == PASS for v in vus.values()])
+        s = verdict(_voir(essais.get(nom, {})) for nom in noms)
+        natifs = sorted({*NATIFS.get(numero, ()), *(n for n in ouverts if _numero(n) == numero)})
+        parcours = {nom.partition(".")[0] for nom in natifs}
+        garanties = sorted({
+            *(f"{p}.{nom}" for p in parcours for nom in (*COMMUNES, *TRANSVERSES.get(p, ()))),
+            *(n for n in ouverts if n.partition(".")[0] in parcours and _numero(n) is None)})
+        c = verdict(_voir_natif(ouverts.get(nom, [])) for nom in (*natifs, *garanties))
         if numero in RESERVES and s == PASS:
-            s = "PARTIAL"
-        attendues = {"S": s, "C": c, "P": NOT_RUN}
-        parts = {p: attendues[p] if re.search(rf"\b{p}\b", genre) else "—" for p in "SCP"}
+            s = PARTIAL
+        # Un échec se montre même là où la matrice ne demande pas ce type d'essai.
+        parts = {p: v if re.search(rf"\b{p}\b", genre) or v in (FAIL, CONTRADICTOIRE) else "—"
+                 for p, v in (("S", s), ("C", c), ("P", NOT_RUN))}
         observe = "<br>".join(
-            [f"`{nom.partition('::')[2]}` : {sum(faits.get(nom, []))}/{len(faits.get(nom, []))}"
-             for nom in noms]
-            + [f"OpenClaw `{nom}` : {v}" for nom, v in sorted(ouverts.get(numero, {}).items())])
+            [_detail(nom, essais.get(nom, {})) for nom in noms]
+            + [f"OpenClaw `{nom}` : {' puis '.join(ouverts.get(nom, [])) or 'absent'}"
+               for nom in natifs]
+            + [f"OpenClaw, garantie `{nom}` : {' puis '.join(ouverts.get(nom, [])) or 'absente'}"
+               for nom in garanties if _voir_natif(ouverts.get(nom, [])) != PASS]
+            + ([f"OpenClaw, {len(garanties)} garanties du parcours : PASS"] if garanties and all(
+                _voir_natif(ouverts.get(nom, [])) == PASS for nom in garanties) else []))
         lignes.append(
             f"| {numero} | {titre} | {donnees} | {attendu}. **{si}** | {observe or 'Rien de joué'} | "
             + " | ".join(parts.values())
@@ -300,27 +429,108 @@ def releve(junit: Path, natif: Path) -> tuple[list[str], dict[str, str]]:
     return lignes, bilan
 
 
+def reunir(junit: Path, natif: Path, mesure: Path | None, commit: str) -> dict[str, Any]:
+    """Les preuves utiles, sans texte de conversation, chemin privé ni jeton."""
+    commit = prov.git("rev-parse", f"{commit}^{{commit}}").strip()
+    tests, essais = lire_junit(junit, commit)
+    ouverts, verdicts, candidat = lire_natifs(natif, commit)
+    cites = {nom for noms in ESSAIS.values() for nom in noms}
+    return {
+        "schema": 1, "commit_qualifie": commit, "empreintes": prov.empreintes(commit),
+        "candidat": candidat, "sources": [
+            *tests, *ouverts, *([lire_mesure(mesure, commit)] if mesure else [])],
+        "essais": {nom: faits for nom, faits in sorted(essais.items()) if nom in cites},
+        "autres": {"essais": sum(sum(n for cle, n in f.items() if cle != "prevu")
+                                 for nom, f in essais.items() if nom not in cites),
+                   "a_voir": {nom: _voir(faits) for nom, faits in sorted(essais.items())
+                              if nom not in cites and _voir(faits) != PASS}},
+        "verdicts_openclaw": dict(sorted(verdicts.items()))}
+
+
+def bilans(bilan: dict[str, str]) -> list[str]:
+    dits = []
+    for partie in "SCP":
+        compte = {v: sorted(int(k[:-1]) for k, x in bilan.items() if k[-1] == partie and x == v)
+                  for v in sorted(set(bilan.values()))}
+        dits.append(f"{partie} : " + " · ".join(
+            f"{v} {len(n)}" + ("" if v == PASS else f" ({', '.join(map(str, n))})")
+            for v, n in compte.items() if n))
+    return dits
+
+
+def rendre(preuves: dict[str, Any]) -> tuple[str, dict[str, str]]:
+    """Le document entier, refait à l'identique depuis les seules preuves conservées."""
+    lignes, bilan = releve(preuves["essais"], preuves["verdicts_openclaw"])
+    sources, qualifie = preuves["sources"], preuves["commit_qualifie"]
+    joues = sorted({s["commit_joue"] for s in sources})
+    pythons = sorted({str(s["python"]) for s in sources})
+    candidat, autres = preuves["candidat"], preuves["autres"]
+    tete = [
+        "[← Résultats G11-5A](G11_5A_RESULTATS.md) · "
+        "[Matrice G11](G11_MATRICE_QUALIFICATION.md) · [Index des validations](README.md)", "",
+        "# G11-5A — Relevé des 74 scénarios", "",
+        "Produit par `scripts/validation/g11_releve.py`, sans retouche à la main, depuis "
+        "[les preuves conservées](preuves/G11_5A_PREUVES.json). "
+        "[Commandes](G11_5A_RESULTATS.md#7-refaire-le-relevé)", "",
+        f"- **Commit relevé :** `{qualifie}`",
+        "- **Commit réellement essayé :** " + ", ".join(f"`{c}`" for c in joues) + (
+            ". Depuis, seule la documentation a changé" if any(
+                s["changement_depuis"] == "documentation" for s in sources)
+            else ". C'est le même" if joues == [qualifie] else ""),
+        "- **OpenClaw :** " + (
+            f"{candidat['version']}, verrou `{candidat['lock_sha256'][:16]}…`, fichiers installés "
+            f"`{candidat['installed_sha256'][:16]}…`" if candidat else "aucun parcours joué"),
+        f"- **Environnement :** conteneur Linux, Python {', '.join(pythons)}, projets inventés, "
+        "modèles et services simulés",
+        "- **S :** tests simulés. **C :** OpenClaw réel et isolé, hors CI. "
+        "**P :** PC, réservé à G11-5B",
+        "- **Mots :** `NOT_RUN` : rien n'a été joué. `INCOMPLET` : une partie manque. "
+        "`IGNORE` : l'essai a été sauté. `CONTRADICTOIRE` : deux passages ne disent pas la même "
+        "chose. Un échec passe avant tous ces mots",
+        "- **Garanties :** nettoyage, jetons, codes et conditions d'envoi d'un parcours comptent "
+        "pour chacun de ses scénarios",
+        "- « — » : la matrice ne demande pas cette partie. `1/1` : variantes réussies sur "
+        "variantes prévues",
+        f"- **Reste de la suite :** {autres['essais']} autres essais, "
+        + (", ".join(f"`{nom}` {etat}" for nom, etat in autres["a_voir"].items())
+           or "tous réussis"), "",
+        *(f"**{dit}**  " for dit in bilans(bilan)), ""]
+    return "\n".join([*tete, *lignes]) + "\n", bilan
+
+
 def main() -> int:
     analyse = argparse.ArgumentParser(description=__doc__)
     analyse.add_argument("--tests", action="store_true", help="fichiers de tests à jouer")
     analyse.add_argument("--junit", type=Path, help="résultats de pytest : fichier ou dossier")
     analyse.add_argument("--natif", type=Path, help="dossier des résultats check_native_changes")
+    analyse.add_argument("--mesure", type=Path, help="résultat de g11_mesure.py mesurer")
+    analyse.add_argument("--commit", default="HEAD", help="commit à qualifier")
+    analyse.add_argument("--preuves", type=Path, help="où écrire les preuves conservées")
+    analyse.add_argument("--depuis", type=Path, help="refaire le relevé depuis ces preuves")
     args = analyse.parse_args()
     if args.tests:
         print(" ".join(sorted({f"tests/{n.partition('::')[0]}.py"
                                for noms in ESSAIS.values() for n in noms})))
         return 0
-    if not args.junit or not args.natif:
-        analyse.error("--junit et --natif sont nécessaires")
-    lignes, bilan = releve(args.junit, args.natif)
-    print("\n".join(lignes))
-    for partie in "SC":
-        compte = {v: sorted(int(k[:-1]) for k, x in bilan.items() if k[-1] == partie and x == v)
-                  for v in sorted(set(bilan.values()))}
-        print(f"{partie} : " + " · ".join(
-            f"{v} {len(n)}" + ("" if v == PASS else f" ({', '.join(map(str, n))})")
-            for v, n in compte.items() if n), file=sys.stderr)
-    return int(FAIL in bilan.values())
+    if args.depuis:
+        preuves = json.loads(args.depuis.read_text(encoding="utf-8"))
+    elif args.junit and args.natif:
+        try:
+            preuves = reunir(args.junit, args.natif, args.mesure, args.commit)
+        except prov.ProvenanceRefusee as refus:
+            raise SystemExit(f"relevé refusé : {refus}") from refus
+    else:
+        analyse.error("--junit et --natif, ou --depuis, sont nécessaires")
+    if args.preuves:
+        args.preuves.parent.mkdir(parents=True, exist_ok=True)
+        args.preuves.write_text(json.dumps(preuves, ensure_ascii=False, indent=1, sort_keys=True)
+                                + "\n", encoding="utf-8")
+    texte, bilan = rendre(preuves)
+    print(texte, end="")
+    print("\n".join(bilans(bilan)), file=sys.stderr)
+    # Ailleurs dans la suite, un essai ignoré est nommé dans le relevé, sans l'arrêter.
+    return int(bool({FAIL, CONTRADICTOIRE, INCOMPLET, IGNORE} & set(bilan.values())
+                    or {FAIL, CONTRADICTOIRE} & set(preuves["autres"]["a_voir"].values())))
 
 
 if __name__ == "__main__":

@@ -12,10 +12,10 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import hashlib
 import json
 import re
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -30,7 +30,7 @@ import check_native_projects as projects  # noqa: E402
 import check_native_remote as remote  # noqa: E402
 import check_native_surfaces as surfaces  # noqa: E402
 import fake_remotes  # noqa: E402
-import g11_releve  # noqa: E402
+import g11_provenance  # noqa: E402
 import probe_native_surfaces as probe  # noqa: E402
 
 from clawfedora import change_dossier as cd  # noqa: E402
@@ -47,6 +47,10 @@ FILES = {VERSION: "16\n", GUIDE: "# Guide\n\nVersion 16.\n",
          OPS: "Relancer la version 16 chaque lundi.\n", "hors-sujet.md": "Rien à voir.\n"}
 SENTENCE = "Le mot de passe du coffre est rangé dans le tiroir du haut."
 ALPHA, BETA = "alpha-synth", "beta-synth"
+# 40: two public commits, always the same ones, so that anybody can play this again.
+OPS_CASE = {"before": "84e8cdb635552c946805a75f9517ef5fcc0b19fa",
+            "after": "dcf5a5e39eea56183dd37784e9c4160d1cfb6ed4",
+            "technical": "compose.yaml", "document": "docs/diagrams/README.md"}
 
 
 class Model:
@@ -446,49 +450,95 @@ def isolation(s: Change, alpha: str, beta: str) -> dict[str, Any]:
     return out
 
 
+def _sha(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
 def opsdesk(s: Change, alpha: str, _beta: str) -> dict[str, Any]:
-    """40: a copy of two real commits, from the import to the closure."""
-    case = s.case
-    out: dict[str, Any] = {"case": {k: v for k, v in case.items() if k != "commits"}}
+    """40: a copy of two real commits, from the import to the closure. The document and its
+    line are looked at five times: before the preparation, prepared, while the pull request is
+    open, after its merge, and once the dossier is closed."""
+    case, name = s.case, s.case["document"]
+    original, branch = case["commits"][case["after"]][name], "atelier/essai-opsdesk"
+    out: dict[str, Any] = {"case": {k: v for k, v in case.items() if k != "commits"},
+                           "original_sha256": _sha(original), "moments": {}}
+
+    def look(moment: str) -> None:
+        row = s.row("github", name)
+        copies = s.path(ALPHA) / "intake"
+        out["moments"][moment] = {
+            "line": s.state(name), "destination": row.get("state"),
+            "remote": (row.get("remote") or {}).get("step"),
+            "main_sha256": _sha(s.fake.commits[s.fake.refs["main"]][name]),
+            "main_commit": s.fake.refs["main"],
+            "copy_sha256": sorted({_sha(p.read_text(encoding="utf-8"))
+                                   for p in copies.glob(f"*/{name}")}),
+            "writes": len(s.fake.writes()),
+            "pulls": [pull["state"] for pull in s.fake.pulls]}
+
     paths = ",".join(case["paths"])
     out["read"] = s.approved(alpha, f"/depot lire {GITHUB} {case['before']} {paths}")["end"]
-    _map(s.path(ALPHA), [case["document"]], technical=case["technical"])
+    _map(s.path(ALPHA), [name], technical=case["technical"])
     s.fake.refs["main"] = case["after"]
     out["refresh"] = s.approved(alpha, f"/depot actualiser {GITHUB}")["end"]
-    dossier = s.dossiers()[0]
-    out["lines"] = len(dossier["items"])
-    out["declared"] = s.state(case["document"])
-    other, name = s.open_mission(alpha, case["document"])
-    request = cm.load(s.path(name))
+    out["lines"] = len(s.dossiers()[0]["items"])
+    look("before")
+    other, mission = s.open_mission(alpha, name)
+    request = cm.load(s.path(mission))
     assert request is not None
-    MODEL.files = {file: (s.path(name) / "intake" / line["source"]).read_text(encoding="utf-8")
+    MODEL.files = {file: (s.path(mission) / "intake" / line["source"]).read_text(encoding="utf-8")
                    + "\nNote d'essai synthétique.\n"
                    if not file.endswith(".modifications.md") else "- Ajouter une note\n"
                    for line in request["items"] for file in line["outputs"]}
-    out["mission"] = s.conduct(other, name)
-    out["proposed"] = s.state(case["document"])
-    item = s.item(case["document"])
-    commit = s.fake.refs["main"]
-    out["draft"] = s.approved(other, (f"/depot livrables {GITHUB} {commit} atelier/essai-opsdesk "
+    out["mission"] = s.conduct(other, mission)
+    look("prepared")
+    item = s.item(name)
+    out["draft"] = s.approved(other, (f"/depot livrables {GITHUB} {s.fake.refs['main']} {branch} "
                                       f"deliverables/maj-{item['id']}"))
-    original = s.fake.commits[commit][case["document"]]
-    out["original_shown"] = s.fake.commits[s.fake.refs["main"]][case["document"]] == original
-    s.fake.merge(1)
-    s.approved(alpha, f"/depot actualiser {GITHUB}")
-    out["published"] = s.state(case["document"])
+    proposed = s.fake.commits[s.fake.refs[branch]]
+    main = s.fake.commits[s.fake.refs["main"]]
+    out["proposed_sha256"] = _sha(proposed[name])
+    out["proposed_is_the_approved_text"] = proposed[name] == original \
+        + "\nNote d'essai synthétique.\n"
+    out["proposed_files"] = sorted(k for k in {*proposed, *main} if proposed.get(k) != main.get(k))
+    look("open")
+    out["checked_open"] = s.approved(alpha, f"/depot verifier {s.line(name)}")["end"]
+    look("open_read_again")
+    identifier = s.dossiers()[0]["id"]
+    out["early"] = s.text(alpha, f"/changement clore {identifier} Trop tôt")
+    out["closed_too_early"] = bool(s.dossiers()[0].get("closed"))
+    out["merge_commit"] = s.fake.merge(1)
+    look("merged_not_read")
+    out["merged"] = s.approved(alpha, f"/depot actualiser {GITHUB}")["end"]
+    look("merged")
+    row = s.row("github", name)
+    out["merge_proof"] = {
+        "remote": row.get("remote"), "proof": row.get("proof"),
+        "expected_sha256": row.get("expected_sha256"), "verified_at": row.get("verified_at"),
+        "observed_sha256": row.get("observed_sha256")}
     out["dossiers"] = len(s.dossiers())
-    for row in s.dossiers()[0]["items"]:
-        found = cd.effective_state(row)
+    for one in s.dossiers()[0]["items"]:
+        found = cd.effective_state(one)
         target = {"A_EXAMINER": "SANS_OBJET", "NON_VERIFIABLE": "ACCEPTE_NON_VERIFIE"}.get(found)
         if target:
-            s.text(alpha, f"/changement decider {s.dossiers()[0]['id']} {row['id']} {target} "
+            s.text(alpha, f"/changement decider {identifier} {one['id']} {target} "
                           "Relu pendant l'essai")
-    reserves = " avec-reserves" if any(cd.effective_state(row) == "ACCEPTE_NON_VERIFIE"
-                                       for row in s.dossiers()[0]["items"]) else ""
-    out["closure"] = s.text(
-        alpha, f"/changement clore {s.dossiers()[0]['id']}{reserves} Essai de bout en bout")
-    out["closed"] = (s.dossiers()[0].get("closed") or {}).get("state")
+    accepted = sorted(one["id"] for one in s.dossiers()[0]["items"]
+                      if cd.effective_state(one) == "ACCEPTE_NON_VERIFIE")
+    out["closure"] = s.text(alpha, f"/changement clore {identifier}"
+                            f"{' avec-reserves' if accepted else ''} Essai de bout en bout")
+    look("closed")
+    dossier = s.dossiers()[0]
+    out["closed"] = {
+        **{k: (dossier.get("closed") or {}).get(k) for k in ("state", "at", "note", "reserves")},
+        "accepted": accepted, "commit": dossier["source"]["target"].get("commit"),
+        "not_read": len(dossier["coverage"].get("not_read", [])),
+        "states": sorted({cd.effective_state(one) for one in dossier["items"]}),
+        "undecided": [one["id"] for one in dossier["items"]
+                      if not (one.get("decision") or {}).get("note")],
+        "last_history": dossier["history"][-1].get("action")}
     out["home"] = s.text(alpha, "/changement")
+    out["writes"] = [f"{call['method']} {call['path']}" for call in s.fake.writes()]
     return out
 
 
@@ -597,16 +647,57 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
                 and "/approuver" not in o["overtaken_draft"] and o["pulls"] == 0),
         }
     if name == "opsdesk":
+        m, proof = o["moments"], o["merge_proof"]
         out = {
             "40_change_found_and_files_left_out_counted": ok(
-                o["lines"] >= 1 and o["declared"] == "A_EXAMINER"
+                o["lines"] >= 1 and m["before"]["line"] == "A_EXAMINER"
                 and re.search(r"[1-9]\d* fichier\(s\) hors périmètre", o["read"]) is not None),
             "40_proposal_audited_then_drafted_with_a_code": ok(
-                o["proposed"] == "PROPOSE" and o["draft"]["calls_before_code"] == 0
-                and "/pull/1" in o["draft"]["end"] and o["original_shown"] is True),
+                m["prepared"]["line"] == "PROPOSE" and o["draft"]["calls_before_code"] == 0
+                and "/pull/1" in o["draft"]["end"]),
+            "40_original_kept_until_the_merge": ok(
+                all(m[at]["main_sha256"] == o["original_sha256"]
+                    and m[at]["main_commit"] == o["case"]["after"]
+                    and o["original_sha256"] in m[at]["copy_sha256"]
+                    for at in ("before", "prepared", "open", "open_read_again"))
+                and m["before"]["writes"] == m["prepared"]["writes"] == 0
+                and m["prepared"]["pulls"] == []),
+            "40_open_proposal_holds_the_approved_text_only": ok(
+                o["proposed_is_the_approved_text"] is True
+                and o["proposed_files"] == [o["case"]["document"]]
+                and o["proposed_sha256"] != o["original_sha256"]),
+            "40_open_proposal_is_not_published": ok(
+                all(m[at]["line"] == "PROPOSE" and m[at]["destination"] == "TENTEE"
+                    and m[at]["pulls"] == ["open"] for at in ("open", "open_read_again"))
+                and m["open_read_again"]["remote"] == "PR_OUVERTE"
+                and o["closed_too_early"] is False and "refus" in o["early"].lower()),
             "40_verified_after_the_merge_only": ok(
-                o["published"] == "VERIFIE" and o["dossiers"] == 1),
-            "40_closed_from_commit_to_end": ok(o["closed"] in ("CLOS", "CLOS_AVEC_RESERVES")),
+                m["merged_not_read"]["line"] == "PROPOSE" and o["dossiers"] == 1
+                and m["merged"]["line"] == "VERIFIE" and m["merged"]["destination"] == "VERIFIEE"
+                and m["merged"]["main_sha256"] == o["proposed_sha256"]
+                and o["proposed_sha256"] in m["merged"]["copy_sha256"]),
+            "40_merge_confirmed_by_the_pull_request": ok(
+                (proof["remote"] or {}).get("step") == "PR_FUSIONNEE"
+                and bool((proof["remote"] or {}).get("merged_at")) and bool(proof["proof"])
+                and bool(proof["verified_at"])
+                and proof["observed_sha256"] == proof["expected_sha256"] is not None),
+            "40_closed_with_its_proofs_and_its_reserves": ok(
+                o["closed"]["state"] == (
+                    "CLOS_AVEC_RESERVES" if o["closed"]["accepted"] else "CLOS")
+                and sorted(o["closed"]["reserves"] or []) == o["closed"]["accepted"]
+                and o["closed"]["note"] == "Essai de bout en bout"
+                and o["closed"]["undecided"] == [] and "VERIFIE" in o["closed"]["states"]
+                and set(o["closed"]["states"]) <= {
+                    "VERIFIE", "SANS_OBJET", "ACCEPTE_NON_VERIFIE"}
+                and f"Documents non lus : {o['closed']['not_read']}" in o["closure"]
+                and o["merge_commit"][:12] in o["closure"]),
+            "40_closed_from_commit_to_end": ok(
+                m["closed"]["line"] == "VERIFIE" and m["closed"]["destination"] == "VERIFIEE"
+                and m["closed"]["main_sha256"] == o["proposed_sha256"]),
+            "writes_only_what_was_approved": ok(
+                m["open"]["writes"] == m["closed"]["writes"] == len(o["writes"])
+                and m["open"]["writes"] > 0),
+            "real_repository_untouched": ok(o["clone_before"] == o["clone_after"]),
         }
     out |= {
         "token_in_its_own_files_only": ok(o["models_saw_token"] is False and o["files_with_token"]
@@ -619,24 +710,27 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
 
 # ------------------------------------------------------------------------- the run
 
-def ops_case(clone: Path) -> dict[str, Any]:
-    """A technical change of the real history, with a document that was not touched by it."""
-    def git(*args: str) -> str:
-        return subprocess.run(["git", "-c", f"safe.directory={clone}", "-C", str(clone), *args],
-                              check=True, capture_output=True, text=True).stdout
+def _clone_state(clone: Path) -> dict[str, str]:
+    """Everything a write to the real repository would change: commits, branches, files."""
+    return {key: g11_provenance.git(*args, racine=clone) for key, args in {
+        "head": ("rev-parse", "HEAD"), "refs": ("for-each-ref",),
+        "files": ("status", "--porcelain", "--untracked-files=all")}.items()}
 
-    after = git("log", "-1", "--no-merges", "--format=%H", "--", "compose.yaml",
-                "docker-compose.yml", "compose.yml").strip()
-    technical = next(name for name in git("show", "--name-only", "--format=", after).split()
-                     if name.endswith(("compose.yaml", "compose.yml")))
-    before = git("rev-parse", f"{after}^").strip()
-    touched = set(git("diff", "--name-only", before, after).split())
+
+def ops_case(clone: Path) -> dict[str, Any]:
+    """The two commits of ``OPS_CASE``, read only: a technical change of the real history, and a
+    document that names the changed file without being touched by it."""
+    def git(*args: str) -> str:
+        return g11_provenance.git(*args, racine=clone)
+
+    before, after = OPS_CASE["before"], OPS_CASE["after"]
+    technical, document = OPS_CASE["technical"], OPS_CASE["document"]
+    touched = git("diff", "--name-only", before, after).split()
+    if git("rev-parse", f"{after}^").strip() != before or technical not in touched \
+            or document in touched or technical not in git("show", f"{after}:{document}"):
+        raise SystemExit("OpsDesk : ces deux commits ne sont pas ceux de l'essai")
     listed = git("ls-tree", "-r", "--name-only", after).split("\n")
     docs = [name for name in listed if name.startswith("docs/") and name.endswith(".md")]
-    word = Path(technical).name
-    document = next(name for name in docs if name not in touched
-                    and word in git("show", f"{after}:{name}")
-                    and len(git("show", f"{after}:{name}").encode()) < 11_000)
     paths = sorted({technical, "README.md", document, *docs[:60]})
     commits: dict[str, dict[str, str]] = {}
     for sha in (before, after):
@@ -644,8 +738,8 @@ def ops_case(clone: Path) -> dict[str, Any]:
         for name in git("ls-tree", "-r", "--name-only", sha).splitlines():
             with contextlib.suppress(UnicodeDecodeError):  # the fake service holds text only
                 files[name] = git("show", f"{sha}:{name}")
-    return {"before": before, "after": after, "technical": technical, "document": document,
-            "paths": paths, "commits": commits}
+    trees = {sha: git("rev-parse", f"{sha}^{{tree}}").strip() for sha in (before, after)}
+    return {**OPS_CASE, "trees": trees, "paths": paths, "commits": commits}
 
 
 def step(s: Change, name: str) -> dict[str, Any]:
@@ -679,7 +773,8 @@ def run(cli: str, identity: dict[str, Any], name: str, clone: Path | None) -> di
          "details": {"quantization_level": "Q4_K_M", "format": "gguf"}}
         for item in model_plan(remote.REPO)]
     probe.FakeOllama.script = MODEL
-    case = ops_case(clone) if clone else {}
+    case, clone_before = (ops_case(clone), _clone_state(clone)) if clone else ({}, None)
+    sealed = g11_provenance.etat()
     server = probe.ThreadingHTTPServer(("127.0.0.1", probe.OLLAMA_PORT), projects.RecordingOllama)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     fake = fake_remotes.FakeForge(GITHUB, case.get("commits", {FIRST: FILES}),
@@ -706,12 +801,19 @@ def run(cli: str, identity: dict[str, Any], name: str, clone: Path | None) -> di
     finally:
         server.shutdown()
         fake.close()
+    if clone:
+        observed |= {"clone_before": clone_before, "clone_after": _clone_state(clone)}
     result = verdicts(name, observed)
     result[f"{name}.cleanup_complete"] = projects.probe_verdict(
         (cleanup.get("gateway") or {}).get("group_empty") is True
         and not cleanup.get("gateway_port_listeners_after_stop") and not missions._workers())
     projects._trim(observed)
-    return {"candidate": identity, "code_sha256": g11_releve.code_sha256(),
+    return {"candidate": identity, "provenance": g11_provenance.sceau(sealed),
+            **({"reproduce": {
+                **{k: v for k, v in observed["case"].items() if k != "paths"},
+                "original_sha256": observed["original_sha256"],
+                "proposed_sha256": observed["proposed_sha256"],
+                "moments": observed["moments"], "closed": observed["closed"]}} if clone else {}),
             "step": name, "observed": observed, "cleanup": cleanup,
             "verdicts": result, "seconds": round(time.monotonic() - started),
             "scope": "synthetic projects or a local copy of OpsDesk, scripted Ollama, synthetic "
@@ -727,6 +829,7 @@ def main() -> int:
     if (args.step == "opsdesk") != (args.opsdesk is not None):
         parser.error("--opsdesk goes with --step opsdesk")
     cli, identity = probe.preflight(shutil.which("openclaw"))
+    identity |= g11_provenance.installe(cli)
     report = run(cli, identity, args.step, args.opsdesk)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=1, sort_keys=True) + "\n")
     failed = [name for name, value in report["verdicts"].items() if value != "PASS"]
