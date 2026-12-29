@@ -464,13 +464,13 @@ def without_comments(path: str, text: str) -> str:
     if kind == ".json":
         return text
     if kind in (".html", ".xml", ".svg"):
-        pattern = re.compile(r"<!--.*?-->", re.S)
+        pattern = re.compile(r"<!--.*?(?:-->|\Z)", re.S)
     elif kind == ".css":
-        pattern = re.compile(_STRINGS + r"|/\*.*?\*/", re.S)
+        pattern = re.compile(_STRINGS + r"|/\*.*?(?:\*/|\Z)", re.S)
     elif kind == ".sql":
-        pattern = re.compile(_STRINGS + r"|--[^\n]*|/\*.*?\*/", re.S)
+        pattern = re.compile(_STRINGS + r"|--[^\n]*|/\*.*?(?:\*/|\Z)", re.S)
     elif kind in CODE - {".py"}:
-        pattern = re.compile(_STRINGS + r"|//[^\n]*|/\*.*?\*/", re.S)
+        pattern = re.compile(_STRINGS + r"|//[^\n]*|/\*.*?(?:\*/|\Z)", re.S)
     else:
         # « ; » opens a comment only at the start of a line; « a#b » is a value.
         pattern = re.compile(_STRINGS + r"|(?m:^[ \t]*;[^\n]*)|(?:(?<=\s)|(?m:^))#(?!!)[^\n]*",
@@ -626,8 +626,8 @@ def targets(path: str, text: str) -> set[str]:
     """
     name = PurePosixPath(path).name.casefold()
     if name in ("makefile", "gnumakefile") or name.endswith(".mk"):
-        rules = re.findall(r"^([^\s#:=][^:=#\n]*?)[ \t]*&?::?(?![:=])", text, re.M)
-        return {f"make {target}" for rule in rules for target in rule.split()
+        rules = re.findall(r"^([^\s#:=][^:=#\n]*)::?(?![:=])", text, re.M)
+        return {f"make {target}" for rule in rules for target in rule.rstrip("&").split()
                 if re.fullmatch(r"[\w%][\w./%+-]*", target)}
     if name == "justfile":
         found = set(re.findall(r"^alias[ \t]+([\w-]+)[ \t]*:=", text, re.M))
@@ -648,9 +648,14 @@ def targets(path: str, text: str) -> set[str]:
 
 def offered(command: str, commands: set[str]) -> bool:
     """Whether a command still exists, by its own name or through a Make pattern."""
-    return command in commands or any(
-        re.fullmatch(".+".join(map(re.escape, known.split("%"))), command)
-        for known in commands if "%" in known)
+    if command in commands:
+        return True
+    for known in commands:
+        before, wild, after = known.partition("%")  # Make reads the first « % » only.
+        if (wild and command.startswith(before) and command.endswith(after)
+                and len(command) > len(before) + len(after)):
+            return True
+    return False
 
 
 def command_pattern(command: str) -> re.Pattern[str]:

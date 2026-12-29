@@ -947,3 +947,24 @@ def test_ca_611_03_commande_gardee_par_un_autre_fichier(tmp_path: Path) -> None:
              "docs/a.md": "# A\n\n`make build`\n"}
     rapport = compare(tmp_path, avant, {"Makefile": "include b.mk\n", "b.mk": "build:\n\tx\n"})
     assert "RETIRED_COMMAND" not in codes(rapport, "docs/a.md")
+
+
+@pytest.mark.parametrize(("chemin", "texte"), [
+    ("Makefile", "a" + " " * 100_000), ("a.html", "<!--" * 25_000), ("a.js", "/* " * 33_000),
+    ("a.css", "/* " * 33_000), ("a.sql", "/* " * 33_000), ("a.sh", '"' + "\\" * 100_000),
+    ("a.env", "A_B=" * 25_000), ("a.txt", "a/" * 50_000), ("justfile", "a " + " " * 100_000),
+])
+def test_ca_611_un_texte_piege_ne_bloque_pas(chemin: str, texte: str) -> None:
+    debut = time.perf_counter()
+    document_signals.without_comments(chemin, texte)
+    document_signals.environment(chemin, texte)
+    document_signals.targets(chemin, texte)
+    document_signals.named_paths(texte)
+    assert time.perf_counter() - debut < 5
+
+
+def test_ca_611_03_motif_make() -> None:
+    offre = {"make a%z", "make b"}
+    assert document_signals.offered("make abz", offre) and document_signals.offered("make b", offre)
+    assert not document_signals.offered("make az", offre)
+    assert not document_signals.offered("make bb", offre)
