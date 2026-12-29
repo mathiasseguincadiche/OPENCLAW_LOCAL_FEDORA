@@ -84,6 +84,7 @@ jobs:
             npm_config_userconfig="$home/user.npmrc" npm_config_globalconfig="$home/global.npmrc" \
             "$node_path" "$RUNNER_TEMP/npm-rebuild-downloads/bootstrap/bin/npm-cli.js" \
             install --package-lock-only --ignore-scripts --no-audit --no-fund \
+            --before=2026-12-22T00:00:00.000Z \
             --registry=https://registry.npmjs.org/ --allow-git=none --allow-remote=none \
             --allow-file=root --update-notifier=false
       - name: Verify experimental lock and provenance
@@ -104,10 +105,10 @@ jobs:
           python -I scripts/validation/verify_npm_tar8_rebuild.py lock \
             --source "$source" --evidence "$evidence"
           curl --fail --silent --show-error --proto '=https' --max-time 60 \
-            --max-filesize 16000000 https://registry.npmjs.org/tar/-/tar-8.1.1.tgz \
+            --max-filesize 16000000 https://registry.npmjs.org/tar/-/tar-8.1.12.tgz \
             -o "$downloads/tar.tgz"
           curl --fail --silent --show-error --proto '=https' --max-time 60 \
-            --max-filesize 8388608 https://registry.npmjs.org/tar/8.1.1 \
+            --max-filesize 8388608 https://registry.npmjs.org/tar/8.1.12 \
             -o "$downloads/tar.json"
           python_path="$(command -v python)"
           sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
@@ -229,6 +230,17 @@ jobs:
             -o "$evidence/bulk-audit-response.json"
           python -I scripts/validation/audit_npm_tar8_archive.py assess \
             --source "$smoke/rebuilt" --evidence "$evidence"
+      - name: Compare npm file patterns and selectors with the official npm offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_path="$(command -v node)"
+          sudo unshare --net --setuid "$(id -u)" --setgid "$(id -g)" -- \
+            env -i PATH="$(dirname "$node_path"):/usr/bin:/bin" "$node_path" \
+            scripts/validation/compare_npm_matchers.cjs \
+            "$RUNNER_TEMP/npm-rebuild-downloads/bootstrap" \
+            "$RUNNER_TEMP/npm-build-smoke/rebuilt" \
+            "$RUNNER_TEMP/npm-lock-evidence/npm-matchers.json"
       - name: Prepare disposable application closure
         shell: bash
         run: |

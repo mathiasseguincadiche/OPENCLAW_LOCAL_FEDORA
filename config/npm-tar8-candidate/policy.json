@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "profile": "qualified-candidate",
-  "deployment_approved": true,
+  "deployment_approved": false,
   "source": {
     "pr": 594,
     "head": "00ef85d47d07306643d3545613c058f7ce021bdb",
@@ -11,10 +11,10 @@
   },
   "candidate": {
     "manifest_sha256": "65685a044d0588ce4f9b4440158573a95acd4a5b2d3978f810fad6237f6e7676",
-    "lock_sha256": "d0c8105c6fd824c954ee2db518bfce009f9d266b4d3c255901902b568ad75612",
-    "archive_integrity": "sha512-30aYRcJod4Aq8whaabYWOBttz4qQ2T1OuJCyI7axHGY4EUFaV7LcVkjlJgsFD4cUXdcD4tmDAcIAM3SRlyicpg==",
+    "lock_sha256": "9dfdfd114c6e4427a2182d589bb9d14dab8f4e01c873f3b51f87f5fb93cc695a",
+    "archive_integrity": "sha512-iuWwx2y0B8dgG1svJZysHGO8lLn6PCqq2XIeRcBf+0irc4bddBPxcga4nJNILMIhYshMUrrug3FM+sZlcyJZxg==",
     "npm": "12.2.3",
-    "tar": "8.1.1",
+    "tar": "8.1.12",
     "openclaw": "2026.12.21",
     "parallel": "2026.12.21"
   },

@@ -9,14 +9,23 @@ import json
 import runpy
 import shutil
 import tarfile
+from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-TAR_VERSION = "8.1.1"
+TAR_VERSION = "8.1.12"
 TAR_INTEGRITY = (
-    "sha512-PKbN6g5KthXDjceiEVoYuwBoa0rZmZL6McGUgGwypU/"
-    "kS8YEiZdY4ySgvx1y0g/zS4JP9OR5vQMFnfKnf0FyiA=="
+    "sha512-4XjYPYgLAbjmPxcXv/3CNUO3aNJ17yVhYGbGLlI7ZUn"
+    "T9BU8Jy24Vs1+6IhLzx3DGPdTom1SNkuvvXblX4CH2w=="
 )
+# The only versions the derived npm may bundle for these packages. No advisory was known
+# for them on 29 Dec 2026; any other copy, nested or not, is refused.
+FIXED = {
+    "glob": "14.0.8",
+    "minimatch": "11.0.11",
+    "postcss-selector-parser": "7.2.1",
+    "tar": TAR_VERSION,
+}
 CONSUMERS = {
     "pacote": ("22.0.1", ("package.json", "lib/dir.js", "lib/fetcher.js")),
     "node-gyp": ("13.0.0", ("package.json", "lib/install.js")),
@@ -99,8 +108,20 @@ def prepare(root: Path, downloads: Path, evidence: Path) -> None:
     (root / "package.json").write_text(json.dumps(manifest, indent=2) + "\n")
     (evidence / "local-inputs.json").write_text(json.dumps(artifacts, indent=2) + "\n")
     shutil.copyfile(root / "package-lock.json", evidence / "original-lock.json")
+    (root / "package-lock.json").write_bytes(
+        staging["refresh_lock"]((root / "package-lock.json").read_bytes()))
     # Only the verified disposable source tree is affected.
     shutil.rmtree(root / "node_modules")
+
+
+def fixed_copies(copies: Iterable[tuple[str, str]]) -> None:
+    """Each fixed package is bundled exactly once, at its reviewed version."""
+    found = sorted(
+        (rel.split("node_modules/")[-1], rel, version) for rel, version in copies
+        if rel.split("node_modules/")[-1] in FIXED
+    )
+    if found != [(name, f"node_modules/{name}", version) for name, version in sorted(FIXED.items())]:
+        raise ValueError(f"unexpected copies of the fixed packages: {found}")
 
 
 def validate(lock: dict[str, Any], inputs: dict[str, Any]) -> None:
@@ -132,7 +153,7 @@ def validate(lock: dict[str, Any], inputs: dict[str, Any]) -> None:
         if (rel == "node_modules/tar" or rel.endswith("/node_modules/tar")) and (
             entry["version"] != TAR_VERSION
             or entry["integrity"] != TAR_INTEGRITY
-            or entry["resolved"] != "https://registry.npmjs.org/tar/-/tar-8.1.1.tgz"
+            or entry["resolved"] != "https://registry.npmjs.org/tar/-/tar-8.1.12.tgz"
         ):
             raise ValueError("unexpected tar resolution")
         for group in ("dependencies", "optionalDependencies", "peerDependencies"):
@@ -141,6 +162,10 @@ def validate(lock: dict[str, Any], inputs: dict[str, Any]) -> None:
                 raise ValueError(f"unreviewed tar edge: {rel}")
     if "node_modules/tar" not in packages:
         raise ValueError("missing tar resolution")
+    fixed_copies(
+        (rel, entry["version"]) for rel, entry in packages.items()
+        if "node_modules/" in rel and not entry.get("dev") and "version" in entry
+    )
     if "init-package-json" in root["dependencies"] or any(
         rel.endswith(("node_modules/init-package-json", "node_modules/promzard"))
         for rel in packages

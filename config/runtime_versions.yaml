@@ -19,7 +19,7 @@ openclaw:
 # et docs/audits/2026-12-22/NPM_CANDIDATE.md (parse5, htmlparser2).
 # Référence historique de reconstruction uniquement, identique au bloc overrides
 # de config/npm-runtime/package.json. La politique active est
-# config/npm-tar8-candidate/policy.json (npm 12.2.3 reconstruit, tar 8.1.1).
+# config/npm-tar8-candidate/policy.json (npm 12.2.3 reconstruit, tar 8.1.12).
 npm_security_overrides:
   cross-spawn: "7.1.2"
   htmlparser2: "12.0.0"

@@ -37,11 +37,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for spec in npm/-/npm-12.2.3.tgz tar/-/tar-8.1.1.tgz tar/8.1.1; do
+          for spec in npm/-/npm-12.2.3.tgz tar/-/tar-8.1.12.tgz tar/8.1.12; do
             case "$spec" in
               npm/*) output=npm.tgz ;;
               tar/-/*) output=tar.tgz ;;
-              tar/8.1.1) output=tar.json ;;
+              tar/8.1.12) output=tar.json ;;
             esac
             curl --fail --silent --show-error --proto '=https' --max-time 60 \
               --max-filesize 16000000 "https://registry.npmjs.org/$spec" \

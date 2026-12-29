@@ -40,7 +40,7 @@ def checked(root: Path = ROOT) -> dict[str, Any]:
     expected = {
         "manifest_sha256": manifest_sha, "lock_sha256": lock_sha,
         "archive_integrity": closure["PORTABLE_ARCHIVE"],
-        "npm": "12.2.3", "tar": "8.1.1",
+        "npm": "12.2.3", "tar": "8.1.12",
         "openclaw": closure["PINS"]["openclaw"],
         "parallel": closure["PINS"]["@openclaw/parallel-plugin"],
     }

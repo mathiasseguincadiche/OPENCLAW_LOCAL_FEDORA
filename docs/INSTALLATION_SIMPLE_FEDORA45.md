@@ -107,12 +107,12 @@ Une VM sans B580 et sans les caractéristiques matérielles requises ne peut pas
 valider ce parcours ; utiliser les contrats Fedora en conteneur pour les essais
 logiciels, sans désactiver les gardes du poste cible.
 
-**Préparer le runtime npm/tar qualifié avant `--apply`.** Vérifier que `deployment_approved`
+**Préparer le runtime npm/tar qualifié avant `--apply`.** Depuis le 29 décembre 2026, un nouveau candidat attend l'approbation de Mathias : `deployment_approved` vaut `false` et l'installation est refusée. Le brouillon et l'empreinte ci-dessous sont ceux du candidat précédent ; ils seront remplacés par la PR d'approbation. Vérifier que `deployment_approved`
 vaut `true` dans `config/npm-tar8-candidate/policy.json` et que les contrôles du commit courant sont verts. Télécharger
 `npm-tar8-candidate.zip` depuis les [Releases du dépôt](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases),
 avec le compte propriétaire. Ouvrir le brouillon privé du candidat désigné par
 `release.draft` dans `config/npm-tar8-candidate/policy.json` (ne pas choisir
-simplement la dernière release). La preuve actuellement approuvée identifie le
+simplement la dernière release). La dernière preuve approuvée identifiait le
 brouillon `untagged-6e555e54750b7cd35ad9` ; ce n'est pas un lien de navigation. Si le brouillon n'est pas accessible ou si son
 empreinte diffère, arrêter ; ne pas substituer une autre archive.
 Depuis le dépôt cloné, après le contrôle

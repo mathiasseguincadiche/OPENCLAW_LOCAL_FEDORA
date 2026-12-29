@@ -239,6 +239,12 @@ l'a reconstruit et a créé le brouillon privé `untagged-6e555e54750b7cd35ad9`.
 Mathias l'a approuvé en fusionnant la PR #598. Les brouillons précédents ne
 sont plus acceptés. [Rapport](G05_MISE_A_JOUR_2026_12_21.md).
 
+## tar, glob, minimatch et postcss-selector-parser — 29 décembre 2026
+
+Dix avis, dont deux élevés sur `tar` 8.1.1, ont bloqué l'audit strict du verrou `d0c8105c…`. L'archive npm est reconstruite avec `tar` 8.1.12, `glob` 14.0.8, `minimatch` 11.0.11 et `postcss-selector-parser` 7.2.1. Nouveau verrou candidat `9dfdfd11…`, nouvelle archive `sha512-iuWwx2y0…cyJZxg==`. Deux avis modérés restent sur le `minimatch` 10.2.6 qu'OpenClaw fixe lui-même.
+
+`deployment_approved` repasse à `false` : le brouillon `untagged-6e555e54750b7cd35ad9` contient l'ancien verrou et n'est plus accepté. Après fusion : nouveau brouillon depuis `main`, puis PR d'approbation à part. [Revue complète](../audits/2026-12-29/README.md).
+
 ## Avant installation physique
 
 1. Vérifier que `policy.json` contient toujours `deployment_approved: true`,

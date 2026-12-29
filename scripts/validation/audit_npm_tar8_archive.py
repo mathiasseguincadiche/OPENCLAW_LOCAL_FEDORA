@@ -77,7 +77,7 @@ def payload(rows: list[dict[str, str]]) -> dict[str, list[str]]:
 
 
 def assess(response: dict[str, Any], requested: dict[str, list[str]]) -> dict[str, Any]:
-    if not requested or "npm" not in requested or requested.get("tar") != ["8.1.1"]:
+    if not requested or "npm" not in requested or requested.get("tar") != ["8.1.12"]:
         raise ValueError("audit inventory missing npm or expected tar")
     findings = []
     counts = dict.fromkeys(sorted(SEVERITIES), 0)

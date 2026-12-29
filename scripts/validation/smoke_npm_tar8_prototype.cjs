@@ -85,7 +85,7 @@ function run(root, label) {
     return ok;
   }
   const resolutions = [];
-  const expected = label === "baseline" ? "7.5.22" : "8.1.1";
+  const expected = label === "baseline" ? "7.5.22" : "8.1.12";
   for (const consumer of ["npm", "pacote", "node-gyp", "libnpmdiff"]) {
     try {
       const manifest = consumer === "npm" ? path.join(tree, "package.json") :
