@@ -22,6 +22,7 @@ from clawfedora import document_impact, document_signals
 
 CLAWFEDORA = "270cad1148647a9bea449c80ef36a0dd71db8e71"
 REFERENCE = ref.ROOT / "tests/fixtures/g11-6/annotations.json"
+PETITS = ref.ROOT / "tests/fixtures/g11-6/petits.json"
 PAR_GROUPE = 4
 AUTEURS_MAX = 40
 
@@ -131,17 +132,48 @@ def mesurer(clone: Path, nom: str, parties: list[str]) -> dict[str, Any]:
     return resultat
 
 
+def petits() -> dict[str, Any]:
+    """Petit projet inventé, jeu de réglage : surtout des ajouts."""
+    jeu, lignes = json.loads(PETITS.read_text(encoding="utf-8")), []
+    base = {**jeu["documents"], **jeu["technique"]}
+    for cas in jeu["cas"]:
+        chemin = cas["fichier"]
+        if cas["avant"] not in base[chemin]:
+            raise ref.DonneesInvalides(f"{cas['id']} : texte à remplacer absent")
+        suite = base | {chemin: base[chemin].replace(cas["avant"], cas["apres"])}
+        with tempfile.TemporaryDirectory() as un, tempfile.TemporaryDirectory() as deux:
+            avant, apres = Path(un).resolve(), Path(deux).resolve()
+            ref.ecrire_arbre({p: t.encode() for p, t in base.items()}, avant)
+            ref.ecrire_arbre({p: t.encode() for p, t in suite.items()}, apres)
+            debut = time.perf_counter()
+            rapport = document_impact.inspect(apres, before=avant)
+            duree = round((time.perf_counter() - debut) * 1000)
+        files: dict[str, dict[str, list[str]]] = {"NOW": {}, "LATER": {}}
+        for x in rapport["impacts"]:
+            files[x["queue"]][x["path"]] = sorted({e["code"] for e in x["evidence"]})
+        demandes, obligatoires = set(files["NOW"]), set(cas["obligatoires"])
+        possibles = set(cas["possibles"])
+        lignes.append({"id": cas["id"], **files, "duree_ms": duree,
+                       "retrouves": sorted(demandes & obligatoires),
+                       "possibles": sorted(demandes & possibles),
+                       "oublies": sorted(obligatoires - demandes),
+                       "inutiles": sorted(demandes - obligatoires - possibles)})
+    return {"petits": {"bilan": _bilan(lignes), "cas": lignes}}
+
+
 def main(argv: list[str] | None = None) -> int:
     lecteur = argparse.ArgumentParser(description=__doc__)
-    lecteur.add_argument("depot", choices=("OPS", "CLF"))
-    lecteur.add_argument("clone", type=Path)
-    lecteur.add_argument("--partie", action="append", required=True,
+    lecteur.add_argument("depot", choices=("OPS", "CLF", "PET"))
+    lecteur.add_argument("clone", type=Path, nargs="?", default=Path("."))
+    lecteur.add_argument("--partie", action="append", default=[],
                          choices=("annotes", "reglage", "controle"))
     args = lecteur.parse_args(argv)
+    if (args.depot == "PET") is bool(args.partie):
+        lecteur.error("--partie est requis pour OPS et CLF, et refusé pour PET")
     resultat = {"depot": args.depot, "moteur": {
         m.__name__: ref.empreinte(Path(m.__file__).read_bytes())
         for m in (document_impact, document_signals)},
-        **mesurer(args.clone, args.depot, args.partie)}
+        **(petits() if args.depot == "PET" else mesurer(args.clone, args.depot, args.partie))}
     print(json.dumps(resultat, ensure_ascii=False, indent=1))
     return 0
 
