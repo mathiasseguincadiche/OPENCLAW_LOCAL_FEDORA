@@ -47,7 +47,7 @@ Le 29 décembre 2026, Mathias décide un dernier lot d'amélioration avant la co
 | OpsDesk, auteurs, contrôle | 30 / 121 (24,8 %) | **35 / 121 (28,9 %)** | 50,8 % | **45,5 %** |
 | ClawFedora, auteurs, contrôle | 40 / 125 (32,0 %) | **50 / 125 (40,0 %)** | 24,7 % | 27,8 % |
 
-Les jeux « annotés » et « contrôle » n'ont servi qu'une fois, après le choix du candidat. Le moteur n'a pas bougé depuis. [Détail cas par cas](preuves/G11_6_MESURES.json).
+Les jeux « annotés » et « contrôle » n'ont servi qu'après le choix du candidat. Le moteur n'a pas été réglé depuis ; une correction est décrite plus bas. [Détail cas par cas](preuves/G11_6_MESURES.json).
 
 **À lire avant de conclure :**
 
@@ -55,6 +55,8 @@ Les jeux « annotés » et « contrôle » n'ont servi qu'une fois, après le ch
 - **Sur le jeu connu, les quatorze conséquences gagnées viennent toutes d'OPS-008.** Sans lui, OpsDesk reste à 12 sur 13. Le reste du jeu connu ne montre aucune perte, et aucun gain.
 - Le petit projet est inventé par le développeur, qui savait quelles faiblesses viser. Il ne prouve rien seul.
 - Sur ClawFedora, la précision reste faible avant comme après : beaucoup de pages citent les mêmes fichiers.
+
+- **Une correction après la mesure de contrôle.** La suite complète a montré que le contrat documentaire du dépôt, qui nomme des pages par nature, était pris pour un indice. Il est exclu, avec le relevé de provenance. Toutes les mesures ont été rejouées : **aucun chiffre ne change**.
 
 ## 4. Pistes comparées
 
@@ -77,7 +79,7 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 
 ## 5. Ce qui change dans le moteur
 
-- Deux fichiers, 133 lignes de plus environ. Aucune dépendance, aucun service, aucun appel réseau ou modèle.
+- Deux fichiers, 136 lignes de plus environ. Aucune dépendance, aucun service, aucun appel réseau ou modèle.
 - Trois motifs nouveaux : `SAME_THEME`, `NAMED_BY_SOURCE`, `LISTS_SETTINGS`. Le format du rapport, des dossiers et des missions ne change pas.
 - Un indice reste un indice : aucun de ces motifs n'affirme une contradiction, et la limite de lecture demeure.
 - Le texte d'une page sert à la trouver, jamais à donner un ordre à un agent.
@@ -85,7 +87,7 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 
 | Fichier | SHA-256 du candidat |
 | --- | --- |
-| `document_impact.py` | `f7333216de7fe2865d48db77cef8e977fe1a021e1c96bcb8d475c68786fdb444` |
+| `document_impact.py` | `a6c3b86be63950f67623d84b495178f07478ca388ecb348f1c683e1eb8d70e3a` |
 | `document_signals.py` | `f3834b771e6aa0a55f64aa543b0255458d55bb3b066a5d64db469b753d266fc6` |
 | `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b`, inchangé |
 | `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19`, inchangé |

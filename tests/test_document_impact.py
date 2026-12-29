@@ -740,6 +740,15 @@ def test_changement_sans_page_a_relire(tmp_path: Path, chemin: str, contenu: str
     assert not lignes(compare(tmp_path, LUDO, {chemin: contenu}), "NOW")
 
 
+@pytest.mark.parametrize("chemin", [CONTRAT, ".source-provenance.json"])
+def test_nos_propres_releves_ne_sont_pas_des_sources(tmp_path: Path, chemin: str) -> None:
+    """Contrat et provenance nomment des pages par nature : ce n'est pas un indice."""
+    texte = contrat({"id": "jeux", "kind": "review", "when": ["Makefile"],
+                     "review": ["docs/jeux.md"]})
+    rapport = compare(tmp_path, LUDO, {chemin: texte})
+    assert "NAMED_BY_SOURCE" not in codes(rapport, "docs/jeux.md")
+
+
 def test_theme_trop_repandu_ne_designe_rien(tmp_path: Path) -> None:
     avant = LUDO | {f"docs/sauvegarde-{n}.md": f"# Sauvegarde {n}\n" for n in range(2)}
     assert not lignes(compare(tmp_path, avant, {"config/backup.yaml": "path: /ailleurs\n"}))

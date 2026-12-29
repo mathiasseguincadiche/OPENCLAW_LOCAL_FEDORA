@@ -298,8 +298,12 @@ class _Analysis:
         self.themes(signals)
 
     def _searchable(self, path: str) -> bool:
-        """A present technical source: neither a page, nor dated evidence, nor a lock file."""
+        """A technical source: not a page, dated evidence, a lock file or our own records.
+
+        The documentary contract names pages by nature: its rules already apply.
+        """
         return not (sig.is_document(path) or sig.is_historical(path)
+                    or path in (coherence.DEFAULT_CONTRACT, PROVENANCE)
                     or sig.LOCKS.fullmatch(PurePosixPath(path).name))
 
     def named(self, pairs: dict[str, tuple[str, str]]) -> None:
