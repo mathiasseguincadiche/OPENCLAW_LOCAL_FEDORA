@@ -74,8 +74,8 @@ def interroger(clone: Path, cas: dict[str, Any]) -> dict[str, Any]:
         ref.ecrire_arbre(construit["avant"], Path(avant).resolve())
         ref.ecrire_arbre(construit["apres"], Path(apres).resolve())
         debut = time.perf_counter()
-        rapport = document_impact.inspect(Path(apres).resolve(), construit["touches"],
-                                          before=Path(avant).resolve(),
+        # Sans liste de fichiers : le moteur trouve lui-même les écarts, au-delà de 25 aussi.
+        rapport = document_impact.inspect(Path(apres).resolve(), before=Path(avant).resolve(),
                                           history=construit["passe"])
         duree = time.perf_counter() - debut
     listes: dict[str, dict[str, list[str]]] = {"NOW": {}, "LATER": {}}

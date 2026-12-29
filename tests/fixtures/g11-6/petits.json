@@ -1,0 +1,226 @@
+{
+ "annotateur": "Claude, développeur du moteur : jeu de réglage, non indépendant",
+ "documents": {
+  "README.md": "# Outilthèque\n\nPrêt d'outils entre voisins. Voir la [documentation](docs/README.md).\n\n## Démarrer\n\nLancez `make start`, puis `make seed` pour des données d'exemple.\n",
+  "docs/README.md": "# Documentation\n\n- [Architecture](architecture.md)\n- [Configuration](configuration.md)\n- [Sauvegardes](sauvegardes.md)\n- [Supervision](supervision.md)\n- [Droits](droits.md)\n- [Réseau](reseau.md)\n- [Livraison](livraison.md)\n- [Exploitation](exploitation.md)\n- [Sécurité](securite.md)\n- [Guide de l'adhérent](guide-adherent.md)\n- [Glossaire](glossaire.md)\n",
+  "docs/architecture.md": "# Architecture\n\nL'application compte deux conteneurs : `web`, qui sert les pages, et `db`, qui garde les fiches d'outils.\n\nLe serveur frontal transmet les demandes à `web`.\n",
+  "docs/configuration.md": "# Configuration\n\nLes réglages sont lus au démarrage.\n\n| Variable | Rôle |\n| --- | --- |\n| `APP_SECRET` | signe les sessions |\n| `DB_HOST` | adresse de la base |\n| `LOAN_DAYS` | durée d'un prêt |\n",
+  "docs/sauvegardes.md": "# Sauvegardes\n\nLa base est copiée chaque nuit sur le disque du serveur. Aucune copie ne quitte la machine.\n\nPour restaurer, arrêtez l'application puis rejouez la dernière copie.\n",
+  "docs/supervision.md": "# Supervision\n\nDeux alertes préviennent l'équipe : application injoignable et base arrêtée.\n\nLe reste se consulte à la main.\n",
+  "docs/droits.md": "# Droits\n\nIl existe deux profils : l'adhérent emprunte, le gestionnaire valide les prêts et corrige les fiches.\n",
+  "docs/reseau.md": "# Réseau\n\nSeul le port HTTPS est ouvert depuis Internet. L'administration passe par le réseau interne.\n",
+  "docs/livraison.md": "# Livraison\n\nChaque version passe par deux étapes : les tests, puis la construction de l'image. La mise en ligne est ensuite automatique.\n",
+  "docs/exploitation.md": "# Exploitation\n\nLes journaux sont gardés deux semaines, puis effacés. Redémarrez le service si les pages ne répondent plus.\n",
+  "docs/securite.md": "# Sécurité\n\nUne personne inactive est déconnectée au bout d'une demi-heure. Les mots de passe sont hachés.\n",
+  "docs/guide-adherent.md": "# Guide de l'adhérent\n\nAjoutez une photo à votre fiche d'outil : toutes les tailles sont acceptées. Un prêt dure quinze jours.\n",
+  "docs/glossaire.md": "# Glossaire\n\n- **Adhérent** : voisin inscrit.\n- **Fiche** : description d'un outil.\n",
+  "docs/depannage.md": "# Dépannage\n\nSi la page reste blanche, videz le cache du navigateur.\n"
+ },
+ "technique": {
+  "Makefile": "start:\n\tdocker compose up -d\n\nseed:\n\tpython -m outils.seed\n",
+  "compose.yaml": "services:\n  web:\n    image: outils/web:1.4.0\n    depends_on:\n      - db\n  db:\n    image: postgres:16\n",
+  "outils/settings.py": "import os\n\nAPP_SECRET = os.environ[\"APP_SECRET\"]\nDB_HOST = os.environ.get(\"DB_HOST\", \"db\")\nLOAN_DAYS = int(os.environ.get(\"LOAN_DAYS\", \"15\"))\n",
+  "outils/session.py": "IDLE_MINUTES = 30\n\n\ndef expired(age):\n    return age > IDLE_MINUTES\n",
+  "outils/roles.py": "ROLES = {\n    \"member\": [\"borrow\"],\n    \"manager\": [\"borrow\", \"approve\", \"edit\"],\n}\n",
+  "outils/seed.py": "def main():\n    items = []\n    for name in (\"perceuse\", \"scie\"):\n        items.append(name)\n    return items\n",
+  "config/backup.yaml": "schedule: \"0 2 * * *\"\npath: /srv/backup\n",
+  "config/alerts.yaml": "rules:\n  - name: WebDown\n    expr: up{job=\"web\"} == 0\n  - name: DatabaseDown\n    expr: up{job=\"db\"} == 0\n",
+  "config/nginx.conf": "server {\n    listen 443 ssl;\n    location / {\n        proxy_pass http://web:8000;\n    }\n}\n",
+  "config/firewall.yaml": "inbound:\n  - port: 443\n    from: any\n",
+  "config/logrotate.conf": "/var/log/outils/*.log {\n    daily\n    rotate 14\n    compress\n}\n",
+  ".github/workflows/release.yml": "on: push\njobs:\n  tests:\n    runs-on: ubuntu-latest\n    steps:\n      - run: pytest\n  image:\n    needs: tests\n    runs-on: ubuntu-latest\n    steps:\n      - run: docker build .\n",
+  "static/style.css": "body { color: #222; }\n",
+  "requirements.txt": "flask==3.1.0\n",
+  "tests/test_session.py": "from outils.session import expired\n\n\ndef test_old():\n    assert expired(31)\n"
+ },
+ "cas": [
+  {
+   "id": "PET-01",
+   "fichier": "config/backup.yaml",
+   "avant": "path: /srv/backup\n",
+   "apres": "path: /srv/backup\noffsite:\n  target: s3://copies-outils\n",
+   "obligatoires": [
+    "docs/sauvegardes.md"
+   ],
+   "possibles": [],
+   "raison": "Une copie part désormais hors du serveur"
+  },
+  {
+   "id": "PET-02",
+   "fichier": "compose.yaml",
+   "avant": "  db:\n    image: postgres:16\n",
+   "apres": "  db:\n    image: postgres:16\n  queue:\n    image: redis:7\n",
+   "obligatoires": [
+    "docs/architecture.md"
+   ],
+   "possibles": [],
+   "raison": "Un troisième conteneur"
+  },
+  {
+   "id": "PET-03",
+   "fichier": "outils/settings.py",
+   "avant": "\"15\"))\n",
+   "apres": "\"15\"))\nSMTP_HOST = os.environ[\"SMTP_HOST\"]\n",
+   "obligatoires": [
+    "docs/configuration.md"
+   ],
+   "possibles": [],
+   "raison": "Variable obligatoire absente du tableau"
+  },
+  {
+   "id": "PET-04",
+   "fichier": "Makefile",
+   "avant": "seed:\n",
+   "apres": "demo:\n",
+   "obligatoires": [
+    "README.md"
+   ],
+   "possibles": [],
+   "raison": "La commande citée n'existe plus"
+  },
+  {
+   "id": "PET-05",
+   "fichier": "config/nginx.conf",
+   "avant": "    location / {",
+   "apres": "    client_max_body_size 5m;\n    location / {",
+   "obligatoires": [
+    "docs/guide-adherent.md"
+   ],
+   "possibles": [],
+   "raison": "Les photos de plus de 5 Mo sont refusées"
+  },
+  {
+   "id": "PET-06",
+   "fichier": "config/alerts.yaml",
+   "avant": "== 0\n  - name: DatabaseDown\n    expr: up{job=\"db\"} == 0\n",
+   "apres": "== 0\n  - name: DatabaseDown\n    expr: up{job=\"db\"} == 0\n  - name: DiskFull\n    expr: disk_free < 10\n",
+   "obligatoires": [
+    "docs/supervision.md"
+   ],
+   "possibles": [],
+   "raison": "Une troisième alerte"
+  },
+  {
+   "id": "PET-07",
+   "fichier": "outils/session.py",
+   "avant": "IDLE_MINUTES = 30",
+   "apres": "IDLE_MINUTES = 480",
+   "obligatoires": [
+    "docs/securite.md"
+   ],
+   "possibles": [],
+   "raison": "La durée d'inactivité change"
+  },
+  {
+   "id": "PET-08",
+   "fichier": "config/backup.yaml",
+   "avant": "0 2 * * *",
+   "apres": "0 2 * * 0",
+   "obligatoires": [
+    "docs/sauvegardes.md"
+   ],
+   "possibles": [],
+   "raison": "Copie devenue hebdomadaire"
+  },
+  {
+   "id": "PET-09",
+   "fichier": ".github/workflows/release.yml",
+   "avant": "  image:\n    needs: tests\n",
+   "apres": "  scan:\n    needs: tests\n    runs-on: ubuntu-latest\n    steps:\n      - run: trivy fs .\n  image:\n    needs: scan\n",
+   "obligatoires": [
+    "docs/livraison.md"
+   ],
+   "possibles": [
+    "docs/securite.md"
+   ],
+   "raison": "Une étape de plus"
+  },
+  {
+   "id": "PET-10",
+   "fichier": "outils/roles.py",
+   "avant": "\"edit\"],\n}",
+   "apres": "\"edit\"],\n    \"auditor\": [\"read\"],\n}",
+   "obligatoires": [
+    "docs/droits.md"
+   ],
+   "possibles": [],
+   "raison": "Un troisième profil"
+  },
+  {
+   "id": "PET-11",
+   "fichier": "config/firewall.yaml",
+   "avant": "    from: any\n",
+   "apres": "    from: any\n  - port: 8443\n    from: any\n",
+   "obligatoires": [
+    "docs/reseau.md"
+   ],
+   "possibles": [],
+   "raison": "Un second port est ouvert"
+  },
+  {
+   "id": "PET-12",
+   "fichier": "config/logrotate.conf",
+   "avant": "rotate 14",
+   "apres": "rotate 60",
+   "obligatoires": [
+    "docs/exploitation.md"
+   ],
+   "possibles": [],
+   "raison": "Les journaux sont gardés plus longtemps"
+  },
+  {
+   "id": "PET-13",
+   "fichier": "outils/seed.py",
+   "avant": "    items = []\n    for name in (\"perceuse\", \"scie\"):\n        items.append(name)\n    return items\n",
+   "apres": "    return [name for name in (\"perceuse\", \"scie\")]\n",
+   "obligatoires": [],
+   "possibles": [],
+   "raison": "Même résultat"
+  },
+  {
+   "id": "PET-14",
+   "fichier": "static/style.css",
+   "avant": "#222",
+   "apres": "#333",
+   "obligatoires": [],
+   "possibles": [],
+   "raison": "Nuance sans effet documenté"
+  },
+  {
+   "id": "PET-15",
+   "fichier": "requirements.txt",
+   "avant": "3.1.0",
+   "apres": "3.1.1",
+   "obligatoires": [],
+   "possibles": [],
+   "raison": "Correctif de dépendance"
+  },
+  {
+   "id": "PET-16",
+   "fichier": "tests/test_session.py",
+   "avant": "expired(31)",
+   "apres": "expired(45)",
+   "obligatoires": [],
+   "possibles": [],
+   "raison": "Essai seulement"
+  },
+  {
+   "id": "PET-17",
+   "fichier": "config/backup.yaml",
+   "avant": "schedule:",
+   "apres": "# Sauvegarde de nuit\nschedule:",
+   "obligatoires": [],
+   "possibles": [],
+   "raison": "Commentaire seulement"
+  },
+  {
+   "id": "PET-18",
+   "fichier": "compose.yaml",
+   "avant": "outils/web:1.4.0",
+   "apres": "outils/web:1.4.1",
+   "obligatoires": [],
+   "possibles": [],
+   "raison": "Correctif, aucune page ne cite la version"
+  }
+ ]
+}

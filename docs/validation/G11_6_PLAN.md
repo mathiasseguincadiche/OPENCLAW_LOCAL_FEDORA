@@ -20,11 +20,12 @@ Le 29 décembre 2026, Mathias décide un **dernier** lot d'amélioration avant l
 
 Le jeu connu de 54 cas a été rejoué : résultat **identique** à la mesure publiée.
 
-## Quatre jeux, quatre usages
+## Les jeux et leur usage
 
 | Jeu | Contenu | Usage |
 | --- | --- | --- |
 | Connu | 54 cas, dont 15 d'OpsDesk | Réglage et non-régression |
+| Petit projet | 18 changements inventés, dont 6 sans conséquence | Réglage, ajouté le même jour, avant sa mesure |
 | Auteurs, réglage | OpsDesk 14 commits, ClawFedora 40 | Réglage |
 | Auteurs, contrôle | OpsDesk 14 commits, ClawFedora 40, **autres** que ceux du réglage | Mesuré une fois le candidat choisi |
 | Annotés | 8 commits d'OpsDesk, 8 de ClawFedora | Mesuré une fois le candidat choisi |
@@ -32,6 +33,8 @@ Le jeu connu de 54 cas a été rejoué : résultat **identique** à la mesure pu
 **Auteurs** : le moteur voit la partie technique d'un vrai commit. Désigne-t-il les documents que l'auteur a changés en même temps ? Aucun jugement humain n'intervient. L'essai est sévère : un auteur change aussi des pages sans rapport, et en oublie d'autres.
 
 **Annotés** : Claude a lu chaque commit et noté les documents qui deviennent faux ou incomplets, dans [`annotations.json`](../../tests/fixtures/g11-6/annotations.json). **Claude est aussi le développeur : ce jeu n'est pas indépendant**, et ChatGPT doit le relire. Le premier cas compte 29 documents à lui seul : les résultats sont donnés avec et sans lui.
+
+**Petit projet** : [`petits.json`](../../tests/fixtures/g11-6/petits.json) porte surtout sur des **ajouts**, que les autres jeux de réglage montrent mal. Claude l'a inventé et annoté : il sert à régler, jamais à prouver.
 
 Règle de tirage, dans [`g11_reels.py`](../../scripts/validation/g11_reels.py) :
 
