@@ -1302,6 +1302,9 @@ def _status_locked(project: Path) -> dict[str, Any]:
     fully_verified = bool(
         dossiers and global_state == "CLOS" and all(row["fully_verified"] for row in summaries)
     )
+    marker = str(state.get("destination_freshness", "NOT_CHECKED"))
+    before = [] if marker == "NOT_CHECKED" else state.get("closed_before")
+    seen = change_publications.readings(dossiers, before)
     return {
         "project_id": project.name,
         "state": global_state,
@@ -1312,9 +1315,49 @@ def _status_locked(project: Path) -> dict[str, Any]:
         "pending": pending,
         "errors": errors,
         "stale": stale,
-        "destination_freshness": state.get("destination_freshness", "NOT_CHECKED"),
+        "destination_freshness": _freshness(marker, seen),
+        "destinations_read": seen["read"],
+        "destinations_unread": seen["unread"],
+        "notion_read": {repository: _notion_read(change_publications.readings(
+            [row for row in dossiers if row["source"]["repository"] == repository], before))
+            for repository in state.get("repositories", {})},
         "repositories": state.get("repositories", {}),
     }
+
+
+SINCE = {"_AFTER_RESTORE": " depuis la restauration", "_AFTER_IMPORT": " depuis l'import"}
+
+
+def _freshness(marker: str, seen: dict[str, Any]) -> str:
+    """Said for the whole project, so only as good as its least known destination. ``READ`` means
+    read again, not conform: each line keeps its own state."""
+    if not seen["read"]:
+        return marker
+    since = next((suffix for suffix in SINCE if marker.endswith(suffix)), "")
+    return ("PARTLY_READ" if seen["unread"] else "READ") + since
+
+
+def _notion_read(seen: dict[str, Any]) -> dict[str, Any] | None:
+    if "notion" not in seen["read"]:
+        return None
+    return {"last_read": seen["read"]["notion"],
+            "unread": sum(place.startswith("notion:") for place in seen["unread"])}
+
+
+def destinations_text(report: dict[str, Any]) -> str:
+    """What this PC last read of the followed destinations, never a promise about now."""
+    freshness = str(report.get("destination_freshness", "NOT_CHECKED"))
+    read, unread = report.get("destinations_read") or {}, report.get("destinations_unread") or []
+    since = next((text for suffix, text in SINCE.items() if freshness.endswith(suffix)), "")
+    missing = "" if not unread else (
+        f" ; {len(unread)} pas encore relue(s){since} : " + ", ".join(unread[:3])
+        + (", …" if len(unread) > 3 else ""))
+    if not read:
+        return freshness + missing
+    return f"dernière relecture{since}, " + ", ".join(
+        f"{name} le {read[key][:16]} UTC"
+        for key, name in (("github", "GitHub"), ("notion", "Notion")) if key in read) + (
+        missing + " ; elles ne sont pas surveillées")
 
 
 def _short(commit: Any) -> str:
@@ -1400,19 +1443,25 @@ def render_status(project: Path) -> str:
         lines.append(f"- et {len(closed) - 5} dossier(s) clos plus ancien(s), conservé(s).")
     lines.append("")
     for repository, row in report["repositories"].items():
+        seen = report["notion_read"][repository]
+        notion = "non contrôlé." if seen is None else (
+            f"dernier bloc suivi relu le {seen['last_read'][:16]} UTC"
+            + (f", {seen['unread']} autre(s) pas encore relu(s)." if seen["unread"] else "."))
         github = row.get("remote", {}).get("github", "NEVER_CHECKED")
         if isinstance(github, dict):
+            old = "" if github.get("remote_confirmed") is not False else \
+                ", copie d'avant la reprise, pas encore reconfirmée"
             lines.append(f"Dernier état GitHub connu pour {repository} : {github.get('at')} "
-                         f"(`{_short(github.get('commit'))}`). Notion : non contrôlé.")
+                         f"(`{_short(github.get('commit'))}`{old}). Notion : {notion}")
         else:
             lines.append(f"Dernier état GitHub connu pour {repository} : {github}. "
-                         "Notion : non contrôlé.")
+                         f"Notion : {notion}")
     uncommitted = next((row["uncommitted"]["count"] for row in report["dossiers"]
                         if isinstance(row["uncommitted"], dict)), None)
     lines.append("Modifications non commitées : " + (
         "non comptées, aucun clone n'est déclaré." if uncommitted is None
         else f"{uncommitted}, hors analyse."))
-    lines.append("Destinations distantes : " + report["destination_freshness"]
+    lines.append("Destinations distantes : " + destinations_text(report)
                  + " ; une restauration locale ne confirme ni GitHub ni Notion.")
     return _bounded_text("\n".join(lines))
 
@@ -1486,7 +1535,8 @@ def mentor_status(project: Path) -> dict[str, Any]:
                 "github": github if isinstance(github, str) else {
                     key: github.get(key) for key in ("at", "commit", "state")
                 },
-                "notion": row.get("remote", {}).get("notion", "NOT_CHECKED"),
+                "notion": report["notion_read"][repository]
+                or row.get("remote", {}).get("notion", "NOT_CHECKED"),
             }
         return {
             "state": report["state"], "open_count": report["open_count"],
@@ -1494,6 +1544,8 @@ def mentor_status(project: Path) -> dict[str, Any]:
             "pending": copy.deepcopy(report["pending"]), "errors": copy.deepcopy(report["errors"]),
             "stale": copy.deepcopy(report["stale"]),
             "destination_freshness": report["destination_freshness"],
+            "destinations_read": report["destinations_read"],
+            "destinations_unread": report["destinations_unread"][:20],
             "dossiers": dossiers, "dossiers_truncated": len(report["dossiers"]) > len(dossiers),
             "repositories": repositories,
             "scope": "COMPUTED_LOCALLY_WITHOUT_MODEL_ONLINE_OR_REMOTE_VERIFICATION",
@@ -3479,6 +3531,8 @@ def import_project(project: Path, source: Path) -> dict[str, Any]:
         raise SchemaError("état de suivi importé invalide")
     imported_state["project_id"] = project.name
     imported_state["destination_freshness"] = "NOT_CHECKED_AFTER_IMPORT"
+    imported_state["closed_before"] = [
+        dossier["id"] for dossier in dossiers if dossier.get("closed") is not None]
     imported_state["project_error"] = None
     repositories = imported_state.get("repositories")
     if not isinstance(repositories, dict) or set(repositories) != set(current_repositories):
@@ -3512,7 +3566,10 @@ def import_project(project: Path, source: Path) -> dict[str, Any]:
             }
         row["context_stale"] = True
         if isinstance((row.get("remote") or {}).get("github"), dict):
-            row["remote"]["github"]["state"] = "LOCAL_SNAPSHOT_AFTER_IMPORT"
+            row["remote"]["github"] |= {
+                "state": "LOCAL_SNAPSHOT_AFTER_IMPORT", "remote_confirmed": False}
+        if isinstance(row.get("remote"), dict):
+            row["remote"]["notion"] = "NOT_CHECKED_AFTER_IMPORT"
     with _lock(project, create=True):
         _folder(project)
         if list_dossiers(project) or (project / MAP).exists() or (project / STATE).exists():
@@ -3549,6 +3606,7 @@ def _mark_restored(project: Path) -> None:
 
     state = _load_state(project)
     state["destination_freshness"] = "NOT_CHECKED_AFTER_RESTORE"
+    state.pop("closed_before", None)  # unknown until the dossiers are read: all of them count
     for repository, row in state["repositories"].items():
         source_connectors._safe_repo(repository)
         if not isinstance(row, dict):
@@ -3572,6 +3630,9 @@ def _mark_restored(project: Path) -> None:
                         dossier, "sauvegarde restaurée, peut-être plus ancienne que la destination"):
                     _write(dossier_path(project, dossier["id"]),
                            validate_dossier(dossier, project_id=project.name))
+            state["closed_before"] = [dossier["id"] for dossier in list_dossiers(project)
+                                      if dossier.get("closed") is not None]
+            _write(project / STATE, state)
 
 
 def after_restore(runtime_root: Path) -> int:

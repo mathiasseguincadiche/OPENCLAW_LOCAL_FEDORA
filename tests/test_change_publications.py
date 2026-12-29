@@ -226,6 +226,22 @@ def test_b_notion_is_read_shown_written_once_and_read_again(desk: Desk) -> None:
     assert desk.writes() == 1
 
 
+def test_g11_5a_01_the_project_says_when_its_followed_page_was_last_read(desk: Desk) -> None:
+    assert "Notion : non contrôlé" in cd.render_status(desk.reference)
+    desk.mission()
+    desk.edit()
+    said = cd.render_status(desk.reference)
+    day = desk.row("notion")["observed_at"][:16]
+    assert f"Notion : dernier bloc suivi relu le {day}" in said and "non contrôlé" not in said
+    assert f"Notion le {day}" in said and "pas surveillées" in said
+    from clawfedora import project_resume
+    assert f"Notion le {day}" in project_resume.render(
+        project_resume.overview(desk.runtime, desk.reference))
+    cd._mark_restored(desk.reference)  # a restored copy proves nothing about now
+    said = cd.render_status(desk.reference)
+    assert "Notion : non contrôlé" in said and "NOT_CHECKED_AFTER_RESTORE" in said
+
+
 def test_c_a_new_commit_refuses_the_old_preview_and_keeps_other_decisions(desk: Desk) -> None:
     mission = desk.mission(OPS)
     cd.decide(desk.reference, desk.dossier["id"], ident(desk.reference, ADR), "SANS_OBJET", "Daté")

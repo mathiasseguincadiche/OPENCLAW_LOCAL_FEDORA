@@ -4,6 +4,23 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Qualification logicielle G11-5A — 29 décembre 2026
+
+- Les 74 scénarios G11 sont rejoués sur un seul commit : [résultats](docs/validation/G11_5A_RESULTATS.md) et [relevé](docs/validation/G11_5A_RELEVE.md). Jeu réservé `NOT_RUN` ; réception physique `NOT_RUN`.
+- Contrôle candidat `scripts/validation/check_native_changes.py` (hors CI) : sept parcours d'un changement, de la livraison à la clôture, dans OpenClaw réel, avec modèles et services simulés.
+- G11-5A-03 : la fusion de notre propre PR ne rouvre plus une ligne prouvée quand le document écrit la version suivie, ou quand il a changé pendant le dossier.
+- Contre-audit (développeur, non indépendant) : douze scénarios joués sur les données exactes de la matrice, relevé plus strict, un test Draw.io rendu indépendant de l'ordre.
+- G11-5A-01 : l'état du projet donne la date de la dernière relecture GitHub ou Notion, au lieu de dire « non contrôlé » après une relecture réussie.
+
+### Corrections du contre-audit indépendant de G11-5A — 29 décembre 2026
+
+- CA-609-04 : un ancien code refusé ou périmé n'annule plus une préparation plus récente du même texte. Chaque aperçu a sa propre identité.
+- CA-610-01 : le relevé des 74 scénarios montre les échecs avant tout, distingue absent, ignoré, incomplet et contradictoire, et compte les garanties de nettoyage, de jetons et d'envoi.
+- CA-610-02 : chaque preuve porte le commit réellement essayé et l'OpenClaw réellement installé ; une preuve d'un autre code est refusée. Les [preuves utiles](docs/validation/preuves/G11_5A_PREUVES.json) sont conservées.
+- CA-610-03 : le parcours OpsDesk contrôle le document et sa ligne avant la préparation, PR ouverte, après fusion et à la clôture, sur deux commits fixes.
+- CA-610-04 : après une restauration ou un import, une destination relue retrouve sa date ; les autres restent signalées.
+- [Procédure du jeu réservé](docs/validation/G11_5A_JEU_RESERVE.md), prête pour ChatGPT ou Mathias. Scénario 73 : `NOT_RUN`.
+
 ### Contre-audit de la PR 609 par le développeur — 29 décembre 2026
 
 - CA-609-01 : un bloc Notion dont l'origine n'est pas prouvée ne partage plus un code.

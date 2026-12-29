@@ -8,6 +8,8 @@
 
 **Suite en G11-4A :** les parties S des scénarios 14 à 18, 21, 24, 25, 38, 44, 47, 48, 58 et 71 sont jouées ([relevé](G11_4A_RESULTATS.md#3-scénarios-officiels)). **G11-4B** rejoue 14, 21, 24, 47, 48 et 58 pour un ensemble de destinations ([relevé](G11_4B_RESULTATS.md#3-scénarios-officiels)). Les parties C des publications rattachées à un dossier et toutes les parties P restent à jouer.
 
+**Suite en G11-5A :** les parties S et C sont rejouées sur un seul commit ([relevé](G11_5A_RELEVE.md), [résultats](G11_5A_RESULTATS.md)). Restent le 37, `PARTIAL`, et le 73, `NOT_RUN` tant que le [jeu réservé n'est pas joué](G11_5A_JEU_RESERVE.md). Les parties P restent à jouer.
+
 | Type | Où | Ce que cela prouve |
 | --- | --- | --- |
 | **S** | Tests automatiques, données inventées, faux services | La logique et les refus |

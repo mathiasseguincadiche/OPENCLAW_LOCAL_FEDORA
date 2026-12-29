@@ -78,7 +78,7 @@ CHOICES = {
 }
 _DATES = ("prepared_at", "approved_at", "attempted_at", "verified_at", "observed_at")
 _DIGESTS = ("base_sha256", "expected_sha256", "context_sha256", "observed_sha256",
-            "approved_sha256", "basis_sha256", "group_sha256")
+            "approved_sha256", "basis_sha256", "group_sha256", "preparation")
 
 
 class PublicationStateError(cd.ChangeError):
@@ -473,17 +473,22 @@ def prepare(project: Path, plan: dict[str, Any], base: dict[str, str | None]) ->
             **kept, **identity, "operation": operation, "project": project.name,
             "mission": links["mission"], "expected_sha256": link["expected_sha256"],
             "context_sha256": link["context_sha256"], "basis_sha256": basis_sha256(item),
-            "base_sha256": base.get(link["to"]),
+            "preparation": links.get("preparation"), "base_sha256": base.get(link["to"]),
             "prepared_at": now()})
 
     _each(project, links, act)
 
 
 def _is_of(row: dict[str, Any], plan: dict[str, Any], link: dict[str, Any]) -> bool:
-    """This row is still waiting for this very preparation: same words, same way to go there."""
+    """This row is still waiting for this very preparation. The same words for the same place are
+    not enough: a newer preview may have shown them for another context, or over another text."""
     _kind, _operation, identity = _identity(plan, link["to"])
-    return row["state"] == PREPARED and row.get("expected_sha256") == link["expected_sha256"] \
-        and all(row.get(name) == value for name, value in identity.items())
+    links = plan["links"]
+    wanted = {**identity, "preparation": links.get("preparation"),
+              "expected_sha256": link["expected_sha256"], "context_sha256": link["context_sha256"],
+              "base_sha256": links.get("base", {}).get(link["to"])}
+    return row["state"] == PREPARED and all(
+        row.get(name) == value for name, value in wanted.items())
 
 
 def _prepared(item: dict[str, Any], plan: dict[str, Any], link: dict[str, Any]) -> dict[str, Any]:
@@ -1176,6 +1181,16 @@ def observe(dossier: dict[str, Any], item: dict[str, Any], state: State | None,
         {place.split(":", 2)[2] for place in wanted} <= set(returned)
 
 
+def _own_fields(item: dict[str, Any], observed: dict[str, Any]) -> set[str]:
+    """What moves by itself when the document is published: its bytes, and the value it declares.
+    A declared value that disagrees with its authority, or that nobody could read, is no return."""
+    sources = observed.get("sources") or {}
+    return {"document", f"sources.{item['target']}", *(
+        f"sources.{rule}:document" for rule in observed.get("rules") or {}
+        if sources.get(f"{rule}:document") == sources.get(rule)
+        and not str(sources.get(rule)).startswith("NOT_CHECKED"))}
+
+
 def accept_return(dossier: dict[str, Any], item: dict[str, Any], observed: dict[str, Any],
                   changes: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The document changed because it was published: that alone reopens nothing."""
@@ -1183,7 +1198,8 @@ def accept_return(dossier: dict[str, Any], item: dict[str, Any], observed: dict[
     if observed.get("document") != _required(item, repository).get(
             github_place(repository, item["target"])):
         return changes  # a local delivery wrote something else since
-    left = [row for row in changes if row["field"] != "document"]
+    own = _own_fields(item, observed)
+    left = [row for row in changes if row["field"] not in own]
     if not left:
         item["decision"]["context"] = copy.deepcopy(observed)
         cd._history(dossier, "publication-revenue", item=item["id"], by="analysis")
@@ -1293,6 +1309,27 @@ def summary(dossier: dict[str, Any]) -> list[str]:
     if lines:
         lines.append(f"Détail des destinations : `/changement destinations {dossier['id']}`.")
     return lines
+
+
+def readings(dossiers: list[dict[str, Any]], before: list[str] | None) -> dict[str, Any]:
+    """Which followed destinations were read again, and which were not. Reading one says nothing
+    of the others. ``before``: dossiers already closed when this copy was restored or imported,
+    whose readings belong to the past; ``None`` when nobody knows, so every closed one counts."""
+    read: dict[str, dict[str, str]] = {GITHUB: {}, NOTION: {}}
+    places: set[str] = set()
+    for dossier in dossiers:
+        past = dossier.get("closed") is not None and (before is None or dossier["id"] in before)
+        for item in dossier["items"]:
+            for row in item.get("destinations", []):
+                if row.get("state") == REFUSED:
+                    continue
+                places.add(str(row["to"]))
+                if tracked(row) and row.get("observed_at") and not row.get("recheck") and not past:
+                    kind = read[row["kind"]]
+                    kind[row["to"]] = max(kind.get(row["to"], ""), str(row["observed_at"]))
+    known = {place for kind in read.values() for place in kind}
+    return {"read": {kind: max(rows.values()) for kind, rows in read.items() if rows},
+            "unread": sorted(places - known)}
 
 
 def _short(value: Any) -> str:

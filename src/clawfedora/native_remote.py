@@ -719,13 +719,17 @@ def _offer(runtime: Path, project: Path, plan: dict[str, Any], command: str, pag
         return (f"{text}\n\n**Aucun code** : jeton absent ou refusé ({', '.join(missing)}). "
                 "Enregistrez-le dans un terminal : `scripts/linux/27_remote_tokens.sh set "
                 f"{missing[0]}`.")
+    prepared = [(project_path(runtime, one["project"]), one["plan"])
+                for one in full.get("approved", [])]
     if "links" in full:
-        change_publications.prepare(project, full, full["links"]["base"])
-    for one in full.get("approved", []):
-        change_publications.prepare(project_path(runtime, one["project"]), one["plan"],
-                                    one["plan"]["links"]["base"])
+        prepared.append((project, full))
+    for _holder, one in prepared:  # this very preview, never another one with the same words
+        one["links"]["preparation"] = secrets.token_hex(32)
+    # A code that cannot be given replaces no earlier preparation.
     pending = chat_approvals.issue(runtime, project.name, action, _target(plan), digest,
                                    title, payload=full)
+    for holder, one in prepared:
+        change_publications.prepare(holder, one, one["links"]["base"])
     alone = "ce seul ensemble" if plan["kind"] == TOGETHER else "cette seule opération"
     effect = ("Rien n'est encore envoyé." if action == WRITE else
               "Rien n'est encore lu. Cette lecture ne modifie rien à distance.")
@@ -1093,7 +1097,7 @@ def _all(repo: Path, runtime: Path, project: Path, group: dict[str, Any], digest
         try:
             with worker_lock(runtime):
                 full = _same(runtime, asked, one)
-                change_publications.approve(holder, full, one["digest"])
+                change_publications.approve(holder, one["plan"], one["digest"])
             text = _execute(repo, runtime, holder, full, _target(full), one["digest"], digest)
         except Exception as exc:  # the next destinations are independent, and were approved too
             text = "non abouti : " + failure_message(exc)

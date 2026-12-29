@@ -607,7 +607,7 @@ def render(report: dict[str, Any]) -> str:
             lines.append(f"Analyse documentaire à reprendre : {len(due)} élément(s) "
                          "(`/changement reprendre`).")
         lines.append("Destinations distantes : "
-                     + str(changes.get("destination_freshness", "NOT_CHECKED"))
+                     + change_dossier.destinations_text(changes)
                      + " ; `/changement detail ID ITEM` explique les motifs et les limites.")
     lines.append(
         "Cette vue ne reprend pas l'historique d'un autre fil. Aucun agent, test, "

@@ -109,7 +109,8 @@ mesuré, à contre-auditer. G11-2 : [dossier de changement](validation/G11_2_RES
 fusionné. G11-3 : [missions de mise à jour](validation/G11_3_RESULTATS.md)
 fusionnées. G11-4A : [publications suivies](validation/G11_4A_RESULTATS.md)
 fusionnées. G11-4B : [un code pour un ensemble](validation/G11_4B_RESULTATS.md)
-développé, à contre-auditer. G11-5 n'est pas commencé.
+fusionné. G11-5A : [qualification logicielle](validation/G11_5A_RESULTATS.md)
+jouée, sauf le jeu réservé. G11-5B n'est pas commencé.
 
 Les états initiaux désignent les **nouveaux objectifs** E00–E13, pas
 la disparition des briques C01–C10 déjà réalisées et testées en CI.
@@ -643,10 +644,9 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 
 ## 7. Prochaine action
 
-**G11-4B**, [un code pour un ensemble](validation/G11_4B_RESULTATS.md), développé le
-29 décembre 2026 : contre-audit de ChatGPT de sa PR, puis décision et fusion
-éventuelle par Mathias.
-**G11-5A** (qualification logicielle) ne commencera qu'après, sur son instruction.
+**G11-5A**, [qualification logicielle](validation/G11_5A_RESULTATS.md), jouée le
+29 décembre 2026 : Mathias fournit le jeu réservé, seul essai manquant, puis lit
+le relevé et décide de la fusion. La revue de couverture vient ensuite.
 
 Le programme ne donne aucune autorisation générale d'exécuter des
 actions sur le PC, les VM, les comptes GitHub ou Notion. Les

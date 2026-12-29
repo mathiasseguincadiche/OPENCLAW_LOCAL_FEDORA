@@ -5,7 +5,7 @@
 
 Le dossier de changement conserve ce qui doit être relu après une modification technique, les décisions prises et les preuves de leur contexte. Une **mission de mise à jour**, que toi seul lances, prépare les nouvelles versions à côté des documents actuels. Rien n’est remplacé ni publié à ta place.
 
-**État du lot :** G11-2, G11-3 et G11-4A (destinations suivies, publications une par une) sont fusionnés. G11-4B (un seul code pour plusieurs destinations) est développé, à contre-auditer. La réception sur Fedora et les essais avec les vrais comptes restent `NOT_RUN`.
+**État du lot :** G11-2, G11-3, G11-4A (destinations suivies, publications une par une) et G11-4B (un seul code pour plusieurs destinations) sont fusionnés. La [qualification logicielle G11-5A](validation/G11_5A_RESULTATS.md) est jouée, sauf le jeu réservé. La réception sur Fedora et les essais avec les vrais comptes restent `NOT_RUN`.
 
 ## Où sont les données ?
 
@@ -225,7 +225,7 @@ Une conséquence peut avoir plusieurs destinations : un fichier GitHub, un bloc 
 
 | État | Sens | Que faire |
 | --- | --- | --- |
-| `PREPAREE` | Aperçu montré, rien d’envoyé | Taper le code sous 15 minutes, ou refaire l’aperçu |
+| `PREPAREE` | Aperçu montré, rien d’envoyé | Taper le code du **dernier** aperçu sous 15 minutes, ou refaire l’aperçu. Un ancien code est refusé, sans annuler le nouveau |
 | `APPROUVEE` | Code accepté | Attendre ; après une coupure, relire |
 | `TENTEE` | Envoi fait ou en cours. Une PR créée reste ici | Relire la PR, la fusionner ou la fermer, puis vérifier |
 | `INCERTAINE` | On ne sait pas si l’envoi est arrivé | Vérifier. Rien n’est renvoyé avant |
@@ -339,7 +339,7 @@ Une page Notion ne modifie jamais du code.
 
 ## Sauvegarde, restauration, export et import
 
-Les sauvegardes existantes incluent déjà tout `projects/`, donc la carte, les dossiers, les décisions, l’historique et les instantanés. Après restauration, les destinations passent à `NOT_CHECKED_AFTER_RESTORE` et le contexte des dossiers ouverts est à recalculer. Le dossier clos n’est pas réécrit. Si l’état d’un projet est abîmé, il est signalé et ne bloque pas la restauration des autres. Une restauration locale ne confirme jamais l’état actuel de GitHub ou Notion et ne déclenche aucune publication. Dans un dossier ouvert, chaque destination est à relire avant tout nouvel envoi, et aucun ancien code ne sert.
+Les sauvegardes existantes incluent déjà tout `projects/`, donc la carte, les dossiers, les décisions, l’historique et les instantanés. Après restauration, les destinations passent à `NOT_CHECKED_AFTER_RESTORE` et le contexte des dossiers ouverts est à recalculer. Chaque destination relue ensuite (`/depot verifier`, `/page verifier`) retrouve sa date de relecture. Les autres restent nommées « pas encore relue(s) depuis la restauration » dans `/changement`, dans `/reprise` et pour le Mentor : en relire une ne dit rien des autres. Après un import, c’est pareil. « Relue » ne veut pas dire « conforme » : chaque ligne garde son propre état. Le dossier clos n’est pas réécrit. Si l’état d’un projet est abîmé, il est signalé et ne bloque pas la restauration des autres. Une restauration locale ne confirme jamais l’état actuel de GitHub ou Notion et ne déclenche aucune publication. Dans un dossier ouvert, chaque destination est à relire avant tout nouvel envoi, et aucun ancien code ne sert.
 
 L’export volontaire est un JSON privé en mode `0600`, avec empreinte du payload. L’import refuse un format incompatible ou plus récent, une empreinte invalide, un chemin personnel propre à une machine (`/home/…`, `/tmp/…`), un autre dépôt ou un contexte de changement déjà occupé. Les dossiers clos importés sont en `0400`. Les dossiers ouverts sont recalculés au prochain rattrapage.
 

@@ -6,6 +6,9 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+# Loaded before ``shutil.which`` is replaced below: pypdf looks for its own decoder only once, and
+# would keep our fake podman for the whole session, whatever the order of the tests.
+import pypdf.filters  # noqa: F401
 import pytest
 from PIL import Image
 from pypdf import PdfWriter
