@@ -127,7 +127,7 @@ def test_an_unreadable_report_fails_closed(tmp_path: Path, report: Any) -> None:
     assert run(tmp_path, "python", report) == 2
 
 
-# The only active waiver: reviewed by the owner on 2026-12-22 (docs/audits/2026-12-22), Python
+# The only active waiver: allowed by the owner on 2026-12-28 (docs/audits/2026-12-28), Python
 # only, documented and short-lived. No npm waiver may ever be active (quarantine gate).
 ACTIVE_WAIVERS = {("python", "CVE-2026-137940")}
 
@@ -139,6 +139,18 @@ def _active_waivers_are_reviewed_python_only() -> bool:
         and (dt.date.fromisoformat(item["expires"])
              - dt.date.fromisoformat(item["reviewed"])).days <= 31
         for item in active.values())
+
+
+def test_the_pillow_waiver_ends_on_the_date_the_owner_allowed(tmp_path: Path) -> None:
+    """Changing this date takes a new written decision: nothing renews it."""
+    assert audit["load_exceptions"]()[("python", "CVE-2026-137940")]["expires"] == "2027-01-19"
+    report = {"dependencies": [{"name": "pillow", "version": "13.0.0", "vulns": [
+        {"id": "CVE-2026-137940", "fix_versions": [], "aliases": ["GHSA-rr9w-vmjp-9cg9"]}]}]}
+    assert run(tmp_path, "python", report, dt.date(2027, 1, 19)) == 0
+    assert run(tmp_path, "python", report, dt.date(2027, 1, 20)) == 1
+    report["dependencies"][0]["vulns"][0]["id"] = "CVE-2026-999999"
+    report["dependencies"][0]["vulns"][0]["aliases"] = []
+    assert run(tmp_path, "python", report, dt.date(2027, 1, 19)) == 1  # this advisory only
 
 
 def test_the_exception_file_is_complete_and_dated() -> None:

@@ -5,10 +5,10 @@
       "ecosystem": "python",
       "id": "CVE-2026-137940",
       "package": "pillow",
-      "reason": "Pillow 13.0.0, dernière version publiée, sans correctif. Le défaut (GHSA-rr9w-vmjp-9cg9) se limite à la division et au modulo entiers de PIL.ImageMath (INT32_MIN / -1) ; ClawFedora n'appelle jamais ImageMath (vérifié dans src, scripts, tests et plugins). À retirer dès qu'une version corrigée est publiée.",
-      "reviewed": "2026-12-22",
-      "expires": "2027-01-05",
-      "doc": "docs/audits/2026-12-22/README.md"
+      "reason": "Aucune version corrigée publiée au 28 décembre 2026 : Pillow 13.0.0 est la dernière. Le défaut (GHSA-rr9w-vmjp-9cg9) se limite à la division et au modulo entiers de PIL.ImageMath (INT32_MIN / -1) ; ni ClawFedora ni ses dépendances n'appellent ImageMath, vérifié par tests/test_pillow_exposure.py. Prolongation unique, à remplacer par la version corrigée dès sa publication.",
+      "reviewed": "2026-12-28",
+      "expires": "2027-01-19",
+      "doc": "docs/audits/2026-12-28/README.md"
     }
   ]
 }
