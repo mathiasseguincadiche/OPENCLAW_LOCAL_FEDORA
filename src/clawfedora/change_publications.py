@@ -78,7 +78,7 @@ CHOICES = {
 }
 _DATES = ("prepared_at", "approved_at", "attempted_at", "verified_at", "observed_at")
 _DIGESTS = ("base_sha256", "expected_sha256", "context_sha256", "observed_sha256",
-            "approved_sha256", "basis_sha256", "group_sha256")
+            "approved_sha256", "basis_sha256", "group_sha256", "preparation")
 
 
 class PublicationStateError(cd.ChangeError):
@@ -473,17 +473,22 @@ def prepare(project: Path, plan: dict[str, Any], base: dict[str, str | None]) ->
             **kept, **identity, "operation": operation, "project": project.name,
             "mission": links["mission"], "expected_sha256": link["expected_sha256"],
             "context_sha256": link["context_sha256"], "basis_sha256": basis_sha256(item),
-            "base_sha256": base.get(link["to"]),
+            "preparation": links.get("preparation"), "base_sha256": base.get(link["to"]),
             "prepared_at": now()})
 
     _each(project, links, act)
 
 
 def _is_of(row: dict[str, Any], plan: dict[str, Any], link: dict[str, Any]) -> bool:
-    """This row is still waiting for this very preparation: same words, same way to go there."""
+    """This row is still waiting for this very preparation. The same words for the same place are
+    not enough: a newer preview may have shown them for another context, or over another text."""
     _kind, _operation, identity = _identity(plan, link["to"])
-    return row["state"] == PREPARED and row.get("expected_sha256") == link["expected_sha256"] \
-        and all(row.get(name) == value for name, value in identity.items())
+    links = plan["links"]
+    wanted = {**identity, "preparation": links.get("preparation"),
+              "expected_sha256": link["expected_sha256"], "context_sha256": link["context_sha256"],
+              "base_sha256": links.get("base", {}).get(link["to"])}
+    return row["state"] == PREPARED and all(
+        row.get(name) == value for name, value in wanted.items())
 
 
 def _prepared(item: dict[str, Any], plan: dict[str, Any], link: dict[str, Any]) -> dict[str, Any]:
