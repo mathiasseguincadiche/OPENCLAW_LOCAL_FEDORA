@@ -506,5 +506,3 @@ def test_an_individual_code_and_a_common_one_never_send_twice(desk: Any) -> None
         desk.approve(mission, action, alone)
     send(desk, code)
     assert len(desk.forge.pulls) == 1 and desk.row()["state"] == "TENTEE"
-
-
