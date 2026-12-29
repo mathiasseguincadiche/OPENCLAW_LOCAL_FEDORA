@@ -83,7 +83,7 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 
 ## 5. Ce qui change dans le moteur
 
-- Deux fichiers, 372 lignes ajoutées, dont 259 pour les corrections CA-611. Aucune dépendance, aucun service, aucun appel réseau ou modèle.
+- Deux fichiers, 377 lignes ajoutées depuis le moteur validé, dont 264 pour les corrections CA-611. Aucune dépendance, aucun service, aucun appel réseau ou modèle.
 - Trois motifs nouveaux : `SAME_THEME`, `NAMED_BY_SOURCE`, `LISTS_SETTINGS`. Le format du rapport, des dossiers et des missions ne change pas.
 - Un indice reste un indice : aucun de ces motifs n'affirme une contradiction, et la limite de lecture demeure.
 - Le texte d'une page sert à la trouver, jamais à donner un ordre à un agent.
@@ -92,7 +92,7 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 | Fichier | SHA-256 du second candidat |
 | --- | --- |
 | `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` |
-| `document_signals.py` | `e02bfe13570d191c0777a36d39c56e44e03c8a61631e25adf44f1d1ae02b0113` |
+| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` |
 | `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b`, inchangé |
 | `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19`, inchangé |
 | `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2`, inchangé |
@@ -120,7 +120,7 @@ Rien n'est qualifié sur le PC, la carte B580 ou les vrais modèles.
 
 ## 8. Corrections du contre-audit CA-611
 
-Les trois constats ont été reproduits avant toute correction. Les nouveaux essais donnent 56 échecs sur le premier candidat, et aucun sur le second.
+Les trois constats ont été reproduits avant toute correction. Les nouveaux essais donnaient 56 échecs sur le premier candidat, et aucun sur le second.
 
 | Constat | Défaut reproduit | Correction |
 | --- | --- | --- |
@@ -130,11 +130,13 @@ Les trois constats ont été reproduits avant toute correction. Les nouveaux ess
 
 Trois autres faux signaux de même nature sont corrigés avec eux : plusieurs cibles sur une ligne Make, recettes `just` avec paramètres ou alias, chemin formé par `dossier / "README.md"`.
 
+**Trouvé ensuite par le développeur, dans ses propres corrections.** Un fichier piégé, par exemple une très longue ligne de Makefile ou un commentaire HTML jamais fermé, pouvait bloquer l'analyse. C'est corrigé, essai à l'appui, et toutes les mesures ont été rejouées.
+
 **Limite connue.** `RETIRED_VALUE`, déjà présent avant G11-6, cite une ancienne valeur quand la page l'écrit elle-même : c'est ce qu'il faut corriger dans la page. Les lignes au nom sensible (mot de passe, jeton, secret, clé) en sont exclues. Ce comportement n'a pas changé.
 
 ### Mesures rejouées
 
-Le code a été figé dans le commit `f6f3472698f2bfa9483ac270514c1c41bbfae3ac` avant ces mesures. [Détail](preuves/G11_6_MESURES_CA611.json).
+Le code a été figé dans le commit `415d6ee1ee79f2be79fd9b991cf6852e5da8ad20` avant ces mesures. [Détail](preuves/G11_6_MESURES_CA611.json).
 
 | Jeu | Moteur validé | Premier candidat | Second candidat |
 | --- | --- | --- | --- |

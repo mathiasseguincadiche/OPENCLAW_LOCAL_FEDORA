@@ -2,7 +2,7 @@
  "schema": 1,
  "date": "2026-12-29",
  "mesure_par": "Claude, développeur du moteur : non indépendant",
- "commit_du_moteur": "f6f3472698f2bfa9483ac270514c1c41bbfae3ac",
+ "commit_du_moteur": "415d6ee1ee79f2be79fd9b991cf6852e5da8ad20",
  "note": "Après CA-611-01, 02 et 03. Les mesures du candidat ae7da159 restent dans G11_6_MESURES.json.",
  "connu": {
   "totaux": {
@@ -98,7 +98,7 @@
     "rappel": 0.8333,
     "retrouvees": 115
    },
-   "duree_totale_ms": 2791.916,
+   "duree_totale_ms": 2536.75,
    "pertinence": {
     "illisibles_proposes": 0,
     "inutiles": 27,
@@ -130,7 +130,7 @@
   },
   "moteur": {
    "document_impact.py": "b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68",
-   "document_signals.py": "e02bfe13570d191c0777a36d39c56e44e03c8a61631e25adf44f1d1ae02b0113",
+   "document_signals.py": "072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae",
    "document_states.py": "bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b",
    "github_document_coherence.py": "1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19",
    "github_document_links.py": "947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2"
@@ -144,8 +144,8 @@
    "precision": "33 / 40 (82.5%)",
    "lecture_moyenne": 5.0,
    "lecture_maximum": 21,
-   "duree_totale_ms": 1532,
-   "duree_maximum_ms": 605
+   "duree_totale_ms": 1215,
+   "duree_maximum_ms": 460
   },
   "cas": [
    {
@@ -267,7 +267,7 @@
       "COUNTS_SIBLINGS"
      ]
     },
-    "duree_ms": 605,
+    "duree_ms": 460,
     "plafond": 11,
     "retrouves": [
      "README.md",
@@ -332,7 +332,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 136,
+    "duree_ms": 105,
     "plafond": 11,
     "retrouves": [
      "README.md"
@@ -424,7 +424,7 @@
       "RETIRED_QUANTITY"
      ]
     },
-    "duree_ms": 165,
+    "duree_ms": 158,
     "plafond": 8,
     "retrouves": [
      "STATUS.md",
@@ -479,7 +479,7 @@
       "RETIRED_VALUE"
      ]
     },
-    "duree_ms": 134,
+    "duree_ms": 110,
     "plafond": 11,
     "retrouves": [],
     "possibles": [
@@ -506,7 +506,7 @@
       "CITES_UNCHANGED_BEHAVIOUR"
      ]
     },
-    "duree_ms": 179,
+    "duree_ms": 111,
     "plafond": 14,
     "retrouves": [],
     "possibles": [],
@@ -522,7 +522,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 76,
+    "duree_ms": 69,
     "plafond": 8,
     "retrouves": [],
     "possibles": [
@@ -559,7 +559,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 177,
+    "duree_ms": 142,
     "plafond": 12,
     "retrouves": [
      "docs/contrat-applicatif.md"
@@ -576,13 +576,13 @@
    "precision": "33 / 40 (82.5%)",
    "lecture_moyenne": 5.0,
    "lecture_maximum": 21,
-   "duree_totale_ms": 1532,
-   "duree_maximum_ms": 605
+   "duree_totale_ms": 1215,
+   "duree_maximum_ms": 460
   }
  },
  "moteur": {
   "clawfedora.document_impact": "b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68",
-  "clawfedora.document_signals": "e02bfe13570d191c0777a36d39c56e44e03c8a61631e25adf44f1d1ae02b0113"
+  "clawfedora.document_signals": "072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae"
  },
  "OPS-controle": {
   "bilan": {
@@ -592,8 +592,8 @@
    "precision": "33 / 65 (50.8%)",
    "lecture_moyenne": 4.64,
    "lecture_maximum": 15,
-   "duree_totale_ms": 2236,
-   "duree_maximum_ms": 270
+   "duree_totale_ms": 1720,
+   "duree_maximum_ms": 211
   },
   "cas": [
    {
@@ -605,7 +605,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 54,
+    "duree_ms": 53,
     "plafond": 10,
     "retrouves": [
      "docs/architecture.md"
@@ -625,7 +625,7 @@
     "apres": "f71dac5401705a6c3c0f9da69b8c107ffa7935c5",
     "NOW": {},
     "LATER": {},
-    "duree_ms": 236,
+    "duree_ms": 121,
     "plafond": 11,
     "retrouves": [],
     "possibles": [],
@@ -754,7 +754,7 @@
       "RETIRED_QUANTITY"
      ]
     },
-    "duree_ms": 154,
+    "duree_ms": 149,
     "plafond": 11,
     "retrouves": [
      "README.md",
@@ -852,7 +852,7 @@
       "CITES_UNCHANGED_BEHAVIOUR"
      ]
     },
-    "duree_ms": 177,
+    "duree_ms": 121,
     "plafond": 11,
     "retrouves": [],
     "possibles": [],
@@ -952,7 +952,7 @@
       "CHANGED_TOGETHER"
      ]
     },
-    "duree_ms": 270,
+    "duree_ms": 211,
     "plafond": 11,
     "retrouves": [
      "README.md",
@@ -984,7 +984,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 212,
+    "duree_ms": 138,
     "plafond": 11,
     "retrouves": [],
     "possibles": [],
@@ -1008,7 +1008,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 131,
+    "duree_ms": 118,
     "plafond": 14,
     "retrouves": [],
     "possibles": [],
@@ -1037,7 +1037,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 79,
+    "duree_ms": 68,
     "plafond": 7,
     "retrouves": [],
     "possibles": [],
@@ -1068,7 +1068,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 181,
+    "duree_ms": 152,
     "plafond": 8,
     "retrouves": [],
     "possibles": [],
@@ -1091,7 +1091,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 122,
+    "duree_ms": 97,
     "plafond": 8,
     "retrouves": [
      "docs/securite.md"
@@ -1181,7 +1181,7 @@
       "RETIRED_VALUE"
      ]
     },
-    "duree_ms": 148,
+    "duree_ms": 143,
     "plafond": 11,
     "retrouves": [
      "docs/diagrams/README.md"
@@ -1241,7 +1241,7 @@
       "RETIRED_VALUE"
      ]
     },
-    "duree_ms": 113,
+    "duree_ms": 109,
     "plafond": 11,
     "retrouves": [],
     "possibles": [],
@@ -1321,7 +1321,7 @@
       "CITES_CHANGED_FILE"
      ]
     },
-    "duree_ms": 145,
+    "duree_ms": 88,
     "plafond": 12,
     "retrouves": [
      "README.md",
@@ -1375,7 +1375,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 214,
+    "duree_ms": 152,
     "plafond": 12,
     "retrouves": [
      "STATUS.md",
@@ -1413,8 +1413,8 @@
    "precision": "8 / 26 (30.8%)",
    "lecture_moyenne": 3.25,
    "lecture_maximum": 8,
-   "duree_totale_ms": 2778,
-   "duree_maximum_ms": 839
+   "duree_totale_ms": 2421,
+   "duree_maximum_ms": 807
   },
   "cas": [
    {
@@ -1438,7 +1438,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 84,
+    "duree_ms": 77,
     "plafond": 15,
     "retrouves": [
      "docs/PLAN_QUALITE_2026.md",
@@ -1471,7 +1471,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 278,
+    "duree_ms": 189,
     "plafond": 38,
     "retrouves": [
      "docs/RECETTE_GLOBALE.md"
@@ -1500,7 +1500,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 285,
+    "duree_ms": 238,
     "plafond": 59,
     "retrouves": [
      "README.md",
@@ -1523,7 +1523,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 420,
+    "duree_ms": 421,
     "plafond": 78,
     "retrouves": [],
     "possibles": [],
@@ -1538,7 +1538,7 @@
     "apres": "5b7fa3a0d2f2fd58dd90ffad195455a825c8eb64",
     "NOW": {},
     "LATER": {},
-    "duree_ms": 128,
+    "duree_ms": 173,
     "plafond": 21,
     "retrouves": [],
     "possibles": [],
@@ -1550,7 +1550,7 @@
     "apres": "c13476764715fde51441f56d2c4790afec53759e",
     "NOW": {},
     "LATER": {},
-    "duree_ms": 356,
+    "duree_ms": 216,
     "plafond": 50,
     "retrouves": [],
     "possibles": [],
@@ -1598,7 +1598,7 @@
       "DESCRIBES_DELIVERY"
      ]
     },
-    "duree_ms": 388,
+    "duree_ms": 300,
     "plafond": 50,
     "retrouves": [],
     "possibles": [],
@@ -1646,7 +1646,7 @@
       "CITES_UNCHANGED_BEHAVIOUR"
      ]
     },
-    "duree_ms": 839,
+    "duree_ms": 807,
     "plafond": 81,
     "retrouves": [],
     "possibles": [],
@@ -1670,8 +1670,8 @@
    "precision": "8 / 26 (30.8%)",
    "lecture_moyenne": 3.25,
    "lecture_maximum": 8,
-   "duree_totale_ms": 2778,
-   "duree_maximum_ms": 839
+   "duree_totale_ms": 2421,
+   "duree_maximum_ms": 807
   }
  },
  "CLF-controle": {
@@ -1682,8 +1682,8 @@
    "precision": "50 / 180 (27.8%)",
    "lecture_moyenne": 4.5,
    "lecture_maximum": 38,
-   "duree_totale_ms": 18409,
-   "duree_maximum_ms": 1949
+   "duree_totale_ms": 16716,
+   "duree_maximum_ms": 1431
   },
   "cas": [
    {
@@ -1717,7 +1717,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 160,
+    "duree_ms": 102,
     "plafond": 11,
     "retrouves": [
      "STATUS.md",
@@ -1749,7 +1749,7 @@
       "CHANGED_TOGETHER"
      ]
     },
-    "duree_ms": 303,
+    "duree_ms": 395,
     "plafond": 14,
     "retrouves": [
      "README.md"
@@ -1770,7 +1770,7 @@
     "apres": "218e69ef84a0bca7d58bf8060dc771c52efc5c2d",
     "NOW": {},
     "LATER": {},
-    "duree_ms": 140,
+    "duree_ms": 88,
     "plafond": 13,
     "retrouves": [],
     "possibles": [],
@@ -1796,7 +1796,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 80,
+    "duree_ms": 76,
     "plafond": 14,
     "retrouves": [
      "README.md",
@@ -1825,7 +1825,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 165,
+    "duree_ms": 108,
     "plafond": 15,
     "retrouves": [
      "docs/SMOKE_TEST_WEBUI.md"
@@ -1907,7 +1907,7 @@
       "CHANGED_TOGETHER"
      ]
     },
-    "duree_ms": 222,
+    "duree_ms": 199,
     "plafond": 17,
     "retrouves": [
      "docs/PLAN_INTEGRATION_WEBUI.md",
@@ -1936,7 +1936,7 @@
     "apres": "2f4e4c17ee9b5510a5e585037d2fc274856610ea",
     "NOW": {},
     "LATER": {},
-    "duree_ms": 144,
+    "duree_ms": 100,
     "plafond": 19,
     "retrouves": [],
     "possibles": [],
@@ -1960,7 +1960,7 @@
       "CHANGED_TOGETHER"
      ]
     },
-    "duree_ms": 213,
+    "duree_ms": 140,
     "plafond": 20,
     "retrouves": [
      "docs/AUDIT_SOURCE_2026_10_27.md"
@@ -1991,7 +1991,7 @@
       "CHANGED_TOGETHER"
      ]
     },
-    "duree_ms": 465,
+    "duree_ms": 252,
     "plafond": 21,
     "retrouves": [],
     "possibles": [],
@@ -2031,7 +2031,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 265,
+    "duree_ms": 160,
     "plafond": 23,
     "retrouves": [
      "README.md",
@@ -2064,7 +2064,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 238,
+    "duree_ms": 191,
     "plafond": 28,
     "retrouves": [
      "docs/WORKBENCH_UI_DESIGN.md"
@@ -2084,7 +2084,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 263,
+    "duree_ms": 192,
     "plafond": 31,
     "retrouves": [
      "docs/QUALIFICATION_FINALE_FEDORA.md"
@@ -2117,7 +2117,7 @@
       "CHANGED_TOGETHER"
      ]
     },
-    "duree_ms": 320,
+    "duree_ms": 223,
     "plafond": 33,
     "retrouves": [],
     "possibles": [],
@@ -2142,7 +2142,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 544,
+    "duree_ms": 377,
     "plafond": 37,
     "retrouves": [],
     "possibles": [],
@@ -2173,7 +2173,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 269,
+    "duree_ms": 265,
     "plafond": 38,
     "retrouves": [],
     "possibles": [],
@@ -2192,7 +2192,7 @@
     "apres": "d9519d7600733ecd92f5eb245606d1087e199aaa",
     "NOW": {},
     "LATER": {},
-    "duree_ms": 284,
+    "duree_ms": 224,
     "plafond": 41,
     "retrouves": [],
     "possibles": [],
@@ -2214,7 +2214,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 561,
+    "duree_ms": 448,
     "plafond": 44,
     "retrouves": [],
     "possibles": [],
@@ -2233,7 +2233,7 @@
     "apres": "5193ec100866aa095ccc1e173cda2da2cd6213a9",
     "NOW": {},
     "LATER": {},
-    "duree_ms": 237,
+    "duree_ms": 412,
     "plafond": 45,
     "retrouves": [],
     "possibles": [],
@@ -2261,7 +2261,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 364,
+    "duree_ms": 379,
     "plafond": 45,
     "retrouves": [
      "docs/GITHUB_DOCUMENTARY_CORRECTIONS.md",
@@ -2286,7 +2286,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 242,
+    "duree_ms": 204,
     "plafond": 45,
     "retrouves": [
      "docs/BUREAU_WAYLAND.md"
@@ -2302,7 +2302,7 @@
     "apres": "bb298994f1039aef8f5ac62b16ceb6c7796940a7",
     "NOW": {},
     "LATER": {},
-    "duree_ms": 292,
+    "duree_ms": 459,
     "plafond": 47,
     "retrouves": [],
     "possibles": [],
@@ -2333,7 +2333,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 683,
+    "duree_ms": 517,
     "plafond": 49,
     "retrouves": [
      "docs/DOCUMENTARY_CONSOLIDATION.md"
@@ -2411,7 +2411,7 @@
       "DESCRIBES_DELIVERY"
      ]
     },
-    "duree_ms": 754,
+    "duree_ms": 757,
     "plafond": 51,
     "retrouves": [
      "docs/validation/NPM_TAR8_DELIVERY.md"
@@ -2441,7 +2441,7 @@
       "CHANGED_TOGETHER"
      ]
     },
-    "duree_ms": 397,
+    "duree_ms": 412,
     "plafond": 60,
     "retrouves": [],
     "possibles": [],
@@ -2461,7 +2461,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 326,
+    "duree_ms": 414,
     "plafond": 61,
     "retrouves": [],
     "possibles": [],
@@ -2490,7 +2490,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 449,
+    "duree_ms": 417,
     "plafond": 66,
     "retrouves": [
      "docs/EXCELLENCE_GRAPHIQUE.md",
@@ -2517,7 +2517,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 410,
+    "duree_ms": 407,
     "plafond": 68,
     "retrouves": [
      "agents/_skills/audit-documentaire/SKILL.md",
@@ -2545,7 +2545,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 332,
+    "duree_ms": 354,
     "plafond": 72,
     "retrouves": [
      "docs/GRAPHIC_STUDIO.md"
@@ -2788,7 +2788,7 @@
       "RETIRED_QUANTITY"
      ]
     },
-    "duree_ms": 453,
+    "duree_ms": 500,
     "plafond": 72,
     "retrouves": [
      "docs/validation/RELECTURE_LINGUISTIQUE_R02.md"
@@ -2810,7 +2810,7 @@
       "CHANGED_TOGETHER"
      ]
     },
-    "duree_ms": 323,
+    "duree_ms": 335,
     "plafond": 73,
     "retrouves": [
      "docs/EVALUATION_AGENTS.md"
@@ -2847,7 +2847,7 @@
       "CHANGED_TOGETHER"
      ]
     },
-    "duree_ms": 576,
+    "duree_ms": 541,
     "plafond": 73,
     "retrouves": [
      "docs/INSTALLATION_SIMPLE_FEDORA45.md"
@@ -2881,7 +2881,7 @@
       "CHANGED_TOGETHER"
      ]
     },
-    "duree_ms": 495,
+    "duree_ms": 478,
     "plafond": 76,
     "retrouves": [
      "docs/RECHERCHE_LOCALE_SOURCES.md",
@@ -3124,7 +3124,7 @@
       "COUNTS_SIBLINGS"
      ]
     },
-    "duree_ms": 1027,
+    "duree_ms": 1142,
     "plafond": 76,
     "retrouves": [
      "STATUS.md",
@@ -3273,7 +3273,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 1949,
+    "duree_ms": 1348,
     "plafond": 78,
     "retrouves": [
      "STATUS.md",
@@ -3455,7 +3455,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 1478,
+    "duree_ms": 1431,
     "plafond": 79,
     "retrouves": [
      "STATUS.md",
@@ -3513,7 +3513,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 419,
+    "duree_ms": 411,
     "plafond": 80,
     "retrouves": [
      "docs/validation/G05_T7_CONSOLIDATION.md"
@@ -3535,7 +3535,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 421,
+    "duree_ms": 411,
     "plafond": 82,
     "retrouves": [
      "docs/validation/V1_QUALIFICATION.md"
@@ -3559,7 +3559,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 922,
+    "duree_ms": 887,
     "plafond": 84,
     "retrouves": [
      "docs/validation/G11_2_RESULTATS.md"
@@ -3588,7 +3588,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 1118,
+    "duree_ms": 854,
     "plafond": 85,
     "retrouves": [
      "docs/G11_CHANGEMENT.md"
@@ -3615,8 +3615,8 @@
    "precision": "9 / 12 (75.0%)",
    "lecture_moyenne": 0.67,
    "lecture_maximum": 2,
-   "duree_totale_ms": 110,
-   "duree_maximum_ms": 10
+   "duree_totale_ms": 111,
+   "duree_maximum_ms": 9
   },
   "cas": [
    {
@@ -3639,7 +3639,7 @@
     "id": "PET-02",
     "NOW": {},
     "LATER": {},
-    "duree_ms": 9,
+    "duree_ms": 7,
     "retrouves": [],
     "possibles": [],
     "oublies": [
@@ -3706,7 +3706,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 7,
+    "duree_ms": 8,
     "retrouves": [
      "docs/supervision.md"
     ],
@@ -3725,7 +3725,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 5,
+    "duree_ms": 6,
     "retrouves": [
      "docs/securite.md"
     ],
@@ -3760,7 +3760,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 10,
+    "duree_ms": 9,
     "retrouves": [
      "docs/livraison.md"
     ],
@@ -3797,7 +3797,7 @@
      ]
     },
     "LATER": {},
-    "duree_ms": 6,
+    "duree_ms": 7,
     "retrouves": [
      "docs/reseau.md"
     ],
@@ -3821,7 +3821,7 @@
     "id": "PET-13",
     "NOW": {},
     "LATER": {},
-    "duree_ms": 5,
+    "duree_ms": 6,
     "retrouves": [],
     "possibles": [],
     "oublies": [],
