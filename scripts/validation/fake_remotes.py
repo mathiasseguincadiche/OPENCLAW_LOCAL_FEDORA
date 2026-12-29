@@ -36,6 +36,7 @@ class FakeRemotes:
         self.blobs: dict[str, str] = {}
         self.blocks = {BLOCK: "Texte initial", OTHER: "Autre bloc"}
         self.edited = 0
+        self.written: dict[str, int] = {}  # a block has its own date, not its neighbours'
         self.fail: set[str] = set()  # "METHOD /path/suffix" answered by HTTP 500
         self.lose: set[str] = set()  # done here, but the answer never arrives
         self.on_request: Callable[[str, str], None] | None = None
@@ -86,9 +87,9 @@ class FakeRemotes:
         return [call for call in self.calls if call["method"] != "GET"]
 
     def block(self, ident: str) -> dict[str, Any]:
-        text = self.blocks[ident]
+        text, minute = self.blocks[ident], self.edited + self.written.get(ident, 0)
         return {"id": ident, "type": "paragraph", "archived": False, "has_children": False,
-                "last_edited_time": f"2026-12-26T10:{self.edited:02d}:00Z",
+                "last_edited_time": f"2026-12-26T10:{minute:02d}:00Z",
                 "parent": {"type": "page_id", "page_id": PAGE},
                 "paragraph": {"rich_text": [{
                     "type": "text", "plain_text": text, "href": None,
@@ -101,7 +102,7 @@ class FakeRemotes:
             _, _, kind, ident, *rest = path.split("/")
             if method == "PATCH" and kind == "blocks":
                 self.blocks[ident] = body["paragraph"]["rich_text"][0]["text"]["content"]
-                self.edited += 1
+                self.written[ident] = self.written.get(ident, 0) + 1
                 return self.block(ident)
             if method != "GET" or (kind == "pages" and ident != PAGE):
                 raise KeyError(path)

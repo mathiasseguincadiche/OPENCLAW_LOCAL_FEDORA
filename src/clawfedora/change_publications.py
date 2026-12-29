@@ -78,7 +78,7 @@ CHOICES = {
 }
 _DATES = ("prepared_at", "approved_at", "attempted_at", "verified_at", "observed_at")
 _DIGESTS = ("base_sha256", "expected_sha256", "context_sha256", "observed_sha256",
-            "approved_sha256", "basis_sha256")
+            "approved_sha256", "basis_sha256", "group_sha256")
 
 
 class PublicationStateError(cd.ChangeError):
@@ -460,6 +460,7 @@ def prepare(project: Path, plan: dict[str, Any], base: dict[str, str | None]) ->
             item.setdefault("destinations", []).append(row)
         guard(row, link["expected_sha256"])
         kept = {name: None for name in ("approved_at", "approved_sha256", "attempted_at",
+                                        "group_sha256",
                                         "receipt", "receipt_state", "result", "remote",
                                         "verified_at", "proof", "observed_sha256", "observed_at",
                                         "observed_ref", "divergence")}
@@ -473,11 +474,48 @@ def prepare(project: Path, plan: dict[str, Any], base: dict[str, str | None]) ->
     _each(project, links, act)
 
 
+def _is_of(row: dict[str, Any], plan: dict[str, Any], link: dict[str, Any]) -> bool:
+    """This row is still waiting for this very preparation: same words, same way to go there."""
+    _kind, _operation, identity = _identity(plan, link["to"])
+    return row["state"] == PREPARED and row.get("expected_sha256") == link["expected_sha256"] \
+        and all(row.get(name) == value for name, value in identity.items())
+
+
+def _prepared(item: dict[str, Any], plan: dict[str, Any], link: dict[str, Any]) -> dict[str, Any]:
+    row = find(item, link["to"])
+    if row is None or not _is_of(row, plan, link):
+        raise PublicationStateError(f"{link['to']} : un aperçu plus récent ou un autre envoi a "
+                                    "remplacé cette préparation, rien n'est parti")
+    return row
+
+
+def enroll(reference: Path, identifier: str, plans: list[dict[str, Any]], group: str) -> None:
+    """One code was accepted for exactly these destinations: written once, for all or for none.
+    Each of them is still approved, sent and proven alone, when its turn comes."""
+    with cd._lock(reference):
+        dossier = _open(reference, identifier)
+        places = []
+        for plan in plans:
+            for link in plan["links"]["rows"]:
+                row = _prepared(_line(dossier, link["item"]), plan, link)
+                row |= {"group_sha256": group,
+                        "reason": "code accepté pour un ensemble, envoi à son tour"}
+                places.append(row["to"])
+        cd._history(dossier, "approuver-ensemble", destinations=places, approved_sha256=group)
+        _save(reference, dossier)
+
+
+def group_done(reference: Path, identifier: str, group: str, results: list[str]) -> None:
+    with cd._lock(reference):
+        dossier = _open(reference, identifier)
+        cd._history(dossier, "ensemble-termine", by="publication", approved_sha256=group,
+                    results=results)
+        _save(reference, dossier)
+
+
 def approve(project: Path, plan: dict[str, Any], approved_sha256: str) -> None:
     def act(_dossier: dict[str, Any], item: dict[str, Any], link: dict[str, Any]) -> None:
-        row = find(item, link["to"])
-        if row is None or row.get("expected_sha256") != link["expected_sha256"]:
-            raise PublicationStateError(f"{link['to']} : préparation absente du dossier")
+        row = _prepared(item, plan, link)
         step(row, APPROVED, "code accepté", approved_at=now(), approved_sha256=approved_sha256)
 
     _each(project, plan["links"], act)
@@ -500,6 +538,8 @@ def stop(project: Path, plan: dict[str, Any], reason: str, *, certain: bool,
         row = find(item, link["to"])
         if row is None or row["state"] not in {PREPARED, APPROVED, ATTEMPTED}:
             return
+        if state is not None and not _is_of(row, plan, link):
+            return  # a refused code says nothing about what another code already sent
         step(row, state or (FAILED if certain else UNCERTAIN), reason[:600],
              receipt_state="STOPPED" if row.get("receipt") else None,
              **({"remote": facts} if facts else {}))
@@ -560,7 +600,8 @@ def operation(runtime: Path, *, wait: float = 2.0) -> Iterator[bool]:
 
 
 def _unfinished(row: dict[str, Any]) -> bool:
-    return tracked(row) and (row["state"] == APPROVED or row["state"] == ATTEMPTED
+    return tracked(row) and (row["state"] == APPROVED or row["state"] == PREPARED
+                             and bool(row.get("group_sha256")) or row["state"] == ATTEMPTED
                              and row.get("receipt_state") != "DONE")
 
 
@@ -605,6 +646,10 @@ def recover(reference: Path) -> list[str]:
 
 
 def _recover_row(reference: Path, row: dict[str, Any]) -> None:
+    if row["state"] == PREPARED:  # its code covered a whole and is spent
+        step(row, OBSOLETE, "ensemble interrompu avant cet envoi : rien n'est parti, aperçu et "
+             "code à refaire")
+        return
     try:
         receipt = _receipt(reference, row)
     except (OSError, ValueError):
@@ -1323,6 +1368,10 @@ def render(reference: Path, identifier: str, name: str | None = None) -> str:
         if cd.effective_state(item) == "PROPOSE" and (
                 missing := published(item, dossier["source"]["repository"])):
             lines.append("   Avant VERIFIE : " + exact(" ; ".join(missing)))
+    if name is None and any(
+            cd.effective_state(item) == "PROPOSE" for item in dossier["items"]):
+        lines += ["", f"`/depot ensemble {identifier}` montre ce qui peut partir avec un seul "
+                      "code, dans la conversation du projet de référence."]
     if not shown:
         lines.append("Aucune destination suivie : rien n'a été préparé ni publié d'ici.")
     return "\n".join([*lines, "", "Ces états viennent de la dernière lecture demandée, pas d'une "

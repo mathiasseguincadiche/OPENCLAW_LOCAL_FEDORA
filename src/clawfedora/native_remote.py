@@ -48,6 +48,7 @@ from clawfedora.project_common import (
     assert_no_symlinks,
     failure_message,
     now,
+    project_path,
     read_json,
     write_json,
 )
@@ -59,6 +60,7 @@ COMMANDS = tuple(SERVICES)
 MAX_ARGS = 6_000
 MAX_SHOWN = 90_000  # characters a person can be asked to read before one approval
 RECEIPTS = "context/remote-operations"
+TOGETHER, MAX_TOGETHER = "ensemble", 5  # destinations covered by one code, at most
 MAX_LISTED = 10
 READ, WRITE = "lecture", "publication"
 JOBS = {READ: "remote-read", WRITE: "remote-write"}
@@ -79,6 +81,9 @@ HELP = {
 - `/depot verifier DOSSIER LIGNE` : relit la PR et le dépôt, sans rien envoyer.
 - `/depot travail propriétaire/dépôt SHA atelier/branche jalon chemin,chemin` :
   PR brouillon du jalon en cours.
+- `/depot ensemble DOSSIER` : liste ce qui peut partir ensemble. `/depot ensemble DOSSIER
+  LIGNE,LIGNE:page` : montre tout, PR et blocs Notion, puis donne un seul code pour cinq
+  destinations au plus. `:depot` ou `:page` ne garde qu'un côté de la ligne.
 - `/depot passages livrables …` ou `/depot passages travail …` : montre les textes Notion privés
   que cette PR rendrait publics. Sans ton accord écrit, elle est refusée.
 
@@ -309,19 +314,28 @@ def _folder(runtime: Path) -> Path:
     return folder
 
 
-def _waiting(runtime: Path, project: Path) -> dict[str, Any]:
-    """The last Notion comparison of this exact project."""
+def _view(project: str, block: str) -> str:
+    return f"{project}.{block}.view.json"
+
+
+def _waiting(runtime: Path, project: Path, block: str | None = None) -> dict[str, Any]:
+    """The last Notion comparison of this exact project, or its last one for this block."""
     path = _folder(runtime) / f"{project.name}.json"
     if path.is_symlink() or not path.is_file():
         raise ValueError("aucune modification Notion préparée : `/page modifier`")
     view = read_json(path)
+    if block is not None and view.get("block") != block:
+        path = path.with_name(_view(project.name, block))
+        if path.is_symlink() or not path.is_file():
+            raise ValueError("aucune modification préparée pour ce bloc : `/page modifier`")
+        view = read_json(path)
     if view.get("created_at") != read_json(project / "project.json").get("created_at"):
         raise ValueError("aucune modification Notion préparée pour ce projet")
     return view
 
 
 def _edit(runtime: Path, project: Path, plan: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
-    view = _waiting(runtime, project)
+    view = _waiting(runtime, project, plan["block"])
     file = str(view["file"])
     if re.fullmatch(r"[0-9a-f]{32}\.plan\.json", file) is None:
         raise ValueError("aperçu Notion illisible")
@@ -334,7 +348,8 @@ def _edit(runtime: Path, project: Path, plan: dict[str, Any]) -> tuple[dict[str,
     digest = saved.pop("manifest_sha256", None)
     # What is shown is what the engine will send, not a second copy of it.
     if (digest != notion_write._digest(saved) or digest != view["manifest"]
-            or saved["new_text"] != view["new"] or saved["page_id"] != view["page"]):
+            or saved["new_text"] != view["new"] or saved["page_id"] != view["page"]
+            or saved["block_id"] != view["block"]):
         raise ValueError("aperçu Notion altéré : préparez-en un nouveau")
     rows = ["**Texte actuel** :  ", *_rows(view["old"]), "", "**Texte qui le remplacera** :  ",
             *_rows(view["new"])]
@@ -423,6 +438,194 @@ def _question(runtime: Path, project: Path, plan: dict[str, Any]
     return {}, ["**Nouveau texte proposé** :  ", *_rows(notion_write._text(plan["text"]))]
 
 
+# ----------------------------------------------------- several destinations, one code
+
+def _drafts(runtime: Path, reference: Path, dossier: dict[str, Any], item: dict[str, Any]
+            ) -> tuple[list[dict[str, Any]], list[str]]:
+    """The draft this line still needs, and what stays out of the common code, with its reason."""
+    state, name = change_dossier.effective_state(item), item["id"]
+    if state != "PROPOSE":
+        return [], [f"{name}, dépôt : ligne {state}, aucune proposition à envoyer"]
+    decision, repository = item["decision"], dossier["source"]["repository"]
+    mission = project_path(runtime, str(decision["mission"]))
+    stages: dict[str, dict[str, str]] = {}
+    for row in decision["proposal"]["files"]:
+        if place := row.get("destination"):
+            stages.setdefault(row["path"].removesuffix("/" + place), {})[place] = row["sha256"]
+    if not stages:
+        return [], [f"{name}, dépôt : liste de changements, à reporter à la main"]
+    if decision["proposal"]["replacement"] != change_missions.SIMPLE:
+        return [], [f"{name}, dépôt : document personnel ou retouché, à approuver seul avec "
+                    "`/depot livrables` dans la conversation de sa mission"]
+    sha = change_dossier._latest_reference(reference, repository)["commit"]
+    ready, left = [], []
+    for stage, files in stages.items():
+        rows = [change_publications.find(item, change_publications.github_place(repository, path))
+                for path in files]
+        try:
+            for row, expected in zip(rows, files.values(), strict=True):
+                change_publications.guard(row, expected)
+        except change_publications.PublicationStateError as exc:
+            left.append(f"{name}, dépôt : {exc}")
+            continue
+        # A new branch for each new attempt, the same one while a preview is read page by page.
+        tried = [sum(event["to"] == change_publications.ATTEMPTED for event in row["history"])
+                 for row in rows if row]
+        tried = [count for count in tried if count]
+        seed = hashlib.sha256(json.dumps(
+            [reference.name, dossier["id"], name, stage, sha, files, tried]).encode()).hexdigest()
+        slug = re.sub(r"[^a-z0-9]+", "-", f"{dossier['id']}-{name}".casefold()).strip("-")[-40:]
+        found = github_pr.inventory(_stage(mission, stage))
+        mixed = set(found) != set(files) or any(found.values())
+        ready.append({"project": mission.name, "kind": "github-livrables", "repo": repository,
+                      "sha": sha, "branch": f"atelier/ens-{slug}-{seed[:10]}", "stage": stage,
+                      **({"only": sorted(files)} if mixed else {})})
+    return ready, left
+
+
+def _blocks(runtime: Path, reference: Path, dossier: dict[str, Any], item: dict[str, Any]
+            ) -> tuple[list[dict[str, Any]], list[str]]:
+    """The Notion comparisons already read for this line and still usable."""
+    folder, name = _folder(runtime), item["id"]
+    views: dict[str, tuple[Path, dict[str, Any]]] = {}
+    for path in sorted(folder.glob("*.view.json")):
+        with contextlib.suppress(OSError, ValueError, KeyError):
+            view = read_json(path)
+            if (view.get("dossier"), view.get("item")) != (dossier["id"], name):
+                continue
+            holder = project_path(runtime, str(view["project"]))
+            if change_publications.reference_of(holder)[0] == reference and (
+                    view["block"] not in views or views[view["block"]][1]["at"] < view["at"]):
+                views[view["block"]] = holder, _waiting(runtime, holder, view["block"])
+    ready, left = [], []
+    again = f"relis le bloc avec `/page modifier <lien> pour {dossier['id']} {name}`"
+    for block, (holder, view) in views.items():
+        row = change_publications.find(
+            item, change_publications.notion_place(view["page"], block))
+        label = f"{name}, page, bloc {block[:8]}"
+        try:
+            change_publications.guard(row, change_publications.digest(view["new"]))
+        except change_publications.PublicationStateError as exc:
+            left.append(f"{label} : {exc}")
+            continue
+        if os.path.lexists(folder / (view["file"] + ".attempted.json")) or (
+                row is not None and row["at"] >= view["at"] and row["state"] in {
+                    change_publications.FAILED, change_publications.OBSOLETE,
+                    change_publications.REFUSED, change_publications.VERIFIED}):
+            left.append(f"{label} : ce texte a déjà servi, a été refusé ou n'est plus valable ; "
+                        f"{again}")
+        elif _expired(folder / view["file"]):
+            left.append(f"{label} : comparaison trop ancienne ; {again}")
+        elif _retouched(reference, holder, view):
+            left.append(f"{label} : texte retouché à la main depuis notre dernier envoi, à "
+                        "approuver seul (`/page relire`)")
+        else:
+            ready.append({"project": holder.name, "kind": "notion-modifier",
+                          "page": view["page"], "block": block})
+    if not views and any(row.get("kind") == change_publications.NOTION
+                         and row["state"] != change_publications.VERIFIED
+                         for row in item.get("destinations", [])):
+        left.append(f"{name}, page : aucun texte prêt ; {again}")
+    return ready, left
+
+
+def _expired(path: Path) -> bool:
+    try:
+        notion_write._require_fresh_plan(notion_write._load(path).get("created_at"))
+    except (OSError, ValueError):
+        return True
+    return False
+
+
+def _retouched(reference: Path, holder: Path, view: dict[str, Any]) -> bool:
+    """The block no longer holds what was last written from here: someone worked on it."""
+    sent = [row for project in {reference, holder} for row in _receipts(project)
+            if row.get("block") == view["block"] and row.get("state") == "DONE"
+            and row.get("expected_sha256")]
+    return bool(sent) and max(sent, key=lambda row: str(row["at"]))["expected_sha256"] \
+        != change_publications.digest(view["old"])
+
+
+def _together(runtime: Path, project: Path, rest: list[str]) -> dict[str, Any] | str:
+    """The list of what is ready, or the exact plan of the lines a person named."""
+    if len(rest) not in (1, 2):
+        raise ValueError("usage : `/depot ensemble DOSSIER`, puis `/depot ensemble DOSSIER "
+                         "LIGNE,LIGNE:page`")
+    reference, _request = change_publications.reference_of(project)
+    if reference != project:
+        raise ValueError("un ensemble se prépare dans la conversation du projet de référence "
+                         f"`{reference.name}`")
+    dossier = change_publications._open(reference, rest[0])
+    sides = {"depot": _drafts, "page": _blocks}
+    if len(rest) == 1:
+        lines = [f"**Prêt à partir ensemble** · dossier `{dossier['id']}`", ""]
+        for item in dossier["items"]:
+            tried = [name for name, side in sides.items()
+                     if change_dossier.effective_state(item) == "PROPOSE" or side is _blocks]
+            for name in tried:
+                ready, kept = sides[name](runtime, reference, dossier, item)
+                lines += [f"- prêt : `{item['id']}:{name}` · {exact(item['target'])}" + (
+                    f" · bloc {op['block'][:8]}" if "block" in op else "") for op in ready]
+                lines += [f"- à part : {exact(text)}" for text in kept]
+        if len(lines) == 2:
+            lines.append("Rien n'est prêt.")
+        return "\n".join([*lines, "", f"Choisis : `/depot ensemble {dossier['id']} "
+                          "LIGNE,LIGNE:page`. Tout sera montré avant le code."])
+    names = rest[1].split(",")
+    if len(set(names)) != len(names) or any(
+            name.partition(":")[0] in names for name in names if ":" in name):
+        raise ValueError("une ligne est nommée deux fois")
+    operations: list[dict[str, Any]] = []
+    left: list[str] = []
+    for word in names:
+        name, colon, side = word.partition(":")
+        if colon and side not in sides:
+            raise ValueError("après la ligne : `:depot` ou `:page`")
+        item = change_publications._line(dossier, name)
+        for build in ([sides[side]] if colon else list(sides.values())):
+            found, aside = build(runtime, reference, dossier, item)
+            operations += found
+            left += aside
+    if not operations:
+        raise ValueError("rien ne peut partir ensemble : " + " ; ".join(
+            left or ["aucun texte prêt pour ces lignes"]))
+    # Drafts first: they wait for a merge. A Notion page changes at once.
+    operations.sort(key=lambda op: op["kind"] != "github-livrables")
+    return {"kind": TOGETHER, "dossier": dossier["id"], "operations": operations, "left": left}
+
+
+def _group(runtime: Path, project: Path, plan: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
+    """Every operation as it would be shown alone, one after the other, and nothing else."""
+    rows, approved, places = [], [], []
+    count = len(plan["operations"])
+    for number, asked in enumerate(plan["operations"], 1):
+        holder = project_path(runtime, str(asked["project"]))
+        if asked["kind"] not in ("github-livrables", "notion-modifier") or "disclose" in asked:
+            raise ValueError("cette opération s'approuve seule")
+        full, digest, shown = _build(runtime, holder, _asked(asked))
+        links = full.get("links")
+        if links is None or links["dossier"] != plan["dossier"] \
+                or change_publications.reference_of(holder)[0] != project:
+            raise ValueError("une opération n'appartient pas à ce dossier")
+        places += [row["to"] for row in links["rows"]]
+        approved.append({"project": holder.name, "digest": digest, "plan": {
+            name: full[name] for name in ("kind", "repo", "sha", "branch", "page", "block", "links")
+            if name in full}})
+        rows += ["", f"**━━ Envoi {number} sur {count} ━━**  ", *shown]
+    if len(set(places)) != len(places):
+        raise ValueError("une même destination apparaît deux fois")
+    if len(places) > MAX_TOGETHER:
+        raise ValueError(f"{len(places)} destinations, {MAX_TOGETHER} au plus par code : choisis "
+                         "moins de lignes")
+    head = [f"- Destination {number} : {exact(place)}  " for number, place in enumerate(places, 1)]
+    head += [f"- ⚠ **Non compris dans cet accord** : {exact(text)}  " for text in plan["left"]]
+    head += ["- Un seul code pour cette liste exacte. Les envois partent dans cet ordre, chacun "
+             "une fois. Un échec n'annule pas ce qui est fait et ne relance rien.  "]
+    if {op["kind"] for op in plan["operations"]} == {"github-livrables", "notion-modifier"}:
+        head.append("- La page Notion change tout de suite ; la PR attend ta fusion.  ")
+    return {"approved": approved}, [*head, *rows]
+
+
 # Kind -> (action, title, tokens required, tokens used when present, builder).
 Builder = Callable[[Path, Path, dict[str, Any]], tuple[dict[str, Any], list[str]]]
 KINDS: dict[str, tuple[str, str, tuple[str, ...], tuple[str, ...], Builder]] = {
@@ -439,6 +642,8 @@ KINDS: dict[str, tuple[str, str, tuple[str, ...], tuple[str, ...], Builder]] = {
                         _question),
     "notion-modifier": (WRITE, "Remplacer un bloc Notion",
                         ("notion-lecture", "notion-ecriture"), (), _edit),
+    # Its tokens are those of its operations, each opened for its own sending only.
+    TOGETHER: (WRITE, "Publications approuvées ensemble", (), (), _group),
 }
 NAMES = {"repo": "Dépôt", "sha": "Commit", "branch": "Nouvelle branche", "stage": "Dossier",
          "paths": "Périmètre déclaré", "milestone": "Jalon", "only": "Fichiers choisis",
@@ -485,7 +690,9 @@ def _target(plan: dict[str, Any]) -> str:
 def _offer(runtime: Path, project: Path, plan: dict[str, Any], command: str, page: str) -> str:
     full, digest, rows = _build(runtime, project, plan)
     if sum(len(row) for row in rows) > MAX_SHOWN:
-        raise ValueError("contenu trop long pour être relu ici : réduisez-le, ou utilisez la "
+        raise ValueError("contenu trop long pour être relu en une fois : choisis moins de lignes"
+                         if plan["kind"] == TOGETHER else
+                         "contenu trop long pour être relu ici : réduisez-le, ou utilisez la "
                          "commande de publication du terminal")
     text, last = approval_view.page(rows, digest, page, command, sign="/")
     if not last:
@@ -494,6 +701,8 @@ def _offer(runtime: Path, project: Path, plan: dict[str, Any], command: str, pag
                              "entier : simplifiez-le")
         return text
     action, title, required, optional, _builder = KINDS[plan["kind"]]
+    for one in full.get("approved", []):
+        required = tuple(dict.fromkeys((*required, *KINDS[one["plan"]["kind"]][2])))
     missing = [kind for kind in (*required, *optional)
                if (state := remote_tokens.state(runtime, kind)) != "présent"
                and not (kind in optional and state == "absent")]
@@ -503,11 +712,15 @@ def _offer(runtime: Path, project: Path, plan: dict[str, Any], command: str, pag
                 f"{missing[0]}`.")
     if "links" in full:
         change_publications.prepare(project, full, full["links"]["base"])
+    for one in full.get("approved", []):
+        change_publications.prepare(project_path(runtime, one["project"]), one["plan"],
+                                    one["plan"]["links"]["base"])
     pending = chat_approvals.issue(runtime, project.name, action, _target(plan), digest,
                                    title, payload=full)
+    alone = "ce seul ensemble" if plan["kind"] == TOGETHER else "cette seule opération"
     effect = ("Rien n'est encore envoyé." if action == WRITE else
               "Rien n'est encore lu. Cette lecture ne modifie rien à distance.")
-    return (f"{text}\n\n{effect} Pour autoriser cette seule opération, tapez exactement "
+    return (f"{text}\n\n{effect} Pour autoriser {alone}, tapez exactement "
             f"(valable 15 minutes, une seule fois) :\n\n```\n/{pending.phrase()}\n```")
 
 
@@ -571,7 +784,12 @@ def command(runtime: Path, project: Path, op: str, args: str) -> str:
         plan["disclose"] = rest.pop().removeprefix(private_texts.MARK)
     if text and name != "modifier":
         raise ValueError(f"une seule ligne attendue : `/{op}` montre l'usage")
-    if plan["kind"] == "notion-relire" and not rest:
+    if name == TOGETHER and op == "depot":
+        made = _together(runtime, project, rest)
+        if isinstance(made, str):
+            return made
+        plan = made
+    elif plan["kind"] == "notion-relire" and not rest:
         view = _waiting(runtime, project)
         plan = {"kind": "notion-modifier", "page": view["page"], "block": view["block"]}
     elif plan["kind"] == "notion-modifier" and rest:
@@ -769,12 +987,17 @@ def _compare(runtime: Path, project: Path, plan: dict[str, Any]) -> str:
     path = folder / f"{project.name}.json"
     if path.is_symlink():
         raise ValueError("aperçu lié refusé")
-    write_json(path, {
+    view: dict[str, Any] = {
+        "project": project.name, "at": now(),
         "created_at": read_json(project / "project.json").get("created_at"), "file": file,
         "manifest": made["manifest_sha256"], "page": plan["page"], "block": plan["block"],
         "old": old, "new": plan["text"],
-        **{name: plan[name] for name in ("dossier", "item") if name in plan}})
-    path.chmod(0o600)
+        **{name: plan[name] for name in ("dossier", "item") if name in plan}}
+    for place in (path, folder / _view(project.name, plan["block"])):
+        if place.is_symlink():
+            raise ValueError("aperçu lié refusé")
+        write_json(place, view)
+        place.chmod(0o600)
     return "comparaison prête : /page relire la montre et donne le code qui écrit"
 
 
@@ -792,6 +1015,8 @@ def _spend(runtime: Path, project: Path, action: str, code: str) -> chat_approva
 
     def current(item: chat_approvals.Pending) -> str:
         asked.update(item.payload or {})
+        if "approved" in asked:
+            _each_still(runtime, asked)
         return _build(runtime, project, _asked(item.payload))[1]
 
     def outdated(reason: str) -> None:
@@ -814,14 +1039,86 @@ def _spend(runtime: Path, project: Path, action: str, code: str) -> chat_approva
     return outcome.pending
 
 
+def _each_still(runtime: Path, group: dict[str, Any]) -> None:
+    """One operation that moved refuses the whole code; only this one loses its preparation."""
+    for asked, one in zip(group["operations"], group["approved"], strict=True):
+        _same(runtime, asked, one)
+
+
+def _same(runtime: Path, asked: dict[str, Any], one: dict[str, Any]) -> dict[str, Any]:
+    """The operation built again: exactly what was read and approved, or nothing."""
+    holder = project_path(runtime, one["project"])
+    try:
+        full, digest, _rows_shown = _build(runtime, holder, _asked(asked))
+        if digest != one["digest"]:
+            raise ValueError(REFUSALS["changed"])
+    except (OSError, ValueError) as exc:
+        reason = failure_message(exc)
+        with contextlib.suppress(OSError, ValueError):
+            change_publications.stop(holder, one["plan"], "accord périmé : " + reason,
+                                     certain=True, state=change_publications.OBSOLETE)
+        raise ValueError(f"{_label(one)} : {reason}") from exc
+    return full
+
+
+def _label(one: dict[str, Any]) -> str:
+    rows = one["plan"]["links"]["rows"]
+    names = ", ".join(sorted({row["item"] for row in rows}))
+    if "block" in one["plan"]:
+        return f"{names} · bloc Notion {one['plan']['block'][:8]}"
+    paths = [row["to"].split(":", 2)[2] for row in rows]
+    return f"{names} · {paths[0]}" + (f" et {len(paths) - 1} autre(s)" if len(paths) > 1 else "")
+
+
+def _all(repo: Path, runtime: Path, project: Path, group: dict[str, Any], digest: str) -> str:
+    """One sending after the other. Each is checked again, approved, sent once and recorded
+    alone: what fails neither undoes nor repeats anything."""
+    change_publications.enroll(  # what cannot be written is not sent
+        project, group["dossier"], [one["plan"] for one in group["approved"]], digest)
+    said: list[str] = []
+    failed: list[str] = []
+    for asked, one in zip(group["operations"], group["approved"], strict=True):
+        holder = project_path(runtime, one["project"])
+        try:
+            with worker_lock(runtime):
+                full = _same(runtime, asked, one)
+                change_publications.approve(holder, full, one["digest"])
+            text = _execute(repo, runtime, holder, full, _target(full), one["digest"], digest)
+        except Exception as exc:  # the next destinations are independent, and were approved too
+            text = "non abouti : " + failure_message(exc)
+            with contextlib.suppress(OSError, ValueError):  # only if it was not approved yet
+                change_publications.stop(holder, one["plan"], text, certain=True,
+                                         state=change_publications.OBSOLETE)
+            failed.append(_label(one)[:60])
+        said.append(f"{len(said) + 1}. {_label(one)[:80]} : {text[:150]}")
+    with contextlib.suppress(OSError, ValueError):  # each row and receipt already says it
+        change_publications.group_done(project, group["dossier"], digest, said)
+    # The conversation may cut a long result: what failed comes first.
+    head = f"{len(said) - len(failed)} envoi(s) sur {len(said)} fait(s)." + (
+        f" Ensemble incomplet, rien n'est relancé. Non abouti : {' ; '.join(failed)}."
+        if failed else "")
+    text = "\n".join([head, f"État exact : `/changement destinations {group['dossier']}`", *said])
+    if len(failed) == len(said):
+        raise ValueError(text)
+    return text
+
+
 def _once(repo: Path, runtime: Path, project: Path, action: str, code: str) -> str:
     with worker_lock(runtime):  # when busy, the code is not spent
         pending = _spend(runtime, project, action, code)
     plan = pending.payload or {}
+    if plan["kind"] == TOGETHER:
+        return _all(repo, runtime, project, plan, pending.digest)
+    return _execute(repo, runtime, project, plan, pending.target, pending.digest)
+
+
+def _execute(repo: Path, runtime: Path, project: Path, plan: dict[str, Any], target: str,
+             digest: str, group: str | None = None) -> str:
+    """One approved operation, sent once, with its own token and its own receipt."""
     linked = "links" in plan
-    _action, title, required, optional, _builder = KINDS[plan["kind"]]
-    receipt: dict[str, Any] = {"target": pending.target, "title": title, "at": now(),
-                               "approved_sha256": pending.digest}
+    action, title, required, optional, _builder = KINDS[plan["kind"]]
+    receipt: dict[str, Any] = {"target": target, "title": title, "at": now(),
+                               "approved_sha256": digest, **({"group": group} if group else {})}
     if plan["kind"] == "notion-modifier":
         receipt |= {"block": plan["block"],
                     "expected_sha256": change_publications.digest(plan["new"])}
@@ -899,5 +1196,5 @@ def _keep_previous(project: Path, plan: dict[str, Any]) -> str:
 def _asked(payload: dict[str, Any] | None) -> dict[str, Any]:
     """What the person asked, without what the preparation had added to it."""
     asked = ("kind", "repo", "sha", "branch", "stage", "milestone", "paths", "page", "block",
-             "text", "only", "disclose", "dossier", "item")
+             "text", "only", "disclose", "dossier", "item", "operations", "left")
     return {name: payload[name] for name in asked if name in payload} if payload else {}

@@ -6,7 +6,7 @@
 
 **Transferts explicites :** les scénarios **38 et 44 restent `PARTIAL`** dans le relevé G11-2. Leurs parties locales — reprise, contexte, règles et destinations — sont testées ; l'expiration et l'annulation des approbations de publication restent à qualifier en **G11-4**, sans faux mécanisme d'approbation en G11-2. Le scénario **37 est `PARTIAL`** depuis le contre-audit CA-605-04 : une demande répétée ne crée rien, mais une première mission au texte finalement inchangé garde ses propres copies ([détail](G11_3_RESULTATS.md#scénario-37-ce-qui-est-prouvé)).
 
-**Suite en G11-4A :** les parties S des scénarios 14 à 18, 21, 24, 25, 38, 44, 47, 48, 58 et 71 sont jouées ([relevé](G11_4A_RESULTATS.md#3-scénarios-officiels)). Les parties C des publications rattachées à un dossier et toutes les parties P restent à jouer.
+**Suite en G11-4A :** les parties S des scénarios 14 à 18, 21, 24, 25, 38, 44, 47, 48, 58 et 71 sont jouées ([relevé](G11_4A_RESULTATS.md#3-scénarios-officiels)). **G11-4B** rejoue 14, 21, 24, 47, 48 et 58 pour un ensemble de destinations ([relevé](G11_4B_RESULTATS.md#3-scénarios-officiels)). Les parties C des publications rattachées à un dossier et toutes les parties P restent à jouer.
 
 | Type | Où | Ce que cela prouve |
 | --- | --- | --- |

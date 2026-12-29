@@ -4,6 +4,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Un code pour plusieurs destinations G11-4B — 29 décembre 2026
+
+- `/depot ensemble` montre jusqu'à cinq destinations GitHub et Notion d'un dossier, puis donne un seul code. Chaque envoi est contrôlé, fait une fois et prouvé séparément. [Guide](docs/G11_CHANGEMENT.md#plusieurs-destinations-avec-un-seul-code).
+- Une reprise ne refait pas ce qui est réussi ; un envoi incertain est relu avant tout. Un document personnel garde son propre code.
+- Plusieurs blocs Notion peuvent être préparés à la suite.
+- G11-4B-01 : un second code pour la même ligne n'efface plus le suivi d'une PR déjà ouverte.
+- [Résultats et limites](docs/validation/G11_4B_RESULTATS.md) : GitHub, Notion et modèles simulés ; réception physique `NOT_RUN`.
+
 ### Second contre-audit de la PR 606 — 29 décembre 2026
 
 - CA-606-04 : une source jointe avec `avec` reste suivie après la publication, et dans les dossiers suivants. `/changement detacher` arrête ce suivi, avec une raison.

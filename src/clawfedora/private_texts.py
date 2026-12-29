@@ -93,11 +93,13 @@ def private_texts(project: Path) -> list[str]:
     texts: list[str] = []
     for holder in _holders(project):
         texts += [str(row["text"]) for row in kept_texts(holder)]
-        waiting = holder.parent.parent / "state/native-remote" / f"{holder.name}.json"
-        if waiting.is_symlink():
-            raise PrivateTextError("aperçu Notion lié refusé")
-        if waiting.is_file():
-            texts.append(str(read_json(waiting).get("old", "")))
+        previews = holder.parent.parent / "state/native-remote"
+        for waiting in (previews / f"{holder.name}.json",
+                        *sorted(previews.glob(f"{holder.name}.*.view.json"))):
+            if waiting.is_symlink():
+                raise PrivateTextError("aperçu Notion lié refusé")
+            if waiting.is_file():
+                texts.append(str(read_json(waiting).get("old", "")))
         for folder in ("intake", "sources"):
             for page in sorted((holder / folder).glob("Notion-*/**/*.md")):
                 if page.is_symlink():

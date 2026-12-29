@@ -1,11 +1,11 @@
 
-[← Guide](GUIDE.md) · [Architecture G11](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) · [Résultats G11-2](validation/G11_2_RESULTATS.md) · [Résultats G11-3](validation/G11_3_RESULTATS.md) · [Résultats G11-4A](validation/G11_4A_RESULTATS.md)
+[← Guide](GUIDE.md) · [Architecture G11](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) · [Résultats G11-2](validation/G11_2_RESULTATS.md) · [Résultats G11-3](validation/G11_3_RESULTATS.md) · [Résultats G11-4A](validation/G11_4A_RESULTATS.md) · [Résultats G11-4B](validation/G11_4B_RESULTATS.md)
 
 # Suivre les conséquences d’un changement
 
 Le dossier de changement conserve ce qui doit être relu après une modification technique, les décisions prises et les preuves de leur contexte. Une **mission de mise à jour**, que toi seul lances, prépare les nouvelles versions à côté des documents actuels. Rien n’est remplacé ni publié à ta place.
 
-**État du lot :** G11-2 et G11-3 sont fusionnés. G11-4A (destinations suivies, publications une par une) est développé, à contre-auditer. G11-4B (approbation groupée) n’est pas commencé. La réception sur Fedora et les essais avec les vrais comptes restent `NOT_RUN`.
+**État du lot :** G11-2, G11-3 et G11-4A (destinations suivies, publications une par une) sont fusionnés. G11-4B (un seul code pour plusieurs destinations) est développé, à contre-auditer. La réception sur Fedora et les essais avec les vrais comptes restent `NOT_RUN`.
 
 ## Où sont les données ?
 
@@ -278,6 +278,35 @@ Le `LIEN` est celui du **bloc** : dans Notion, « Copier le lien du bloc ». Un 
 
 **Revenir en arrière.** Sur Notion : `/page retour N`, aperçu, code. Sur GitHub : une nouvelle PR. Un retour est une publication comme une autre.
 
+### Plusieurs destinations avec un seul code
+
+Dans la conversation du **projet de référence** :
+
+1. Prépare chaque texte Notion avec `/page modifier LIEN pour ID ITEM`. Les PR n’ont rien à préparer de plus.
+2. `/depot ensemble ID` liste ce qui est prêt, et ce qui reste à part, avec la raison.
+3. `/depot ensemble ID I-03,I-05:page` montre tout en entier, puis donne **un** code. `I-03` prend tout ce qui est prêt pour la ligne ; `:depot` ou `:page` n’en prend qu’un côté.
+4. Tape le code. Les envois partent l’un après l’autre : les PR brouillons, puis Notion.
+
+| Règle | Détail |
+| --- | --- |
+| Cinq destinations au plus | Un fichier d’une PR compte pour une destination |
+| Liste exacte | Ajouter ou retirer une ligne donne un nouveau code ; l’ancien meurt |
+| Une seule fois | Le code n’autorise rien pour la suite |
+| Tout ou rien **avant** le départ | Si un texte, un commit ou une décision a changé, rien ne part |
+| Chacun pour soi **après** le départ | Chaque envoi est contrôlé encore une fois. Un échec n’annule pas les autres et rien n’est relancé |
+
+**Ce qui garde son propre code :**
+
+- un document écrit ou retouché à la main ;
+- un bloc Notion retouché depuis notre dernier envoi ;
+- un passage privé que tu veux rendre public.
+
+L’écran le dit : « Non compris dans cet accord ». Aujourd’hui, ClawFedora considère un document comme personnel s’il ne peut pas prouver l’avoir écrit. La plupart de tes documents existants auront donc leur propre code pour GitHub.
+
+**Reprendre.** Refais `/depot ensemble ID …` : ce qui est vérifié ou déjà en PR n’est pas renvoyé. Un envoi incertain doit d’abord être relu. Un bloc Notion en échec demande un nouveau `/page modifier`.
+
+**Attention.** La page Notion change tout de suite. La PR, elle, attend ta fusion. Pour changer Notion seulement après la fusion, envoie d’abord `I-03:depot`, puis `I-03:page`.
+
 ### Quand les deux côtés ne disent pas la même chose
 
 `/changement divergence ID ITEM` montre l’attendu, l’observé et la dernière version commune. Sans elle, l’écran dit « aucune base fiable ». Rien n’est fusionné. Tu choisis avec `/changement trancher ID ITEM CHOIX raison` :
@@ -320,6 +349,6 @@ L’export contient la carte, les dossiers et l’état de suivi, pas une copie 
 
 - Une suggestion `LATER` n’est pas une obligation démontrée ; son absence ne prouve pas l’absence de conséquence.
 - Un document non lu n’est jamais considéré comme conforme. Notion n’est pas contrôlé par l’analyse locale.
-- Les approbations groupées et les publications coordonnées sont pour G11-4B. Rien n’est surveillé en direct : un état distant date de ta dernière lecture demandée.
+- Un code groupé couvre un seul dossier et n’a jamais été joué avec de vrais comptes. Rien n’est surveillé en direct : un état distant date de ta dernière lecture demandée.
 - Les résultats du moteur G11-1B restent ceux publiés, avec une généralisation réelle encore limitée sur OpsDesk.
 - Les tests logiciels et le harnais Node ne valent pas, à eux seuls, trajet OpenClaw réel `C`. Le workflow natif utilise l’archive OpenClaw `2026.12.21` vérifiée et Node 24 ; ses contrôles de chargement, d’enregistrement des 33 commandes, de lecture et d’autorisation sont distingués des exécutions locales dans [le rapport G11-2](validation/G11_2_RESULTATS.md). La réception Fedora/B580/comptes réels `P` reste `NOT_RUN`.
