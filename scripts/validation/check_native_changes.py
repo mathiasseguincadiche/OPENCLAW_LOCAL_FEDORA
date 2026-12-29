@@ -465,14 +465,15 @@ def opsdesk(s: Change, alpha: str, _beta: str) -> dict[str, Any]:
 
     def look(moment: str) -> None:
         row = s.row("github", name)
-        copies = s.path(ALPHA) / "intake"
+        known = cd._load_state(s.path(ALPHA))["repositories"][GITHUB]["last_analysis"]["target"]
         out["moments"][moment] = {
             "line": s.state(name), "destination": row.get("state"),
             "remote": (row.get("remote") or {}).get("step"),
             "main_sha256": _sha(s.fake.commits[s.fake.refs["main"]][name]),
             "main_commit": s.fake.refs["main"],
-            "copy_sha256": sorted({_sha(p.read_text(encoding="utf-8"))
-                                   for p in copies.glob(f"*/{name}")}),
+            # The copy the project really works with: the last commit it has read.
+            "copy_commit": known["commit"], "copy_sha256": cd._content_sha(
+                cd._snapshot_for_ref(s.path(ALPHA), GITHUB, known), name),
             "writes": len(s.fake.writes()),
             "pulls": [pull["state"] for pull in s.fake.pulls]}
 
@@ -658,7 +659,7 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
             "40_original_kept_until_the_merge": ok(
                 all(m[at]["main_sha256"] == o["original_sha256"]
                     and m[at]["main_commit"] == o["case"]["after"]
-                    and o["original_sha256"] in m[at]["copy_sha256"]
+                    and m[at]["copy_sha256"] == o["original_sha256"]
                     for at in ("before", "prepared", "open", "open_read_again"))
                 and m["before"]["writes"] == m["prepared"]["writes"] == 0
                 and m["prepared"]["pulls"] == []),
@@ -673,9 +674,11 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
                 and o["closed_too_early"] is False and "refus" in o["early"].lower()),
             "40_verified_after_the_merge_only": ok(
                 m["merged_not_read"]["line"] == "PROPOSE" and o["dossiers"] == 1
+                and m["merged_not_read"]["copy_sha256"] == o["original_sha256"]
                 and m["merged"]["line"] == "VERIFIE" and m["merged"]["destination"] == "VERIFIEE"
                 and m["merged"]["main_sha256"] == o["proposed_sha256"]
-                and o["proposed_sha256"] in m["merged"]["copy_sha256"]),
+                and m["merged"]["copy_sha256"] == o["proposed_sha256"]
+                and m["merged"]["copy_commit"] == o["merge_commit"]),
             "40_merge_confirmed_by_the_pull_request": ok(
                 (proof["remote"] or {}).get("step") == "PR_FUSIONNEE"
                 and bool((proof["remote"] or {}).get("merged_at")) and bool(proof["proof"])
