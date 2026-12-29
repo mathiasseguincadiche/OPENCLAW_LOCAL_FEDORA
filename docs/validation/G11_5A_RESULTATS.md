@@ -86,6 +86,8 @@ Document suivi : `docs/diagrams/README.md`. Le contenu est comparé par empreint
 
 ## 5. Jeu réservé (scénario 73)
 
+> **Mise à jour du 29 décembre 2026.** ChatGPT a joué ce jeu : `PASS`, six critères bloquants tenus, rappel implicite de 30,77 % sous l'objectif de 50 %. [Chiffres et empreintes](G11_6_RESULTATS.md#1-point-de-départ). Le texte ci-dessous est celui d'avant l'essai.
+
 `NOT_RUN`. ChatGPT a écrit douze cas et a retrouvé le fichier. Claude n'en connaît que l'empreinte : `75ca836dd4fa292d51b512d8dc4df5e29c2746f256ca16a44c049a4dc922461f`.
 
 Le moteur de repérage est **figé** et ne sera pas réglé après l'ouverture. Sur les 54 cas connus, chaque résultat est identique à celui de G11-1B. Un seul de ses fichiers a changé depuis : le lecteur de règles accepte `depends_on`, ajouté en G11-2.

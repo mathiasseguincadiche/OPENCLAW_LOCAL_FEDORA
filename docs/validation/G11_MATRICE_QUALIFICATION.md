@@ -10,6 +10,8 @@
 
 **Suite en G11-5A :** les parties S et C sont rejouées sur un seul commit ([relevé](G11_5A_RELEVE.md), [résultats](G11_5A_RESULTATS.md)). Restent le 37, `PARTIAL`, et le 73, `NOT_RUN` tant que le [jeu réservé n'est pas joué](G11_5A_JEU_RESERVE.md). Les parties P restent à jouer.
 
+**Depuis :** ChatGPT a joué le jeu réservé, et le scénario 73 est `PASS` sur `270cad1148647a9bea449c80ef36a0dd71db8e71`, avec un rappel implicite de 30,77 %. Un [moteur amélioré](G11_6_RESULTATS.md) est proposé ; il attend un second jeu réservé.
+
 | Type | Où | Ce que cela prouve |
 | --- | --- | --- |
 | **S** | Tests automatiques, données inventées, faux services | La logique et les refus |
