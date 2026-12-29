@@ -48,6 +48,10 @@ MAJOR = re.compile(r"\b(?:versions? majeures?|major (?:versions?|upgrades?)|mont
 DELIVERY = re.compile(r"\b(?:ci|cd|ci/cd|livraisons?|integration continue|pipelines?|workflows?|"
                       r"continuous integration|delivery)\b")
 GENERAL = {"readme", "status", "changelog", "index", "summary"}
+# Usual pages of any repository: their title names a field without describing the project.
+USUAL = GENERAL | {"security", "roadmap", "contributing", "license", "code_of_conduct"}
+MAX_THEME_PAGES = 2
+MAX_SUBJECT_PAGES = 6
 # Order of the review queue. STRONG hints are always shown first; the others fill the
 # usual reading limit and the rest stays listed under « LATER ».
 ORDER = {"CONTRADICTION": 0, "DECLARED": 1, "STRONG": 2, "MEDIUM": 3, "WEAK": 4}
@@ -290,6 +294,55 @@ class _Analysis:
         self.new_links()
         self.contract()
         self.co_changes(signals)
+        self.named(pairs)
+        self.themes(signals)
+
+    def _searchable(self, path: str) -> bool:
+        """A present technical source: neither a page, nor dated evidence, nor a lock file."""
+        return not (sig.is_document(path) or sig.is_historical(path)
+                    or sig.LOCKS.fullmatch(PurePosixPath(path).name))
+
+    def named(self, pairs: dict[str, tuple[str, str]]) -> None:
+        """A control or a script that starts naming a page, or its folder, concerns it."""
+        pages = [p for p in self.docs if sig.suffix(p) in sig.MARKDOWN]
+        for path in self.changed:
+            if not self._searchable(path) or self.kinds.get(path) not in ("ADDED", "MODIFIED"):
+                continue
+            old, new = pairs.get(path) or ("", self.text(self.after, path) or "")
+            _, gained = sig.split_lines(old, new)
+            now = "\n".join(gained)
+            for name in pages if now else ():
+                folders = [f.as_posix() for f in PurePosixPath(name).parents if len(f.parts) >= 2]
+                for target in [name, *folders]:
+                    # A page at the root has a short name: only a quoted one is a path.
+                    edge = (r"(?<![\w./-])", r"/?(?![\w/-])") if "/" in target else (
+                        r"[\"'`]", r"[\"'`]")
+                    pattern = re.compile(edge[0] + re.escape(target) + edge[1])
+                    if target in now and pattern.search(now):
+                        self.add(name, path, "OBSERVED", "MEDIUM", "NAMED_BY_SOURCE",
+                                 f"`{path}` nomme maintenant "
+                                 + ("cette page" if target == name else f"le dossier `{target}`"))
+                        break
+
+    def themes(self, signals: dict[str, sig.Signals]) -> None:
+        """« backup.yaml » concerns the page about « Sauvegardes », when few pages are."""
+        about = {}
+        for name, document in self.docs.items():
+            stem = PurePosixPath(name).stem
+            if (document.kind == "text" and not sig.is_historical(name)
+                    and stem.casefold() not in USUAL):
+                title = next((x for x in document.lines if x.startswith(("# ", "= "))), "")
+                about[name] = sig.themes(f"{stem} {title}")
+        for path in self.changed:
+            known = signals.get(path)
+            if (not self._searchable(path) or sig.TESTS.search(path) or path not in self.kinds
+                    or known is not None and not known.functional):
+                continue
+            for theme in sorted(sig.themes(PurePosixPath(path).stem)):
+                pages = [name for name in about if theme in about[name]]
+                for name in pages if len(pages) <= MAX_THEME_PAGES else ():
+                    self.add(name, path, "COMPUTED", "MEDIUM", "SAME_THEME",
+                             f"page consacrée au même sujet que `{path}` : {theme}")
 
     def cited(self, path: str) -> dict[str, tuple[list[int], bool]]:
         """Documents naming this exact path, by link or by text."""
@@ -431,6 +484,7 @@ class _Analysis:
         self.quantities(signals, docs)
         self.upgrades(signals, docs)
         self.collections(signals, docs)
+        self.settings(signals, docs)
         self.commands(signals, docs)
         self.delivery(path, docs)
         self.subjects(signals, docs)
@@ -521,9 +575,27 @@ class _Analysis:
                         f"compte {size} éléments ; « {group['name']} » en avait {size} ({what})",
                         "STRONG", most=6)
 
+    def settings(self, signals: sig.Signals, docs: dict[str, sig.Document]) -> None:
+        """A page listing the settings of a file is incomplete when one is added."""
+        known, came = sorted(signals.settings), sorted(signals.new_settings)
+        if len(known) < 2 or not came:
+            return
+        hits = {}
+        for p, document in docs.items():
+            seen = [lines[0] for name in known if (lines := document.find(name))]
+            if len(seen) >= 2 and len(seen) * 3 >= len(known) * 2 and not all(
+                    document.find(name) for name in came):
+                hits[p] = sorted(set(seen))
+        self.spread(hits, signals.path, "LISTS_SETTINGS",
+                    f"énumère les réglages de `{signals.path}` ; ajout de "
+                    + ", ".join(came[:3]), "STRONG")
+
     def commands(self, signals: sig.Signals, docs: dict[str, sig.Document]) -> None:
         for command in sorted(signals.commands):
-            hits = {p: d.find(command) for p, d in docs.items() if command in d.code}
+            exact = re.compile(r"(?<![\w-])" + re.escape(command) + r"(?![\w-])")
+            hits = {p: d.find(command) for p, d in docs.items()
+                    if (command in d.code if sig.is_document(signals.path)
+                        else any(exact.search(span) for span in d.code))}
             self.spread(hits, signals.path, "RETIRED_COMMAND",
                         f"donne encore la commande « {command[:80]} », retirée de "
                         f"`{signals.path}`", "STRONG")
@@ -568,7 +640,7 @@ class _Analysis:
                     for p, d in docs.items() if pattern.search(d.folded)}
             current = [p for p in hits if not sig.is_historical(p)]
             # A rare word designates a subject; a frequent one does not.
-            if 0 < len(current) <= max(3, len(docs) // 12):
+            if 0 < len(current) <= max(3, min(MAX_SUBJECT_PAGES, len(docs) // 12)):
                 self.spread(hits, signals.path, "SAME_SUBJECT",
                             f"parle du réglage modifié (« {subject}… »)", "MEDIUM")
 
@@ -691,7 +763,7 @@ class _Analysis:
         counts = Counter(p for c in commits for p in c)
         for path in self.changed:
             origin = str(self.moved_to[path]["from"]) if path in self.moved_to else path
-            if (path in signals and not signals[path].functional
+            if (path in signals and not signals[path].functional or sig.is_historical(path)
                     or self.before is not None and self.kinds.get(path) != "MODIFIED"):
                 continue
             mine = [c for c in commits if origin in c]
@@ -701,8 +773,7 @@ class _Analysis:
                 # A page touched by every commit follows the calendar, not this file.
                 if counts[name] * 2 > len(commits) and len(commits) >= 6:
                     continue
-                steady = together >= 3 and together * 5 >= len(mine) * 3 and (
-                    PurePosixPath(name).stem.casefold() not in GENERAL)
+                steady = PurePosixPath(name).stem.casefold() not in GENERAL
                 self.add(name, path, "COMPUTED", "MEDIUM" if steady else "WEAK",
                          "CHANGED_TOGETHER",
                          f"modifié avec `{path}` dans {together} commits sur {len(mine)} "

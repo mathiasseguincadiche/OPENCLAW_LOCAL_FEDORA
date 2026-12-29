@@ -31,6 +31,32 @@ LOCKS = re.compile(r"(?:package-lock\.json|npm-shrinkwrap\.json|pnpm-lock\.yaml|
 TESTS = re.compile(r"(?:^|/)(?:tests?|__tests__|spec)/|(?:^|/)test_[^/]+$|[._](?:test|spec)\.\w+$")
 CODE = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".go", ".rs", ".java", ".c", ".cpp", ".css",
         ".html", ".sql"}
+ENVIRONMENT = re.compile(r"\b[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b")
+READS_ENVIRONMENT = re.compile(r"environ|getenv|\benv\b", re.I)
+TARGET = re.compile(r"^([A-Za-z][\w-]*)[ \t]*:(?!=)", re.M)
+# The same subject in English, as files name it, and in French, as pages name it.
+_THEMES = {word: theme for theme, words in {
+    "sauvegarde": "backup restore snapshot retention offsite recovery sauvegarde restauration "
+                  "copie reprise",
+    "supervision": "monitoring alert alerting alertmanager prometheus grafana metric probe "
+                   "observability supervision surveillance alerte metrique sonde observabilite",
+    "réseau": "network firewall port dns subnet vlan ingress nginx proxy reseau pare parefeu",
+    "accès": "role permission rbac auth authentication login session password user account access "
+             "security droit profil acces securite connexion compte utilisateur "
+             "authentification",
+    "livraison": "pipeline workflow deploy deployment release delivery rollback livraison "
+                 "deploiement publication",
+    "configuration": "settings setting env configuration parameter reglage parametre",
+    "journaux": "log logging logrotate journal journaux journalisation",
+    "stockage": "storage disk volume bucket stockage disque",
+    "base de données": "database db postgres postgresql mysql migration schema base",
+    "installation": "install installation setup bootstrap demarrage installer",
+    "certificat": "certificate cert tls certificat",
+    "courriel": "mail smtp email messagerie courriel notification",
+    "tâches planifiées": "cron schedule scheduler tache planification",
+    "interface": "api endpoint route openapi",
+    "tarif": "price pricing billing invoice tarif prix facturation facture",
+}.items() for word in words.split()}
 SENSITIVE = re.compile(r"passw|secret|token|credential|api_?key|private_?key|mot_de_passe", re.I)
 OPAQUE = re.compile(r"(?=[^\s]{24,})(?=\S*\d)(?=\S*[A-Za-z])[A-Za-z0-9+/=_-]+")
 PIECE = re.compile(r"[A-Za-zÀ-ÿ0-9_~/.-][\wÀ-ÿ./~%+-]*")
@@ -166,6 +192,7 @@ def code_spans(text: str) -> list[str]:
 def quantities(folded_line: str) -> list[tuple[str, float]]:
     """« 14 jours », « deux semaines », « 4 Gio », « 10 % » in one comparable form."""
     found = []
+    folded_line = re.sub(r"\b(?:demi-heure|half an hour|half-hour)\b", "30 minutes", folded_line)
     for number, unit in QUANTITY.findall(folded_line):
         value = float(NUMBERS[number]) if number in NUMBERS else float(number.replace(",", "."))
         if unit in _UNITS:
@@ -173,6 +200,13 @@ def quantities(folded_line: str) -> list[tuple[str, float]]:
             found.append((kind, value * factor))
         found.append(("raw", value))
     return found
+
+
+def themes(text: str) -> set[str]:
+    """General subjects named by a title or a file name, in English or in French."""
+    words = re.findall(r"[a-z]+", fold(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text)))
+    known = (_THEMES.get(w) or _THEMES.get(w.removesuffix("s")) for w in words)
+    return {theme for theme in known if theme}
 
 
 def graphic_text(path: str, raw: str) -> str:
@@ -220,6 +254,8 @@ class Signals:
     upgrades: list[tuple[str, str, str]] = field(default_factory=list)
     collections: list[dict[str, Any]] = field(default_factory=list)
     commands: set[str] = field(default_factory=set)
+    settings: set[str] = field(default_factory=set)
+    new_settings: set[str] = field(default_factory=set)
     words: set[str] = field(default_factory=set)
     context: set[str] = field(default_factory=set)
     subjects: set[str] = field(default_factory=set)
@@ -411,12 +447,38 @@ def analyse(path: str, old: str, new: str, current: set[str]) -> Signals:
     if not document:
         _structure(signals, path, old, new)
         _upgrades(signals, texts, gained)
+        signals.settings = environment(path, old)
+        signals.new_settings = environment(path, new) - signals.settings
+        signals.commands = targets(path, old) - targets(path, new)
     else:
         kept = set(code_spans(new))
         signals.commands = {c for c in code_spans(old) if c not in kept and " " in c}
         plain = {w for w in WORD.findall(fold(" ".join(texts))) if len(w) >= 6}
         signals.words = plain - set(WORD.findall(fold(new))) - STOP
     return signals
+
+
+def environment(path: str, text: str) -> set[str]:
+    """Settings read from the environment. In code, a constant alone is not a setting."""
+    return {name for line in text.splitlines()
+            if suffix(path) not in CODE or READS_ENVIRONMENT.search(line)
+            for name in ENVIRONMENT.findall(line)}
+
+
+def targets(path: str, text: str) -> set[str]:
+    """Short commands a project offers: « make seed », « just test », « npm run build »."""
+    name = PurePosixPath(path).name.casefold()
+    if name in ("makefile", "gnumakefile", "justfile") or name.endswith(".mk"):
+        tool = "just" if name == "justfile" else "make"
+        return {f"{tool} {target}" for target in TARGET.findall(text)}
+    if name == "package.json":
+        try:
+            scripts = json.loads(text)["scripts"]
+            return {f"npm run {script}" for script in scripts} if isinstance(
+                scripts, dict) else set()
+        except (ValueError, KeyError, TypeError, RecursionError):
+            pass
+    return set()
 
 
 def _amounts(signals: Signals, lost: list[tuple[int, str]], lines: list[str], new: str) -> None:
