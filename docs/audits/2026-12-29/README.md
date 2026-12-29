@@ -89,7 +89,10 @@ Même processus qu'avant, avec trois ajouts :
 | Paquets modifiés hors de npm | **Aucun** : 41 367 fichiers installés, dont tout OpenClaw, sont identiques octet pour octet. Seul l'index écrit par npm lui-même change |
 | Signature du registre des 13 paquets remplacés | 13/13 valides |
 | Attestation de provenance (Sigstore) | 12/12 valides. `postcss-selector-parser` n'en publie pas |
-@NATIF@
+| Vrai OpenClaw 2026.12.21, modèles simulés : configuration, outils des sept rôles, taille des consignes, fins de réponse | 4/4 `PASS` |
+| [Sonde des surfaces d'OpenClaw](../../validation/evidence-npm-2026-12-29/probe-report.json) (SHA-256 `f68ce2a79f856885683fda184774e8d46daae7cd789dd1005e3a91ef3586fa8f`) | `PASS`. Mêmes observations qu'avec le candidat précédent |
+
+**Un essai avait échoué.** Au premier passage de la sonde, deux gestes du navigateur ont dépassé leur délai, sur une machine à 25 tâches pour 4 cœurs. La sonde entière a été rejouée sur une machine calme, sans changer le code, et passe. Trois des quatre contrôles avaient aussi été coupés par un délai trop court, puis rejoués.
 
 ## Ce qui reste : `minimatch` dans OpenClaw
 
