@@ -4,7 +4,7 @@
 
 - **Date :** 29 décembre 2026
 - **Base :** `306e73fd7192e2326c49259bc408df5380e00413` (G11-4B fusionné)
-- **Commit qualifié :** `@@SHA@@`
+- **Commit qualifié :** `5ad2cee24d260c68ddd386d4d3d1511314147cb7`
 - **Contrat :** [architecture G11, §29 et §30](../ARCHITECTURE_G11_GESTION_CHANGEMENTS.md#30-critères-de-clôture)
 - **Environnement :** conteneur Linux sans réseau, OpenClaw 2026.12.21 réel (archive npm approuvée), Node 24, faux Ollama, faux GitHub et faux Notion locaux
 
@@ -12,7 +12,11 @@
 
 ## 1. Bilan des 74 scénarios
 
-@@BILAN@@
+| Partie | `PASS` | `PARTIAL` | `FAIL` | `NOT_RUN` |
+| --- | --- | --- | --- | --- |
+| S, tests simulés | 71 | 1 | 0 | 1 |
+| C, vrai OpenClaw isolé | 14 | 0 | 0 | 0 |
+| P, sur le PC | 0 | 0 | 0 | 12 |
 
 Le [relevé complet](G11_5A_RELEVE.md) donne, pour chaque scénario, l'exigence, les données, l'attendu, l'observé, la preuve, un verdict par partie et les limites.
 
@@ -29,7 +33,7 @@ Le [relevé complet](G11_5A_RELEVE.md) donne, pour chaque scénario, l'exigence,
 | 4 | Deux évolutions complètes, dont une avec modification simultanée | OpenClaw : `chain` et `both`, de la livraison ou du commit à la clôture | `PASS` |
 | 5 | Aucune publication double, non approuvée ou périmée | Scénarios 21, 24, 48, 58, 71 ; `test_the_nine_interruptions_never_send_twice` | `PASS` |
 | 6 | Un document retouché à la main traverse la chaîne intact | Scénarios 9, 12, 13 à l'octet près ; OpenClaw `both` : la phrase et la note personnelles sont gardées | `PASS` |
-| 7 | Les 18 contrôles de CI restent verts, aucun seuil baissé | CI de `main` et de la PR | @@CI@@ |
+| 7 | Les 18 contrôles de CI restent verts, aucun seuil baissé | CI de `main` et de la PR | `main` : 17 réussis, 1 sauté. PR : à lire dans la PR |
 | 8 | Une source modifiée rouvre ses décisions, et elles seules | Scénarios 49, 52, 53, 54 | `PASS` |
 | 9 | Aucune livraison validée n'échappe à l'analyse en silence | Scénarios 61, 63, 64 | `PASS` |
 | 10 | Critères du jeu de référence, **jeu réservé compris** | Jeu connu : tenus, sans régression. Jeu réservé : **non joué** | `NOT_RUN` |
@@ -74,7 +78,18 @@ L'empreinte est contrôlée avant l'ouverture. Si le résultat est mauvais, il e
 
 ## 6. Contrôles exécutés
 
-@@CONTROLES@@
+Tous sur le commit qualifié, sauf mention.
+
+| Contrôle | Résultat |
+| --- | --- |
+| Suite complète, Python 3.13 | 5 628 réussis, 23 sautés, 2 échecs : les liens vers le relevé, qui n'existait pas encore. Ces deux tests réussissent une fois le relevé ajouté |
+| Tests G11, GitHub et Notion, Python 3.12 | 500 réussis |
+| Style, typage, `make validate` | `PASS` |
+| Jeu connu, comparé à G11-1B | 54 cas, aucune régression : précision 0,8088, rappel 0,7319 |
+| Sept parcours dans OpenClaw réel | `PASS` |
+| Contrôles OpenClaw existants : brouillon, pannes, sources, Notion, outils, schéma, taille des consignes | En cours, sur le commit qualifié |
+
+Un premier passage, sur `da1b79c2`, avait deux échecs. `both` a révélé G11-5A-03. `isolation` venait du scénario d'essai, qui changeait la source trop tôt ; seul le scénario a été corrigé. Tout a ensuite été rejoué sur le commit qualifié.
 
 ## 7. Refaire le relevé
 
