@@ -1311,13 +1311,25 @@ def summary(dossier: dict[str, Any]) -> list[str]:
     return lines
 
 
-def last_read(dossiers: list[dict[str, Any]]) -> dict[str, str]:
-    """The latest reading of a followed destination, by service. Nothing read, nothing said."""
-    dates = {kind: [str(row["observed_at"]) for dossier in dossiers for item in dossier["items"]
-                    for row in item.get("destinations", [])
-                    if row.get("kind") == kind and row.get("observed_at")
-                    and not row.get("recheck")] for kind in (GITHUB, NOTION)}
-    return {kind: max(values) for kind, values in dates.items() if values}
+def readings(dossiers: list[dict[str, Any]], before: list[str] | None) -> dict[str, Any]:
+    """Which followed destinations were read again, and which were not. Reading one says nothing
+    of the others. ``before``: dossiers already closed when this copy was restored or imported,
+    whose readings belong to the past; ``None`` when nobody knows, so every closed one counts."""
+    read: dict[str, dict[str, str]] = {GITHUB: {}, NOTION: {}}
+    places: set[str] = set()
+    for dossier in dossiers:
+        past = dossier.get("closed") is not None and (before is None or dossier["id"] in before)
+        for item in dossier["items"]:
+            for row in item.get("destinations", []):
+                if row.get("state") == REFUSED:
+                    continue
+                places.add(str(row["to"]))
+                if tracked(row) and row.get("observed_at") and not row.get("recheck") and not past:
+                    kind = read[row["kind"]]
+                    kind[row["to"]] = max(kind.get(row["to"], ""), str(row["observed_at"]))
+    known = {place for kind in read.values() for place in kind}
+    return {"read": {kind: max(rows.values()) for kind, rows in read.items() if rows},
+            "unread": sorted(places - known)}
 
 
 def _short(value: Any) -> str:
