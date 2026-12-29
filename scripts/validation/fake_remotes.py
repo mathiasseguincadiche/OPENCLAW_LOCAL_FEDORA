@@ -37,6 +37,7 @@ class FakeRemotes:
         self.blocks = {BLOCK: "Texte initial", OTHER: "Autre bloc"}
         self.edited = 0
         self.fail: set[str] = set()  # "METHOD /path/suffix" answered by HTTP 500
+        self.lose: set[str] = set()  # done here, but the answer never arrives
         self.on_request: Callable[[str, str], None] | None = None
         fake = self
 
@@ -47,11 +48,11 @@ class FakeRemotes:
             def _answer(self) -> None:
                 raw = self.rfile.read(int(self.headers.get("Content-Length") or 0))
                 body = json.loads(raw) if raw else {}
-                path = self.path.partition("?")[0]
+                path, _, query = self.path.partition("?")
                 token = (self.headers.get("Authorization") or "").removeprefix("Bearer ")
                 fake.calls.append({"method": self.command, "path": path, "body": body,
                                    "token": next((k for k, v in TOKENS.items() if v == token),
-                                                 token and "inconnu")})
+                                                 token and "inconnu"), "query": query})
                 if fake.on_request:
                     fake.on_request(self.command, path)
                 try:
@@ -62,6 +63,9 @@ class FakeRemotes:
                         status, answer = 200, fake.answer(self.command, path, body)
                 except KeyError:
                     status, answer = 404, {"message": "absent"}
+                if any(f"{self.command} {path}".endswith(item) for item in fake.lose):
+                    self.close_connection = True
+                    return
                 data = json.dumps(answer).encode()
                 self.send_response(status)
                 self.send_header("Content-Length", str(len(data)))
@@ -91,7 +95,7 @@ class FakeRemotes:
                     "text": {"content": text, "link": None},
                     "annotations": {"bold": False, "color": "default"}}]}}
 
-    def answer(self, method: str, path: str, body: dict[str, Any]) -> dict[str, Any]:
+    def answer(self, method: str, path: str, body: dict[str, Any]) -> Any:
         root = f"/repos/{REPO}"
         if path.startswith("/v1/"):
             _, _, kind, ident, *rest = path.split("/")
@@ -139,3 +143,98 @@ class FakeRemotes:
                     "draft": body["draft"]}
         return {"/git/trees": {"sha": "c" * 40}, "/git/commits": {"sha": "d" * 40},
                 "/git/refs": {}}[path]
+
+
+class FakeForge(FakeRemotes):
+    """The same loopback server, with real commits: branches, merges, closed pull requests."""
+
+    def __init__(self, repo: str, commits: dict[str, dict[str, str]], head: str) -> None:
+        self.repo, self.commits = repo, {sha: dict(files) for sha, files in commits.items()}
+        self.refs = {"main": head}
+        self.objects: dict[str, str] = {}
+        super().__init__()
+
+    def commit(self, change: dict[str, str | None], branch: str = "main") -> str:
+        """Someone else's commit: ``None`` removes a file."""
+        files = {**self.commits[self.refs[branch]], **change}
+        return self._keep({k: v for k, v in files.items() if v is not None}, branch)
+
+    def _keep(self, files: dict[str, str], branch: str | None) -> str:
+        sha = _sha(json.dumps([len(self.commits), files], sort_keys=True))
+        self.commits[sha] = files
+        if branch:
+            self.refs[branch] = sha
+        return sha
+
+    def merge(self, number: int, **change: str | None) -> str:
+        """What Mathias does on GitHub. ``change``: words modified before the merge."""
+        pull = self.pulls[number - 1]
+        files = {name: text for name, text in self.commits[self.refs[pull["head"]]].items()
+                 if self.commits[pull["start"]].get(name) != text}
+        merged = self.commit({**files, **change})
+        pull |= {"state": "closed", "merged": True, "merge_commit": merged}
+        return merged
+
+    def close_pull(self, number: int) -> None:
+        self.pulls[number - 1]["state"] = "closed"
+
+    def _pull(self, number: int) -> dict[str, Any]:
+        pull = self.pulls[number - 1]
+        return {"number": number, "state": pull["state"], "draft": True,
+                "merged_at": "2027-01-01T00:00:00Z" if pull.get("merged") else None,
+                "merge_commit_sha": pull.get("merge_commit"),
+                "head": {"ref": pull["head"], "repo": {"full_name": self.repo},
+                         "sha": self.refs.get(pull["head"], pull["start"])},
+                "base": {"ref": "main", "repo": {"full_name": self.repo}},
+                "html_url": f"https://github.com/{self.repo}/pull/{number}"}
+
+    def answer(self, method: str, path: str, body: dict[str, Any]) -> Any:
+        root = f"/repos/{self.repo}"
+        if path.startswith("/v1/") or not path.startswith(root):
+            return super().answer(method, path, body)
+        path = path.removeprefix(root)
+        last = path.rpartition("/")[2]
+        if method == "GET":
+            if path == "":
+                return {"default_branch": "main", "archived": False}
+            if path.startswith("/git/ref/heads/"):
+                return {"object": {"sha": self.refs[path.removeprefix("/git/ref/heads/")]}}
+            if path.startswith(("/commits/", "/git/commits/")):
+                self.commits[last]
+                return {"sha": last, "tree": {"sha": last}, "commit": {"tree": {"sha": last}}}
+            if path.startswith("/git/trees/"):
+                files = self.commits[last]
+                self.objects |= {_sha(text): text for text in files.values()}
+                return {"truncated": False, "tree": [
+                    {"path": name, "type": "blob", "mode": "100644", "sha": _sha(text),
+                     "size": len(text.encode())} for name, text in files.items()]}
+            if path.startswith("/git/blobs/"):
+                return {"encoding": "base64",
+                        "content": base64.b64encode(self.objects[last].encode()).decode()}
+            if path == "/pulls":
+                branch = self.calls[-1]["query"].rpartition("%3A")[2] or \
+                    self.calls[-1]["query"].rpartition(":")[2]
+                branch = branch.rpartition(":")[2].replace("%2F", "/")
+                return [self._pull(number) for number, pull in enumerate(self.pulls, 1)
+                        if pull["head"] == branch]
+            if path.startswith("/pulls/") and 0 < int(last) <= len(self.pulls):
+                return self._pull(int(last))
+            raise KeyError(path)
+        if method != "POST":
+            raise KeyError(path)
+        if path == "/git/blobs":
+            self.objects[_sha(body["content"])] = body["content"]
+            return {"sha": _sha(body["content"])}
+        if path == "/git/trees":
+            files = {**self.commits[body["base_tree"]],
+                     **{row["path"]: self.objects[row["sha"]] for row in body["tree"]}}
+            return {"sha": self._keep(files, None)}
+        if path == "/git/commits":
+            return {"sha": body["tree"]}
+        if path == "/git/refs":
+            self.refs[body["ref"].removeprefix("refs/heads/")] = body["sha"]
+            return {}
+        if path == "/pulls":
+            self.pulls.append({**body, "state": "open", "start": self.refs["main"]})
+            return {**self._pull(len(self.pulls)), "draft": body["draft"]}
+        raise KeyError(path)

@@ -135,7 +135,7 @@ def _diff(original: Path, changes: list[tuple[str, bytes]]) -> tuple[list[dict[s
 
 def plan(
     runtime: Path, project_id: str, repo: str, base_sha: str, branch: str,
-    milestone_id: str, allowed: list[str],
+    milestone_id: str, allowed: list[str], disclosed: str | None = None,
 ) -> dict[str, Any]:
     """Offline: compare explicitly selected staged files with the pinned snapshot."""
     repo = source_connectors._safe_repo(repo)
@@ -163,7 +163,7 @@ def plan(
     files, diff = _diff(original, changes)
     proposal = github_pr.make_plan(
         repo=repo, base="main", base_sha=base_sha, branch=branch,
-        changes=stage, allow_workflows=False,
+        changes=stage, allow_workflows=False, disclosed=disclosed,
     )
     # Approval binds user choice, milestone revision, source revision and file bytes.
     identity = {
@@ -189,7 +189,7 @@ def plan(
 def publish(
     runtime: Path, project_id: str, repo: str, base_sha: str, branch: str,
     milestone_id: str, allowed: list[str], *,
-    approve_repo: str, approve_sha256: str, title: str, body: str,
+    approve_repo: str, approve_sha256: str, title: str, body: str, disclosed: str | None = None,
 ) -> dict[str, Any]:
     """One attempt only; no retry or rollback after ambiguous GitHub failures."""
     if approve_repo != repo or not approve_sha256:
@@ -204,7 +204,8 @@ def publish(
     if not remote_tokens.current("GITHUB_TOKEN"):
         raise ValueError("GITHUB_TOKEN absent : aucune publication possible")
     with worker_lock(runtime):
-        preview = plan(runtime, project_id, repo, base_sha, branch, milestone_id, allowed)
+        preview = plan(runtime, project_id, repo, base_sha, branch, milestone_id, allowed,
+                       disclosed)
         if approve_sha256 != preview["approval_sha256"]:
             raise ValueError("plan modifié depuis l'approbation : refaire la prévisualisation")
         project = project_path(runtime, project_id)
@@ -235,7 +236,7 @@ def publish(
             repo=repo, base="main", base_sha=base_sha, branch=branch,
             changes=_directory(project, milestone_id), title=title, body=body,
             approve_repo=repo, approve_manifest=preview["publisher_manifest"],
-            allow_workflows=False,
+            allow_workflows=False, disclosed=disclosed,
         )
         write_json(record, {
             **read_json(record), "state": "CREATED", "url": result["url"],

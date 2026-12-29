@@ -1,11 +1,11 @@
 
-[← Guide](GUIDE.md) · [Architecture G11](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) · [Résultats G11-2](validation/G11_2_RESULTATS.md) · [Résultats G11-3](validation/G11_3_RESULTATS.md)
+[← Guide](GUIDE.md) · [Architecture G11](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md) · [Résultats G11-2](validation/G11_2_RESULTATS.md) · [Résultats G11-3](validation/G11_3_RESULTATS.md) · [Résultats G11-4A](validation/G11_4A_RESULTATS.md)
 
 # Suivre les conséquences d’un changement
 
 Le dossier de changement conserve ce qui doit être relu après une modification technique, les décisions prises et les preuves de leur contexte. Une **mission de mise à jour**, que toi seul lances, prépare les nouvelles versions à côté des documents actuels. Rien n’est remplacé ni publié à ta place.
 
-**État du lot :** G11-2 est fusionné. G11-3 (missions de mise à jour) est développé, à contre-auditer. G11-4 (publications suivies) n’est pas commencé. La réception sur Fedora et les essais avec les vrais comptes restent `NOT_RUN`.
+**État du lot :** G11-2 et G11-3 sont fusionnés. G11-4A (destinations suivies, publications une par une) est développé, à contre-auditer. G11-4B (approbation groupée) n’est pas commencé. La réception sur Fedora et les essais avec les vrais comptes restent `NOT_RUN`.
 
 ## Où sont les données ?
 
@@ -17,6 +17,7 @@ Dans le projet de référence, jamais dans une base externe :
 | `context/documentary-map.json` | Carte documentaire privée et correspondance des livrables |
 | `context/change-state.json` | Dernière référence réellement analysée, reprise et fraîcheur connue |
 | `context/change-snapshots/` | Instantanés locaux nécessaires aux livraisons analysées |
+| `context/notion-textes/` | Anciens textes des blocs Notion, en accès privé (`0600`). Jamais exportés ni envoyés |
 
 Le schéma est celui de la [section 10 de l’architecture](ARCHITECTURE_G11_GESTION_CHANGEMENTS.md#10-modèle-de-données). Les écritures utilisent un fichier temporaire privatif, synchronisé puis renommé atomiquement. Pour synchroniser le répertoire, le temporaire normalisé doit rester sous le parent visé et son parent résolu doit être exactement celui-ci ; le descripteur est ouvert avant la promotion et fermé dans tous les cas. Un verrou local sérialise les décisions. Les limites sont 100 dossiers par projet et 200 conséquences par dossier ; au-delà, l’opération est refusée sans coupe silencieuse.
 
@@ -25,7 +26,7 @@ Un seul dossier reste ouvert par projet et par dépôt. Les références suivant
 ## Ce qui déclenche une analyse
 
 - une livraison seulement après le passage effectif du projet à `COMPLETE` ;
-- une actualisation GitHub approuvée puis enregistrée par `clawfedora-github-refresh`, dans un terminal : cette étape n'a pas encore de commande OpenClaw ;
+- une actualisation GitHub approuvée, par `/depot actualiser` dans OpenClaw ou `clawfedora-github-refresh` dans un terminal ;
 - `/changement analyser` pour une demande manuelle ;
 - `/projet`, `/reprise` ou `/changement reprendre` pour détecter et rattraper une analyse manquante.
 
@@ -51,7 +52,7 @@ Une justification écrite est exigée pour `SANS_OBJET`, `DIFFERENCE_VOULUE`, `N
 
 Plusieurs lignes peuvent recevoir ensemble la même décision, avec une raison : `decider ID i-01,i-02 SANS_OBJET raison`. C’est réservé aux indices calculés et aux décisions identiques à reconduire, 20 lignes au plus, jamais pour un changement structurant. Si une ligne est refusée, aucune n’est modifiée.
 
-`PROPOSE` ne se tape pas : seule une mission livrée, avec un verdict favorable de l’Auditeur, l’enregistre. De là, tu peux demander une correction (`A_ACTUALISER`) ou refuser (`A_EXAMINER`), toujours avec une raison. `PROPOSE → VERIFIE` reste refusé jusqu’à G11-4 : il faut prouver que la destination contient bien la proposition.
+`PROPOSE` ne se tape pas : seule une mission livrée, avec un verdict favorable de l’Auditeur, l’enregistre. De là, tu peux demander une correction (`A_ACTUALISER`) ou refuser (`A_EXAMINER`), toujours avec une raison. `PROPOSE → VERIFIE` demande que [chaque destination](#publier-et-vérifier) ait été relue et contienne exactement la proposition. C’est alors automatique si tu avais approuvé l’envoi.
 
 ### Quand une décision redevient périmée
 
@@ -110,10 +111,15 @@ La commande unique est `/changement`. La consultation demande le scope de lectur
 | `/changement niveau ID mineur\|normal\|structurant [raison]` | Relever le niveau ; l’abaisser exige une raison |
 | `/changement mission ID` | Lignes à actualiser, rôles et découpage proposé |
 | `/changement mission ID ITEM[,ITEM…] [avec CHEMIN[,CHEMIN…]] [livraison]` | Aperçu complet d’une mission, puis code |
+| `/changement detacher ID ITEM CHEMIN raison` | Ne plus suivre une source jointe qui ne sert plus à ce document |
 | `/changement missions [ID]` | Missions du projet et leur état |
 | `/changement proposition ID ITEM` | Différences, origine, limites et verdict d’une proposition |
 | `/changement abandonner-mission ID MISSION raison` | Abandon ; fichiers et preuves gardés |
 | `/changement audit ID` | Mission de contrôle d’un dossier entier |
+| `/changement destinations ID [ITEM]` | Où en est chaque destination ; avec une ligne : versions, dates, reçu, preuve, historique |
+| `/changement divergence ID ITEM` | Les deux côtés et la dernière version commune connue |
+| `/changement trancher ID ITEM CHOIX [--until DATE] raison` | Ta décision sur une divergence |
+| `/changement destination ID ITEM N refuser\|conforme raison` | Refuser une destination, ou juger juste un bloc Notion suivi |
 | `/changement clore ID [avec-reserves] [--exception] [--proof CHEMIN] raison` | Demande de clôture après contrôle |
 | `/changement abandonner ID raison` | Abandon motivé, propositions conservées |
 | `/changement exporter FICHIER` | Export JSON privé, relu et vérifié par empreinte |
@@ -158,6 +164,7 @@ La mission reçoit les fichiers de la référence d’arrivée du dossier, contr
 | Une version arrive pendant la mission | La mission finit sur sa référence, puis les contextes sont comparés |
 | Rien n’a changé pour cette ligne | La proposition reste utilisable |
 | Un fichier ajouté avec `avec` a changé, disparu ou bougé | Toutes les lignes de cette mission sont à réexaminer : ClawFedora ne sait pas laquelle s’en servait. Pour limiter cet effet, prépare une mission par document |
+| Ce fichier change **après la publication** | La ligne revient à examiner et la publication devient `OBSOLETE`. La preuve de la PR est gardée. Rien n’est réécrit |
 | La ligne dépend de ce qui a changé | Le résultat est **obsolète** : gardé, jamais publiable, ligne à examiner |
 
 Le verdict de l’Auditeur vaut pour un commit précis. Il ne dit jamais que tout le projet est à jour.
@@ -210,11 +217,100 @@ Une tâche a deux essais, puis s’arrête. Une coupure garde les tâches finies
 
 ### Vers une PR brouillon
 
-`/depot livrables`, dans la conversation de la mission, compare la proposition au bon commit et refuse un autre dépôt, une autre base ou une proposition obsolète ou refusée. C’est la seule commande acceptée : `/depot travail`, `!github` et le tableau de bord refusent une mission. Le suivi des destinations viendra avec G11-4. Limite : si une tâche produit aussi un PDF ou un fichier Office, son dossier n’est pas accepté par cette commande, qui ne publie que du texte.
+`/depot livrables`, dans la conversation de la mission, compare la proposition au bon commit et refuse un autre dépôt, une autre base ou une proposition obsolète ou refusée. C’est la seule commande acceptée : `/depot travail`, `!github` et le tableau de bord refusent une mission. Le script `github_pr` lancé dans un terminal refuse lui aussi les fichiers d’une mission. La suite est dans [Publier et vérifier](#publier-et-vérifier).
+
+## Publier et vérifier
+
+Une conséquence peut avoir plusieurs destinations : un fichier GitHub, un bloc Notion. **Chacune a son état, son code et sa preuve.** Une réussite sur GitHub ne dit rien de Notion.
+
+| État | Sens | Que faire |
+| --- | --- | --- |
+| `PREPAREE` | Aperçu montré, rien d’envoyé | Taper le code sous 15 minutes, ou refaire l’aperçu |
+| `APPROUVEE` | Code accepté | Attendre ; après une coupure, relire |
+| `TENTEE` | Envoi fait ou en cours. Une PR créée reste ici | Relire la PR, la fusionner ou la fermer, puis vérifier |
+| `INCERTAINE` | On ne sait pas si l’envoi est arrivé | Vérifier. Rien n’est renvoyé avant |
+| `VERIFIEE` | Relue, identique au contenu approuvé | Rien |
+| `ECHEC` | Certain : la destination n’a pas changé | Nouvel aperçu, nouveau code |
+| `OBSOLETE` | Le contenu, le commit ou le contexte a changé | Nouvel aperçu, nouveau code |
+| `REFUSEE` | Tu as dit non, avec une raison | Classer la ligne |
+
+### Actualiser un dépôt
+
+```text
+/projet mon-projet
+/depot actualiser propriétaire/dépôt
+```
+
+L’écran montre la dernière référence gardée et sa date, le dossier ouvert et les limites. Rien n’est lu avant ton code. Ensuite : nouveau commit, fichiers ajoutés, modifiés et supprimés, fichiers non lus, puis l’analyse. Sans SHA, c’est le dernier commit de `main`. Une mission garde sa référence : actualise le projet de référence. En cas de panne, rien n’est enregistré : refais la commande.
+
+### Publier sur GitHub, dans la conversation de la mission
+
+1. `/depot livrables propriétaire/dépôt SHA atelier/branche deliverables/maj-i-03`. Pour un schéma : `diagrams/NOM_DE_LA_TACHE`.
+2. Relis l’aperçu : dépôt, commit, fichiers, lignes ajoutées et retirées, documents personnels, fichiers **non envoyés**, limites.
+3. Tape le code. Une PR **brouillon** est créée. `main` ne change pas.
+4. Relis la PR sur GitHub, puis fusionne-la ou ferme-la toi-même.
+5. Dans le projet de référence : `/depot verifier ID ITEM`, puis `/depot actualiser propriétaire/dépôt`.
+
+**PR créée n’est pas publié.** La ligne devient `VERIFIE` seulement quand GitHub dit que **cette PR est fusionnée** et que le fichier relu sur `main` est exactement celui que tu as approuvé. Le même texte arrivé autrement ne suffit pas : si ta PR est encore ouverte, elle reste en attente ; si elle est fermée sans fusion, la destination passe en « déposé à la main » et c’est toi qui classes la ligne. Si tu modifies le texte avant la fusion, c’est une divergence : la ligne revient vers toi. Quand ta propre publication revient, aucun nouveau dossier ne s’ouvre.
+
+**Texte Notion privé.** Si un fichier reprend un texte Notion gardé sur ton PC, la PR est **refusée** avant tout code. Le refus nomme le fichier, sans citer le texte. Deux choix :
+
+1. retirer le passage du fichier (le plus sûr) ;
+2. le rendre public, si tu le veux vraiment : `/depot passages` suivi de la même commande montre les passages et donne un mot `rendre-public:…` à ajouter à la fin. L’aperçu les montre encore, puis demande le code habituel. Ce mot ne vaut que pour ces passages, ces fichiers et ce commit.
+
+Un passage déjà présent dans la copie du dépôt n’est pas bloqué. Une reformulation ou une traduction n’est **pas** reconnue : relis l’aperçu.
+
+**Fichiers mélangés.** Une PR ne porte que du texte. Si le dossier contient aussi un PDF, un Word ou une image, la commande nomme ces fichiers et te donne la liste des autres. Ajoute cette liste à la fin : `… deliverables/lot guide.md,schema.drawio,schema.svg`. Les fichiers écartés restent affichés, à placer à la main. Un schéma Draw.io et son SVG partent ensemble ; un écart entre leurs valeurs est signalé.
+
+### Publier ou suivre un bloc Notion
+
+| Commande | Effet |
+| --- | --- |
+| `/page suivre LIEN ID ITEM` | Lit le bloc et garde son texte pour comparer plus tard |
+| `/page modifier LIEN pour ID ITEM`, puis le texte à la ligne | Compare, sans écrire |
+| `/page relire` | Montre l’ancien et le nouveau texte, puis donne le code qui écrit |
+| `/page verifier ID ITEM` ou `/page verifier LIEN` | Relit, sans écrire |
+| `/page retour`, puis `/page retour N` | Liste les anciens textes ; prépare le retour du N |
+
+Le `LIEN` est celui du **bloc** : dans Notion, « Copier le lien du bloc ». Un bloc riche, une image ou un bloc avec des sous-blocs reste refusé.
+
+**Limite à connaître.** Notion ne permet pas d’écrire « seulement si le texte n’a pas changé ». Un changement vu avant l’envoi l’arrête. Un mot tapé pendant la seconde de l’envoi serait écrasé, sans détection garantie. L’ancien texte relu est gardé sur ton PC avant chaque envoi. Ne modifie pas la page pendant ce temps.
+
+**Revenir en arrière.** Sur Notion : `/page retour N`, aperçu, code. Sur GitHub : une nouvelle PR. Un retour est une publication comme une autre.
+
+### Quand les deux côtés ne disent pas la même chose
+
+`/changement divergence ID ITEM` montre l’attendu, l’observé et la dernière version commune. Sans elle, l’écran dit « aucune base fiable ». Rien n’est fusionné. Tu choisis avec `/changement trancher ID ITEM CHOIX raison` :
+
+| Choix | Effet |
+| --- | --- |
+| `reference` | Le document est à actualiser |
+| `besoin` | Le document exprime un nouveau besoin : demande notée, rien n’est modifié |
+| `technique` | Changement technique à préparer dans un projet séparé, avec son plan |
+| `garder` | Différence voulue, avec sa raison |
+| `reporter` | Plus tard, avec `--until AAAA-MM-JJ` |
+
+Une page Notion ne modifie jamais du code.
+
+**Combien de temps une source jointe est-elle suivie ?** Tant que le texte écrit avec elle est en place, même dans un nouveau dossier. Le suivi s’arrête dans deux cas : un nouveau texte publié la remplace par ses propres sources, ou tu écris `/changement detacher ID ITEM CHEMIN raison`. `/changement detail ID ITEM` montre les sources suivies. Si une nouvelle mission en oublie une, l’aperçu le dit.
+
+**Une nouvelle version arrive.** Un texte approuvé pour l’ancienne devient `OBSOLETE`, sur GitHub comme sur Notion, même s’il n’a pas bougé. Une PR encore ouverte est signalée : ferme-la. Prépare un nouveau texte ; ou, s’il reste juste, `/depot verifier ID ITEM` ou `/page verifier ID ITEM`, puis `/changement destination ID ITEM N conforme raison`.
+
+### Publication partielle, coupure, résultat incertain
+
+- **Partielle :** `/changement destinations ID` montre ce qui est vérifié et ce qui manque. Refais seulement ce qui manque. La clôture reste refusée.
+- **Coupure :** rouvre le projet. ClawFedora lit ses reçus et dit ce qu’il sait. Rien n’est relancé.
+- **Incertaine :** `/depot verifier` ou `/page verifier`. Une PR déjà créée est reconnue, jamais refaite. Si le bloc contient un troisième texte, l’état reste incertain : regarde l’historique de la page dans Notion, puis décide.
+- **Service injoignable :** l’état ne devient jamais conforme. Une ancienne preuve est marquée « à relire ».
+- **Vérifier toi-même :** ouvre la PR ou le bloc, et compare avec le texte de l’aperçu.
+
+### Où sont les preuves
+
+`/changement destinations ID ITEM` donne la version attendue, la version observée, les dates, le reçu et l’historique. Les reçus sont dans le projet qui a envoyé. Les codes n’y sont jamais.
 
 ## Sauvegarde, restauration, export et import
 
-Les sauvegardes existantes incluent déjà tout `projects/`, donc la carte, les dossiers, les décisions, l’historique et les instantanés. Après restauration, les destinations passent à `NOT_CHECKED_AFTER_RESTORE` et le contexte des dossiers ouverts est à recalculer. Le dossier clos n’est pas réécrit. Si l’état d’un projet est abîmé, il est signalé et ne bloque pas la restauration des autres. Une restauration locale ne confirme jamais l’état actuel de GitHub ou Notion et ne déclenche aucune publication.
+Les sauvegardes existantes incluent déjà tout `projects/`, donc la carte, les dossiers, les décisions, l’historique et les instantanés. Après restauration, les destinations passent à `NOT_CHECKED_AFTER_RESTORE` et le contexte des dossiers ouverts est à recalculer. Le dossier clos n’est pas réécrit. Si l’état d’un projet est abîmé, il est signalé et ne bloque pas la restauration des autres. Une restauration locale ne confirme jamais l’état actuel de GitHub ou Notion et ne déclenche aucune publication. Dans un dossier ouvert, chaque destination est à relire avant tout nouvel envoi, et aucun ancien code ne sert.
 
 L’export volontaire est un JSON privé en mode `0600`, avec empreinte du payload. L’import refuse un format incompatible ou plus récent, une empreinte invalide, un chemin personnel propre à une machine (`/home/…`, `/tmp/…`), un autre dépôt ou un contexte de changement déjà occupé. Les dossiers clos importés sont en `0400`. Les dossiers ouverts sont recalculés au prochain rattrapage.
 
@@ -224,6 +320,6 @@ L’export contient la carte, les dossiers et l’état de suivi, pas une copie 
 
 - Une suggestion `LATER` n’est pas une obligation démontrée ; son absence ne prouve pas l’absence de conséquence.
 - Un document non lu n’est jamais considéré comme conforme. Notion n’est pas contrôlé par l’analyse locale.
-- Les publications coordonnées, les approbations groupées et la vérification distante en direct sont des lots futurs.
+- Les approbations groupées et les publications coordonnées sont pour G11-4B. Rien n’est surveillé en direct : un état distant date de ta dernière lecture demandée.
 - Les résultats du moteur G11-1B restent ceux publiés, avec une généralisation réelle encore limitée sur OpsDesk.
 - Les tests logiciels et le harnais Node ne valent pas, à eux seuls, trajet OpenClaw réel `C`. Le workflow natif utilise l’archive OpenClaw `2026.12.21` vérifiée et Node 24 ; ses contrôles de chargement, d’enregistrement des 33 commandes, de lecture et d’autorisation sont distingués des exécutions locales dans [le rapport G11-2](validation/G11_2_RESULTATS.md). La réception Fedora/B580/comptes réels `P` reste `NOT_RUN`.

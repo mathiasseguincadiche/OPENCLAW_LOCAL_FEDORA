@@ -128,6 +128,7 @@ def sources(s: Remote, alpha: str, beta: str) -> dict[str, Any]:
     remote_tokens.store(s.runtime, path.name, fake_remotes.TOKENS[path.name])
     out["home"] = [s.command(alpha, f"/{op}") for op in ("depot", "page")]
     out["read"] = s.approved(alpha, f"/depot lire {GITHUB} {SHA}")
+    out["refresh"] = s.approved(alpha, f"/depot actualiser {GITHUB}")
     return out
 
 
@@ -138,6 +139,9 @@ def notion(s: Remote, alpha: str, beta: str) -> dict[str, Any]:
     out["blocks_after_compare"] = dict(s.fake.blocks)
     out["write"] = s.approved(alpha, "/page relire")
     out["blocks"] = dict(s.fake.blocks)
+    out["verify"] = s.approved(
+        alpha, f"/page verifier https://www.notion.so/Page-synth-{PAGE}#{BLOCK}")
+    out["kept"] = s.command(alpha, "/page retour")
     return out
 
 
@@ -257,7 +261,7 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
         "other_project_unchanged": ok(o["beta_unchanged"] is True),
     }
     if name == "sources":
-        read = o["read"]
+        read, refresh = o["read"], o["refresh"]
         out |= {
             "commands_registered_once": ok(sorted(o["names"]) == ["depot", "page"]),
             "commands_answer_without_a_model": ok(all(
@@ -269,6 +273,9 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
             "repository_read_with_the_reading_token": ok(
                 "terminé" in read["end"] and read["writes"] == []
                 and read["tokens"] == ["github-lecture"]),
+            "repository_refreshed_with_a_code_and_no_writing": ok(
+                refresh["calls_before_code"] == 0 and "aucun nouveau commit" in refresh["end"]
+                and refresh["writes"] == [] and refresh["tokens"] == ["github-lecture"]),
         }
     if name == "notion":
         compare, write = o["compare"], o["write"]
@@ -284,6 +291,11 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
             "notion_one_block_written_once": ok(
                 write["writes"] == [f"PATCH /v1/blocks/{BLOCK}"]
                 and o["blocks"] == {BLOCK: "Texte corrigé", fake_remotes.OTHER: "Autre bloc"}),
+            "notion_change_read_again_without_writing": ok(
+                o["verify"]["calls_before_code"] == 0 and "vérifié" in o["verify"]["end"]
+                and o["verify"]["writes"] == [] and o["verify"]["tokens"] == ["notion-lecture"]),
+            "notion_previous_text_kept_here": ok(
+                "Texte initial" in o["kept"]["answer"] and o["kept"]["model_requests"] == 0),
         }
     if name == "draft":
         out |= {

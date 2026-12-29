@@ -935,6 +935,13 @@ def _summary(reference: Path, request: dict[str, Any]) -> list[str]:
                     "précis n'est pas connu : si l'un d'eux change, toutes les lignes de cette "
                     "mission sont à réexaminer. Pour limiter cet effet, prépare une mission par "
                     "document")
+    joined_before = {path for line in request["items"]
+                     for path in line["context"].get("joined", {})}
+    if request["type"] == UPDATE and (left := sorted(
+            joined_before - {row["path"] for row in sources["files"]})):
+        rows.append(f"- ⚠ Sources du texte actuel, non jointes cette fois : {exact(', '.join(left))}"
+                    ". Si le nouveau texte s'en sert, refais la commande avec `avec` : sinon elles "
+                    "ne seront plus suivies après sa publication")
     if sources["absent"]:
         rows.append("- Absents : " + exact("; ".join(
             f"{row['path']} ({row['reason']})" for row in sources["absent"][:6])))
@@ -1089,6 +1096,7 @@ def collect(mission: Path, *, at: datetime | None = None) -> dict[str, Any]:
         results = ({} if request["type"] == CONTROL else
                    {line["id"]: _collect_line(dossier, mission, entry, line, review, at, reference)
                     for line in request["items"]})
+        _follow_sources(dossier, mission.name, results, _current(reference, dossier))
         entry |= {"state": COLLECTED, "collected_at": now(), "review_sha256": review,
                   "results": results}
         cd._history(dossier, "mission-livree", mission=mission.name, by="mission",
@@ -1096,6 +1104,20 @@ def collect(mission: Path, *, at: datetime | None = None) -> dict[str, Any]:
         cd._write(cd.dossier_path(reference, dossier["id"]),
                   cd.validate_dossier(dossier, project_id=reference.name))
     return {**base, "status": "COLLECTED", "results": results}
+
+
+def _follow_sources(dossier: dict[str, Any], mission: str, results: dict[str, Any],
+                    after: FolderState) -> None:
+    """Each proposal now depends on the files joined to its mission (CA-606-04). They stay in the
+    context of the line after the publication, until a newer text or a person replaces them."""
+    for item in dossier["items"]:
+        if results.get(item["id"], {}).get("state") != "PROPOSE":
+            continue
+        joined = cd.follow_joined(
+            item["decision"]["proposal"]["joined"], after, cd._missing(after.root),
+            cd.mission_texts(dossier, item, after), item["target"])
+        item["observed_context"] = cd._with_joined(item["observed_context"], joined)
+        item["decision"]["context"] = copy.deepcopy(item["observed_context"])
 
 
 def _collect_line(dossier: dict[str, Any], mission: Path, entry: dict[str, Any],
@@ -1116,6 +1138,9 @@ def _collect_line(dossier: dict[str, Any], mission: Path, entry: dict[str, Any],
             "after": f"reprise par la mission {newer}" if newer else state}]}
     proposal = _proposal(mission, line, reference)
     previous = copy.deepcopy(item["decision"])
+    proposal["earlier_joined"] = copy.deepcopy(
+        (previous["proposal"].get("earlier_joined") if again
+         else (item.get("observed_context") or {}).get("joined")) or {})
     item["decision"] = {
         "state": "PROPOSE", "at": now(), "by": "mission",
         "note": f"Proposition auditée pour le commit {entry['commit']}",

@@ -214,7 +214,8 @@ expectText('61 delivery',await change('native-delivery','reprendre',true),
  ['État global : OUVERT','Livraison validée','Conséquences repérées : 2']);
 console.log('NATIVE_CHANGE_JOURNEYS=PASS scenarios=31,56,61,74 delivery=prepared network=none');
 // G11-3: from a chosen line to an update mission, typed by a person, still without any model.
-for(const words of ['mission '+two+' '+readme,'audit '+two,'abandonner-mission '+two+' m raison'])
+for(const words of ['mission '+two+' '+readme,'audit '+two,'abandonner-mission '+two+' m raison',
+ 'trancher '+two+' '+readme+' garder Voulu','destination '+two+' '+readme+' 1 refuser Non'])
  if(!(await change('native-two',words))?.startsWith('Commande réservée'))
   throw new Error('Native mission write gate accepted a read-only scope: '+words);
 expectText('mission choice',await change('native-two',
@@ -233,6 +234,14 @@ if((await approve.handler(approving)).text.includes('Mission créée'))
 expectText('mission listed',await change('native-two','missions'),['Mission `maj-',readme]);
 expectText('mission isolated',await change('native-one','missions'),['Aucune mission']);
 console.log('NATIVE_UPDATE_MISSION=PASS code=single-use generation=none network=none');
+// G11-4A: destinations and divergences are read by anyone here, decided by a person only.
+expectText('destinations',await change('native-two','destinations '+two+' '+readme),
+ ['README.md','A_ACTUALISER',"pas d'une surveillance"]);
+expectText('divergence',await change('native-one','divergence '+one+' '+readme),
+ ["Rien n'est fusionné",'`besoin`','`technique`']);
+expectText('need noted',await change('native-one',
+ 'trancher '+one+' '+readme+' besoin Un port en plus',true),['sans rien modifier']);
+console.log('NATIVE_DESTINATIONS=PASS read=offline decision=person network=none');
 const registered=registry.tools.flatMap(tool=>tool.names).sort();
 if(JSON.stringify(registered)!==JSON.stringify(expectedTools))
  throw new Error('Native tool registration differs from Python contract');

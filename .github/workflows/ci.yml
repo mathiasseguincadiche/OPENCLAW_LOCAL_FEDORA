@@ -281,7 +281,8 @@ jobs:
   python:
     name: python-${{ matrix.python-version }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    # 5 500 tests avec couverture : 7 à 12 minutes selon la machine de GitHub.
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
