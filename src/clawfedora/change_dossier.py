@@ -1324,9 +1324,10 @@ def destinations_text(report: dict[str, Any]) -> str:
     read = report.get("destinations_read") or {}
     if freshness != "NOT_CHECKED" or not read:
         return freshness
-    return "relues une par une, " + ", ".join(
-        f"{name} le {read[key][:16]}" for key, name in (("github", "GitHub"), ("notion", "Notion"))
-        if key in read) + " ; elles ne sont pas surveillées"
+    return "dernière relecture, " + ", ".join(
+        f"{name} le {read[key][:16]} UTC"
+        for key, name in (("github", "GitHub"), ("notion", "Notion")) if key in read) + (
+        " ; elles ne sont pas surveillées")
 
 
 def _short(commit: Any) -> str:
@@ -1413,7 +1414,7 @@ def render_status(project: Path) -> str:
     lines.append("")
     seen = (report["destinations_read"].get("notion")
             if report["destination_freshness"] == "NOT_CHECKED" else None)
-    notion = f"dernier bloc suivi relu le {seen[:16]}." if seen else "non contrôlé."
+    notion = f"dernier bloc suivi relu le {seen[:16]} UTC." if seen else "non contrôlé."
     for repository, row in report["repositories"].items():
         github = row.get("remote", {}).get("github", "NEVER_CHECKED")
         if isinstance(github, dict):

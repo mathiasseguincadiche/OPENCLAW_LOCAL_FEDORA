@@ -10,6 +10,7 @@ L'attendu est lu dans la matrice, jamais recopié ici. Un essai absent donne ``N
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -26,22 +27,31 @@ MISSION, MISSION2 = "test_change_missions", "test_change_missions_audit"
 SEUL, ENSEMBLE, PRIVE = (
     "test_change_publications", "test_change_publications_together",
     "test_publication_counter_audit")
+DONNEES = "test_g11_matrix_data"
 SIMULTANE = "test_change_publications_simultaneous"
 PORTE, LIVRE, BOUT = (
     "test_change_portability", "test_change_delivery_integration", "test_change_end_to_end")
 
 # Scénario -> essais automatiques, « module::nom ». Un nom exact, jamais un motif.
 ESSAIS: dict[int, tuple[str, ...]] = {
-    1: (f"{IMPACT}::test_version_declaree_qui_diverge",
+    1: (f"{DONNEES}::"
+         "test_1_every_declared_copy_is_found_and_no_archive",
+         f"{IMPACT}::test_version_declaree_qui_diverge",
         f"{IMPACT}::test_version_majeure_et_reseau_retires"),
     2: (f"{IMPACT}::test_ajout_d_un_membre_designe_les_listes_et_les_comptes",),
-    3: (f"{MESURE}::test_moteur_ne_perd_rien_depuis_la_campagne",),
+    3: (f"{DONNEES}::"
+         "test_3_a_removed_service_is_found_in_two_guides_and_not_in_the_journal",
+         f"{MESURE}::test_moteur_ne_perd_rien_depuis_la_campagne",),
     4: (f"{IMPACT}::test_deplacement_certain",),
-    5: (f"{IMPACT}::test_dossier_deplace_et_page_deplacee",),
+    5: (f"{DONNEES}::"
+         "test_5_ten_moved_files_are_ten_moves_and_no_deletion",
+         f"{IMPACT}::test_dossier_deplace_et_page_deplacee",),
     6: (f"{IMPACT}::test_titre_supprime_et_lien_casse_par_la_page",
         f"{IMPACT}::test_reference_vers_un_fichier_supprime"),
     7: (f"{IMPACT}::test_commande_retiree_d_une_procedure",),
-    8: (f"{IMPACT}::test_regle_de_relecture",),
+    8: (f"{DONNEES}::"
+         "test_8_an_adr_reopens_what_its_rule_names_and_says_when_no_rule_exists",
+         f"{IMPACT}::test_regle_de_relecture",),
     9: (f"{MISSION}::test_9_a_custom_diagram_gets_a_list_and_a_lone_svg_is_said",
         f"{MISSION}::test_9_a_diagram_made_here_and_untouched_is_made_again_with_its_svg"),
     10: (f"{IMPACT}::test_texte_des_schemas",
@@ -56,8 +66,12 @@ ESSAIS: dict[int, tuple[str, ...]] = {
          "test_after_both_sides_changed_the_new_texts_stay_proven_once_merged"),
     15: (f"{SEUL}::test_the_previous_text_stays_out_of_every_shared_record",
          f"{PRIVE}::test_private_words_refuse_the_draft_before_any_code"),
-    16: (f"{SEUL}::test_g_offline_nothing_becomes_conform_and_the_resume_is_simple",),
-    17: (f"{SEUL}::test_g_offline_nothing_becomes_conform_and_the_resume_is_simple",),
+    16: (f"{DONNEES}::"
+         "test_16_17_nothing_closes_while_github_and_notion_are_away",
+         f"{SEUL}::test_g_offline_nothing_becomes_conform_and_the_resume_is_simple",),
+    17: (f"{DONNEES}::"
+         "test_16_17_nothing_closes_while_github_and_notion_are_away",
+         f"{SEUL}::test_g_offline_nothing_becomes_conform_and_the_resume_is_simple",),
     18: (f"{SEUL}::test_g_offline_nothing_becomes_conform_and_the_resume_is_simple",
          f"{SORTIE}::test_no_model_or_network_is_needed_by_local_analysis"),
     19: (f"{MISSION}::test_g_19_an_interruption_keeps_what_is_done_and_shows_nothing_as_ready",),
@@ -73,19 +87,25 @@ ESSAIS: dict[int, tuple[str, ...]] = {
     25: (f"{SEUL}::test_a_github_goes_from_a_change_to_a_verified_line",
          f"{SEUL}::test_a_refresh_alone_recognises_the_merged_text",
          f"{SIMULTANE}::test_a_document_that_declares_the_version_is_proven_once_merged"),
-    26: (f"{IMPACT}::test_un_document_plusieurs_motifs_une_seule_ligne",),
+    26: (f"{DONNEES}::"
+         "test_26_two_documents_that_cite_each_other_come_once_each",
+         f"{IMPACT}::test_un_document_plusieurs_motifs_une_seule_ligne",),
     27: (f"{MATRIX}::test_s27_project_without_map_uses_observed_links_and_shows_coverage",
          f"{IMPACT}::test_historique_absent_ne_bloque_rien"),
     28: (f"{SORTIE}::test_old_project_baseline_does_not_rewrite_history",
          f"{IMPACT}::test_mode_noms_seuls_est_annonce"),
     29: (f"{IMPACT}::test_exclusions_de_l_import_github",
          f"{SORTIE}::test_reference_analysis_preserves_coverage_and_deduplicates"),
-    30: (f"{IMPACT}::test_tailles", f"{IMPACT}::test_trop_de_changements_ou_de_fichiers"),
+    30: (f"{DONNEES}::"
+         "test_30_two_thousand_files_are_all_counted",
+         f"{IMPACT}::test_tailles", f"{IMPACT}::test_trop_de_changements_ou_de_fichiers"),
     31: (f"{BOUT}::test_journey_g_two_projects_with_the_same_files_never_mix",
          f"{MISSION}::test_i_two_projects_never_mix",
          f"{SEUL}::test_j_two_projects_never_share_a_destination",
          f"{ENSEMBLE}::test_two_projects_never_mix"),
-    32: (f"{MESURE}::test_moteur_ne_perd_rien_depuis_la_campagne",
+    32: (f"{DONNEES}::"
+         "test_32_a_test_file_alone_proposes_nothing_and_shows_the_coverage",
+         f"{MESURE}::test_moteur_ne_perd_rien_depuis_la_campagne",
          f"{AUDIT}::test_claude_604_24_state_after_an_analysis_without_consequence_is_not_unknown"),
     33: (f"{IMPACT}::test_changement_sans_effet",
          f"{ANALYSE}::test_minor_typo_closes_automatically_but_value_change_does_not"),
@@ -102,8 +122,12 @@ ESSAIS: dict[int, tuple[str, ...]] = {
          "test_backup_restore_preserves_dossier_but_marks_destinations_and_context_to_recheck",
          f"{DOSSIER}::test_history_keeps_the_previous_decision_and_invalidation"),
     40: (),
-    41: (f"{IMPACT}::test_chaque_document_a_un_etat",),
-    42: (f"{IMPACT}::test_ancien_port_encore_ecrit",),
+    41: (f"{DONNEES}::"
+         "test_41_a_document_of_170_000_bytes_is_read_or_named",
+         f"{IMPACT}::test_chaque_document_a_un_etat",),
+    42: (f"{DONNEES}::"
+         "test_42_a_retired_image_is_found_in_three_guides_and_not_in_dated_proofs",
+         f"{IMPACT}::test_ancien_port_encore_ecrit",),
     43: (f"{IMPACT}::test_historique_absent_ne_bloque_rien",),
     44: (f"{ANALYSE}::test_postgresql_17_to_18_reopens_only_the_dependent_decision",
          f"{SEUL}::test_c_a_new_commit_refuses_the_old_preview_and_keeps_other_decisions"),
@@ -136,7 +160,9 @@ ESSAIS: dict[int, tuple[str, ...]] = {
          f"{BOUT}::test_journey_a_real_delivery_dossier_closure_then_publication"),
     62: (f"{LIVRE}::"
          "test_delivery_with_identical_technical_content_records_reference_without_dossier",),
-    63: (f"{LIVRE}::test_analysis_failure_keeps_delivery_complete_and_reprise_recovers_once",
+    63: (f"{DONNEES}::"
+         "test_63_a_lock_then_a_stop_while_writing_end_with_one_whole_dossier",
+         f"{LIVRE}::test_analysis_failure_keeps_delivery_complete_and_reprise_recovers_once",
          f"{SORTIE}::test_analysis_lock_failure_is_visible_and_recoverable"),
     64: (f"{SORTIE}::test_delivery_then_identical_commit_completes_one_reference",),
     65: (f"{SORTIE}::test_unvalidated_delivery_is_never_analysed",),
@@ -158,6 +184,32 @@ ESSAIS: dict[int, tuple[str, ...]] = {
     73: (),
     74: (f"{MATRIX}::test_s74_command_paginates_and_explains_without_a_model",
          f"{AUDIT}::test_scenario_74_detail_answers_six_questions_in_plain_words"),
+}
+# Scénario -> verdicts attendus du vrai OpenClaw. Il les faut tous.
+NATIFS: dict[int, tuple[str, ...]] = {
+    14: ("both.14_nothing_sent_before_a_choice",
+         "stale.14_both_sides_shown_and_nothing_merged",),
+    21: ("partial.21_first_kept_second_failed",
+         "partial.21_nothing_left_to_group",
+         "partial.21_only_the_missing_one_is_sent_again",),
+    24: ("stale.24_changed_text_not_sent",),
+    25: ("chain.25_our_own_merge_opens_nothing",),
+    31: ("isolation.31_two_projects_two_dossiers",),
+    40: ("opsdesk.40_change_found_and_files_left_out_counted",
+         "opsdesk.40_closed_from_commit_to_end",
+         "opsdesk.40_proposal_audited_then_drafted_with_a_code",
+         "opsdesk.40_verified_after_the_merge_only",),
+    47: ("isolation.47_private_passage_refused_before_any_code",),
+    48: ("lost.48_lost_answers_are_uncertain",
+         "lost.48_read_again_never_sent_again",),
+    56: ("isolation.56_returned_source_is_examined_again",),
+    58: ("stale.58_source_moved_refuses_the_code",),
+    61: ("chain.61_delivery_opens_a_dossier_without_model_nor_network",),
+    64: ("chain.64_same_commit_completes_the_same_dossier",),
+    66: ("isolation.66_overtaken_mission_is_kept_and_never_sent",),
+    71: ("lost.71_late_word_overwritten_and_old_text_kept",
+         "stale.71_block_changed_before_is_kept",),
+    74: ("chain.74_a_line_explains_itself_without_a_model",),
 }
 # Scénario dont l'attendu n'est pas entièrement démontré : le verdict ne peut pas être PASS.
 RESERVES = {
@@ -190,11 +242,25 @@ def joues(junit: Path) -> dict[str, list[bool]]:
     return faits
 
 
+def code_sha256() -> str:
+    """Empreinte du code joué : un relevé ne mélange pas deux versions."""
+    total = hashlib.sha256()
+    for chemin in sorted([*(ROOT / "src").rglob("*.py"), *(ROOT / "plugins").rglob("*.[jt]s"),
+                          *(ROOT / "scripts/validation").glob("*.py")]):
+        if "node_modules" not in chemin.parts and chemin.name != Path(__file__).name:
+            total.update(str(chemin.relative_to(ROOT)).encode() + b"\0"
+                         + chemin.read_bytes() + b"\0")
+    return total.hexdigest()
+
+
 def natifs(dossier: Path) -> dict[int, dict[str, str]]:
     """Verdicts des contrôles OpenClaw, rangés par le numéro qu'ils portent."""
     faits: dict[int, dict[str, str]] = {}
     for chemin in sorted(dossier.glob("*.json")):
-        for nom, verdict in json.loads(chemin.read_text(encoding="utf-8"))["verdicts"].items():
+        resultat = json.loads(chemin.read_text(encoding="utf-8"))
+        if resultat.get("code_sha256") != code_sha256():
+            raise SystemExit(f"{chemin.name} : joué sur un autre code, relevé refusé")
+        for nom, verdict in resultat["verdicts"].items():
             numero = nom.partition(".")[2].partition("_")[0]
             if numero.isdigit():
                 faits.setdefault(int(numero), {})[nom] = verdict
@@ -214,7 +280,10 @@ def releve(junit: Path, natif: Path) -> tuple[list[str], dict[str, str]]:
         noms = ESSAIS[numero]
         absents = [nom for nom in noms if nom not in faits]
         s = verdict([ok for nom in noms for ok in faits.get(nom, [])]) if not absents else NOT_RUN
-        c = verdict([v == PASS for v in ouverts.get(numero, {}).values()])
+        vus = ouverts.get(numero, {})
+        manque = [nom for nom in NATIFS.get(numero, ()) if nom not in vus]
+        c = NOT_RUN if manque and all(v == PASS for v in vus.values()) else verdict(
+            [v == PASS for v in vus.values()])
         if numero in RESERVES and s == PASS:
             s = "PARTIAL"
         attendues = {"S": s, "C": c, "P": NOT_RUN}

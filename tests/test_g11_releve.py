@@ -6,6 +6,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
     "g11_releve", ROOT / "scripts/validation/g11_releve.py")
@@ -34,12 +36,16 @@ def _junit(tmp_path: Path, sauf: str = "", rate: str = "") -> Path:
     return chemin
 
 
+def _natif(dossier: Path, verdicts: dict[str, str], code: str | None = None) -> None:
+    (dossier / "a.json").write_text(json.dumps({
+        "code_sha256": code or rel.code_sha256(), "verdicts": verdicts}), encoding="utf-8")
+
+
 def test_absent_n_est_pas_reussi_et_un_echec_se_voit(tmp_path: Path) -> None:
     natif = tmp_path / "natif"
     natif.mkdir()
-    (natif / "a.json").write_text(json.dumps({"verdicts": {
-        "chain.25_x": "PASS", "chain.cleanup_complete": "PASS", "x.21_a": "PASS",
-        "y.21_b": "FAIL"}}), encoding="utf-8")
+    _natif(natif, {rel.NATIFS[25][0]: "PASS", "chain.cleanup_complete": "PASS",
+                   rel.NATIFS[21][0]: "PASS", rel.NATIFS[21][1]: "FAIL"})
     essai = rel.ESSAIS[9][0].partition("::")[2]
     _lignes, bilan = rel.releve(_junit(tmp_path, sauf=essai), natif)
     assert bilan["9S"] == rel.NOT_RUN and bilan["9P"] == rel.NOT_RUN
@@ -47,3 +53,20 @@ def test_absent_n_est_pas_reussi_et_un_echec_se_voit(tmp_path: Path) -> None:
     assert bilan["73S"] == rel.NOT_RUN and bilan["37S"] == "PARTIAL"
     _lignes, bilan = rel.releve(_junit(tmp_path, rate=essai), natif)
     assert bilan["9S"] == rel.FAIL
+
+
+def test_ca_5a_02_un_parcours_manquant_ou_joue_sur_un_autre_code(tmp_path: Path) -> None:
+    source = (ROOT / "scripts/validation/check_native_changes.py").read_text(encoding="utf-8")
+    assert all(f'"{nom.partition(".")[2]}"' in source for noms in rel.NATIFS.values()
+               for nom in noms)
+    assert set(rel.NATIFS) >= {
+        n for n, ligne in rel.scenarios().items() if re.search(r"\bC\b", ligne[3])}
+    noms = rel.NATIFS[14]
+    assert len(noms) > 1
+    _natif(tmp_path, {noms[0]: "PASS"})
+    assert rel.releve(_junit(tmp_path), tmp_path)[1]["14C"] == rel.NOT_RUN
+    _natif(tmp_path, dict.fromkeys(noms, "PASS"))
+    assert rel.releve(_junit(tmp_path), tmp_path)[1]["14C"] == rel.PASS
+    _natif(tmp_path, dict.fromkeys(noms, "PASS"), code="0" * 64)
+    with pytest.raises(SystemExit, match="autre code"):
+        rel.releve(_junit(tmp_path), tmp_path)

@@ -30,6 +30,7 @@ import check_native_projects as projects  # noqa: E402
 import check_native_remote as remote  # noqa: E402
 import check_native_surfaces as surfaces  # noqa: E402
 import fake_remotes  # noqa: E402
+import g11_releve  # noqa: E402
 import probe_native_surfaces as probe  # noqa: E402
 
 from clawfedora import change_dossier as cd  # noqa: E402
@@ -710,7 +711,8 @@ def run(cli: str, identity: dict[str, Any], name: str, clone: Path | None) -> di
         (cleanup.get("gateway") or {}).get("group_empty") is True
         and not cleanup.get("gateway_port_listeners_after_stop") and not missions._workers())
     projects._trim(observed)
-    return {"candidate": identity, "step": name, "observed": observed, "cleanup": cleanup,
+    return {"candidate": identity, "code_sha256": g11_releve.code_sha256(),
+            "step": name, "observed": observed, "cleanup": cleanup,
             "verdicts": result, "seconds": round(time.monotonic() - started),
             "scope": "synthetic projects or a local copy of OpsDesk, scripted Ollama, synthetic "
                      "GitHub and Notion on loopback, invented tokens, throwaway runtime"}

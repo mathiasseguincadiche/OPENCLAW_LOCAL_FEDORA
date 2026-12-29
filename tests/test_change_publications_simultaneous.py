@@ -8,6 +8,7 @@ from test_change_missions import OPS, approved, ask, choose, finish, repository,
 from test_change_publications import BLOCK, LINK, Desk, desk, opened  # noqa: F401
 
 from clawfedora import change_dossier as cd
+from clawfedora import change_publications as cp
 
 
 def proven(one: Desk) -> bool:
@@ -73,3 +74,11 @@ def test_a_merged_document_that_still_declares_another_version_is_examined(
     one.forge.merge(1)
     one.refresh()
     assert state(one.reference, OPS) == "A_EXAMINER"
+
+
+def test_ca_5a_03_two_values_that_nobody_could_read_do_not_agree() -> None:
+    unread = {"rules": {"r": "x"}, "sources": {"r": "NOT_CHECKED:A", "r:document": "NOT_CHECKED:A"}}
+    read = {"rules": {"r": "x"}, "sources": {"r": "17", "r:document": "17"}}
+    item = {"target": "docs/a.md"}
+    assert "sources.r:document" not in cp._own_fields(item, unread)
+    assert "sources.r:document" in cp._own_fields(item, read)

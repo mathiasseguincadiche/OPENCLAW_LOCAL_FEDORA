@@ -1178,11 +1178,12 @@ def observe(dossier: dict[str, Any], item: dict[str, Any], state: State | None,
 
 def _own_fields(item: dict[str, Any], observed: dict[str, Any]) -> set[str]:
     """What moves by itself when the document is published: its bytes, and the value it declares.
-    A declared value that still disagrees with its authority is a contradiction, not a return."""
+    A declared value that disagrees with its authority, or that nobody could read, is no return."""
     sources = observed.get("sources") or {}
     return {"document", f"sources.{item['target']}", *(
         f"sources.{rule}:document" for rule in observed.get("rules") or {}
-        if sources.get(f"{rule}:document") == sources.get(rule))}
+        if sources.get(f"{rule}:document") == sources.get(rule)
+        and not str(sources.get(rule)).startswith("NOT_CHECKED"))}
 
 
 def accept_return(dossier: dict[str, Any], item: dict[str, Any], observed: dict[str, Any],
