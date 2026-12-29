@@ -26,7 +26,7 @@ from clawfedora import change_dossier as cd
 from clawfedora import change_missions as cm
 from clawfedora import change_publications as cp
 from clawfedora import native_remote, notion_write, remote_tokens
-from clawfedora.project_common import read_json, write_json
+from clawfedora.project_common import now, read_json, write_json
 
 Desk = publications.Desk
 opened = publications.opened
@@ -42,8 +42,17 @@ def desk(opened: Callable[..., Any], monkeypatch: pytest.MonkeyPatch) -> Any:
 
 
 def read(desk: Any, text: str = "Texte corrigé", target: str = OPS,
-         link: str = publications.LINK) -> None:
-    """The person has a Notion block compared; nothing is written."""
+         link: str = publications.LINK, ours: bool = True) -> None:
+    """The person has a Notion block compared; nothing is written. ``ours``: the text there now
+    is the last one sent from here, which only a receipt can prove."""
+    if ours:
+        block = link.partition("#")[2]
+        folder = desk.reference / native_remote.RECEIPTS
+        folder.mkdir(parents=True, exist_ok=True)
+        write_json(folder / f"00000000-{block}.json", {
+            "target": f"notion-modifier {PAGE} {block}", "title": "Remplacer un bloc Notion",
+            "at": now(), "state": "DONE", "result": "remplacé", "block": block,
+            "expected_sha256": cp.digest(desk.forge.blocks[block])})
     desk.do(desk.reference, "page", f"modifier {link} pour {desk.line(target)}\n{text}")
 
 
@@ -384,15 +393,89 @@ def test_a_personal_document_stays_personal_after_its_publication(
         show(desk)
 
 
-def test_a_block_retouched_by_hand_is_approved_alone(desk: Any) -> None:
+def test_a_block_needs_the_proof_that_its_text_comes_from_here(desk: Any) -> None:
+    """Counter-audit CA-609-01: unknown or retouched, the block is approved alone."""
     desk.mission()
-    read(desk)
+    read(desk, ours=False)  # never sent from here: nobody knows who wrote it
+    with pytest.raises(ValueError, match="rien ne prouve"):
+        show(desk, f"{OPS}:page")
+    _said, action, code = desk.show(desk.reference, "page", "relire")
+    desk.approve(desk.reference, action, code)
+    read(desk, "Deuxième version", ours=False)  # now it holds exactly what was approved here
     _said, code = show(desk, f"{OPS}:page")
     send(desk, code)
     desk.forge.blocks[BLOCK], desk.forge.edited = "Retouché par Mathias", 9
-    read(desk, "Nouvelle version")
-    with pytest.raises(ValueError, match="retouché à la main"):
+    read(desk, "Nouvelle version", ours=False)
+    with pytest.raises(ValueError, match="rien ne prouve"):
         show(desk, f"{OPS}:page")
+    assert desk.forge.blocks[BLOCK] == "Retouché par Mathias"
+
+
+def test_a_text_prepared_for_the_old_sources_is_prepared_again(desk: Any) -> None:
+    """Counter-audit CA-609-02: alone or together, it never goes for the new version."""
+    both(desk)
+    desk.forge.commit({"VERSION": "18"})
+    desk.refresh()
+    finish(desk.runtime, create(desk.runtime, desk.reference, OPS),
+           lambda text: text.replace("17", "18"))
+    with pytest.raises(ValueError, match="sources ont changé"):
+        show(desk, f"{OPS}:page")
+    with pytest.raises(ValueError, match="sources de cette ligne ont changé"):
+        native_remote.command(desk.runtime, desk.reference, "page", "relire")
+    said, _code = show(desk)
+    assert "Envoi 1 sur 1" in said and "Non compris" in said
+
+
+def test_a_page_prepared_before_the_merge_may_follow_it(desk: Any) -> None:
+    both(desk)
+    _said, code = show(desk, f"{OPS}:depot")
+    send(desk, code)
+    desk.forge.merge(1)
+    desk.refresh()
+    _said, code = show(desk, f"{OPS}:page")
+    send(desk, code)
+    assert desk.row("notion")["state"] == "VERIFIEE"
+
+
+def test_a_line_under_examination_does_not_block_the_others(desk: Any) -> None:
+    """Counter-audit CA-609-03: it stays out, with its reason."""
+    both(desk)
+    desk.mission(README)
+    cd.decide(desk.reference, *desk.line().split(), "A_EXAMINER", "Je relis")
+    listed = native_remote.command(
+        desk.runtime, desk.reference, "depot", f"ensemble {desk.dossier['id']}")
+    assert f"prêt : `{desk.line().split()[1]}:page`" not in listed
+    said, code = show(desk, OPS, README)
+    assert "Envoi 1 sur 1" in said and "A_EXAMINER" in said.replace("\\", "")
+    assert send(desk, code).startswith("1 envoi(s) sur 1")
+    assert desk.forge.blocks[BLOCK] == "Texte initial"
+
+
+def test_one_merge_does_not_make_the_other_draft_old(desk: Any) -> None:
+    desk.mission(OPS)
+    desk.mission(README)
+    _said, code = show(desk, OPS, README)
+    send(desk, code)
+    desk.forge.merge(1)
+    desk.refresh()
+    assert desk.row(target=README)["state"] == "TENTEE"
+    desk.forge.merge(2)
+    desk.refresh()
+    assert state(desk.reference, OPS) == state(desk.reference, README) == "VERIFIE"
+
+
+def test_looking_during_the_sendings_does_not_touch_the_next_one(desk: Any) -> None:
+    both(desk)
+    _said, code = show(desk)
+
+    def during(method: str, path: str) -> None:
+        if method == "POST" and path.endswith("/pulls"):
+            native_remote.command(desk.runtime, desk.reference, "depot",
+                                  f"ensemble {desk.dossier['id']}")
+            cd.command(desk.reference, "reprendre")
+
+    desk.forge.on_request = during
+    assert send(desk, code).startswith("2 envoi(s) sur 2")
 
 
 def test_47_a_private_passage_refuses_the_whole(desk: Any) -> None:

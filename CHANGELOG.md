@@ -4,6 +4,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Contre-audit de la PR 609 par le développeur — 29 décembre 2026
+
+- CA-609-01 : un bloc Notion dont l'origine n'est pas prouvée ne partage plus un code.
+- CA-609-02 : un texte Notion préparé avant un changement des sources est refusé, seul ou en groupe.
+- CA-609-03 : une ligne à examiner reste à part, sans bloquer les autres.
+
 ### Un code pour plusieurs destinations G11-4B — 29 décembre 2026
 
 - `/depot ensemble` montre jusqu'à cinq destinations GitHub et Notion d'un dossier, puis donne un seul code. Chaque envoi est contrôlé, fait une fois et prouvé séparément. [Guide](docs/G11_CHANGEMENT.md#plusieurs-destinations-avec-un-seul-code).

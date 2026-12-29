@@ -403,6 +403,11 @@ def block_links(project: Path, identifier: str, name: str, page: str, block: str
             "context_sha256": context_sha256(item)}]}
 
 
+def line_basis(project: Path, identifier: str, name: str) -> str:
+    """The sources and rules of this line now: a text prepared for others is no longer valid."""
+    return basis_sha256(line_context(project, identifier, name)[2])
+
+
 def guard_places(project: Path, places: list[str]) -> None:
     """The ordinary ways to publish stay free, except over a place whose fate is unknown."""
     reference, _request = reference_of(project)

@@ -357,6 +357,10 @@ def _edit(runtime: Path, project: Path, plan: dict[str, Any]) -> tuple[dict[str,
     if view.get("dossier"):
         links = change_publications.block_links(project, view["dossier"], view["item"],
                                                 saved["page_id"], saved["block_id"], view["new"])
+        if view.get("basis") != change_publications.line_basis(
+                project, view["dossier"], view["item"]):
+            raise ValueError("les sources de cette ligne ont changé depuis la préparation de ce "
+                             "texte : relis-le et refais `/page modifier`")
         place = links["rows"][0]["to"]
         more = {"links": {**links, "base": {place: change_publications.digest(view["old"])}}}
         rows.append(f"Suivi dans le dossier `{view['dossier']}`, {view['item']}.  ")
@@ -504,7 +508,8 @@ def _blocks(runtime: Path, reference: Path, dossier: dict[str, Any], item: dict[
             item, change_publications.notion_place(view["page"], block))
         label = f"{name}, page, bloc {block[:8]}"
         try:
-            change_publications.guard(row, change_publications.digest(view["new"]))
+            change_publications.block_links(holder, dossier["id"], name, view["page"], block,
+                                            view["new"])
         except change_publications.PublicationStateError as exc:
             left.append(f"{label} : {exc}")
             continue
@@ -516,9 +521,12 @@ def _blocks(runtime: Path, reference: Path, dossier: dict[str, Any], item: dict[
                         f"{again}")
         elif _expired(folder / view["file"]):
             left.append(f"{label} : comparaison trop ancienne ; {again}")
-        elif _retouched(reference, holder, view):
-            left.append(f"{label} : texte retouché à la main depuis notre dernier envoi, à "
-                        "approuver seul (`/page relire`)")
+        elif view.get("basis") != change_publications.basis_sha256(item):
+            left.append(f"{label} : les sources ont changé depuis la préparation de ce texte ; "
+                        f"{again}")
+        elif not _ours(reference, holder, view):
+            left.append(f"{label} : rien ne prouve que le texte actuel vient d'ici, ou il a été "
+                        f"retouché. À approuver seul : {again}, puis `/page relire`")
         else:
             ready.append({"project": holder.name, "kind": "notion-modifier",
                           "page": view["page"], "block": block})
@@ -537,13 +545,14 @@ def _expired(path: Path) -> bool:
     return False
 
 
-def _retouched(reference: Path, holder: Path, view: dict[str, Any]) -> bool:
-    """The block no longer holds what was last written from here: someone worked on it."""
+def _ours(reference: Path, holder: Path, view: dict[str, Any]) -> bool:
+    """The block still holds exactly what was last written from here. Without that proof it may
+    be a person's text: like a document of unknown origin, it is approved alone."""
     sent = [row for project in {reference, holder} for row in _receipts(project)
             if row.get("block") == view["block"] and row.get("state") == "DONE"
             and row.get("expected_sha256")]
     return bool(sent) and max(sent, key=lambda row: str(row["at"]))["expected_sha256"] \
-        != change_publications.digest(view["old"])
+        == change_publications.digest(view["old"])
 
 
 def _together(runtime: Path, project: Path, rest: list[str]) -> dict[str, Any] | str:
@@ -993,6 +1002,8 @@ def _compare(runtime: Path, project: Path, plan: dict[str, Any]) -> str:
         "manifest": made["manifest_sha256"], "page": plan["page"], "block": plan["block"],
         "old": old, "new": plan["text"],
         **{name: plan[name] for name in ("dossier", "item") if name in plan}}
+    if "dossier" in plan:
+        view["basis"] = change_publications.line_basis(project, plan["dossier"], plan["item"])
     for place in (path, folder / _view(project.name, plan["block"])):
         if place.is_symlink():
             raise ValueError("aperçu lié refusé")

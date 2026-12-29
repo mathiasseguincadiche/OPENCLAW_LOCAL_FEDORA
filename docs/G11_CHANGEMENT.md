@@ -298,12 +298,12 @@ Dans la conversation du **projet de référence** :
 **Ce qui garde son propre code :**
 
 - un document écrit ou retouché à la main ;
-- un bloc Notion retouché depuis notre dernier envoi ;
+- un bloc Notion jamais envoyé d’ici, ou retouché depuis notre dernier envoi ;
 - un passage privé que tu veux rendre public.
 
-L’écran le dit : « Non compris dans cet accord ». Aujourd’hui, ClawFedora considère un document comme personnel s’il ne peut pas prouver l’avoir écrit. La plupart de tes documents existants auront donc leur propre code pour GitHub.
+L’écran le dit : « Non compris dans cet accord ». Aujourd’hui, ClawFedora considère un document comme personnel s’il ne peut pas prouver l’avoir écrit. La plupart de tes documents existants auront donc leur propre code pour GitHub. Pour un bloc Notion, seul le premier envoi est à part : ensuite, ClawFedora reconnaît son texte tant que personne ne l’a retouché.
 
-**Reprendre.** Refais `/depot ensemble ID …` : ce qui est vérifié ou déjà en PR n’est pas renvoyé. Un envoi incertain doit d’abord être relu. Un bloc Notion en échec demande un nouveau `/page modifier`.
+**Reprendre.** Refais `/depot ensemble ID …` : ce qui est vérifié ou déjà en PR n’est pas renvoyé. Un envoi incertain doit d’abord être relu. Un bloc Notion en échec demande un nouveau `/page modifier`, comme un texte préparé avant un changement des sources.
 
 **Attention.** La page Notion change tout de suite. La PR, elle, attend ta fusion. Pour changer Notion seulement après la fusion, envoie d’abord `I-03:depot`, puis `I-03:page`.
 

@@ -8,7 +8,7 @@
 - **Contrat :** [architecture G11, §16](../ARCHITECTURE_G11_GESTION_CHANGEMENTS.md), décision D4
 - **Environnement :** conteneur Linux, projets inventés, faux GitHub et faux Notion sur la machine locale
 
-**Verdict proposé :** `GO_GROUPED_PUBLICATIONS_WITH_RESERVATIONS`, soumis au contre-audit de ChatGPT et à la décision de Mathias. Cet audit est celui du développeur : il n'est pas indépendant.
+**Verdict proposé :** `GO_GROUPED_PUBLICATIONS_WITH_RESERVATIONS`, soumis à la décision de Mathias. ChatGPT n'étant pas disponible, le [contre-audit](#8-contre-audit-du-développeur) a été fait par le développeur, à la demande de Mathias : **il n'est pas indépendant**.
 
 ## 1. Ce qui est réel, simulé ou non joué
 
@@ -28,7 +28,7 @@ Aucune publication réelle n'a eu lieu dans un projet ou une page de Mathias.
 | --- | --- | --- |
 | Cinq destinations au plus, un seul dossier, tout montré | Refus au-delà. Même aperçu complet que pour un envoi seul | `test_no_more_than_five…`, `test_one_code_sends…` |
 | Le code couvre la liste exacte | Une autre liste donne un autre code et tue l'ancien | `test_another_list_is_another_code…` |
-| Aucune suppression, aucun document enrichi à la main | Document personnel ou retouché et bloc retouché : laissés à part, avec leur propre code | `test_a_personal_document…`, `test_a_block_retouched…` |
+| Aucune suppression, aucun document enrichi à la main | Document ou bloc dont l'origine n'est pas prouvée, ou retouché : laissé à part, avec son propre code | `test_a_personal_document…`, `test_a_block_needs_the_proof…` |
 | Dernière vérification avant chaque envoi | Aperçu refait et comparé deux fois : pour l'ensemble, puis juste avant chaque envoi | `test_the_dossier_moves_between_two_sendings` |
 | Code à usage unique, 15 minutes | Mécanisme existant, inchangé | `test_an_old_code_is_refused` |
 | Un échec n'annule rien et ne relance rien | Un état et un reçu par destination | `test_21…`, `test_the_draft_fails…` |
@@ -64,7 +64,7 @@ G11-4B-01 ne pouvait pas créer deux fois la même publication : il faisait perd
 ## 5. Choix à connaître
 
 - **Document personnel.** Le contrat interdit de remplacer en groupe un document enrichi à la main. ClawFedora ne peut pas toujours savoir qui a écrit un texte. Sans preuve qu'il vient de lui, il le traite comme personnel. **Beaucoup de documents existants auront donc encore leur propre code pour GitHub**, même après une première publication. C'est la lecture stricte ; Mathias peut décider autrement.
-- **Bloc Notion.** La première modification d'un bloc peut être groupée : l'ancien et le nouveau texte sont montrés, l'ancien est gardé. Si le bloc a changé depuis notre dernier envoi, il est à part.
+- **Bloc Notion.** Même règle : le premier envoi vers un bloc a son propre code. Ensuite, le bloc peut être groupé tant qu'il contient exactement notre dernier texte.
 - **Ordre.** Les PR partent d'abord. Notion change donc avant la fusion si les deux sont dans le même code. L'aperçu le dit.
 
 ## 6. Limites
@@ -88,3 +88,24 @@ G11-4B-01 ne pouvait pas créer deux fois la même publication : il faisait perd
 **L'échec de `draft`.** Le fichier qui note les connexions du Gateway n'existait pas à la fin de l'essai. Deux autres contrôles lourds tournaient en même temps. Rejouée seule sur le même code, l'étape réussit trois fois sur trois. La charge de la machine est la cause probable, elle n'est pas prouvée. Le contrôle n'a pas été modifié.
 
 La taille des consignes des agents n'a pas changé : aucun agent ni outil n'est modifié. Les contrôles GitHub sont dans la PR.
+
+Ces contrôles portent sur la première version, `79480b15`. Ceux de la version corrigée sont dans la section suivante.
+
+## 8. Contre-audit du développeur
+
+Le 29 décembre 2026, sur `79480b15`. L'auteur du code relit son propre code : il peut manquer les mêmes erreurs deux fois. Un contre-audit indépendant reste utile.
+
+| ID | Priorité | Défaut confirmé | Correction | Test |
+| --- | --- | --- | --- | --- |
+| CA-609-01 | P1 | Un bloc Notion jamais envoyé d'ici pouvait être remplacé en groupe, sans preuve qu'il n'était pas écrit à la main. Contraire au contrat, et plus souple que la règle GitHub | Seul un bloc identique à notre dernier envoi peut être groupé | `test_a_block_needs_the_proof…` |
+| CA-609-02 | P1, **déjà dans `main`** pour un envoi seul | Texte Notion préparé pour une version, puis nouveau commit et nouvelle proposition : l'ancien texte était encore offert, sans avertissement | Le texte est lié aux sources de la ligne ; il est à refaire si elles changent | `test_a_text_prepared_for_the_old_sources…` |
+| CA-609-03 | P2 | Une ligne redevenue à examiner était annoncée prête, puis faisait échouer tout l'ensemble | Elle reste à part, avec la raison | `test_a_line_under_examination…` |
+
+**Soupçons écartés, avec un essai :**
+
+- fusionner une première PR ne périme pas la seconde du même ensemble ;
+- consulter le dossier pendant les envois ne touche pas l'envoi suivant ;
+- un texte Notion préparé avant la fusion de la PR reste valable après elle ;
+- un aperçu Notion illisible bloque l'envoi au lieu de l'autoriser.
+
+**Contrôles de la version corrigée :** suite complète 5 624 réussis, 23 ignorés, 0 échec ; Python 3.12, 232 réussis ; `ruff`, `mypy` et `make validate` réussis ; OpenClaw 2026.12.21 réel, les quatre étapes des commandes distantes, outils, schéma et consignes : `PASS`. Les trois tests de correction échouent sur `79480b15`. Les mesures G11-1B n'ont pas été rejouées : le moteur de repérage n'est pas touché.

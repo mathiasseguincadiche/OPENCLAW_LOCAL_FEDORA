@@ -148,7 +148,7 @@ Surfaces : 32 verdicts PASS ; identités : 13 ; admission à travers la porte : 
 
 **G11-4A — publications suivies une par une (28 décembre 2026).** G11-3 est fusionné (`8b969727`). G11-4A est fusionné (`4d76c138`) : un état par destination GitHub ou Notion, relecture avant toute preuve, aucun second envoi après un doute, `/depot actualiser`, ancien texte Notion gardé en privé, divergences présentées sans fusion automatique. GitHub, Notion et les modèles sont simulés ; aucun vrai compte n'a servi, rien n'est qualifié sur le PC. [Résultats et limites](docs/validation/G11_4A_RESULTATS.md).
 
-**G11-4B — un code pour un ensemble (29 décembre 2026).** Développé, à contre-auditer : `/depot ensemble` montre jusqu'à cinq destinations d'un même dossier, puis les envoie avec un seul code, une par une, chacune avec son contrôle, son reçu et son état. Un échec n'annule ni ne relance rien. Les documents personnels gardent leur propre code. Services simulés, rien n'est qualifié sur le PC. [Résultats et limites](docs/validation/G11_4B_RESULTATS.md).
+**G11-4B — un code pour un ensemble (29 décembre 2026).** Développé, contre-audité par le développeur seulement (non indépendant) : `/depot ensemble` montre jusqu'à cinq destinations d'un même dossier, puis les envoie avec un seul code, une par une, chacune avec son contrôle, son reçu et son état. Un échec n'annule ni ne relance rien. Les documents personnels gardent leur propre code. Services simulés, rien n'est qualifié sur le PC. [Résultats et limites](docs/validation/G11_4B_RESULTATS.md).
 
 ## Bilan de préparation F06f — 14 décembre 2026
 
