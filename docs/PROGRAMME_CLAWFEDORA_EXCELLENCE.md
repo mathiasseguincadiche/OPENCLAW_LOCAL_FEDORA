@@ -108,7 +108,8 @@ G11-1B : [nouveau moteur](validation/G11_1B_RESULTATS.md) développé et
 mesuré, à contre-auditer. G11-2 : [dossier de changement](validation/G11_2_RESULTATS.md)
 fusionné. G11-3 : [missions de mise à jour](validation/G11_3_RESULTATS.md)
 fusionnées. G11-4A : [publications suivies](validation/G11_4A_RESULTATS.md)
-développées, à contre-auditer. G11-4B et G11-5 ne sont pas commencés.
+fusionnées. G11-4B : [un code pour un ensemble](validation/G11_4B_RESULTATS.md)
+développé, à contre-auditer. G11-5 n'est pas commencé.
 
 Les états initiaux désignent les **nouveaux objectifs** E00–E13, pas
 la disparition des briques C01–C10 déjà réalisées et testées en CI.
@@ -625,7 +626,7 @@ sert de modèle : elle a trouvé des défauts que la CI ne voyait pas.
 | Sujet | Échéance | Règle |
 | --- | --- | --- |
 | Exception Pillow | Date dans `config/dependency_audit_exceptions.json` | Aucune version corrigée au 28 décembre 2026. Mathias a autorisé une PR séparée, avec une prolongation jusqu'au 19 janvier 2027 au plus. Aucun renouvellement automatique ; ensuite la CI devient rouge, c'est voulu |
-| Actualiser un dépôt GitHub depuis OpenClaw (CLAUDE-604-25) | G11-4A | Fait : `/depot actualiser`, à contre-auditer |
+| Actualiser un dépôt GitHub depuis OpenClaw (CLAUDE-604-25) | G11-4A | Fait et fusionné : `/depot actualiser` |
 | Proposer le niveau structurant (CLAUDE-604-26) | G11-3 | Fait : proposé avec sa raison, jamais imposé |
 | Découper `change_dossier.py` | Après G11-4 | Lot séparé, sans changement de comportement |
 | Copies de livraison et fichiers non commités (CLAUDE-604-28) | Consolidation finale | À réexaminer |
@@ -642,10 +643,10 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 
 ## 7. Prochaine action
 
-**G11-4A**, [publications suivies](validation/G11_4A_RESULTATS.md), développé le
-28 décembre 2026 : contre-audit de ChatGPT de sa PR, puis décision et fusion
+**G11-4B**, [un code pour un ensemble](validation/G11_4B_RESULTATS.md), développé le
+29 décembre 2026 : contre-audit de ChatGPT de sa PR, puis décision et fusion
 éventuelle par Mathias.
-**G11-4B** (approbation groupée) ne commencera qu'après, sur son instruction.
+**G11-5A** (qualification logicielle) ne commencera qu'après, sur son instruction.
 
 Le programme ne donne aucune autorisation générale d'exécuter des
 actions sur le PC, les VM, les comptes GitHub ou Notion. Les
