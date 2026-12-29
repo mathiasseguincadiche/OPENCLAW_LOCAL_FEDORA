@@ -104,7 +104,7 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 | 5. Rappel implicite en hausse | 66,4 % → 79,1 % |
 | 6. Lecture demandée | 2,3 pages en moyenne, 14 au plus ; aucun plafond dépassé |
 
-Durée du jeu connu : 2,42 s → 2,56 s. Sur ClawFedora entier : 1,94 s → 2,14 s, 87 → 88 Mio. Mesuré dans le conteneur de développement, pas sur le PC.
+Durée du jeu connu : 2,4 s → 2,6 à 2,8 s selon la charge. Sur ClawFedora entier : 1,94 s → 2,14 s, 87 → 88 Mio. Mesuré dans le conteneur de développement, pas sur le PC.
 
 ## 7. Pour la qualification indépendante
 
