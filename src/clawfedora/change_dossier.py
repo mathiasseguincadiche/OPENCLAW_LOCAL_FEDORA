@@ -1313,8 +1313,20 @@ def _status_locked(project: Path) -> dict[str, Any]:
         "errors": errors,
         "stale": stale,
         "destination_freshness": state.get("destination_freshness", "NOT_CHECKED"),
+        "destinations_read": change_publications.last_read(dossiers),
         "repositories": state.get("repositories", {}),
     }
+
+
+def destinations_text(report: dict[str, Any]) -> str:
+    """What this PC last read of the followed destinations, never a promise about now."""
+    freshness = str(report.get("destination_freshness", "NOT_CHECKED"))
+    read = report.get("destinations_read") or {}
+    if freshness != "NOT_CHECKED" or not read:
+        return freshness
+    return "relues une par une, " + ", ".join(
+        f"{name} le {read[key][:16]}" for key, name in (("github", "GitHub"), ("notion", "Notion"))
+        if key in read) + " ; elles ne sont pas surveillées"
 
 
 def _short(commit: Any) -> str:
@@ -1399,20 +1411,23 @@ def render_status(project: Path) -> str:
     if len(closed) > 5:
         lines.append(f"- et {len(closed) - 5} dossier(s) clos plus ancien(s), conservé(s).")
     lines.append("")
+    seen = (report["destinations_read"].get("notion")
+            if report["destination_freshness"] == "NOT_CHECKED" else None)
+    notion = f"dernier bloc suivi relu le {seen[:16]}." if seen else "non contrôlé."
     for repository, row in report["repositories"].items():
         github = row.get("remote", {}).get("github", "NEVER_CHECKED")
         if isinstance(github, dict):
             lines.append(f"Dernier état GitHub connu pour {repository} : {github.get('at')} "
-                         f"(`{_short(github.get('commit'))}`). Notion : non contrôlé.")
+                         f"(`{_short(github.get('commit'))}`). Notion : {notion}")
         else:
             lines.append(f"Dernier état GitHub connu pour {repository} : {github}. "
-                         "Notion : non contrôlé.")
+                         f"Notion : {notion}")
     uncommitted = next((row["uncommitted"]["count"] for row in report["dossiers"]
                         if isinstance(row["uncommitted"], dict)), None)
     lines.append("Modifications non commitées : " + (
         "non comptées, aucun clone n'est déclaré." if uncommitted is None
         else f"{uncommitted}, hors analyse."))
-    lines.append("Destinations distantes : " + report["destination_freshness"]
+    lines.append("Destinations distantes : " + destinations_text(report)
                  + " ; une restauration locale ne confirme ni GitHub ni Notion.")
     return _bounded_text("\n".join(lines))
 
@@ -1494,6 +1509,7 @@ def mentor_status(project: Path) -> dict[str, Any]:
             "pending": copy.deepcopy(report["pending"]), "errors": copy.deepcopy(report["errors"]),
             "stale": copy.deepcopy(report["stale"]),
             "destination_freshness": report["destination_freshness"],
+            "destinations_read": report["destinations_read"],
             "dossiers": dossiers, "dossiers_truncated": len(report["dossiers"]) > len(dossiers),
             "repositories": repositories,
             "scope": "COMPUTED_LOCALLY_WITHOUT_MODEL_ONLINE_OR_REMOTE_VERIFICATION",

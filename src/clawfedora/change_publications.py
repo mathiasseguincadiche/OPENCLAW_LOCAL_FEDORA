@@ -1295,6 +1295,15 @@ def summary(dossier: dict[str, Any]) -> list[str]:
     return lines
 
 
+def last_read(dossiers: list[dict[str, Any]]) -> dict[str, str]:
+    """The latest reading of a followed destination, by service. Nothing read, nothing said."""
+    dates = {kind: [str(row["observed_at"]) for dossier in dossiers for item in dossier["items"]
+                    for row in item.get("destinations", [])
+                    if row.get("kind") == kind and row.get("observed_at")
+                    and not row.get("recheck")] for kind in (GITHUB, NOTION)}
+    return {kind: max(values) for kind, values in dates.items() if values}
+
+
 def _short(value: Any) -> str:
     return str(value)[:12] if value else "inconnue"
 

@@ -260,7 +260,7 @@ def chain(s: Change, alpha: str, _beta: str) -> dict[str, Any]:
     out["after_merge"], out["line"], out["rows_end"] = len(s.dossiers()), s.state(), s.rows()
     s.text(alpha, f"/changement decider {s.line(OPS)} SANS_OBJET Conservé volontairement")
     out["closure"] = s.text(alpha, f"/changement clore {s.dossiers()[0]['id']} Tout est relu")
-    out["closed"] = (s.dossiers()[0].get("closed") or {}).get("result")
+    out["closed"] = (s.dossiers()[0].get("closed") or {}).get("state")
     out["home"] = s.text(alpha, "/changement")
     return out
 
@@ -321,8 +321,10 @@ def both(s: Change, alpha: str, _beta: str) -> dict[str, Any]:
     s.conduct(other, name)
     out["proposed"] = s.state()
     s.approved(alpha, f"/page modifier {LINK} pour {s.line()}\nMa note, version 18")
-    out["personal_block"] = s.text(alpha, s.together(":page"))
-    out["draft"] = s.approved(alpha, s.together(":depot"))
+    out["personal"] = [s.text(alpha, s.together(more)) for more in (":page", ":depot")]
+    out["draft"] = s.approved(other, (
+        f"/depot livrables {GITHUB} {s.fake.refs['main']} atelier/essai-deux "
+        f"deliverables/maj-{s.item()['id']}"))
     out["note"] = s.approved(alpha, "/page relire")
     s.fake.merge(len(s.fake.pulls))
     s.approved(alpha, f"/depot actualiser {GITHUB}")
@@ -330,7 +332,7 @@ def both(s: Change, alpha: str, _beta: str) -> dict[str, Any]:
     out["guide"], out["block"] = s.fake.commits[s.fake.refs["main"]][GUIDE], s.fake.blocks[BLOCK]
     s.text(alpha, f"/changement decider {s.line(OPS)} SANS_OBJET Conservé volontairement")
     out["closure"] = s.text(alpha, f"/changement clore {s.dossiers()[0]['id']} Tout est relu")
-    out["closed"] = (s.dossiers()[0].get("closed") or {}).get("result")
+    out["closed"] = (s.dossiers()[0].get("closed") or {}).get("state")
     return out
 
 
@@ -400,7 +402,7 @@ def isolation(s: Change, alpha: str, beta: str) -> dict[str, Any]:
     out["beta_before_its_own_refresh"] = len(s.dossiers(BETA))
     s.approved(beta, f"/depot actualiser {GITHUB}")
     untouched = projects._tree(s.path(BETA))
-    s.text(alpha, f"/changement decider {s.line(OPS)} SANS_OBJET Rien ici")
+    s.text(alpha, f"/changement decider {s.line(OPS)} A_ACTUALISER Version")
     out["foreign"] = s.command(beta, f"/changement detail {s.line()}")
     out["states"] = [s.state(OPS), s.state(OPS, BETA)]
     out["ids"] = [s.dossiers()[0]["id"], s.dossiers(BETA)[0]["id"]]
@@ -422,7 +424,6 @@ def isolation(s: Change, alpha: str, beta: str) -> dict[str, Any]:
     s.text(alpha, f"/changement decider {s.line(LOST)} ACCEPTE_NON_VERIFIE Absent, accepté")
     out["accepted"] = s.state(LOST)
     # 66: the source of a line moves while its mission is running.
-    s.text(alpha, f"/changement decider {s.line(OPS)} A_EXAMINER Je reprends")
     running, name = s.open_mission(alpha, OPS)
     s.fake.commit({VERSION: "18\n", LOST: "Source enfin lisible.\n"})
     s.approved(alpha, f"/depot actualiser {GITHUB}")
@@ -449,7 +450,6 @@ def opsdesk(s: Change, alpha: str, _beta: str) -> dict[str, Any]:
     dossier = s.dossiers()[0]
     out["lines"] = len(dossier["items"])
     out["declared"] = s.state(case["document"])
-    out["not_read"] = s.command(alpha, f"/changement non-lus {dossier['id']}")
     other, name = s.open_mission(alpha, case["document"])
     request = cm.load(s.path(name))
     assert request is not None
@@ -479,7 +479,7 @@ def opsdesk(s: Change, alpha: str, _beta: str) -> dict[str, Any]:
                                        for row in s.dossiers()[0]["items"]) else ""
     out["closure"] = s.text(
         alpha, f"/changement clore {s.dossiers()[0]['id']}{reserves} Essai de bout en bout")
-    out["closed"] = (s.dossiers()[0].get("closed") or {}).get("result")
+    out["closed"] = (s.dossiers()[0].get("closed") or {}).get("state")
     out["home"] = s.text(alpha, "/changement")
     return out
 
@@ -520,7 +520,8 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
             "25_our_own_merge_opens_nothing": ok(
                 o["after_merge"] == 1 and o["line"] == "VERIFIE"
                 and o["rows_end"] == {"github": "VERIFIEE", "notion": "VERIFIEE"}),
-            "closed_with_its_proofs": ok(o["closed"] == "CLOS"),
+            "closed_with_its_proofs": ok(
+                o["closed"] == "CLOS" and "dernier bloc suivi relu" in o["home"]),
         }
     if name == "stale":
         out = {
@@ -539,7 +540,9 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
         out = {
             "14_nothing_sent_before_a_choice": ok(
                 o["writes_before_a_choice"] == 0 and "Rien n'est fusionné" in o["divergence"]),
-            "personal_block_never_grouped": ok("/approuver" not in o["personal_block"]),
+            "personal_texts_never_grouped": ok(
+                all("approuver seul" in said for said in o["personal"])
+                and o["draft"]["calls_before_code"] == 0),
             "simultaneous_evolution_ends_with_both_texts_kept": ok(
                 o["proposed"] == "PROPOSE" and o["pulls"] == 1
                 and o["guide"] == "# Guide\n\nVersion 18, ma phrase à garder.\n"
@@ -572,7 +575,8 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
     if name == "isolation":
         out = {
             "31_two_projects_two_dossiers": ok(
-                o["beta_before_its_own_refresh"] == 0 and o["states"] == ["SANS_OBJET", "A_EXAMINER"]
+                o["beta_before_its_own_refresh"] == 0
+                and o["states"] == ["A_ACTUALISER", "A_EXAMINER"]
                 and o["beta_untouched"] is True and o["foreign"]["model_requests"] == 0),
             "47_private_passage_refused_before_any_code": ok(
                 "privé" in o["private"] and "/approuver" not in o["private"]
@@ -586,9 +590,9 @@ def verdicts(name: str, o: dict[str, Any]) -> dict[str, str]:
         }
     if name == "opsdesk":
         out = {
-            "40_change_found_and_unread_files_named": ok(
+            "40_change_found_and_files_left_out_counted": ok(
                 o["lines"] >= 1 and o["declared"] == "A_EXAMINER"
-                and bool(o["not_read"]["answer"])),
+                and re.search(r"[1-9]\d* fichier\(s\) hors périmètre", o["read"]) is not None),
             "40_proposal_audited_then_drafted_with_a_code": ok(
                 o["proposed"] == "PROPOSE" and o["draft"]["calls_before_code"] == 0
                 and "/pull/1" in o["draft"]["end"] and o["original_shown"] is True),
@@ -626,13 +630,12 @@ def ops_case(clone: Path) -> dict[str, Any]:
                     and word in git("show", f"{after}:{name}")
                     and len(git("show", f"{after}:{name}").encode()) < 11_000)
     paths = sorted({technical, "README.md", document, *docs[:60]})
-    commits = {}
+    commits: dict[str, dict[str, str]] = {}
     for sha in (before, after):
-        files = {}
-        for name in paths:
-            with contextlib.suppress(subprocess.CalledProcessError):
+        files = commits.setdefault(sha, {})
+        for name in git("ls-tree", "-r", "--name-only", sha).splitlines():
+            with contextlib.suppress(UnicodeDecodeError):  # the fake service holds text only
                 files[name] = git("show", f"{sha}:{name}")
-        commits[sha] = files
     return {"before": before, "after": after, "technical": technical, "document": document,
             "paths": paths, "commits": commits}
 
