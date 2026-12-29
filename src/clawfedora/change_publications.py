@@ -112,8 +112,10 @@ def basis_sha256(item: dict[str, Any]) -> str:
     context = item.get("observed_context") or {}
     rules = context.get("rules") or {}
     own = {item["target"], *(f"{rule}:document" for rule in rules)}
+    joined = {"joined": context["joined"]} if context.get("joined") else {}
     return cd._digest({"rules": rules, "sources": {
-        name: value for name, value in (context.get("sources") or {}).items() if name not in own}})
+        name: value for name, value in (context.get("sources") or {}).items() if name not in own},
+        **joined})
 
 
 # ------------------------------------------------------------------------- the row itself
@@ -308,7 +310,8 @@ def _settle(dossier: dict[str, Any], item: dict[str, Any], by: str) -> bool:
     previous = copy.deepcopy(item["decision"])
     note = "Publié avec ton accord, puis relu identique sur chaque destination"
     item["decision"] = {"state": "VERIFIE", "at": now(), "by": by, "note": note, "proof": None,
-                        "context": copy.deepcopy(item["observed_context"])}
+                        "context": copy.deepcopy(item["observed_context"]),
+                        "mission": previous.get("mission")}
     cd._history(dossier, "classer", item=item["id"], previous={
         "decision": previous, "invalidations": []}, state="VERIFIE", note=note, by=by)
     return True

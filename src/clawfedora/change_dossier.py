@@ -203,6 +203,14 @@ def _same_commit_reference(left: dict[str, Any], right: dict[str, Any]) -> bool:
     return left_commit is not None and left_commit == _reference_commit(right)
 
 
+def _valid_joined(value: Any) -> None:
+    if not isinstance(value, dict) or any(
+            digest is not None and not HEX64.fullmatch(str(digest)) for digest in value.values()):
+        raise SchemaError("sources jointes invalides")
+    for path in value:
+        _relative(path, label="source jointe")
+
+
 def _decision(value: Any) -> dict[str, Any] | None:
     if value is None:
         return None
@@ -210,6 +218,7 @@ def _decision(value: Any) -> dict[str, Any] | None:
         raise SchemaError("décision invalide")
     if not isinstance(value.get("at"), str) or not isinstance(value.get("context"), dict):
         raise SchemaError("décision sans date ou contexte")
+    _valid_joined(value["context"].get("joined", {}))
     if value["state"] in {"SANS_OBJET", "DIFFERENCE_VOULUE", "NON_VERIFIABLE",
                           "ACCEPTE_NON_VERIFIE"} and not str(value.get("note", "")).strip():
         raise SchemaError("cette décision exige une justification")
@@ -233,13 +242,8 @@ def _decision(value: Any) -> dict[str, Any] | None:
                 _relative(row["destination"], label="destination proposée")
         if proposal.get("replacement") not in {"POSSIBLE", "A_RELIRE", "REPORT_HUMAIN"}:
             raise SchemaError("remplacement proposé inconnu")
-        joined = proposal.get("joined")  # absent: nothing would say when it becomes obsolete
-        if not isinstance(joined, dict) or any(
-                digest is not None and not HEX64.fullmatch(str(digest))
-                for digest in joined.values()):
-            raise SchemaError("sources jointes invalides")
-        for path in joined:
-            _relative(path, label="source jointe")
+        _valid_joined(proposal.get("joined"))  # absent: nothing would say when it is obsolete
+        _valid_joined(proposal.get("earlier_joined", {}))
     return copy.deepcopy(value)
 
 
@@ -286,6 +290,7 @@ def _validate_item(value: Any, *, position: int) -> dict[str, Any]:
     observed = value.get("observed_context")
     if observed is not None and not isinstance(observed, dict):
         raise SchemaError("contexte observé invalide")
+    _valid_joined((observed or {}).get("joined", {}))
     invalidations = value.get("invalidations", [])
     if not isinstance(invalidations, list) or any(not isinstance(row, dict) for row in invalidations):
         raise SchemaError("invalidations invalides")
@@ -524,7 +529,7 @@ def compare_context(before: dict[str, Any], after: dict[str, Any]) -> list[dict[
     differences: list[dict[str, Any]] = []
 
     def walk(old: Any, new: Any, path: str) -> None:
-        if path == "scope" or old == new:
+        if path in {"scope", "joined"} or old == new:  # ``joined_differences`` reads the second
             return
         if isinstance(old, dict) and isinstance(new, dict):
             for key in sorted(old.keys() | new.keys()):
@@ -542,8 +547,8 @@ def compare_context(before: dict[str, Any], after: dict[str, Any]) -> list[dict[
 
 def joined_differences(joined: dict[str, Any], after: State, missing: dict[str, str],
                        ) -> list[dict[str, Any]]:
-    """What moved among the files a person joined to a mission. The dossier's own context does
-    not follow them: without this, a proposal would outlive the sources it was written from."""
+    """What moved among the files a person joined to a mission. The impact engine knows no link to
+    them: without this, a text would outlive the sources it was written from."""
     differences = []
     for path, before in sorted(joined.items()):
         now_there = after.identity(path)
@@ -557,6 +562,72 @@ def joined_differences(joined: dict[str, Any], after: State, missing: dict[str, 
             found = f"déplacé vers {place}"
         differences.append({"field": f"sources.{path}", "before": before, "after": found})
     return differences
+
+
+def mission_texts(dossier: dict[str, Any], item: dict[str, Any], after: State) -> dict[str, str]:
+    """Files written by the same mission as this line, and audited with it: the arrival of these
+    very texts, now or later, is not a change of its sources. Path -> fingerprint of the text."""
+    decision = item.get("decision") or {}
+    mission = decision.get("mission")
+    if not mission or decision["state"] not in {"PROPOSE", "VERIFIE"}:
+        return {}
+    joined = (decision.get("proposal") or {}).get("joined") or {}
+    found = {}
+    for other in dossier["items"]:
+        theirs = other.get("decision") or {}
+        if theirs.get("mission") != mission:
+            continue
+        pending = theirs["state"] == "PROPOSE"
+        texts = {row["destination"]: row["sha256"] for row in theirs["proposal"]["files"]
+                 if row.get("destination")} if pending else {
+            row["path"]: row["expected_sha256"] for row in other.get("destinations", [])
+            if row.get("kind") == "github" and row.get("expected_sha256")}
+        for path, sha256 in texts.items():
+            current = after.identity(path)
+            before = {joined.get(path), theirs["context"].get("document")
+                      if path == other["target"] else None} - {None}
+            if path != item["target"] and (current == sha256 or pending and current in before):
+                found[str(path)] = str(sha256)
+    return found
+
+
+def follow_joined(joined: dict[str, Any], after: State, missing: dict[str, str],
+                  texts: dict[str, str], target: str) -> dict[str, Any]:
+    """The joined files as they are now. One that only changed place is followed there."""
+    followed: dict[str, Any] = {}
+    for path, before in joined.items():
+        current: str | None = texts.get(path) or after.identity(path)
+        if current is None and before is not None and path not in missing:
+            places = [name for name in after.sizes
+                      if name != target and after.identity(name) == before]
+            if len(places) == 1:
+                path, current = places[0], before
+        followed[path] = current
+    return dict(sorted(followed.items()))
+
+
+def _with_joined(context: dict[str, Any], joined: dict[str, Any]) -> dict[str, Any]:
+    """``joined`` is written only when a person joined something: other fingerprints stay."""
+    plain = {key: value for key, value in context.items() if key != "joined"}
+    return {**plain, "joined": dict(sorted(joined.items()))} if joined else plain
+
+
+def _joined_in_force(item: dict[str, Any], state: str) -> dict[str, Any]:
+    """What a line still depends on when a proposal is left. A text sent somewhere keeps its
+    sources; one that went nowhere leaves those of the document in place."""
+    current: dict[str, Any] = (item.get("observed_context") or {}).get("joined") or {}
+    decision = item.get("decision") or {}
+    if decision.get("state") != "PROPOSE":
+        return current
+    proposal = decision.get("proposal") or {}
+    earlier = proposal.get("earlier_joined") or {}
+    wanted = {row.get("destination"): row["sha256"] for row in proposal.get("files", [])}
+    sent = any(row.get("state") not in {"PREPAREE", "ECHEC", "REFUSEE"} and (
+        wanted.get(row.get("path")) == row.get("expected_sha256") if row.get("kind") == "github"
+        else bool(row.get("receipt"))) for row in item.get("destinations", []))
+    if not sent:
+        return dict(earlier)
+    return current if state == "VERIFIE" else {**earlier, **current}
 
 
 def _strict_item(item: dict[str, Any]) -> bool:
@@ -861,10 +932,13 @@ def _decide_item(dossier: dict[str, Any], item_id: str, state: str, note: str, *
     if state == "VERIFIE" and "document" in observed and observed["document"] is None:
         raise ChangeError("document absent ou non lu : VERIFIE est impossible")
     invalidations = copy.deepcopy(item.get("invalidations", []))
+    observed = item["observed_context"] = _with_joined(observed, _joined_in_force(item, state))
     decision = {
         "state": state, "at": now(), "by": by, "note": note,
         "proof": proof, "context": copy.deepcopy(observed),
     }
+    if state == "VERIFIE" and isinstance(previous, dict) and previous.get("mission"):
+        decision["mission"] = previous["mission"]
     if until is not None:
         decision["until"] = _date(until)
     _decision(decision)
@@ -914,6 +988,36 @@ def decide(project: Path, identifier: str, item_id: str | list[str], state: str,
             _decide_item(dossier, name, state, note.strip(), until=until, proof=proof, by=by, at=at)
         _write(dossier_path(project, identifier), validate_dossier(dossier, project_id=project.name))
         return dossier
+
+
+def detach(project: Path, identifier: str, item_id: str, path: str, note: str) -> None:
+    """A person says that a joined file no longer serves this document: only a written reason
+    ends a dependency, never a refresh or a publication."""
+    from clawfedora import change_publications
+
+    if not note.strip():
+        raise ChangeError("détacher une source exige une raison")
+    with _lock(project):
+        dossier, _raw = _load_for_update(project, identifier, None)
+        item = next((row for row in dossier["items"] if row["id"] == item_id), None)
+        joined = ((item or {}).get("observed_context") or {}).get("joined") or {}
+        if item is None or path not in joined:
+            raise ChangeError(f"{path} n'est pas une source jointe suivie par {item_id}")
+        decision = item.get("decision") or {}
+        if decision.get("state") == "PROPOSE":
+            raise ChangeError("la proposition en cours a été écrite avec cette source : classe "
+                              "d'abord la ligne")
+        known, before = joined[path], change_publications.basis_sha256(item)
+        for context in (item["observed_context"], decision.get("context") or {}):
+            context.get("joined", {}).pop(path, None)
+            if not context.get("joined", True):
+                del context["joined"]
+        for row in item.get("destinations", []):
+            if row.get("basis_sha256") == before:
+                row["basis_sha256"] = change_publications.basis_sha256(item)
+        _history(dossier, "detacher", item=item_id, source=path, previous=known,
+                 note=note.strip())
+        _write(dossier_path(project, identifier), validate_dossier(dossier, project_id=project.name))
 
 
 def set_level(project: Path, identifier: str, level: str, note: str) -> dict[str, Any]:
@@ -1517,6 +1621,10 @@ def command(project: Path, args: str = "", *, repo_root: Path | None = None) -> 
             raise ChangeError("dossier ouvert inconnu")
         decide(project, identifier, names, state, note, until=until, proof=proof)
         return f"Décision {state} enregistrée pour {identifier} / {', '.join(names)}."
+    if action == "detacher" and len(words) >= 5:
+        detach(project, words[1], words[2], words[3], " ".join(words[4:]))
+        return (f"{words[3]} n'est plus suivi pour {words[1]} / {words[2]}. Une ligne déjà à "
+                "réexaminer le reste : c'est à toi de la classer.")
     if action == "niveau" and len(words) >= 3:
         level = set_level(project, words[1], _state_name(words[2]).lower(), " ".join(words[3:]))
         return f"Niveau {level['level']} enregistré pour {words[1]}." + (
@@ -1547,7 +1655,7 @@ def command(project: Path, args: str = "", *, repo_root: Path | None = None) -> 
         "usage: /changement [etat|analyser [DÉPÔT]|reprendre|liste [page]|detail ID ITEM|"
         "motifs ID ITEM|non-lus ID|reserves ID|cloture ID|"
         "decider ID ITEM[,ITEM…] ETAT [--until DATE] [--proof CHEMIN] raison|"
-        "niveau ID mineur|normal|structurant [raison]|"
+        "detacher ID ITEM CHEMIN raison|niveau ID mineur|normal|structurant [raison]|"
         "mission ID [ITEM[,ITEM…]] [avec CHEMIN[,CHEMIN…]] [livraison]|missions [ID]|"
         "proposition ID ITEM|abandonner-mission ID MISSION raison|audit ID|"
         "destinations ID [ITEM]|destination ID ITEM N refuser|conforme raison|"
@@ -1682,6 +1790,12 @@ def _inspection_locked(project: Path, action: str, args: list[str]) -> str:
     lines.append("3. Preuves : " + ", ".join(f"`{path}`" for path in files[:10])
                  + (f" et {len(files) - 10} autre(s)" if len(files) > 10 else "")
                  + " · motifs de repérage, pas un audit technique")
+    if joined := (item.get("observed_context") or {}).get("joined"):
+        lines.append("   Sources jointes suivies : " + ", ".join(
+            f"`{path}`" for path in list(joined)[:10])
+            + (f" et {len(joined) - 10} autre(s)" if len(joined) > 10 else "")
+            + f" · l'une ne sert plus : `/changement detacher {dossier['id']} {item['id']} "
+              "CHEMIN raison`")
     if isinstance(decision, dict):
         lines.append(f"4. Décision enregistrée : {decision['state']} le "
                      f"{str(decision['at'])[:10]}"
@@ -2169,7 +2283,8 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
                      report: dict[str, Any], document_hashes: dict[str, str] | None = None,
                      carried: list[dict[str, Any]] | None = None,
                      missing: dict[str, str] | None = None,
-                     committed: State | None = None) -> None:
+                     committed: State | None = None,
+                     inherited: dict[str, dict[str, Any]] | None = None) -> None:
     from clawfedora import change_publications
 
     commit = _reference_commit(dossier["source"]["target"])
@@ -2208,8 +2323,13 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
         item["availability"] = _availability(item["target"], after, group, deleted)
         observed = _build_context(item["target"], item["reasons"], after, rules, versions,
                                   document_hashes)
-        item["observed_context"] = observed
         decision = item.get("decision")
+        state = decision["state"] if isinstance(decision, dict) else None
+        proposed = ((decision or {}).get("proposal") or {}).get("joined") or {}
+        texts = mission_texts(dossier, item, after)
+        observed = item["observed_context"] = _with_joined(observed, follow_joined(
+            (item.get("observed_context") or {}).get("joined") or proposed, after, missing or {},
+            texts, item["target"]))
         move_context = item.pop("move_context", None)
         came_back = change_publications.observe(dossier, item, committed, commit)
         change_publications.outdated(item, [])
@@ -2221,9 +2341,11 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
                 before_context, move_context["from"], move_context["to"]
             )
         changes = compare_context(before_context, observed)
-        if decision.get("state") == "PROPOSE":
+        if state != "A_ACTUALISER":  # already waiting for a new text, with sources to choose
+            joined = proposed if state == "PROPOSE" else before_context.get("joined") or {}
             changes += joined_differences(
-                (decision.get("proposal") or {}).get("joined") or {}, after, missing or {})
+                {path: value for path, value in joined.items() if path not in texts},
+                after, missing or {})
         # Said unreadable by a person while the file is here: only a real return reopens it.
         if previous_availability == "NON_VERIFIABLE" and item["availability"] == "A_EXAMINER" \
                 and before_context.get("document") is None:
@@ -2250,8 +2372,9 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
             "target": target,
             "reasons": reasons,
             "decision": None,
-            "observed_context": _build_context(target, reasons, after, rules, versions,
-                                               document_hashes),
+            "observed_context": _with_joined(
+                _build_context(target, reasons, after, rules, versions, document_hashes),
+                follow_joined((inherited or {}).get(target, {}), after, missing or {}, {}, target)),
             "invalidations": [],
             "destinations": [],
             "availability": _availability(target, after, group, deleted),
@@ -2328,10 +2451,26 @@ def _reconcile_destinations(dossier: dict[str, Any], item: dict[str, Any],
                  destinations=copy.deepcopy(merged), by="analysis")
 
 
+def _inherited_joined(project: Path, repository: str,
+                      moves: dict[str, str]) -> dict[str, dict[str, Any]]:
+    """The joined files each document still depended on in its last closed dossier: a new line
+    for the same document, opened for another reason, does not forget them."""
+    closed = [row for row in list_dossiers(project, repository=repository) if row.get("closed")]
+    closed.sort(key=lambda row: (str(row["closed"].get("at", "")), row["id"]))
+    found: dict[str, dict[str, Any]] = {}
+    for dossier in closed:
+        for item in dossier["items"]:
+            if isinstance(item.get("decision"), dict):
+                found[item["target"]] = item["decision"]["context"].get("joined") or {}
+    return {**found, **{new: found[old] for old, new in moves.items()
+                        if old in found and new not in found}}
+
+
 def _carried_items(project: Path, repository: str, after: State,
                    rules: list[dict[str, Any]], versions: dict[str, Any],
                    analysis_id: str,
-                   moves: dict[str, str] | None = None) -> list[dict[str, Any]]:
+                   moves: dict[str, str] | None = None,
+                   missing: dict[str, str] | None = None) -> list[dict[str, Any]]:
     carried: list[dict[str, Any]] = []
     closed = [row for row in list_dossiers(project, repository=repository) if row.get("closed")]
     closed.sort(key=lambda row: (str(row["closed"].get("at", "")), row["id"]))
@@ -2373,8 +2512,11 @@ def _carried_items(project: Path, repository: str, after: State,
         else:
             moved_to = None
         _refresh_rules(reasons, rules)
-        observed = _build_context(target, reasons, after, rules, versions)
-        differences_found = compare_context(decision.get("context", {}), observed)
+        joined = decision.get("context", {}).get("joined") or {}
+        observed = _with_joined(_build_context(target, reasons, after, rules, versions),
+                                follow_joined(joined, after, missing or {}, {}, target))
+        differences_found = compare_context(decision.get("context", {}), observed) \
+            + joined_differences(joined, after, missing or {})
         state = decision["state"]
         link = {} if recalled is None else {"reserve_from": {
             "dossier": recalled[0]["id"], "item": recalled[1]["id"],
@@ -2551,10 +2693,11 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         open_rows = list_dossiers(project, repository=repository, include_closed=False)
         if len(open_rows) > 1:
             raise ChangeError("plusieurs dossiers ouverts pour le même projet et le même dépôt")
+        certain = {move["from"]: str(move["to"]) for move in report.get("moves", [])
+                   if move.get("certainty") == "CERTAIN" and move.get("to")}
         carried = [] if open_rows else _carried_items(
             project, repository, after, applied, _version_values(after, applied), analysis_id,
-            {move["from"]: str(move["to"]) for move in report.get("moves", [])
-             if move.get("certainty") == "CERTAIN" and move.get("to")},
+            certain, missing,
         )
         if open_rows and origin is not None and isinstance(last, dict):
             known = last.get("rules") or {}
@@ -2605,6 +2748,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         _reconcile_items(
             dossier, groups, after, applied, _version_values(after, applied), analysis_id,
             report, document_hashes, carried, missing, committed,
+            _inherited_joined(project, repository, certain),
         )
         if quieted:
             _history(dossier, "retour-de-publication", by="analysis", analysis_id=analysis_id,

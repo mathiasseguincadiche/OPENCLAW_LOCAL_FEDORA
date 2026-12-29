@@ -111,6 +111,7 @@ La commande unique est `/changement`. La consultation demande le scope de lectur
 | `/changement niveau ID mineur\|normal\|structurant [raison]` | Relever le niveau ; l’abaisser exige une raison |
 | `/changement mission ID` | Lignes à actualiser, rôles et découpage proposé |
 | `/changement mission ID ITEM[,ITEM…] [avec CHEMIN[,CHEMIN…]] [livraison]` | Aperçu complet d’une mission, puis code |
+| `/changement detacher ID ITEM CHEMIN raison` | Ne plus suivre une source jointe qui ne sert plus à ce document |
 | `/changement missions [ID]` | Missions du projet et leur état |
 | `/changement proposition ID ITEM` | Différences, origine, limites et verdict d’une proposition |
 | `/changement abandonner-mission ID MISSION raison` | Abandon ; fichiers et preuves gardés |
@@ -163,6 +164,7 @@ La mission reçoit les fichiers de la référence d’arrivée du dossier, contr
 | Une version arrive pendant la mission | La mission finit sur sa référence, puis les contextes sont comparés |
 | Rien n’a changé pour cette ligne | La proposition reste utilisable |
 | Un fichier ajouté avec `avec` a changé, disparu ou bougé | Toutes les lignes de cette mission sont à réexaminer : ClawFedora ne sait pas laquelle s’en servait. Pour limiter cet effet, prépare une mission par document |
+| Ce fichier change **après la publication** | La ligne revient à examiner et la publication devient `OBSOLETE`. La preuve de la PR est gardée. Rien n’est réécrit |
 | La ligne dépend de ce qui a changé | Le résultat est **obsolète** : gardé, jamais publiable, ligne à examiner |
 
 Le verdict de l’Auditeur vaut pour un commit précis. Il ne dit jamais que tout le projet est à jour.
@@ -289,6 +291,8 @@ Le `LIEN` est celui du **bloc** : dans Notion, « Copier le lien du bloc ». Un 
 | `reporter` | Plus tard, avec `--until AAAA-MM-JJ` |
 
 Une page Notion ne modifie jamais du code.
+
+**Combien de temps une source jointe est-elle suivie ?** Tant que le texte écrit avec elle est en place, même dans un nouveau dossier. Le suivi s’arrête dans deux cas : un nouveau texte publié la remplace par ses propres sources, ou tu écris `/changement detacher ID ITEM CHEMIN raison`. `/changement detail ID ITEM` montre les sources suivies. Si une nouvelle mission en oublie une, l’aperçu le dit.
 
 **Une nouvelle version arrive.** Un texte approuvé pour l’ancienne devient `OBSOLETE`, sur GitHub comme sur Notion, même s’il n’a pas bougé. Une PR encore ouverte est signalée : ferme-la. Prépare un nouveau texte ; ou, s’il reste juste, `/depot verifier ID ITEM` ou `/page verifier ID ITEM`, puis `/changement destination ID ITEM N conforme raison`.
 

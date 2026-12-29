@@ -34,13 +34,14 @@ Aucune publication réelle n'a eu lieu dans un projet ou une page de Mathias.
 
 ## 3. Scénarios officiels
 
-Tests dans `tests/test_change_publications.py`. S : partie logicielle. C : dans OpenClaw réel. P : sur le PC.
+**Quatorze identifiants** : 14, 15, 16, 17, 18, 21, 24, 25, 38, 44, 47, 48, 58 et 71, les mêmes que dans la [matrice](G11_MATRICE_QUALIFICATION.md). Tests dans `tests/test_change_publications.py` et `tests/test_publication_counter_audit.py`. S : partie logicielle. C : dans OpenClaw réel. P : sur le PC.
 
 | N° | Preuve | S | C ou P |
 | --- | --- | --- | --- |
 | 14 | `test_14_github_and_notion_changed_together…` | `PASS` | C `NOT_RUN` |
-| 15 | `test_the_previous_text_stays_out…`, `test_a_private_notion_text_is_announced…` | `PASS` | — |
-| 16, 17 | `test_g_offline_nothing_becomes_conform…` | `PASS` | — |
+| 15 | `test_the_previous_text_stays_out…`, `test_private_words_refuse_the_draft_before_any_code` | `PASS` | — |
+| 16 | `test_g_offline_nothing_becomes_conform…` : Notion en panne | `PASS` | — |
+| 17 | Même test : GitHub en panne | `PASS` | — |
 | 18 | Même test : consulter ne fait aucune requête | `PASS` | P `NOT_RUN` |
 | 21 | `test_f_only_the_failed_destination…` | `PASS` | C `NOT_RUN` |
 | 24 | `test_a_code_dies_when_its_context_moves`, `test_i_a_file_added_after_the_preview…` | `PASS` | C : contenu modifié, `PASS` ; dossier, `NOT_RUN` |
@@ -52,7 +53,7 @@ Tests dans `tests/test_change_publications.py`. S : partie logicielle. C : dans 
 | 58 | `test_c_a_refresh_during_the_approval…` | `PASS` | C `NOT_RUN` |
 | 71 | `test_d_notion_changed_before…`, `test_d_notion_changed_after…` | `PASS` | C `NOT_RUN` |
 
-Un scénario « S puis C » dont la partie C manque reste **`PARTIAL`** au total : 14, 21, 24, 25, 47, 48, 58 et 71. Les parties C sont pour G11-5A.
+Un scénario « S puis C » dont la partie C manque reste **`PARTIAL`** au total : 14, 21, 24, 25, 47, 48, 58 et 71. Le **18**, « S puis P », est aussi `PARTIAL`. Les parties C sont pour G11-5A, les parties P pour le PC.
 
 Les scénarios **38 et 44**, partiels depuis G11-2, sont complets pour ce que la matrice demande. Le **37** reste `PARTIAL`.
 
@@ -109,11 +110,41 @@ Les trois constats sont confirmés dans le code et corrigés. Tests : `tests/tes
 
 Le prompt détaillé de ce contre-audit n'a pas été reçu : la correction part des trois intitulés transmis par Mathias.
 
+### Second contre-audit, sur `eece441f` : CA-606-04
+
+**Confirmé, P1.** Un fichier joint à une mission avec `avec` n'était plus suivi une fois la ligne `VERIFIE`.
+
+| Élément | Constat |
+| --- | --- |
+| Preuve initiale | `config/reseau.yaml` joint, texte publié et vérifié, puis ce seul fichier modifié : ligne `VERIFIE`, destination `VERIFIEE`, aucune invalidation, clôture non bloquée |
+| Cause | Les empreintes des fichiers joints étaient rangées dans la proposition. Le passage à `VERIFIE` remplaçait la proposition par une décision qui ne les gardait pas |
+| Correction | Elles font partie du contexte de la ligne et des sources de chaque publication. Elles suivent aussi le document dans un dossier plus récent |
+| Durée du suivi | Tant que le texte écrit avec elles est en place. Un nouveau texte publié les remplace ; `/changement detacher` arrête le suivi, avec une raison. Les fichiers joints ne deviennent donc pas des dépendances permanentes |
+| Historique | La preuve de l'ancienne PR est gardée. Le dossier clos n'est pas modifié : un nouveau dossier rappelle la ligne |
+
+**Défaut voisin trouvé en corrigeant (G11-4A-09, P2).** Deux documents d'une même mission, l'un joint à l'autre : publier le premier rendait le second périmé, alors que les deux textes avaient été audités ensemble. Le retour du texte prévu par la même mission ne compte plus comme un changement ; un autre texte compte toujours.
+
+Tests : `tests/test_joined_sources_after_publication.py`, 18 cas. Sur `eece441f`, 17 échouent ; le dernier vérifie qu'un changement indépendant ne rouvre rien.
+
+| Scénario demandé | Test | Résultat |
+| --- | --- | --- |
+| Parcours principal et A, dossier ouvert | `test_a_the_joined_source…`, `test_a_person_settles_it_once…` | `PASS` |
+| B, après clôture | `test_b_after_a_final_closure…`, `test_b_a_line_reopened…` | `PASS` |
+| C, GitHub et Notion | `test_c_github_and_notion…` | `PASS` |
+| D, E, F : supprimée, déplacée, illisible | `test_d_e_f_a_lost_or_moved_source…` | `PASS` |
+| G, changement indépendant | `test_g_an_independent_change…` | `PASS` |
+| H, sources différentes par ligne | `test_h_each_line…` | `PASS` |
+| I, restauration puis modification | `test_i_a_restored_dossier…` | `PASS` |
+| J, même chemin dans deux projets | `test_j_two_projects…` | `PASS` |
+| Publication incertaine avant le changement | `test_an_uncertain_publication…` | `PASS` |
+
+**À savoir.** Une source jointe compte pour toutes les lignes de sa mission, comme depuis G11-3. Un fichier déplacé sans modification fait aussi relire la ligne, puis il est suivi à sa nouvelle place.
+
 ## 7. Contrôles
 
 | Contrôle | Environnement | Résultat |
 | --- | --- | --- |
-| Suite complète | Python 3.13 local, code du contre-audit (`42c046ac`) | 5 552 réussis, 23 ignorés, 0 échec |
+| Suite complète | Python 3.13 local, code du second contre-audit (CA-606-04) | 5 575 réussis, 23 ignorés, 0 échec |
 | Tests ciblés publications, GitHub et Notion | Python 3.12, même code | 188 réussis |
 | `make validate`, Ruff, mypy | Local | Réussis, 251 fichiers |
 | Lire, actualiser, écrire, relire, PR brouillon, pannes | OpenClaw 2026.12.21 réel, réseau coupé, faux services | `NATIVE_REMOTE=PASS`, quatre étapes, une par une |

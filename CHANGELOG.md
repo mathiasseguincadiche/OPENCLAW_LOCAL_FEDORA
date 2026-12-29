@@ -4,6 +4,11 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Second contre-audit de la PR 606 — 29 décembre 2026
+
+- CA-606-04 : une source jointe avec `avec` reste suivie après la publication, et dans les dossiers suivants. `/changement detacher` arrête ce suivi, avec une raison.
+- Deux documents écrits par la même mission ne se rendent plus périmés l'un l'autre à la publication.
+
 ### Contre-audit de la PR 606 — 28 décembre 2026
 
 - CA-606-01 : une PR qui reprend un texte Notion privé est refusée, par toutes les voies d'envoi. `/depot passages` montre les passages ; un accord écrit et limité permet de les rendre publics.
