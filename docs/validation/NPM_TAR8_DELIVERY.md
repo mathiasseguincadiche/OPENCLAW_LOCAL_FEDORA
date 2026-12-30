@@ -1,7 +1,7 @@
 # Livraison du runtime npm/tar — candidat contrôlé
 
-**Statut : candidat OpenClaw 2026.12.21 reconstruit et approuvé le 26 décembre 2026,
-pour un seul brouillon ; installation physique à recevoir.** La politique
+**Statut : candidat OpenClaw 2026.12.21 reconstruit le 30 décembre 2026, approuvé
+par la fusion de sa PR pour un seul brouillon ; installation physique à recevoir.** La politique
 [`policy.json`](../../config/npm-tar8-candidate/policy.json) est la source de vérité :
 versions, brouillon, run et empreintes. C11 et C12 ne sont pas exécutés sur le poste.
 
@@ -243,7 +243,13 @@ sont plus acceptés. [Rapport](G05_MISE_A_JOUR_2026_12_21.md).
 
 Dix avis, dont deux élevés sur `tar` 8.1.1, ont bloqué l'audit strict du verrou `d0c8105c…`. Trois autres ont suivi le 30 décembre. L'archive npm est reconstruite avec `tar` 8.2.3, `glob` 14.0.8, `minimatch` 11.0.28 et `postcss-selector-parser` 7.2.1. Nouveau verrou candidat `821d45e4…`, nouvelle archive `sha512-pEORfjUT…FwvW2w==`. Deux avis modérés restent sur le `minimatch` 10.2.6 qu'OpenClaw fixe lui-même. Mathias a validé ce maintien le 30 décembre (option A) ; `check_minimatch_exposure.py` et `compare_npm_matchers.cjs` le contrôlent dans la CI.
 
-`deployment_approved` repasse à `false` : le brouillon `untagged-6e555e54750b7cd35ad9` contient l'ancien verrou et n'est plus accepté. Après fusion : nouveau brouillon depuis `main`, puis PR d'approbation à part. [Revue complète](../audits/2026-12-29/README.md).
+`deployment_approved` repasse à `false` : le brouillon `untagged-6e555e54750b7cd35ad9` contient l'ancien verrou et n'est plus accepté. [Revue complète](../audits/2026-12-29/README.md).
+
+### Livraison reconstruite et approbation
+
+Le run main [52677137561](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/52677137561) a reconstruit le candidat depuis `1e3441cb` et créé le brouillon privé `untagged-75ba358934d24b1abb6a`. Son ZIP est identique à celui attendu avant la reconstruction : `21b11e71f1974f23fd22f2717cfda4770878d8a601fc6c1dc0ffa946ac7b5ad2`. Mathias l'approuve en fusionnant la PR qui y rattache la politique. Le brouillon `untagged-6e555e54750b7cd35ad9` n'est plus accepté.
+
+Cinq décisions restent distinctes : accepter les deux avis `minimatch` (option A, fait), fusionner la correction npm (PR #612, fait), qualifier la livraison reconstruite, l'approuver pour l'installation, la recevoir sur le PC (`NOT_RUN`).
 
 ## Avant installation physique
 

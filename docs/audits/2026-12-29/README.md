@@ -214,7 +214,7 @@ Les 31 cas sont gardés. Six s'ajoutent : l'ajout d'une archive au cache, qui ma
 
 ## Réserves
 
-- **Installation refusée** : `deployment_approved` vaut `false`. L'approbation du 26 décembre ne couvre pas ce verrou. Après la fusion, il faut un nouveau brouillon construit sur `main`, puis une PR d'approbation à part.
+- L'approbation du 26 décembre ne couvre pas ce verrou. Le brouillon `untagged-75ba358934d24b1abb6a`, construit sur `main`, est approuvé par une PR à part, que seul Mathias peut fusionner. Rien n'est installé.
 - Les alertes ne sont corrigées qu'au 30 décembre 2026. `tar`, `glob` et `minimatch` publient très souvent ; un nouvel avis peut encore bloquer.
 - Comme les précédentes, l'archive npm n'embarque pas les pages d'aide de npm. L'essai de recherche d'aide lui prête celles du npm officiel.
 - Les autres séries natives ne sont pas rejouées : aucun fichier d'OpenClaw ne change.
