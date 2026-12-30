@@ -16,7 +16,9 @@
 >
 > **Sixième candidat, 30 décembre 2026.** Les quatre défauts, CA-611-07 à CA-611-10, sont corrigés ([partie 13](#13-sixième-candidat-ca-611-07-à-ca-611-10)). Contre-audit de ChatGPT : `NO_GO`, un défaut bloquant (CA-611-11). Le troisième jeu réservé n'a pas été ouvert.
 >
-> **Septième candidat, 30 décembre 2026.** CA-611-11 est corrigé ([partie 14](#14-septième-candidat-ca-611-11)). **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Septième candidat, 30 décembre 2026.** CA-611-11 est corrigé ([partie 14](#14-septième-candidat-ca-611-11)). Contre-audit de ChatGPT : `NO_GO_PENDING_CA_611_12`. Le troisième jeu réservé n'a pas été ouvert.
+>
+> **Huitième candidat, 30 décembre 2026.** CA-611-12 est corrigé ([partie 15](#15-huitième-candidat-ca-611-12)). Le moteur de repérage est celui du septième, à l'octet près. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -124,7 +126,7 @@ Premier candidat, durée du jeu connu : 2,4 s → 2,6 à 2,8 s selon la charge. 
 
 ## 7. Pour la qualification indépendante
 
-Le troisième jeu réservé, `G11-OPT-RESERVE-v3.zip`, SHA-256 `c7bbebcbc4f1ae819670719926d8f7e3b4088561c573e5dc429a29698b8e0fc8`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du **septième candidat** en partie 5, et le nom et l'empreinte du nouveau ZIP.
+Le troisième jeu réservé, `G11-OPT-RESERVE-v3.zip`, SHA-256 `c7bbebcbc4f1ae819670719926d8f7e3b4088561c573e5dc429a29698b8e0fc8`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du **septième candidat** en partie 5, inchangées pour le huitième, et le nom et l'empreinte du nouveau ZIP.
 
 Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71` : c'est la référence du contrat. La comparaison avec le quatrième candidat, `27d12dcceec96c134ce0726239df007feea68cbf`, est un complément.
 
@@ -487,6 +489,69 @@ Les 40 commits réels de ClawFedora ont pris 40 s puis 44 s, un seul passage cha
 - Un dossier déjà ouvert garde ses anciennes suggestions. S'il contient des suggestions et atteint 200 lignes, une nouvelle conséquence établie peut encore le faire refuser, sans coupe muette. Les retirer effacerait un historique : ce n'est pas fait.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`.
+
+## 15. Huitième candidat : CA-611-12
+
+Code figé : `1fd0463ee4a9281c39db8a806eae7ac910462b97`. [Preuves](preuves/G11_6_MESURES_CANDIDAT_8.json).
+
+ChatGPT a contre-audité le septième candidat : **`NO_GO_PENDING_CA_611_12`**. Il a confirmé la correction de CA-611-11 et celle du dossier de 200 conséquences. Il a trouvé un défaut bloquant dans les **dossiers de changement**.
+
+### Le défaut
+
+Un dossier accepte 200 conséquences, et 1 000 motifs par conséquence. Le septième candidat protégeait la première limite, pas la seconde.
+
+| Une page, 1 000 motifs établis | Sans rapprochement | Avec un rapprochement |
+| --- | --- | --- |
+| Sixième et septième candidats | Dossier enregistré | **Dossier refusé** : 1 001 motifs |
+| **Huitième candidat** | Dossier enregistré | Dossier enregistré, 1 000 motifs, rapprochement écarté et annoncé |
+
+Reproduit avant correction dans les deux formes de ChatGPT : 250 fichiers et 4 règles, 25 fichiers et 40 règles.
+
+**Cause.** `_reconcile_items` ajoutait tous les motifs du moteur sans compter la place. Le dépassement n'apparaissait qu'à la validation, qui refuse le dossier entier.
+
+### La correction
+
+Un seul fichier de production change : `change_dossier.py`. `_fit_subjects` compte d'abord les motifs enregistrés et les nouveaux motifs établis, doublons fusionnés. Les rapprochements n'entrent que dans la place restante, dans l'ordre du moteur. Le reste est annoncé dans `coverage.limitations`, avec le nom de la page.
+
+- Le même calcul sert aux trois cas : page nouvelle, page déjà suivie, page reportée d'un dossier clos.
+- Un rapprochement déjà enregistré ne prend pas de place une seconde fois.
+- Quand rien n'est gardé, la ligne reste comme si l'analyse n'avait rien trouvé : décision, contexte et preuves ne bougent pas.
+- Plus de 1 000 motifs établis : toujours refusé. Le message dit maintenant la limite.
+
+**Écarté** : couper dans la validation, qui doit contrôler et non modifier ; couper dans le moteur, qui ne connaît pas les motifs déjà enregistrés ; retirer d'anciens rapprochements pour faire de la place, car cela réécrirait l'historique.
+
+### Les preuves
+
+31 essais ajoutés, aucun essai existant modifié. Tous vont jusqu'au dossier écrit et relu. Joués sur le septième candidat, `clawfedora.__file__` vérifié :
+
+| Essais | Septième candidat | Huitième |
+| --- | --- | --- |
+| Reproduction, 1 000 motifs et un rapprochement (2) | Échec | Réussi |
+| Trois rapprochements, deux places (1) | Échec | Réussi |
+| Page déjà pleine et décidée, nouvelle analyse, répétition (1) | Échec | Réussi |
+| Rapprochement déjà enregistré qui revient (1) | Échec | Réussi |
+| Page reportée d'un dossier clos (1) | Échec | Réussi |
+| Comparaison avec un témoin, limites réduites (12 projets) | 6 échecs | Réussi |
+| Historique plein : refus dit, rien n'est touché (1) | Échec sur le texte du message seulement | Réussi |
+| Témoins : 999 et 1 000 motifs, 1 001 refusés (6) | Réussi | Réussi |
+| Dossiers de 199, 200 et 201 conséquences (6) | Réussi | Réussi |
+
+Hors de la suite : 200 projets de plus tirés au hasard, deux analyses successives, neuf couples de limites réduites. 441 analyses ont annoncé une coupe. Aucun motif établi perdu, aucun refus légitime contourné.
+
+### Mesures
+
+Les cinq fichiers du moteur ont les mêmes empreintes que le septième candidat. Les 267 cas publics, rejoués, donnent des **résultats identiques, cas par cas**.
+
+Sur le code figé, en local : 6 297 essais réussis, 23 ignorés, aucun échec, en Python 3.12 et 3.13 ; sept parcours OpenClaw (modèles et services simulés), 59 verdicts sur 59 `PASS`, arrêt propre ; 1 647 scripts valides comparés au vrai Bash, aucune fuite.
+
+### Limites
+
+- Une page dont l'historique est plein, **rapprochements anciens compris**, refuse encore un nouveau motif établi. Le refus est dit et le dossier reste intact. Faire de la place demanderait d'effacer un historique : décision à prendre par Mathias, pas dans ce lot.
+- L'annonce d'une coupe vaut pour la dernière analyse, comme les autres limites de couverture.
+- **Défaut voisin constaté, non corrigé, déjà présent sur `main`** : un dossier peut respecter les deux limites et dépasser 16 Mo. Il est alors écrit, mais plus relisible. Constaté à 52 Mo, avec 490 fichiers et 200 pages, sans aucun rapprochement. Près de cette taille, un rapprochement pourrait aussi faire franchir la limite. À traiter dans un lot séparé.
+- La partie 14 dit ses six effets « tous reproduits ». Les effets 4 et 5 le sont par des essais (T14, T15) qui en mêlent plusieurs, pas isolément.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 
 ## Refaire les mesures
 
