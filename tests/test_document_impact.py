@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import json
+import random
 import re
 import socket
 import subprocess
@@ -1375,3 +1376,184 @@ def test_texte_extreme_reste_rapide(tmp_path: Path, texte: str) -> None:
     debut = time.perf_counter()
     compare(tmp_path, THEATRE | {"docs/long.md": texte}, {"app/long.conf": texte + "\nfin"})
     assert time.perf_counter() - debut < 20
+
+
+# --- G11-6, sixième candidat : CA-611-07 à CA-611-10 ------------------------------------------
+
+COUPON = "def apply(coupon):\n    return coupon\n"
+REMISES: Tree = {
+    "docs/a.md": "# Billetterie\n\nAucune réduction ni promotion.\n",
+    "docs/b.md": "# Rideau\n\nLe rideau est rouge.\n",
+    "docs/c.md": "# Salle\n\nCent sièges.\n",
+}
+
+
+def sans_rapprochement(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, avant: Tree,
+                       apres: dict[str, str | bytes | None], **options: Any) -> dict[str, Any]:
+    with monkeypatch.context() as coupe:
+        coupe.setattr(document_impact._Analysis, "same_notions", lambda *a: None)
+        (tmp_path / "temoin").mkdir()
+        return compare(tmp_path / "temoin", avant, apres, **options)
+
+
+def ensemble(source: str, pages: list[str]) -> dict[str, Any]:
+    """Un historique où ``source`` et ces pages changent toujours ensemble."""
+    return {"state": "COMPLETE", "commits": [[source, *pages]] * 3
+            + [[f"misc/{i}.txt", f"misc/{i}.cfg"] for i in range(4)]}
+
+
+def test_ca_611_07_un_rapprochement_n_evince_aucune_page(tmp_path: Path) -> None:
+    pages = [f"docs/z{i}.md" for i in range(1, 5)]
+    avant: Tree = {"app/first.py": "x=1\n", "docs/a.md": REMISES["docs/a.md"],
+                   **{p: f"# Page {i}\n\nTexte {i}.\n" for i, p in enumerate(pages)}}
+    rapport = compare(tmp_path, avant, {"app/first.py": "x=2\n", "app/zone.py": COUPON},
+                      history=ensemble("app/first.py", pages))
+    assert set(pages) <= set(lignes(rapport, "NOW"))
+    assert lignes(rapport)["docs/a.md"]["queue"] == "LATER"
+    assert set(proches(rapport)) == {"docs/a.md"}
+
+
+def test_ca_611_07_un_rapprochement_ne_fait_pas_monter_une_page(tmp_path: Path) -> None:
+    """Deux motifs classent mieux qu'un seul : le rapprochement ne compte pas pour un motif."""
+    pages = [f"docs/z{i}.md" for i in range(1, 6)]
+    avant: Tree = {"app/first.py": "x=1\n",
+                   **{p: f"# Page {i}\n\nTexte {i}.\n" for i, p in enumerate(pages)}}
+    avant["docs/z5.md"] = REMISES["docs/a.md"]
+    rapport = compare(tmp_path, avant, {"app/first.py": "x=2\n", "app/zone.py": COUPON},
+                      history=ensemble("app/first.py", pages))
+    assert "docs/z5.md" in proches(rapport)
+    assert set(lignes(rapport, "NOW")) == set(pages[:4])
+    assert lignes(rapport)["docs/z5.md"]["evidence"][-1]["code"] == "SAME_NOTIONS"
+    assert "sujet proche" not in lignes(rapport)["docs/z5.md"]["reason"]
+
+
+@pytest.mark.parametrize("graine", range(12))
+def test_ca_611_07_la_lecture_immediate_ne_perd_jamais_rien(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, graine: int) -> None:
+    """Plafond saturé ou non, plusieurs sources, plusieurs sortes d'indices."""
+    hasard = random.Random(graine)
+    sujets = ["coupon", "refund", "retry", "invoice", "backup", "training", "currency"]
+    noms = [f"docs/{'zone' if i % 4 == 0 else 'p'}{i}.md" for i in range(hasard.randint(4, 14))]
+    avant: Tree = {p: f"# Page {i}\n\nAbout {hasard.choice(sujets)} and {hasard.choice(sujets)}."
+                      f"\n\n{hasard.choice(['', 'Voir `app/cite.py`.', 'Port 8123.'])}\n"
+                   for i, p in enumerate(noms)}
+    avant |= {"app/first.py": "x=1\n", "app/cite.py": "y=1\n", "conf/port.yaml": "port: 8123\n"}
+    apres: dict[str, str | bytes | None] = {
+        "app/first.py": "x=2\n", "app/cite.py": "y=2\n", "conf/port.yaml": "port: 9123\n"}
+    apres |= {f"app/{s}.py": f"def {s}(value):\n    return value\n"
+              for s in hasard.sample(sujets, 4)}
+    regle = {"id": "r", "kind": "review", "when": ["app/first.py"], "review": [noms[-1]],
+             "strict": True}
+    options: dict[str, Any] = {
+        "history": ensemble("app/first.py", hasard.sample(noms, len(noms) // 2)),
+        "rules": [regle] if graine % 2 else None}
+    rapport = compare(tmp_path, avant, apres, **options)
+    temoin = sans_rapprochement(tmp_path, monkeypatch, avant, apres, **options)
+    attendu = [r["path"] for r in temoin["impacts"] if r["queue"] == "NOW"]
+    assert attendu == [r["path"] for r in rapport["impacts"] if r["queue"] == "NOW"][:len(attendu)]
+    for chemin, ligne in lignes(temoin, "NOW").items():
+        assert lignes(rapport)[chemin]["reason"] == ligne["reason"]
+
+
+def test_ca_611_07_le_resume_garde_d_abord_les_pages_etablies(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pages = [f"docs/z{i:02}.md" for i in range(40)]
+    avant: Tree = {"app/first.py": "x=1\n", **REMISES,
+                   **{p: f"# Page {i}\n\nVoir `app/first.py`.\n" for i, p in enumerate(pages)}}
+    apres: dict[str, str | bytes | None] = {"app/first.py": "x=2\n", "app/zone.py": COUPON}
+    rapport = compare(tmp_path, avant, apres)
+    temoin = sans_rapprochement(tmp_path, monkeypatch, avant, apres)
+    assert proches(rapport)
+    taille = len(json.dumps(brief(temoin, 10**7), ensure_ascii=False).encode())
+    court = brief(rapport, taille + 150)
+    assert set(pages) <= {r["path"] for r in court["impacts"]}
+    assert court["shortened"] and court["totals"]["impacts"] > len(court["impacts"])
+
+
+@pytest.mark.parametrize("illisible", [b"\xff\xfe", b"a\0b", b"x" * 1_000_001])
+@pytest.mark.parametrize("sens", ["apres", "avant", "ajout", "retrait"])
+def test_ca_611_08_un_contenu_illisible_n_est_pas_vide(tmp_path: Path, sens: str,
+                                                       illisible: bytes) -> None:
+    ancien, nouveau = {"apres": (COUPON, illisible), "avant": (illisible, COUPON),
+                       "ajout": (None, illisible), "retrait": (illisible, None)}[sens]
+    depart: Tree = REMISES | ({} if ancien is None else {"app/coupon.py": ancien})
+    rapport = compare(tmp_path, depart, {"app/coupon.py": nouveau})
+    assert not proches(rapport)
+    (note,) = [c["note"] for c in rapport["changes"]]
+    assert "contenu non comparé" in note
+
+
+@pytest.mark.parametrize(("ancien", "nouveau"), [
+    (None, COUPON), (COUPON, None), ("", COUPON), (COUPON, "")])
+def test_ca_611_08_un_fichier_absent_ou_vide_reste_compare(
+        tmp_path: Path, ancien: str | None, nouveau: str | None) -> None:
+    depart: Tree = REMISES | ({} if ancien is None else {"app/zone.py": ancien})
+    assert set(proches(compare(tmp_path, depart, {"app/zone.py": nouveau}))) == {"docs/a.md"}
+
+
+def test_ca_611_08_une_page_n_est_pas_dite_nouvelle_sans_l_ancien_texte(tmp_path: Path) -> None:
+    script = "cat docs/b.md\n"
+    rapport = compare(tmp_path, REMISES | {"voir.sh": b"\xff\xfe"}, {"voir.sh": script})
+    assert "NAMED_BY_SOURCE" not in codes(rapport, "docs/b.md")
+
+
+def test_ca_611_09_une_regle_declaree_suffit(tmp_path: Path) -> None:
+    regle = {"id": "r", "kind": "review", "when": ["app/zone.py"], "review": ["docs/b.md"],
+             "strict": True}
+    avant: Tree = REMISES | {"app/zone.py": "def apply(x):\n    return x\n"}
+    rapport = compare(tmp_path, avant, {"app/zone.py": COUPON}, rules=[regle])
+    assert codes(rapport, "docs/b.md") == {"REVIEW_RULE"} and not proches(rapport)
+    # Une règle qui ne vise pas ce fichier ne le fait pas taire.
+    (tmp_path / "autre").mkdir()
+    ailleurs = compare(tmp_path / "autre", avant, {"app/zone.py": COUPON},
+                       rules=[regle | {"when": ["app/autre.py"]}])
+    assert set(proches(ailleurs)) == {"docs/a.md"}
+
+
+def test_ca_611_09_une_contradiction_suffit(tmp_path: Path) -> None:
+    remise = "def refund(training, coupon):\n    return training\n"
+    avant: Tree = REMISES | {
+        "app/coupon.py": remise, "docs/lien.md": "# Lien\n\n[code](../app/coupon.py)\n",
+        "docs/a.md": "# Billetterie\n\nRemboursement et réduction pour une formation.\n"}
+    rapport = compare(tmp_path, avant, {"app/coupon.py": None})
+    assert lignes(rapport)["docs/lien.md"]["proven"] and not proches(rapport)
+
+
+MOTS = ("refund", "coupon", "retry", "invoice", "backup", "training", "cache", "queue", "audit")
+
+
+def longue(nombre: int, repete: bool) -> str:
+    hasard = random.Random(1)
+    return "# Long\n\n" + "".join(
+        "coupon\n\n" if repete else " ".join(hasard.choices(MOTS, k=3))
+        + f" mot{hasard.randrange(9999)}\n\n" for _ in range(nombre))
+
+
+@pytest.mark.parametrize(("nombre", "repete"), [(100_000, True), (28_000, False)])
+def test_ca_611_10_cent_sources_et_une_page_immense(tmp_path: Path, nombre: int,
+                                                    repete: bool) -> None:
+    pages = {f"docs/x{i}.md": f"# Page {i}\n\nRien {i}.\n" for i in range(4)}
+    neufs: dict[str, str | bytes | None] = {
+        f"app/m{i}.py": "\n".join(f"{m}_{i}(1)" for m in MOTS) for i in range(100)}
+    debut = time.perf_counter()
+    rapport = compare(tmp_path, pages | {"docs/long.md": longue(nombre, repete)}, neufs)
+    assert time.perf_counter() - debut < 10
+    assert "docs/long.md" in proches(rapport)
+
+
+def test_ca_611_10_une_limite_atteinte_est_dite(tmp_path: Path,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    neufs: dict[str, str | bytes | None] = {"app/zone.py": COUPON, "app/refund.py": "refund()\n"}
+    monkeypatch.setattr(document_impact, "MAX_COMPARISONS", 0)
+    (tmp_path / "a").mkdir()
+    rapport = compare(tmp_path / "a", REMISES, neufs)
+    assert not proches(rapport)
+    assert any("Subject comparison" in x for x in rapport["limitations"])
+    notes = {c["changed"]: c["note"] for c in rapport["changes"]}
+    assert "recherche par sujet incomplète" in notes["app/zone.py"]
+    monkeypatch.undo()
+    monkeypatch.setattr(document_impact, "MAX_SUBJECT_TEXT", 60)
+    (tmp_path / "b").mkdir()
+    rapport = compare(tmp_path / "b", REMISES, neufs)
+    assert any("Subject comparison" in x for x in rapport["limitations"])
+    assert all("recherche par sujet incomplète" in c["note"] for c in rapport["changes"])

@@ -553,32 +553,47 @@ def change_notions(path: str, old: str, new: str) -> Change:
 MAX_CHANGED_LINES = 400
 
 
-def passages(document: Document) -> tuple[Notions, list[tuple[int, Notions, set[Any]]]]:
-    """Notions of the title, then of each paragraph with its section and its quantities."""
+def passages(document: Document, wanted: set[Notion], amounts: set[tuple[str, float]],
+             ) -> tuple[Notions, list[tuple[int, Notions, set[tuple[str, float]]]]]:
+    """Notions of the title, then of each paragraph with its section and its quantities.
+
+    Only ``wanted`` notions and ``amounts`` are kept, and two paragraphs that keep the same ones
+    are one passage: the first. A long repetitive page then costs no more than a short one.
+    """
+    def about(text: str) -> Notions:
+        return {n: v for n, v in notions(text).items() if n in wanted}
+
     title = next((x for x in document.lines if x.startswith(("# ", "= "))), "")
-    found: list[tuple[int, Notions, set[Any]]] = []
+    found: dict[Any, tuple[int, Notions, set[tuple[str, float]]]] = {}
     section: Notions = {}
     block: list[tuple[int, str]] = []
+    seen: set[tuple[int, str]] = set()
+    sections = 0
 
     def close() -> None:
         for start in range(0, len(block), PASSAGE_LINES):
             part = block[start:start + PASSAGE_LINES]
             text = " ".join(line for _, line in part)
-            found.append((part[0][0], {n: max(v, section.get(n, 0) * 1.1) for n, v in
-                                       {**dict.fromkeys(section, 0.0), **notions(text)}.items()},
-                          set(quantities(fold(text)))))
+            if (sections, text) in seen:
+                continue
+            seen.add((sections, text))
+            here = {n: max(v, section.get(n, 0) * 1.1) for n, v in
+                    {**dict.fromkeys(section, 0.0), **about(text)}.items()}
+            sizes = amounts & set(quantities(fold(text))) if amounts else set()
+            found.setdefault((frozenset(here.items()), frozenset(sizes)),
+                             (part[0][0], here, sizes))
         block.clear()
 
     for number, line in enumerate(document.lines, 1):
         if line.startswith("#"):
             close()
-            section = notions(line)
+            section, sections = about(line), sections + 1
         elif line.strip():
             block.append((number, line))
         else:
             close()
     close()
-    return notions(f"{PurePosixPath(document.path).stem} {title}"), found
+    return about(f"{PurePosixPath(document.path).stem} {title}"), list(found.values())
 
 
 def graphic_text(path: str, raw: str) -> str:

@@ -59,6 +59,10 @@ MAX_THEME_PAGES = 2
 MAX_SUBJECT_PAGES = 6
 NOTIONS_NEEDED = 1.1
 MAX_NOTION_PAGES = 3
+# Work allowed to the comparison by subject: characters of pages, then notions met in passages.
+MAX_SUBJECT_TEXT = 6_000_000
+MAX_COMPARISONS = 3_000_000
+NOT_COMPARED = "contenu non comparé : binaire, illisible ou trop gros"
 FORMER_AMOUNT = 1.5
 # Order of the review queue. STRONG hints are always shown first; the others fill the
 # usual reading limit and the rest stays listed under « LATER ».
@@ -222,6 +226,7 @@ class _Analysis:
         self.direct: dict[str, set[str]] = {path: set() for path in changed}
         self.old_mentions: dict[str, set[str]] = {}
         self.notes: dict[str, str] = {}
+        self.limits: list[str] = []
         self.rule_errors: list[dict[str, str]] = []
         self.common = max(8, min(15, len(self.docs) * 3 // 10))
         self._technical: list[bytes] | None = None
@@ -279,7 +284,7 @@ class _Analysis:
                 if self.kinds.get(path) == "MODIFIED":
                     old, new = self.text(self.before, path), self.text(self.after, path)
                     if old is None or new is None:
-                        self.notes[path] = "contenu non comparé : binaire, illisible ou trop gros"
+                        self.notes[path] = NOT_COMPARED
                     else:
                         pairs[path] = (old, new)
             for move in self.moves:
@@ -337,6 +342,8 @@ class _Analysis:
         for path in self.changed:
             if not self._searchable(path) or self.kinds.get(path) not in ("ADDED", "MODIFIED"):
                 continue
+            if self.kinds[path] == "MODIFIED" and path not in pairs:
+                continue  # Without both versions, nothing says that the name is new.
             old, new = pairs.get(path) or ("", self.text(self.after, path) or "")
             if not known & self._names(old, new):
                 continue
@@ -380,6 +387,32 @@ class _Analysis:
                     self.add(name, path, "COMPUTED", "MEDIUM", "SAME_THEME",
                              f"page consacrée au même sujet que `{path}` : {theme}")
 
+    def _silent(self, pairs: dict[str, tuple[str, str]],
+                signals: dict[str, sig.Signals]) -> list[tuple[str, sig.Change]]:
+        """Technical changes without any answer: no rule, contradiction, strong or medium hint.
+
+        An unreadable version is not an empty one: such a file is never compared by subject.
+        """
+        silent = []
+        answered = {e["change"] for found in self.found.values() for e in found
+                    if e["weight"] != "WEAK"}
+        # A file only moved says nothing new.
+        answered |= {*self.moved_to, *(str(m["from"]) for m in self.moved_to.values())}
+        for path in self.changed:
+            known = signals.get(path)
+            if (path in answered or path not in self.kinds or not self._searchable(path)
+                    or sig.TESTS.search(path) or known is not None and not known.functional):
+                continue
+            old, new = pairs.get(path) or (
+                self.text(state, path) if state is not None and path in state.sizes else ""
+                for state in (self.before, self.after))
+            if old is None or new is None:
+                self.notes[path] = NOT_COMPARED
+            # A corrective release alone: versions have their own hints.
+            elif RELEASE.sub("", old) != RELEASE.sub("", new):
+                silent.append((path, sig.change_notions(path, old, new)))
+        return silent
+
     def same_notions(self, pairs: dict[str, tuple[str, str]],
                      signals: dict[str, sig.Signals]) -> None:
         """Safety net: a change no other hint explains is compared with every passage.
@@ -388,43 +421,45 @@ class _Analysis:
         names notions of the file path only, and counts the others: no word coming from the
         content of the changed file is ever shown.
         """
-        silent: list[tuple[str, sig.Change]] = []
-        answered = {e["change"] for found in self.found.values() for e in found
-                    if e["weight"] in ("STRONG", "MEDIUM")}
-        # A file only moved says nothing new.
-        answered |= {*self.moved_to, *(str(m["from"]) for m in self.moved_to.values())}
-        for path in self.changed:
-            known = signals.get(path)
-            if (path in answered or path not in self.kinds or not self._searchable(path)
-                    or sig.TESTS.search(path) or known is not None and not known.functional):
-                continue
-            old, new = pairs.get(path) or tuple(
-                (self.text(state, path) or "") if state is not None and path in state.sizes
-                else "" for state in (self.before, self.after))
-            # A corrective release alone: versions have their own hints.
-            if RELEASE.sub("", old) == RELEASE.sub("", new):
-                continue
-            silent.append((path, sig.change_notions(path, old, new)))
+        silent = self._silent(pairs, signals)
         if not silent:
             return
-        pages = [(name, *sig.passages(d)) for name, d in self.docs.items()
+        wanted = {n for _, change in silent for n in change.weights}
+        amounts = {a for _, change in silent for a in change.amounts}
+        names = [name for name in self.docs
                  if sig.suffix(name) in sig.MARKDOWN and not sig.is_historical(name)]
+        room, kept = MAX_SUBJECT_TEXT, set()
+        for name in sorted(names, key=lambda n: (len(self.docs[n].text), n)):
+            if (room := room - len(self.docs[name].text)) < 0:
+                break
+            kept.add(name)
+        pages = [(name, *sig.passages(self.docs[name], wanted, amounts))
+                 for name in names if name in kept]
         spread = Counter(notion for _, title, parts in pages
                          for notion in set(title).union(*(about for _, about, _ in parts)))
         rare = {notion: math.log((len(pages) + 1) / (count + 0.5))
                 * (0.5 if notion[1] and notion[0] in sig.USUAL_NOTIONS else 1)
                 for notion, count in spread.items() if count <= max(2, len(pages) / 2)}
-        wanted = {n for _, change in silent for n in change.weights if n in rare}
         where: dict[sig.Notion, list[tuple[int, int, float]]] = defaultdict(list)
         for index, (_, title, parts) in enumerate(pages):
             for number, (_, about, _) in enumerate(parts):
-                for notion in wanted & (about.keys() | title.keys()):
+                for notion in rare.keys() & (about.keys() | title.keys()):
                     where[notion].append((index, number, max(about.get(notion, 0),
                                                              title.get(notion, 0))))
+        # The least costly changes first: as many as possible are compared.
+        work = {path: sum(len(where.get(n, ())) for n in change.weights)
+                for path, change in silent}
+        left, skipped = MAX_COMPARISONS, set()
+        for path in sorted(work, key=lambda p: (work[p], p)):
+            if (left := left - work[path]) < 0:
+                skipped.add(path)
+        self._incomplete(len(names) - len(kept), skipped, [path for path, _ in silent])
         # A little more than one notion found on a single page, whatever the project size.
         needed = NOTIONS_NEEDED * math.log((len(pages) + 1) / 1.5) if pages else 0.0
         ranked = []
         for path, change in silent:
+            if path in skipped:
+                continue
             scores: dict[tuple[int, int], float] = defaultdict(float)
             shared: dict[tuple[int, int], set[sig.Notion]] = defaultdict(set)
             for notion, weight in sorted(change.weights.items()):
@@ -434,11 +469,11 @@ class _Analysis:
             best: dict[str, tuple[float, int, set[sig.Notion]]] = {}
             for (index, number), score in sorted(scores.items()):
                 name, _, parts = pages[index]
-                line, _, amounts = parts[number]
+                line, _, found = parts[number]
                 common = shared[index, number]
                 if not any(public for _, public in change.core & common):
                     continue
-                score += FORMER_AMOUNT if change.amounts & amounts else 0
+                score += FORMER_AMOUNT if change.amounts & found else 0
                 if PurePosixPath(name).stem.casefold() in GENERAL:
                     score *= 0.6
                 if name not in best or score > best[name][0]:
@@ -459,6 +494,16 @@ class _Analysis:
                      + (f" ({', '.join(subjects[:3])})" if subjects else "")
                      + f" : {count} notion{'s' * (count > 1)} en commun avec le changement ; "
                      "simple rapprochement, à vérifier", [line])
+
+    def _incomplete(self, pages: int, skipped: set[str], silent: list[str]) -> None:
+        """A limit reached by the comparison by subject is said, never hidden."""
+        if not pages and not skipped:
+            return
+        self.limits.append(f"Subject comparison incomplete: {pages} page(s) and {len(skipped)} "
+                           "changed file(s) left out, too much text to compare")
+        for path in silent if pages else sorted(skipped):
+            said = "recherche par sujet incomplète : trop de texte à comparer"
+            self.notes[path] = " ; ".join(filter(None, (self.notes.get(path), said)))
 
     def cited(self, path: str) -> dict[str, tuple[list[int], bool]]:
         """Documents naming this exact path, by link or by text."""
@@ -1008,7 +1053,8 @@ class _Analysis:
     def report(self) -> list[dict[str, Any]]:
         rows = []
         for path, items in self.found.items():
-            items.sort(key=lambda x: (ORDER[x["weight"]], x["code"], x["change"], x["reason"]))
+            items.sort(key=lambda x: (ORDER[x["weight"]], x["code"] == "SAME_NOTIONS",
+                                      x["code"], x["change"], x["reason"]))
             best = items[0]
             status = self.reader.status.get(path)
             if status is None and path not in self.after.sizes:
@@ -1020,12 +1066,14 @@ class _Analysis:
                 "document_sha256": self._digest(path),
                 "reason": best["reason"], "evidence": items,
             })
-        distinct = {r["path"]: len({e["code"] for e in r["evidence"]
-                                    if e["weight"] == r["weight"]}) for r in rows}
+        # The comparison by subject only takes the room the other hints leave: it neither
+        # ranks a page before theirs nor counts as one more reason.
+        distinct = {r["path"]: len({e["code"] for e in r["evidence"] if e["weight"] == r["weight"]
+                                    and e["code"] != "SAME_NOTIONS"}) for r in rows}
         facts = {r["path"] for r in rows for e in r["evidence"]
                  if e["impact"] == "OBSERVED" and e["weight"] == r["weight"]}
         # At equal weight: more independent reasons, then a fact before a calculation.
-        rows.sort(key=lambda r: (ORDER[r["weight"]], -distinct[r["path"]],
+        rows.sort(key=lambda r: (ORDER[r["weight"]], _by_subject_only(r), -distinct[r["path"]],
                                  r["path"] not in facts, r["path"]))
         limit = ordinary_limit(sum(sig.suffix(p) in sig.MARKDOWN for p in self.reader.status))
         room = float("inf") if limit is None else limit
@@ -1041,6 +1089,11 @@ class _Analysis:
         raw = self.after.read(path, MAX_DOC_BYTES)
         return None if raw is None or self.after.sizes[path] > MAX_DOC_BYTES else (
             hashlib.sha256(raw).hexdigest())
+
+
+def _by_subject_only(row: dict[str, Any]) -> bool:
+    """Evidence is sorted: nothing better than a comparison by subject designates this page."""
+    return bool(row["evidence"][0]["code"] == "SAME_NOTIONS")
 
 
 def load_rules(state: State, extra: object = None) -> tuple[list[dict[str, Any]], dict[str, Any]]:
@@ -1129,6 +1182,7 @@ def analyse(after: State, changed: list[str] | None = None, *, before: State | N
         limits.append(f"Commit history {work.history['state']}: past co-changes may be missing")
     if contract["state"] != "APPLIED":
         limits.append(f"Documentary contract {contract['state']}: no declared relation applied")
+    limits += work.limits
     return {
         "schema": 2, "assessment": "REVIEW_QUEUE_NOT_SYNCHRONIZATION",
         "mode": "COMPARED" if before is not None else "NAMES_ONLY",
@@ -1173,11 +1227,14 @@ def inspect_git(root: Path, base: str, target: str, changed: list[str] | None = 
 
 def brief(report: dict[str, Any], budget: int = 24_000) -> dict[str, Any]:
     """Same report for an agent, whose answer is limited. Every cut is counted."""
-    for lines, reasons in ((60, 4), (30, 3), (15, 2), (6, 1), (2, 1)):
+    firm = [r for r in report["impacts"] if not _by_subject_only(r)]
+    # Before a stronger cut, pages designated by their subject only are left out.
+    for impacts, lines, reasons in ((kept, *cut) for cut in (
+            (60, 4), (30, 3), (15, 2), (6, 1), (2, 1)) for kept in (report["impacts"], firm)):
         rows = [{**{k: r[k] for k in ("path", "queue", "impact", "document_state", "reason")},
                  "evidence": [{k: e[k] for k in ("impact", "code", "change", "reason", "lines")}
                               for e in r["evidence"][:reasons]],
-                 "evidence_total": len(r["evidence"])} for r in report["impacts"][:lines]]
+                 "evidence_total": len(r["evidence"])} for r in impacts[:lines]]
         coverage = {k: v for k, v in report["coverage"].items()
                     if k not in ("documents", "historical_documents", "folders_not_entered")}
         changes = [{**c, **{k: c[k][:lines] for k in (
@@ -1191,7 +1248,8 @@ def brief(report: dict[str, Any], budget: int = 24_000) -> dict[str, Any]:
                   "coverage": coverage,
                   "totals": {k: len(report[k]) for k in ("impacts", "changes", "moves",
                              "documents_not_read", "changes_not_requested")}}
-        result["shortened"] = any(result["totals"][k] > lines for k in result["totals"]) or any(
+        result["shortened"] = len(rows) < len(report["impacts"]) or any(
+            result["totals"][k] > lines for k in result["totals"]) or any(
             len(r["evidence"]) > reasons for r in report["impacts"]) or any(
             len(c[k]) > lines for c in report["changes"] for k in (
                 "direct_references", "potential_review", "historical_references"))
