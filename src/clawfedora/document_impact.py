@@ -7,11 +7,13 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import fnmatch
 import hashlib
 import json
 import posixpath
 import re
 from collections import Counter, defaultdict
+from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 from urllib.parse import unquote, urlsplit
@@ -39,6 +41,7 @@ MAX_CHANGES = 25
 MAX_DETECTED = 500
 MAX_LINES = 8
 MAX_VALUES = 400
+MAX_INCLUDED = 200
 PROVENANCE = ".source-provenance.json"
 # Only wording that cannot be an instruction: « supprimer x » is still about the present.
 PAST = re.compile(r"\b(?:ancien(?:ne)?(?:s|ment)?|autrefois|jadis|formerly|previously|deprecated|"
@@ -184,6 +187,15 @@ class _ContractAudit(coherence.Audit):
         return self.cache[path]
 
 
+@dataclass
+class _Commands:
+    """What one folder offers, from which files; unsure when an inclusion cannot be read."""
+
+    commands: set[str] = field(default_factory=set)
+    files: set[str] = field(default_factory=set)
+    unsure: bool = False
+
+
 class _Analysis:
     def __init__(self, after: State, before: State | None, changed: list[str],
                  rules: list[dict[str, Any]], history: dict[str, Any] | None,
@@ -208,7 +220,10 @@ class _Analysis:
         self.rule_errors: list[dict[str, str]] = []
         self.common = max(8, min(15, len(self.docs) * 3 // 10))
         self._technical: list[bytes] | None = None
-        self._offered: dict[str, set[str]] | None = None
+        self._folders: set[str] | None = None
+        self._everywhere: list[set[str]] | None = None
+        self._named: dict[tuple[str, str], bool] = {}
+        self._projects: dict[int, dict[tuple[str, str], _Commands]] = {}
 
     # --- evidence ---------------------------------------------------------------------
 
@@ -605,25 +620,120 @@ class _Analysis:
                     f"énumère les réglages de `{signals.path}` ; ajout de "
                     + ", ".join(came[:3]), "STRONG")
 
-    def still_offered(self, command: str) -> bool:
-        """Another file of the project may keep the command: then nothing was retired."""
-        if self._offered is None:
-            names = [p for p in self.after.sizes if not sig.is_historical(p)
-                     and sig.offers_commands(p)]
-            self.after.load(names)
-            self._offered = {p: sig.targets(p, self.text(self.after, p) or "") for p in names}
-        return any(sig.offered(command, known) for known in self._offered.values())
+    def projects(self, state: State) -> dict[tuple[str, str], _Commands]:
+        """Commands each folder offers: its own file and the files really included from it."""
+        if (known := self._projects.get(id(state))) is not None:
+            return known
+        names = [p for p in state.sizes if not sig.is_historical(p) and sig.offers_commands(p)]
+        state.load(names)
+        mains: dict[tuple[str, str], tuple[int, str]] = {}
+        for path in names:
+            folder, name = posixpath.split(path)
+            for tool, files in sig.MAIN_FILES.items():
+                if name in files:
+                    rank = (files.index(name), path)
+                    mains[tool, folder] = min(rank, mains.get((tool, folder), rank))
+        found = self._projects[id(state)] = {}
+        texts: dict[str, tuple[set[str], list[str], bool]] = {}
+        for (tool, folder), (_, main) in mains.items():
+            offer = found[tool, folder] = _Commands()
+            queue = [main]
+            while queue:
+                path = queue.pop()
+                if path in offer.files:
+                    continue
+                if len(offer.files) >= MAX_INCLUDED:
+                    offer.unsure = True
+                    break
+                offer.files.add(path)
+                if path not in texts:
+                    text = self.text(state, path) or ""
+                    texts[path] = (sig.targets(sig.MAIN_FILES[tool][0], text),
+                                   *sig.included(tool, text))
+                commands, names, unsure = texts[path]
+                offer.commands |= commands
+                offer.unsure |= unsure or len(names) > MAX_INCLUDED
+                # Make reads an included name from the folder where it runs, Just from the file.
+                start = folder if tool == "make" else posixpath.dirname(path)
+                for name in names[:MAX_INCLUDED]:
+                    target = posixpath.normpath(posixpath.join(start, name))
+                    if target in state.sizes:
+                        queue.append(target)
+                    elif any(c in name for c in "*?["):
+                        queue += [p for p in state.sizes if posixpath.dirname(p)
+                                  == posixpath.dirname(target) and fnmatch.fnmatchcase(p, target)]
+        return found
+
+    def command_folders(self, command: str, path: str) -> tuple[set[str], set[str], bool]:
+        """Folders where a command stopped working, those where it still works, and whether an
+        unreadable inclusion may still give it."""
+        assert self.before is not None
+        tool = command.split()[0]
+        origin = next((str(m["from"]) for m in self.moves if m["to"] == path), path)
+        old, new = self.projects(self.before), self.projects(self.after)
+        kept = {folder for (kind, folder), offer in new.items()
+                if kind == tool and sig.offered(command, offer.commands)}
+        users = {folder for (kind, folder), offer in old.items()
+                 if kind == tool and origin in offer.files}
+        # Included by nobody we can read: the file stands for its own folder.
+        gone = (users or {posixpath.dirname(origin)}) - kept
+        loose = any(offer.unsure for (kind, folder), offer in new.items()
+                    if kind == tool and folder in gone) or not users
+        if loose and self._everywhere is None:
+            self._everywhere = [sig.targets(p, self.text(self.after, p) or "")
+                                for p in self.after.sizes
+                                if sig.offers_commands(p) and not sig.is_historical(p)]
+        return gone, kept, loose and any(
+            sig.offered(command, known) for known in self._everywhere or ())
+
+    def typed_in(self, tool: str, folder: str) -> str:
+        """Folder whose command file is used from here. Make does not look further up."""
+        known = {f for state in (self.before, self.after) if state is not None
+                 for kind, f in self.projects(state) if kind == tool}
+        while folder and folder not in known:
+            folder = posixpath.dirname(folder)
+        return folder
+
+    def retired_command(self, command: str, path: str, docs: dict[str, sig.Document]) -> None:
+        gone, kept, loose = self.command_folders(command, path)
+        if not gone:
+            return
+        if self._folders is None:
+            self._folders = {""} | {str(parent) for p in self.after.sizes
+                                    for parent in PurePosixPath(p).parents if str(parent) != "."}
+        exact, tool = sig.command_pattern(command), command.split()[0]
+        sure: dict[str, list[int]] = {}
+        unsure: dict[str, list[int]] = {}
+        for p, document in docs.items():
+            if not any(exact.search(span) for span in document.code):
+                continue
+            base = self.typed_in(tool, posixpath.dirname(p))
+            others = (kept if base in gone else gone if base in kept else kept | gone) - {base, ""}
+            for folder in others:
+                if (p, folder) not in self._named:
+                    self._named[p, folder] = bool(document.find(folder))
+            named = any(self._named[p, folder] for folder in others)
+            for number, folder, said in sig.command_uses(document, exact, base, self._folders):
+                folder = folder if tool == "make" and said else self.typed_in(tool, folder)
+                if folder in kept:
+                    if not said and named:
+                        unsure.setdefault(p, []).append(number)
+                elif loose or kept and not said and (named or folder not in gone):
+                    unsure.setdefault(p, []).append(number)
+                else:
+                    sure.setdefault(p, []).append(number)
+        reason = f"donne encore la commande « {command[:80]} », retirée de `{path}`"
+        self.spread(sure, path, "RETIRED_COMMAND", reason, "STRONG")
+        self.spread({p: lines for p, lines in unsure.items() if p not in sure}, path,
+                    "RETIRED_COMMAND", reason + " ; une commande du même nom existe ailleurs : "
+                    "à vérifier selon le dossier", "MEDIUM")
 
     def commands(self, signals: sig.Signals, docs: dict[str, sig.Document]) -> None:
         for command in sorted(signals.commands):
-            if sig.is_document(signals.path):
-                hits = {p: d.find(command) for p, d in docs.items() if command in d.code}
-            elif self.still_offered(command):
+            if not sig.is_document(signals.path):
+                self.retired_command(command, signals.path, docs)
                 continue
-            else:
-                exact = sig.command_pattern(command)
-                hits = {p: [n for n, line in enumerate(d.lines, 1) if exact.search(line)]
-                        for p, d in docs.items() if any(exact.search(span) for span in d.code)}
+            hits = {p: d.find(command) for p, d in docs.items() if command in d.code}
             self.spread(hits, signals.path, "RETIRED_COMMAND",
                         f"donne encore la commande « {command[:80]} », retirée de "
                         f"`{signals.path}`", "STRONG")

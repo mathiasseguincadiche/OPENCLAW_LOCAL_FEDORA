@@ -952,13 +952,19 @@ def test_ca_611_03_commande_gardee_par_un_autre_fichier(tmp_path: Path) -> None:
 @pytest.mark.parametrize(("chemin", "texte"), [
     ("Makefile", "a" + " " * 100_000), ("a.html", "<!--" * 25_000), ("a.js", "/* " * 33_000),
     ("a.css", "/* " * 33_000), ("a.sql", "/* " * 33_000), ("a.sh", '"' + "\\" * 100_000),
-    ("a.env", "A_B=" * 25_000), ("a.txt", "a/" * 50_000), ("justfile", "a " + " " * 100_000),
+    ("a.sh", "(" * 50_000 + "`" * 50_000), ("a.sh", '"$(' * 33_000),
+    ("a.sh", "cat <<A\n" * 14_000),
+    ("a.sh", "cat <<A <<A\nA\nA\n" * 6_000), ("a.env", "A_B='\n" * 20_000),
+    ("a.ini", "A_B=" + "\\" * 100_000), ("a.sh", "$'" + "\\" * 100_001),
+    ("Makefile", "include " * 14_000), ("a.env", "A_B=" * 25_000), ("a.txt", "a/" * 50_000),
+    ("justfile", "a " + " " * 100_000),
 ])
 def test_ca_611_un_texte_piege_ne_bloque_pas(chemin: str, texte: str) -> None:
     debut = time.perf_counter()
     document_signals.without_comments(chemin, texte)
     document_signals.environment(chemin, texte)
     document_signals.targets(chemin, texte)
+    document_signals.included("make", texte)
     document_signals.named_paths(texte)
     assert time.perf_counter() - debut < 5
 
@@ -968,3 +974,183 @@ def test_ca_611_03_motif_make() -> None:
     assert document_signals.offered("make abz", offre) and document_signals.offered("make b", offre)
     assert not document_signals.offered("make az", offre)
     assert not document_signals.offered("make bb", offre)
+
+
+# --- CA-611-04 : textes sur plusieurs lignes --------------------------------------------
+
+SH = "export APP_HOST=a\nexport APP_PORT=1\n"
+ENV = "APP_HOST=a\nAPP_PORT=1\n"
+
+
+def rendus(rapport: dict[str, Any]) -> str:
+    return "\n".join((json.dumps(rapport), json.dumps(brief(rapport)),
+                      document_impact.as_text(rapport)))
+
+
+@pytest.mark.parametrize(("chemin", "avant", "ajout"), [
+    ("app.sh", SH, "cat <<'FIN'\nFIN inside content\nZZ_TEXTE=1\nFIN\n"),
+    ("app.sh", SH, "cat <<FIN\n FIN\nZZ_TEXTE=1\nFIN\n"),
+    ("app.sh", SH, "cat <<FIN\nFINAL\nZZ_TEXTE=1\nFIN\n"),
+    ("app.sh", SH, "cat <<FIN\nx \\\nFIN\nZZ_TEXTE=1\nFIN\n"),
+    ("app.sh", SH, "cat <<-FIN\n\tx FIN\nZZ_TEXTE=1\n\tFIN\n"),
+    ("app.sh", SH, "cat <<UN <<'DEUX'\nx\nUN\nZZ_TEXTE=1\nDEUX\n"),
+    ("app.sh", SH, "cat <<\"FIN DU TEXTE\"\nFIN\nZZ_TEXTE=1\nFIN DU TEXTE\n"),
+    ("app.sh", SH, "cat <<'FIN-1'\nFIN\nZZ_TEXTE=1\nFIN-1\n"),
+    ("app.sh", SH, "echo \"a \\\"\nZZ_TEXTE=1\n\"\n"),
+    ("app.sh", SH, "echo 'a\nZZ_TEXTE=1\n'\n"),
+    ("app.sh", SH, "echo $'a\\'\nZZ_TEXTE=1\n'\n"),
+    ("app.sh", SH, "echo \"$(cat <<FIN\n\"\nZZ_TEXTE=1\nFIN\n)\"\n"),
+    ("app.sh", SH, "echo \"$(echo \"x\nZZ_TEXTE=1\n\")\"\n"),
+    ("app.sh", SH, "liste=(\nZZ_TEXTE=1\n)\n"),
+    ("app.sh", SH, "echo a \\\nZZ_TEXTE=1\n"),
+    ("app.sh", SH, "echo a \\\n b \\\nZZ_TEXTE=1\n"),
+    ("app.sh", SH, "# ZZ_TEXTE=1 \"\n"),
+    ("app.sh", SH, "echo \\ # l'eau\nZZ_TEXTE=1\n'\n"),
+    ("app.sh", SH, "echo a\\\n# l'eau\nZZ_TEXTE=1\n'\n"),
+    # Texte jamais fermé.
+    ("app.sh", SH, "cat <<FIN\nZZ_TEXTE=1\n"),
+    ("app.sh", SH, "echo \"a\nZZ_TEXTE=1\n"),
+    ("app.sh", SH, "cat <<$FIN\nZZ_TEXTE=1\n$FIN\n"),
+    ("app.env", ENV, 'APP_X="a \\"\nZZ_TEXTE=1\n"\n'),
+    ("app.env", ENV, 'APP_X="a\nb \\" c\nZZ_TEXTE=1\n"\n'),
+    ("app.env", ENV, "APP_X='a\\'\nZZ_TEXTE=1\n'\n"),
+    ("app.env", ENV, "APP_X=`a\nZZ_TEXTE=1\n`\n"),
+    ("app.env", ENV, 'APP_X="a\nZZ_TEXTE=1\n'),
+    ("app.env", ENV, "APP_X=l'eau\nAPP_Y='b\nZZ_TEXTE=1\n'\n"),
+    ("app.env", ENV, 'APP_X=5" de large\nAPP_Y="\nZZ_TEXTE=1\n"\n'),
+    ("app.env", ENV, "APP_X<<FIN\nFIN de phrase\nZZ_TEXTE=1\nFIN\n"),
+    ("app.ini", ENV, "APP_X = a\n  ZZ_TEXTE = 1\n"),
+    ("app.toml", 'APP_HOST = "a"\nAPP_PORT = 1\n', 'APP_X = """\na \\"""\nZZ_TEXTE = 1\n"""\n'),
+    ("app.toml", 'APP_HOST = "a"\nAPP_PORT = 1\n', "APP_X = '''\nZZ_TEXTE = 1\n"),
+    ("Dockerfile", "ENV APP_HOST=a\nENV APP_PORT=1\n", "RUN <<FIN\nFIN x\nENV ZZ_TEXTE=1\nFIN\n"),
+    ("Dockerfile", "ENV APP_HOST=a\nENV APP_PORT=1\n", "RUN a \\\n# b\nZZ_TEXTE=1\n"),
+])
+@pytest.mark.parametrize("suite", ["", "\n# fin\n"])
+def test_ca_611_04_un_texte_ne_devient_pas_un_reglage(
+        tmp_path: Path, chemin: str, avant: str, ajout: str, suite: str) -> None:
+    rapport = compare(tmp_path, REGLAGES | {chemin: avant}, {chemin: avant + ajout + suite})
+    assert "ZZ_" not in rendus(rapport)
+
+
+@pytest.mark.parametrize(("chemin", "avant", "ajout"), [
+    ("app.sh", SH, "cat <<'FIN'\nFIN inside content\nZZ_TEXTE=1\nFIN\n"),
+    ("app.sh", SH, "cat <<-FIN\n\tZZ_TEXTE=1\n\tFIN\n"),
+    ("app.sh", SH, "echo \"a \\\"\nZZ_TEXTE=1\n\"\n"),
+    ("app.sh", SH, "echo \"$(dirname \"$0\")\" '#' \"it's\" $((1 << 2)) ${X#*/} <<<\"x\"\n"),
+    ("app.sh", SH, "case $1 in\n a) echo '(';;\nesac\n"),
+    ("app.sh", SH, "echo a \\\n  b\n"),
+    ("app.sh", SH, "# l'eau \"\n"),
+    ("app.sh", SH, "echo a \\\n# l'eau\n"),
+    ("app.sh", SH, "echo a \\\\\n# l'eau\n"),
+    ("app.env", ENV, 'APP_PORT="a \\"\nZZ_TEXTE=1\n"\n'),
+    ("app.env", ENV, "# l'eau\n"),
+    ("app.ini", ENV, "; l'eau\n[partie]\n"),
+    ("app.toml", 'APP_HOST = "a"\nAPP_PORT = 1\n', 'texte = """\nZZ_TEXTE = 1\n"""\n'),
+    ("Dockerfile", "ENV APP_HOST=a\nENV APP_PORT=1\n", "RUN <<FIN\nENV ZZ_TEXTE=1\nFIN\n"),
+])
+def test_ca_611_04_un_vrai_reglage_apres_le_bloc_reste_vu(
+        tmp_path: Path, chemin: str, avant: str, ajout: str) -> None:
+    vrai = {"app.sh": "export APP_MODE=x\n", "Dockerfile": "ENV APP_MODE=x\n",
+            "app.toml": 'APP_MODE = "x"\n'}.get(chemin, "APP_MODE=x\n")
+    rapport = compare(tmp_path, REGLAGES | {chemin: avant}, {chemin: avant + ajout + vrai})
+    assert "LISTS_SETTINGS" in codes(rapport, "docs/reglages.md")
+    assert "APP_MODE" in rendus(rapport) and "ZZ_" not in rendus(rapport)
+
+
+# --- CA-611-05 : dossier où la commande est tapée ----------------------------------------
+
+def npm(*noms: str) -> str:
+    return json.dumps({"scripts": dict.fromkeys(noms, "x")})
+
+
+BUILD = "build:\n\tx\n"
+JUST = "build:\n  x\n"
+
+
+@pytest.mark.parametrize(("avant", "apres", "page", "texte", "poids"), [
+    # Script racine supprimé, homonyme gardé dans un sous-projet.
+    ({"package.json": npm("build", "a"), "web/package.json": npm("build")},
+     {"package.json": npm("a")}, "docs/a.md", "`npm run build`", "STRONG"),
+    ({"package.json": npm("build", "a"), "web/package.json": npm("build")},
+     {"package.json": npm("a")}, "docs/a.md", "```\ncd web\nnpm run build\n```", None),
+    ({"package.json": npm("build", "a"), "web/package.json": npm("build")},
+     {"package.json": npm("a")}, "docs/a.md", "`cd web && npm run build`", None),
+    ({"package.json": npm("build", "a"), "web/package.json": npm("build")},
+     {"package.json": npm("a")}, "docs/a.md",
+     "```\ncd web\ncd ..\nnpm run build\n```", "STRONG"),
+    ({"package.json": npm("build", "a"), "web/package.json": npm("build")},
+     {"package.json": npm("a")}, "docs/a.md",
+     "```\ncd web\n```\n\n`npm run build`", "MEDIUM"),
+    ({"package.json": npm("build", "a"), "web/package.json": npm("build")},
+     {"package.json": npm("a")}, "docs/a.md", "```\ncd mon-clone\nnpm run build\n```", "STRONG"),
+    ({"package.json": npm("build", "a"), "web/package.json": npm("build")},
+     {"package.json": npm("a")}, "web/README.md", "`npm run build`", None),
+    ({"package.json": npm("build", "a"), ".web/package.json": npm("build")},
+     {"package.json": npm("a")}, "docs/a.md", "`cd .web && npm run build`", None),
+    # Contexte ambigu : la page parle du sous-projet, sans dire où taper la commande.
+    ({"package.json": npm("build", "a"), "web/package.json": npm("build")},
+     {"package.json": npm("a")}, "docs/a.md", "Dans `web`, lancez `npm run build`.", "MEDIUM"),
+    # Script racine gardé, homonyme supprimé dans un sous-projet.
+    ({"package.json": npm("build"), "web/package.json": npm("build", "a")},
+     {"web/package.json": npm("a")}, "docs/a.md", "`npm run build`", None),
+    ({"package.json": npm("build"), "web/package.json": npm("build", "a")},
+     {"web/package.json": npm("a")}, "web/README.md", "`npm run build`", "STRONG"),
+    ({"package.json": npm("build"), "web/package.json": npm("build", "a")},
+     {"web/package.json": npm("a")}, "docs/a.md", "Dans `web`, `npm run build`.", "MEDIUM"),
+    # Aucun homonyme : comme avant.
+    ({"web/package.json": npm("build", "a")}, {"web/package.json": npm("a")},
+     "docs/a.md", "`npm run build`", "STRONG"),
+    ({"package.json": npm("build", "a")}, {"package.json": npm("build")},
+     "docs/a.md", "`npm run build`", None),
+    # Recette passée dans un fichier vraiment inclus, directement ou non.
+    ({"Makefile": "include mk/b.mk\n" + BUILD, "mk/b.mk": ""},
+     {"Makefile": "include mk/b.mk\n", "mk/b.mk": BUILD}, "docs/a.md", "`make build`", None),
+    ({"Makefile": "include mk/*.mk\n" + BUILD, "mk/b.mk": ""},
+     {"Makefile": "include mk/*.mk\n", "mk/b.mk": BUILD}, "docs/a.md", "`make build`", None),
+    ({"Makefile": "include $(wildcard mk/*.mk)\n" + BUILD, "mk/b.mk": ""},
+     {"Makefile": "include $(wildcard mk/*.mk)\n", "mk/b.mk": BUILD},
+     "docs/a.md", "`make build`", None),
+    ({"Makefile": "include a.mk\n", "a.mk": "-include b.mk\n" + BUILD, "b.mk": ""},
+     {"a.mk": "-include b.mk\n", "b.mk": BUILD}, "docs/a.md", "`make build`", None),
+    ({"Makefile": "include regles\n" + BUILD, "regles": ""},
+     {"Makefile": "include regles\n", "regles": BUILD}, "docs/a.md", "`make build`", None),
+    ({"Makefile": "include b.mk\n", "b.mk": BUILD}, {"Makefile": "include b.mk\n" + BUILD,
+                                                       "b.mk": "autre:\n\tx\n"},
+     "docs/a.md", "`make build`", None),
+    ({"Makefile": "include b.mk\n", "b.mk": BUILD}, {"b.mk": "autre:\n\tx\n"},
+     "docs/a.md", "`make build`", "STRONG"),
+    # Recette homonyme dans un fichier indépendant.
+    ({"Makefile": BUILD + "a:\n\tx\n", "outils/Makefile": BUILD}, {"Makefile": "a:\n\tx\n"},
+     "docs/a.md", "`make build`", "STRONG"),
+    ({"Makefile": BUILD + "a:\n\tx\n", "outils/b.mk": BUILD}, {"Makefile": "a:\n\tx\n"},
+     "docs/a.md", "`make build`", "STRONG"),
+    # Inclusion qu'on ne sait pas suivre, homonyme possible : à vérifier.
+    ({"Makefile": "include $(OUTILS)/b.mk\n" + BUILD, "outils/b.mk": BUILD},
+     {"Makefile": "include $(OUTILS)/b.mk\n"}, "docs/a.md", "`make build`", "MEDIUM"),
+    # Just : projets différents, puis import réel.
+    ({"justfile": JUST + "a:\n  x\n", "web/justfile": JUST}, {"justfile": "a:\n  x\n"},
+     "docs/a.md", "`just build`", "STRONG"),
+    ({"justfile": JUST + "a:\n  x\n", "web/justfile": JUST}, {"justfile": "a:\n  x\n"},
+     "web/README.md", "`just build`", None),
+    ({"justfile": "import 'b.just'\n" + JUST, "b.just": ""},
+     {"justfile": "import 'b.just'\n", "b.just": JUST}, "docs/a.md", "`just build`", None),
+])
+def test_ca_611_05_la_commande_depend_du_dossier(
+        tmp_path: Path, avant: Tree, apres: dict[str, str | bytes | None], page: str,
+        texte: str, poids: str | None) -> None:
+    rapport = compare(tmp_path, avant | {page: f"# A\n\n{texte}\n"}, apres)
+    vus = {e["weight"] for e in lignes(rapport).get(page, {"evidence": []})["evidence"]
+           if e["code"] == "RETIRED_COMMAND"}
+    assert vus == ({poids} if poids else set())
+    if poids == "MEDIUM":
+        assert any("à vérifier selon le dossier" in e["reason"]
+                   for e in lignes(rapport)[page]["evidence"])
+
+
+def test_ca_611_05_des_inclusions_en_boucle_ne_bloquent_pas(tmp_path: Path) -> None:
+    avant: Tree = {f"{n}.mk": "include *.mk\n" for n in range(60)}
+    avant |= {"Makefile": "include *.mk\n" + BUILD, "docs/a.md": "# A\n\n`make build`\n"}
+    debut = time.perf_counter()
+    rapport = compare(tmp_path, avant, {"Makefile": "include *.mk\n"})
+    assert "RETIRED_COMMAND" in codes(rapport, "docs/a.md")
+    assert time.perf_counter() - debut < 10

@@ -8,8 +8,10 @@ import ast
 import io
 import ipaddress
 import json
+import posixpath
 import re
 import tokenize
+import tomllib
 import unicodedata
 from dataclasses import dataclass, field
 from pathlib import PurePosixPath
@@ -134,6 +136,7 @@ class Document:
     lines: list[str] = field(default_factory=list)
     rows: list[str] = field(default_factory=list)
     code: list[str] = field(default_factory=list)
+    moves: tuple[list[int], list[tuple[int, int, str]]] | None = None
     _quantities: list[tuple[int, str, float]] | None = None
 
     def __post_init__(self) -> None:
@@ -522,18 +525,23 @@ def environment(path: str, text: str) -> set[str]:
                 found |= _keys(part)
         elif kind == ".json":
             found = _keys(json.loads(text))
+        elif kind == ".toml":
+            found = _keys(tomllib.loads(text))
         elif kind in _ASSIGNED or name.startswith((".env", "env.", "dockerfile",
                                                      "containerfile")):
-            found = _assigned(text)
+            found = _assigned(path, text)
     except (SyntaxError, ValueError, yaml.YAMLError, RecursionError):
         return set()
     return {setting for setting in found if ENVIRONMENT.fullmatch(setting)}
 
 
-_ASSIGNED = {".env", ".ini", ".conf", ".cfg", ".properties", ".toml", ".sh", ".bash",
-             ".service", ".container"}
-_ASSIGNMENT = re.compile(r"\s*(?:export\s+|ENV\s+|ARG\s+|Environment=)?([\"']?)([A-Z][A-Z0-9_]*)\1"
-                         r"\s*[:=](?!=)(.*)")
+_ASSIGNED = {".env", ".ini", ".conf", ".cfg", ".properties", ".sh", ".bash", ".service",
+             ".container"}
+_SHELL = re.compile(r"[ \t]*(?:export[ \t]+)?([A-Z][A-Z0-9_]*)=(?!=)(.*)")
+_DOCKER = re.compile(r"[ \t]*(?:ENV|ARG)[ \t]+([A-Z][A-Z0-9_]*)=(?!=)(.*)")
+_DOTENV = re.compile(r"[ \t]*(?:export[ \t]+)?([A-Z][A-Z0-9_]*)[ \t]*[:=](?!=)(.*)")
+# An indented line of these files may continue the value above it.
+_PLAIN = re.compile(r"(?:Environment=)?([A-Z][A-Z0-9_]*)[ \t]*[:=](?!=)(.*)")
 
 
 def _python_reads(tree: ast.AST) -> set[str]:
@@ -592,26 +600,171 @@ def _keys(node: Any, listed: bool = False, depth: int = 0) -> set[str]:
     return found
 
 
-def _assigned(text: str) -> set[str]:
-    """Left side of « NAME=value », outside comments and values written on several lines."""
-    found, closing, continued = set(), "", False
-    for line in text.splitlines():
+def _assigned(path: str, text: str) -> set[str]:
+    """Names on the left side of « NAME=value », only where the text is surely not a value.
+
+    Programs do not read these files alike. A name counts when the shell reading and, outside
+    scripts, the plain « one value per line » reading both see a new assignment there. A text
+    never closed, or a shape read differently by both, gives no name at all: a setting may be
+    missed, a private text may not be shown.
+    """
+    text = text.replace("\r\n", "\n")
+    kind, name = suffix(path), PurePosixPath(path).name.casefold()
+    if (starts := _outside(text, semicolon=kind in _ASSIGNED - {".env", ".sh", ".bash"})) is None:
+        return set()
+    lines = text.split("\n")
+    if kind in (".sh", ".bash"):
+        return {m[1] for n in starts if (m := _SHELL.match(lines[n]))}
+    form = (_DOCKER if name.startswith(("dockerfile", "containerfile")) else
+            _DOTENV if ".env" in (kind, name[:4]) or name.startswith("env.") else _PLAIN)
+    found, closing = set(), ""
+    for number, line in enumerate(lines):
         if closing:
-            closing = "" if closing in line else closing
+            closing = "" if _closed(line, closing) else closing
             continue
-        skipped, continued = continued, line.endswith("\\")
-        if document := re.search(r"<<-?\s*[\"']?(\w+)", line):
-            closing = document[1]
-        if skipped or not (match := _ASSIGNMENT.match(line)):
+        if not (match := form.match(line)):
             continue
-        found.add(match[2])
-        value = match[3].strip()
+        if number in starts:
+            found.add(match[1])
+        value = match[2].strip()
         quote = value[:3] if value[:3] in ('"""', "'''") else value[:1]
-        if quote in ('"', "'", '"""', "'''"):
-            closing = "" if quote in value[len(quote):] else quote
-        elif value.count('"') % 2:
-            closing = '"'
-    return found
+        if quote in ('"', "'", "`", '"""', "'''"):
+            # « \\' » closes the value for a shell, not for every reader of « .env » files.
+            if quote != '"' and re.search(r"\\['`]", value):
+                return set()
+            closing = "" if _closed(value[len(quote):], quote) else quote
+    return set() if closing else found
+
+
+def _closed(text: str, quote: str) -> bool:
+    """Whether a quote that is not escaped ends the value in this text."""
+    return re.match(r"(?:\\.|(?!" + quote + r")[^\\])*+" + quote, text) is not None
+
+
+_HEREDOC = re.compile(r"<<(-?)[ \t]*(?:'([^'\n]+)'|\"([^\"\\$`\n]+)\"|(\\?)([\w.+@%:,/-]+))"
+                      r"(?=[\s;|&<>)]|\Z)")
+_ANSI = re.compile(r"(?:\\.|[^'\\])*+'", re.S)
+_CODE_MARK = re.compile(r"[\\'\"`#$(){}<\n]|\bcase\b")
+_QUOTE_MARK = re.compile(r"[\\\"`$}\n]")
+
+
+def _outside(text: str, *, semicolon: bool) -> set[int] | None:
+    """Numbers of the lines where a new command starts, as a shell reads the text.
+
+    Lines inside quotes, here-documents, substitutions, lists or continuations are left out.
+    None when the text ends inside one of them, or uses a form this reading cannot follow.
+    """
+    starts, stack, pending = {0}, ["code"], list[tuple[str, bool, bool]]()
+    at, line, size, escaped = 0, 0, len(text), -1
+    if semicolon and text.startswith(";"):
+        at = _line_end(text, 0)
+    while at < size:
+        quoted = stack[-1] in ("quote", "quoted-brace")
+        mark = (_QUOTE_MARK if quoted else _CODE_MARK).search(text, at)
+        if mark is None:
+            break
+        if len(stack) > 50:
+            return None
+        at, sign = mark.end(), mark[0]
+        if sign == "\\":
+            if text.startswith("\n", at):
+                line += 1
+            else:
+                escaped = at + 1
+            at += 1
+        elif sign == "\n":
+            line += 1
+            if quoted:
+                continue
+            if stack[-1] == "math":
+                return None
+            for closing, tabs, joined in pending:
+                broken = False
+                while True:
+                    if at >= size:
+                        return None
+                    end = _line_end(text, at)
+                    row = text[at:end]
+                    at, line = end + 1, line + 1
+                    if not broken and (row.lstrip("\t") if tabs else row) == closing:
+                        break
+                    # In a here-document that expands, « \\ » joins the next line to this one.
+                    broken = joined and (len(row) - len(row.rstrip("\\"))) % 2 == 1
+            pending = []
+            if stack == ["code"] and at <= size:
+                starts.add(line)
+            if semicolon and text.startswith(";", at):
+                at = _line_end(text, at)
+        elif sign == '"':
+            if stack[-1] == "quote":
+                stack.pop()
+            else:
+                stack.append("quote")
+        elif sign == "`":
+            if "tick" in stack:
+                if stack[-1] != "tick":
+                    return None
+                stack.pop()
+            else:
+                stack.append("tick")
+        elif sign == "$":
+            if text.startswith("((", at):
+                stack += ["paren", "math"]
+                at += 2
+            elif text.startswith("(", at):
+                stack.append("paren")
+                at += 1
+            elif text.startswith("{", at):
+                stack.append("quoted-brace" if quoted else "brace")
+                at += 1
+            elif text.startswith("'", at) and not quoted:
+                if (ansi := _ANSI.match(text, at + 1)) is None:
+                    return None
+                line += ansi[0].count("\n")
+                at = ansi.end()
+        elif sign == "'":
+            if (last := text.find("'", at)) < 0:
+                return None
+            line += text.count("\n", at, last)
+            at = last + 1
+        elif sign == "#":
+            # A comment opens a word: not after « \\ » and a space, even over joined lines.
+            word = at - 1
+            while text[max(0, word - 2):word] == "\\\n" and escaped != word - 1:
+                word -= 2
+            if stack[-1] not in ("brace", "math") and escaped != word and (
+                    word == 0 or text[word - 1] in " \t\n;&|()`"):
+                at = _line_end(text, at)
+        elif sign == "(":
+            if text.startswith("(", at) and stack[-1] != "math":
+                stack += ["paren", "math"]
+                at += 1
+            else:
+                stack.append(stack[-1] if stack[-1] == "math" else "paren")
+        elif sign == ")":
+            # Alone, it ends a « case » choice.
+            if stack[-1] in ("paren", "math"):
+                stack.pop()
+        elif sign == "}":
+            if stack[-1] in ("brace", "quoted-brace"):
+                stack.pop()
+        elif sign == "case":
+            # Its lone « ) » would look like the end of what surrounds it.
+            if stack != ["code"]:
+                return None
+        elif sign == "<" and text.startswith("<<", at):
+            at += 2
+        elif sign == "<" and text.startswith("<", at) and stack[-1] != "math":
+            if (opened := _HEREDOC.match(text, at - 1)) is None:
+                return None
+            pending.append((opened[2] or opened[3] or opened[5], bool(opened[1]),
+                            not (opened[2] or opened[3] or opened[4])))
+            at = opened.end()
+    return starts if stack == ["code"] and not pending else None
+
+
+def _line_end(text: str, at: int) -> int:
+    return len(text) if (end := text.find("\n", at)) < 0 else end
 
 
 def offers_commands(path: str) -> bool:
@@ -656,6 +809,69 @@ def offered(command: str, commands: set[str]) -> bool:
                 and len(command) > len(before) + len(after)):
             return True
     return False
+
+
+MAIN_FILES = {"make": ("GNUmakefile", "makefile", "Makefile"),
+              "just": ("justfile", "Justfile", ".justfile"), "npm": ("package.json",)}
+
+
+def included(tool: str, text: str) -> tuple[list[str], bool]:
+    """Files read together with a command file, then whether some cannot be followed."""
+    if tool == "just":
+        return re.findall(r"^import\??[ \t]+[\"']([^\"'\n]+)[\"']", text, re.M), False
+    if tool != "make":
+        return [], False
+    found: list[str] = []
+    for names in re.findall(r"^ *(?:-include|sinclude|include)[ \t]+([^\n]*)",
+                            text.replace("\\\n", " "), re.M):
+        names = re.sub(r"\$\(wildcard[ \t]+([^()$]*)\)", r"\1", names.split("#", 1)[0])
+        found += names.replace("$(CURDIR)/", "").split()
+    return [name for name in found if "$" not in name], any("$" in name for name in found)
+
+
+def command_uses(document: Document, pattern: re.Pattern[str], base: str,
+                 folders: set[str]) -> list[tuple[int, str, bool]]:
+    """Lines giving a command: number, folder it is typed in, and whether the text says so.
+
+    « cd web » counts until the end of its block, or of its line in a sentence. A folder the
+    project does not have, such as the name of a clone, changes nothing.
+    """
+    if document.moves is None:
+        document.moves = _folder_moves(document.lines)
+    blocks, moves = document.moves
+    steps = moves + [(number, match.start(), "") for number, line in enumerate(document.lines, 1)
+                     for match in pattern.finditer(line)]
+    if len(steps) == len(moves):
+        return []
+    found, block, here, said = [], 0, base, False
+    for number, _, folder in sorted(steps):
+        if blocks[number] != block:
+            block, here, said = blocks[number], base, False
+        if not folder:
+            found.append((number, here, said))
+            continue
+        for start in (here, ""):
+            target = posixpath.normpath(posixpath.join(start, folder))
+            if (target := "" if target == "." else target) in folders:
+                here, said = target, True
+                break
+    return found
+
+
+def _folder_moves(lines: list[str]) -> tuple[list[int], list[tuple[int, int, str]]]:
+    """For each line, the first line of its block, itself outside a block; then every « cd »."""
+    blocks, moves, opened = [0], [], 0
+    for number, line in enumerate(lines, 1):
+        if _FENCE.match(line):
+            opened = 0 if opened else number
+        blocks.append(opened or number)
+        if "cd" in line:
+            moves += [(number, m.start(), m[1]) for m in _CD.finditer(line)]
+    return blocks, moves
+
+
+_FENCE = re.compile(r"\s*(```|~~~)")
+_CD = re.compile(r"(?:^|(?<=[\s;&(`$]))cd[ \t]+[\"']?([\w.@/-]+)")
 
 
 def command_pattern(command: str) -> re.Pattern[str]:
