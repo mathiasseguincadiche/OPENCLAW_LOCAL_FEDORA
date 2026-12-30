@@ -353,3 +353,35 @@ def test_latest_closed_decision_uses_closure_date_not_filename(tmp_path: Path) -
         dossier["closed"] = {"state": "CLOS", "at": closed_at, "by": "operator", "note": "Clos"}
         cd.save_dossier(root, dossier)
     assert cd._carried_items(root, "example/ops", after, [], {}, "analysis") == []
+
+
+@pytest.mark.parametrize(("nombre", "ajoutees"), [(198, 1), (200, 0)])
+def test_a_page_near_by_subject_never_refuses_a_full_dossier(tmp_path: Path, nombre: int,
+                                                             ajoutees: int) -> None:
+    root = project(tmp_path)
+    pages = [f"docs/p{i:03}.md" for i in range(nombre)]
+    files = {"app/first.py": "x = 1\n", "docs/seule.md": "# Tarifs\n\nRéduction et promotion.\n",
+             **{path: "# Guide\n\nTexte.\n" for path in pages}}
+    rules = [{"id": f"r{i}", "kind": "review", "when": ["app/first.py"],
+              "review": pages[i:i + 20], "strict": True} for i in range(0, nombre, 20)]
+    before = state(tmp_path, "before", files)
+    after = state(tmp_path, "after", {**files, "app/first.py": "x = 2\n",
+                                      "app/zone.py": "def apply(coupon):\n    return coupon\n"})
+    assert analyse(root, tmp_path, "one", before, after, rules)["status"] == "ANALYSED"
+    dossier = only_dossier(root)
+    targets = {item["target"] for item in dossier["items"]}
+    assert set(pages) <= targets and len(targets) == nombre + ajoutees
+    said = [x for x in dossier["coverage"]["limitations"] if "sujet proche non ajoutée" in x]
+    assert len(said) == 1 - ajoutees
+
+
+def test_more_than_200_established_consequences_stay_refused(tmp_path: Path) -> None:
+    root = project(tmp_path)
+    pages = [f"docs/p{i:03}.md" for i in range(201)]
+    files = {"app/first.py": "x = 1\n", **{path: "# Guide\n\nTexte.\n" for path in pages}}
+    rules = [{"id": f"r{i}", "kind": "review", "when": ["app/first.py"],
+              "review": pages[i:i + 20], "strict": True} for i in range(0, 201, 20)]
+    before = state(tmp_path, "before", files)
+    after = state(tmp_path, "after", {**files, "app/first.py": "x = 2\n"})
+    with pytest.raises(cd.ChangeError, match="plus de 200 conséquences"):
+        analyse(root, tmp_path, "one", before, after, rules)

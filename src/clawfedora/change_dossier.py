@@ -2415,9 +2415,18 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
             _history(dossier, "perimer", item=item["id"], previous=copy.deepcopy(decision),
                      differences=changes, by="analysis")
     known = {item["target"] for item in items}
-    for target, group in groups.items():
-        if target in known:
+    new = [target for target in groups if target not in known]
+    # A page designated by its subject only never makes the whole dossier too large.
+    alone = [target for target in new if all(
+        reason["code"] == document_impact.SUBJECT for reason in groups[target]["reasons"])]
+    room = max(0, MAX_ITEMS - len(items) - len(new) + len(alone))
+    if left := set(alone[room:]):
+        dossier["coverage"]["limitations"].append(
+            f"{len(left)} page(s) au sujet proche non ajoutée(s) : dossier déjà plein")
+    for target in new:
+        if target in left:
             continue
+        group = groups[target]
         reasons = group["reasons"]
         items.append({
             "id": _next_item_id(items),
