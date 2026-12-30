@@ -245,8 +245,9 @@ def test_tar_quarantine_is_code_only_and_never_waives_extra_copies(
 
 def test_only_the_approved_candidate_can_clear_quarantine(tmp_path: Path) -> None:
     gate = runpy.run_path(str(ROOT / "scripts/validation/check_runtime_quarantine.py"))
-    # Mathias approves the release rebuilt on main from the OpenClaw 2026.12.21 lock.
-    assert not gate["blocked"](ROOT)
+    # 29 Dec 2026: a new lock (tar, glob, minimatch, postcss-selector-parser in npm). The
+    # approval of the previous delivery does not cover it; Mathias decides again.
+    assert gate["blocked"](ROOT)
     shutil.copytree(ROOT / "config", tmp_path / "config")
     record = tmp_path / "config/npm-tar8-candidate/policy.json"
     data = json.loads(record.read_text())

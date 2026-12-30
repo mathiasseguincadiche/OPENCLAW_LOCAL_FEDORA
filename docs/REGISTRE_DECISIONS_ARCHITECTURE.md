@@ -229,7 +229,7 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 | --- | --- |
 | Version d'OpenClaw | **2026.12.21**, demandée par Mathias le 26 décembre 2026 : garder la base et profiter des nouvelles versions. Remplace le choix du matin (2026.12.7). [Rapport](validation/G05_MISE_A_JOUR_2026_12_21.md) |
 | Node | Celui de Fedora 45 (24.22.3 mesuré). OpenClaw 2026.12.21 conseille 24.24.0 (correctifs Node du 9 décembre) et l'affiche à chaque commande : faire `sudo dnf upgrade` avant l'installation et prendre la version proposée. Aucun Node hors de Fedora |
-| Candidat OpenClaw 2026.12.21 | Approuvé par Mathias le 26 décembre 2026, pour le seul brouillon `untagged-6e555e54750b7cd35ad9`. Un autre verrou redemande une approbation. Installation sur le poste : `NOT_RUN` |
+| Candidat OpenClaw 2026.12.21 | Approuvé par Mathias le 26 décembre 2026, pour le seul brouillon `untagged-6e555e54750b7cd35ad9`. Un autre verrou redemande une approbation : c'est le cas depuis la [reconstruction du 29 décembre](audits/2026-12-29/README.md). Installation sur le poste : `NOT_RUN` |
 | Module amont `skill-workshop` | Coupé : `enabled: false` dans la configuration, et refus de démarrer s'il revient |
 | Catalogue ClawHub au démarrage | Lecture publique acceptée comme résidu documenté, à revoir à la prochaine mise à jour |
 
@@ -249,6 +249,16 @@ Mathias valide l'orientation de l'[étude G11-0](ARCHITECTURE_G11_GESTION_CHANGE
 **Plafond de lecture, option A (27 décembre 2026).** Pour juger un cas annoté, le plafond ne descend jamais sous le nombre de ses conséquences implicites lisibles. La règle ne sert qu'à la mesure : en usage réel, une limite range les résultats et n'en cache aucun. [Détail](validation/G11_1B_RESULTATS.md#critère-6--option-a).
 
 Deux règles s'y ajoutent : une décision documentaire tombe quand sa source change, et l'analyse locale part seule après une livraison validée. Aucune ne permet de publier.
+
+## D-NPM-1 — `minimatch` d'OpenClaw (décidée le 30 décembre 2026)
+
+**Option A validée par Mathias** : garder l'OpenClaw officiel 2026.12.21 avec son `minimatch` 10.2.6, malgré deux avis modérés (GHSA-g3hv-75wg-m249 et GHSA-c859-jr93-m5j4). Imposer la version 11 casse sa lecture des fichiers systemd par motif.
+
+- La décision vaut pour ces deux avis, dans la configuration actuelle de ClawFedora. Un nouvel avis demande une nouvelle décision.
+- Elle est à revoir si la mémoire d'OpenClaw ou le transfert de fichiers sont activés, ou si OpenClaw change de version.
+- Elle ne vaut pas approbation de l'archive : fusion, qualification et installation restent trois décisions à part.
+
+[Exposition mesurée et options](audits/2026-12-29/README.md#exposition-mesurée--ca-612-01).
 
 ## À décider
 

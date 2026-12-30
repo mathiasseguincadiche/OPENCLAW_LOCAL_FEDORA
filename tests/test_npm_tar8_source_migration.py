@@ -14,8 +14,8 @@ probe = runpy.run_path(
 def test_manifest_migration_preserves_other_bytes_and_fields() -> None:
     raw = b'{ "name": "npm", "version": "12.2.3", "dependencies": {"tar": "^7.5.22"} }\n'
     result = probe["migrate_manifest"](raw, ("npm", "12.2.3", "^7.5.22"))
-    assert result == raw.replace(b"^7.5.22", b"8.1.1")
-    assert json.loads(result)["dependencies"] == {"tar": "8.1.1"}
+    assert result == raw.replace(b"^7.5.22", b"8.2.3")
+    assert json.loads(result)["dependencies"] == {"tar": "8.2.3"}
 
 
 @pytest.mark.parametrize("data", [
@@ -94,3 +94,40 @@ def test_init_package_json_leaves_dependencies_and_bundle_only() -> None:
 def test_init_package_json_removal_rejects_unexpected_manifest(manifest: bytes) -> None:
     with pytest.raises(ValueError):
         probe["drop_init_package_json"](manifest)
+
+
+MATCHERS = b'{ "name": "npm", "dependencies": { "glob": "^13.0.6", "minimatch": "^10.2.5" } }\n'
+EDGES = {"glob": ("^13.0.6", "14.0.8"), "minimatch": ("^10.2.5", "11.0.28")}
+
+
+def test_matcher_migration_changes_only_the_reviewed_ranges() -> None:
+    result = probe["migrate_matchers"](MATCHERS, EDGES)
+    assert result == MATCHERS.replace(b"^13.0.6", b"14.0.8").replace(b"^10.2.5", b"11.0.28")
+    assert probe["migrate_matchers"](MATCHERS, {}) == MATCHERS
+
+
+@pytest.mark.parametrize("raw", [
+    MATCHERS.replace(b"^10.2.5", b"^10.2.6"),
+    MATCHERS.replace(b', "minimatch": "^10.2.5"', b""),
+    MATCHERS.replace(b" }\n", b', "devDependencies": { "glob": "^13.0.6" } }\n'),
+])
+def test_matcher_migration_rejects_unexpected_or_ambiguous_source(raw: bytes) -> None:
+    with pytest.raises(ValueError):
+        probe["migrate_matchers"](raw, EDGES)
+
+
+def test_only_the_reviewed_lock_entries_are_resolved_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    refresh = probe["refresh_lock"]
+    names = probe["REFRESHED"]
+    packages = {name: {"version": "1.0.0"} for name in (*names, "node_modules/semver")}
+    monkeypatch.setitem(refresh.__globals__, "verify_lock", json.loads)
+    kept = json.loads(refresh(json.dumps({"packages": packages}).encode()))
+    assert kept == {"packages": {"node_modules/semver": {"version": "1.0.0"}}}
+    for change in ({"dev": True}, None):
+        broken = dict(packages)
+        if change is None:
+            del broken[names[0]]
+        else:
+            broken[names[0]] = change
+        with pytest.raises(ValueError, match="unexpected locked entry"):
+            refresh(json.dumps({"packages": broken}).encode())

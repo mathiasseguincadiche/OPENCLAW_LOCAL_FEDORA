@@ -24,7 +24,7 @@ def fixture() -> tuple[dict[str, Any], dict[str, Any]]:
             "resolved": probe["SPEC"],
             "integrity": probe["ARCHIVE"],
         },
-        "node_modules/npm/node_modules/tar": {"version": "8.1.1", "inBundle": True},
+        "node_modules/npm/node_modules/tar": {"version": "8.2.3", "inBundle": True},
         "node_modules/openclaw": {
             "version": probe["PINS"]["openclaw"],
             "resolved": "https://registry.npmjs.org/openclaw/-/openclaw-test.tgz",
@@ -125,7 +125,7 @@ def test_unapproved_bundle_origin_is_rejected(key: str, extra: dict[str, Any]) -
 def test_portable_manifest_changes_only_two_bundled_specs() -> None:
     original = {
         "name": "npm", "version": "12.2.3",
-        "dependencies": {**probe["BUNDLE_FILES"], "tar": "8.1.1"},
+        "dependencies": {**probe["BUNDLE_FILES"], "tar": "8.2.3"},
         "bundleDependencies": ["node-gyp", "pacote", "tar"],
         "other": {"retained": True},
     }

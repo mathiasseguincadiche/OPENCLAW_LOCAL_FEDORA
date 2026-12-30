@@ -78,6 +78,7 @@ jobs:
             npm_config_userconfig="$home/user.npmrc" npm_config_globalconfig="$home/global.npmrc" \
             "$node_path" "$RUNNER_TEMP/npm-rebuild-downloads/bootstrap/bin/npm-cli.js" \
             install --package-lock-only --ignore-scripts --no-audit --no-fund \
+            --before=2026-12-30T00:00:00.000Z \
             --registry=https://registry.npmjs.org/ --allow-git=none --allow-remote=none \
             --allow-file=root --update-notifier=false
       - name: Verify experimental lock and provenance

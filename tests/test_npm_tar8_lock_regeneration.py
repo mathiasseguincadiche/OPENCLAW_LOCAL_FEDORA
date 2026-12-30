@@ -14,14 +14,16 @@ probe = runpy.run_path(
 
 def fixture() -> tuple[dict[str, Any], dict[str, Any]]:
     packages: dict[str, Any] = {
-        "": {"name": "npm", "version": "12.2.3", "dependencies": {"tar": "8.1.1"}},
-        "workspaces/libnpmdiff": {"dependencies": {"tar": "8.1.1"}},
+        "": {"name": "npm", "version": "12.2.3", "dependencies": {"tar": "8.2.3"}},
+        "workspaces/libnpmdiff": {"dependencies": {"tar": "8.2.3"}},
         "node_modules/tar": {
-            "version": "8.1.1",
+            "version": "8.2.3",
             "integrity": probe["TAR_INTEGRITY"],
-            "resolved": "https://registry.npmjs.org/tar/-/tar-8.1.1.tgz",
+            "resolved": "https://registry.npmjs.org/tar/-/tar-8.2.3.tgz",
         },
     }
+    for name, version in probe["FIXED"].items():
+        packages.setdefault(f"node_modules/{name}", {"version": version})
     inputs = {}
     for name, (version, _) in probe["CONSUMERS"].items():
         spec = probe["local_spec"](name, version)
@@ -31,7 +33,7 @@ def fixture() -> tuple[dict[str, Any], dict[str, Any]]:
             "version": version,
             "resolved": spec,
             "integrity": f"derived-{name}",
-            "dependencies": {"tar": "8.1.1"},
+            "dependencies": {"tar": "8.2.3"},
         }
     return {"lockfileVersion": 3, "packages": packages}, inputs
 
@@ -44,6 +46,7 @@ def test_valid_experimental_lock() -> None:
 @pytest.mark.parametrize("defect", [
     "integrity", "nested", "old-tar", "edge", "registry",
     "promzard", "nested-promzard", "init-package-json",
+    "old-minimatch", "nested-minimatch", "nested-glob", "missing-selector-parser",
 ])
 def test_invalid_experimental_lock(defect: str) -> None:
     lock, inputs = fixture()
@@ -58,6 +61,14 @@ def test_invalid_experimental_lock(defect: str) -> None:
         packages["node_modules/tar"]["version"] = "7.5.22"
     elif defect == "edge":
         packages["node_modules/other"] = {"dependencies": {"tar": "^7.0.0"}}
+    elif defect == "old-minimatch":
+        packages["node_modules/minimatch"]["version"] = "10.2.6"
+    elif defect == "nested-minimatch":
+        packages["node_modules/other/node_modules/minimatch"] = {"version": "11.0.28"}
+    elif defect == "nested-glob":
+        packages["workspaces/x/node_modules/glob"] = {"version": "13.0.7"}
+    elif defect == "missing-selector-parser":
+        del packages["node_modules/postcss-selector-parser"]
     elif defect == "promzard":
         packages["node_modules/promzard"] = {"version": "4.0.0"}
     elif defect == "nested-promzard":
@@ -68,6 +79,12 @@ def test_invalid_experimental_lock(defect: str) -> None:
         packages["node_modules/node-gyp"]["resolved"] = "https://registry.npmjs.org/node-gyp"
     with pytest.raises(ValueError):
         probe["validate"](lock, inputs)
+
+
+def test_development_only_copies_are_not_bundled_and_do_not_count() -> None:
+    lock, inputs = fixture()
+    lock["packages"]["node_modules/lint/node_modules/minimatch"] = {"version": "3.1.5", "dev": True}
+    probe["validate"](lock, inputs)
 
 
 def test_archive_reproducibility(tmp_path: Path) -> None:

@@ -11,7 +11,7 @@ from typing import Any
 
 SOURCE = "cfd03796843cc9ae26c7034ab99bae6c002a4ba4"
 LOCK_BLOB = "e0d7e033db33bd3e2f776f3cee54918cccaf2c83"
-TAR = "8.1.1"
+TAR = "8.2.3"
 MANIFESTS = {
     "package.json": ("npm", "12.2.3", "^7.5.22"),
     "node_modules/pacote/package.json": ("pacote", "22.0.1", "^7.4.3"),
@@ -27,6 +27,30 @@ SOURCES = {
     "workspaces/libnpmdiff/lib/tarball.js": "migrate_diff_tarball",
     "lib/commands/init.js": "migrate_npm_init",
 }
+# 29 Dec 2026 advisories: the fixed glob and minimatch lines are majors that npm 12.2.3
+# does not declare. Its own maintainers already moved cacache, map-workspaces,
+# package-json, npm-packlist, ignore-walk and @tufjs/models to them; only these three
+# manifests still name the old line. Exact versions, as for tar.
+MATCHERS = {
+    "package.json": {"glob": ("^13.0.6", "14.0.8"), "minimatch": ("^10.2.5", "11.0.28")},
+    "workspaces/arborist/package.json": {"minimatch": ("^10.0.3", "11.0.28")},
+    "workspaces/libnpmdiff/package.json": {"minimatch": ("^10.0.3", "11.0.28")},
+}
+# Locked production entries to resolve again: the four fixed packages, and the npm
+# packages that require them, so that npm walks those edges again.
+REFRESHED = (
+    "node_modules/@npmcli/map-workspaces",
+    "node_modules/@npmcli/package-json",
+    "node_modules/@npmcli/query",
+    "node_modules/@tufjs/models",
+    "node_modules/cacache",
+    "node_modules/glob",
+    "node_modules/minimatch",
+    "node_modules/npm-packlist",
+    "node_modules/npm-packlist/node_modules/ignore-walk",
+    "node_modules/postcss-selector-parser",
+    "node_modules/tuf-js",
+)
 # GHSA-fc4x-77cm-c82f (promzard <= 4.0.0, no fixed release): init-package-json is
 # the only consumer of promzard and only the bare `npm init` template uses it.
 # The derived npm bundles neither; `npm init <initializer>` is unchanged.
@@ -61,6 +85,32 @@ def migrate_manifest(raw: bytes, identity: tuple[str, str, str]) -> bytes:
     if json.loads(result) != data:
         raise ValueError("unintended manifest change")
     return result
+
+
+def migrate_matchers(raw: bytes, edges: dict[str, tuple[str, str]]) -> bytes:
+    data = json.loads(raw)
+    result = raw
+    for name, (old, new) in edges.items():
+        if data["dependencies"].get(name) != old:
+            raise ValueError(f"unexpected {name} dependency")
+        anchor = f'"{name}": "{old}"'.encode()
+        if result.count(anchor) != 1:
+            raise ValueError(f"ambiguous {name} declaration")
+        result = result.replace(anchor, f'"{name}": "{new}"'.encode(), 1)
+        data["dependencies"][name] = new
+    if json.loads(result) != data:
+        raise ValueError("unintended manifest change")
+    return result
+
+
+def refresh_lock(raw: bytes) -> bytes:
+    """Forget only the reviewed entries, so npm resolves them again."""
+    lock = verify_lock(raw)
+    for rel in REFRESHED:
+        entry = lock["packages"].pop(rel, None)
+        if entry is None or entry.get("dev"):
+            raise ValueError(f"unexpected locked entry: {rel}")
+    return (json.dumps(lock, indent=2) + "\n").encode()
 
 
 def migrate_npm_init(source: str) -> str:
@@ -122,12 +172,13 @@ def stage(root: Path, evidence: Path) -> None:
     migrations = runpy.run_path(str(Path(__file__).with_name("adapt_pacote_tar8_prototype.py")))
     migrations["migrate_npm_init"] = migrate_npm_init
     changes: dict[str, tuple[bytes, bytes]] = {}
-    for rel, identity in MANIFESTS.items():
+    for rel in sorted({*MANIFESTS, *MATCHERS}):
         path = root / rel
         if not path.is_file() or path.is_symlink() or path.resolve() != path.absolute():
             raise ValueError("unexpected manifest path")
         old = path.read_bytes()
-        new = migrate_manifest(old, identity)
+        new = migrate_manifest(old, MANIFESTS[rel]) if rel in MANIFESTS else old
+        new = migrate_matchers(new, MATCHERS.get(rel, {}))
         changes[rel] = old, drop_init_package_json(new) if rel == "package.json" else new
     for rel, function in SOURCES.items():
         path = root / rel
@@ -149,6 +200,7 @@ def stage(root: Path, evidence: Path) -> None:
         "source_lock_blob": LOCK_BLOB,
         "target_tar": TAR,
         "removed_bundle": [REMOVED],
+        "refreshed_lock_entries": list(REFRESHED),
         "changes": [
             {"path": rel, "before_sha256": sha256(old), "after_sha256": sha256(new)}
             for rel, (old, new) in sorted(changes.items())
