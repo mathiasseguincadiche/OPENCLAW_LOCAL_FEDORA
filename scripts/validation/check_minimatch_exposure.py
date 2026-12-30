@@ -50,7 +50,7 @@ DAILY_METHODS = ("config.patch", "config.set", "config.apply")
 _ABSENT = object()
 BUDGET_SECONDS = 600
 UNCHANGED = {"file": [], "bytes_changed": False, "applied": []}
-# The one authorised write of the run, and by name the marks OpenClaw 2026.12.21 adds to a
+# The one authorised write of the run, and by name the marks OpenClaw adds to a
 # file it writes for the first time. Any other change is refused.
 ADMINISTRATOR_CHANGES = ["memory", "meta.lastTouchedVersion",
                          "meta.migrations.modelPolicyAllowlist",

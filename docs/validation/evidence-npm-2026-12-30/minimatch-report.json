@@ -260,7 +260,7 @@
    "plugins/clawfedora-toolkit/index.mjs": "8baea252b5a4adff8fe1fc5d9b7138abad28518970697cd433d535aed1e2f011",
    "plugins/clawfedora-toolkit/openclaw.plugin.json": "d756c50f932d21ec7db567260983a4790cf7123d866ec4b32fa1309435af9215",
    "plugins/clawfedora-toolkit/package.json": "07f75537124e87043dfd6e4dc47df9262a13986c0cbf6bd242a2e85517d7de84",
-   "scripts/validation/check_minimatch_exposure.py": "50680bda0851a31786a451aeaca40c3447d27e0b290886730ab6ac6b563e0c56",
+   "scripts/validation/check_minimatch_exposure.py": "60fa5bb63045268a26f20488157aca3ee5132aea7b1c8e2c86280e2e684922c7",
    "scripts/validation/check_native_admission.py": "f450f64bf07ffde5421e762f50b4e8ae4202dd5b8ce6b6f2aa7135b9940a7840",
    "scripts/validation/check_native_surfaces.py": "91392099afd4c14635231f26c59adc5c4e5cf7ed745fd706b8b96ab601db5f6c",
    "scripts/validation/native_probe/minimatch_exposure.mjs": "e1380f3f67de82a9c609dd22cfc7c1fdaee53095ac1191d08556cbbdf4b2c59e",

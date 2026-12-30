@@ -187,7 +187,7 @@ L'audit npm ne voit pas trois copies de `minimatch` incluses dans d'autres paque
 - `glob` est celui de ce conteneur, avec les options de systemd. Un vrai service systemd n'a pas été lancé.
 - Rallumer la mémoire d'OpenClaw, autoriser le transfert de fichiers ou changer de version oblige à refaire cette analyse.
 
-[Relevé](../../validation/evidence-npm-2026-12-30/minimatch-report.json) (SHA-256 `068b61afcf1654db7b300d0322594239a8ea86ec3bc92d06ad690c4d2c3dc234`).
+[Relevé](../../validation/evidence-npm-2026-12-30/minimatch-report.json) (SHA-256 `00d19bd2eaffa592b81f60eb64b261ab70fa927c738c4189bdac1dd2e6864105`).
 
 ### Essai dans OpenClaw, rejoué à chaque fois : CA-612-03
 
