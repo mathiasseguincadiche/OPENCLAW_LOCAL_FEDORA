@@ -15,6 +15,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - CA-612-02 : la comparaison des deux npm exige un résultat écrit à l'avance pour chaque cas. Deux npm qui échouent pareil ne passent plus.
 - CA-612-03 : la CI lance aussi un vrai OpenClaw pour l'exposition à `minimatch`. La configuration est mesurée avant et après chaque agent et chaque demande ; une preuve périmée, absente ou interrompue est refusée.
 
+### Dossier de changement trop gros à relire — 30 décembre 2026
+
+- Un dossier de plus de 16 Mo était écrit, puis bloquait la lecture de tous les dossiers du projet. Il est maintenant refusé avant l'écriture : le dossier précédent reste intact. Même règle pour l'export.
+- 500 Ko restent libres dans un dossier ouvert, pour pouvoir toujours le clore ou l'abandonner.
+- Une suggestion par sujet ne fait jamais franchir cette limite : elle est écartée, et c'est dit. Limites inchangées.
+
 ### Repérage des conséquences, huitième candidat — 30 décembre 2026
 
 - CA-611-12 : une suggestion par sujet ne fait plus refuser un dossier dont une page a déjà 1 000 motifs. Elle n'entre que s'il reste de la place, et une suggestion écartée est annoncée. Limites inchangées. [Détail](docs/validation/G11_6_RESULTATS.md#15-huitième-candidat-ca-611-12).

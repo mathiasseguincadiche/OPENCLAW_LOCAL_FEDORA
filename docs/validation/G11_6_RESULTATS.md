@@ -548,7 +548,7 @@ Sur le code figé, en local : 6 297 essais réussis, 23 ignorés, aucun échec, 
 
 - Une page dont l'historique est plein, **rapprochements anciens compris**, refuse encore un nouveau motif établi. Le refus est dit et le dossier reste intact. Faire de la place demanderait d'effacer un historique : décision à prendre par Mathias, pas dans ce lot.
 - L'annonce d'une coupe vaut pour la dernière analyse, comme les autres limites de couverture.
-- **Défaut voisin constaté, non corrigé, déjà présent sur `main`** : un dossier peut respecter les deux limites et dépasser 16 Mo. Il est alors écrit, mais plus relisible. Constaté à 52 Mo, avec 490 fichiers et 200 pages, sans aucun rapprochement. Près de cette taille, un rapprochement pourrait aussi faire franchir la limite. À traiter dans un lot séparé.
+- **Défaut voisin constaté, non corrigé, déjà présent sur `main`** : un dossier peut respecter les deux limites et dépasser 16 Mo. Il est alors écrit, mais plus relisible. Constaté à 52 Mo, avec 490 fichiers et 200 pages, sans aucun rapprochement. Près de cette taille, un rapprochement pourrait aussi faire franchir la limite. **Corrigé depuis dans un lot séparé, absent du huitième candidat** : voir le [journal](../../CHANGELOG.md).
 - La partie 14 dit ses six effets « tous reproduits ». Les effets 4 et 5 le sont par des essais (T14, T15) qui en mêlent plusieurs, pas isolément.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.

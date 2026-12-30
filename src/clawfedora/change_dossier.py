@@ -52,6 +52,8 @@ MAX_GROUPED = 20
 # The native helper answers in at most 32 000 bytes: past this, a cut is said, never silent.
 MAX_TEXT_BYTES = 24_000
 MAX_FILE_BYTES = 16_000_000
+# Kept free in an open dossier: a full one can still be closed or abandoned.
+CLOSING_ROOM = 500_000
 LEVELS = {"mineur", "normal", "structurant"}
 ORIGINS = {"livraison", "actualisation", "demande"}
 STATES = {
@@ -171,7 +173,24 @@ def _lock(project: Path, *, create: bool = False) -> Iterator[None]:
         os.close(fd)
 
 
+def _too_large(value: dict[str, Any], *, dossier: bool = True) -> bool:
+    """Whether this file could not be read again. The notices of a cut never decide alone."""
+    size = len(serialize_json(value))
+    if size > MAX_FILE_BYTES:
+        return True
+    if not dossier or value.get("closed") is not None or size <= MAX_FILE_BYTES - CLOSING_ROOM:
+        return False
+    silent = {**value, "coverage": {**(value.get("coverage") or {}), "limitations": []}}
+    return len(serialize_json(silent)) > MAX_FILE_BYTES - CLOSING_ROOM
+
+
 def _write(path: Path, value: dict[str, Any], *, mode: int = 0o600) -> None:
+    """Every private file written here is read again with the same limit: refused before it."""
+    dossier = path.parent.name == CHANGES.name and not path.name.endswith(".schema-0.json")
+    if _too_large(value, dossier=dossier):
+        raise ChangeError(f"{path.name} trop volumineux pour être relu : rien n'a été écrit"
+                          + (" ; réduire l'écart analysé, clore ou abandonner ce dossier"
+                             if dossier else ""))
     write_json(path, value, mode=mode)
 
 
@@ -2350,6 +2369,22 @@ def _next_item_id(items: list[dict[str, Any]]) -> str:
     return f"i-{max(numbers, default=0) + 1:02d}"
 
 
+def _without_subjects(groups: dict[str, dict[str, Any]], items: list[dict[str, Any]],
+                      ) -> tuple[dict[str, dict[str, Any]], int]:
+    """The same groups without any comparison by subject, and how many new ones are left out."""
+    stored = {(item["target"], _reason_identity(reason)) for item in items
+              for reason in item["reasons"]}
+    kept, left = {}, 0
+    for target, group in groups.items():
+        firm = [reason for reason in group["reasons"] if reason["code"] != document_impact.SUBJECT]
+        left += sum(reason["code"] == document_impact.SUBJECT
+                    and (target, _reason_identity(reason)) not in stored
+                    for reason in group["reasons"])
+        if firm:
+            kept[target] = {**group, "reasons": firm}
+    return kept, left
+
+
 def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]], after: State,
                      rules: list[dict[str, Any]], versions: dict[str, Any], analysis_id: str,
                      report: dict[str, Any], document_hashes: dict[str, str] | None = None,
@@ -2817,51 +2852,68 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
             _write(project / STATE, state)
             return {"status": "UNCHANGED", "analysis_id": analysis_id,
                     "coverage": coverage}
-        if open_rows:
-            dossier = open_rows[0]
-            previous_target = copy.deepcopy(dossier["source"]["target"])
-            dossier["source"]["target"] = copy.deepcopy(target)
-        else:
-            dossier = _new_dossier(
-                project, repository, base, target, opened_by,
-                title or "Changement analysé localement",
-                level or ("mineur" if minor and not groups else "normal"), analysis_id,
+
+        def write_up(opened: dict[str, Any] | None, groups: dict[str, dict[str, Any]],
+                     coverage: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+            if opened is not None:
+                dossier = opened
+                previous_target = copy.deepcopy(dossier["source"]["target"])
+                dossier["source"]["target"] = copy.deepcopy(target)
+            else:
+                dossier = _new_dossier(
+                    project, repository, base, target, opened_by,
+                    title or "Changement analysé localement",
+                    level or ("mineur" if minor and not groups else "normal"), analysis_id,
+                )
+                previous_target = copy.deepcopy(base)
+            dossier["changes"] = _merge_changes(dossier.get("changes", []), actual_changes)
+            dossier["coverage"] = coverage
+            _reconcile_items(
+                dossier, groups, after, applied, _version_values(after, applied), analysis_id,
+                report, document_hashes, carried, missing, committed,
+                _inherited_joined(project, repository, certain),
             )
-            previous_target = copy.deepcopy(base)
-        dossier["changes"] = _merge_changes(dossier.get("changes", []), actual_changes)
-        dossier["coverage"] = coverage
-        _reconcile_items(
-            dossier, groups, after, applied, _version_values(after, applied), analysis_id,
-            report, document_hashes, carried, missing, committed,
-            _inherited_joined(project, repository, certain),
-        )
-        if quieted:
-            _history(dossier, "retour-de-publication", by="analysis", analysis_id=analysis_id,
-                     documents=sorted(returned), clues_not_reopened=quieted[:MAX_GROUPED],
-                     clues_count=len(quieted))
-        if destination_updates is not None:
-            for item in dossier["items"]:
-                _reconcile_destinations(dossier, item, destination_updates, analysis_id)
-        if level is not None:
-            if level not in LEVELS:
-                raise ChangeError("niveau de changement invalide")
-            dossier["level"] = level
-        record = _analysis_record(analysis_id, base, target, base_digest, target_digest,
-                                  rules_digest, report, coverage["analysis_complete"],
+            if quieted:
+                _history(dossier, "retour-de-publication", by="analysis", analysis_id=analysis_id,
+                         documents=sorted(returned), clues_not_reopened=quieted[:MAX_GROUPED],
+                         clues_count=len(quieted))
+            if destination_updates is not None:
+                for item in dossier["items"]:
+                    _reconcile_destinations(dossier, item, destination_updates, analysis_id)
+            if level is not None:
+                if level not in LEVELS:
+                    raise ChangeError("niveau de changement invalide")
+                dossier["level"] = level
+            record = _analysis_record(analysis_id, base, target, base_digest, target_digest,
+                                      rules_digest, report, coverage["analysis_complete"],
                                       applied)
-        dossier.setdefault("analyses", []).append(record)
-        _history(dossier, "analyser", previous=previous_target, analysis_id=analysis_id,
-                 complete=coverage["analysis_complete"], by="analysis")
-        if minor and not dossier["items"] and not open_rows:
-            dossier["level"] = "mineur"
-            dossier["closed"] = {
-                "state": "CLOS", "at": now(), "by": "analysis",
-                "note": "Correction mineure : aucune conséquence repérée",
-                "counts": {}, "reserves": [], "not_read": len(coverage["not_read"]),
-                "exception": False,
-            }
-            _history(dossier, "clore", previous=None, state="CLOS",
-                     note=dossier["closed"]["note"], by="analysis")
+            dossier.setdefault("analyses", []).append(record)
+            _history(dossier, "analyser", previous=previous_target, analysis_id=analysis_id,
+                     complete=coverage["analysis_complete"], by="analysis")
+            if minor and not dossier["items"] and not open_rows:
+                dossier["level"] = "mineur"
+                dossier["closed"] = {
+                    "state": "CLOS", "at": now(), "by": "analysis",
+                    "note": "Correction mineure : aucune conséquence repérée",
+                    "counts": {}, "reserves": [], "not_read": len(coverage["not_read"]),
+                    "exception": False,
+                }
+                _history(dossier, "clore", previous=None, state="CLOS",
+                         note=dossier["closed"]["note"], by="analysis")
+            return dossier, record
+
+        stored = open_rows[0]["items"] if open_rows else carried
+        firm_groups, left = _without_subjects(groups, stored)
+        said = coverage
+        coverage = copy.deepcopy(said)
+        dossier, record = write_up(open_rows[0] if open_rows else None, groups, coverage)
+        if left and _too_large(dossier):
+            # The comparisons by subject only take the room left: once more, without them.
+            coverage = said
+            coverage["limitations"].append(
+                f"{left} motif(s) au sujet proche non ajouté(s) : dossier trop volumineux")
+            dossier, record = write_up(load_dossier(project, open_rows[0]["id"])
+                                       if open_rows else None, firm_groups, coverage)
         validate_dossier(dossier, project_id=project.name)
         if open_rows:
             _write(dossier_path(project, dossier["id"]), dossier)
@@ -3460,6 +3512,8 @@ def _assert_portable(value: Any, *, project: Path, key: str = "") -> None:
 
 def _write_new_private(path: Path, value: dict[str, Any]) -> None:
     encoded = serialize_json(value)
+    if len(encoded) > MAX_FILE_BYTES:
+        raise ChangeError("export trop volumineux pour être relu : rien n'a été écrit")
     if path.parent.is_symlink() or not path.parent.is_dir():
         raise ChangeError("dossier de destination absent ou lié")
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
