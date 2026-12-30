@@ -1264,10 +1264,25 @@ def _browser(probe: Probe, playwright: str | None) -> tuple[dict[str, Any], Acti
     labels: dict[str, dict[str, Any]] = {}
 
     def stop(nonce: str) -> dict[str, Any]:
+        # Stop during the stream itself: the fake Ollama says when it has begun. A fixed
+        # delay could precede a slow start, and the page may show the text only later.
+        streaming = probe.runtime / f"tmp/streaming-{nonce}"
+
+        def announce() -> None:
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline:
+                if any(c.get("nonce") == nonce and c["chunks_sent"] >= 4
+                       for c in FakeOllama.chats):
+                    streaming.touch()
+                    return
+                time.sleep(0.05)
+
+        threading.Thread(target=announce, daemon=True).start()
         rows = probe.node("browser.mjs", {"steps": [
             {"goto": handoff()}, {"waitText": "Connected"},
             {"fill": "textarea", "value": f"Long {nonce} {STREAM_MARKER}"},
-            {"press": "textarea", "key": "Enter"}, {"wait": 3000},
+            {"press": "textarea", "key": "Enter"},
+            {"label": "streaming", "waitFile": str(streaming), "timeout": 60000},
             {"label": "stop", "click": "button[aria-label='Stop']"},
             {"label": "interrupted_shown", "waitText": "Interrupted", "timeout": 15000},
         ]}, extra_env=env)
@@ -1291,6 +1306,10 @@ def _browser(probe: Probe, playwright: str | None) -> tuple[dict[str, Any], Acti
     result["stop"] = probe.turn("Control UI : bouton Stop pendant le flux", stop)
     result["stop"]["interrupted_shown"] = labels.get("stop", {}).get("interrupted_shown")
     result["stop"]["interruption_attested"] = interruption_attested(result["stop"])
+    if not result["stop"]["interruption_attested"]:
+        # A stop that is not proved is a failed measurement, never a silent success.
+        result["stop"]["harness"].append("interruption non attestée")
+        result["stop"]["outcome"] = "HARNESS_FAILURE"
     chats = len(FakeOllama.chats)
     result["attachment"] = probe.turn("Control UI : pièce jointe texte", attachment)
     sent = labels.get("attachment", {}).get("nonce")

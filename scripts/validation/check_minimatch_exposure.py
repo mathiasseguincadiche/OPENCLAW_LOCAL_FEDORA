@@ -28,6 +28,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import time
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -193,10 +194,16 @@ def live(cli: str) -> tuple[dict[str, Any], list[str]]:
             fake.tool_calls[nonce] = {"name": "gateway", "arguments": {
                 "action": "config.patch", "raw": raw}}
             sent = gateway.ws([{"label": "chat.send", "method": "chat.send", "nonce": nonce,
-                                "wait": 6000, "params": {
+                                "wait": 1000, "params": {
                                     "sessionKey": f"agent:{role}:ca612-{uuid.uuid4().hex[:8]}",
                                     "message": f"Lis {CRAFTED} {nonce}",
                                     "idempotencyKey": str(uuid.uuid4())}}], surfaces.DAILY)
+            # The first turn of a cold Gateway is slower: wait for the event, not for a delay.
+            deadline = time.monotonic() + 60
+            while time.monotonic() < deadline and not (
+                    nonce not in fake.tool_calls
+                    and sum(c.get("nonce") == nonce for c in fake.chats) >= 2):
+                time.sleep(0.2)
             return {"sent": surfaces._rpc(sent, "chat.send")["ok"],
                     "inference": any(c.get("nonce") == nonce for c in fake.chats),
                     "tool_call_made": nonce not in fake.tool_calls}

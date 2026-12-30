@@ -10,7 +10,7 @@ import pytest
 probe = runpy.run_path(
     str(Path(__file__).resolve().parents[1] / "scripts/validation/audit_npm_tar8_archive.py")
 )
-REQUEST = {"npm": ["12.2.3"], "tar": ["8.1.12"]}
+REQUEST = {"npm": ["12.2.3"], "tar": ["8.2.3"]}
 
 
 def advisory(severity: str) -> dict[str, Any]:
@@ -53,12 +53,12 @@ def test_empty_response_and_invalid_response() -> None:
 def test_inventory_checks_lock_and_root_dependencies(tmp_path: Path) -> None:
     tar = tmp_path / "node_modules/tar/package.json"
     tar.parent.mkdir(parents=True)
-    tar.write_text(json.dumps({"name": "tar", "version": "8.1.12"}))
+    tar.write_text(json.dumps({"name": "tar", "version": "8.2.3"}))
     (tmp_path / "package.json").write_text(json.dumps({"name": "npm", "version": "12.2.3"}))
     lock = {
         "packages": {
-            "": {"version": "12.2.3", "dependencies": {"tar": "8.1.12"}},
-            "node_modules/tar": {"version": "8.1.12"},
+            "": {"version": "12.2.3", "dependencies": {"tar": "8.2.3"}},
+            "node_modules/tar": {"version": "8.2.3"},
         },
     }
     assert probe["payload"](probe["inventory"](tmp_path, lock)) == REQUEST

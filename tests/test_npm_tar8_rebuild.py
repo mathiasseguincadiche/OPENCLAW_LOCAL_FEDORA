@@ -18,13 +18,13 @@ def write_tar(root: Path, rel: str, version: str) -> None:
 
 
 def test_runtime_inventory_accepts_only_expected_tar(tmp_path: Path) -> None:
-    write_tar(tmp_path, "node_modules/tar", "8.1.12")
-    assert probe["inventory"](tmp_path) == {"node_modules/tar/package.json": "8.1.12"}
+    write_tar(tmp_path, "node_modules/tar", "8.2.3")
+    assert probe["inventory"](tmp_path) == {"node_modules/tar/package.json": "8.2.3"}
 
 
-@pytest.mark.parametrize("version", ["7.5.22", "8.0.5", "8.1.12"])
+@pytest.mark.parametrize("version", ["7.5.22", "8.0.5", "8.2.3"])
 def test_runtime_inventory_refuses_nested_tar(tmp_path: Path, version: str) -> None:
-    write_tar(tmp_path, "node_modules/tar", "8.1.12")
+    write_tar(tmp_path, "node_modules/tar", "8.2.3")
     write_tar(tmp_path, "node_modules/example/node_modules/tar", version)
     with pytest.raises(ValueError, match="tar"):
         probe["inventory"](tmp_path)
@@ -35,7 +35,7 @@ def test_runtime_inventory_refuses_nested_tar(tmp_path: Path, version: str) -> N
     "node_modules/example/node_modules/promzard",
 ])
 def test_runtime_inventory_refuses_removed_npm_init_dependencies(tmp_path: Path, rel: str) -> None:
-    write_tar(tmp_path, "node_modules/tar", "8.1.12")
+    write_tar(tmp_path, "node_modules/tar", "8.2.3")
     (tmp_path / rel).mkdir(parents=True)
     with pytest.raises(ValueError, match="removed npm init"):
         probe["inventory"](tmp_path)
@@ -53,8 +53,8 @@ def test_frozen_lock_refuses_unknown_bytes(tmp_path: Path) -> None:
 
 
 def test_runtime_refuses_any_other_copy_of_the_fixed_packages(tmp_path: Path) -> None:
-    fixed = {"glob": "14.0.8", "minimatch": "11.0.11", "postcss-selector-parser": "7.2.1",
-             "tar": "8.1.12"}
+    fixed = {"glob": "14.0.8", "minimatch": "11.0.28", "postcss-selector-parser": "7.2.1",
+             "tar": "8.2.3"}
 
     def put(rel: str, name: str, version: str) -> None:
         manifest = tmp_path / rel / "package.json"

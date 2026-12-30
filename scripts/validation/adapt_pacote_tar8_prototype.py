@@ -197,7 +197,7 @@ def prepare(root: Path) -> None:
         raise ValueError("adapted tree already exists")
     for rel, name, version in (
         ("package.json", "npm", "12.2.3"),
-        ("node_modules/tar/package.json", "tar", "8.1.12"),
+        ("node_modules/tar/package.json", "tar", "8.2.3"),
         ("node_modules/pacote/package.json", "pacote", "22.0.1"),
         ("node_modules/node-gyp/package.json", "node-gyp", "13.0.0"),
         ("node_modules/libnpmdiff/package.json", "libnpmdiff", "9.0.5"),

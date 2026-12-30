@@ -14,12 +14,12 @@ probe = runpy.run_path(
 
 def fixture() -> tuple[dict[str, Any], dict[str, Any]]:
     packages: dict[str, Any] = {
-        "": {"name": "npm", "version": "12.2.3", "dependencies": {"tar": "8.1.12"}},
-        "workspaces/libnpmdiff": {"dependencies": {"tar": "8.1.12"}},
+        "": {"name": "npm", "version": "12.2.3", "dependencies": {"tar": "8.2.3"}},
+        "workspaces/libnpmdiff": {"dependencies": {"tar": "8.2.3"}},
         "node_modules/tar": {
-            "version": "8.1.12",
+            "version": "8.2.3",
             "integrity": probe["TAR_INTEGRITY"],
-            "resolved": "https://registry.npmjs.org/tar/-/tar-8.1.12.tgz",
+            "resolved": "https://registry.npmjs.org/tar/-/tar-8.2.3.tgz",
         },
     }
     for name, version in probe["FIXED"].items():
@@ -33,7 +33,7 @@ def fixture() -> tuple[dict[str, Any], dict[str, Any]]:
             "version": version,
             "resolved": spec,
             "integrity": f"derived-{name}",
-            "dependencies": {"tar": "8.1.12"},
+            "dependencies": {"tar": "8.2.3"},
         }
     return {"lockfileVersion": 3, "packages": packages}, inputs
 
@@ -64,7 +64,7 @@ def test_invalid_experimental_lock(defect: str) -> None:
     elif defect == "old-minimatch":
         packages["node_modules/minimatch"]["version"] = "10.2.6"
     elif defect == "nested-minimatch":
-        packages["node_modules/other/node_modules/minimatch"] = {"version": "11.0.11"}
+        packages["node_modules/other/node_modules/minimatch"] = {"version": "11.0.28"}
     elif defect == "nested-glob":
         packages["workspaces/x/node_modules/glob"] = {"version": "13.0.7"}
     elif defect == "missing-selector-parser":

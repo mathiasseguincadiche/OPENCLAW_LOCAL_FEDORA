@@ -11,7 +11,7 @@ from typing import Any
 
 SOURCE = "cfd03796843cc9ae26c7034ab99bae6c002a4ba4"
 LOCK_BLOB = "e0d7e033db33bd3e2f776f3cee54918cccaf2c83"
-TAR = "8.1.12"
+TAR = "8.2.3"
 MANIFESTS = {
     "package.json": ("npm", "12.2.3", "^7.5.22"),
     "node_modules/pacote/package.json": ("pacote", "22.0.1", "^7.4.3"),
@@ -32,9 +32,9 @@ SOURCES = {
 # package-json, npm-packlist, ignore-walk and @tufjs/models to them; only these three
 # manifests still name the old line. Exact versions, as for tar.
 MATCHERS = {
-    "package.json": {"glob": ("^13.0.6", "14.0.8"), "minimatch": ("^10.2.5", "11.0.11")},
-    "workspaces/arborist/package.json": {"minimatch": ("^10.0.3", "11.0.11")},
-    "workspaces/libnpmdiff/package.json": {"minimatch": ("^10.0.3", "11.0.11")},
+    "package.json": {"glob": ("^13.0.6", "14.0.8"), "minimatch": ("^10.2.5", "11.0.28")},
+    "workspaces/arborist/package.json": {"minimatch": ("^10.0.3", "11.0.28")},
+    "workspaces/libnpmdiff/package.json": {"minimatch": ("^10.0.3", "11.0.28")},
 }
 # Locked production entries to resolve again: the four fixed packages, and the npm
 # packages that require them, so that npm walks those edges again.

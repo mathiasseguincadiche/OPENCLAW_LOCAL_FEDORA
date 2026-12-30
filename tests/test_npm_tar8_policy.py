@@ -18,7 +18,7 @@ def test_exact_versioned_candidate() -> None:
     lock = policy["checked"]()
     payload = policy["request"](lock)
     assert payload["npm"] == ["12.2.3"]
-    assert payload["tar"] == ["8.1.12"]
+    assert payload["tar"] == ["8.2.3"]
     # G-SEC-1: init-package-json and promzard leave the npm bundle; parse5 8.1.1 nests
     # entities 9.0.0, a version already locked elsewhere.
     assert "promzard" not in payload and "init-package-json" not in payload
@@ -34,12 +34,12 @@ def test_exact_versioned_candidate() -> None:
     assert {name: [entry["version"] for path, entry in lock["packages"].items()
                    if path.startswith(npm) and path.split("node_modules/")[-1] == name]
             for name in ("glob", "minimatch", "postcss-selector-parser")} == {
-        "glob": ["14.0.8"], "minimatch": ["11.0.11"], "postcss-selector-parser": ["7.2.1"]}
-    assert payload["glob"] == ["14.0.8"] and payload["minimatch"] == ["10.2.6", "11.0.11"]
+        "glob": ["14.0.8"], "minimatch": ["11.0.28"], "postcss-selector-parser": ["7.2.1"]}
+    assert payload["glob"] == ["14.0.8"] and payload["minimatch"] == ["10.2.6", "11.0.28"]
     openclaw = lock["packages"]["node_modules/openclaw"]["dependencies"]
     assert lock["packages"]["node_modules/minimatch"]["version"] == openclaw["minimatch"]
     assert len(payload) == 530
-    assert sum(map(len, payload.values())) == 556
+    assert sum(map(len, payload.values())) == 555
     assert len(lock["packages"]) == 577
 
 

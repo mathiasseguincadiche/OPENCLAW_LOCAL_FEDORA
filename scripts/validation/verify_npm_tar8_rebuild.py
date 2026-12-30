@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 LOCK_INTEGRITY = (
-    "sha512-mmWnlUvc0Yd3Cg2LKK8wGEao0eBLcBqSYuqs4QAYuy5Hl/9GjPBJxdwY9qQfQSkCL"
-    "xEb+qjaIC2JwzoFVm0uVw=="
+    "sha512-jUfF55e8F7juKLvyW4nZvmWBK7ZwF+58ffvoZeqUq3bv/O/TM8r2sOTdRT2"
+    "GKkaZX87GDUXyjkF3XuP8uKn23Q=="
 )
 RUNTIME_PATHS = {
     "lib/utils/tar.js": "lib/utils/tar.js",
@@ -54,10 +54,10 @@ def inventory(root: Path) -> dict[str, str]:
             continue
         data = json.loads(manifest.read_bytes())
         if data.get("name") == "tar":
-            if data.get("version") != "8.1.12":
+            if data.get("version") != "8.2.3":
                 raise ValueError("unexpected bundled tar version")
             result[manifest.relative_to(root).as_posix()] = data["version"]
-    if result != {"node_modules/tar/package.json": "8.1.12"}:
+    if result != {"node_modules/tar/package.json": "8.2.3"}:
         raise ValueError("unexpected bundled tar inventory")
     if any(p.name in REMOVED for p in (root / "node_modules").rglob("*") if p.is_dir()):
         raise ValueError("removed npm init dependency is still bundled")
@@ -111,7 +111,7 @@ def inspect_archive(archive: Path, target: Path, evidence: Path, *, portable: bo
             raise ValueError("archive missing verified local input")
         installed = lock["read_json"](target / "node_modules" / name / "package.json")
         if (installed["version"] != artifact["version"]
-                or installed["dependencies"]["tar"] != "8.1.12"):
+                or installed["dependencies"]["tar"] != "8.2.3"):
             raise ValueError("archive derived consumer mismatch")
     with tarfile.open(archive, "r:gz") as packed:
         for name in ("npm-cli.js", "npx-cli.js"):

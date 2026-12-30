@@ -14,7 +14,7 @@ import check_minimatch_exposure as exposure  # noqa: E402
 
 from clawfedora.openclaw_config import build_openclaw_patch  # noqa: E402
 
-EVIDENCE = ROOT / "docs/validation/evidence-npm-2026-12-29/minimatch-report.json"
+EVIDENCE = ROOT / "docs/validation/evidence-npm-2026-12-30/minimatch-report.json"
 
 
 def test_production_configuration_gives_no_pattern_and_no_way_to_write_one(tmp_path: Path) -> None:

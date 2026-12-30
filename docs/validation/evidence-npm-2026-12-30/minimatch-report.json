@@ -15,9 +15,9 @@
   },
   "candidate": {
    "distribution": "npm-tar8-candidate",
-   "lock_sha256": "9dfdfd114c6e4427a2182d589bb9d14dab8f4e01c873f3b51f87f5fb93cc695a",
+   "lock_sha256": "821d45e458ca7116139822f54871f489161eb95977a4c37cfc871f5138fd811e",
    "npm": {
-    "integrity": "sha512-iuWwx2y0B8dgG1svJZysHGO8lLn6PCqq2XIeRcBf+0irc4bddBPxcga4nJNILMIhYshMUrrug3FM+sZlcyJZxg==",
+    "integrity": "sha512-pEORfjUTX4QsBu6LBlKHreYXVhNSJtagBkc54eKjaaXkBuyvtZ+5bOsuLyexUlEcUmvmT9eNhRDMCOzVFwvW2w==",
     "version": "12.2.3"
    },
    "openclaw": {
@@ -28,7 +28,7 @@
     "integrity": "sha512-GtArrqrIvZNLTw/3wk0Si0cKpczRUODGAfduFwFW9kkwnNxiefAf0RtQHT1yls7ZYOwezQ7cY3ZoUwXwhlv1VQ==",
     "version": "2026.12.21"
    },
-   "policy_lock_sha256": "9dfdfd114c6e4427a2182d589bb9d14dab8f4e01c873f3b51f87f5fb93cc695a"
+   "policy_lock_sha256": "821d45e458ca7116139822f54871f489161eb95977a4c37cfc871f5138fd811e"
   },
   "cleanup": {
    "gateway": {
@@ -73,7 +73,7 @@
   "patterns_seen": [],
   "turn_after_administrator": {
    "inference": true,
-   "sent": null,
+   "sent": true,
    "tool_call_made": true
   },
   "turns": {

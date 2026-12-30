@@ -4,9 +4,9 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
-### Dix alertes npm : candidat reconstruit — 29 décembre 2026
+### Alertes npm : candidat reconstruit — 29 et 30 décembre 2026
 
-- npm embarqué reconstruit avec `tar` 8.1.12, `glob` 14.0.8, `minimatch` 11.0.11 et `postcss-selector-parser` 7.2.1 : plus aucune alerte dans npm, zéro exception. OpenClaw est inchangé, octet pour octet.
+- npm embarqué reconstruit avec `tar` 8.2.3, `glob` 14.0.8, `minimatch` 11.0.28 et `postcss-selector-parser` 7.2.1 : plus aucune alerte dans npm, zéro exception. OpenClaw est inchangé, octet pour octet.
 - Deux avis modérés restent sur le `minimatch` 10.2.6 qu'OpenClaw fixe lui-même : la version 11 casse sa lecture des fichiers systemd par motif, sans erreur. Mathias a validé le maintien de l'OpenClaw officiel (option A) pour ces deux avis seulement. [Revue](docs/audits/2026-12-29/README.md).
 - `deployment_approved` repasse à `false` : ce verrou demande un nouveau brouillon et une nouvelle approbation de Mathias.
 - Nouveaux gardes : une seule copie de chaque paquet corrigé, à la version relue ; résolution figée dans le temps ; comparaison du npm reconstruit avec le npm officiel (`compare_npm_matchers.cjs`), dans la CI.

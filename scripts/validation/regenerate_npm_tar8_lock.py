@@ -13,16 +13,16 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-TAR_VERSION = "8.1.12"
+TAR_VERSION = "8.2.3"
 TAR_INTEGRITY = (
-    "sha512-4XjYPYgLAbjmPxcXv/3CNUO3aNJ17yVhYGbGLlI7ZUn"
-    "T9BU8Jy24Vs1+6IhLzx3DGPdTom1SNkuvvXblX4CH2w=="
+    "sha512-we+Kl9CewW7UKfWyucbG0RaTM19pAroyV7nb1+/nW39"
+    "rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ=="
 )
 # The only versions the derived npm may bundle for these packages. No advisory was known
-# for them on 29 Dec 2026; any other copy, nested or not, is refused.
+# for them on 30 Dec 2026; any other copy, nested or not, is refused.
 FIXED = {
     "glob": "14.0.8",
-    "minimatch": "11.0.11",
+    "minimatch": "11.0.28",
     "postcss-selector-parser": "7.2.1",
     "tar": TAR_VERSION,
 }
@@ -153,7 +153,7 @@ def validate(lock: dict[str, Any], inputs: dict[str, Any]) -> None:
         if (rel == "node_modules/tar" or rel.endswith("/node_modules/tar")) and (
             entry["version"] != TAR_VERSION
             or entry["integrity"] != TAR_INTEGRITY
-            or entry["resolved"] != "https://registry.npmjs.org/tar/-/tar-8.1.12.tgz"
+            or entry["resolved"] != "https://registry.npmjs.org/tar/-/tar-8.2.3.tgz"
         ):
             raise ValueError("unexpected tar resolution")
         for group in ("dependencies", "optionalDependencies", "peerDependencies"):

@@ -19,15 +19,15 @@ REPO = Path(__file__).resolve().parents[2]
 NPM = "node_modules/npm"
 SPEC = "file:rebuild-inputs/npm-12.2.3.tgz"
 ARCHIVE = (
-    "sha512-OZVQ3vj6LDtRo2UET/mJDbwqB6NKYHJzo8OCdhOAWlwssvkJSGJ68i6ZokVk1ow"
-    "EGVPmX/ARuNhKanjAnMhyVg=="
+    "sha512-XHljJubFGWlGdgaBWz3tKIVnXaprcW3ywKZC5XIQ6QG/1iqUWMmrOW8ewqL"
+    "Qywfxt41i76HD9LVC5zGzudQvwA=="
 )
 # Exact portable archive of the npm derived without promzard (G-SEC-1, 22 Dec 2026) and
-# with the fixed tar, glob, minimatch and postcss-selector-parser (29 Dec 2026). Changes
+# with the fixed tar, glob, minimatch and postcss-selector-parser (30 Dec 2026). Changes
 # require a new review.
 PORTABLE_ARCHIVE = (
-    "sha512-iuWwx2y0B8dgG1svJZysHGO8lLn6PCqq2XIeRcBf+0irc4bddBPxcga4nJNILMI"
-    "hYshMUrrug3FM+sZlcyJZxg=="
+    "sha512-pEORfjUTX4QsBu6LBlKHreYXVhNSJtagBkc54eKjaaXkBuyvtZ+5bOsuLye"
+    "xUlEcUmvmT9eNhRDMCOzVFwvW2w=="
 )
 
 
@@ -230,7 +230,7 @@ def validate_lock(lock: dict[str, Any], original: dict[str, Any], archive: str =
             raise ValueError("unexpected nested npm copy")
         if name == "tar":
             tar_paths.append(key)
-            if entry["version"] != "8.1.12" or entry.get("inBundle") is not True:
+            if entry["version"] != "8.2.3" or entry.get("inBundle") is not True:
                 raise ValueError("unexpected tar resolution")
         if key.startswith(NPM + "/") and entry.get("inBundle") is not True:
             raise ValueError("npm dependency escaped audited bundle")
