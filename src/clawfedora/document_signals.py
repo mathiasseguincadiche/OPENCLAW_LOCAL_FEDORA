@@ -5,6 +5,7 @@ Every rule is general and deterministic. No model, no network, no project-specif
 from __future__ import annotations
 
 import ast
+import functools
 import io
 import ipaddress
 import json
@@ -100,10 +101,196 @@ commands script scripts
 """))
 
 
+# General notions of software projects, with the words code and pages use for them, in English
+# and in French. A report only shows the name on the left: nothing read in a file.
+_NOTIONS = """
+compte: account user member profile compte utilisateur usager membre adherent profil
+connexion: login logout signin signout authenticate authentication auth sso oauth connexion
+  connecter deconnecter deconnexion authentification
+mot de passe: password passwd passphrase motdepasse
+droit: permission role authorize authorization allow allowed deny grant privilege access rbac acl
+  scope droit autorisation autoriser acces habilitation interdire interdit
+administration: admin administrator root superuser sudo administration administrateur
+session: session cookie
+sauvegarde: backup snapshot dump sauvegarde sauvegarder copie copier
+restauration: restore recovery recover rollback restaurer restauration reprise
+conservation: retention retain keep expire expiry expiration ttl lifecycle purge prune cleanup
+  conservation conserver garder expirer effacement effacer purger
+suppression: delete remove erase drop destroy suppression supprimer retirer retrait
+historique: archive replay history archiver historique
+journal: log logger logging logrotate syslog journald journal journaux journalisation trace
+surveillance: monitoring monitor observability supervision surveillance surveiller probe liveness
+  readiness healthcheck health heartbeat sonde sante
+alerte: alert alerting alertmanager alarm warning threshold alerte alerter alarme seuil
+  avertissement
+mesure: metric statistic stats analytics dashboard audience telemetry statistique metrique
+  indicateur tableaudebord frequentation
+message: mail email smtp sms push notification notify message messagerie courriel courrier
+  notifier prevenir avertir
+rappel: reminder remind dunning rappel relance relancer rappeler
+nouvel essai: retry attempt backoff retries reessayer retenter tentative relance relancer
+planification: cron schedule scheduler scheduled timer planification planifier tache horaire
+  quotidien hebdomadaire daily weekly hourly nightly monthly mensuel
+cadence: interval period frequency every polling refresh intervalle periode frequence cadence
+  toutesles rafraichissement actualisation fraicheur
+duree: duration timeout deadline hour minute second day week month year timedelta ttl delay sleep
+  duree delai heure jour semaine mois annee seconde
+limite: limit max maximum min minimum quota cap ceiling limite plafond plafonner plafonnee maximal
+  minimal depasser depasse jusqua illimite unlimited
+debit: rate throttle throttling ratelimit bandwidth throughput bitrate debit
+taille: size length capacity taille longueur poids volume capacite octet byte megabyte megaoctet
+  gigaoctet kilooctet
+nombre: count number total nombre compter quantite
+requete: request query call requete appel appeler interrogation
+reponse: response reply answer status reponse repondre renvoyer
+erreur: error exception failure fail failed crash broken erreur echec echouer panne incident
+  defaut notfound missing introuvable indisponible unavailable
+pagination: pagination page paginate paginator offset cursor paginer
+recherche: search find filter lookup indexing recherche rechercher chercher filtre filtrer
+tri: sort order sorting rank tri trier classement classer
+liste: list collection liste lister enumeration
+interface: api endpoint route rest graphql grpc openapi swagger interface webhook partenaire
+  partner callback
+format: format json xml csv yaml parquet avro encode encoder decode codec serialize formatter
+  encodage structure
+document portable: pdf
+image: picture photo image png jpeg jpg svg webp logo illustration thumbnail vignette
+son: audio sound mp3 opus stream streaming son diffusion ecoute listen listener listening podcast
+video: video camera webcam
+fichier: attachment upload document file televerser televersement piecejointe depot deposer envoi
+  joindre
+stockage: storage bucket disk volume blob s3 filesystem mount stockage disque espace entrepot
+  store warehouse partition
+memoire: memory ram heap memoire
+cache: cache caching cached memcached cdn
+base de donnees: database db sql postgres postgresql mysql mariadb sqlite redis valkey mongodb
+  elasticsearch base basededonnees
+schema: schema migration migrate column table index colonne
+chiffrement: encrypt encryption encrypted cipher tls ssl https crypt aes chiffrement chiffrer
+  chiffre
+certificat: certificate cert certbot acme letsencrypt certificat
+cle: key ssh keypair pubkey hsts gpg signature sign signing signer cle
+secret: secret token vault credential jeton
+reseau: network subnet vlan vpc cidr networkpolicy reseau sousreseau cloisonnement
+pare-feu: firewall iptables nftables ufw ingress egress parefeu port inbound outbound filtrage
+frontal: proxy nginx caddy traefik apache haproxy balancer loadbalancer mandataire repartiteur
+  frontal
+nom de domaine: dns domain hostname resolver domaine nomdedomaine
+acces distant: vpn wireguard openvpn bastion tunnel tailscale
+serveur: server host machine node instance vm serveur hote noeud
+conteneur: container docker podman pod image dockerfile compose conteneur
+montee en charge: replica autoscaler autoscaling scaling scale hpa concurrency worker workers
+  exemplaire replique affluence montee charge capacite
+redemarrage: restart reboot reload restarting redemarrage redemarrer relancer
+arret: stop shutdown pause suspend halt arret arreter eteindre eteint suspendre suspendu
+demarrage: start startup boot launch entrypoint demarrage demarrer lancer lancement allumer allume
+installation: install installer setup provision provisioning bootstrap installation prerequis
+  prerequisite requirement
+mise a jour: update upgrade patch unattended miseajour correctif
+version: version release changelog
+deploiement: deploy deployment rollout production staging canary deploiement deployer
+  miseenproduction miseenligne publier publication publish
+validation: approval approve approved review reviewer validation valider approbation approuver
+  relire relecture relecteur
+controle: validate check verify validator assert constraint lint controle controler verifier
+  verification qualite quality reject rejeter
+essai: test tests testing pytest unittest e2e coverage playwright essai couverture
+chaine: pipeline workflow ci cd integration stage job etape chaine
+secours: failover standby redundancy fallback secours redondance bascule
+chargement: load loading loader import importer ingestion ingest chargement charger
+export: export exporter download extraction telecharger telechargement extraire
+synchronisation: sync synchronize replicate replication synchronisation synchroniser
+source: source connector feed connecteur provenance flux
+transformation: transform convert conversion transformation convertir
+paiement: payment pay card cash checkout stripe paypal paiement payer regler carte especes
+  reglement
+facture: invoice billing bill facture facturation facturer
+prix: price pricing cost tariff budget prix tarif cout depense montant amount
+remise: discount coupon promotion voucher remise reduction promo
+taxe: tax vat taxe tva
+achat: purchase order cart basket commande panier achat acheter
+expedition: shipping shipment parcel delivery carrier colis expedition transporteur livrer
+  livraison
+stock: stock inventory stockout inventaire rupture
+reservation: booking book reservation reserver reserve slot appointment rendezvous creneau hold
+annulation: cancel cancellation annulation annuler
+retard: late overdue delayed retard tardif
+confirmation: confirm confirmation confirmer
+remboursement: refund return chargeback remboursement rembourser retour
+inscription: signup register registration enroll inscription inscrire enregistrement
+abonnement: subscribe subscription plan abonnement abonner souscription
+formation: training course lesson formation cours apprentissage
+langue: language locale lang i18n l10n translation langue traduction traduire anglais francais
+  allemand espagnol english french german spanish multilingual
+apparence: theme dark light colour color style appearance css sombre clair couleur apparence
+date: date time timezone utc clock ntp chrony datetime calendar date fuseau horloge heure
+  heurelocale calendrier
+temperature: temperature celsius frost heat thermostat gel froid chaleur chauffage
+energie: battery power energy watt batterie autonomie energie consommation alimentation
+veille: idle inactive inactivity veille inactif inactivite
+capteur: sensor probe reading capteur releve mesure
+etalonnage: calibrate calibration etalonnage calibrage
+exterieur: cloud remote external offsite nuage distant exterieur dehors outside
+local: local localhost offline onpremise locally horsligne
+nuit: night nuit
+automatique: automatic auto automatically unattended automated automatique automatiquement
+  automatiser manual manually hand manuel manuellement alamain
+confidentialite: privacy gdpr personal anonymous anonymize pii consent confidentialite personnel
+  anonyme anonymiser rgpd vieprivee consentement
+donnees: data record dataset donnees enregistrement
+adresse: address ip adresse
+suivi: tracking track suivi suivre etat
+commentaire: comment feedback commentaire avis remarque
+partage: share sharing partage partager
+impression: print printer impression imprimer imprimante
+etiquette: label sticker tag etiquette
+modele: template modele gabarit
+entretien: maintenance outofservice repair entretien reparation reparer horsservice
+priorite: priority urgent priorite urgence
+file d attente: queue broker kafka rabbitmq consumer dequeue fileattente
+configuration: config configuration setting settings option parameter variable environment env
+  flag reglage parametre configurer
+navigateur: browser chrome firefox safari navigateur
+mobile: mobile phone smartphone tablet telephone android ios
+position: geolocation location latitude longitude gps map localisation position geolocalisation
+equipe: team staff group equipe groupe service personnel
+client: customer client
+produit: product item article produit catalog catalogue
+systeme: linux windows macos debian ubuntu fedora alpine operatingsystem systeme noyau kernel
+dependance: dependency dependencies package library requirements dependance paquet bibliotheque
+licence: license licence licensing
+contrat: contract agreement contrat signature
+salarie: employee payroll salary salarie paie salaire conge vacation leave
+eleve: student pupil teacher grade eleve etudiant enseignant professeur note classe classroom
+patient: patient doctor clinic prescription patient medecin ordonnance consultation
+evenement: event ticket venue evenement billet billetterie salle
+vote: vote poll ballot survey vote scrutin sondage questionnaire
+jeu: game player score jeu joueur partie
+modele ia: model inference embedding prompt llm gpu modele inference invite
+doublon: duplicate dedupe unique idempotent doublon unicite idempotence
+arrondi: round rounding decimal precision arrondi arrondir decimale
+devise: currency euro dollar exchange devise monnaie change
+brouillon: draft brouillon
+verrou: lock locked unlock mutex blocked verrou verrouiller verrouillage bloquer blocage bloque
+robot: captcha bot spam robot antispam
+audit: audit compliance conformite audit tracabilite traceability
+debogage: debug verbose verbosity debogage verbeux
+compression: compress compression gzip zstd zip compresser archive
+parallele: parallel concurrent async asynchronous thread parallele simultane asynchrone
+  arriereplan background
+ordre de lecture: accessibility keyboard contrast screenreader accessibilite clavier contraste
+aide: help support contact aide assistance
+desactivation: disable disabled enable enabled toggle activate deactivate desactiver desactivation
+  activer activation
+"""
+
+
 def fold(text: str) -> str:
     """Lower case without accents, same number of lines."""
-    return "".join(c for c in unicodedata.normalize("NFKD", text)
-                   if not unicodedata.combining(c)).casefold()
+    if not text.isascii():
+        text = re.sub(r"[^\x00-\x7f]", lambda m: "" if unicodedata.combining(m[0]) else m[0],
+                      unicodedata.normalize("NFKD", text))
+    return text.casefold()
 
 
 def suffix(path: str) -> str:
@@ -210,6 +397,188 @@ def themes(text: str) -> set[str]:
     words = re.findall(r"[a-z]+", fold(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", text)))
     known = (_THEMES.get(w) or _THEMES.get(w.removesuffix("s")) for w in words)
     return {theme for theme in known if theme}
+
+# Expressions read as one word, singular or plural.
+_PHRASES: dict[str, list[tuple[tuple[str, ...], str]]] = {}
+for _phrase in ("mot de passe", "mise a jour", "mise en production", "mise en ligne",
+                "base de donnees", "pare feu", "piece jointe", "tableau de bord",
+                "nom de domaine", "hors ligne", "hors service", "a la main", "vie privee",
+                "heure locale", "arriere plan", "sous reseau", "rendez vous=rendezvous",
+                "file d attente=fileattente", "out of service=horsservice", "by hand=alamain",
+                "toutes les=toutesles", "tous les=toutesles", "chaque jour=quotidien",
+                "chaque nuit=quotidien", "jusqu a=jusqua", "jusqu au=jusqua",
+                "sign in=signin", "log in=signin",
+                "signed in=signin", "logged in=signin", "sign out=signout", "log out=signout",
+                "signed out=signout", "logged out=signout", "local time=heurelocale",
+                "not found=notfound", "does not exist=notfound", "n existe pas=notfound",
+                "api version="):
+    _said, _, _one = _phrase.partition("=")
+    _parts = tuple(w[:-1] if len(w) > 2 and w[-1] in "sx" else w for w in _said.split())
+    _PHRASES.setdefault(_parts[0], []).append(
+        (_parts, _one if "=" in _phrase else _said.replace(" ", "")))
+_ENDING = re.compile(
+    r"(?:issements?|issent|ements?|ations?|ateurs?|atrices?|ments?|ions?|antes?|ants?|ings?|"
+    r"ables?|ives?|ifs?|elles?|els?|euses?|eurs?|ers?|ees?|ent|ez|ed|ly|es?|s|x)$")
+# Words of every program or sentence: alone, they relate nothing.
+_ORDINARY = STOP | frozenset(re.findall(r"\w+", """
+sans plus celui elles vous nous leur leurs votre notre mais donc puis quand comme aussi tout
+toute tous autre autres meme etre sont peut peuvent doit doivent fait faire faut tres bien
+alors ainsi encore sous sera seront avant apres pendant lors selon depuis aucun aucune seul
+seule voir ici these those your their they them have been were will would should could must
+when where which while then than into only each other some more most also about after before
+there here does done make made just very much many such same over under between without within
+const extern public private static final void string bool boolean true null none undefined await
+else elif switch case break continue interface struct enum type types require char long array
+object main init args kwargs params spec kind present state create content uses using steps
+step jobs this func impl match select bash shell echo usage utilisation exemple example note
+"""))
+# Notions found in most changes: a hint, never a reason on their own.
+USUAL_NOTIONS = frozenset(("configuration", "serveur", "fichier", "donnees", "liste", "nombre",
+                            "interface", "version", "equipe", "suivi", "installation",
+                            "demarrage", "desactivation", "source"))
+PASSAGE_LINES = 8
+# Words of the programming language, not of the project.
+_KEYWORDS = re.compile(
+    r"^[ \t]*(?:import|export|from|package|use|using|assert)\b|"
+    r"\b(?:return|async|import(?=[ \t(])|(?:print|map|push|filter|index)(?=\())", re.M)
+
+
+def _root(word: str) -> str:
+    """« sauvegarder », « sauvegardes » and « sauvegarde » share one root of 4 letters or more."""
+    for _ in range(2):
+        shorter = _ENDING.sub("", word)
+        if len(shorter) < 4:
+            break
+        word = shorter
+    return word
+
+
+def _vocabulary() -> tuple[dict[str, set[str]], dict[str, set[str]]]:
+    words: dict[str, set[str]] = {}
+    roots: dict[str, set[str]] = {}
+    for line in _NOTIONS.replace("\n  ", " ").strip().splitlines():
+        name, known = line.split(":")
+        for word in known.split():
+            words.setdefault(word, set()).add(name)
+            if len(word) >= 5:
+                roots.setdefault(_root(word), set()).add(name)
+    return words, roots
+
+
+_WORDS, _ROOTS = _vocabulary()
+
+
+@functools.lru_cache(maxsize=50_000)
+def _meaning(word: str) -> tuple[tuple[str, bool, float], ...]:
+    """(notion or root, is a public notion, weight). An ambiguous word weighs less."""
+    if len(word) > 40:
+        return ()
+    short = word[:-1] if len(word) > 3 and word[-1] in "sx" else word
+    known = _WORDS.get(word) or _WORDS.get(short) or (
+        _ROOTS.get(_root(word)) if len(word) >= 5 else None)
+    if known:
+        return (*((name, True, len(known) ** -0.5) for name in sorted(known)),
+                (_root(word), False, 0.3))
+    if len(word) < 4 or word in _ORDINARY or short in _ORDINARY:
+        return ()
+    return ((_root(word), False, 1.0),)
+
+
+Notion = tuple[str, bool]
+Notions = dict[Notion, float]
+
+
+def notions(text: str) -> Notions:
+    """What a text is about: public notions first, then the roots of its other words."""
+    text = re.sub(r"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])", " ", text)
+    words = re.findall(r"[a-z][a-z0-9]*", fold(text))
+    short = [w[:-1] if len(w) > 2 and w[-1] in "sx" else w for w in words]
+    for start, first in enumerate(short):
+        for parts, word in _PHRASES.get(first, ()):
+            if tuple(short[start:start + len(parts)]) == parts:
+                words[start:start + len(parts)] = [word] + [""] * (len(parts) - 1)
+                break
+    found: Notions = {}
+    for word in filter(None, words):
+        for name, public, weight in _meaning(word):
+            found[name, public] = max(weight, found.get((name, public), 0))
+    return found
+
+
+@dataclass
+class Change:
+    """What one change is about. ``core`` leaves out its folders, which prove nothing."""
+
+    weights: Notions = field(default_factory=dict)
+    core: set[Notion] = field(default_factory=set)
+    amounts: set[tuple[str, float]] = field(default_factory=set)
+
+
+def change_notions(path: str, old: str, new: str) -> Change:
+    """Changed words first, then their lines, their enclosing blocks and the file name."""
+    change = Change()
+
+    def add(text: str, weight: float, core: bool = True) -> None:
+        for notion, value in notions(text).items():
+            change.weights[notion] = max(value * weight, change.weights.get(notion, 0))
+            if core:
+                change.core.add(notion)
+
+    where = PurePosixPath(path)
+    add(where.stem, 1.5)
+    add(" ".join(where.parts[:-1]), 0.7, core=False)
+    old, new = without_comments(path, old), without_comments(path, new)
+    if suffix(path) in CODE:
+        old, new = _KEYWORDS.sub(" ", old), _KEYWORDS.sub(" ", new)
+    lost, gained = split_lines(old, new)
+    if len(lost) + len(gained) > MAX_CHANGED_LINES:
+        return change
+    sides = [[line for _, line in lost], gained]
+    before, after = (set(re.findall(r"\w+", " ".join(side))) for side in sides)
+    for line in [*sides[0], *gained]:
+        add(line, 1.0)
+        add(" ".join(w for w in re.findall(r"\w+", line) if w in before ^ after), 1.6)
+    came, lines, now = set(gained), old.splitlines(), new.splitlines()
+    places = [(lines, n) for n, _ in lost] + [(now, n) for n, x in enumerate(now) if x in came]
+    for rows, number in places[:MAX_CHANGED_LINES // 4]:
+        for block in _ancestors(rows, number):
+            add(block, 0.8, core=False)
+    signals = Signals(path)
+    _amounts(signals, [(n, re.sub(r"(?<=[a-z])(?=[A-Z])", " ", x)) for n, x in lost], lines, new)
+    change.amounts = signals.amounts | {
+        ("size", v / 2**20) for k, v in signals.amounts if k == "raw" and v >= 2**20}
+    return change
+
+
+MAX_CHANGED_LINES = 400
+
+
+def passages(document: Document) -> tuple[Notions, list[tuple[int, Notions, set[Any]]]]:
+    """Notions of the title, then of each paragraph with its section and its quantities."""
+    title = next((x for x in document.lines if x.startswith(("# ", "= "))), "")
+    found: list[tuple[int, Notions, set[Any]]] = []
+    section: Notions = {}
+    block: list[tuple[int, str]] = []
+
+    def close() -> None:
+        for start in range(0, len(block), PASSAGE_LINES):
+            part = block[start:start + PASSAGE_LINES]
+            text = " ".join(line for _, line in part)
+            found.append((part[0][0], {n: max(v, section.get(n, 0) * 1.1) for n, v in
+                                       {**dict.fromkeys(section, 0.0), **notions(text)}.items()},
+                          set(quantities(fold(text)))))
+        block.clear()
+
+    for number, line in enumerate(document.lines, 1):
+        if line.startswith("#"):
+            close()
+            section = notions(line)
+        elif line.strip():
+            block.append((number, line))
+        else:
+            close()
+    close()
+    return notions(f"{PurePosixPath(document.path).stem} {title}"), found
 
 
 def graphic_text(path: str, raw: str) -> str:

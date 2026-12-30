@@ -1232,3 +1232,146 @@ def test_ca_611_05_des_inclusions_en_boucle_ne_bloquent_pas(tmp_path: Path) -> N
     rapport = compare(tmp_path, avant, {"Makefile": "include *.mk\n"})
     assert "RETIRED_COMMAND" in codes(rapport, "docs/a.md")
     assert time.perf_counter() - debut < 10
+
+
+# --- G11-6, cinquième candidat : passages au sujet proche ------------------------------------
+
+THEATRE: Tree = {
+    "README.md": "# Théâtre\n\nBilletterie d'une petite salle.\n",
+    "docs/billets.md": "# Billets\n\nUn billet peut être remboursé jusqu'au soir même.\n",
+    "docs/panne.md": "# Que faire en cas de panne\n\nSi l'envoi échoue, rien n'est retenté.\n",
+    "docs/tarifs.md": "# Tarifs\n\nIl n'existe aucune réduction.\n",
+    "docs/salle.md": "# La salle\n\nCent vingt fauteuils rouges.\n",
+    "docs/scene.md": "# La scène\n\nLe rideau date de 1920.\n",
+    "docs/archives/2024.md": "# Ancien\n\nEn cas de panne, rien n'est retenté.\n",
+    "app/sender.py": "def deliver(box, letter):\n    box.push(letter)\n",
+    "app/totals.py": "def total(seats):\n    return sum(s.amount for s in seats)\n",
+}
+MOTIF_PROCHE = re.compile(
+    r"passage au sujet proche de `[^`]+`(?: \([a-z ,]+\))? : \d+ notions? en commun avec le "
+    r"changement ; simple rapprochement, à vérifier")
+
+
+def proches(rapport: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
+    trouves = {r["path"]: [e for e in r["evidence"] if e["code"] == "SAME_NOTIONS"]
+               for r in rapport["impacts"]}
+    return {page: preuves for page, preuves in trouves.items() if preuves}
+
+
+@pytest.mark.parametrize(("chemin", "contenu", "page"), [
+    ("app/sender.py", "def deliver(box, letter):\n    for attempt in range(3):\n"
+     "        if box.push(letter):\n            return\n", "docs/panne.md"),
+    ("app/totals.py", "def total(seats, coupon):\n"
+     "    return sum(s.amount for s in seats) - coupon.value\n", "docs/tarifs.md"),
+    ("app/refunds.py", "def refund(ticket):\n    ticket.void()\n", "docs/billets.md"),
+])
+def test_passage_au_sujet_proche(tmp_path: Path, chemin: str, contenu: str, page: str) -> None:
+    """Le code est en anglais, la page en français, et aucun nom n'est commun."""
+    rapport = compare(tmp_path, THEATRE, {chemin: contenu})
+    ligne = lignes(rapport, "NOW")[page]
+    (preuve,) = proches(rapport)[page]
+    assert (ligne["impact"], ligne["weight"], ligne["proven"]) == ("COMPUTED", "MEDIUM", False)
+    assert MOTIF_PROCHE.fullmatch(preuve["reason"]) and preuve["lines"] == [3]
+    assert "docs/archives/2024.md" not in lignes(rapport)
+
+
+@pytest.mark.parametrize(("chemin", "contenu"), [
+    ("app/sender.py", "# retry each attempt after a failure\n"
+     "def deliver(box, letter):\n    box.push(letter)\n"),
+    ("tests/test_sender.py", "def test_retry():\n    assert attempt\n"),
+    ("package-lock.json", '{"retry": "1.0.0"}\n'),
+    ("docs/archives/note.sh", "retry\n"),
+    ("app/colours.py", "WALLPAPER = 7\n"),
+])
+def test_sans_effet_ou_sans_rapport_ne_rapproche_rien(tmp_path: Path, chemin: str,
+                                                      contenu: str) -> None:
+    assert not proches(compare(tmp_path, THEATRE, {chemin: contenu}))
+
+
+def test_le_rapprochement_ne_sert_que_si_le_reste_se_tait(tmp_path: Path) -> None:
+    avant = THEATRE | {"docs/technique.md": "# Envoi\n\nVoir `app/sender.py`.\n"}
+    rapport = compare(tmp_path, avant, {"app/sender.py": "retry = attempt = 3\n"})
+    assert "CITES_CHANGED_FILE" in codes(rapport, "docs/technique.md")
+    assert not proches(rapport)
+
+
+def test_trois_pages_au_plus_quel_que_soit_le_changement(tmp_path: Path) -> None:
+    sujets = ("refund", "coupon", "retry", "invoice", "backup", "training")
+    pages = {f"docs/{s}.md": f"# {s}\n\nAbout {s} here.\n" for s in sujets}
+    rapport = compare(tmp_path, pages, {f"app/{s}x.py": f"{s}(1)\n" for s in sujets})
+    assert len(proches(rapport)) == 3
+
+
+@pytest.mark.parametrize("texte", [
+    'DEMO = """\nremboursement jacinthe-private\ncoupon\n"""\n',
+    "DEMO = 'coupon jacinthe-private panne'\n",
+    "DEMO=$(printf x)#\"\nPRIVATE_JACINTHE=coupon\n\"\n",
+    "cat <<FIN\nPRIVATE_JACINTHE=coupon panne\nFIN\n",
+    "PASSWORD=jacinthe-coupon-panne\n",
+    "[[ x =~ (x)# ]]\nPRIVATE_JACINTHE='coupon\npanne'\n",
+])
+@pytest.mark.parametrize("chemin", ["app/zone.py", "app/zone.sh", ".env.zone", "zone.yaml",
+                                    "zone.toml", "zone.conf"])
+def test_aucun_mot_du_fichier_modifie_dans_le_motif(tmp_path: Path, texte: str,
+                                                    chemin: str) -> None:
+    """Même un mot du vocabulaire public n'est pas montré s'il vient du contenu."""
+    avant = THEATRE | {"docs/fleurs.md": "# Fleurs\n\nLa jacinthe est offerte.\n"}
+    rapport = compare(tmp_path, avant, {chemin: texte})
+    trouve = [e for preuves in proches(rapport).values() for e in preuves]
+    for preuve in trouve:
+        assert re.sub(r"\d+ notions?", "N", preuve["reason"]) == (
+            f"passage au sujet proche de `{chemin}` : N en commun avec le changement ; "
+            "simple rapprochement, à vérifier")
+        assert set(preuve) == {"impact", "weight", "code", "change", "reason", "lines"}
+    assert "jacinthe" not in json.dumps(rapport, ensure_ascii=False).casefold()
+    assert "PRIVATE" not in json.dumps(rapport, ensure_ascii=False)
+
+
+def test_le_motif_cite_le_sujet_du_chemin(tmp_path: Path) -> None:
+    rapport = compare(tmp_path, THEATRE, {"app/refunds.py": "def refund(x):\n    x.void()\n"})
+    assert "(remboursement)" in proches(rapport)["docs/billets.md"][0]["reason"]
+
+
+def test_fichier_retire_et_resultat_stable(tmp_path: Path) -> None:
+    avant = THEATRE | {"app/coupons.py": "def coupon(x):\n    return x\n"}
+    for dossier in "ab":
+        (tmp_path / dossier).mkdir()
+    un = compare(tmp_path / "a", avant, {"app/coupons.py": None})
+    deux = compare(tmp_path / "b", dict(reversed(avant.items())), {"app/coupons.py": None})
+    assert "docs/tarifs.md" in proches(un)
+    assert un["impacts"] == deux["impacts"]
+
+
+@pytest.mark.parametrize(("a", "b"), [
+    ("sauvegarder", "sauvegardes"), ("mot de passe", "password"), ("Mises à jour", "upgrades"),
+    ("livenessProbe", "surveiller"), ("pièces jointes", "attachment"), ("RETRY_COUNT", "relancer"),
+    ("hors service", "maintenance"), ("signed out", "déconnecter"), ("pare-feux", "firewall"),
+])
+def test_memes_notions(a: str, b: str) -> None:
+    assert {n for n, public in document_signals.notions(a) if public} & {
+        n for n, public in document_signals.notions(b) if public}
+
+
+def test_vocabulaire_sans_nom_de_projet() -> None:
+    mots = set(document_signals._WORDS)
+    assert not mots & {"openclaw", "clawfedora", "opsdesk", "mathias"}
+    assert all(re.fullmatch(r"[a-z0-9]+", mot) for mot in mots)
+
+
+def test_gros_projet_muet_reste_rapide(tmp_path: Path) -> None:
+    sujets = ("refund", "coupon", "retry", "invoice", "backup", "training", "cache", "queue",
+              "audit", "currency")
+    pages: Tree = {f"docs/p{i}.md": f"# Page {i}\n\n" + "\n\n".join(
+        f"{sujets[(i + k) % 10]} mot{i}x{k} autre{k}" for k in range(20)) for i in range(800)}
+    neufs = {f"app/m{i}.py": "\n".join(f"{s}_{i}(1)" for s in sujets) for i in range(80)}
+    debut = time.perf_counter()
+    compare(tmp_path, pages, neufs)
+    assert time.perf_counter() - debut < 20
+
+
+@pytest.mark.parametrize("texte", ["a" * 900_000, "aA" * 300_000, "coupon " * 120_000,
+                                   "mot de " * 120_000, "\n".join("x: y" for _ in range(90_000))])
+def test_texte_extreme_reste_rapide(tmp_path: Path, texte: str) -> None:
+    debut = time.perf_counter()
+    compare(tmp_path, THEATRE | {"docs/long.md": texte}, {"app/long.conf": texte + "\nfin"})
+    assert time.perf_counter() - debut < 20

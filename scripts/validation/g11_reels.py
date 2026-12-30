@@ -2,7 +2,8 @@
 """G11-6 : mesurer un moteur de repérage sur de vrais commits, avec une règle de tirage fixe.
 
 « VAR » : petits projets variés inventés, une moitié pour régler, une moitié pour contrôler.
-Sur de vrais dépôts, deux essais. « annotes » : 16 commits lus par le développeur, avec les documents concernés.
+Sur de vrais dépôts, deux essais. « annotes » : 16 commits lus par le développeur, avec les
+documents concernés.
 « auteurs » : le moteur désigne-t-il les documents que l'auteur a changés dans le même commit ?
 Outil de qualification hors production, en lecture seule. Le moteur mesuré est celui du
 PYTHONPATH : on compare deux moteurs en changeant seulement ce chemin.

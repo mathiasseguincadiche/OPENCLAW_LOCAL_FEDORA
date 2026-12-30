@@ -10,6 +10,7 @@ import contextlib
 import fnmatch
 import hashlib
 import json
+import math
 import posixpath
 import re
 from collections import Counter, defaultdict
@@ -55,6 +56,9 @@ GENERAL = {"readme", "status", "changelog", "index", "summary"}
 USUAL = GENERAL | {"security", "roadmap", "contributing", "license", "code_of_conduct"}
 MAX_THEME_PAGES = 2
 MAX_SUBJECT_PAGES = 6
+NOTIONS_NEEDED = 1.1
+MAX_NOTION_PAGES = 3
+FORMER_AMOUNT = 1.5
 # Order of the review queue. STRONG hints are always shown first; the others fill the
 # usual reading limit and the rest stays listed under « LATER ».
 ORDER = {"CONTRADICTION": 0, "DECLARED": 1, "STRONG": 2, "MEDIUM": 3, "WEAK": 4}
@@ -312,6 +316,7 @@ class _Analysis:
         self.co_changes(signals)
         self.named(pairs)
         self.themes(signals)
+        self.same_notions(pairs, signals)
 
     def _searchable(self, path: str) -> bool:
         """A technical source: not a page, dated evidence, a lock file or our own records.
@@ -373,6 +378,83 @@ class _Analysis:
                 for name in pages if len(pages) <= MAX_THEME_PAGES else ():
                     self.add(name, path, "COMPUTED", "MEDIUM", "SAME_THEME",
                              f"page consacrée au même sujet que `{path}` : {theme}")
+
+    def same_notions(self, pairs: dict[str, tuple[str, str]],
+                     signals: dict[str, sig.Signals]) -> None:
+        """Safety net: a change no other hint explains is compared with every passage.
+
+        The rarest shared notions win; a former quantity in the passage helps. The reason
+        names notions of the file path only, and counts the others: no word coming from the
+        content of the changed file is ever shown.
+        """
+        silent: list[tuple[str, sig.Change]] = []
+        answered = {e["change"] for found in self.found.values() for e in found
+                    if e["weight"] in ("STRONG", "MEDIUM")}
+        # A file only moved says nothing new.
+        answered |= {*self.moved_to, *(str(m["from"]) for m in self.moved_to.values())}
+        for path in self.changed:
+            known = signals.get(path)
+            if (path in answered or path not in self.kinds or not self._searchable(path)
+                    or sig.TESTS.search(path) or known is not None and not known.functional):
+                continue
+            old, new = pairs.get(path) or tuple(
+                (self.text(state, path) or "") if state is not None and path in state.sizes
+                else "" for state in (self.before, self.after))
+            silent.append((path, sig.change_notions(path, old, new)))
+        if not silent:
+            return
+        pages = [(name, *sig.passages(d)) for name, d in self.docs.items()
+                 if sig.suffix(name) in sig.MARKDOWN and not sig.is_historical(name)]
+        spread = Counter(notion for _, title, parts in pages
+                         for notion in set(title).union(*(about for _, about, _ in parts)))
+        rare = {notion: math.log((len(pages) + 1) / (count + 0.5))
+                * (0.5 if notion[1] and notion[0] in sig.USUAL_NOTIONS else 1)
+                for notion, count in spread.items() if count <= max(2, len(pages) / 2)}
+        wanted = {n for _, change in silent for n in change.weights if n in rare}
+        where: dict[sig.Notion, list[tuple[int, int, float]]] = defaultdict(list)
+        for index, (_, title, parts) in enumerate(pages):
+            for number, (_, about, _) in enumerate(parts):
+                for notion in wanted & (about.keys() | title.keys()):
+                    where[notion].append((index, number, max(about.get(notion, 0),
+                                                             title.get(notion, 0))))
+        # A little more than one notion found on a single page, whatever the project size.
+        needed = NOTIONS_NEEDED * math.log((len(pages) + 1) / 1.5) if pages else 0.0
+        ranked = []
+        for path, change in silent:
+            scores: dict[tuple[int, int], float] = defaultdict(float)
+            shared: dict[tuple[int, int], set[sig.Notion]] = defaultdict(set)
+            for notion, weight in sorted(change.weights.items()):
+                for index, number, value in where.get(notion, ()):
+                    scores[index, number] += weight * value * rare[notion]
+                    shared[index, number].add(notion)
+            best: dict[str, tuple[float, int, set[sig.Notion]]] = {}
+            for (index, number), score in sorted(scores.items()):
+                name, _, parts = pages[index]
+                line, _, amounts = parts[number]
+                common = shared[index, number]
+                if not any(public for _, public in change.core & common):
+                    continue
+                score += FORMER_AMOUNT if change.amounts & amounts else 0
+                if PurePosixPath(name).stem.casefold() in GENERAL:
+                    score *= 0.6
+                if name not in best or score > best[name][0]:
+                    best[name] = score, line, common
+            order = sorted(((-score, name, line, common) for name, (score, line, common)
+                            in best.items()), key=lambda x: x[:3])
+            if order and -order[0][0] >= needed:
+                ranked += [(*x, path) for x in order[:2] if x[0] <= 0.75 * order[0][0]
+                           and -x[0] >= needed]
+        for _, name, line, common, path in sorted(ranked, key=lambda x: (*x[:3], x[4]))[
+                :MAX_NOTION_PAGES]:
+            subjects = sorted({n for n, public in common if public}
+                              & {n for n, public in sig.notions(path.replace("/", " "))
+                                 if public})
+            count = sum(public for _, public in common)
+            self.add(name, path, "COMPUTED", "MEDIUM", "SAME_NOTIONS",
+                     f"passage au sujet proche de `{path}`"
+                     + (f" ({', '.join(subjects[:3])})" if subjects else "")
+                     + f" : {count} notion{'s' * (count > 1)} en commun avec le changement ; "
+                     "simple rapprochement, à vérifier", [line])
 
     def cited(self, path: str) -> dict[str, tuple[list[int], bool]]:
         """Documents naming this exact path, by link or by text."""
