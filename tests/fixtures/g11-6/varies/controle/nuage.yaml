@@ -1,0 +1,24 @@
+# Cloud platform, English YAML and HCL, French pages.
+fichiers:
+  README.md: "# Plateforme données\n\nChaîne de traitement des ventes.\n"
+  docs/fraicheur.md: "# Fraîcheur\n\nLes tableaux de bord montrent les ventes de la veille. Le chargement a lieu une fois, au petit matin.\n"
+  docs/droits.md: "# Droits\n\nLes analystes lisent toutes les tables, y compris les coordonnées des clients.\n"
+  docs/qualite.md: "# Qualité\n\nAucun contrôle n'est fait sur les lignes reçues. Signalez les anomalies à l'équipe.\n"
+  docs/reprise.md: "# Reprise après échec\n\nSi un chargement échoue, relancez-le à la main depuis la console.\n"
+  docs/retention.md: "# Conservation\n\nLes fichiers bruts restent indéfiniment dans le lac de données.\n"
+  docs/budget.md: "# Budget\n\nLes requêtes ne sont pas plafonnées. Surveillez la facture chaque semaine.\n"
+  docs/sources.md: "# Sources\n\nLes ventes arrivent des caisses et du site marchand.\n"
+  docs/vocabulaire.md: "# Vocabulaire\n\n- Lac : dépôt des fichiers bruts.\n- Table : données prêtes à lire.\n"
+  pipelines/sales.yaml: "name: sales\nschedule: \"0 5 * * *\"\nretries: 0\nsteps:\n  - load: raw_sales\n  - transform: daily_sales\n"
+  infra/bucket.tf: "resource \"storage_bucket\" \"raw\" {\n  name = \"raw-sales\"\n  versioning = true\n}\n"
+  infra/iam.tf: "resource \"dataset_access\" \"analysts\" {\n  role = \"reader\"\n  tables = [\"*\"]\n}\n"
+  infra/warehouse.tf: "resource \"warehouse\" \"main\" {\n  size = \"small\"\n}\n"
+  pipelines/connectors.yaml: "connectors:\n  - name: tills\n    kind: sftp\n  - name: webshop\n    kind: api\n"
+cas:
+  - {id: NUA-1, titre: Chargement toutes les heures, remplacer: {pipelines/sales.yaml: [["0 5 * * *", "0 * * * *"]]}, implicites: [docs/fraicheur.md], possibles: [docs/budget.md]}
+  - {id: NUA-2, titre: Relance automatique, remplacer: {pipelines/sales.yaml: [["retries: 0", "retries: 3"]]}, implicites: [docs/reprise.md]}
+  - {id: NUA-3, titre: Effacement après un an, remplacer: {infra/bucket.tf: [["  versioning = true\n", "  versioning = true\n  lifecycle_rule {\n    action = \"delete\"\n    age_days = 365\n  }\n"]]}, implicites: [docs/retention.md]}
+  - {id: NUA-4, titre: Coordonnées masquées, remplacer: {infra/iam.tf: [["tables = [\"*\"]", "tables = [\"daily_sales\", \"products\"]"]]}, implicites: [docs/droits.md]}
+  - {id: NUA-5, titre: Contrôle des lignes, remplacer: {pipelines/sales.yaml: [["  - transform: daily_sales\n", "  - validate: {not_null: [amount, store], on_failure: reject}\n  - transform: daily_sales\n"]]}, implicites: [docs/qualite.md]}
+  - {id: NUA-6, titre: Plafond de requêtes, remplacer: {infra/warehouse.tf: [["  size = \"small\"\n", "  size = \"small\"\n  max_query_cost = 20\n"]]}, implicites: [docs/budget.md]}
+  - {id: NUA-7, titre: Nouvelle source mobile, remplacer: {pipelines/connectors.yaml: [["    kind: api\n", "    kind: api\n  - name: mobile\n    kind: api\n"]]}, implicites: [docs/sources.md]}

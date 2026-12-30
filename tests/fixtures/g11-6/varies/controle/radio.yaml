@@ -1,0 +1,25 @@
+# Go streaming service, English pages.
+fichiers:
+  README.md: "# Wavebox\n\nSelf-hosted radio streaming.\n"
+  docs/listening.md: "# Listening\n\nOpen the player in any browser. The stream is MP3 at a fixed bitrate.\n\nListeners stay connected as long as they wish.\n"
+  docs/hosting.md: "# Hosting\n\nOne small machine is enough. Everything runs in a single process and nothing else needs to be installed.\n"
+  docs/djs.md: "# For DJs\n\nAnyone with the studio link can go on air. Two shows cannot overlap.\n"
+  docs/statistics.md: "# Statistics\n\nAudience figures are not recorded.\n"
+  docs/privacy.md: "# Privacy\n\nWe do not keep the address of listeners.\n"
+  docs/troubleshooting.md: "# Troubleshooting\n\nNo sound? Check that the tab is not muted. If the stream stutters, lower the volume of other traffic.\n"
+  docs/recordings.md: "# Recordings\n\nShows are live only. Once finished they cannot be played again.\n"
+  docs/licence-notes.md: "# Licence notes\n\nMusic rights are the responsibility of each station.\n"
+  cmd/wavebox/main.go: "package main\n\nfunc main() {\n\tstudio := NewStudio()\n\thttp.Handle(\"/live\", studio)\n\thttp.ListenAndServe(\":8000\", nil)\n}\n"
+  internal/stream/encoder.go: "package stream\n\nfunc Encode(in Source) Sink {\n\treturn mp3.New(in, 128)\n}\n"
+  internal/stream/listener.go: "package stream\n\nfunc (l *Listener) Run() {\n\tfor chunk := range l.queue {\n\t\tl.conn.Write(chunk)\n\t}\n}\n"
+  internal/studio/auth.go: "package studio\n\nfunc Allowed(r *http.Request) bool {\n\treturn r.URL.Query().Get(\"link\") != \"\"\n}\n"
+  internal/studio/recorder.go: "package studio\n\nfunc (s *Show) End() {\n\ts.buffer.Reset()\n}\n"
+  deploy/wavebox.service: "[Service]\nExecStart=/usr/local/bin/wavebox\nRestart=on-failure\n"
+cas:
+  - {id: RAD-1, titre: Opus codec, remplacer: {internal/stream/encoder.go: [["mp3.New(in, 128)", "opus.New(in, adaptive)"]]}, implicites: [docs/listening.md]}
+  - {id: RAD-2, titre: DJ accounts, remplacer: {internal/studio/auth.go: [["return r.URL.Query().Get(\"link\") != \"\"", "user, err := accounts.FromToken(r.Header.Get(\"Authorization\"))\n\treturn err == nil && user.Role == \"dj\""]]}, implicites: [docs/djs.md]}
+  - {id: RAD-3, titre: Replay of shows, remplacer: {internal/studio/recorder.go: [["\ts.buffer.Reset()\n", "\ts.archive.Save(s.ID, s.buffer)\n\ts.buffer.Reset()\n"]]}, implicites: [docs/recordings.md], possibles: [docs/hosting.md]}
+  - {id: RAD-4, titre: Idle listeners dropped, remplacer: {internal/stream/listener.go: [["\tfor chunk := range l.queue {\n", "\tdeadline := time.Now().Add(4 * time.Hour)\n\tfor chunk := range l.queue {\n\t\tif time.Now().After(deadline) {\n\t\t\treturn\n\t\t}\n"]]}, implicites: [docs/listening.md]}
+  - {id: RAD-5, titre: Audience metrics, ajouter: {internal/stats/audience.go: "package stats\n\nfunc Record(l Listener) {\n\tdb.Insert(\"audience\", l.Country, l.Duration)\n}\n"}, implicites: [docs/statistics.md, docs/privacy.md], possibles: [docs/hosting.md]}
+  - {id: RAD-6, titre: PostgreSQL needed, remplacer: {cmd/wavebox/main.go: [["\tstudio := NewStudio()\n", "\tstore := postgres.Open(os.Getenv(\"DATABASE_URL\"))\n\tstudio := NewStudio(store)\n"]]}, implicites: [docs/hosting.md]}
+  - {id: RAD-7, titre: Rename a private variable, remplacer: {internal/stream/listener.go: [["for chunk := range l.queue {\n\t\tl.conn.Write(chunk)", "for part := range l.queue {\n\t\tl.conn.Write(part)"]]}, implicites: [], possibles: [docs/listening.md]}

@@ -1,0 +1,24 @@
+# Django clinic, French pages, English code.
+fichiers:
+  README.md: "# Cabinet\n\nPrise de rendez-vous d'un cabinet vétérinaire.\n"
+  docs/rendez-vous.md: "# Rendez-vous\n\nUne consultation dure vingt minutes. Le client peut annuler jusqu'à la dernière minute.\n\nLe secrétariat confirme par téléphone.\n"
+  docs/comptes.md: "# Comptes\n\nChaque salarié dispose d'un compte. Le mot de passe compte huit caractères au moins.\n"
+  docs/ordonnances.md: "# Ordonnances\n\nTout salarié peut rédiger une ordonnance. Elle est imprimée puis signée.\n"
+  docs/facturation.md: "# Facturation\n\nLa facture est éditée à la fin de la visite. Le paiement se fait sur place, par carte ou en espèces.\n"
+  docs/pannes.md: "# Pannes\n\nSi l'écran reste blanc, rechargez la page. Si la panne dure, passez au cahier papier.\n"
+  docs/archives-dossiers.md: "# Dossiers\n\nLe dossier d'un animal reste consultable cinq ans après sa dernière visite.\n"
+  docs/developpement.md: "# Développement\n\nLancez les tests avant toute proposition. Le modèle de données est décrit dans le code.\n"
+  cabinet/booking.py: "from datetime import timedelta\n\nSLOT = timedelta(minutes=20)\n\n\ndef cancel(appointment, now):\n    appointment.cancelled = True\n    appointment.save()\n"
+  cabinet/prescriptions.py: "from django.contrib.auth.decorators import login_required\n\n\n@login_required\ndef write(request):\n    return render(request, \"prescription.html\")\n"
+  cabinet/billing.py: "METHODS = (\"card\", \"cash\")\n\n\ndef invoice(visit):\n    return Invoice.objects.create(visit=visit, total=visit.total())\n"
+  cabinet/settings.py: "AUTH_PASSWORD_VALIDATORS = [\n    {\"NAME\": \"MinimumLengthValidator\", \"OPTIONS\": {\"min_length\": 8}},\n]\nSESSION_COOKIE_SECURE = True\n"
+  cabinet/records.py: "def visible(record, now):\n    return (now - record.last_visit).days < 5 * 365\n"
+  cabinet/urls.py: "urlpatterns = [path(\"visits/\", visits)]\n"
+cas:
+  - {id: CLI-1, titre: Annulation close la veille, remplacer: {cabinet/booking.py: [["def cancel(appointment, now):\n", "def cancel(appointment, now):\n    if appointment.start - now < timedelta(hours=24):\n        raise TooLate\n"]]}, implicites: [docs/rendez-vous.md]}
+  - {id: CLI-2, titre: Ordonnances réservées aux vétérinaires, remplacer: {cabinet/prescriptions.py: [["@login_required\n", "@permission_required(\"cabinet.prescribe\")\n"]]}, implicites: [docs/ordonnances.md], possibles: [docs/comptes.md]}
+  - {id: CLI-3, titre: Paiement en ligne, remplacer: {cabinet/billing.py: [["(\"card\", \"cash\")", "(\"card\", \"cash\", \"online\")"]]}, implicites: [docs/facturation.md]}
+  - {id: CLI-4, titre: Mot de passe de quatorze caractères, remplacer: {cabinet/settings.py: [["\"min_length\": 8", "\"min_length\": 14"]]}, implicites: [docs/comptes.md]}
+  - {id: CLI-5, titre: Dossier gardé dix ans, remplacer: {cabinet/records.py: [["< 5 * 365", "< 10 * 365"]]}, implicites: [docs/archives-dossiers.md]}
+  - {id: CLI-6, titre: Confirmation par SMS, remplacer: {cabinet/booking.py: [["    appointment.save()\n", "    appointment.save()\n\n\ndef confirm(appointment):\n    sms.send(appointment.owner.phone, appointment.start)\n"]]}, implicites: [docs/rendez-vous.md]}
+  - {id: CLI-7, titre: Nom interne changé, remplacer: {cabinet/billing.py: [["def invoice(visit):\n    return Invoice.objects.create(visit=visit, total=visit.total())", "def invoice(item):\n    return Invoice.objects.create(visit=item, total=item.total())"]]}, implicites: [], possibles: [docs/facturation.md]}

@@ -1,0 +1,25 @@
+# PHP et SQL, tout en français, y compris le code.
+fichiers:
+  README.md: "# Guichet\n\nDémarches en ligne d'une commune.\n"
+  docs/demarches.md: "# Démarches\n\nL'habitant dépose sa demande sans créer de compte. Il reçoit un numéro de suivi.\n"
+  docs/pieces.md: "# Pièces jointes\n\nLes documents sont acceptés en PDF. Un envoi ne dépasse pas dix mégaoctets.\n"
+  docs/delais.md: "# Délais\n\nUne demande sans réponse au bout de deux mois est considérée comme acceptée.\n"
+  docs/agents.md: "# Agents\n\nChaque agent voit toutes les demandes, quel que soit son service.\n"
+  docs/langues.md: "# Langues\n\nLe site est en français uniquement.\n"
+  docs/hebergement.md: "# Hébergement\n\nUn serveur Apache et une base MariaDB, sur la même machine.\n"
+  docs/accessibilite.md: "# Accessibilité\n\nLes formulaires se remplissent au clavier. Les images ont un texte de remplacement.\n"
+  docs/revue.md: "# Revue de code\n\nDeux personnes relisent chaque modification.\n"
+  src/Demande.php: "<?php\nfinal class Demande\n{\n    public const DELAI_JOURS = 60;\n\n    public function expiree(DateTimeImmutable $jour): bool\n    {\n        return $this->creee->diff($jour)->days > self::DELAI_JOURS;\n    }\n}\n"
+  src/PieceJointe.php: "<?php\nfinal class PieceJointe\n{\n    private const TYPES = ['application/pdf'];\n    private const TAILLE_MAX = 10485760;\n}\n"
+  src/ListeAgent.php: "<?php\nfunction demandes(PDO $base, Agent $agent): array\n{\n    return $base->query('SELECT * FROM demande')->fetchAll();\n}\n"
+  src/Depot.php: "<?php\nfunction deposer(array $formulaire): string\n{\n    return numero_suivi(enregistrer($formulaire));\n}\n"
+  config/langues.php: "<?php\nreturn ['fr'];\n"
+  sql/001_demande.sql: "CREATE TABLE demande (\n  id INT PRIMARY KEY,\n  service VARCHAR(40),\n  creee DATE\n);\n"
+cas:
+  - {id: MAI-1, titre: Photos acceptées, remplacer: {src/PieceJointe.php: [["['application/pdf']", "['application/pdf', 'image/jpeg']"]]}, implicites: [docs/pieces.md]}
+  - {id: MAI-2, titre: Agents limités à leur service, remplacer: {src/ListeAgent.php: [["$base->query('SELECT * FROM demande')->fetchAll()", "$base->prepare('SELECT * FROM demande WHERE service = ?')->execute([$agent->service])"]]}, implicites: [docs/agents.md]}
+  - {id: MAI-3, titre: Délai d'un mois, remplacer: {src/Demande.php: [["DELAI_JOURS = 60", "DELAI_JOURS = 30"]]}, implicites: [docs/delais.md]}
+  - {id: MAI-4, titre: Compte obligatoire, remplacer: {src/Depot.php: [["    return numero_suivi", "    exiger_compte($formulaire['courriel']);\n    return numero_suivi"]]}, implicites: [docs/demarches.md]}
+  - {id: MAI-5, titre: Site aussi en anglais, remplacer: {config/langues.php: [["['fr']", "['fr', 'en']"]]}, implicites: [docs/langues.md]}
+  - {id: MAI-6, titre: Envois de vingt-cinq mégaoctets, remplacer: {src/PieceJointe.php: [["10485760", "26214400"]]}, implicites: [docs/pieces.md]}
+  - {id: MAI-7, titre: Index de base, ajouter: {sql/002_index.sql: "CREATE INDEX demande_creee ON demande (creee);\n"}, implicites: []}

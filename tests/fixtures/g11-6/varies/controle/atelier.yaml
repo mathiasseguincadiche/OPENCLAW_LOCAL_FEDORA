@@ -1,0 +1,25 @@
+# TypeScript interface and Docker, English pages; one French page.
+fichiers:
+  README.md: "# Benchmate\n\nBooking of workshop machines.\n\nRun `docker compose up` and open the page.\n"
+  docs/booking.md: "# Booking a machine\n\nA member books one machine for up to two hours. Bookings open a week ahead.\n"
+  docs/safety.md: "# Safety\n\nNo training is checked by the software: the person in charge asks for the badge.\n"
+  docs/maintenance.md: "# Maintenance\n\nTo repair a machine, tape a note on it. The calendar still shows it as free.\n"
+  docs/notifications.md: "# Notifications\n\nMembers are not reminded of their bookings.\n"
+  docs/deployment.md: "# Deployment\n\nThe image runs as root and listens on every interface.\n"
+  docs/themes.md: "# Appearance\n\nOnly a light theme exists.\n"
+  docs/fr/accueil.md: "# Accueil des membres\n\nMontrez l'atelier, puis inscrivez la personne au cahier.\n"
+  docs/testing.md: "# Testing\n\nRun the unit suite before a proposal. There is no browser test.\n"
+  src/booking.ts: "export const MAX_HOURS = 2;\nexport const DAYS_AHEAD = 7;\n\nexport function overlaps(a: Slot, b: Slot): boolean {\n  return a.start < b.end && b.start < a.end;\n}\n"
+  src/machine.ts: "export interface Machine {\n  id: string;\n  name: string;\n}\n"
+  src/theme.css: ":root { --paper: #fff; --ink: #111; }\n"
+  src/calendar.ts: "export function free(machine: Machine, slots: Slot[]): boolean {\n  return slots.every((s) => s.machine !== machine.id);\n}\n"
+  Dockerfile: "FROM node:24-alpine\nWORKDIR /srv\nCOPY . .\nCMD [\"node\", \"dist/main.js\"]\n"
+  compose.yaml: "services:\n  web:\n    build: .\n    ports: [\"8080:8080\"]\n"
+cas:
+  - {id: ATE-1, titre: Three-hour bookings, remplacer: {src/booking.ts: [["MAX_HOURS = 2", "MAX_HOURS = 3"]]}, implicites: [docs/booking.md]}
+  - {id: ATE-2, titre: Machines out of service, remplacer: {src/machine.ts: [["  name: string;\n", "  name: string;\n  outOfService: boolean;\n"]], src/calendar.ts: [["return slots.every", "return !machine.outOfService && slots.every"]]}, implicites: [docs/maintenance.md]}
+  - {id: ATE-3, titre: Unprivileged container, remplacer: {Dockerfile: [["CMD [", "USER node\nCMD ["]]}, implicites: [docs/deployment.md]}
+  - {id: ATE-4, titre: Dark theme, remplacer: {src/theme.css: [["#111; }\n", "#111; }\n@media (prefers-color-scheme: dark) { :root { --paper: #111; --ink: #eee; } }\n"]]}, implicites: [docs/themes.md]}
+  - {id: ATE-5, titre: Reminder mail, ajouter: {src/reminder.ts: "export async function remind(slot: Slot) {\n  await mail(slot.member.email, `Tomorrow: ${slot.machine}`);\n}\n"}, implicites: [docs/notifications.md], possibles: [docs/booking.md]}
+  - {id: ATE-6, titre: Training required, remplacer: {src/booking.ts: [["export function overlaps", "export function allowed(member: Member, machine: Machine): boolean {\n  return member.trainings.includes(machine.id);\n}\n\nexport function overlaps"]]}, implicites: [docs/safety.md], possibles: [docs/booking.md]}
+  - {id: ATE-7, titre: Faster build, remplacer: {Dockerfile: [["COPY . .\n", "COPY package.json .\nCOPY . .\n"]]}, implicites: []}

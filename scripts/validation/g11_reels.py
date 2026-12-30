@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """G11-6 : mesurer un moteur de repérage sur de vrais commits, avec une règle de tirage fixe.
 
-Deux essais. « annotes » : 16 commits lus par le développeur, avec les documents concernés.
+« VAR » : petits projets variés inventés, une moitié pour régler, une moitié pour contrôler.
+Sur de vrais dépôts, deux essais. « annotes » : 16 commits lus par le développeur, avec les documents concernés.
 « auteurs » : le moteur désigne-t-il les documents que l'auteur a changés dans le même commit ?
 Outil de qualification hors production, en lecture seule. Le moteur mesuré est celui du
 PYTHONPATH : on compare deux moteurs en changeant seulement ce chemin.
@@ -24,6 +25,7 @@ CLAWFEDORA = "270cad1148647a9bea449c80ef36a0dd71db8e71"
 REFERENCE = ref.ROOT / "tests/fixtures/g11-6/annotations.json"
 REVUE = ref.ROOT / "tests/fixtures/g11-6/annotations-revue.json"
 PETITS = ref.ROOT / "tests/fixtures/g11-6/petits.json"
+VARIES = ref.ROOT / "tests/fixtures/g11-6/varies"
 PAR_GROUPE = 4
 AUTEURS_MAX = 40
 
@@ -170,19 +172,66 @@ def petits() -> dict[str, Any]:
     return {"petits": {"bilan": _bilan(lignes), "cas": lignes}}
 
 
+def cas_varies(partie: str) -> list[dict[str, Any]]:
+    """Projets de tailles et de langages divers : chaque texte remplacé doit exister."""
+    construits = []
+    for fiche in sorted((VARIES / partie).glob("*.yaml")):
+        projet = ref.lire_yaml(fiche)
+        base = projet["fichiers"]
+        for cas in projet["cas"]:
+            suite = base | cas.get("ajouter", {})
+            for chemin, paires in cas.get("remplacer", {}).items():
+                for ancien, nouveau in paires:
+                    if suite[chemin].count(ancien) != 1:
+                        raise ref.DonneesInvalides(f"{cas['id']} : texte absent ou répété")
+                    suite[chemin] = suite[chemin].replace(ancien, nouveau)
+            if not {*cas["implicites"], *cas.get("possibles", [])} <= base.keys():
+                raise ref.DonneesInvalides(f"{cas['id']} : document annoté inconnu")
+            construits.append({"id": cas["id"], "avant": base, "apres": suite,
+                               "obligatoires": set(cas["implicites"]),
+                               "possibles": set(cas.get("possibles", []))})
+    return construits
+
+
+def varies(partie: str) -> dict[str, Any]:
+    lignes = []
+    for cas in cas_varies(partie):
+        with tempfile.TemporaryDirectory() as un, tempfile.TemporaryDirectory() as deux:
+            avant, apres = Path(un).resolve(), Path(deux).resolve()
+            ref.ecrire_arbre({p: t.encode() for p, t in cas["avant"].items()}, avant)
+            ref.ecrire_arbre({p: t.encode() for p, t in cas["apres"].items()}, apres)
+            debut = time.perf_counter()
+            rapport = document_impact.inspect(apres, before=avant)
+            duree = round((time.perf_counter() - debut) * 1000)
+        files: dict[str, dict[str, list[str]]] = {"NOW": {}, "LATER": {}}
+        for x in rapport["impacts"]:
+            files[x["queue"]][x["path"]] = sorted({e["code"] for e in x["evidence"]})
+        demandes = set(files["NOW"])
+        lignes.append({"id": cas["id"], **files, "duree_ms": duree,
+                       "retrouves": sorted(demandes & cas["obligatoires"]),
+                       "possibles": sorted(demandes & cas["possibles"]),
+                       "oublies": sorted(cas["obligatoires"] - demandes),
+                       "inutiles": sorted(demandes - cas["obligatoires"] - cas["possibles"])})
+    return {partie: {"bilan": _bilan(lignes), "cas": lignes}}
+
+
 def main(argv: list[str] | None = None) -> int:
     lecteur = argparse.ArgumentParser(description=__doc__)
-    lecteur.add_argument("depot", choices=("OPS", "CLF", "PET"))
+    lecteur.add_argument("depot", choices=("OPS", "CLF", "PET", "VAR"))
     lecteur.add_argument("clone", type=Path, nargs="?", default=Path("."))
     lecteur.add_argument("--partie", action="append", default=[],
                          choices=("annotes", "reglage", "controle"))
     args = lecteur.parse_args(argv)
     if (args.depot == "PET") is bool(args.partie):
-        lecteur.error("--partie est requis pour OPS et CLF, et refusé pour PET")
+        lecteur.error("--partie est requis, sauf pour PET où il est refusé")
+    if args.depot == "VAR" and "annotes" in args.partie:
+        lecteur.error("VAR n'a que « reglage » et « controle »")
     resultat = {"depot": args.depot, "moteur": {
         m.__name__: ref.empreinte(Path(m.__file__).read_bytes())
         for m in (document_impact, document_signals)},
-        **(petits() if args.depot == "PET" else mesurer(args.clone, args.depot, args.partie))}
+        **(petits() if args.depot == "PET" else
+           {k: v for partie in args.partie for k, v in varies(partie).items()}
+           if args.depot == "VAR" else mesurer(args.clone, args.depot, args.partie))}
     print(json.dumps(resultat, ensure_ascii=False, indent=1))
     return 0
 

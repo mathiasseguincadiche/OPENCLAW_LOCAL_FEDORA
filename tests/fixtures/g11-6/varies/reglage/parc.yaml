@@ -1,0 +1,25 @@
+# Ansible, English files, French pages.
+fichiers:
+  README.md: "# Parc de serveurs\n\nRéglages communs des machines Debian.\n"
+  docs/connexion.md: "# Se connecter\n\nConnectez-vous en SSH avec votre mot de passe habituel. Le compte root est accessible aux administrateurs.\n"
+  docs/mises-a-jour.md: "# Mises à jour\n\nLes correctifs sont posés à la main, le premier mardi du mois.\n"
+  docs/heure.md: "# Heure\n\nLes machines se calent sur un serveur public.\n"
+  docs/sauvegarde.md: "# Sauvegarde\n\nLes dossiers personnels sont copiés chaque nuit. Le contenu des bases n'en fait pas partie.\n"
+  docs/pare-feu.md: "# Pare-feu\n\nLe port de supervision est ouvert à tout le réseau interne.\n"
+  docs/nouveau-serveur.md: "# Préparer un serveur\n\nDéclarez la machine dans l'inventaire, puis lancez le playbook. Comptez dix minutes.\n"
+  docs/arrivee.md: "# Arrivée d'un collègue\n\nCréez son compte, donnez-lui un badge et ajoutez-le à la liste de diffusion.\n"
+  roles/ssh/templates/sshd_config.j2: "Port 22\nPasswordAuthentication yes\nPermitRootLogin yes\n"
+  roles/updates/tasks/main.yml: "- name: Install packages\n  apt:\n    name: needrestart\n    state: present\n"
+  roles/time/templates/chrony.conf.j2: "pool 2.debian.pool.ntp.org iburst\n"
+  roles/backup/defaults/main.yml: "backup_paths:\n  - /home\nbackup_hour: 2\n"
+  roles/firewall/defaults/main.yml: "firewall_rules:\n  - {port: 22, from: 10.0.0.0/8}\n  - {port: 9100, from: 10.0.0.0/8}\n"
+  roles/users/tasks/main.yml: "- name: Create accounts\n  user:\n    name: \"{{ item }}\"\n    shell: /bin/bash\n  loop: \"{{ people }}\"\n"
+  site.yml: "- hosts: all\n  roles: [ssh, updates, time, backup, firewall, users]\n"
+cas:
+  - {id: PAR-1, titre: Clés SSH obligatoires, remplacer: {roles/ssh/templates/sshd_config.j2: [["PasswordAuthentication yes", "PasswordAuthentication no"]]}, implicites: [docs/connexion.md], possibles: [docs/arrivee.md]}
+  - {id: PAR-2, titre: Correctifs automatiques, remplacer: {roles/updates/tasks/main.yml: [["    name: needrestart\n    state: present\n", "    name: [needrestart, unattended-upgrades]\n    state: present\n- name: Enable automatic updates\n  copy:\n    dest: /etc/apt/apt.conf.d/20auto-upgrades\n    content: 'APT::Periodic::Unattended-Upgrade \"1\";'\n"]]}, implicites: [docs/mises-a-jour.md]}
+  - {id: PAR-3, titre: Horloge interne, remplacer: {roles/time/templates/chrony.conf.j2: [["pool 2.debian.pool.ntp.org iburst", "server ntp.interne.example iburst"]]}, implicites: [docs/heure.md]}
+  - {id: PAR-4, titre: Bases ajoutées aux copies, remplacer: {roles/backup/defaults/main.yml: [["  - /home\n", "  - /home\n  - /var/lib/postgresql\n"]]}, implicites: [docs/sauvegarde.md]}
+  - {id: PAR-5, titre: Port de supervision réservé, remplacer: {roles/firewall/defaults/main.yml: [["port: 9100, from: 10.0.0.0/8", "port: 9100, from: 10.0.5.7/32"]]}, implicites: [docs/pare-feu.md]}
+  - {id: PAR-6, titre: Root interdit, remplacer: {roles/ssh/templates/sshd_config.j2: [["PermitRootLogin yes", "PermitRootLogin no"]]}, implicites: [docs/connexion.md]}
+  - {id: PAR-7, titre: Interpréteur changé, remplacer: {roles/users/tasks/main.yml: [["/bin/bash", "/usr/bin/bash"]]}, implicites: []}
