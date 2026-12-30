@@ -51,6 +51,7 @@ PAST = re.compile(r"\b(?:ancien(?:ne)?(?:s|ment)?|autrefois|jadis|formerly|previ
 MAJOR = re.compile(r"\b(?:versions? majeures?|major (?:versions?|upgrades?)|montees? de version)\b")
 DELIVERY = re.compile(r"\b(?:ci|cd|ci/cd|livraisons?|integration continue|pipelines?|workflows?|"
                       r"continuous integration|delivery)\b")
+RELEASE = re.compile(r"\d+(?:\.\d+){2,}")
 GENERAL = {"readme", "status", "changelog", "index", "summary"}
 # Usual pages of any repository: their title names a field without describing the project.
 USUAL = GENERAL | {"security", "roadmap", "contributing", "license", "code_of_conduct"}
@@ -400,6 +401,9 @@ class _Analysis:
             old, new = pairs.get(path) or tuple(
                 (self.text(state, path) or "") if state is not None and path in state.sizes
                 else "" for state in (self.before, self.after))
+            # A corrective release alone: versions have their own hints.
+            if RELEASE.sub("", old) == RELEASE.sub("", new):
+                continue
             silent.append((path, sig.change_notions(path, old, new)))
         if not silent:
             return
