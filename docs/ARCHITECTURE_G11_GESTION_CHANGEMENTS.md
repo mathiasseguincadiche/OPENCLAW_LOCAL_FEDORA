@@ -949,7 +949,7 @@ Le jeu réservé n'est pas nécessaire pour commencer. L'annotation l'est avant 
 | Couvre aussi | Relevé complet par scénario ([méthode](validation/G11_MATRICE_QUALIFICATION.md#deux-parties-g11-5a-et-g11-5b)) | Qualité des propositions, rendu visuel, durée, utilité au quotidien |
 | Décision humaine | Lecture du relevé | Avis de Mathias, clôture de G11 |
 
-**Suivi d’implémentation, sans modification du contrat :** G11-5A jouée le 29 décembre 2026, sauf le jeu réservé ; [résultats](validation/G11_5A_RESULTATS.md) et [relevé](validation/G11_5A_RELEVE.md). ChatGPT a joué ce jeu depuis : `PASS`. [G11-6](validation/G11_6_RESULTATS.md) propose un repérage amélioré, sans changer le contrat.
+**Suivi d’implémentation, sans modification du contrat :** G11-5A jouée le 29 décembre 2026, sauf le jeu réservé ; [résultats](validation/G11_5A_RESULTATS.md) et [relevé](validation/G11_5A_RELEVE.md). ChatGPT a joué ce jeu depuis : `PASS`. [G11-6](validation/G11_6_RESULTATS.md) propose un repérage amélioré, sans changer le contrat : quatrième candidat `FAIL` au second jeu réservé, cinquième à qualifier.
 
 **G11-5B ne bloque jamais G11-5A.** Alimente E09 et E13.
 

@@ -8,7 +8,11 @@
 >
 > **Troisième candidat, 30 décembre 2026.** Deux défauts restaient : CA-611-04 et CA-611-05. Ils sont corrigés ([partie 9](#9-troisième-candidat-ca-611-04-et-ca-611-05)). Les mesures connues ne changent pas.
 >
-> **Quatrième candidat, 30 décembre 2026.** ChatGPT a trouvé un dernier défaut de confidentialité, CA-611-06. Il est corrigé ([partie 10](#10-quatrième-candidat-ca-611-06)). **C'est lui qui est à qualifier.** Les mesures connues ne changent toujours pas. Le second jeu réservé n'a pas été ouvert.
+> **Quatrième candidat, 30 décembre 2026.** ChatGPT a trouvé un dernier défaut de confidentialité, CA-611-06. Il est corrigé ([partie 10](#10-quatrième-candidat-ca-611-06)). Les mesures connues ne changent toujours pas.
+>
+> **Qualification du quatrième candidat, 30 décembre 2026 : `FAIL`.** ChatGPT a joué le second jeu réservé : aucun gain de rappel implicite ([partie 11](#11-second-jeu-réservé--fail)).
+>
+> **Cinquième candidat, 30 décembre 2026.** Le moteur sait maintenant rapprocher un changement et une page qui parlent du même sujet sans mot commun ([partie 12](#12-cinquième-candidat)). **C'est lui qui est à qualifier**, avec un troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -87,19 +91,19 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 
 ## 5. Ce qui change dans le moteur
 
-- Deux fichiers, 702 lignes ajoutées depuis le moteur validé. Le premier candidat en ajoutait 142 ; le reste vient des corrections CA-611. Aucune dépendance, aucun service, aucun appel réseau ou modèle.
+- *Jusqu'au quatrième candidat ; pour la suite, voir la [partie 12](#12-cinquième-candidat).* Deux fichiers, 702 lignes ajoutées depuis le moteur validé. Le premier candidat en ajoutait 142 ; le reste vient des corrections CA-611. Aucune dépendance, aucun service, aucun appel réseau ou modèle.
 - Trois motifs nouveaux : `SAME_THEME`, `NAMED_BY_SOURCE`, `LISTS_SETTINGS`. Le format du rapport, des dossiers et des missions ne change pas.
 - Un indice reste un indice : aucun de ces motifs n'affirme une contradiction, et la limite de lecture demeure.
 - Le texte d'une page sert à la trouver, jamais à donner un ordre à un agent.
 - **Retour arrière :** reprendre les deux fichiers de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
 
-| Fichier | SHA-256 du second candidat | SHA-256 du troisième candidat | SHA-256 du **quatrième candidat** |
-| --- | --- | --- | --- |
-| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` | `a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3` | inchangé |
-| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` | `fa4b3371016de030583213f32fddf32faedf8a83338ff59e57810cfa85fe9e18` | `997505daa234b18bbe3de2f3ccf316ba40c3aff7879f52baf2491214ed0b816a` |
-| `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b` | inchangé | inchangé |
-| `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19` | inchangé | inchangé |
-| `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2` | inchangé | inchangé |
+| Fichier | SHA-256 du second candidat | SHA-256 du troisième candidat | SHA-256 du quatrième candidat | SHA-256 du **cinquième candidat** |
+| --- | --- | --- | --- | --- |
+| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` | `a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3` | inchangé | `c869ff52f6eeb0af3a352408e7ac9db60a4ede61f587412e3e15599d19903781` |
+| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` | `fa4b3371016de030583213f32fddf32faedf8a83338ff59e57810cfa85fe9e18` | `997505daa234b18bbe3de2f3ccf316ba40c3aff7879f52baf2491214ed0b816a` | `497df1a6dd7587b5e61b210876ba42963d30a216d3750f282fe5cce419ec0592` |
+| `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b` | inchangé | inchangé | inchangé |
+| `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19` | inchangé | inchangé | inchangé |
+| `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2` | inchangé | inchangé | inchangé |
 
 ## 6. Critères
 
@@ -116,9 +120,11 @@ Premier candidat, durée du jeu connu : 2,4 s → 2,6 à 2,8 s selon la charge. 
 
 ## 7. Pour la qualification indépendante
 
-Le second jeu réservé, SHA-256 `4aa40ea7060f7983da8c4f060b6a7016be6e452804103ba2411f1193fe20374f`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du quatrième candidat en partie 5, et le nom et l'empreinte du nouveau ZIP. Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
+Le troisième jeu réservé, `G11-OPT-RESERVE-v3.zip`, SHA-256 `c7bbebcbc4f1ae819670719926d8f7e3b4088561c573e5dc429a29698b8e0fc8`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du **cinquième candidat** en partie 5, et le nom et l'empreinte du nouveau ZIP.
 
-ChatGPT est aussi invité à relire [`annotations.json`](../../tests/fixtures/g11-6/annotations.json), sa [revue justifiée](../../tests/fixtures/g11-6/annotations-revue.json) et [`petits.json`](../../tests/fixtures/g11-6/petits.json), écrits par le développeur.
+Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71` : c'est la référence du contrat. La comparaison avec le quatrième candidat, `27d12dcceec96c134ce0726239df007feea68cbf`, est un complément.
+
+ChatGPT est aussi invité à relire [`annotations.json`](../../tests/fixtures/g11-6/annotations.json), sa [revue justifiée](../../tests/fixtures/g11-6/annotations-revue.json) [`petits.json`](../../tests/fixtures/g11-6/petits.json) et les [projets variés](../../tests/fixtures/g11-6/varies), écrits par le développeur.
 
 Rien n'est qualifié sur le PC, la carte B580 ou les vrais modèles.
 
@@ -260,7 +266,104 @@ Un indice de tableau qui contient une espace suivie d'un `#`, ou un retour à la
 
 **Limites.** Le moteur se tait sur tout un fichier dans quelques écritures rares et valides : `f()# note`, `commande |# note`, `if (vrai # note`. Il peut alors oublier une page, pas montrer un texte privé.
 
-Second jeu réservé : `NOT_RUN`.
+Second jeu réservé, le jour de ce gel : `NOT_RUN`. Il a été joué ensuite, voir la partie 11.
+
+## 11. Second jeu réservé : `FAIL`
+
+Joué par ChatGPT sur `27d12dcceec96c134ce0726239df007feea68cbf`, sous Linux x86-64 et Python 3.12.14 : 24 cas sur 24, sans erreur. Le développeur n'a reçu que ces chiffres.
+
+| Mesure | Référence historique | Quatrième candidat |
+| --- | --- | --- |
+| Rappel total | 19 / 46 (41,30 %) | 19 / 46 (41,30 %) |
+| Rappel implicite | 5 / 32 (15,62 %) | 5 / 32 (15,62 %) |
+| Précision | 20 / 22 (90,91 %) | 20 / 22 (90,91 %) |
+
+| Critère | Résultat |
+| --- | --- |
+| 1. Conséquences déclarées (9 / 9) et déterministes (5 / 5) lisibles | `PASS` |
+| 2. Documents ignorés nommés | `PASS` |
+| 3. Aucune conséquence perdue | `PASS` |
+| 4. Aucune contradiction affirmée à tort | `PASS` |
+| 5. Rappel implicite en hausse | **`FAIL`** |
+| 6. Limites de lecture (0,33 page en moyenne, deux au plus) | `PASS` |
+
+**Ce que cela dit :** les gains mesurés par le développeur ne se généralisaient pas. Sur le jeu connu, ils venaient tous d'un seul cas, OPS-008. Le scénario 73 reste `PASS` pour l'ancien moteur, sur le premier jeu ; il est `FAIL` pour le quatrième candidat.
+
+## 12. Cinquième candidat
+
+Moteur figé : `6ffd5725fc1164a4abfd7bff98f6e82c3dcdfcd5`. [Détail cas par cas](preuves/G11_6_MESURES_CANDIDAT_5.json).
+
+### Où les pages se perdaient
+
+Dix projets nouveaux ont été écrits, de langages et de métiers différents : cinq pour régler, cinq pour contrôler. Ils ont été **figés dans `2f1f6fd799a413e92737e517d7959dfea82c7d6d`, avant toute nouvelle règle**. Le quatrième candidat y trouve 4 conséquences sur 34 et 2 sur 32, comme sur le jeu réservé : il se tait.
+
+| Étape | Constat sur les 60 oublis | Conclusion |
+| --- | --- | --- |
+| Lecture des pages | Toutes lues | Pas la cause |
+| **Détection** | **60 oublis sans aucun indice** | **La cause** |
+| Classement, seconde liste | 0 page juste en seconde liste | Pas la cause |
+| Limite de lecture | Jamais atteinte | Pas la cause |
+
+Le moteur cherchait surtout l'**ancienne valeur écrite telle quelle**. Or une page dit « cinq ouvrages » quand le code dit `MAX_BOOKS = 5`, et « rien n'est retenté » quand on ajoute une boucle `attempt`. Sans mot commun, il n'y avait aucun lien.
+
+### Pistes comparées, sur le réglage seulement
+
+Prototype hors du moteur, 46 conséquences attendues (cinq projets variés et petit projet).
+
+| Piste | Trouvées | Pages de trop | Décision |
+| --- | --- | --- | --- |
+| Mots rares communs, sans vocabulaire | 15 | 11 | Insuffisant |
+| **Vocabulaire français-anglais, notions rares** | 36 | 15 | **Gardée**, puis durcie |
+| Ancienne quantité seule en plus (« cinq », « dix minutes ») | +1 | 0 | Gardée comme second indice |
+| L'appliquer à tous les fichiers changés | 0 à 1 de plus sur le jeu connu | 9 à 11 de plus | Écartée |
+| **Seulement si aucun autre indice n'existe** | Même gain sur les projets variés | 2 à 3 sur le jeu connu | **Gardée** |
+| La garder aussi quand une page cite le fichier | +2 sur OpsDesk | Précision du jeu connu : 75,3 % | Écartée : plus de cinq points perdus |
+| Seuil fixe | 27 à 28 sur 34 | Plus de bruit sur les gros projets | Remplacé par un seuil selon le nombre de pages |
+
+Un modèle local n'a été ni essayé ni intégré.
+
+### Ce que fait le moteur
+
+1. **Dernier recours seulement.** Si un fichier changé n'a donné aucun indice fort ou moyen, il est comparé à chaque passage des pages Markdown.
+2. Le changement et le passage sont traduits en **notions générales** (« nouvel essai », « remboursement », « pare-feu »…), en français comme en anglais.
+3. Une notion rare dans le projet compte plus qu'une notion répandue. Il faut au moins une vraie notion commune.
+4. **Deux pages au plus par fichier, trois par changement.** Elles suivent la limite de lecture existante.
+5. Le résultat est un indice (`SAME_NOTIONS`), jamais une contradiction.
+
+Deux fichiers du moteur changent. Aucun agent, modèle, service, dépendance ou connexion en plus. **Retour arrière :** reprendre les deux fichiers de `27d12dcceec96c134ce0726239df007feea68cbf`.
+
+### Confidentialité
+
+Le motif ne montre **aucun mot lu dans le contenu modifié**, même un mot banal. Il montre le chemin, déjà visible, les notions que ce chemin contient, un nombre, et la ligne de la page. Exemple : « passage au sujet proche de `app/refunds.py` (remboursement) : 1 notion en commun avec le changement ; simple rapprochement, à vérifier ». Trente-six essais le vérifient, avec les écritures pièges de CA-611-04 et CA-611-06. La lecture des réglages, corrigée par CA-611, n'a pas changé.
+
+### Mesures
+
+| Jeu | Rappel : référence → 4e → **5e** | Précision : référence → 4e → **5e** |
+| --- | --- | --- |
+| **Projets variés, contrôle** | 1 → 2 → **19 sur 32 (59,4 %)** | 1 / 3 → 3 / 5 → **21 / 29 (72,4 %)** |
+| Projets variés, réglage | 0 → 4 → **29 sur 34 (85,3 %)** | aucune page → 4 / 4 → **30 / 36 (83,3 %)** |
+| Connu, 54 cas | 101 → 115 → **116 sur 138 (84,1 %)** | 80,9 % → 82,4 % → **79,9 %** |
+| OpsDesk contrôle | 30 → 33 → **36 sur 121 (29,8 %)** | 50,8 % → 50,8 % → **48,0 %** |
+| ClawFedora contrôle | 40 → 50 → **61 sur 125 (48,8 %)** | 24,7 % → 27,8 % → **26,4 %** |
+| OpsDesk annotés | 20 → 22 → **22 sur 41** | 81,8 % → 82,5 % → **80,5 %** |
+| ClawFedora annotés | 2 → 6 → **6 sur 6** | 13,0 % → 30,8 % → **26,7 %** |
+| Petit projet, réglage | 1 → 9 → **11 sur 12** | 1 / 1 → 9 / 12 → **11 / 15** |
+
+- **Conséquences perdues depuis le quatrième candidat : aucune**, sur 267 cas joués.
+- Depuis la référence historique, trois pages d'un commit d'OpsDesk (réglage) passent de la lecture immédiate à la seconde liste. C'était déjà le cas au quatrième candidat : le fichier technique n'a changé que dans un commentaire. Le jeu connu ne perd rien.
+- Les six critères historiques sont tenus sur le jeu connu : 18 / 18 et 10 / 10, zéro ignoré sans être nommé, zéro perte, zéro contradiction à tort, rappel implicite 66,4 % → 80,0 %, 2,4 pages en moyenne et 14 au plus.
+- **Durée :** jeu connu 2,6 s, inchangé. Commits réels de ClawFedora : 16,0 s → 25,8 s pour 40 commits, soit environ 0,25 s de plus par analyse. Projet inventé de 2 000 pages : 5,5 s → 5,1 s. **Mémoire** sur ClawFedora : 98 → 117 Mio. Mesuré dans le conteneur, pas sur le PC.
+
+### À lire avant de conclure
+
+- **Ces projets sont écrits par le développeur**, qui a aussi écrit le vocabulaire. Le contrôle était figé avant les règles et n'a pas servi à régler, mais son auteur le connaissait. L'écart entre réglage (85 %) et contrôle (59 %) montre la part apprise. Un jeu réservé peut donner moins.
+- **Le vocabulaire fait presque tout le gain.** Un métier absent de la liste ne sera pas reconnu.
+- **La précision peut baisser de plus de cinq points sur un petit projet.** Sur le second jeu réservé, l'ancien moteur avait 90,9 % parce qu'il ne proposait presque rien. Sur les projets variés, plus d'une page proposée sur quatre est de trop. Cet objectif n'est pas bloquant ; s'il est manqué, **Mathias décide**.
+- Un changement interne sans effet peut encore proposer une page inutile : le moteur ne comprend pas ce que fait le code.
+- Dès qu'un indice existe, le dernier recours ne sert pas. Une seconde page peut donc rester oubliée.
+- **Le contrôle a été joué deux fois**, avec des résultats identiques. Entre les deux, une retouche : une version corrective seule ne propose plus rien. Elle vient d'un essai existant du réglage, qui n'a pas été assoupli.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`.
 
 ## Refaire les mesures
 
@@ -270,6 +373,10 @@ PYTHONPATH=src .venv/bin/python scripts/validation/g11_reels.py PET
 
 ```bash
 PYTHONPATH=src .venv/bin/python scripts/validation/g11_reels.py CLF . --partie annotes --partie controle
+```
+
+```bash
+PYTHONPATH=src .venv/bin/python scripts/validation/g11_reels.py VAR --partie reglage --partie controle
 ```
 
 Pour OpsDesk, remplacer `CLF .` par `OPS` et le chemin d'une copie locale.

@@ -15,6 +15,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - CA-612-02 : la comparaison des deux npm exige un résultat écrit à l'avance pour chaque cas. Deux npm qui échouent pareil ne passent plus.
 - CA-612-03 : la CI lance aussi un vrai OpenClaw pour l'exposition à `minimatch`. La configuration est mesurée avant et après chaque agent et chaque demande ; une preuve périmée, absente ou interrompue est refusée.
 
+### Repérage des conséquences, cinquième candidat — 30 décembre 2026
+
+- Second jeu réservé joué par ChatGPT sur le quatrième candidat : `FAIL`, aucun gain de rappel implicite. [Résultat](docs/validation/G11_6_RESULTATS.md#11-second-jeu-réservé--fail).
+- Quand aucun autre indice n'existe, le moteur rapproche un changement et un passage qui parlent du même sujet, en français ou en anglais (`SAME_NOTIONS`). Trois pages au plus, toujours comme simple indice, et jamais un mot lu dans le contenu modifié.
+- Dix projets variés, figés avant le réglage, servent à mesurer ce rapprochement. [Mesures et limites](docs/validation/G11_6_RESULTATS.md#12-cinquième-candidat). Troisième jeu réservé : `NOT_RUN`.
+
 ### Repérage des conséquences, troisième candidat — 30 décembre 2026
 
 - CA-611-04 : un texte sur plusieurs lignes, un bloc ou un guillemet échappé ne peut plus donner un faux nom de réglage dans un rapport. Dans le doute, le moteur se tait.
