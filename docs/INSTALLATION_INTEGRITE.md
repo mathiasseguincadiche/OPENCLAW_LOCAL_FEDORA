@@ -25,6 +25,8 @@ Le 22 décembre 2026 (G-SEC-1), l'override `parse5` 8.1.1 corrige l'avis élevé
 
 Le 26 décembre 2026, OpenClaw et Parallel passent à 2026.12.21, sur demande du propriétaire. Les correctifs imposés (`parse5`, `htmlparser2`, `undici`, `ws`, `zod`, `cross-spawn`) et l'archive npm relue ne changent pas. Audit strict : aucun avis critique ni élevé, cinq modérés. `deployment_approved` reste à `false`.
 
+Les 29 et 30 décembre 2026, le npm embarqué est reconstruit avec `tar` 8.2.3, `glob` 14.0.8, `minimatch` 11.0.28 et `postcss-selector-parser` 7.2.1, après treize nouveaux avis. OpenClaw ne change pas. L'approbation du 26 décembre ne couvre pas ce verrou : `deployment_approved` vaut `false`. [Revue](audits/2026-12-29/README.md).
+
 ## Pourquoi l'installateur vérifie les archives
 
 `scripts/linux/15_verified_installer.sh` n'exécute pas de script `curl | bash` téléchargé à la volée. Il vérifie l'archive autorisée et son empreinte officielle avant installation. OpenClaw est installé dans le préfixe utilisateur `~/.openclaw` avec `--ignore-scripts` ; le binaire Ollama est extrait sous `/usr/local`.
