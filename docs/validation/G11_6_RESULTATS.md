@@ -6,7 +6,9 @@
 
 > **Second candidat, 29 décembre 2026.** ChatGPT a audité le premier candidat, `ae7da159fc40d5218fe6fc2370a83025a45cd8e7`, et trouvé trois défauts. Ils sont corrigés ([partie 8](#8-corrections-du-contre-audit-ca-611)). Les chiffres du premier candidat restent écrits à côté des nouveaux.
 >
-> **Troisième candidat, 30 décembre 2026.** Deux défauts restaient : CA-611-04 et CA-611-05. Ils sont corrigés ([partie 9](#9-troisième-candidat-ca-611-04-et-ca-611-05)). **C'est lui qui est à qualifier.** Les mesures connues ne changent pas. Le second jeu réservé n'a pas été ouvert.
+> **Troisième candidat, 30 décembre 2026.** Deux défauts restaient : CA-611-04 et CA-611-05. Ils sont corrigés ([partie 9](#9-troisième-candidat-ca-611-04-et-ca-611-05)). Les mesures connues ne changent pas.
+>
+> **Quatrième candidat, 30 décembre 2026.** ChatGPT a trouvé un dernier défaut de confidentialité, CA-611-06. Il est corrigé ([partie 10](#10-quatrième-candidat-ca-611-06)). **C'est lui qui est à qualifier.** Les mesures connues ne changent toujours pas. Le second jeu réservé n'a pas été ouvert.
 
 ## 1. Point de départ
 
@@ -91,13 +93,13 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 - Le texte d'une page sert à la trouver, jamais à donner un ordre à un agent.
 - **Retour arrière :** reprendre les deux fichiers de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
 
-| Fichier | SHA-256 du second candidat | SHA-256 du **troisième candidat** |
-| --- | --- | --- |
-| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` | `a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3` |
-| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` | `fa4b3371016de030583213f32fddf32faedf8a83338ff59e57810cfa85fe9e18` |
-| `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b` | inchangé |
-| `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19` | inchangé |
-| `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2` | inchangé |
+| Fichier | SHA-256 du second candidat | SHA-256 du troisième candidat | SHA-256 du **quatrième candidat** |
+| --- | --- | --- | --- |
+| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` | `a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3` | inchangé |
+| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` | `fa4b3371016de030583213f32fddf32faedf8a83338ff59e57810cfa85fe9e18` | `997505daa234b18bbe3de2f3ccf316ba40c3aff7879f52baf2491214ed0b816a` |
+| `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b` | inchangé | inchangé |
+| `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19` | inchangé | inchangé |
+| `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2` | inchangé | inchangé |
 
 ## 6. Critères
 
@@ -114,7 +116,7 @@ Premier candidat, durée du jeu connu : 2,4 s → 2,6 à 2,8 s selon la charge. 
 
 ## 7. Pour la qualification indépendante
 
-Le second jeu réservé, SHA-256 `4aa40ea7060f7983da8c4f060b6a7016be6e452804103ba2411f1193fe20374f`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du troisième candidat en partie 5, et le nom et l'empreinte du nouveau ZIP. Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
+Le second jeu réservé, SHA-256 `4aa40ea7060f7983da8c4f060b6a7016be6e452804103ba2411f1193fe20374f`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du quatrième candidat en partie 5, et le nom et l'empreinte du nouveau ZIP. Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
 
 ChatGPT est aussi invité à relire [`annotations.json`](../../tests/fixtures/g11-6/annotations.json), sa [revue justifiée](../../tests/fixtures/g11-6/annotations-revue.json) et [`petits.json`](../../tests/fixtures/g11-6/petits.json), écrits par le développeur.
 
@@ -228,6 +230,37 @@ Moteur figé dans le commit `e648d7b748adb79cac9a6a9abad2fc850ab9f8e6` avant ces
 - **Ni gain, ni perte, ni page de trop :** les listes sont identiques cas par cas. Ces jeux ne contiennent donc aucun des deux défauts ; ce sont les nouveaux essais qui prouvent les corrections.
 - Les six critères historiques sont tenus. Annotations, seuils et jeu connu ne changent pas.
 - **Durée :** environ 2,1 s sur ClawFedora entier, comme avant. Sur un projet inventé de 2 000 pages et 40 sous-projets aux commandes toutes homonymes : 3,0 s → 5,4 s, car le moteur examine des commandes qu'il écartait à tort.
+
+## 10. Quatrième candidat : CA-611-06
+
+**Le défaut, trouvé par ChatGPT.** Dans `DEMO_TEXT=$(printf x)#"`, le `#` fait partie du mot. Le moteur le prenait pour un commentaire, ratait le guillemet ouvert et lisait la suite du texte comme un réglage. Le nom privé arrivait jusqu'au rapport.
+
+**Confirmé avec le vrai Bash 5.2.** Les deux exemples de ChatGPT sont valides. Bash range tout le texte dans `DEMO_TEXT` ; `PRIVATE_FRAGMENT` n'existe pas.
+
+**La cause.** Le moteur décidait d'après le seul caractère placé avant le `#`. Or `)`, un accent grave ou une espace ne terminent pas toujours un mot. Quinze autres écritures avaient le même défaut, dont `$((1+1))#`, `(x)#`, `<(x)#`, `[[ x =~ (x)# ]]` et les indices de tableau.
+
+**La correction.** Le moteur retient ce que chaque parenthèse et chaque accent grave ouvre :
+
+| Ce qui se ferme | Le `#` collé juste après |
+| --- | --- |
+| Un morceau de mot : `$(…)`, accents graves, `$((…))`, `<(…)`, `NOM=(…)` | Du texte |
+| Un groupe de commandes : `(…)` en début de commande | Un commentaire |
+| Autre chose : motif, fonction, forme inconnue | Doute : aucun nom de ce fichier n'est montré |
+
+Un indice de tableau qui contient une espace suivie d'un `#`, ou un retour à la ligne, est aussi un doute. Aucune liste de mots sensibles, aucune exécution, aucune dépendance. Un seul fichier du moteur change.
+
+**Essais ajoutés : 32.** 19 échouent sur le troisième candidat et réussissent maintenant. 8 témoins (vrais commentaires, vrais indices) et 5 essais de durée réussissaient déjà. Les 25 premiers cas sont comparés au vrai Bash à chaque passage de la suite.
+
+**Tirage au hasard, comparé au vrai Bash.** 12 858 scripts valides, dont 9 580 avec les écritures de ce constat : aucun nom que Bash n'a pas réglé. Sur un même tirage de 1 393 scripts, le troisième candidat en montrait dans 49 et la nouvelle règle dans aucun. Un tirage ne prouve pas l'absence de tout autre cas.
+
+**Mesures.** Moteur figé dans `d2a51f00773c3e7ddce848cff4da1b3cd8339b78` avant de mesurer. Tous les jeux de la partie 9 donnent des listes identiques, cas par cas : ni gain, ni perte, ni page de trop. [Détail](preuves/G11_6_MESURES_CA611_06.json).
+
+- Aucun réglage de ClawFedora ou d'OpsDesk n'est perdu par rapport au troisième candidat.
+- Durées, mesurées à la suite sur la même machine : ClawFedora entier 2,2 s avant et après ; projet inventé de 2 000 pages 5,7 s avant, 5,5 s après.
+
+**Limites.** Le moteur se tait sur tout un fichier dans quelques écritures rares et valides : `f()# note`, `commande |# note`, `if (vrai # note`. Il peut alors oublier une page, pas montrer un texte privé.
+
+Second jeu réservé : `NOT_RUN`.
 
 ## Refaire les mesures
 

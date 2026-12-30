@@ -20,6 +20,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - CA-611-04 : un texte sur plusieurs lignes, un bloc ou un guillemet échappé ne peut plus donner un faux nom de réglage dans un rapport. Dans le doute, le moteur se tait.
 - CA-611-05 : une commande retirée n'est plus cachée par la même commande d'un autre dossier. Quand la page ne dit pas où la taper, le rapport demande de vérifier.
 - Mesures connues identiques cas par cas. [Résultats](docs/validation/G11_6_RESULTATS.md#9-troisième-candidat-ca-611-04-et-ca-611-05).
+- CA-611-06, quatrième candidat : un `#` collé à `$(…)`, à des accents graves ou à une autre partie de mot n'est plus pris pour un commentaire. Un texte privé ne devient plus un nom de réglage. [Détail](docs/validation/G11_6_RESULTATS.md#10-quatrième-candidat-ca-611-06).
 
 ### Qualification logicielle G11-5A — 29 décembre 2026
 
