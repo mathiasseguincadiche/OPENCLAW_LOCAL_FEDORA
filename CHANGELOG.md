@@ -15,6 +15,13 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - CA-612-02 : la comparaison des deux npm exige un résultat écrit à l'avance pour chaque cas. Deux npm qui échouent pareil ne passent plus.
 - CA-612-03 : la CI lance aussi un vrai OpenClaw pour l'exposition à `minimatch`. La configuration est mesurée avant et après chaque agent et chaque demande ; une preuve périmée, absente ou interrompue est refusée.
 
+### Repérage des conséquences, sixième candidat — 30 décembre 2026
+
+- CA-611-07 : un rapprochement par sujet ne prend que la place laissée par les autres indices, dans la liste à lire comme dans le résumé pour un agent.
+- CA-611-08 : un fichier illisible ou trop gros n'est plus comparé comme s'il était vide.
+- CA-611-09 : une règle déclarée ou une contradiction suffit ; le dernier recours ne s'y ajoute plus.
+- CA-611-10 : grandes pages répétitives comparées bien plus vite, travail borné, limite atteinte toujours écrite. [Mesures](docs/validation/G11_6_RESULTATS.md#13-sixième-candidat-ca-611-07-à-ca-611-10).
+
 ### Repérage des conséquences, cinquième candidat — 30 décembre 2026
 
 - Second jeu réservé joué par ChatGPT sur le quatrième candidat : `FAIL`, aucun gain de rappel implicite. [Résultat](docs/validation/G11_6_RESULTATS.md#11-second-jeu-réservé--fail).

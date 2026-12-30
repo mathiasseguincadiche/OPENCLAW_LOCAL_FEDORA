@@ -12,7 +12,9 @@
 >
 > **Qualification du quatrième candidat, 30 décembre 2026 : `FAIL`.** ChatGPT a joué le second jeu réservé : aucun gain de rappel implicite ([partie 11](#11-second-jeu-réservé--fail)).
 >
-> **Cinquième candidat, 30 décembre 2026.** Le moteur sait maintenant rapprocher un changement et une page qui parlent du même sujet sans mot commun ([partie 12](#12-cinquième-candidat)). **C'est lui qui est à qualifier**, avec un troisième jeu réservé : `NOT_RUN`.
+> **Cinquième candidat, 30 décembre 2026.** Le moteur sait maintenant rapprocher un changement et une page qui parlent du même sujet sans mot commun ([partie 12](#12-cinquième-candidat)). Contre-audit de ChatGPT : `FAIL`, quatre défauts. Le troisième jeu réservé n'a pas été ouvert.
+>
+> **Sixième candidat, 30 décembre 2026.** Les quatre défauts, CA-611-07 à CA-611-10, sont corrigés ([partie 13](#13-sixième-candidat-ca-611-07-à-ca-611-10)). **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -97,13 +99,13 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 - Le texte d'une page sert à la trouver, jamais à donner un ordre à un agent.
 - **Retour arrière :** reprendre les deux fichiers de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
 
-| Fichier | SHA-256 du second candidat | SHA-256 du troisième candidat | SHA-256 du quatrième candidat | SHA-256 du **cinquième candidat** |
-| --- | --- | --- | --- | --- |
-| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` | `a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3` | inchangé | `c869ff52f6eeb0af3a352408e7ac9db60a4ede61f587412e3e15599d19903781` |
-| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` | `fa4b3371016de030583213f32fddf32faedf8a83338ff59e57810cfa85fe9e18` | `997505daa234b18bbe3de2f3ccf316ba40c3aff7879f52baf2491214ed0b816a` | `497df1a6dd7587b5e61b210876ba42963d30a216d3750f282fe5cce419ec0592` |
-| `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b` | inchangé | inchangé | inchangé |
-| `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19` | inchangé | inchangé | inchangé |
-| `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2` | inchangé | inchangé | inchangé |
+| Fichier | SHA-256 du second candidat | SHA-256 du troisième candidat | SHA-256 du quatrième candidat | SHA-256 du cinquième candidat | SHA-256 du **sixième candidat** |
+| --- | --- | --- | --- | --- | --- |
+| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` | `a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3` | inchangé | `c869ff52f6eeb0af3a352408e7ac9db60a4ede61f587412e3e15599d19903781` | `cac97d3d41a9d78eebea8cf354ad2d99876475028cdddeb7c0bcadef5b056f64` |
+| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` | `fa4b3371016de030583213f32fddf32faedf8a83338ff59e57810cfa85fe9e18` | `997505daa234b18bbe3de2f3ccf316ba40c3aff7879f52baf2491214ed0b816a` | `497df1a6dd7587b5e61b210876ba42963d30a216d3750f282fe5cce419ec0592` | `3f982aa551299dcd6d5ba316d7c1b74da46afe9cfe30b639c1095dd9edf84e4d` |
+| `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b` | inchangé | inchangé | inchangé | inchangé |
+| `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19` | inchangé | inchangé | inchangé | inchangé |
+| `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2` | inchangé | inchangé | inchangé | inchangé |
 
 ## 6. Critères
 
@@ -120,7 +122,7 @@ Premier candidat, durée du jeu connu : 2,4 s → 2,6 à 2,8 s selon la charge. 
 
 ## 7. Pour la qualification indépendante
 
-Le troisième jeu réservé, `G11-OPT-RESERVE-v3.zip`, SHA-256 `c7bbebcbc4f1ae819670719926d8f7e3b4088561c573e5dc429a29698b8e0fc8`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du **cinquième candidat** en partie 5, et le nom et l'empreinte du nouveau ZIP.
+Le troisième jeu réservé, `G11-OPT-RESERVE-v3.zip`, SHA-256 `c7bbebcbc4f1ae819670719926d8f7e3b4088561c573e5dc429a29698b8e0fc8`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du **sixième candidat** en partie 5, et le nom et l'empreinte du nouveau ZIP.
 
 Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71` : c'est la référence du contrat. La comparaison avec le quatrième candidat, `27d12dcceec96c134ce0726239df007feea68cbf`, est un complément.
 
@@ -362,6 +364,50 @@ Le motif ne montre **aucun mot lu dans le contenu modifié**, même un mot banal
 - Un changement interne sans effet peut encore proposer une page inutile : le moteur ne comprend pas ce que fait le code.
 - Dès qu'un indice existe, le dernier recours ne sert pas. Une seconde page peut donc rester oubliée.
 - **Le contrôle a été joué deux fois**, avec des résultats identiques. Entre les deux, une retouche : une version corrective seule ne propose plus rien. Elle vient d'un essai existant du réglage, qui n'a pas été assoupli.
+
+## 13. Sixième candidat : CA-611-07 à CA-611-10
+
+Moteur figé : `e21a418b70cee1c9b7438abf194793134713b065`. [Détail cas par cas](preuves/G11_6_MESURES_CANDIDAT_6.json).
+
+ChatGPT a contre-audité le cinquième candidat : **`FAIL`**. Il a confirmé le gain sur les projets de contrôle, et trouvé quatre défauts. Tous ont été reproduits avant correction. Il n'a pas ouvert le troisième jeu réservé.
+
+| Constat | Défaut | Correction |
+| --- | --- | --- |
+| **CA-611-07**, bloquant | Quand la lecture immédiate était pleine, un rapprochement par sujet pouvait prendre la place d'une page déjà trouvée | Il ne prend que la place restante. Il ne passe devant aucun autre indice et ne compte pas comme un motif de plus. Sans place, il va en seconde liste |
+| CA-611-08 | Un fichier illisible ou trop gros était traité comme vide | Pas de rapprochement sans les deux versions ; le rapport dit « contenu non comparé ». Un fichier vraiment absent ou vide reste comparé |
+| CA-611-09 | Le dernier recours servait même quand une règle déclarée ou une contradiction répondait déjà | **Règle choisie : toute réponse suffit** (règle déclarée, contradiction, indice fort ou moyen). Seuls des indices faibles laissent le dernier recours agir |
+| CA-611-10 | Temps et mémoire excessifs sur de grandes pages répétitives | Deux passages équivalents comptent une fois ; seules les notions utiles sont gardées ; le travail est borné |
+
+**Deux défauts voisins, trouvés en corrigeant :**
+
+- Le résumé envoyé à un agent, limité en taille, pouvait perdre des pages établies à cause d'un rapprochement. Les rapprochements en sortent maintenant les premiers, et le total reste compté.
+- `NAMED_BY_SOURCE` disait « nomme maintenant cette page » sans pouvoir lire l'ancienne version. Il se tait dans ce cas.
+
+**Les plafonds ne changent pas.** Les bornes de travail sont nouvelles : 6 millions de caractères de pages (ClawFedora en compte 2,8) et 3 millions de comparaisons. Une borne atteinte est écrite dans les limites du rapport et à côté de chaque fichier concerné. Au-delà, les pages les plus courtes et les changements les moins coûteux passent d'abord.
+
+### Mesures
+
+- **Mêmes pages retrouvées que le cinquième candidat sur les 267 cas**, et aucune perte depuis le quatrième. Les tableaux de la partie 12 restent valables, sauf un : OpsDesk contrôle propose une page inutile de moins (36 / 74, soit 48,6 % au lieu de 48,0 %).
+- Depuis la référence historique, seules les trois pages d'OpsDesk décrites en partie 12 passent en seconde liste.
+- 150 projets tirés au hasard : rapprochements identiques à ceux du cinquième candidat, ligne pour ligne. L'accélération ne change donc pas le résultat.
+- 12 projets tirés au hasard, lecture pleine ou non : avec ou sans rapprochement, les pages établies restent les mêmes, dans le même ordre.
+
+| Durée et mémoire, dans le conteneur | 4e | 5e | **6e** |
+| --- | --- | --- | --- |
+| 25 fichiers, 30 000 paragraphes répétés | 0,1 s, 36 Mio | 6,1 s, 78 Mio | **0,1 s, 36 Mio** |
+| 500 fichiers, 100 000 paragraphes répétés | 0,7 s, 52 Mio | non joué, trop long | **0,5 s, 53 Mio** |
+| 100 fichiers, 28 000 paragraphes tous différents | 0,2 s, 40 Mio | 35,2 s, 100 Mio | **0,6 s, 45 Mio** |
+| 24 Mo de pages (borne atteinte et dite) | 3,9 s, 203 Mio | 18,7 s, 846 Mio | **3,9 s, 209 Mio** |
+| 40 commits réels de ClawFedora, moyenne de deux passages | 25,7 s | 37,3 s | **32,6 s** |
+
+Sur ClawFedora, une analyse prend donc environ 0,17 s de plus qu'au quatrième candidat.
+
+### Limites
+
+- Les limites de la partie 12 demeurent : projets et vocabulaire écrits par le développeur, métiers absents non reconnus, pages parfois inutiles.
+- Une règle déclarée fait taire le dernier recours pour ce fichier : une autre page utile peut rester oubliée. Aucun cas mesuré n'est touché.
+- **Confidentialité, réserve de ChatGPT :** aucun mot privé n'est montré, mais un texte privé peut influencer le choix d'une page et le nombre de notions annoncé.
+- Une règle à valeur déclencheuse (`contains`) lit encore un contenu illisible comme vide. C'est le comportement de l'ancien moteur : au pire, il demande une relecture de trop. Si les deux versions sont illisibles, la règle ne se déclenche pas, mais le rapport dit « contenu non comparé ».
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`.
 
