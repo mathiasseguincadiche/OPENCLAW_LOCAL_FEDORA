@@ -11,7 +11,7 @@
 | Exceptions npm | 0 | 0 |
 | Installation autorisée | Oui | **Non, en attente de Mathias** |
 
-**Décision demandée :** les deux alertes modérées restantes viennent de la copie de `minimatch` d'OpenClaw. Les corriger casse une fonction d'OpenClaw. Voir [les options](#ce-qui-reste--minimatch-dans-openclaw).
+**Décision de Mathias, le 30 décembre : option A.** Les deux alertes modérées restantes viennent de la copie de `minimatch` d'OpenClaw. Les corriger casse une fonction d'OpenClaw. L'OpenClaw officiel est gardé tel quel. Voir [les options](#ce-qui-reste--minimatch-dans-openclaw).
 
 ## Les dix alertes
 
@@ -83,7 +83,7 @@ Même processus qu'avant, avec trois ajouts :
 | Verrou de npm régénéré deux fois, dossiers séparés | Identique |
 | Archive et ZIP produits deux fois | Identiques |
 | Essais de npm reconstruit (archive, puis archive livrée) | 24/24, puis 24/24 |
-| npm officiel contre npm reconstruit : espaces de travail, `npm query`, `pack`, `diff`, aide, cache, règles TUF | 31/31 réponses identiques |
+| npm officiel contre npm reconstruit : espaces de travail, `npm query`, `pack`, `diff`, aide, cache, règles TUF | 37/37 résultats attendus et identiques ([comparaison renforcée](#comparaison-des-deux-npm--ca-612-02) le 30 décembre) |
 | Audit strict de l'archive npm (143 paquets) | PASS, aucune alerte |
 | Audit strict de la livraison (530 paquets, 556 versions) | PASS, 0 critique, 0 élevée, 2 modérées, 0 faible, 0 exception |
 | Paquets modifiés hors de npm | **Aucun** : 41 367 fichiers installés, dont tout OpenClaw, sont identiques octet pour octet. Seul l'index écrit par npm lui-même change |
@@ -107,19 +107,74 @@ OpenClaw 2026.12.21 demande `minimatch` **10.2.6 exactement**. La 2026.12.23, de
 
 Les autres usages d'OpenClaw ont été comparés sur 180 000 couples motif et chemin tirés au sort : seuls quelques motifs rares (`!(a)`, `*(a|b)`) diffèrent, face à un chemin vide.
 
-**Exposition réelle, d'après la lecture du code :**
-
-- calcul très long : il faut fournir soi-même un motif piégé, avec un réglage qu'OpenClaw n'active que pour les dossiers de mémoire supplémentaires. Ces motifs viennent de la configuration, pas des documents ni du modèle. ClawFedora ne les utilise pas ;
-- `escape()` : OpenClaw ne l'emploie que pour un chemin complet, commençant par `/`, relu ensuite par systemd. Les cas de l'avis (`!` ou `#` au début, accolades) ne s'y appliquent pas.
+L'exposition réelle est mesurée [plus bas](#exposition-mesurée--ca-612-01).
 
 | Option | Alertes restantes | Conséquence |
 | --- | --- | --- |
-| **A. Garder la version d'OpenClaw (recommandé)** | 2 modérées | Aucun changement d'OpenClaw. L'audit strict passe sans exception. À revoir à chaque nouvelle version d'OpenClaw |
+| **A. Garder la version d'OpenClaw (validée)** | 2 modérées | Aucun changement d'OpenClaw. L'audit strict passe sans exception. À revoir à chaque nouvelle version d'OpenClaw |
 | B. Imposer `minimatch` 11 | 0 | Fonction systemd cassée sans message. ClawFedora ne s'en sert pas aujourd'hui, mais OpenClaw n'est plus dans l'état prévu par ses auteurs |
 | C. Imposer `minimatch` 11 et corriger OpenClaw nous-mêmes | 0 | Il faut modifier et maintenir OpenClaw. L'archive officielle n'est plus vérifiable telle quelle |
 | D. Attendre OpenClaw pour tout corriger | 10 | `main` et toutes les PR restent bloquées, sans date connue |
 
-Ce lot applique l'option A : c'est la base commune à A, B et C. **Mathias décide.**
+**Option A validée par Mathias le 30 décembre 2026.** Elle vaut pour ces deux avis seulement, dans ClawFedora tel qu'il est configuré. Elle ne dit pas que les failles n'existent pas, et n'accepte pas d'avance un futur avis sur `minimatch`. Elle n'approuve ni la fusion, ni l'archive, ni l'installation.
+
+## Exposition mesurée : CA-612-01
+
+Le contre-audit de ChatGPT demandait une preuve, pas une lecture du code. `check_minimatch_exposure.py` relève les usages, rejoue les deux avis et appelle les vraies fonctions d'OpenClaw. Il tourne dans la CI et **échoue si un usage, un réglage ou un résultat change**. Avec `--gateway`, il lance aussi un vrai OpenClaw dans la configuration de production ; cette partie est jouée à la main.
+
+| Avis | Classement |
+| --- | --- |
+| GHSA-g3hv-75wg-m249, CVE-2026-118764 : calcul très long | **Atteignable sous certaines conditions administratives** |
+| GHSA-c859-jr93-m5j4, CVE-2026-140006 : `escape()` incomplet | **Non atteignable dans la configuration vérifiée** |
+
+### Les usages dans OpenClaw 2026.12.21
+
+Huit fichiers citent `minimatch`, et non six comme écrit d'abord. Deux le chargent sans s'en servir. Les six autres font neuf appels.
+
+| Avis | Fonction concernée | Origine des données | Accessible aux agents | Protection existante | Risque résiduel | Preuve |
+| --- | --- | --- | --- | --- | --- | --- |
+| g3hv | Dossiers de mémoire en plus (`extraPaths`, `excludePaths`), 3 appels, **niveau 2** | Configuration, écrite par l'administrateur | Non : outils de configuration, d'écriture et de commande refusés aux sept rôles | Réglage absent, mémoire éteinte, droit `operator.admin` exigé | Un administrateur écrit un motif piégé **et** rallume la mémoire : OpenClaw peut se bloquer | Avis reproduit avec la vraie fonction : 64 variantes pour 6 répétitions. Essai dans OpenClaw |
+| g3hv | Fichiers de démarrage des agents, niveau 1 | Configuration d'un greffon interne | Non | Greffon absent. L'étape vulnérable ne s'exécute pas sous le niveau 2 | Aucun connu | Étape comptée : 0 passage aux niveaux 0 et 1 |
+| g3hv | Transfert de fichiers entre appareils, 2 appels, niveau 1 | Configuration de ce greffon | Non | Greffon hors de la liste autorisée, et même niveau 1 | Aucun connu | Idem |
+| g3hv | Lecture des fichiers d'environnement de systemd, niveau 0 | Fichier de service, écrit par l'installation | Non | Niveau 0 | Aucun connu | Idem |
+| c859 | Écriture du fichier de service systemd | Dossier d'état, plus un nom fixe | Non | Relu par systemd, qui n'interprète ni `!`, ni `#`, ni accolades | Aucun écart trouvé sur 25 noms piégés | Relecture par `minimatch` et par la fonction `glob` du système |
+| c859 | Mise à jour d'OpenClaw par lui-même | Dossier temporaire créé par OpenClaw | Non | Mise à jour refusée | Même fonction `escape()` ; ce trajet n'est pas exécuté | Même essai de `escape()` ; appel relevé dans le code |
+
+### D'où peut venir un motif
+
+| Source | Peut-elle fournir un motif ou un chemin à ces fonctions ? |
+| --- | --- |
+| Administrateur | **Oui**, par la configuration. OpenClaw a accepté le réglage piégé, ce qui montre que l'essai est valable |
+| Utilisateur quotidien | Non : `config.patch`, `config.set` et `config.apply` refusés ; `/config set` dans une discussion ne change rien |
+| Agents | Non : pour chacun des sept rôles, le modèle demande lui-même le changement ; la configuration reste identique |
+| Documents, dépôts GitHub, Notion | Aucun chemin trouvé dans le code. Leur texte arrive aux agents comme des données, et le motif piégé écrit dans une discussion n'est jamais compilé |
+| Noms de fichiers sur le disque | Ils sont comparés à un motif, ils n'en deviennent pas un |
+
+Pendant sept échanges, un témoin a noté chaque motif compilé par ce `minimatch` : **aucun**. Même après l'écriture du réglage piégé par l'administrateur, rien n'est compilé, car la mémoire reste éteinte. Le témoin est contrôlé : sur la vraie fonction de mémoire, il voit bien le motif.
+
+### `escape()` : pourquoi un chemin complet ne suffisait pas
+
+L'avis a quatre cas, tous reproduits. Deux exigent un `!` ou un `#` en tête : un chemin complet les écarte. Le troisième, une barre oblique inverse suivie d'accolades, **peut arriver dans un chemin complet**. Ce qui protège est donc la relecture : ni OpenClaw ni systemd n'y développent les accolades. Le quatrième demande un mode Windows qu'OpenClaw n'utilise pas ici. Dans un dossier rempli de fichiers leurres, chacun des 25 noms écrits par OpenClaw ne désigne que son propre fichier.
+
+### Copies fondues dans d'autres fichiers
+
+L'audit npm ne voit pas trois copies de `minimatch` incluses dans d'autres paquets : deux fichiers de `glob` dans npm, un de `playwright-core` dans OpenClaw. Les trois contiennent déjà les deux corrections.
+
+### Ce que cette mesure ne prouve pas
+
+- L'absence de chemin vient d'une lecture du code et de sept échanges avec des modèles simulés. Ce n'est pas une preuve pour tous les usages possibles.
+- `glob` est celui de ce conteneur, avec les options de systemd. Un vrai service systemd n'a pas été lancé.
+- Rallumer la mémoire d'OpenClaw, autoriser le transfert de fichiers ou changer de version oblige à refaire cette analyse.
+
+[Relevé](../../validation/evidence-npm-2026-12-29/minimatch-report.json) (SHA-256 `60b754fc0f20ffb41511e340d6fbfd909a2715a6e7e2d32da1da995a32ab3282`).
+
+## Comparaison des deux npm : CA-612-02
+
+La comparaison acceptait deux npm qui échouent de la même façon. **Le défaut était réel, pas seulement possible** : le cas `cache-add` échouait des deux côtés et comptait comme réussi. npm 12.2.3 officiel refuse d'ajouter un dossier au cache, avec ou sans nos versions. Un autre cas, `:attr(keywords…)`, ne rendait rien.
+
+Désormais, chaque cas a un résultat attendu, écrit à l'avance. Chaque npm est d'abord jugé seul, puis les deux sont comparés. Sont refusés : un échec partagé, une réponse vide, un délai dépassé, un arrêt anormal, un cas non joué et tout écart de contenu.
+
+Les 31 cas sont gardés. Six s'ajoutent : l'ajout d'une archive au cache, qui marche, sa fabrication, deux recherches qui trouvent quelque chose, et deux refus voulus. Résultat : **37/37**, dont 34 réussites et 3 refus attendus. L'archive npm ne change pas.
 
 ## Réserves
 
@@ -127,4 +182,4 @@ Ce lot applique l'option A : c'est la base commune à A, B et C. **Mathias déci
 - Les alertes ne sont corrigées qu'au 29 décembre 2026. `tar`, `glob` et `minimatch` publient très souvent ; un nouvel avis peut encore bloquer.
 - Comme les précédentes, l'archive npm n'embarque pas les pages d'aide de npm. L'essai de recherche d'aide lui prête celles du npm officiel.
 - Les autres séries natives ne sont pas rejouées : aucun fichier d'OpenClaw ne change.
-- Contre-audit indépendant de ChatGPT : `NOT_RUN`. Essais sur le PC Fedora : `NOT_RUN`.
+- Contre-audit indépendant de ChatGPT sur `7b95aa02` : `GO_MERGE_WITH_RESERVATIONS`, avec CA-612-01 et CA-612-02. Contre-audit des corrections : `NOT_RUN`. Essais sur le PC Fedora : `NOT_RUN`.

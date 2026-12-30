@@ -175,7 +175,7 @@ def _toolkit(variant: str) -> Callable[[dict[str, Any], Path], None]:
 def _gateway(cli: str, tool_dirs: list[str],
              mutate: Callable[[dict[str, Any], Path], None] | None,
              cleanup: dict[str, Any], *, gate: bool = True,
-             witness: bool = False) -> Iterator[tuple[probe.Probe, Path]]:
+             witness: bool | Path = False) -> Iterator[tuple[probe.Probe, Path]]:
     with tempfile.TemporaryDirectory(prefix="g05-t2b-") as temporary, \
             contextlib.ExitStack() as stack:
         runtime = Path(temporary)
@@ -189,7 +189,8 @@ def _gateway(cli: str, tool_dirs: list[str],
             mutate(config, runtime)
             path.write_text(json.dumps(config))
         if witness:
-            env["NODE_OPTIONS"] = f"--require {NET_WITNESS}"
+            module = witness if isinstance(witness, Path) else NET_WITNESS
+            env["NODE_OPTIONS"] = f"--require {module}"
             env["G05_NET_WITNESS"] = str(runtime / "net-witness.jsonl")
         os.environ.clear()
         os.environ.update(env)

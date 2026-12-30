@@ -454,7 +454,7 @@ jobs:
           root="$RUNNER_TEMP/native-candidate"
           py="$(command -v python)"
           native_path="$root/staged/node_modules/.bin:$(dirname "$(command -v node)"):$(dirname "$py"):/usr/bin:/bin"
-          for check in check_openclaw_schema.py check_agent_toolkit.py check_prompt_size.py \
+          for check in check_minimatch_exposure.py check_openclaw_schema.py check_agent_toolkit.py check_prompt_size.py \
             check_termination_contract.py; do
             # The fake Ollama probe requires loopback; no external interfaces exist.
             sudo unshare --net -- bash -c '

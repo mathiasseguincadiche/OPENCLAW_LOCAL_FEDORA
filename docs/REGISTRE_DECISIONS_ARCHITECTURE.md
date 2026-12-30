@@ -250,6 +250,16 @@ Mathias valide l'orientation de l'[étude G11-0](ARCHITECTURE_G11_GESTION_CHANGE
 
 Deux règles s'y ajoutent : une décision documentaire tombe quand sa source change, et l'analyse locale part seule après une livraison validée. Aucune ne permet de publier.
 
+## D-NPM-1 — `minimatch` d'OpenClaw (décidée le 30 décembre 2026)
+
+**Option A validée par Mathias** : garder l'OpenClaw officiel 2026.12.21 avec son `minimatch` 10.2.6, malgré deux avis modérés (GHSA-g3hv-75wg-m249 et GHSA-c859-jr93-m5j4). Imposer la version 11 casse sa lecture des fichiers systemd par motif.
+
+- La décision vaut pour ces deux avis, dans la configuration actuelle de ClawFedora. Un nouvel avis demande une nouvelle décision.
+- Elle est à revoir si la mémoire d'OpenClaw ou le transfert de fichiers sont activés, ou si OpenClaw change de version.
+- Elle ne vaut pas approbation de l'archive : fusion, qualification et installation restent trois décisions à part.
+
+[Exposition mesurée et options](audits/2026-12-29/README.md#exposition-mesurée--ca-612-01).
+
 ## À décider
 
 | Sujet | Constat | Options |

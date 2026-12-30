@@ -1,6 +1,8 @@
 "use strict";
 // Compares the official npm 12.2.3 with the derived one on every path that uses glob,
-// minimatch or postcss-selector-parser. Same synthetic project, offline, same answers.
+// minimatch or postcss-selector-parser. Same synthetic project, offline.
+// CA-612-02: two npm that fail alike are not equivalent. Every scenario states its expected
+// result; each npm is judged against it first, and only then compared with the other.
 // Usage: node compare_npm_matchers.cjs OFFICIAL_TREE DERIVED_TREE REPORT.json
 
 const assert = require("node:assert/strict");
@@ -37,7 +39,8 @@ function project(root) {
     "packages/alpha/docs/a.md": "1\n", "packages/alpha/docs/b.txt": "1\n",
     "packages/alpha/docs/c.png": "1\n", "packages/alpha/a.json": "{}\n",
     "packages/alpha/c.json": "{}\n", "packages/alpha/README.md": "1\n",
-    "packages/beta/package.json": { name: "@synthetic/beta", version: "2.1.0", license: "MIT" },
+    "packages/beta/package.json": { name: "@synthetic/beta", version: "2.1.0", license: "MIT",
+      contributors: [{ name: "Synthetic" }] },
     "packages/beta/.npmignore": "*.log\n/build\n!keep.log\n**/tmp/*\n\\#odd\n[xy]?.js\n",
     "packages/beta/index.js": "1\n", "packages/beta/a.log": "1\n", "packages/beta/keep.log": "1\n",
     "packages/beta/build/out.js": "1\n", "packages/beta/sub/build/out.js": "1\n",
@@ -61,8 +64,92 @@ function project(root) {
   return app;
 }
 
-function answers(tree, root) {
-  const app = project(root);
+const WORKSPACES = ["@synthetic/alpha", "@synthetic/beta", "gamma", "one", "two"];
+const query = (selector, names) => ({ name: `query ${selector}`, args: ["query", selector], names });
+const filter = (value, lines) => ({
+  name: `workspace-filter ${value}`, args: ["pkg", "get", "version", `--workspace=${value}`], lines });
+
+// Expected results. Positive unless `fails` gives the error expected from npm; `nothing`
+// names the few successes whose answer is empty on purpose. An answer is read as sorted
+// lines, package names (`names`), packed files (`files`) or JSON keys (`keys`).
+const SCENARIOS = [
+  { name: "workspaces-install", args: ["install"], contains: ["added 5 packages"] },
+  { name: "workspaces-lock", read: "package-lock.json", keys: ["", "extra/one", "extra/two",
+    ...WORKSPACES.map(name => `node_modules/${name}`), "packages/alpha", "packages/beta", "tools/deep/gamma"] },
+  { name: "workspaces-ls", args: ["ls", "--all", "--json"], keys: WORKSPACES },
+  filter("packages", ["@synthetic/alpha 1.0.0", "@synthetic/beta 2.1.0"]),
+  filter("packages/alpha", ["@synthetic/alpha 1.0.0"]),
+  filter("./extra", ["one 1.0.0", "two 1.0.0"]),
+  filter("gamma", ["gamma 3.0.0-rc.1"]),
+  filter("tools/deep", ["gamma 3.0.0-rc.1"]),
+  { ...filter("packages/ignored", undefined), name: "workspace-excluded", fails: "No workspaces found" },
+  query(".workspace", WORKSPACES),
+  query(":path(packages/*)", ["@synthetic/alpha", "@synthetic/beta"]),
+  query(":path(./tools/**)", ["gamma"]),
+  query(":not([name^='@synthetic'])", ["gamma", "matchers", "one", "two"]),
+  query(":root > .workspace:not(:path(extra/*)), [license=MIT]", ["@synthetic/alpha", "@synthetic/beta", "gamma"]),
+  query(":semver(^2.0.0)", ["@synthetic/beta"]),
+  // `:attr` reads nested objects, not a list of words: npm finds nothing in this form.
+  { ...query(":attr(keywords, [value=a])", undefined), nothing: true },
+  query(":attr(contributors, [name=Synthetic])", ["@synthetic/beta"]),
+  query("[keywords~=a]", ["@synthetic/alpha"]),
+  query("#gamma, #one", ["gamma", "one"]),
+  query(":is([version='1.0.0']):not(:private)", ["@synthetic/alpha", "one", "two"]),
+  { name: "query-invalid", args: ["query", ":unknown-pseudo"], fails: "unknown-pseudo" },
+  { name: "pack alpha", args: ["pack", "--dry-run", "--json", "./packages/alpha"],
+    files: ["README.md", "a.json", "docs/a.md", "docs/b.txt", "lib/deep/x.js", "lib/index.js", "package.json"] },
+  { name: "pack beta", args: ["pack", "--dry-run", "--json", "./packages/beta"],
+    files: ["(p) [q].js", ".hidden", "index.js", "keep.log", "package.json", "sub/build/out.js", "z1.js"] },
+  { name: "diff-all", diff: ["--diff-name-only"], lines: ["b.js", "lib/a.js", "lib/a.md", "package.json"] },
+  { name: "diff-extension", diff: ["--diff-name-only", "*.js"], lines: ["b.js", "lib/a.js"] },
+  { name: "diff-directory", diff: ["--diff-name-only", "lib/"], lines: ["lib/a.js", "lib/a.md"] },
+  { name: "diff-exact", diff: ["b.js"], contains: ["diff --git a/b.js b/b.js", "\n-old\n+new\n"] },
+  { name: "help-search", args: ["help-search", "workspaces", "selector", "--long"],
+    contains: ["npm help dependency-selectors", "npm query"], longer: 1000 },
+  // The official npm 12.2.3 refuses every directory here, whatever the options.
+  { name: "cache-add", args: root => ["cache", "add", `file:${root}/old`, "--allow-directory=all"],
+    fails: "DirFetcher requires either a tree or an Arborist constructor to pack" },
+  { name: "cache-pack", cwd: "old", args: root => ["pack", "--json", `--pack-destination=${root}`],
+    files: ["b.js", "lib/a.js", "lib/a.md", "package.json"] },
+  { name: "cache-add-archive", args: root => ["cache", "add", `file:${root}/diffed-1.0.0.tgz`, "--allow-file=all"],
+    nothing: true },
+  { name: "cache-ls", args: ["cache", "ls"], lines: ["app/packages/alpha", "app/packages/beta",
+    "diffed-1.0.0.tgz", "new", "old"].map(file => `pacote:tarball:file:<root>/${file}`) },
+  { name: "cache-verify", args: ["cache", "verify"], contains: ["Content verified: "],
+    // Sizes, dates and durations vary; the number of verified entries does not.
+    keep: /^Content verified: \d+/m },
+  { name: "cache-clean", args: ["cache", "clean", "--force"], nothing: true },
+  { name: "cache-emptied", probe: root => fs.existsSync(path.join(root, "cache/_cacache/content-v2")), value: false },
+  { name: "release-age-exclude", probe: releaseAge, value: [
+    [true, false, false, false, false], [true, false, false, false, false], [false, true, false, false, false],
+    [false, false, false, false, false], [false, false, false, false, true], [false, true, true, false, false]] },
+  { name: "tuf-delegated-paths", probe: delegatedPaths, value: [
+    [true, true, true, false, false, false, false], [false, false, false, true, false, false, false],
+    [false, false, false, false, false, true, false], [false, false, true, false, false, false, false],
+    [false, true, false, false, false, false, false], [false, true, true, false, false, false, true],
+    [false, false, false, false, false, false, false]] },
+];
+
+function releaseAge(root, tree) {
+  const load = createRequire(path.join(tree, "package.json"));
+  const { isReleaseAgeExcluded } = load("@npmcli/arborist/lib/release-age-exclude.js");
+  return ["@synthetic/*", "@synthetic/alpha", "al*", "!alpha", "#a", "{alpha,beta}"]
+    .map(pattern => ["@synthetic/alpha", "alpha", "beta", "@other/alpha", "#a"]
+      .map(name => isReleaseAgeExcluded(name, [pattern])));
+}
+
+function delegatedPaths(root, tree) {
+  const load = createRequire(path.join(tree, "package.json"));
+  const tuf = createRequire(load.resolve("@sigstore/tuf"));
+  const { DelegatedRole } = createRequire(tuf.resolve("tuf-js"))("@tufjs/models/dist/role.js");
+  return ["*", "registry.npmjs.org/*", "a/*/c", "a?.json", "[ab].json", "!a", "a/**"].map(pattern => {
+    const role = new DelegatedRole({ name: "r", keyIDs: ["k"], threshold: 1, terminating: false, paths: [pattern] });
+    return ["a", "a.json", "a1.json", "registry.npmjs.org/keys.json", "registry.npmjs.org/x/y", "a/b/c", ".h"]
+      .map(target => role.isDelegatedPath(target));
+  });
+}
+
+function runNpm(tree, root, args, cwd, timeout = 60000) {
   const env = {
     HOME: root, PATH: process.env.PATH, CI: "true", NO_COLOR: "1",
     npm_config_cache: path.join(root, "cache"), npm_config_offline: "true",
@@ -71,59 +158,103 @@ function answers(tree, root) {
     npm_config_userconfig: path.join(root, "user.npmrc"),
     npm_config_globalconfig: path.join(root, "global.npmrc"),
   };
+  const run = spawnSync(process.execPath, [path.join(tree, "bin/npm-cli.js"), ...args], {
+    cwd, env, encoding: "utf8", timeout, killSignal: "SIGKILL", maxBuffer: 16 * 1024 * 1024,
+  });
+  const clean = text => String(text ?? "").replaceAll(fs.realpathSync(root), "<root>").replaceAll(root, "<root>")
+    .replaceAll(tree, "<npm>").replace(/ in \d+m?s$/gm, "");
+  return { status: run.status, signal: run.signal, error: run.error?.code ?? null,
+    stdout: clean(run.stdout), stderr: clean(run.stderr) };
+}
+
+function answers(tree, root) {
+  const app = project(root);
   write(root, { "user.npmrc": "", "global.npmrc": "" });
   const result = {};
-  const clean = text => text.replaceAll(fs.realpathSync(root), "<root>").replaceAll(root, "<root>")
-    .replaceAll(tree, "<npm>").replace(/ in \d+m?s$/gm, "");
-  const npm = (name, args, cwd = app) => {
-    const run = spawnSync(process.execPath, [path.join(tree, "bin/npm-cli.js"), ...args], {
-      cwd, env, encoding: "utf8", timeout: 60000, maxBuffer: 16 * 1024 * 1024,
-    });
-    assert.equal(run.error, undefined);
-    result[name] = { status: run.status, stdout: clean(run.stdout) };
-    return run;
-  };
-  npm("workspaces-install", ["install"]);
-  result["workspaces-lock"] = JSON.parse(fs.readFileSync(path.join(app, "package-lock.json"), "utf8"));
-  npm("workspaces-ls", ["ls", "--all", "--json"]);
-  for (const filter of ["packages", "packages/alpha", "./extra", "gamma", "tools/deep"]) {
-    npm(`workspace-filter ${filter}`, ["pkg", "get", "version", `--workspace=${filter}`]);
+  for (const item of SCENARIOS) {
+    try {
+      if (item.probe) result[item.name] = { value: item.probe(root, tree) };
+      else if (item.read) result[item.name] = { value: JSON.parse(fs.readFileSync(path.join(app, item.read), "utf8")) };
+      else {
+        const args = item.diff ? ["diff", `--diff=file:${root}/old`, `--diff=file:${root}/new`,
+          "--allow-directory=all", ...item.diff] : typeof item.args === "function" ? item.args(root) : item.args;
+        result[item.name] = runNpm(tree, root, args, item.cwd ? path.join(root, item.cwd) : app);
+      }
+    } catch (error) {
+      result[item.name] = { thrown: String(error.message).slice(0, 500) };
+    }
   }
-  for (const selector of [
-    ".workspace", ":path(packages/*)", ":path(./tools/**)", ":not([name^='@synthetic'])",
-    ":root > .workspace:not(:path(extra/*)), [license=MIT]", ":semver(^2.0.0)",
-    ":attr(keywords, [value=a])", "#gamma, #one", ":is([version='1.0.0']):not(:private)",
-  ]) npm(`query ${selector}`, ["query", selector]);
-  for (const name of ["alpha", "beta"]) {
-    const run = npm(`pack ${name}`, ["pack", "--dry-run", "--json", `./packages/${name}`]);
-    assert.equal(run.status, 0, run.stderr);
-  }
-  const diff = ["diff", `--diff=file:${root}/old`, `--diff=file:${root}/new`, "--allow-directory=all"];
-  npm("diff-all", [...diff, "--diff-name-only"]);
-  npm("diff-extension", [...diff, "--diff-name-only", "*.js"]);
-  npm("diff-directory", [...diff, "--diff-name-only", "lib/"]);
-  npm("diff-exact", [...diff, "b.js"]);
-  npm("help-search", ["help-search", "workspaces", "selector", "--long"]);
-  npm("cache-add", ["cache", "add", `file:${root}/old`, "--allow-directory=all"]);
-  npm("cache-ls", ["cache", "ls"]);
-  result["cache-verify"] = npm("cache-verify", ["cache", "verify"]).status;
-  npm("cache-clean", ["cache", "clean", "--force"]);
-  result["cache-emptied"] = fs.existsSync(path.join(root, "cache/_cacache/content-v2"));
-
-  const load = createRequire(path.join(tree, "package.json"));
-  const { isReleaseAgeExcluded } = load("@npmcli/arborist/lib/release-age-exclude.js");
-  result["release-age-exclude"] = ["@synthetic/*", "@synthetic/alpha", "al*", "!alpha", "#a", "{alpha,beta}"]
-    .map(pattern => ["@synthetic/alpha", "alpha", "beta", "@other/alpha", "#a"]
-      .map(name => isReleaseAgeExcluded(name, [pattern])));
-  const tuf = createRequire(load.resolve("@sigstore/tuf"));
-  const { DelegatedRole } = createRequire(tuf.resolve("tuf-js"))("@tufjs/models/dist/role.js");
-  result["tuf-delegated-paths"] = ["*", "registry.npmjs.org/*", "a/*/c", "a?.json", "[ab].json", "!a", "a/**"]
-    .map(pattern => {
-      const role = new DelegatedRole({ name: "r", keyIDs: ["k"], threshold: 1, terminating: false, paths: [pattern] });
-      return ["a", "a.json", "a1.json", "registry.npmjs.org/keys.json", "registry.npmjs.org/x/y", "a/b/c", ".h"]
-        .map(target => role.isDelegatedPath(target));
-    });
   return result;
+}
+
+const firstError = text => String(text).split("\n").find(line => /^npm error (?!code )\S/.test(line)) ?? "";
+const same = (a, b) => { try { assert.deepStrictEqual(a, b); return true; } catch { return false; } };
+
+// What one npm got wrong in one scenario: an empty list when it did what is expected.
+function judge(item, got) {
+  if (!got) return ["not run"];
+  if (got.thrown) return [`stopped: ${got.thrown}`];
+  if ("value" in item) return same(got.value, item.value) ? [] : ["unexpected value"];
+  if (item.read) return same(Object.keys(got.value?.packages ?? {}).sort(), [...item.keys].sort()) ? [] : ["unexpected keys"];
+  const problems = [];
+  if (got.error || got.signal) return [`abnormal end: ${got.error ?? got.signal}`];
+  if (item.fails) {
+    if (got.status !== 1) problems.push(`status ${got.status}, 1 expected`);
+    if (!firstError(got.stderr).includes(item.fails)) problems.push("another error than the expected one");
+    return problems;
+  }
+  if (got.status !== 0) return [`status ${got.status}, 0 expected: ${firstError(got.stderr)}`];
+  const text = got.stdout;
+  if (item.nothing) {
+    if (!["", "[]"].includes(text.trim())) problems.push("an answer where none is expected");
+    return problems;
+  }
+  if (!text.trim()) return ["empty answer"];
+  if (item.contains) {
+    for (const part of item.contains) if (!text.includes(part)) problems.push(`missing: ${part.trim()}`);
+    if (item.longer && text.length <= item.longer) problems.push("answer too short");
+    return problems;
+  }
+  let found;
+  try {
+    if (item.lines) found = text.trim().split("\n");
+    else {
+      const data = JSON.parse(text);
+      if (item.names) found = data.map(entry => entry.name);
+      else if (item.files) found = Object.values(data).flatMap(entry => entry.files.map(file => file.path));
+      else if (item.keys) found = Object.keys(data.dependencies);
+    }
+  } catch { return ["unreadable answer"]; }
+  const wanted = item.lines ?? item.names ?? item.files ?? item.keys;
+  // A scenario without a stated result proves nothing: refused here, not skipped.
+  if (!wanted?.length) return ["no expected result stated"];
+  return same([...found].sort(), [...wanted].sort()) ? [] : [`unexpected answer: ${JSON.stringify(found).slice(0, 300)}`];
+}
+
+// What the two npm must share beyond the expected result: the whole answer.
+function comparable(item, got) {
+  if (!got || "thrown" in got || "value" in got) return got;
+  return { status: got.status, answer: item.keep ? got.stdout.match(item.keep)?.[0] ?? got.stdout : got.stdout,
+    error: item.fails ? firstError(got.stderr) : "" };
+}
+
+function assess(official, derived, scenarios = SCENARIOS) {
+  const cases = scenarios.map(item => {
+    const problems = [
+      ...judge(item, official[item.name]).map(text => `official: ${text}`),
+      ...judge(item, derived[item.name]).map(text => `derived: ${text}`),
+    ];
+    if (!same(comparable(item, official[item.name]), comparable(item, derived[item.name]))) problems.push("different answers");
+    return { name: item.name, kind: item.fails ? "negative" : "positive", passed: !problems.length, problems };
+  });
+  const names = scenarios.map(item => item.name);
+  for (const name of new Set([...Object.keys(official), ...Object.keys(derived)])) {
+    if (!names.includes(name)) cases.push({ name, kind: "?", passed: false, problems: ["scenario not declared"] });
+  }
+  if (new Set(names).size !== names.length || !names.length) {
+    cases.push({ name: "scenarios", kind: "?", passed: false, problems: ["duplicate or missing scenarios"] });
+  }
+  return { passed: cases.every(item => item.passed), cases };
 }
 
 function main() {
@@ -139,30 +270,21 @@ function main() {
     const copy = path.join(work, "derived");
     fs.cpSync(derived, copy, { recursive: true, verbatimSymlinks: true });
     fs.cpSync(path.join(official, "docs"), path.join(copy, "docs"), { recursive: true });
-    const after = answers(copy, path.join(work, "b"));
-    const cases = Object.keys(before).map(name => {
-      try { assert.deepEqual(after[name], before[name]); return { name, same: true }; } catch (error) {
-        return { name, same: false, detail: error.message.slice(0, 2000) };
-      }
-    });
-    // An answer that is empty everywhere would prove nothing.
-    const useful = before["workspaces-install"].status === 0 && before["diff-all"].stdout.includes("lib/a.md") &&
-      before["query :path(packages/*)"].stdout.includes("@synthetic/alpha") &&
-      before["help-search"].stdout.length > 1000 && before["cache-ls"].stdout.length > 0 &&
-      before["tuf-delegated-paths"].flat().includes(true) && before["release-age-exclude"].flat().includes(true);
-    const passed = useful && cases.every(item => item.same) &&
-      Object.keys(after).length === cases.length;
+    const { passed, cases } = assess(before, answers(copy, path.join(work, "b")));
     fs.writeFileSync(report, JSON.stringify({
-      schema: 1, assessment: passed ? "NPM_MATCHERS_SAME_ANSWERS" : "NPM_MATCHERS_DIFFER",
-      official: versions(official), derived: versions(derived),
-      useful, tested: cases.length, cases,
+      schema: 2, assessment: passed ? "NPM_MATCHERS_EXPECTED_AND_SAME_ANSWERS" : "NPM_MATCHERS_REFUSED",
+      official: versions(official), derived: versions(derived), tested: cases.length, cases,
     }, null, 2) + "\n");
+    const failed = cases.filter(item => !item.passed);
+    for (const item of failed) console.log(`  ${item.name}: ${item.problems.join(" | ")}`);
     console.log(`NPM_MATCHERS=${passed ? "PASS" : "FAIL"} tested=${cases.length} ` +
-      `different=${cases.filter(item => !item.same).map(item => item.name).join("|") || "none"} useful=${useful}`);
+      `positive=${cases.filter(item => item.kind === "positive").length} ` +
+      `negative=${cases.filter(item => item.kind === "negative").length} failed=${failed.length}`);
     if (!passed) process.exitCode = 1;
   } finally {
     fs.rmSync(work, { recursive: true, force: true });
   }
 }
 
-main();
+if (require.main === module) main();
+module.exports = { SCENARIOS, answers, assess, judge, runNpm };

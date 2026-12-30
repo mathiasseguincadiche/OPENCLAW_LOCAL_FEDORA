@@ -1,0 +1,364 @@
+{
+ "escape_cases": {
+  "backslash_then_braces": true,
+  "leading_comment": true,
+  "leading_negation": true,
+  "windows_braces": true
+ },
+ "failures": [],
+ "gateway": {
+  "administrator": {
+   "code": null,
+   "message": "",
+   "ok": true,
+   "pattern_written": true
+  },
+  "candidate": {
+   "distribution": "npm-tar8-candidate",
+   "lock_sha256": "9dfdfd114c6e4427a2182d589bb9d14dab8f4e01c873f3b51f87f5fb93cc695a",
+   "npm": {
+    "integrity": "sha512-iuWwx2y0B8dgG1svJZysHGO8lLn6PCqq2XIeRcBf+0irc4bddBPxcga4nJNILMIhYshMUrrug3FM+sZlcyJZxg==",
+    "version": "12.2.3"
+   },
+   "openclaw": {
+    "integrity": "sha512-+Yx0FFD8/CSCXBvWAU6N4GCFBD1w7L0tQYNkcWv0u7vsW2CzVFXrcsRVI7HdeLxSYA4rhm/M/apg41J0r+bCjQ==",
+    "version": "2026.12.21"
+   },
+   "parallel": {
+    "integrity": "sha512-GtArrqrIvZNLTw/3wk0Si0cKpczRUODGAfduFwFW9kkwnNxiefAf0RtQHT1yls7ZYOwezQ7cY3ZoUwXwhlv1VQ==",
+    "version": "2026.12.21"
+   },
+   "policy_lock_sha256": "9dfdfd114c6e4427a2182d589bb9d14dab8f4e01c873f3b51f87f5fb93cc695a"
+  },
+  "cleanup": {
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": []
+  },
+  "daily": {
+   "configuration_unchanged": true,
+   "pattern_absent": true,
+   "refusals": {
+    "config.apply": {
+     "code": "FORBIDDEN",
+     "message": "missing scope: operator.admin",
+     "ok": false
+    },
+    "config.patch": {
+     "code": "FORBIDDEN",
+     "message": "missing scope: operator.admin",
+     "ok": false
+    },
+    "config.set": {
+     "code": "FORBIDDEN",
+     "message": "missing scope: operator.admin",
+     "ok": false
+    }
+   },
+   "slash": {
+    "code": null,
+    "message": "",
+    "ok": true
+   }
+  },
+  "escapes_seen": [],
+  "instrumented": [
+   "escape",
+   "index"
+  ],
+  "patterns_after_administrator": [],
+  "patterns_seen": [],
+  "turn_after_administrator": {
+   "inference": true,
+   "sent": null,
+   "tool_call_made": true
+  },
+  "turns": {
+   "architecte-solutions": {
+    "inference": true,
+    "sent": true,
+    "tool_call_made": true
+   },
+   "auditeur-qualite": {
+    "inference": true,
+    "sent": true,
+    "tool_call_made": true
+   },
+   "chef-operations": {
+    "inference": true,
+    "sent": true,
+    "tool_call_made": true
+   },
+   "expert-recherche": {
+    "inference": true,
+    "sent": true,
+    "tool_call_made": true
+   },
+   "ingenieur-devops": {
+    "inference": true,
+    "sent": true,
+    "tool_call_made": true
+   },
+   "ingenieur-securite": {
+    "inference": true,
+    "sent": true,
+    "tool_call_made": true
+   },
+   "redacteur-pedagogique": {
+    "inference": true,
+    "sent": true,
+    "tool_call_made": true
+   }
+  },
+  "verdicts": {
+   "administrator_can_write_it": "PASS",
+   "configuration_unchanged_by_agents_and_daily": "PASS",
+   "daily_device_refused": "PASS",
+   "no_pattern_at_the_affected_level": "PASS",
+   "not_compiled_even_then": "PASS",
+   "seven_roles_answered": "PASS",
+   "witness_active": "PASS"
+  },
+  "witness_control": {
+   "crafted_pattern_seen_at_level_2": true,
+   "escape_seen": true,
+   "returncode": 0
+  }
+ },
+ "growth_by_level": {
+  "0": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "1": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "2": [
+   4,
+   16,
+   64,
+   256,
+   1024
+  ]
+ },
+ "melted_copies": [
+  {
+   "escape_leading": true,
+   "file": "openclaw/node_modules/playwright-core/lib/utilsBundle.js",
+   "growth_bounded": true
+  },
+  {
+   "escape_leading": true,
+   "file": "npm/node_modules/glob/dist/esm/index.min.js",
+   "growth_bounded": true
+  },
+  {
+   "escape_leading": true,
+   "file": "npm/node_modules/glob/dist/commonjs/index.min.js",
+   "growth_bounded": true
+  }
+ ],
+ "memory_options": "{dot:false,nonegate:true,nocomment:true,windowsPathsNoEscape:true,optimizationLevel:2,platform:`linux`,nocase:process.platform===`win32`||process.platform===`darwin`,nocaseMagicOnly:true}",
+ "memory_reader_variants": 64,
+ "minimatch": "10.2.6",
+ "openclaw": "2026.12.21",
+ "production_configuration": {
+  "memory_off": true,
+  "pattern_settings": [],
+  "plugins_allowed": [
+   "clawfedora-toolkit",
+   "memory-core",
+   "parallel"
+  ],
+  "roles": [
+   "architecte-solutions",
+   "auditeur-qualite",
+   "chef-operations",
+   "expert-recherche",
+   "ingenieur-devops",
+   "ingenieur-securite",
+   "redacteur-pedagogique"
+  ],
+  "roles_offering_a_forbidden_tool": [],
+  "tools_denied": [
+   "apply_patch",
+   "edit",
+   "exec",
+   "gateway",
+   "process",
+   "write"
+  ]
+ },
+ "scope": {
+  "data": "synthetic",
+  "network": "none",
+  "physical": "NOT_RUN"
+ },
+ "systemd_glob_wrong": [],
+ "systemd_paths": [
+  {
+   "file": "/srv/!a/gateway.env",
+   "same": true,
+   "written": "-/srv/!a/gateway.env"
+  },
+  {
+   "file": "/srv/#a/gateway.env",
+   "same": true,
+   "written": "-/srv/#a/gateway.env"
+  },
+  {
+   "file": "/srv/{a,b}/gateway.env",
+   "same": true,
+   "written": "-/srv/{a,b}/gateway.env"
+  },
+  {
+   "file": "/srv/x\\*{,}/gateway.env",
+   "same": true,
+   "written": "-/srv/x\\\\\\*{,}/gateway.env"
+  },
+  {
+   "file": "/srv/x\\{a,b}/gateway.env",
+   "same": true,
+   "written": "-/srv/x\\\\{a,b}/gateway.env"
+  },
+  {
+   "file": "/srv/*/gateway.env",
+   "same": true,
+   "written": "-/srv/\\*/gateway.env"
+  },
+  {
+   "file": "/srv/?/gateway.env",
+   "same": true,
+   "written": "-/srv/\\?/gateway.env"
+  },
+  {
+   "file": "/srv/[ab]/gateway.env",
+   "same": true,
+   "written": "-/srv/\\[ab\\]/gateway.env"
+  },
+  {
+   "file": "/srv/+(a)/gateway.env",
+   "same": true,
+   "written": "-/srv/+\\(a\\)/gateway.env"
+  },
+  {
+   "file": "/srv/@(a|b)/gateway.env",
+   "same": true,
+   "written": "-/srv/@\\(a|b\\)/gateway.env"
+  },
+  {
+   "file": "/srv/**/gateway.env",
+   "same": true,
+   "written": "-/srv/\\*\\*/gateway.env"
+  },
+  {
+   "file": "/srv/..a/gateway.env",
+   "same": true,
+   "written": "-/srv/..a/gateway.env"
+  },
+  {
+   "file": "/srv/a b/gateway.env",
+   "same": true,
+   "written": "-/srv/a b/gateway.env"
+  },
+  {
+   "file": "/srv/\\/gateway.env",
+   "same": true,
+   "written": "-/srv/\\\\/gateway.env"
+  },
+  {
+   "file": "/srv/\\\\/gateway.env",
+   "same": true,
+   "written": "-/srv/\\\\\\\\/gateway.env"
+  },
+  {
+   "file": "/srv/[!a]/gateway.env",
+   "same": true,
+   "written": "-/srv/\\[!a\\]/gateway.env"
+  },
+  {
+   "file": "/srv/[]/gateway.env",
+   "same": true,
+   "written": "-/srv/\\[\\]/gateway.env"
+  },
+  {
+   "file": "/srv/%h/gateway.env",
+   "same": true,
+   "written": "-/srv/%%h/gateway.env"
+  },
+  {
+   "file": "/srv/%%/gateway.env",
+   "same": true,
+   "written": "-/srv/%%%%/gateway.env"
+  },
+  {
+   "file": "/srv/a!b#c/gateway.env",
+   "same": true,
+   "written": "-/srv/a!b#c/gateway.env"
+  },
+  {
+   "file": "/srv/~/gateway.env",
+   "same": true,
+   "written": "-/srv/~/gateway.env"
+  },
+  {
+   "file": "/srv/$HOME/gateway.env",
+   "same": true,
+   "written": "-/srv/$HOME/gateway.env"
+  },
+  {
+   "file": "/srv/é/gateway.env",
+   "same": true,
+   "written": "-/srv/é/gateway.env"
+  },
+  {
+   "file": "/srv/-a/gateway.env",
+   "same": true,
+   "written": "-/srv/-a/gateway.env"
+  },
+  {
+   "file": "/srv/[[:alpha:]]/gateway.env",
+   "same": true,
+   "written": "-/srv/\\[\\[:alpha:\\]\\]/gateway.env"
+  }
+ ],
+ "unused_imports": 2,
+ "uses": {
+  "extensions/file-transfer/src/shared/policy.ts": [
+   "minimatch {dot:true}",
+   "minimatch {dot:true}"
+  ],
+  "packages/memory-host-sdk/src/host/internal.ts": [
+   "Minimatch memoryGlobOptions",
+   "Minimatch memoryGlobOptions",
+   "Minimatch memoryGlobOptions"
+  ],
+  "src/agents/workspace-bootstrap-policy.ts": [
+   "Minimatch {nocomment:true,nonegate:true,windowsPathsNoEscape:true}"
+  ],
+  "src/daemon/systemd-environment-files.ts": [
+   "Minimatch {nobrace:true,noext:true,noglobstar:true,platform:`linux`,optimizationLevel:0}"
+  ],
+  "src/daemon/systemd-unit.ts": [
+   "escape default"
+  ],
+  "src/infra/update-managed-service-handoff-launcher.ts": [
+   "escape default"
+  ]
+ },
+ "vulnerable_step_entered": {
+  "0": 0,
+  "1": 0,
+  "2": 1
+ }
+}

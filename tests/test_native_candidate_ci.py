@@ -33,8 +33,8 @@ def test_native_contracts_execute_in_rebuild_job_before_attestation() -> None:
     assert "18_npm_closure.sh --verify-candidate" in steps[stage]["run"]
     assert "$RUNNER_TEMP/npm-tar8-delivery" in steps[stage]["run"]
     commands = steps[native]["run"]
-    for script in ("check_openclaw_schema.py", "check_agent_toolkit.py",
-                   "check_prompt_size.py", "check_termination_contract.py"):
+    for script in ("check_minimatch_exposure.py", "check_openclaw_schema.py",
+                   "check_agent_toolkit.py", "check_prompt_size.py", "check_termination_contract.py"):
         assert script in commands
     assert "sudo unshare --net" in commands
     assert "set -euo pipefail" in commands
