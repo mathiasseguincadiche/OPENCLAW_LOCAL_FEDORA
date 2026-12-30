@@ -644,7 +644,9 @@ def _closed(text: str, quote: str) -> bool:
 _HEREDOC = re.compile(r"<<(-?)[ \t]*(?:'([^'\n]+)'|\"([^\"\\$`\n]+)\"|(\\?)([\w.+@%:,/-]+))"
                       r"(?=[\s;|&<>)]|\Z)")
 _ANSI = re.compile(r"(?:\\.|[^'\\])*+'", re.S)
-_CODE_MARK = re.compile(r"[\\'\"`#$(){}<\n]|\bcase\b")
+_CODE_MARK = re.compile(r"[\\'\"`#$(){}<\n]|\bcase\b|\b[A-Za-z_]\w*\[")
+_INDEX = re.compile(r"(?:[^\[\]\n'\"`\\#()$]|\$(?![({])|\"[^\"\n\\`]*\"|'[^'\n]*'|\$\{[^{}\n]*\}"
+                    r"|\$\(\([^()\]\n]*\)\)|\$\([^()\]\n]*\)|\[:[a-z]+:\]|(?<=[^\s;&|()])#)*+\]")
 _QUOTE_MARK = re.compile(r"[\\\"`$}\n]")
 
 
@@ -656,6 +658,8 @@ def _outside(text: str, *, semicolon: bool) -> set[int] | None:
     """
     starts, stack, pending = {0}, ["code"], list[tuple[str, bool, bool]]()
     at, line, size, escaped = 0, 0, len(text), -1
+    # Where the last « ) » or « ` » ended, and what it closed: see ``_opened``.
+    closed = (-1, "")
     if semicolon and text.startswith(";"):
         at = _line_end(text, 0)
     while at < size:
@@ -705,15 +709,18 @@ def _outside(text: str, *, semicolon: bool) -> set[int] | None:
                 if stack[-1] != "tick":
                     return None
                 stack.pop()
+                closed = (at, "word")
             else:
                 stack.append("tick")
         elif sign == "$":
             if text.startswith("((", at):
-                stack += ["paren", "math"]
+                stack += ["word", "math"]
                 at += 2
             elif text.startswith("(", at):
-                stack.append("paren")
+                stack.append("word")
                 at += 1
+            elif text.startswith("[", at) and not quoted:
+                return None
             elif text.startswith("{", at):
                 stack.append("quoted-brace" if quoted else "brace")
                 at += 1
@@ -728,29 +735,39 @@ def _outside(text: str, *, semicolon: bool) -> set[int] | None:
             line += text.count("\n", at, last)
             at = last + 1
         elif sign == "#":
-            # A comment opens a word: not after « \\ » and a space, even over joined lines.
+            # A comment opens a word: not after « \\ » and a space, even over joined lines,
+            # nor after « $(x) », which the word goes on from.
             word = at - 1
             while text[max(0, word - 2):word] == "\\\n" and escaped != word - 1:
                 word -= 2
-            if stack[-1] not in ("brace", "math") and escaped != word and (
-                    word == 0 or text[word - 1] in " \t\n;&|()`"):
+            if stack[-1] in ("brace", "math") or word in (escaped, closed[0] if closed[1] == "word"
+                                                          else -1):
+                continue
+            if word == 0 or text[word - 1] in " \t\n;&|()`":
+                if "pattern" in (stack[-1], closed[1] if closed[0] == word else "") or (
+                        text[word - 1:word] == "|"):
+                    return None
                 at = _line_end(text, at)
         elif sign == "(":
             if text.startswith("(", at) and stack[-1] != "math":
-                stack += ["paren", "math"]
+                stack += [_opened(text, at - 1, stack[-1]), "math"]
                 at += 1
             else:
-                stack.append(stack[-1] if stack[-1] == "math" else "paren")
+                stack.append("math" if stack[-1] == "math" else _opened(text, at - 1, stack[-1]))
         elif sign == ")":
             # Alone, it ends a « case » choice.
-            if stack[-1] in ("paren", "math"):
-                stack.pop()
+            if stack[-1] in ("word", "command", "pattern", "math"):
+                closed = (at, stack.pop())
         elif sign == "}":
             if stack[-1] in ("brace", "quoted-brace"):
                 stack.pop()
         elif sign == "case":
             # Its lone « ) » would look like the end of what surrounds it.
             if stack != ["code"]:
+                return None
+        elif sign[-1] == "[":
+            # Up to its « ] », an index may hold blanks, « # » and even new lines.
+            if stack[-1] != "math" and not _INDEX.match(text, at):
                 return None
         elif sign == "<" and text.startswith("<<", at):
             at += 2
@@ -761,6 +778,26 @@ def _outside(text: str, *, semicolon: bool) -> set[int] | None:
                             not (opened[2] or opened[3] or opened[4])))
             at = opened.end()
     return starts if stack == ["code"] and not pending else None
+
+
+def _opened(text: str, at: int, around: str) -> str:
+    """What the « ( » at this place opens.
+
+    « word »: a piece of a word, such as « <(x) » or « NAME=(x) ». « command »: a group of
+    commands. « pattern »: anything else, such as « [[ $x =~ (a) ]] », where « # » may be text.
+    """
+    first = max(0, at - 200)
+    line = text.rfind("\n", first, at) + 1
+    before = text[line or first:at]
+    if around == "pattern" or "[[" in before or first and not (line or before.strip(" \t")):
+        return "pattern"
+    if before.endswith(("<", ">")) or re.search(r"(?:^|[ \t;&|(])[A-Za-z_]\w*\+?=$", before):
+        return "word"
+    bare = before.rstrip(" \t")
+    if not bare:
+        return "pattern" if text[:at - len(before)].endswith("\\\n") else "command"
+    sure = ";&(" if bare == before else ";&|({`"
+    return "command" if bare[-1] in sure else "pattern"
 
 
 def _line_end(text: str, at: int) -> int:

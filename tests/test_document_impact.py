@@ -954,6 +954,8 @@ def test_ca_611_03_commande_gardee_par_un_autre_fichier(tmp_path: Path) -> None:
     ("a.css", "/* " * 33_000), ("a.sql", "/* " * 33_000), ("a.sh", '"' + "\\" * 100_000),
     ("a.sh", "(" * 50_000 + "`" * 50_000), ("a.sh", '"$(' * 33_000),
     ("a.sh", "cat <<A\n" * 14_000),
+    ("a.sh", "()" * 50_000), ("a.sh", "a_b[" * 25_000), ("a.sh", "a_b[c]" * 16_000),
+    ("a.sh", "a" + " " * 100_000 + "()" * 5_000), ("a.sh", "$()#" * 25_000),
     ("a.sh", "cat <<A <<A\nA\nA\n" * 6_000), ("a.env", "A_B='\n" * 20_000),
     ("a.ini", "A_B=" + "\\" * 100_000), ("a.sh", "$'" + "\\" * 100_001),
     ("Makefile", "include " * 14_000), ("a.env", "A_B=" * 25_000), ("a.txt", "a/" * 50_000),
@@ -1055,6 +1057,82 @@ def test_ca_611_04_un_vrai_reglage_apres_le_bloc_reste_vu(
     rapport = compare(tmp_path, REGLAGES | {chemin: avant}, {chemin: avant + ajout + vrai})
     assert "LISTS_SETTINGS" in codes(rapport, "docs/reglages.md")
     assert "APP_MODE" in rendus(rapport) and "ZZ_" not in rendus(rapport)
+
+
+# --- CA-611-06 : un « # » collé à une substitution n'ouvre pas un commentaire ------------
+
+SUITE = '#"\nMENU_DU_JOUR=soupe\n" # "\n'
+DEBUT = "shopt -s extglob\ndeclare -A APP_T\nexport APP_HOST=a\nexport APP_PORT=1\n"
+# Texte privé, puis vrai si le réglage qui suit est vu ; sinon le moteur se tait, par prudence.
+COLLES = {
+    "T01 substitution": ("APP_X=$(printf x)" + SUITE, True),
+    "T02 accents graves": ("APP_X=`printf x`" + SUITE, True),
+    "T05 calcul": ("APP_X=$((1+1))" + SUITE, True),
+    "T05 liste": ("APP_X=(x)" + SUITE, True),
+    "T05 processus": ("echo <(true)" + SUITE, True),
+    "T06 imbriquée": ("APP_X=$(echo $(printf x)#\"\nMENU_DU_JOUR=soupe\n\") # \"\n", True),
+    "T06 accents dans une substitution": ("APP_X=$(echo `printf x`)" + SUITE, True),
+    "T07 guillemet échappé": ('APP_X=$(printf x)#"a\\"\nMENU_DU_JOUR=soupe\n" # "\n', True),
+    "T08 ligne continuée": ("APP_X=$(printf x)\\\n" + SUITE, True),
+    "T08 accents et ligne continuée": ("APP_X=`printf x`\\\n" + SUITE, True),
+    "T09 bloc avant": ("cat <<FIN\n$(true)#\"\nFIN\nAPP_X=$(printf x)" + SUITE, True),
+    "T09 bloc après": ("APP_X=$(printf x)" + SUITE + "cat <<FIN\nMENU_DU_JOUR=soupe\nFIN\n", True),
+    "T10 motif": ('[[ x =~ (x)#"\nMENU_DU_JOUR=soupe\n" ]] # "\n', False),
+    "T10 choix d'un motif": ('[[ x =~ x|#"\nMENU_DU_JOUR=soupe\n" ]] # "\n', False),
+    "T10 motif étendu": ("echo @(a)" + SUITE, False),
+    "T10 indice": ('APP_T[ #"\nMENU_DU_JOUR=soupe\n"]=1 # "\n', False),
+    "T10 indice sur deux lignes": ("APP_T[a\nMENU_DU_JOUR=soupe\n]=1\n", False),
+}
+COMMENTAIRES = {
+    "T03 après un espace": "APP_X=$(printf x) # l'eau\n",
+    "T03 après des accents graves": "APP_X=`printf x` # l'eau\n",
+    "T04 après un point-virgule": "true;# l'eau\n",
+    "T04 après un groupe": "(true)# l'eau\n",
+    "T04 au début d'une substitution": "APP_X=$(# l'eau\ntrue)\n",
+    "T04 au début d'une liste": "APP_X=(# l'eau\nb)\n",
+    "T05 dans un mot": "APP_X=a#b\n",
+    "T11 indices courants": 'APP_T["a"]=1\nAPP_T[$(echo a)]=1\necho "${APP_T[a]}"\n',
+}
+
+
+def lus_par_bash(tmp_path: Path, texte: str) -> set[str]:
+    """Réglages vraiment créés par Bash, sur un texte inventé et sans effet."""
+    script = tmp_path / "essai.sh"
+    script.write_text(texte, encoding="utf-8")
+    essai = subprocess.run(
+        ["bash", "--norc", "-c", '. "$1" >/dev/null; compgen -v', "bash", str(script)],
+        capture_output=True, text=True, timeout=20, check=True, env={"PATH": "/usr/bin:/bin"})
+    return set(essai.stdout.split())
+
+
+@pytest.mark.parametrize("cas", COLLES)
+def test_ca_611_06_un_texte_colle_ne_devient_pas_un_reglage(tmp_path: Path, cas: str) -> None:
+    ajout, vu = COLLES[cas]
+    texte = DEBUT + ajout + "export APP_MODE=x\n"
+    bash = lus_par_bash(tmp_path, texte)
+    assert "APP_MODE" in bash and "MENU_DU_JOUR" not in bash
+    trouves = document_signals.environment("app.sh", texte)
+    assert trouves <= bash
+    assert ("APP_MODE" in trouves) is vu
+
+
+@pytest.mark.parametrize("cas", COMMENTAIRES)
+def test_ca_611_06_un_vrai_commentaire_reste_ignore(tmp_path: Path, cas: str) -> None:
+    texte = DEBUT + COMMENTAIRES[cas] + "export APP_MODE=x\n"
+    trouves = document_signals.environment("app.sh", texte)
+    assert {"APP_HOST", "APP_PORT", "APP_MODE"} <= trouves <= lus_par_bash(tmp_path, texte)
+
+
+@pytest.mark.parametrize("debut", ["$(printf x)", "`printf x`"])
+def test_ca_611_06_rapport_sans_texte_prive(tmp_path: Path, debut: str) -> None:
+    # T12 et T13 : l'exemple exact du contre-audit, jusqu'au rapport rendu.
+    avant = "DEMO_FIRST=1\nDEMO_SECOND=2\n"
+    apres = f'{avant}DEMO_TEXT={debut}#"\nPRIVATE_FRAGMENT=sample\n" # "\n'
+    page = {"docs/a.md": "# Réglages\n\n`DEMO_FIRST` et `DEMO_SECOND`.\n"}
+    rapport = compare(tmp_path, page | {"config.sh": avant}, {"config.sh": apres})
+    assert "LISTS_SETTINGS" in codes(rapport, "docs/a.md")
+    assert "DEMO_TEXT" in rendus(rapport)
+    assert "PRIVATE_FRAGMENT" not in rendus(rapport) and "sample" not in rendus(rapport)
 
 
 # --- CA-611-05 : dossier où la commande est tapée ----------------------------------------
