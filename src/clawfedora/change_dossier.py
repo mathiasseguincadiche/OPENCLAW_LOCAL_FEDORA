@@ -279,8 +279,10 @@ def _validate_item(value: Any, *, position: int) -> dict[str, Any]:
         raise SchemaError("identifiant de conséquence invalide")
     _relative(value.get("target"), label="document")
     reasons = value.get("reasons")
-    if not isinstance(reasons, list) or not reasons or len(reasons) > MAX_REASONS:
+    if not isinstance(reasons, list) or not reasons:
         raise SchemaError("motifs de conséquence invalides")
+    if len(reasons) > MAX_REASONS:
+        raise SchemaError(f"motifs de conséquence invalides : plus de {MAX_REASONS}")
     for reason in reasons:
         if not isinstance(reason, dict) or reason.get("kind") not in {
                 "CONTRADICTION", "OBSERVED", "DECLARED", "COMPUTED", "SUGGESTED", "NOT_CHECKED"}:
@@ -1980,6 +1982,24 @@ def _merge_reasons(old: list[dict[str, Any]], new: list[dict[str, Any]]) -> list
     return [merged[key] for key in sorted(merged)]
 
 
+def _fit_subjects(target: str, old: list[dict[str, Any]], new: list[dict[str, Any]],
+                  limitations: list[str]) -> list[dict[str, Any]]:
+    """New reasons without the comparisons by subject that no longer fit, and it is said.
+
+    Stored and established reasons count first. Alone too many, they stay refused as before.
+    """
+    stored = {_reason_identity(reason) for reason in old}
+    subjects = [index for index, reason in enumerate(new)
+                if reason["code"] == document_impact.SUBJECT
+                and _reason_identity(reason) not in stored]
+    firm = [reason for index, reason in enumerate(new) if index not in subjects]
+    room = max(0, MAX_REASONS - len(_merge_reasons(old, firm) if old else firm))
+    if left := set(subjects[room:]):
+        limitations.append(f"{len(left)} motif(s) au sujet proche non ajouté(s) à `{target}` : "
+                           f"limite de {MAX_REASONS} motifs atteinte")
+    return [reason for index, reason in enumerate(new) if index not in left]
+
+
 def _version_values(after: State, rules: list[dict[str, Any]]) -> dict[str, Any]:
     files = [{"path": path, "git_blob": path} for path in after.sizes]
     audit = document_impact._ContractAudit(
@@ -2367,8 +2387,12 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
         group = groups.get(item["target"])
         if group is None and _unlocated_only(item):
             continue  # a delivered file without a place in the repository: no commit speaks of it
+        fresh = _fit_subjects(item["target"], item["reasons"], group["reasons"],
+                              dossier["coverage"]["limitations"]) if group else []
+        if not fresh:
+            group = None  # nothing kept from this analysis: the line stays as without it
         previous_availability = item.get("availability")
-        item["reasons"] = _merge_reasons(item["reasons"], group["reasons"] if group else [])
+        item["reasons"] = _merge_reasons(item["reasons"], fresh)
         _refresh_rules(item["reasons"], rules)
         if group:
             item["queue"] = group["queue"]
@@ -2427,7 +2451,7 @@ def _reconcile_items(dossier: dict[str, Any], groups: dict[str, dict[str, Any]],
         if target in left:
             continue
         group = groups[target]
-        reasons = group["reasons"]
+        reasons = _fit_subjects(target, [], group["reasons"], dossier["coverage"]["limitations"])
         items.append({
             "id": _next_item_id(items),
             "target": target,
