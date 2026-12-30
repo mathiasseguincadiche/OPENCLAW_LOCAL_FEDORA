@@ -14,7 +14,9 @@
 >
 > **Cinquième candidat, 30 décembre 2026.** Le moteur sait maintenant rapprocher un changement et une page qui parlent du même sujet sans mot commun ([partie 12](#12-cinquième-candidat)). Contre-audit de ChatGPT : `FAIL`, quatre défauts. Le troisième jeu réservé n'a pas été ouvert.
 >
-> **Sixième candidat, 30 décembre 2026.** Les quatre défauts, CA-611-07 à CA-611-10, sont corrigés ([partie 13](#13-sixième-candidat-ca-611-07-à-ca-611-10)). **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Sixième candidat, 30 décembre 2026.** Les quatre défauts, CA-611-07 à CA-611-10, sont corrigés ([partie 13](#13-sixième-candidat-ca-611-07-à-ca-611-10)). Contre-audit de ChatGPT : `NO_GO`, un défaut bloquant (CA-611-11). Le troisième jeu réservé n'a pas été ouvert.
+>
+> **Septième candidat, 30 décembre 2026.** CA-611-11 est corrigé ([partie 14](#14-septième-candidat-ca-611-11)). **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -99,13 +101,13 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 - Le texte d'une page sert à la trouver, jamais à donner un ordre à un agent.
 - **Retour arrière :** reprendre les deux fichiers de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
 
-| Fichier | SHA-256 du second candidat | SHA-256 du troisième candidat | SHA-256 du quatrième candidat | SHA-256 du cinquième candidat | SHA-256 du **sixième candidat** |
-| --- | --- | --- | --- | --- | --- |
-| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` | `a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3` | inchangé | `c869ff52f6eeb0af3a352408e7ac9db60a4ede61f587412e3e15599d19903781` | `cac97d3d41a9d78eebea8cf354ad2d99876475028cdddeb7c0bcadef5b056f64` |
-| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` | `fa4b3371016de030583213f32fddf32faedf8a83338ff59e57810cfa85fe9e18` | `997505daa234b18bbe3de2f3ccf316ba40c3aff7879f52baf2491214ed0b816a` | `497df1a6dd7587b5e61b210876ba42963d30a216d3750f282fe5cce419ec0592` | `3f982aa551299dcd6d5ba316d7c1b74da46afe9cfe30b639c1095dd9edf84e4d` |
-| `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b` | inchangé | inchangé | inchangé | inchangé |
-| `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19` | inchangé | inchangé | inchangé | inchangé |
-| `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2` | inchangé | inchangé | inchangé | inchangé |
+| Fichier | SHA-256 du second candidat | SHA-256 du troisième candidat | SHA-256 du quatrième candidat | SHA-256 du cinquième candidat | SHA-256 du sixième candidat | SHA-256 du **septième candidat** |
+| --- | --- | --- | --- | --- | --- | --- |
+| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` | `a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3` | inchangé | `c869ff52f6eeb0af3a352408e7ac9db60a4ede61f587412e3e15599d19903781` | `cac97d3d41a9d78eebea8cf354ad2d99876475028cdddeb7c0bcadef5b056f64` | `6b1e4e043138150ecccad10d0a93a8011813f81bad1c3fa001c77d1a85d2db02` |
+| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` | `fa4b3371016de030583213f32fddf32faedf8a83338ff59e57810cfa85fe9e18` | `997505daa234b18bbe3de2f3ccf316ba40c3aff7879f52baf2491214ed0b816a` | `497df1a6dd7587b5e61b210876ba42963d30a216d3750f282fe5cce419ec0592` | `3f982aa551299dcd6d5ba316d7c1b74da46afe9cfe30b639c1095dd9edf84e4d` | inchangé |
+| `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b` | inchangé | inchangé | inchangé | inchangé | inchangé |
+| `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19` | inchangé | inchangé | inchangé | inchangé | inchangé |
+| `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2` | inchangé | inchangé | inchangé | inchangé | inchangé |
 
 ## 6. Critères
 
@@ -122,7 +124,7 @@ Premier candidat, durée du jeu connu : 2,4 s → 2,6 à 2,8 s selon la charge. 
 
 ## 7. Pour la qualification indépendante
 
-Le troisième jeu réservé, `G11-OPT-RESERVE-v3.zip`, SHA-256 `c7bbebcbc4f1ae819670719926d8f7e3b4088561c573e5dc429a29698b8e0fc8`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du **sixième candidat** en partie 5, et le nom et l'empreinte du nouveau ZIP.
+Le troisième jeu réservé, `G11-OPT-RESERVE-v3.zip`, SHA-256 `c7bbebcbc4f1ae819670719926d8f7e3b4088561c573e5dc429a29698b8e0fc8`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du **septième candidat** en partie 5, et le nom et l'empreinte du nouveau ZIP.
 
 Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71` : c'est la référence du contrat. La comparaison avec le quatrième candidat, `27d12dcceec96c134ce0726239df007feea68cbf`, est un complément.
 
@@ -408,6 +410,81 @@ Sur ClawFedora, une analyse prend donc environ 0,17 s de plus qu'au quatrième c
 - Une règle déclarée fait taire le dernier recours pour ce fichier : une autre page utile peut rester oubliée. Aucun cas mesuré n'est touché.
 - **Confidentialité, réserve de ChatGPT :** aucun mot privé n'est montré, mais un texte privé peut influencer le choix d'une page et le nombre de notions annoncé.
 - Une règle à valeur déclencheuse (`contains`) lit encore un contenu illisible comme vide. C'est le comportement de l'ancien moteur : au pire, il demande une relecture de trop. Si les deux versions sont illisibles, la règle ne se déclenche pas, mais le rapport dit « contenu non comparé ».
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`.
+
+## 14. Septième candidat : CA-611-11
+
+Moteur figé : `6836128dcd5f16556106775961d2653c22c766b6`. [Détail cas par cas](preuves/G11_6_MESURES_CANDIDAT_7.json).
+
+ChatGPT a contre-audité le sixième candidat : **`NO_GO`**. Il a confirmé les gains de repérage et de vitesse, et trouvé un défaut bloquant dans le **résumé envoyé aux agents**. Le rapport complet, lui, était juste.
+
+### Le défaut
+
+| Situation, 40 pages à relire par règle | Pages dans le résumé | Taille |
+| --- | --- | --- |
+| Quatrième candidat | 40 | 23 752 octets |
+| Cinquième et sixième candidats | **30** | 18 501 octets |
+| **Septième candidat** | **40** | 23 751 octets |
+
+**Cause profonde.** Le résumé tient dans 24 000 octets et se réduit par paliers : 60, 30, 15, 6 puis 2 pages. Le palier se choisissait sur un rapport qui contenait déjà les rapprochements par sujet. Quelques octets de plus pouvaient donc faire changer de palier et retirer dix pages obligatoires.
+
+La correction du sixième candidat ne retirait que les pages trouvées **seulement** par sujet. Elle laissait six autres effets, tous reproduits :
+
+1. un rapprochement ajouté à une page qui a déjà un indice établi ;
+2. une page à indice faible, traitée à tort comme trouvée seulement par sujet ;
+3. un indice faible caché par le rapprochement quand le palier ne montre qu'un motif ;
+4. les références en plus dans `potential_review` ;
+5. les notes et la limite ajoutées par cette recherche ;
+6. les totaux, qui peuvent prendre un chiffre de plus.
+
+### La correction
+
+1. Le moteur reconstruit le rapport **tel qu'il serait sans rapprochement**, et choisit le palier sur lui seul, avec la règle d'avant.
+2. Les rapprochements prennent ensuite les octets qui restent. Si tout ne tient pas, le résumé retire d'abord leurs notes, puis les rapprochements un par un, puis la mention de limite.
+3. Les totaux restent ceux du rapport complet, et `shortened` dit toute coupe.
+
+La garantie vient de cet ordre, pas d'un cas particulier. Le budget, les paliers, les plafonds et les seuils ne changent pas. Au pire, pour loger un chiffre de plus dans les totaux, le résumé retire le nombre `other_files`, purement informatif.
+
+**Défaut voisin corrigé, même principe.** Un dossier de changement refuse plus de 200 conséquences. Une simple page au sujet proche pouvait faire refuser un dossier de 200 conséquences établies. Elle n'est plus ajoutée dans ce cas, et la couverture du dossier le dit. Au-delà de 200 conséquences établies, le refus demeure. Un seul fichier change pour cela : `change_dossier.py`.
+
+### Les preuves
+
+- 71 essais ajoutés, aucun essai existant modifié. Ils comparent chaque résumé à un **témoin** : la même analyse, sans rapprochement, et l'ancien algorithme recopié dans l'essai. Sur le sixième candidat, 49 échouent.
+- Les budgets sont essayés à l'octet près autour de chaque palier, de 3 à 180 pages, avec des noms longs, accentués, japonais et des emojis.
+- Hors de la suite : 600 projets de plus tirés au hasard, soit 33 823 budgets, et 120 vrais commits d'OpsDesk et de ClawFedora. Aucune conséquence établie perdue.
+- Sans rapprochement, le résumé est **identique octet pour octet** à celui d'avant G11-6.
+
+| Invariant maintenant vérifié | Essais |
+| --- | --- |
+| Tout ce que montre le témoin reste montré, motifs compris | T01 à T09, T11, T14, T15, T18 |
+| Budget tenu, en octets, avec tout alphabet | T08, T09, T10 |
+| Totaux vrais, toute coupe dite | T11, T15, et l'essai du chiffre de plus |
+| Une page rapprochée n'est citée que si le résumé montre pourquoi | T07, T12, T14 |
+| Rapport complet intact, résultat stable | T16 |
+| Même résultat depuis l'outil des agents | T17 |
+| Aucun changement sans rapprochement | T13, vérifié dans chaque scénario |
+
+### Mesures
+
+Le rapport complet ne change pas : **résultats identiques au sixième candidat sur les 267 cas**. Les mesures des parties 12 et 13 restent donc valables.
+
+| Durée et mémoire, dans le conteneur | 6e | **7e** |
+| --- | --- | --- |
+| 25 fichiers, 30 000 paragraphes répétés | 0,1 à 0,2 s, 36 Mio | 0,1 s, 36 Mio |
+| 500 fichiers, 100 000 paragraphes répétés | 0,7 s, 51 Mio | 0,5 à 0,7 s, 52 Mio |
+| 100 fichiers, 28 000 paragraphes différents | 0,6 à 0,7 s, 45 Mio | 0,7 s, 45 Mio |
+| 24 Mo de pages (borne atteinte et dite) | 4,0 à 4,5 s, 209 Mio | 3,7 à 4,6 s, 209 Mio |
+| Résumé d'un rapport de 180 pages | 0,7 ms | 1,0 ms |
+
+Les 40 commits réels de ClawFedora ont pris 40 s puis 44 s, un seul passage chacun : l'écart est du même ordre que le bruit de la machine, car l'analyse elle-même n'a pas changé.
+
+### Limites
+
+- Les limites des parties 12 et 13 demeurent.
+- Un rapport trop gros reste réduit, comme avant : le résumé montre alors moins de pages que le rapport, et le dit.
+- Quand la place manque, un agent peut ne pas voir une suggestion. Le total et `shortened` le signalent.
+- Un dossier déjà ouvert garde ses anciennes suggestions. S'il contient des suggestions et atteint 200 lignes, une nouvelle conséquence établie peut encore le faire refuser, sans coupe muette. Les retirer effacerait un historique : ce n'est pas fait.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`.
 

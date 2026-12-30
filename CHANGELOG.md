@@ -15,6 +15,11 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - CA-612-02 : la comparaison des deux npm exige un résultat écrit à l'avance pour chaque cas. Deux npm qui échouent pareil ne passent plus.
 - CA-612-03 : la CI lance aussi un vrai OpenClaw pour l'exposition à `minimatch`. La configuration est mesurée avant et après chaque agent et chaque demande ; une preuve périmée, absente ou interrompue est refusée.
 
+### Repérage des conséquences, septième candidat — 30 décembre 2026
+
+- CA-611-11 : une suggestion par sujet ne retire plus aucune page établie du résumé envoyé aux agents. La taille du résumé se choisit sans elle ; elle ne prend que la place restante. Budget de 24 000 octets inchangé. [Détail](docs/validation/G11_6_RESULTATS.md#14-septième-candidat-ca-611-11).
+- Un dossier de changement déjà plein n'est plus refusé à cause d'une page au sujet proche : elle n'est pas ajoutée, et c'est dit.
+
 ### Repérage des conséquences, sixième candidat — 30 décembre 2026
 
 - CA-611-07 : un rapprochement par sujet ne prend que la place laissée par les autres indices, dans la liste à lire comme dans le résumé pour un agent.

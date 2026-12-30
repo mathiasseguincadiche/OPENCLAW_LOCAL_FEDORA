@@ -648,8 +648,8 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 29 décembre 2026, est fusionnée ; ChatGPT a joué le jeu réservé (`PASS`).
 Mathias a demandé une dernière amélioration du repérage,
 [G11-6](validation/G11_6_RESULTATS.md). Le second jeu réservé a donné `FAIL` au
-quatrième candidat. Le cinquième a échoué au contre-audit du code.
-ChatGPT contre-audite le sixième, puis le qualifie avec un troisième jeu réservé ;
+quatrième candidat. Les cinquième et sixième ont échoué au contre-audit du
+code. ChatGPT contre-audite le septième, puis le qualifie avec un troisième jeu réservé ;
 Mathias décide. La revue de couverture vient ensuite.
 
 Le programme ne donne aucune autorisation générale d'exécuter des
