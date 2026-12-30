@@ -454,18 +454,21 @@ jobs:
           root="$RUNNER_TEMP/native-candidate"
           py="$(command -v python)"
           native_path="$root/staged/node_modules/.bin:$(dirname "$(command -v node)"):$(dirname "$py"):/usr/bin:/bin"
-          for check in check_minimatch_exposure.py check_openclaw_schema.py check_agent_toolkit.py check_prompt_size.py \
+          # CA-612-03: the exposure check also runs its dynamic part, on this candidate.
+          exposure="$RUNNER_TEMP/npm-lock-evidence/minimatch-exposure.json"
+          for check in "check_minimatch_exposure.py --gateway --output $exposure" check_openclaw_schema.py check_agent_toolkit.py check_prompt_size.py \
             check_termination_contract.py; do
+            read -r -a command <<< "$check"
             # The fake Ollama probe requires loopback; no external interfaces exist.
             sudo unshare --net -- bash -c '
               set -e
               ip link set lo up
               exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
                 env -i HOME="$3" PATH="$4" OPENCLAW_SCHEMA_PARALLEL_PATH="$5" CI=true \
-                "$6" "$7"
+                "$6" "${@:7}"
             ' bash "$(id -u)" "$(id -g)" "$root/home" "$native_path" \
               "$root/staged/node_modules/@openclaw/parallel-plugin" "$py" \
-              "$GITHUB_WORKSPACE/scripts/validation/$check"
+              "$GITHUB_WORKSPACE/scripts/validation/${command[@]}"
           done
           printf 'sha=%s\n' "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
       - name: Preserve verified candidate delivery on main only

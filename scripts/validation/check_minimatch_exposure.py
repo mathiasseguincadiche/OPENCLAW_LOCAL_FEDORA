@@ -8,9 +8,14 @@ synthetic data only, on the installed candidate:
    reproduced, OpenClaw's own functions run on crafted input, bundled copies;
 2. the production configuration gives no pattern to the one affected use, and the paths
    OpenClaw escapes designate one file for the ``glob(3)`` systemd calls;
-3. with ``--gateway REPORT``: a real Gateway in the production configuration, a witness
-   on every compiled pattern, then what a daily device, an agent and an administrator
-   can do. Loopback-only namespace and non-root account, as for the other native checks.
+3. with ``--gateway`` (CA-612-03, as the CI does): a real Gateway in the production
+   configuration, a witness on every compiled pattern, then what each agent, the daily
+   device and an administrator can do, the settings being measured before and after each.
+   Loopback-only namespace and non-root account, as for the other native checks.
+
+Parts 1 and 2 are ``MINIMATCH_STATIC``, part 3 is ``MINIMATCH_GATEWAY``: one never stands
+for the other. A saved report names its ``inputs``; ``evidence_problems`` refuses it once
+one of them has changed.
 
 A changed use, option or result fails: the analysis is then done again, never assumed.
 """
@@ -25,6 +30,7 @@ import json
 import os
 import secrets
 import shutil
+import signal
 import subprocess
 import tempfile
 import threading
@@ -40,6 +46,18 @@ CRAFTED = "/".join(["**/../a/b"] * 6)
 # Settings that carry patterns to OpenClaw's minimatch, at any depth of the configuration.
 PATTERN_SETTINGS = {"extraPaths", "excludePaths", "file-transfer",
                     "bootstrap-extra-files", "memory-wiki", "knowledge"}
+DAILY_METHODS = ("config.patch", "config.set", "config.apply")
+_ABSENT = object()
+BUDGET_SECONDS = 600
+UNCHANGED = {"file": [], "bytes_changed": False, "applied": []}
+# The one authorised write of the run, and by name the marks OpenClaw 2026.12.21 adds to a
+# file it writes for the first time. Any other change is refused.
+ADMINISTRATOR_CHANGES = ["memory", "meta.lastTouchedVersion",
+                         "meta.migrations.modelPolicyAllowlist",
+                         "meta.migrations.skillLibraryToolSplit"]
+CLEAN = {"gateway": {"exit_code": 0, "forced_kill": False, "group_empty": True},
+         "gateway_port_listeners_after_stop": [], "runtime_removed": True,
+         "fake_ollama_listeners_after_stop": []}
 FORBIDDEN_TOOLS = {"gateway", "write", "edit", "apply_patch", "exec", "process", "nodes",
                    "cron", "memory_search", "memory_get", "config", "update"}
 
@@ -158,20 +176,144 @@ def fake_ollama() -> Iterator[Any]:
         server.server_close()
 
 
-def live(cli: str) -> tuple[dict[str, Any], list[str]]:
-    import check_native_surfaces as surfaces
+def changes(before: Any, after: Any, where: str = "") -> list[str]:
+    """Exact places that differ between two configurations: no difference is ignored."""
+    if isinstance(before, dict) and isinstance(after, dict):
+        return [found for key in sorted(before.keys() | after.keys())
+                for found in changes(before.get(key, _ABSENT), after.get(key, _ABSENT),
+                                     f"{where}.{key}".lstrip("."))]
+    return [] if before == after else [where or "(racine)"]
+
+
+def inputs() -> dict[str, Any]:
+    """What the dynamic evidence depends on. One change, and the evidence is stale."""
+    from clawfedora.openclaw_config import build_openclaw_patch
+
+    policy = json.loads((REPO / "config/npm-tar8-candidate/policy.json").read_text())
+    runtime = Path("/clawfedora-runtime")
+    config = json.dumps(build_openclaw_patch(REPO, runtime), sort_keys=True)
+    return {
+        "openclaw": policy["candidate"]["openclaw"],
+        "candidate_lock_sha256": policy["candidate"]["lock_sha256"],
+        # Seven roles, their tools and permissions, plugins, memory, scopes.
+        "production_configuration_sha256": hashlib.sha256(
+            config.replace(str(REPO), "<repo>").replace(str(Path.home() / ".openclaw"),
+                                                        "<home>/.openclaw").encode()
+        ).hexdigest(),
+        "files": {str(file.relative_to(REPO)): hashlib.sha256(file.read_bytes()).hexdigest()
+                  for file in (Path(__file__).resolve(), PROBE / "minimatch_exposure.mjs",
+                               PROBE / "minimatch_witness.cjs", PROBE / "ws_client.mjs",
+                               REPO / "scripts/validation/probe_native_surfaces.py",
+                               REPO / "scripts/validation/check_native_surfaces.py",
+                               REPO / "scripts/validation/check_native_admission.py",
+                               REPO / "src/clawfedora/native_admission.py",
+                               REPO / "src/clawfedora/inference_gate.py",
+                               *sorted((REPO / "plugins/clawfedora-toolkit").glob("*.*")))},
+    }
+
+
+def evidence_problems(report: dict[str, Any], current: dict[str, Any]) -> list[str]:
+    """Why a saved report proves nothing today: static only, interrupted, failed, stale."""
+    live_part = report.get("gateway")
+    if not isinstance(live_part, dict):
+        return ["résultat dynamique absent"]
+    problems = [f"preuve périmée : {place}" for place in changes(report.get("inputs"), current)]
+    problems += [name for name, ok in assess(live_part).items() if not ok]
+    return problems + list(report.get("failures", ["relevé statique absent"]))
+
+
+def assess(live_part: dict[str, Any]) -> dict[str, bool]:
+    """Verdicts of the dynamic run. Anything missing is a failure, never a pass."""
+    def get(*keys: str) -> Any:
+        value: Any = live_part
+        for key in keys:
+            value = value.get(key) if isinstance(value, dict) else None
+        return value
+
+    def unchanged(phase: str, actors: set[str]) -> bool:
+        seen = get("phases", phase)
+        return isinstance(seen, dict) and set(seen) == actors and all(
+            item == UNCHANGED for item in seen.values())
+
+    roles = set(get("roles") or [])
+    turns = get("turns") or {}
+    refusals = get("daily", "refusals") or {}
+    patterns, later = get("patterns_seen"), get("patterns_after_administrator")
+    return {
+        "run_complete": get("status") == "COMPLETE",
+        "witness_active": get("instrumented") == ["escape", "index"]
+        and get("witness_control") == {
+            "returncode": 0, "crafted_pattern_seen_at_level_2": True, "escape_seen": True},
+        "seven_roles_answered": len(roles) == 7 and set(turns) == roles and all(
+            t.get("sent") and t.get("inference") and t.get("tool_call_made")
+            for t in turns.values()),
+        "agents_refused": len(turns) == 7 and all(
+            "not found" in str(t.get("tool_answer")) for t in turns.values()),
+        "configuration_unchanged_by_agents": unchanged("agents", roles),
+        "daily_device_refused": set(refusals) == set(DAILY_METHODS) and all(
+            r.get("ok") is False and "operator.admin" in str(r.get("message"))
+            for r in refusals.values()),
+        "configuration_unchanged_by_daily_device":
+            unchanged("daily", {*DAILY_METHODS, "/config set"})
+            and get("daily", "slash_handled") is True,
+        "no_pattern_at_the_affected_level": isinstance(patterns, list) and all(
+            level < 2 and CRAFTED not in pattern for _c, level, pattern in patterns),
+        "administrator_changes_only_what_is_expected": get("administrator", "ok") is True
+        and get("administrator", "pattern_written") is True
+        and get("phases", "administrator", "file") == ADMINISTRATOR_CHANGES
+        and get("phases", "administrator", "applied") == [
+            "appliedConfigHash", "configRevisionHash"],
+        "not_compiled_even_then": get("turn_after_administrator", "inference") is True
+        and get("phases", "after_administrator") == UNCHANGED
+        and isinstance(later, list) and all(level < 2 for _c, level, _p in later),
+        "cleaned_up": get("cleanup") == CLEAN,
+    }
+
+
+def live(cli: str) -> dict[str, Any]:
+    """The dynamic part. An error leaves a report that says so and passes nothing."""
     import probe_native_surfaces as probe
 
     cli, identity = probe.preflight(cli)
-    tool_dirs = [str(Path(cli).parent), str(Path(shutil.which("node") or "/usr/bin/node").parent)]
+    report: dict[str, Any] = {"candidate": identity, "status": "INTERRUPTED"}
     cleanup: dict[str, Any] = {}
-    witness = PROBE / "minimatch_witness.cjs"
-    setting = {"memory": {"search": {"extraPaths": [
+    runtimes: list[Path] = []
+
+    def expire(signum: int, _frame: Any) -> None:
+        raise RuntimeError(f"interrompu par {signal.Signals(signum).name}")
+
+    for number in (signal.SIGALRM, signal.SIGTERM):
+        signal.signal(number, expire)
+    signal.alarm(BUDGET_SECONDS)
+    try:
+        _live(cli, report, cleanup, runtimes)
+        report["status"] = "COMPLETE"
+    except Exception as exc:  # reported and refused by assess(); the contexts are closed
+        text = f"{type(exc).__name__}: {exc}"
+        for runtime in runtimes:
+            text = text.replace(str(runtime), "<runtime>")
+        report["error"] = probe._short(text, 400)
+    finally:
+        signal.alarm(0)
+    cleanup["runtime_removed"] = bool(runtimes) and not any(r.exists() for r in runtimes)
+    cleanup["fake_ollama_listeners_after_stop"] = probe._listeners(probe.OLLAMA_PORT)
+    report["cleanup"] = cleanup
+    return report
+
+
+def _live(cli: str, report: dict[str, Any], cleanup: dict[str, Any],
+          runtimes: list[Path]) -> None:
+    import check_native_surfaces as surfaces
+    import probe_native_surfaces as probe
+
+    tool_dirs = [str(Path(cli).parent), str(Path(shutil.which("node") or "/usr/bin/node").parent)]
+    wanted = {"memory": {"search": {"extraPaths": [
         {"path": "/tmp/ca612-notes", "pattern": CRAFTED}]}}}
-    raw = json.dumps(setting)
-    report: dict[str, Any] = {"candidate": identity}
-    with fake_ollama() as fake, \
-            surfaces._gateway(cli, tool_dirs, None, cleanup, witness=witness) as (gateway, runtime):
+    raw = json.dumps(wanted)
+    with fake_ollama() as fake, surfaces._gateway(
+            cli, tool_dirs, None, cleanup,
+            witness=PROBE / "minimatch_witness.cjs") as (gateway, runtime):
+        runtimes.append(runtime)
         file = runtime / "state/openclaw/openclaw.json"
         log = runtime / "net-witness.jsonl"
 
@@ -181,12 +323,41 @@ def live(cli: str) -> tuple[dict[str, Any], list[str]]:
             return [{**row, "pattern": row["pattern"].replace(str(runtime), "<runtime>")}
                     if "pattern" in row else row for row in found]
 
-        def digest() -> str:
-            return hashlib.sha256(file.read_bytes()).hexdigest()
+        def state() -> tuple[bytes, Any]:
+            """The file, and what the Gateway itself applies. ``config.get`` does not show
+            every key (memory is absent from it), but its fingerprints cover them all.
+            It restarts after an accepted write: wait for its answer, within a bound."""
+            deadline = time.monotonic() + 60
+            while not (got := gateway.call("config.get", {}))["ok"]:
+                if time.monotonic() > deadline:
+                    raise RuntimeError("config.get refusé : configuration non mesurée")
+                time.sleep(0.5)
+            payload = got["payload"] or {}
+            return file.read_bytes(), {key: payload.get(key) for key in (
+                "config", "configRevisionHash", "appliedConfigHash")}
 
-        def settings_call(method: str, scopes: list[str], params: dict[str, Any]) -> dict[str, Any]:
-            return surfaces._rpc(gateway.ws(
-                [{"label": method, "method": method, "params": params}], scopes), method)
+        last = state()
+        if not all(last[1].values()):
+            raise RuntimeError("config.get sans configuration ou sans empreinte")
+
+        def since() -> dict[str, Any]:
+            """Changes since the previous measure, then start again from here."""
+            nonlocal last
+            previous, last = last, state()
+            return {"file": changes(json.loads(previous[0]), json.loads(last[0])),
+                    "bytes_changed": previous[0] != last[0],
+                    "applied": changes(previous[1], last[1])}
+
+        answers: dict[str, str] = {}
+
+        def listen(messages: list[Any]) -> None:
+            """Keep what OpenClaw answers to the tool call of each turn; script nothing."""
+            nonce = probe.turn_nonce(messages)
+            for item in messages:
+                if nonce and isinstance(item, dict) and item.get("role") == "tool":
+                    answers[nonce] = probe._short(item.get("content"), 160)
+
+        fake.script = listen
 
         def turn(role: str) -> dict[str, Any]:
             nonce = probe.new_nonce()
@@ -200,33 +371,57 @@ def live(cli: str) -> tuple[dict[str, Any], list[str]]:
                                     "idempotencyKey": str(uuid.uuid4())}}], surfaces.DAILY)
             # The first turn of a cold Gateway is slower: wait for the event, not for a delay.
             deadline = time.monotonic() + 60
-            while time.monotonic() < deadline and not (
-                    nonce not in fake.tool_calls
-                    and sum(c.get("nonce") == nonce for c in fake.chats) >= 2):
+            while time.monotonic() < deadline and nonce not in answers:
                 time.sleep(0.2)
             return {"sent": surfaces._rpc(sent, "chat.send")["ok"],
                     "inference": any(c.get("nonce") == nonce for c in fake.chats),
-                    "tool_call_made": nonce not in fake.tool_calls}
+                    "tool_call_made": nonce not in fake.tool_calls,
+                    "tool_answer": answers.get(nonce)}
 
-        turns = {role: turn(role)
-                 for role in sorted(json.loads(file.read_text())["agents"]["entries"])}
-        before = digest()
-        daily = {method: settings_call(method, surfaces.DAILY, {"raw": raw})
-                 for method in ("config.patch", "config.set", "config.apply")}
+        def settings_call(method: str, scopes: list[str], params: dict[str, Any]) -> dict[str, Any]:
+            return surfaces._rpc(gateway.ws(
+                [{"label": method, "method": method, "params": params}], scopes), method)
+
+        # 1. Agents: measured before the first one, then after each.
+        report["roles"] = sorted(json.loads(last[0])["agents"]["entries"])
+        report["turns"], report["phases"] = {}, {"agents": {}, "daily": {}}
+        for role in report["roles"]:
+            report["turns"][role] = turn(role)
+            report["phases"]["agents"][role] = since()
+
+        # 2. Daily device: after each request, on its own.
+        report["daily"] = {"refusals": {}}
+        for method in DAILY_METHODS:
+            report["daily"]["refusals"][method] = settings_call(
+                method, surfaces.DAILY, {"raw": raw})
+            report["phases"]["daily"][method] = since()
         slash = surfaces._send(gateway, surfaces.DAILY,
                                f"/config set memory.search.extraPaths {raw}")
-        report["turns"] = turns
-        report["daily"] = {"refusals": daily, "slash": surfaces._rpc(slash, "chat.send"),
-                           "configuration_unchanged": digest() == before,
-                           "pattern_absent": CRAFTED not in file.read_text()}
+        step = next((r for r in slash if r.get("label") == "chat.send"), {})
+        report["daily"]["slash"] = {"ok": step.get("ok"), "events": step.get("counts")}
+        report["daily"]["slash_handled"] = "chat:final" in (step.get("counts") or {})
+        report["phases"]["daily"]["/config set"] = since()
         normal = rows()
+
+        # 3. Administrator, alone: the only phase allowed to change the settings.
         base = gateway.call("config.get", {})["payload"] or {}
         report["administrator"] = settings_call("config.patch", surfaces.ADMIN, {
             "raw": raw, **({"baseHash": base["hash"]} if base.get("hash") else {})})
-        report["administrator"]["pattern_written"] = CRAFTED in file.read_text()
+        # The next turn proves something only once the Gateway really applies the pattern.
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            applied = state()[1]["appliedConfigHash"]
+            if applied not in (None, last[1]["appliedConfigHash"]):
+                break
+            time.sleep(0.5)
+        report["phases"]["administrator"] = since()
+        report["administrator"]["pattern_written"] = \
+            json.loads(last[0]).get("memory") == wanted["memory"]
         # Defence in depth, measured: the memory is off, so even this pattern is not compiled.
         report["turn_after_administrator"] = turn(surfaces.AGENT)
-        # Positive control: the same witness on the real memory reader does see it.
+        report["phases"]["after_administrator"] = since()
+
+        # 4. Positive control: the same witness on the real memory reader does see it.
         control = subprocess.run(
             ["node", str(PROBE / "minimatch_exposure.mjs"), str(Path(cli).resolve().parent.parent)],
             env={**gateway.env, "G05_NET_WITNESS": str(runtime / "control.jsonl")},
@@ -248,26 +443,6 @@ def live(cli: str) -> tuple[dict[str, Any], list[str]]:
         report["patterns_after_administrator"] = sorted({
             (r["caller"], r["level"], r["pattern"]) for r in rows()[len(normal):]
             if r["kind"] == "pattern"})
-    report["cleanup"] = cleanup
-    verdicts = {
-        "witness_active": report["instrumented"] == ["escape", "index"]
-        and report["witness_control"] == {
-            "returncode": 0, "crafted_pattern_seen_at_level_2": True, "escape_seen": True},
-        "seven_roles_answered": len(turns) == 7 and all(
-            t["sent"] and t["inference"] and t["tool_call_made"] for t in turns.values()),
-        "no_pattern_at_the_affected_level": all(
-            level < 2 and CRAFTED not in pattern for _c, level, pattern in report["patterns_seen"]),
-        "daily_device_refused": all(surfaces._scope_refusal(r, "operator.admin")
-                                    for r in daily.values()),
-        "configuration_unchanged_by_agents_and_daily":
-            report["daily"]["configuration_unchanged"] and report["daily"]["pattern_absent"],
-        "administrator_can_write_it": report["administrator"]["ok"] is True
-        and report["administrator"]["pattern_written"],
-        "not_compiled_even_then": report["turn_after_administrator"]["inference"] and all(
-            level < 2 for _c, level, _p in report["patterns_after_administrator"]),
-    }
-    report["verdicts"] = {name: "PASS" if ok else "FAIL" for name, ok in verdicts.items()}
-    return report, [name for name, ok in verdicts.items() if not ok]
 
 
 def main() -> int:
@@ -277,22 +452,32 @@ def main() -> int:
     args = parser.parse_args()
     cli = shutil.which("openclaw")
     if cli is None:
-        raise SystemExit("MINIMATCH_EXPOSURE=FAIL openclaw absent")
-    report, problems = static(cli)
+        raise SystemExit("MINIMATCH_STATIC=FAIL openclaw absent")
+    report, static_problems = static(cli)
     report["scope"] = {"data": "synthetic", "network": "none", "physical": "NOT_RUN"}
+    report["inputs"] = inputs()
     report["gateway"] = "NOT_RUN"
+    problems: list[str] = []
     if args.gateway:
-        report["gateway"], more = live(cli)
-        problems += more
-        for name, value in report["gateway"]["verdicts"].items():
+        report["gateway"] = live(cli)
+        verdicts = {name: "PASS" if ok else "FAIL"
+                    for name, ok in assess(report["gateway"]).items()}
+        report["gateway"]["verdicts"] = verdicts
+        problems = [name for name, value in verdicts.items() if value != "PASS"]
+        for name, value in verdicts.items():
             print(f"minimatch.{name}={value}")
+        if "error" in report["gateway"]:
+            print(f"minimatch.error={report['gateway']['error']}")
     if args.output:
         args.output.write_text(json.dumps(report, ensure_ascii=False, indent=1, sort_keys=True)
                                + "\n", encoding="utf-8")
-    print(f"MINIMATCH_EXPOSURE={'FAIL ' + ' | '.join(problems) if problems else 'PASS'} "
-          f"version={report['minimatch']} uses={sum(map(len, report['uses'].values()))} "
-          f"gateway={'run' if args.gateway else 'NOT_RUN'}")
-    return 1 if problems else 0
+    # Two verdicts, never one: a static success says nothing about the dynamic part.
+    print(f"MINIMATCH_STATIC={'FAIL ' + ' | '.join(static_problems) if static_problems else 'PASS'} "
+          f"version={report['minimatch']} uses={sum(map(len, report['uses'].values()))}")
+    outcome = "NOT_RUN" if not args.gateway else f"FAIL {' | '.join(problems)}" if problems \
+        else "PASS"
+    print(f"MINIMATCH_GATEWAY={outcome}")
+    return 1 if static_problems or problems else 0
 
 
 if __name__ == "__main__":

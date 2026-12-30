@@ -12,6 +12,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Nouveaux gardes : une seule copie de chaque paquet corrigé, à la version relue ; résolution figée dans le temps ; comparaison du npm reconstruit avec le npm officiel (`compare_npm_matchers.cjs`), dans la CI.
 - CA-612-01 : exposition aux deux avis mesurée avec les vraies fonctions d'OpenClaw (`check_minimatch_exposure.py`, dans la CI). L'un demande une action d'administrateur, l'autre n'est pas atteignable dans la configuration vérifiée.
 - CA-612-02 : la comparaison des deux npm exige un résultat écrit à l'avance pour chaque cas. Deux npm qui échouent pareil ne passent plus.
+- CA-612-03 : la CI lance aussi un vrai OpenClaw pour l'exposition à `minimatch`. La configuration est mesurée avant et après chaque agent et chaque demande ; une preuve périmée, absente ou interrompue est refusée.
 
 ### Qualification logicielle G11-5A — 29 décembre 2026
 

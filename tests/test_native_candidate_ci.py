@@ -36,6 +36,9 @@ def test_native_contracts_execute_in_rebuild_job_before_attestation() -> None:
     for script in ("check_minimatch_exposure.py", "check_openclaw_schema.py",
                    "check_agent_toolkit.py", "check_prompt_size.py", "check_termination_contract.py"):
         assert script in commands
+    # CA-612-03: the dynamic part runs too, and its report is kept as evidence.
+    assert '"check_minimatch_exposure.py --gateway --output $exposure"' in commands
+    assert '"$6" "${@:7}"' in commands
     assert "sudo unshare --net" in commands
     assert "set -euo pipefail" in commands
     assert commands.index("done") < commands.index('>> "$GITHUB_OUTPUT"')

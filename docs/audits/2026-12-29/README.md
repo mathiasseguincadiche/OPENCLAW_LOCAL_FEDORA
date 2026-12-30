@@ -141,7 +141,7 @@ L'exposition réelle est mesurée [plus bas](#exposition-mesurée--ca-612-01).
 
 ## Exposition mesurée : CA-612-01
 
-Le contre-audit de ChatGPT demandait une preuve, pas une lecture du code. `check_minimatch_exposure.py` relève les usages, rejoue les deux avis et appelle les vraies fonctions d'OpenClaw. Il tourne dans la CI et **échoue si un usage, un réglage ou un résultat change**. Avec `--gateway`, il lance aussi un vrai OpenClaw dans la configuration de production ; cette partie est jouée à la main.
+Le contre-audit de ChatGPT demandait une preuve, pas une lecture du code. `check_minimatch_exposure.py` relève les usages, rejoue les deux avis et appelle les vraies fonctions d'OpenClaw. Il tourne dans la CI et **échoue si un usage, un réglage ou un résultat change**. Avec `--gateway`, il lance aussi un vrai OpenClaw dans la configuration de production. Depuis CA-612-03, la CI joue aussi cette partie.
 
 | Avis | Classement |
 | --- | --- |
@@ -187,7 +187,22 @@ L'audit npm ne voit pas trois copies de `minimatch` incluses dans d'autres paque
 - `glob` est celui de ce conteneur, avec les options de systemd. Un vrai service systemd n'a pas été lancé.
 - Rallumer la mémoire d'OpenClaw, autoriser le transfert de fichiers ou changer de version oblige à refaire cette analyse.
 
-[Relevé](../../validation/evidence-npm-2026-12-30/minimatch-report.json) (SHA-256 `f1f0b06f68b88858f579ef1192a87c490cd9ffe9c69a2bcb9ba4b202e3f1ecca`).
+[Relevé](../../validation/evidence-npm-2026-12-30/minimatch-report.json) (SHA-256 `068b61afcf1654db7b300d0322594239a8ea86ec3bc92d06ad690c4d2c3dc234`).
+
+### Essai dans OpenClaw, rejoué à chaque fois : CA-612-03
+
+Le second contre-audit de ChatGPT, sur `8c3df25b`, a relevé deux faiblesses de la preuve, pas une nouvelle faille.
+
+| Constat | Correction |
+| --- | --- |
+| La CI ne jouait que l'analyse du code (`gateway=NOT_RUN`) | Le contrôle `distribution-rebuild` lance aussi OpenClaw, sur le candidat qu'il vient de construire. Le relevé est gardé avec les preuves du passage |
+| La configuration n'était mesurée qu'après les sept agents | Elle est mesurée avant le premier agent, puis après **chaque** agent et **chaque** demande de l'appareil quotidien |
+
+Chaque mesure compare le fichier entier et les empreintes qu'OpenClaw donne de sa configuration. Aucune différence n'est ignorée. L'administrateur passe seul, après les autres. Son écriture change quatre endroits, tous nommés : `memory`, le réglage demandé, et trois marques qu'OpenClaw 2026.12.21 ajoute à sa première écriture (`meta.lastTouchedVersion`, `meta.migrations.modelPolicyAllowlist`, `meta.migrations.skillLibraryToolSplit`). Tout autre changement fait échouer le contrôle.
+
+**Un défaut de l'ancien essai est aussi corrigé.** OpenClaw redémarre après l'écriture de l'administrateur. L'échange suivant pouvait passer avant ce redémarrage, donc sans le motif piégé. L'essai attend maintenant qu'OpenClaw confirme avoir appliqué le réglage. Le résultat reste le même : aucun motif compilé.
+
+Deux verdicts séparés sont affichés : `MINIMATCH_STATIC` pour le code, `MINIMATCH_GATEWAY` pour l'essai. Un essai absent, interrompu ou mal nettoyé échoue. Le relevé versé au dépôt porte les empreintes de ce dont il dépend : version d'OpenClaw, candidat, sonde, configuration des rôles et code des refus. Si l'un change, un test le déclare périmé.
 
 ## Comparaison des deux npm : CA-612-02
 
@@ -203,4 +218,4 @@ Les 31 cas sont gardés. Six s'ajoutent : l'ajout d'une archive au cache, qui ma
 - Les alertes ne sont corrigées qu'au 30 décembre 2026. `tar`, `glob` et `minimatch` publient très souvent ; un nouvel avis peut encore bloquer.
 - Comme les précédentes, l'archive npm n'embarque pas les pages d'aide de npm. L'essai de recherche d'aide lui prête celles du npm officiel.
 - Les autres séries natives ne sont pas rejouées : aucun fichier d'OpenClaw ne change.
-- Contre-audit indépendant de ChatGPT sur `7b95aa02` : `GO_MERGE_WITH_RESERVATIONS`, avec CA-612-01 et CA-612-02. Contre-audit des corrections : `NOT_RUN`. Essais sur le PC Fedora : `NOT_RUN`.
+- Contre-audit indépendant de ChatGPT sur `7b95aa02` : `GO_MERGE_WITH_RESERVATIONS`, avec CA-612-01 et CA-612-02. Second contre-audit sur `8c3df25b` : CA-612-03 demandé. Contre-audit de CA-612-03 : `NOT_RUN`. Essais sur le PC Fedora : `NOT_RUN`.

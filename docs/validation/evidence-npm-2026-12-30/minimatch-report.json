@@ -31,16 +31,16 @@
    "policy_lock_sha256": "821d45e458ca7116139822f54871f489161eb95977a4c37cfc871f5138fd811e"
   },
   "cleanup": {
+   "fake_ollama_listeners_after_stop": [],
    "gateway": {
     "exit_code": 0,
     "forced_kill": false,
     "group_empty": true
    },
-   "gateway_port_listeners_after_stop": []
+   "gateway_port_listeners_after_stop": [],
+   "runtime_removed": true
   },
   "daily": {
-   "configuration_unchanged": true,
-   "pattern_absent": true,
    "refusals": {
     "config.apply": {
      "code": "FORBIDDEN",
@@ -59,10 +59,12 @@
     }
    },
    "slash": {
-    "code": null,
-    "message": "",
+    "events": {
+     "chat:final": 1
+    },
     "ok": true
-   }
+   },
+   "slash_handled": true
   },
   "escapes_seen": [],
   "instrumented": [
@@ -71,54 +73,155 @@
   ],
   "patterns_after_administrator": [],
   "patterns_seen": [],
+  "phases": {
+   "administrator": {
+    "applied": [
+     "appliedConfigHash",
+     "configRevisionHash"
+    ],
+    "bytes_changed": true,
+    "file": [
+     "memory",
+     "meta.lastTouchedVersion",
+     "meta.migrations.modelPolicyAllowlist",
+     "meta.migrations.skillLibraryToolSplit"
+    ]
+   },
+   "after_administrator": {
+    "applied": [],
+    "bytes_changed": false,
+    "file": []
+   },
+   "agents": {
+    "architecte-solutions": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "auditeur-qualite": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "chef-operations": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "expert-recherche": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "ingenieur-devops": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "ingenieur-securite": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "redacteur-pedagogique": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    }
+   },
+   "daily": {
+    "/config set": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "config.apply": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "config.patch": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "config.set": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    }
+   }
+  },
+  "roles": [
+   "architecte-solutions",
+   "auditeur-qualite",
+   "chef-operations",
+   "expert-recherche",
+   "ingenieur-devops",
+   "ingenieur-securite",
+   "redacteur-pedagogique"
+  ],
+  "status": "COMPLETE",
   "turn_after_administrator": {
    "inference": true,
    "sent": true,
+   "tool_answer": "[tool error] Tool gateway not found",
    "tool_call_made": true
   },
   "turns": {
    "architecte-solutions": {
     "inference": true,
     "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
     "tool_call_made": true
    },
    "auditeur-qualite": {
     "inference": true,
     "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
     "tool_call_made": true
    },
    "chef-operations": {
     "inference": true,
     "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
     "tool_call_made": true
    },
    "expert-recherche": {
     "inference": true,
     "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
     "tool_call_made": true
    },
    "ingenieur-devops": {
     "inference": true,
     "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
     "tool_call_made": true
    },
    "ingenieur-securite": {
     "inference": true,
     "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
     "tool_call_made": true
    },
    "redacteur-pedagogique": {
     "inference": true,
     "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
     "tool_call_made": true
    }
   },
   "verdicts": {
-   "administrator_can_write_it": "PASS",
-   "configuration_unchanged_by_agents_and_daily": "PASS",
+   "administrator_changes_only_what_is_expected": "PASS",
+   "agents_refused": "PASS",
+   "cleaned_up": "PASS",
+   "configuration_unchanged_by_agents": "PASS",
+   "configuration_unchanged_by_daily_device": "PASS",
    "daily_device_refused": "PASS",
    "no_pattern_at_the_affected_level": "PASS",
    "not_compiled_even_then": "PASS",
+   "run_complete": "PASS",
    "seven_roles_answered": "PASS",
    "witness_active": "PASS"
   },
@@ -150,6 +253,25 @@
    256,
    1024
   ]
+ },
+ "inputs": {
+  "candidate_lock_sha256": "821d45e458ca7116139822f54871f489161eb95977a4c37cfc871f5138fd811e",
+  "files": {
+   "plugins/clawfedora-toolkit/index.mjs": "8baea252b5a4adff8fe1fc5d9b7138abad28518970697cd433d535aed1e2f011",
+   "plugins/clawfedora-toolkit/openclaw.plugin.json": "d756c50f932d21ec7db567260983a4790cf7123d866ec4b32fa1309435af9215",
+   "plugins/clawfedora-toolkit/package.json": "07f75537124e87043dfd6e4dc47df9262a13986c0cbf6bd242a2e85517d7de84",
+   "scripts/validation/check_minimatch_exposure.py": "50680bda0851a31786a451aeaca40c3447d27e0b290886730ab6ac6b563e0c56",
+   "scripts/validation/check_native_admission.py": "f450f64bf07ffde5421e762f50b4e8ae4202dd5b8ce6b6f2aa7135b9940a7840",
+   "scripts/validation/check_native_surfaces.py": "91392099afd4c14635231f26c59adc5c4e5cf7ed745fd706b8b96ab601db5f6c",
+   "scripts/validation/native_probe/minimatch_exposure.mjs": "e1380f3f67de82a9c609dd22cfc7c1fdaee53095ac1191d08556cbbdf4b2c59e",
+   "scripts/validation/native_probe/minimatch_witness.cjs": "ff8316ce9bbc50845556513efd105ffdef3da12d16d09a3f5865adf7dee9b041",
+   "scripts/validation/native_probe/ws_client.mjs": "896d4f1131e0e98dc70ad9c24027eed2012c1ec4e3f445f59bb084ae39675409",
+   "scripts/validation/probe_native_surfaces.py": "fd87b4d2290908a0bd55dc500f2676336444b4f0df96af1c7ceef956c3f7720a",
+   "src/clawfedora/inference_gate.py": "21d03c01fc8caee61f3c25c7f38d7ea1f5a0de00f9c830b61f609e38bc5f1008",
+   "src/clawfedora/native_admission.py": "6d96a621951dd43f09892f11a0c76fdb828cf91c202002b8df9335c7f07e7b3f"
+  },
+  "openclaw": "2026.12.21",
+  "production_configuration_sha256": "ac09874892eff41b3ec7666328ca5bbd52a34da6d8f6ce10c095efdec5d18dda"
  },
  "melted_copies": [
   {
