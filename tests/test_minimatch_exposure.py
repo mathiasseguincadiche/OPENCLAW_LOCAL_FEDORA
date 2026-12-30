@@ -70,7 +70,7 @@ def test_only_openclaw_uses_the_copy_that_keeps_the_advisories() -> None:
     copies = {path for path in packages if path.endswith("node_modules/minimatch")}
     assert copies == {"node_modules/minimatch", "node_modules/npm/node_modules/minimatch"}
     users = {path for path, item in packages.items()
-             if not path.startswith("node_modules/npm/")
+             if not f"{path}/".startswith("node_modules/npm/")
              and "minimatch" in {**item.get("dependencies", {}), **item.get("peerDependencies", {}),
                                  **item.get("optionalDependencies", {})}}
     assert users == {"node_modules/openclaw"}
