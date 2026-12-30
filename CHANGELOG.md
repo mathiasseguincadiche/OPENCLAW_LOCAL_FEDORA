@@ -14,6 +14,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - CA-612-02 : la comparaison des deux npm exige un résultat écrit à l'avance pour chaque cas. Deux npm qui échouent pareil ne passent plus.
 - CA-612-03 : la CI lance aussi un vrai OpenClaw pour l'exposition à `minimatch`. La configuration est mesurée avant et après chaque agent et chaque demande ; une preuve périmée, absente ou interrompue est refusée.
 
+### Repérage des conséquences, troisième candidat — 30 décembre 2026
+
+- CA-611-04 : un texte sur plusieurs lignes, un bloc ou un guillemet échappé ne peut plus donner un faux nom de réglage dans un rapport. Dans le doute, le moteur se tait.
+- CA-611-05 : une commande retirée n'est plus cachée par la même commande d'un autre dossier. Quand la page ne dit pas où la taper, le rapport demande de vérifier.
+- Mesures connues identiques cas par cas. [Résultats](docs/validation/G11_6_RESULTATS.md#9-troisième-candidat-ca-611-04-et-ca-611-05).
+
 ### Qualification logicielle G11-5A — 29 décembre 2026
 
 - Les 74 scénarios G11 sont rejoués sur un seul commit : [résultats](docs/validation/G11_5A_RESULTATS.md) et [relevé](docs/validation/G11_5A_RELEVE.md). Jeu réservé `NOT_RUN` ; réception physique `NOT_RUN`.

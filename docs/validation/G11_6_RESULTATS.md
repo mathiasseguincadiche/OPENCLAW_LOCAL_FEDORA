@@ -4,7 +4,9 @@
 
 **Verdict proposé :** `CANDIDATE_IMPACT_ENGINE_READY_FOR_INDEPENDENT_QUALIFICATION`. Cela veut dire « prêt à être jugé », pas « jugé ». Toutes les mesures ci-dessous viennent du développeur.
 
-> **Second candidat, 29 décembre 2026.** ChatGPT a audité le premier candidat, `ae7da159fc40d5218fe6fc2370a83025a45cd8e7`, et trouvé trois défauts. Ils sont corrigés ([partie 8](#8-corrections-du-contre-audit-ca-611)). Les chiffres du premier candidat restent écrits à côté des nouveaux. Le second jeu réservé n'a pas été ouvert.
+> **Second candidat, 29 décembre 2026.** ChatGPT a audité le premier candidat, `ae7da159fc40d5218fe6fc2370a83025a45cd8e7`, et trouvé trois défauts. Ils sont corrigés ([partie 8](#8-corrections-du-contre-audit-ca-611)). Les chiffres du premier candidat restent écrits à côté des nouveaux.
+>
+> **Troisième candidat, 30 décembre 2026.** Deux défauts restaient : CA-611-04 et CA-611-05. Ils sont corrigés ([partie 9](#9-troisième-candidat-ca-611-04-et-ca-611-05)). **C'est lui qui est à qualifier.** Les mesures connues ne changent pas. Le second jeu réservé n'a pas été ouvert.
 
 ## 1. Point de départ
 
@@ -83,19 +85,19 @@ Chaque piste a été mesurée sur les jeux de réglage, seule ou ajoutée aux pi
 
 ## 5. Ce qui change dans le moteur
 
-- Deux fichiers, 377 lignes ajoutées depuis le moteur validé, dont 264 pour les corrections CA-611. Aucune dépendance, aucun service, aucun appel réseau ou modèle.
+- Deux fichiers, 702 lignes ajoutées depuis le moteur validé. Le premier candidat en ajoutait 142 ; le reste vient des corrections CA-611. Aucune dépendance, aucun service, aucun appel réseau ou modèle.
 - Trois motifs nouveaux : `SAME_THEME`, `NAMED_BY_SOURCE`, `LISTS_SETTINGS`. Le format du rapport, des dossiers et des missions ne change pas.
 - Un indice reste un indice : aucun de ces motifs n'affirme une contradiction, et la limite de lecture demeure.
 - Le texte d'une page sert à la trouver, jamais à donner un ordre à un agent.
 - **Retour arrière :** reprendre les deux fichiers de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
 
-| Fichier | SHA-256 du second candidat |
-| --- | --- |
-| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` |
-| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` |
-| `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b`, inchangé |
-| `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19`, inchangé |
-| `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2`, inchangé |
+| Fichier | SHA-256 du second candidat | SHA-256 du **troisième candidat** |
+| --- | --- | --- |
+| `document_impact.py` | `b68885cb465854721f774d708af8be533e239f86acd6f21e6dfd0b9507b5ad68` | `a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3` |
+| `document_signals.py` | `072e4867b7dade9fe9960f1028467aa1c92f60df6d02380ecff39d5a841babae` | `fa4b3371016de030583213f32fddf32faedf8a83338ff59e57810cfa85fe9e18` |
+| `document_states.py` | `bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b` | inchangé |
+| `github_document_coherence.py` | `1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19` | inchangé |
+| `github_document_links.py` | `947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2` | inchangé |
 
 ## 6. Critères
 
@@ -112,7 +114,7 @@ Premier candidat, durée du jeu connu : 2,4 s → 2,6 à 2,8 s selon la charge. 
 
 ## 7. Pour la qualification indépendante
 
-Le second jeu réservé, SHA-256 `4aa40ea7060f7983da8c4f060b6a7016be6e452804103ba2411f1193fe20374f`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes de la partie 5, et le nom et l'empreinte du nouveau ZIP. Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
+Le second jeu réservé, SHA-256 `4aa40ea7060f7983da8c4f060b6a7016be6e452804103ba2411f1193fe20374f`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du troisième candidat en partie 5, et le nom et l'empreinte du nouveau ZIP. Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71`.
 
 ChatGPT est aussi invité à relire [`annotations.json`](../../tests/fixtures/g11-6/annotations.json), sa [revue justifiée](../../tests/fixtures/g11-6/annotations-revue.json) et [`petits.json`](../../tests/fixtures/g11-6/petits.json), écrits par le développeur.
 
@@ -178,6 +180,54 @@ Projets inventés, avec un ajout de 400 chemins par fichier technique. Mesuré d
 La remarque de ChatGPT était fondée : le premier candidat relisait tout le texte pour chaque page. Le texte est maintenant lu une ou deux fois par fichier changé, quel que soit le nombre de pages ; un essai le vérifie. La mémoire ne change presque pas.
 
 Sur ClawFedora entier : 1,93 s, puis 2,19 s, puis 2,36 s. Lire le code sans ses commentaires coûte donc un peu : **22 % de plus que le moteur validé**.
+
+## 9. Troisième candidat : CA-611-04 et CA-611-05
+
+Les deux constats de ChatGPT ont été reproduits d'abord : 68 des nouveaux essais échouaient sur le second candidat, aucun sur le troisième.
+
+### CA-611-04 : un texte sur plusieurs lignes devenait un réglage
+
+Le moteur fermait un bloc dès qu'il voyait son mot de fin **quelque part** dans une ligne, et prenait un guillemet échappé pour une fermeture. La suite du texte était alors lue comme des réglages. Le défaut touchait plus de formes que l'exemple de départ : listes Bash, blocs imbriqués, fichiers `.env`, `.ini`, `.toml` et `Dockerfile`.
+
+- **Nouvelle règle :** une ligne ne compte que si une vraie commande peut y commencer. Le moteur suit les guillemets, les blocs, les listes et les continuations.
+- **Fichiers de réglages :** deux lectures doivent être d'accord, celle d'un shell et celle d'un fichier « une valeur par ligne ». `.toml` est lu par le lecteur standard de Python.
+- **Dans le doute, rien n'est montré.** Un texte jamais fermé ou une forme inconnue ne donne aucun nom.
+- **Aucune liste de mots sensibles** n'intervient dans cette règle.
+
+Contrôle croisé avec le vrai `bash`, sans réseau : des scripts tirés au hasard, mêlant guillemets, blocs et faux réglages. Sur 14 039 scripts valides joués avec la version finale de cette lecture, **aucun nom que `bash` n'a pas réellement réglé**. Les premiers passages avaient montré deux écarts, un `case` dans une substitution et une espace échappée avant un `#` ; ils sont corrigés. Un tirage au hasard ne prouve pas l'absence de tout autre cas.
+
+**Prix de cette prudence.** Sur les fichiers de ClawFedora et d'OpsDesk, 338 réglages sur 340 restent lus. Les deux perdus sont dans `scripts/linux/lib/runtime.sh`, qui a un `case` dans une fonction entre parenthèses. Un moteur prudent peut donc oublier une page ; il ne doit pas montrer un texte privé.
+
+### CA-611-05 : la même commande dans un autre dossier
+
+`npm run build` retiré à la racine était « retrouvé » dans `frontend/package.json`. Le moteur tient maintenant compte de l'endroit.
+
+| Situation | Réponse du moteur |
+| --- | --- |
+| Retirée là où la page fait taper la commande | Signalée, indice fort |
+| Encore offerte là où la page la fait taper (`cd web`, ou page rangée dans `web/`) | Rien |
+| Recette passée dans un fichier vraiment inclus (`include`, `import` de Just), même en chaîne | Rien |
+| Recette du même nom dans un fichier indépendant | Signalée |
+| La page parle de l'autre dossier sans dire où taper, ou une inclusion est illisible | Signalée, indice moyen, « à vérifier selon le dossier » |
+
+**Limites.** Le moteur ne lance rien et ne suit ni `make -C`, ni `npm --prefix`, ni les modules Just. Un dossier nommé seulement dans une phrase donne un doute, jamais une certitude.
+
+### Mesures rejouées
+
+Moteur figé dans le commit `e648d7b748adb79cac9a6a9abad2fc850ab9f8e6` avant ces mesures. [Détail](preuves/G11_6_MESURES_CA611_2.json).
+
+| Jeu | Rappel, second → troisième | Précision, second → troisième |
+| --- | --- | --- |
+| Connu, 54 cas | 115 / 138 → 115 / 138 (83,3 %) | 82,4 % → 82,4 % |
+| OpsDesk contrôle | 33 / 121 → 33 / 121 (27,3 %) | 33 / 65 → 33 / 65 (50,8 %) |
+| ClawFedora contrôle | 50 / 125 → 50 / 125 (40,0 %) | 50 / 180 → 50 / 180 (27,8 %) |
+| OpsDesk annotés | 22 / 41 → 22 / 41 | 33 / 40 → 33 / 40 |
+| ClawFedora annotés | 6 / 6 → 6 / 6 | 8 / 26 → 8 / 26 |
+| Petit projet | 9 / 12 → 9 / 12 | 9 / 12 → 9 / 12 |
+
+- **Ni gain, ni perte, ni page de trop :** les listes sont identiques cas par cas. Ces jeux ne contiennent donc aucun des deux défauts ; ce sont les nouveaux essais qui prouvent les corrections.
+- Les six critères historiques sont tenus. Annotations, seuils et jeu connu ne changent pas.
+- **Durée :** environ 2,1 s sur ClawFedora entier, comme avant. Sur un projet inventé de 2 000 pages et 40 sous-projets aux commandes toutes homonymes : 3,0 s → 5,4 s, car le moteur examine des commandes qu'il écartait à tort.
 
 ## Refaire les mesures
 
