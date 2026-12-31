@@ -230,11 +230,11 @@ def test_ca_604_01_restore_and_lock_race_are_linearizable(
     prepared = threading.Event()
     original_write = cd._write
 
-    def paused_write(path: Path, value: dict[str, Any], *, mode: int = 0o600) -> None:
+    def paused_write(path: Path, value: dict[str, Any], **options: Any) -> None:
         if path == cd.dossier_path(root, dossier["id"]) and value.get("closed") is not None:
             closing.set()
             assert release.wait(5)
-        original_write(path, value, mode=mode)
+        original_write(path, value, **options)
 
     monkeypatch.setattr(cd, "_write", paused_write)
     with ThreadPoolExecutor(max_workers=2) as pool:

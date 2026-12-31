@@ -52,6 +52,9 @@ MAX_GROUPED = 20
 # The native helper answers in at most 32 000 bytes: past this, a cut is said, never silent.
 MAX_TEXT_BYTES = 24_000
 MAX_FILE_BYTES = 16_000_000
+FULL = "trop volumineux pour être relu"
+RESTORE_FAILED = "restauration : "
+RESTORED = "sauvegarde restaurée, peut-être plus ancienne que la destination"
 LEVELS = {"mineur", "normal", "structurant"}
 ORIGINS = {"livraison", "actualisation", "demande"}
 STATES = {
@@ -181,23 +184,88 @@ def _too_large(value: dict[str, Any]) -> bool:
     return len(serialize_json(silent)) > MAX_FILE_BYTES
 
 
+def _delta(old: Any, new: Any) -> dict[str, Any]:
+    """What makes ``new`` out of ``old``, without repeating what did not change."""
+    if isinstance(old, dict) and isinstance(new, dict):
+        return {"set": {key: new[key] for key in new if key not in old},
+                "drop": [key for key in old if key not in new],
+                "in": {key: _delta(old[key], new[key]) for key in new
+                       if key in old and old[key] != new[key]}}
+    if isinstance(old, list) and isinstance(new, list) and len(new) >= len(old):
+        return {"at": {str(place): _delta(old[place], new[place]) for place in range(len(old))
+                       if old[place] != new[place]}, "more": new[len(old):]}
+    return {"is": new}
+
+
+def _patched(old: Any, change: dict[str, Any]) -> Any:
+    if "is" in change:
+        return change["is"]
+    if "more" in change:
+        rows = [*old, *change["more"]]
+        for place, inside in change["at"].items():
+            rows[int(place)] = _patched(old[int(place)], inside)
+        return rows
+    return {**{key: _patched(value, change["in"][key]) if key in change["in"] else value
+               for key, value in old.items() if key not in change["drop"]}, **change["set"]}
+
+
+def _beside(path: Path) -> Path:
+    """Where a full dossier keeps its last states. An earlier version ignores this name."""
+    return path.with_name(f"suite-{path.name}")
+
+
+def _write_beside(path: Path, value: dict[str, Any]) -> None:
+    """Only the change, bound to the very bytes of the full dossier, which is left as it is."""
+    old = _read(path)
+    change = _delta(old, value)
+    note = {"schema": 1, "dossier_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            "closed": value.get("closed") is not None, "change": change}
+    if len(serialize_json(note)) > MAX_FILE_BYTES or _digest(_patched(old, change)) != _digest(value):
+        raise FullError(f"{path.name} {FULL} : rien n'a été écrit")
+    write_json(_beside(path), note, mode=0o600)
+
+
+def _with_beside(path: Path, value: dict[str, Any]) -> dict[str, Any]:
+    beside = _beside(path)
+    if not os.path.lexists(beside):
+        return value
+    note = _read(beside)
+    if note.get("schema") != 1 or not isinstance(note.get("change"), dict):
+        raise SchemaError(f"suite de dossier incompatible: {beside.name}")
+    if note.get("dossier_sha256") != hashlib.sha256(path.read_bytes()).hexdigest():
+        if note.get("closed"):
+            raise SchemaError(f"dossier modifié après sa clôture: {path.name}")
+        return value  # written whole since: this older change is already in it
+    try:
+        result: dict[str, Any] = _patched(value, note["change"])
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError) as exc:
+        raise SchemaError(f"suite de dossier illisible: {beside.name}") from exc
+    return result
+
+
 def _write(path: Path, value: dict[str, Any], *, mode: int = 0o600,
            required: bool = False) -> None:
     """Every private file written here is read again with the same limit: refused before it.
 
-    The layout alone takes a quarter of a large dossier. Without it, a full one can still be
-    closed or abandoned, and say what was left out: it never blocks its project. ``required``
-    is for a warning that makes a dossier safer, never for a new decision or a new sending.
+    The layout alone takes a quarter of a large dossier. Without it, a full one can still say
+    what was left out. ``required`` is for what must never be lost (a warning, what was read, an
+    interruption, the end of a dossier), never for a new decision or a new sending: with no room
+    left at all, it is kept beside the dossier, so that a full one never blocks its project.
     """
+    dossier = path.parent.name == CHANGES.name and not path.name.endswith(".schema-0.json")
     compact = len(serialize_json(value)) > MAX_FILE_BYTES
     if compact:
-        dossier = path.parent.name == CHANGES.name and not path.name.endswith(".schema-0.json")
-        if not dossier or value.get("closed") is None and not required and _too_large(value) \
-                or len(serialize_json(value, compact=True)) > MAX_FILE_BYTES:
-            raise FullError(f"{path.name} trop volumineux pour être relu : rien n'a été écrit"
+        fits = len(serialize_json(value, compact=True)) <= MAX_FILE_BYTES
+        if dossier and required and not fits:
+            return _write_beside(path, value)
+        if not dossier or not fits or value.get("closed") is None and not required \
+                and _too_large(value):
+            raise FullError(f"{path.name} {FULL} : rien n'a été écrit"
                             + (" ; réduire l'écart analysé, clore ou abandonner ce dossier"
                                if dossier else ""))
     write_json(path, value, mode=mode, compact=compact)
+    if dossier:
+        _beside(path).unlink(missing_ok=True)
 
 
 def _reference(value: Any, *, label: str) -> dict[str, Any]:
@@ -424,12 +492,33 @@ def dossier_path(project: Path, identifier: str) -> Path:
 
 
 def load_dossier(project: Path, identifier: str) -> dict[str, Any]:
-    value = _read(dossier_path(project, identifier))
+    from clawfedora import change_publications
+
+    value = _stored(project, identifier)
+    if since := _restore_due(project):  # not marked yet on disk: said all the same
+        change_publications.unsettle(value, RESTORED, since=since)
+    return value
+
+
+def _stored(project: Path, identifier: str) -> dict[str, Any]:
+    path = dossier_path(project, identifier)
+    value = _with_beside(path, _read(path))
     if value.get("schema", 0) > SCHEMA:
         raise SchemaError("version de schéma plus récente refusée sans modification")
     if value.get("schema") == 0:
         value = _migrate(value, project)
     return validate_dossier(value, project_id=project.name)
+
+
+def _restore_due(project: Path) -> str | None:
+    """Since when a restored project waits for the marking of its destinations, if it does."""
+    try:
+        state = _load_state(project)
+    except SchemaError:
+        return None  # an unreadable state is refused by itself at each use
+    error = state.get("project_error") or {}
+    old = error.get("at") if str(error.get("reason", "")).startswith(RESTORE_FAILED) else None
+    return state.get("restore_marking") or old
 
 
 def _migrate(value: dict[str, Any], project: Path) -> dict[str, Any]:
@@ -530,6 +619,8 @@ def _load_for_update(project: Path, identifier: str,
                      expected_sha256: str | None) -> tuple[dict[str, Any], str]:
     path = dossier_path(project, identifier)
     raw = path.read_bytes()
+    if _beside(path).is_file():
+        raw += _beside(path).read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
     if expected_sha256 is not None and digest != expected_sha256:
         raise ChangeError("dossier modifié pendant la lecture : recommencer")
@@ -1118,7 +1209,8 @@ def close_dossier(project: Path, identifier: str, note: str, *, by: str = "opera
                  note=note.strip(), by=by)
         # The map is a file a person edits: look again just before the proof is written.
         _refuse_analysis(_analysis_blockers(project, dossier, _load_state(project)))
-        _write(dossier_path(project, identifier), validate_dossier(dossier, project_id=project.name))
+        _write(dossier_path(project, identifier),
+               validate_dossier(dossier, project_id=project.name), required=True)
         return dossier
 
 
@@ -1135,7 +1227,8 @@ def abandon_dossier(project: Path, identifier: str, note: str, *,
                              "note": note.strip(), "propositions_kept": True,
                              **({"destinations_open": left} if left else {})}
         _history(dossier, "abandonner", previous=None, note=note.strip(), destinations_open=left)
-        _write(dossier_path(project, identifier), validate_dossier(dossier, project_id=project.name))
+        _write(dossier_path(project, identifier),
+               validate_dossier(dossier, project_id=project.name), required=True)
         return dossier
 
 
@@ -1242,6 +1335,15 @@ def _live_reserves(dossiers: list[dict[str, Any]]) -> list[str]:
     return sorted(f"{dossier['id']} / {item['id']}" for dossier, item in _reserve_rows(dossiers))
 
 
+def _full_notice(project: Path, dossier: dict[str, Any]) -> list[str]:
+    if dossier.get("closed") is not None or not _beside(
+            dossier_path(project, dossier["id"])).exists():
+        return []
+    return ["Dossier plein : ses derniers états sont gardés à côté. Il n'accepte plus de décision "
+            f"ni d'envoi ; `/changement abandonner {dossier['id']} raison` le termine, sans rien "
+            "effacer."]
+
+
 def _status_locked(project: Path) -> dict[str, Any]:
     from clawfedora import change_missions, change_publications
 
@@ -1282,6 +1384,7 @@ def _status_locked(project: Path) -> dict[str, Any]:
             "missions": [*change_missions.level_proposal(dossier),
                          *change_missions.mission_rows(project, dossier),
                          *change_publications.summary(dossier),
+                         *_full_notice(project, dossier),
                          *change_missions.next_steps(dossier)],
             "next_action": ({"item": next_item["id"], "target": next_item["target"]}
                             if next_item else None),
@@ -3627,6 +3730,7 @@ def import_project(project: Path, source: Path) -> dict[str, Any]:
     imported_state["closed_before"] = [
         dossier["id"] for dossier in dossiers if dossier.get("closed") is not None]
     imported_state["project_error"] = None
+    imported_state.pop("restore_marking", None)
     repositories = imported_state.get("repositories")
     if not isinstance(repositories, dict) or set(repositories) != set(current_repositories):
         raise SchemaError("dépôts de l'état importé différents du projet")
@@ -3694,10 +3798,12 @@ def import_project(project: Path, source: Path) -> dict[str, Any]:
     }
 
 
-def _mark_restored(project: Path) -> None:
+def _mark_restored(project: Path, *, since: str | None = None) -> None:
+    """``since``: finish an interrupted marking, without undoing what was read again after it."""
     from clawfedora import change_publications
 
     state = _load_state(project)
+    state["restore_marking"] = since or now()  # until each dossier says it by itself
     state["destination_freshness"] = "NOT_CHECKED_AFTER_RESTORE"
     state.pop("closed_before", None)  # unknown until the dossiers are read: all of them count
     for repository, row in state["repositories"].items():
@@ -3717,21 +3823,16 @@ def _mark_restored(project: Path) -> None:
         remote["notion"] = "NOT_CHECKED_AFTER_RESTORE"
     _write(project / STATE, state)
     if (project / CHANGES).is_dir():
-        full: FullError | None = None
         with _lock(project):
-            for dossier in list_dossiers(project, include_closed=False):
-                if change_publications.unsettle(
-                        dossier, "sauvegarde restaurée, peut-être plus ancienne que la destination"):
-                    try:
-                        _write(dossier_path(project, dossier["id"]),
-                               validate_dossier(dossier, project_id=project.name), required=True)
-                    except FullError as exc:
-                        full = exc  # the others are marked all the same
-            if full is not None:
-                raise full
+            for row in list_dossiers(project, include_closed=False):
+                dossier = _stored(project, row["id"])
+                if change_publications.unsettle(dossier, RESTORED, since=since):
+                    _write(dossier_path(project, dossier["id"]),
+                           validate_dossier(dossier, project_id=project.name), required=True)
             state["closed_before"] = [dossier["id"] for dossier in list_dossiers(project)
                                       if dossier.get("closed") is not None]
-            _write(project / STATE, state)
+    del state["restore_marking"]
+    _write(project / STATE, state)
 
 
 def after_restore(runtime_root: Path) -> int:
@@ -3749,10 +3850,29 @@ def after_restore(runtime_root: Path) -> int:
             marked += 1
         except (OSError, ValueError, KeyError, TypeError) as exc:
             # Left byte for byte. A state no reader accepts is refused at each use; one that
-            # still loads gets a project error, which forbids any closure.
-            with contextlib.suppress(OSError, ValueError):
-                _record_project_error(project, "restauration : " + _error_text(project, exc))
+            # still loads gets a project error, which forbids any closure. A disk that cannot
+            # even keep this error stops the restore: nothing would say that it is unfinished.
+            with contextlib.suppress(ValueError):
+                _record_project_error(project, RESTORE_FAILED + _error_text(project, exc))
     return marked
+
+
+def _finish_restore(project: Path) -> None:
+    """A marking that failed is tried again; its error leaves only once every dossier is marked."""
+    if (since := _restore_due(project)) is None:
+        return
+    try:
+        _mark_restored(project, since=since)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise ChangeError(RESTORE_FAILED + _error_text(project, exc)) from exc
+    _clear_project_error(project, lambda reason: reason.startswith(RESTORE_FAILED))
+
+
+def _clear_project_error(project: Path, over: Callable[[str], bool]) -> None:
+    error = _load_state(project).get("project_error") or {}
+    if error.get("scope") is None and over(str(error.get("reason", ""))):
+        with _lock(project, create=True):
+            _write(project / STATE, _load_state(project) | {"project_error": None})
 
 
 def catch_up_safely(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
@@ -3761,10 +3881,14 @@ def catch_up_safely(project: Path, repo_root: Path | None = None) -> dict[str, A
     try:
         if _is_mission(project):
             return {"status": "MISSION", "results": [change_missions.follow(project, repo_root)]}
-        change_publications.recover(project)
+        _finish_restore(project)
+        publications = change_publications.recover(project)
         result = catch_up(project, repo_root)
         missions = change_missions.collect_pending(project)
-        return {**result, "missions": missions} if missions else result
+        # Left by an earlier version, which let one full dossier stop all the others.
+        _clear_project_error(project, lambda reason: FULL in reason)
+        return {**result, **({"publications": publications} if publications else {}),
+                **({"missions": missions} if missions else {})}
     except (OSError, ValueError, KeyError, TypeError) as exc:
         reason = _error_text(project, exc)
         with contextlib.suppress(OSError, ValueError):

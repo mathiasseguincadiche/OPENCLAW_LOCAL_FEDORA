@@ -22,7 +22,9 @@
 >
 > **Neuvième candidat, 31 décembre 2026.** Un dossier trop gros est refusé avant d'être écrit ([partie 16](#16-neuvième-candidat-dossiers-trop-gros)). Le moteur de repérage ne change toujours pas. Il n'a pas été contre-audité : le dixième l'a remplacé.
 >
-> **Dixième candidat, 31 décembre 2026.** `main` est intégrée, avec la livraison npm approuvée. Un dossier plein n'empêche plus de traiter les autres ([partie 17](#17-dixième-candidat-un-dossier-plein-nen-bloque-aucun-autre)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Dixième candidat, 31 décembre 2026.** `main` est intégrée, avec la livraison npm approuvée. Un dossier plein n'empêche plus de traiter les autres ([partie 17](#17-dixième-candidat-un-dossier-plein-nen-bloque-aucun-autre)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : `NO_GO`, trois défauts (CA-611-13 à CA-611-15). Le troisième jeu réservé n'a pas été ouvert.
+>
+> **Onzième candidat, 31 décembre 2026.** Les trois défauts sont corrigés ([partie 18](#18-onzième-candidat-ca-611-13-à-ca-611-15)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -652,6 +654,46 @@ Un premier lancement des sept parcours a été refusé : l'espace de processus d
 - À la reprise, un dossier plein ne crée plus d'erreur de projet. Il se reconnaît à son envoi resté « tenté », et toute action dessus répond qu'il est trop volumineux.
 - Un dossier plein même sans indentation, au moment d'une restauration, laisse une erreur de projet que l'abandon de ce dossier n'efface pas. Cas provoqué dans un essai, jamais rencontré : le gain sans indentation dépasse 20 % sur les dossiers mesurés.
 - Les autres limites de la partie 16 restent vraies.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 18. Onzième candidat : CA-611-13 à CA-611-15
+
+ChatGPT a contre-audité le dixième candidat (`453a072c`) : `NO_GO`. Le repérage, l'intégration de `main` et la livraison npm sont corrects ; les trois défauts concernent les dossiers saturés. Ils ont été reproduits sous Linux avant toute correction, avec la vraie limite de 16 Mo.
+
+### Les causes
+
+| Constat | Cause |
+| --- | --- |
+| **CA-611-13**, bloquant : dossier impossible à abandonner | Toute sortie réécrivait le dossier entier. Saturé, il ne pouvait plus rien enregistrer, pas même son abandon. Chaque restauration ajoutait aussi un avertissement identique, et l'erreur de projet bloquait les autres dossiers |
+| **CA-611-14**, bloquant : fausse fraîcheur | Une destination passait pour relue dès que l'avertissement « à relire » manquait. Si le marquage échouait, une ancienne lecture devenait donc récente |
+| **CA-611-15** : reprise peu visible | `recover()` renvoyait le refus d'écriture, mais personne ne le lisait. La préparation restait `PREPAREE` |
+
+### La correction
+
+1. **Un fichier voisin, seulement en dernier recours.** Quand un dossier ne tient plus, même sans indentation, seul le changement est écrit dans `suite-chg-….json`, à côté. Le dossier plein n'est pas modifié. Le fichier est lié à l'empreinte du dossier et relu avec lui partout ; il est vérifié avant d'être écrit.
+2. **Pour cinq cas seulement :** avertissement après restauration, reprise après interruption, relecture d'une destination, clôture et abandon. Une décision ou un nouvel envoi restent refusés dans un dossier plein.
+3. **Un avertissement identique n'est écrit qu'une fois**, tant que personne n'a relu la destination.
+4. **Le début du marquage est noté dans l'état du projet.** Tant qu'il n'est pas fini, toute lecture antérieure est affichée « à relire ». Une vraie relecture rétablit la fraîcheur de sa destination seule. La reprise termine le marquage.
+5. **Un projet déjà bloqué par une version précédente** est libéré par `/changement reprendre`. Les autres erreurs de projet ne sont jamais effacées.
+6. Si le disque refuse d'enregistrer jusqu'à l'erreur, la restauration s'arrête et la destination n'est pas créée.
+
+La limite de 16 000 000 octets, les approbations et l'envoi unique ne changent pas.
+
+### Les preuves
+
+- 25 essais ajoutés dans `tests/test_change_dossier_saturated.py`. Sur le dixième candidat, 22 échouent ; les 3 autres vérifient des garde-fous qui tenaient déjà.
+- Le parcours de ChatGPT est rejoué : départ à 15 999 800 octets, douze restaurations de suite, taille stable, abandon avec un motif d'un caractère, autre dossier clos.
+- Dossiers sans indentation à 0, 1, 10, 192, 193 et 400 octets de la limite : tous abandonnés, historique antérieur identique.
+- Cinq essais antérieurs changent, aucun n'est supprimé. Quatre attendaient qu'un dossier plein ne note rien : ils exigent maintenant que l'état connu soit écrit. Le cinquième remplaçait une fonction interne et accepte son nouveau paramètre.
+
+### Limites
+
+- Une version antérieure de ClawFedora ignore le fichier voisin : elle verrait encore ouvert un dossier saturé abandonné ici.
+- Si le dossier est modifié à la main après une clôture gardée à côté, il est refusé à la lecture.
+- L'export d'un projet reste refusé si l'ensemble dépasse 16 Mo.
+- Un dossier déjà écrit au-delà de 16 Mo reste illisible.
+- Deux dossiers ouverts pour le même dépôt empêchent toujours une nouvelle analyse, comme avant : il faut en clore ou en abandonner un.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 

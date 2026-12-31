@@ -31,6 +31,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Un dossier plein peut toujours être clos ou abandonné : ClawFedora l'écrit alors sans indentation, soit un quart de moins. Un dossier existant proche de la limite reste utilisable.
 - Une suggestion par sujet ne fait jamais franchir cette limite : elle est écartée, et c'est dit. Limites inchangées.
 - Dixième candidat, 31 décembre : un dossier plein n'arrête plus la reprise des autres dossiers du projet, et son erreur n'empêche plus de les clore. Après une restauration, chaque dossier est marqué « à relire », même plein. [Détail](docs/validation/G11_6_RESULTATS.md#17-dixième-candidat-un-dossier-plein-nen-bloque-aucun-autre).
+- Onzième candidat, 31 décembre (CA-611-13 à CA-611-15) : un dossier saturé peut toujours être abandonné, ou clos s'il est traité ; ses preuves restent intactes. Une lecture faite avant une restauration n'est plus jamais présentée comme récente. Un envoi interrompu est signalé dans son dossier, même plein. [Détail](docs/validation/G11_6_RESULTATS.md#18-onzième-candidat-ca-611-13-à-ca-611-15).
 
 ### Repérage des conséquences, huitième candidat — 30 décembre 2026
 

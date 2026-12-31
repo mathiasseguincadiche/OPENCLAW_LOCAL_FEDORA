@@ -352,9 +352,10 @@ def line_context(project: Path, identifier: str, name: str) -> tuple[Path, dict[
     return reference, dossier, _line(dossier, name)
 
 
-def _save(reference: Path, dossier: dict[str, Any]) -> None:
+def _save(reference: Path, dossier: dict[str, Any], *, required: bool = False) -> None:
+    """``required``: what was read or interrupted is kept even when the dossier is full."""
     cd._write(cd.dossier_path(reference, dossier["id"]),
-              cd.validate_dossier(dossier, project_id=reference.name))
+              cd.validate_dossier(dossier, project_id=reference.name), required=required)
 
 
 def draft_links(project: Path, repository: str, commit: str,
@@ -652,7 +653,7 @@ def recover(reference: Path) -> list[str]:
                     cd._history(dossier, "reprise-destinations", by="reprise",
                                 destinations=found[before:])
                     try:
-                        _save(reference, dossier)
+                        _save(reference, dossier, required=True)
                     except cd.FullError as exc:  # left as it was: the others go on
                         found[before:] = [str(exc)]
     return found
@@ -966,7 +967,7 @@ def check(project: Path, identifier: str, name: str, kind: str) -> str:
             head = facts[rows[0]["to"]]["head"]
             said.append(f"`/depot actualiser {rows[0]['repository']} {head}` met la copie du "
                         "projet au même commit")
-        _save(reference, dossier)
+        _save(reference, dossier, required=True)
     return " ; ".join(said)
 
 
@@ -1001,7 +1002,7 @@ def _unreadable(reference: Path, identifier: str, name: str, places: list[str],
                 row["recheck"] = "la dernière relecture a échoué"
         cd._history(dossier, "relecture-impossible", item=name, by="relecture",
                     destinations=places, reason=reason[:300])
-        _save(reference, dossier)
+        _save(reference, dossier, required=True)
 
 
 def follow(project: Path, identifier: str, name: str, page: str, block: str) -> str:
@@ -1098,7 +1099,7 @@ def confirm_remote(project: Path, repository: str, commit: str) -> None:
             for item in dossier["items"]:
                 observe(dossier, item, copy_of_main, commit)
                 _settle(dossier, item, "publication")
-            _save(project, dossier)
+            _save(project, dossier, required=True)
 
 
 def own_returns(dossier: dict[str, Any], state: State | None, after: State) -> set[str]:
@@ -1228,16 +1229,24 @@ def outdated(item: dict[str, Any], changes: list[dict[str, Any]]) -> None:
             row["divergence"] = SOURCES_MOVED
 
 
-def unsettle(dossier: dict[str, Any], why: str) -> bool:
-    """After a restore or an import: this file may be older than GitHub and Notion."""
+def unsettle(dossier: dict[str, Any], why: str, *, since: str | None = None) -> bool:
+    """After a restore or an import: this file may be older than GitHub and Notion. Said once:
+    a second restore adds nothing to a row nobody read since. ``since``: rows that moved or were
+    read after this moment are left as they are."""
     touched = False
     for item in dossier["items"] if dossier.get("closed") is None else []:
         for row in item.get("destinations", []):
             if not tracked(row) or row["state"] == REFUSED:
                 continue
-            touched = True
+            # A date still to come proves nothing: the clock of the backup was ahead.
+            if since and any(since < str(row.get(name) or "") <= now()
+                             for name in ("at", "observed_at")):
+                continue
             if row["state"] in {PREPARED, APPROVED, ATTEMPTED}:
                 step(row, UNCERTAIN, why)
+            elif row.get("recheck") == why:
+                continue
+            touched = True
             row["recheck"] = why
     if touched:
         cd._history(dossier, "destinations-a-relire", by="reprise", why=why)

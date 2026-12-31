@@ -613,7 +613,11 @@ def test_a_full_dossier_never_sends_twice_and_can_be_given_up(
         assert len(desk.forge.pulls) == pulls
         kept = desk.dossier
         cd.catch_up_safely(desk.reference, ROOT)
-        assert desk.dossier == kept  # full: nothing more is written, nothing is lost
+        told = desk.dossier  # full: what is known of the sending is said, nothing is lost
+        assert told["history"][:len(kept["history"])] == kept["history"]
+        assert told["history"][-1]["action"] == "reprise-destinations"
+        assert not cp._unfinished(desk.row())
+        assert desk.row()["state"] == ("TENTEE" if pulls else "ECHEC")
         with pytest.raises(ValueError):
             desk.show(mission, "depot", desk.draft_args(mission))
         assert desk.writes() == sent
@@ -650,12 +654,12 @@ def _destination(desk: Desk, identifier: str) -> dict[str, Any]:
 def test_a_full_dossier_does_not_stop_the_recovery_of_the_others(
         desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
     full, other = _two_interrupted(desk, monkeypatch)
-    before, sent = cd.dossier_path(desk.reference, full).read_bytes(), desk.writes()
-    assert cd.catch_up_safely(desk.reference, ROOT)["status"] == "CATCH_UP"
-    assert cd.dossier_path(desk.reference, full).read_bytes() == before
-    assert _destination(desk, full)["receipt_state"] == "ATTEMPTED"  # still to be checked
-    assert _destination(desk, other)["receipt_state"] == "DONE"
-    assert any("trop volumineux" in line for line in cp.recover(desk.reference))
+    sent = desk.writes()
+    said = cd.catch_up_safely(desk.reference, ROOT)
+    assert said["status"] == "CATCH_UP" and len(said["publications"]) == 2
+    for identifier in (full, other):
+        assert _destination(desk, identifier)["receipt_state"] == "DONE"
+    assert cp.recover(desk.reference) == []
     assert cd._load_state(desk.reference)["project_error"] is None
     with pytest.raises(ValueError):  # the full one never becomes closable by itself
         cd.close_dossier(desk.reference, full, "Fini")
@@ -675,19 +679,17 @@ def test_after_a_restore_every_dossier_is_to_be_read_again_even_a_full_one(
         write_json(path, cd.load_dossier(desk.reference, full), mode=0o600, compact=True)
         monkeypatch.setattr(cd, "MAX_FILE_BYTES", path.stat().st_size)
     before = path.read_bytes()
-    assert cd.after_restore(desk.runtime) == int(room)
-    assert _destination(desk, other)["state"] == "INCERTAINE"
-    error = cd._load_state(desk.reference)["project_error"]
-    if room:
-        assert _destination(desk, full)["state"] == "INCERTAINE" and error is None
-        assert path.stat().st_size <= cd.MAX_FILE_BYTES
-    else:  # unknown stays unknown: nothing of this project can be closed
-        assert path.read_bytes() == before and "restauration" in error["reason"]
+    assert cd.after_restore(desk.runtime) == 1
+    for identifier in (full, other):
+        assert _destination(desk, identifier)["state"] == "INCERTAINE"
+    assert cd._load_state(desk.reference)["project_error"] is None
+    assert path.stat().st_size <= cd.MAX_FILE_BYTES
+    assert (path.read_bytes() == before) is not room  # kept beside when there is no room at all
     with pytest.raises(cd.FullError):  # no room for a new decision, and nothing is sent again
         cd.set_level(desk.reference, full, "structurant", "Plus large")
     assert desk.writes() == sent
-    if room:
-        cd.abandon_dossier(desk.reference, full, "Trop large")
+    cd.abandon_dossier(desk.reference, full, "Trop large")
+    assert cd.load_dossier(desk.reference, full)["closed"]["state"] == "ABANDONNE"
 
 
 def test_a_verification_interrupted_changes_nothing(
