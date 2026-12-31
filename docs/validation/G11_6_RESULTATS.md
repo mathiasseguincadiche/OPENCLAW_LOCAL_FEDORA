@@ -18,7 +18,9 @@
 >
 > **Septième candidat, 30 décembre 2026.** CA-611-11 est corrigé ([partie 14](#14-septième-candidat-ca-611-11)). Contre-audit de ChatGPT : `NO_GO_PENDING_CA_611_12`. Le troisième jeu réservé n'a pas été ouvert.
 >
-> **Huitième candidat, 30 décembre 2026.** CA-611-12 est corrigé ([partie 15](#15-huitième-candidat-ca-611-12)). Le moteur de repérage est celui du septième, à l'octet près. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Huitième candidat, 30 décembre 2026.** CA-611-12 est corrigé ([partie 15](#15-huitième-candidat-ca-611-12)). Le moteur de repérage est celui du septième, à l'octet près. Il n'a pas été contre-audité : Mathias a demandé d'y ajouter d'abord le correctif des dossiers trop gros.
+>
+> **Neuvième candidat, 31 décembre 2026.** Un dossier trop gros est refusé avant d'être écrit ([partie 16](#16-neuvième-candidat-dossiers-trop-gros)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -126,7 +128,7 @@ Premier candidat, durée du jeu connu : 2,4 s → 2,6 à 2,8 s selon la charge. 
 
 ## 7. Pour la qualification indépendante
 
-Le troisième jeu réservé, `G11-OPT-RESERVE-v3.zip`, SHA-256 `c7bbebcbc4f1ae819670719926d8f7e3b4088561c573e5dc429a29698b8e0fc8`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du **septième candidat** en partie 5, inchangées pour le huitième, et le nom et l'empreinte du nouveau ZIP.
+Le troisième jeu réservé, `G11-OPT-RESERVE-v3.zip`, SHA-256 `c7bbebcbc4f1ae819670719926d8f7e3b4088561c573e5dc429a29698b8e0fc8`, est chez ChatGPT. Claude ne l'a ni demandé ni vu. La [procédure du premier jeu](G11_5A_JEU_RESERVE.md) s'applique, avec trois changements : le commit figé donné par Mathias, les empreintes du **septième candidat** en partie 5, inchangées pour les huitième et neuvième, et le nom et l'empreinte du nouveau ZIP.
 
 Comparer au moteur de `270cad1148647a9bea449c80ef36a0dd71db8e71` : c'est la référence du contrat. La comparaison avec le quatrième candidat, `27d12dcceec96c134ce0726239df007feea68cbf`, est un complément.
 
@@ -548,8 +550,61 @@ Sur le code figé, en local : 6 297 essais réussis, 23 ignorés, aucun échec, 
 
 - Une page dont l'historique est plein, **rapprochements anciens compris**, refuse encore un nouveau motif établi. Le refus est dit et le dossier reste intact. Faire de la place demanderait d'effacer un historique : décision à prendre par Mathias, pas dans ce lot.
 - L'annonce d'une coupe vaut pour la dernière analyse, comme les autres limites de couverture.
-- **Défaut voisin constaté, non corrigé, déjà présent sur `main`** : un dossier peut respecter les deux limites et dépasser 16 Mo. Il est alors écrit, mais plus relisible. Constaté à 52 Mo, avec 490 fichiers et 200 pages, sans aucun rapprochement. Près de cette taille, un rapprochement pourrait aussi faire franchir la limite. **Corrigé depuis dans un lot séparé, absent du huitième candidat** : voir le [journal](../../CHANGELOG.md).
+- **Défaut voisin constaté, non corrigé, déjà présent sur `main`** : un dossier peut respecter les deux limites et dépasser 16 Mo. Il est alors écrit, mais plus relisible. Constaté à 52 Mo, avec 490 fichiers et 200 pages, sans aucun rapprochement. Près de cette taille, un rapprochement pourrait aussi faire franchir la limite. **Corrigé depuis, au neuvième candidat** ([partie 16](#16-neuvième-candidat-dossiers-trop-gros)).
 - La partie 14 dit ses six effets « tous reproduits ». Les effets 4 et 5 le sont par des essais (T14, T15) qui en mêlent plusieurs, pas isolément.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 16. Neuvième candidat : dossiers trop gros
+
+Code figé : `5aca70c0616ced5e9cc990080a349ce2572a99ff`. [Preuves](preuves/G11_6_MESURES_CANDIDAT_9.json).
+
+Mathias a demandé d'intégrer le correctif du défaut signalé en partie 15, sans attendre le contre-audit du huitième candidat.
+
+### Le défaut
+
+ClawFedora refuse de lire un fichier privé de plus de 16 Mo, mais ne vérifiait pas la taille avant d'écrire. Un dossier conforme aux limites de 200 conséquences et 1 000 motifs pouvait peser 52 Mo : l'analyse répondait `ANALYSED`, puis plus aucun dossier du projet n'était lisible. Près de la limite, une simple suggestion par sujet suffisait. Ce défaut existe sur `main`.
+
+### La correction
+
+1. Toute écriture d'un fichier privé de suivi est refusée avant de toucher au fichier précédent, si le résultat ne pourrait plus être relu. L'export suit la même règle.
+2. Si une suggestion par sujet fait seule franchir la limite, l'analyse est refaite sans elle, et la couverture le dit.
+3. Une clôture, un abandon, ou l'annonce d'une coupe s'écrit sans indentation quand la place manque. Le contenu est le même ; le fichier, lui, pèse environ un quart de moins (12,0 Mo contre 9,0 Mo sur un dossier de 120 pages).
+
+La limite de 16 Mo ne change pas.
+
+### La réserve de 500 Ko, essayée puis retirée
+
+La première version de ce correctif (`4f367ab8`) gardait 500 Ko libres dans un dossier ouvert. **Vérification faite, elle dégradait l'existant** :
+
+| Dossier existant de 15,7 Mo | Huitième candidat | Réserve de 500 Ko | **Neuvième candidat** |
+| --- | --- | --- | --- |
+| Décider une ligne | Accepté | **Refusé** | Accepté |
+| Enregistrer un résultat de publication | Accepté | **Refusé** | Accepté |
+| Nouvelle analyse | Accepté | **Refusé** | Accepté |
+| Abandonner | Accepté | Accepté | Accepté |
+
+L'écriture sans indentation protège mieux, sans rien retirer aux dossiers existants.
+
+### Les preuves
+
+- 10 essais ajoutés, aucun essai antérieur à ce correctif modifié. Tous échouent sur le huitième candidat. Celui du dossier existant échoue aussi sur la version à réserve.
+- 2 essais ajoutés après le gel du code, sans le modifier : si la place manque avant un envoi, rien ne part ; si elle manque après, le résultat est refusé avec un message clair, rien n'est renvoyé, et le dossier s'abandonne.
+- La vraie limite de 16 Mo est essayée sans la modifier : dossier trop gros refusé, dossier de 15,7 Mo utilisé puis clos, dossier à 200 octets du bord abandonné.
+- Hors de la suite, 75 projets au hasard comparés à un témoin sans rapprochement, avec des limites placées de 1 octet sous à 2 000 octets au-dessus de sa taille : 490 dossiers acceptés puis abandonnés, 264 coupes annoncées, 70 refus légitimes, aucune conséquence établie perdue.
+
+### Mesures
+
+Les cinq fichiers du moteur ont les mêmes empreintes. Les 267 cas publics, rejoués, donnent des **résultats identiques, cas par cas**.
+
+Sur le code figé, en local : 6 307 essais réussis, 23 ignorés, aucun échec, en Python 3.12 et 3.13 ; sept parcours OpenClaw (modèles et services simulés), 59 verdicts sur 59 `PASS`, arrêt propre ; 1 649 scripts valides comparés au vrai Bash, aucune fuite.
+
+### Limites
+
+- Un dossier déjà écrit au-delà de 16 Mo reste illisible.
+- Un dossier ouvert plein refuse décisions, missions et résultats de publication, sans rien abîmer. Il reste à le clore ou à l'abandonner. Un envoi en cours garde alors son état « tenté » : il demande une vérification et n'est pas renvoyé seul.
+- Une clôture ou un abandon serait encore refusé si le dossier restait trop gros sans indentation : cas non rencontré, le gain dépasse 20 % sur les dossiers mesurés.
+- Les suggestions déjà enregistrées comptent dans la taille et ne sont pas purgées.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 

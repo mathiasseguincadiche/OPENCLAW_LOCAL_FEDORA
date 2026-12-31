@@ -590,6 +590,39 @@ def test_the_nine_interruptions_never_send_twice(
     assert len(desk.forge.pulls) == 1
 
 
+@pytest.mark.parametrize(("moment", "pulls", "said"), [
+    ("attempt", 0, "relu"),            # no room for the attempt: nothing leaves
+    ("finish", 1, "Rien n'est à renvoyer"),  # sent, no room for its result
+])
+def test_a_full_dossier_never_sends_twice_and_can_be_given_up(
+        desk: Desk, monkeypatch: pytest.MonkeyPatch, moment: str, pulls: int, said: str) -> None:
+    mission = desk.mission()
+    _said, action, code = desk.show(mission, "depot", desk.draft_args(mission))
+    original = getattr(cp, moment)
+
+    def full(*args: Any, **kwargs: Any) -> Any:
+        silent = {**desk.dossier, "coverage": {**desk.dossier["coverage"], "limitations": []}}
+        patched.setattr(cd, "MAX_FILE_BYTES", len(cd.serialize_json(silent)))
+        return original(*args, **kwargs)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(cp, moment, full)
+        with pytest.raises(ValueError, match=said):
+            desk.approve(mission, action, code)
+        sent = desk.writes()
+        assert len(desk.forge.pulls) == pulls
+        kept = desk.dossier
+        cd.catch_up_safely(desk.reference, ROOT)
+        assert desk.dossier == kept  # full: nothing more is written, nothing is lost
+        with pytest.raises(ValueError):
+            desk.show(mission, "depot", desk.draft_args(mission))
+        assert desk.writes() == sent
+        cd.abandon_dossier(desk.reference, kept["id"], "Trop large")
+        assert cd.load_dossier(desk.reference, kept["id"])["closed"]["state"] == "ABANDONNE"
+    cd.catch_up_safely(desk.reference, ROOT)
+    assert desk.writes() == sent and len(desk.forge.pulls) == pulls
+
+
 def test_a_verification_interrupted_changes_nothing(
         desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
     mission = desk.mission()

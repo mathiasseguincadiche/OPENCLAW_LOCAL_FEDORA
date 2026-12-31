@@ -649,7 +649,7 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 Mathias a demandé une dernière amélioration du repérage,
 [G11-6](validation/G11_6_RESULTATS.md). Le second jeu réservé a donné `FAIL` au
 quatrième candidat. Les cinquième, sixième et septième ont échoué au contre-audit
-du code. ChatGPT contre-audite le huitième, puis le qualifie avec un troisième jeu réservé ;
+du code. ChatGPT contre-audite le neuvième, puis le qualifie avec un troisième jeu réservé ;
 Mathias décide. La revue de couverture vient ensuite.
 
 Le programme ne donne aucune autorisation générale d'exécuter des
