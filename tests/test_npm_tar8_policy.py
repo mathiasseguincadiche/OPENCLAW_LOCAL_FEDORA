@@ -34,8 +34,9 @@ def test_exact_versioned_candidate() -> None:
     assert {name: [entry["version"] for path, entry in lock["packages"].items()
                    if path.startswith(npm) and path.split("node_modules/")[-1] == name]
             for name in ("glob", "minimatch", "postcss-selector-parser")} == {
-        "glob": ["14.0.8"], "minimatch": ["11.0.28"], "postcss-selector-parser": ["7.2.1"]}
-    assert payload["glob"] == ["14.0.8"] and payload["minimatch"] == ["10.2.6", "11.0.28"]
+        "glob": ["15.0.17"], "minimatch": ["11.0.28"], "postcss-selector-parser": ["7.2.1"]}
+    assert payload["ws"] == ["8.23.4"]
+    assert payload["glob"] == ["15.0.17"] and payload["minimatch"] == ["10.2.6", "11.0.28"]
     openclaw = lock["packages"]["node_modules/openclaw"]["dependencies"]
     assert lock["packages"]["node_modules/minimatch"]["version"] == openclaw["minimatch"]
     assert len(payload) == 530

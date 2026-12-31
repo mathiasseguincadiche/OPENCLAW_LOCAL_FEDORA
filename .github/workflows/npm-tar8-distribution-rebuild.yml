@@ -456,6 +456,15 @@ jobs:
           native_path="$root/staged/node_modules/.bin:$(dirname "$(command -v node)"):$(dirname "$py"):/usr/bin:/bin"
           # CA-612-03: the exposure check also runs its dynamic part, on this candidate.
           exposure="$RUNNER_TEMP/npm-lock-evidence/minimatch-exposure.json"
+          # ws (Gateway connections) and glob (npm), with their advisories replayed.
+          sudo unshare --net -- bash -c '
+            set -e
+            ip link set lo up
+            exec setpriv --reuid "$1" --regid "$2" --clear-groups --no-new-privs \
+              env -i HOME="$3" PATH="$4" node "${@:5}"
+          ' bash "$(id -u)" "$(id -g)" "$root/home" "$native_path" \
+            "$GITHUB_WORKSPACE/scripts/validation/check_ws_glob_behaviour.mjs" \
+            "$root/staged/node_modules" "$RUNNER_TEMP/npm-lock-evidence/ws-glob-behaviour.json"
           for check in "check_minimatch_exposure.py --gateway --output $exposure" check_openclaw_schema.py check_agent_toolkit.py check_prompt_size.py \
             check_termination_contract.py; do
             read -r -a command <<< "$check"

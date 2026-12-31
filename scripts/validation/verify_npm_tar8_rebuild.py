@@ -9,8 +9,8 @@ from pathlib import Path
 from typing import Any
 
 LOCK_INTEGRITY = (
-    "sha512-jUfF55e8F7juKLvyW4nZvmWBK7ZwF+58ffvoZeqUq3bv/O/TM8r2sOTdRT2"
-    "GKkaZX87GDUXyjkF3XuP8uKn23Q=="
+    "sha512-cd6dai5xph8RDOKBLd72VxDoGOmUWS2gOeOB6VqnygsJnh2hmsISpxtPW12"
+    "rbLnEULfj9nQaqLcsWm8amPpn7w=="
 )
 RUNTIME_PATHS = {
     "lib/utils/tar.js": "lib/utils/tar.js",

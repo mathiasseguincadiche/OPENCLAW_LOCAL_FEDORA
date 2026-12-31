@@ -27,15 +27,22 @@ SOURCES = {
     "workspaces/libnpmdiff/lib/tarball.js": "migrate_diff_tarball",
     "lib/commands/init.js": "migrate_npm_init",
 }
-# 29 Dec 2026 advisories: the fixed glob and minimatch lines are majors that npm 12.2.3
+# 29 and 31 Dec 2026 advisories: the fixed glob and minimatch lines are majors that npm 12.2.3
 # does not declare. Its own maintainers already moved cacache, map-workspaces,
 # package-json, npm-packlist, ignore-walk and @tufjs/models to them; only these three
 # manifests still name the old line. Exact versions, as for tar.
+# 31 Dec 2026: no glob 14 fixes GHSA-ph72-6qx5-m2gq and GHSA-w4g8-mp59-hhc3. 15.0.17 is the
+# last glob that accepts minimatch 11.0.28: from 11.0.29, `npm pack` adds ignored files.
 MATCHERS = {
-    "package.json": {"glob": ("^13.0.6", "14.0.8"), "minimatch": ("^10.2.5", "11.0.28")},
+    "package.json": {"glob": ("^13.0.6", "15.0.17"), "minimatch": ("^10.2.5", "11.0.28")},
     "workspaces/arborist/package.json": {"minimatch": ("^10.0.3", "11.0.28")},
     "workspaces/libnpmdiff/package.json": {"minimatch": ("^10.0.3", "11.0.28")},
 }
+# These four npm packages call only glob() and globSync(), unchanged in glob 15, but still
+# declare ^14. qualify_npm_tar8_closure.py corrects their manifests in the derived archive.
+GLOB_CONSUMERS = ("@npmcli/map-workspaces", "@npmcli/package-json", "cacache", "npm-packlist")
+OVERRIDES = {name: {"glob": "$glob"} for name in GLOB_CONSUMERS}
+OVERRIDES_ANCHOR = b'  "scripts": {\n'
 # Locked production entries to resolve again: the four fixed packages, and the npm
 # packages that require them, so that npm walks those edges again.
 REFRESHED = (
@@ -99,6 +106,17 @@ def migrate_matchers(raw: bytes, edges: dict[str, tuple[str, str]]) -> bytes:
         result = result.replace(anchor, f'"{name}": "{new}"'.encode(), 1)
         data["dependencies"][name] = new
     if json.loads(result) != data:
+        raise ValueError("unintended manifest change")
+    return result
+
+
+def add_overrides(raw: bytes) -> bytes:
+    data = json.loads(raw)
+    if "overrides" in data or raw.count(OVERRIDES_ANCHOR) != 1:
+        raise ValueError("unexpected overrides or scripts declaration")
+    block = json.dumps({"overrides": OVERRIDES}, indent=2)[2:-2].encode()
+    result = raw.replace(OVERRIDES_ANCHOR, block + b",\n" + OVERRIDES_ANCHOR, 1)
+    if json.loads(result) != {**data, "overrides": OVERRIDES}:
         raise ValueError("unintended manifest change")
     return result
 
@@ -179,7 +197,8 @@ def stage(root: Path, evidence: Path) -> None:
         old = path.read_bytes()
         new = migrate_manifest(old, MANIFESTS[rel]) if rel in MANIFESTS else old
         new = migrate_matchers(new, MATCHERS.get(rel, {}))
-        changes[rel] = old, drop_init_package_json(new) if rel == "package.json" else new
+        changes[rel] = old, (
+            add_overrides(drop_init_package_json(new)) if rel == "package.json" else new)
     for rel, function in SOURCES.items():
         path = root / rel
         if not path.is_file() or path.is_symlink() or path.resolve() != path.absolute():
