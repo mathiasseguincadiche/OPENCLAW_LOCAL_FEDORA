@@ -9,7 +9,7 @@
 | Alertes de la version à installer | 4 élevées, 4 modérées, 1 faible | **0 élevée, 2 modérées, 0 faible** |
 | Alertes dans npm seul | 3 | **0** |
 | Exceptions npm | 0 | 0 |
-| Installation autorisée | Oui | **Non, en attente de Mathias** |
+| Installation autorisée | Oui | **Par la fusion de la PR d'approbation** |
 
 Les deux alertes modérées restantes sont celles de `minimatch` 10.2.6 dans OpenClaw, déjà acceptées par Mathias le 30 décembre ([option A](../2026-12-29/README.md#ce-qui-reste--minimatch-dans-openclaw)). Aucune autre n'est acceptée.
 
@@ -162,12 +162,13 @@ Au 31 décembre, aucune version officielle ne corrige ces copies : OpenClaw 2026
 
 ## Réserves
 
-- **Installation refusée** : `deployment_approved` vaut `false`. L'approbation du 30 décembre ne couvre pas ce verrou.
+- L'approbation du 30 décembre ne couvre pas ce verrou. Le brouillon `untagged-ac46f473f6fe4a9e2645`, construit sur `main`, est approuvé par une PR à part, que seul Mathias peut fusionner. Rien n'est installé.
 - Les alertes ne sont corrigées qu'au 31 décembre 2026. `ws` et `glob` publient très souvent ; un nouvel avis peut encore bloquer.
-- Contre-audit indépendant de ChatGPT : `NOT_RUN`. Essais sur le PC Fedora : `NOT_RUN`.
+- Contre-audit de la correction (PR #614) : `GO_MERGE_WITH_RESERVATIONS`. Contre-audit de l'approbation : `NOT_RUN`. Essais sur le PC Fedora : `NOT_RUN`.
 
 ## Suite, dans cet ordre
 
-1. Contre-audit de ChatGPT, puis fusion par Mathias.
-2. Reconstruction sur `main` et nouveau brouillon privé.
-3. PR d'approbation à part, qui rattache la politique à ce brouillon et repasse `deployment_approved` à `true`.
+1. Contre-audit de ChatGPT, puis fusion par Mathias : fait (PR #614).
+2. Reconstruction sur `main` et nouveau brouillon privé : fait (run [53000780422](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/53000780422)).
+3. PR d'approbation à part, qui rattache la politique à ce brouillon : contre-audit de ChatGPT, puis fusion par Mathias.
+4. Avant l'installation : audit npm à refaire et réexamen des copies de `ws` embarquées.
