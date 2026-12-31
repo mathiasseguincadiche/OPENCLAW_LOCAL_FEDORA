@@ -266,7 +266,7 @@
    "scripts/validation/native_probe/minimatch_exposure.mjs": "e1380f3f67de82a9c609dd22cfc7c1fdaee53095ac1191d08556cbbdf4b2c59e",
    "scripts/validation/native_probe/minimatch_witness.cjs": "ff8316ce9bbc50845556513efd105ffdef3da12d16d09a3f5865adf7dee9b041",
    "scripts/validation/native_probe/ws_client.mjs": "896d4f1131e0e98dc70ad9c24027eed2012c1ec4e3f445f59bb084ae39675409",
-   "scripts/validation/probe_native_surfaces.py": "06bfc1609463dcb1b3a505f292b29465d8d922008fd217a11500ca04206eb399",
+   "scripts/validation/probe_native_surfaces.py": "644be7f1c606195b433a25dae9943a7234056a68d350f9c53e15ca763311f944",
    "src/clawfedora/inference_gate.py": "21d03c01fc8caee61f3c25c7f38d7ea1f5a0de00f9c830b61f609e38bc5f1008",
    "src/clawfedora/native_admission.py": "6d96a621951dd43f09892f11a0c76fdb828cf91c202002b8df9335c7f07e7b3f"
   },

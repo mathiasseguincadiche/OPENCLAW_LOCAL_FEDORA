@@ -91,7 +91,7 @@ Commit testé : `10cc1e9629d496e2e2122c321a618c2b6bf8bd63`. Modèles et services
 | --- | --- |
 | Configuration, outils des sept rôles, taille des consignes, fins de réponse | 4/4 `PASS` |
 | [Sonde des surfaces](../../validation/evidence-npm-2026-12-31/probe-report.json) (SHA-256 `e3f791c521b706e79c49257524e0d6a4ab1b93029ff7053fa66fddfe49e336af`) | `PASS`. Mêmes conclusions qu'avec l'ancien candidat |
-| [Exposition à `minimatch`](../../validation/evidence-npm-2026-12-31/minimatch-report.json) (SHA-256 `a4166b345416feff31e1c69160cdd838573e4e1ab9c822443c1dd8c24d7ab3e2`) | `PASS` : l'acceptation du 30 décembre reste fondée |
+| [Exposition à `minimatch`](../../validation/evidence-npm-2026-12-31/minimatch-report.json) (SHA-256 `b6abdc044447e1c0a749bf0a064b2f780dfb49d649e118de880fc6abbff6c481`) | `PASS` : l'acceptation du 30 décembre reste fondée |
 | [`ws` et `glob`, nouveau candidat](../../validation/evidence-npm-2026-12-31/ws-glob-nouveau-candidat.json) (SHA-256 `305afd5e102170335129a4eb61575f7c70856b60222ce34e344b3d2a14eb295f`) | 28/28 |
 | [`ws` et `glob`, ancien candidat](../../validation/evidence-npm-2026-12-31/ws-glob-ancien-candidat.json) (SHA-256 `9dec8ee72926a7b57faddaf50004b4428862c75bc148e3b458e7fd4ea1ff2c68`) | 21/28 : les sept avis, comme attendu |
 | [Comparaison des deux npm](../../validation/evidence-npm-2026-12-31/npm-matchers-report.json) (SHA-256 `db67cff8d7d8ed808890726afaf673a46c0535788f036e9f6d76a4bbd15a9c20`) | 46/46 |
@@ -99,7 +99,7 @@ Commit testé : `10cc1e9629d496e2e2122c321a618c2b6bf8bd63`. Modèles et services
 | Droits, identité, projets, intégrations, longues conversations | 5/5 `PASS` |
 
 <!-- SUITE -->
-**Surfaces, porte et redémarrage : 32/32 `PASS`** sur l'ancienne et la nouvelle distribution, au commit `4da50e2588d7b79e416c50e96d732a681d92112f`. Le relevé `minimatch` vient de ce même commit. Les premiers échecs venaient du banc d'essai : [comparaison et causes](surfaces.md).
+**Surfaces, porte et redémarrage : 32/32 `PASS`** sur l'ancienne et la nouvelle distribution, au commit `4da50e2588d7b79e416c50e96d732a681d92112f`. Le relevé `minimatch` vient du commit `704d30dc9608a0724ccd2ef83230a8a853a16ac3`, qui ne change que la patience de la garde du banc. Les premiers échecs venaient du banc d'essai : [comparaison et causes](surfaces.md).
 
 Les autres contrôles sont en cours de rejeu : aucun résultat n'est encore déclaré ici.
 
