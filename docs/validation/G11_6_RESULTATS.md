@@ -685,6 +685,7 @@ La limite de 16 000 000 octets, les approbations et l'envoi unique ne changent p
 - 27 essais ajoutés dans `tests/test_change_dossier_saturated.py`. Sur le dixième candidat, 24 échouent ; les 3 autres vérifient des garde-fous qui tenaient déjà.
 - Le parcours de ChatGPT est rejoué : départ à 15 999 800 octets, douze restaurations de suite, taille stable, abandon avec un motif d'un caractère, autre dossier clos.
 - Dossiers sans indentation à 0, 1, 10, 192, 193 et 400 octets de la limite : tous abandonnés, historique antérieur identique.
+- Code figé `4cbcc27d07fe52bbad4eaac694a58fec596e6761` : 6 350 essais réussis et 23 ignorés sur Python 3.12, autant sur 3.13 ; 267 cas publics identiques au dixième candidat ; sept parcours OpenClaw, 59 vérifications sur 59 (modèles et services simulés) ; 1 710 scripts Bash sans fuite, joués sur `d7cda294`, où le code concerné est identique. [Preuves](preuves/G11_6_MESURES_CANDIDAT_11.json).
 - Cinq essais antérieurs changent, aucun n'est supprimé. Quatre attendaient qu'un dossier plein ne note rien : ils exigent maintenant que l'état connu soit écrit. Le cinquième remplaçait une fonction interne et accepte son nouveau paramètre.
 
 - Hors suite, 24 parcours tirés au hasard (restaurations, pannes, relectures, fusion, abandon) sont joués sur un dossier plein et sur un dossier libre : mêmes états, même fraîcheur, aucun envoi en plus. Seule différence, voulue : le dossier plein refuse une nouvelle analyse et le dit.
