@@ -10,6 +10,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - `deployment_approved` repasse à `false` : ce verrou demande un nouveau brouillon et une nouvelle approbation de Mathias.
 - Nouveau contrôle dans la CI, `check_ws_glob_behaviour.mjs` : connexion, authentification, flux, interruption, reprise, sélections de fichiers, et les sept avis rejoués. L'ancien candidat y échoue exactement sur les sept avis.
 - `compare_npm_matchers.cjs` passe de 37 à 46 cas : noms accentués ou spéciaux, fichiers cachés, contenu réel des archives, reconstruction, cache abîmé.
+- Les 32 vérifications `check_native_surfaces.py` tournent dans la CI sur le candidat reconstruit et bloquent `native-openclaw`. Le contrôle refuse un banc d'essai faussé (liens physiques, processus morts jamais ramassés) et signale une mémoire pleine. [Comparaison des deux distributions](docs/audits/2026-12-31/surfaces.md).
 
 ### Alertes npm : candidat reconstruit — 29 et 30 décembre 2026
 

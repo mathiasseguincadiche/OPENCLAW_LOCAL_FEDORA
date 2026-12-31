@@ -85,23 +85,43 @@ Même processus qu'avant, deux fois, dans deux dossiers séparés : tout est ide
 
 ## Contrôles avec le vrai OpenClaw
 
-Commit testé : `10cc1e9629d496e2e2122c321a618c2b6bf8bd63`. Modèles et services simulés, sans réseau.
+Modèles et services simulés, sans réseau, données fictives. Commit testé : `704d30dc9608a0724ccd2ef83230a8a853a16ac3`. Les commits suivants ne changent que deux fichiers de tests, la documentation et les relevés.
 
 | Contrôle | Résultat |
 | --- | --- |
+| [Surfaces, porte et redémarrage](surfaces.md), ancienne et nouvelle distribution | 32/32 chacune, sans différence |
+| Sept parcours de changement de bout en bout | 7/7 `PASS` |
+| Admission, pièces jointes, bascule, dialogues, missions, relais, confort de l'interface | 7/7 `PASS` |
+| Accès distant : brouillon, échecs, sources, Notion | 4/4 `PASS` |
+| Droits, identité, projets, intégrations, longues conversations | 5/5 `PASS` |
 | Configuration, outils des sept rôles, taille des consignes, fins de réponse | 4/4 `PASS` |
-| [Sonde des surfaces](../../validation/evidence-npm-2026-12-31/probe-report.json) (SHA-256 `e3f791c521b706e79c49257524e0d6a4ab1b93029ff7053fa66fddfe49e336af`) | `PASS`. Mêmes conclusions qu'avec l'ancien candidat |
+| [Sonde des surfaces](../../validation/evidence-npm-2026-12-31/probe-report.json) (SHA-256 `b82ccc17a475dd6244bb8935e1e00681c120a80dd741406c48f4813f1d3c1407`) | `PASS` |
 | [Exposition à `minimatch`](../../validation/evidence-npm-2026-12-31/minimatch-report.json) (SHA-256 `b6abdc044447e1c0a749bf0a064b2f780dfb49d649e118de880fc6abbff6c481`) | `PASS` : l'acceptation du 30 décembre reste fondée |
+
+Relevés faits au commit `10cc1e9629d496e2e2122c321a618c2b6bf8bd63`. Le candidat et ces scripts n'ont pas changé depuis, et la CI les rejoue à chaque envoi :
+
+| Contrôle | Résultat |
+| --- | --- |
 | [`ws` et `glob`, nouveau candidat](../../validation/evidence-npm-2026-12-31/ws-glob-nouveau-candidat.json) (SHA-256 `305afd5e102170335129a4eb61575f7c70856b60222ce34e344b3d2a14eb295f`) | 28/28 |
 | [`ws` et `glob`, ancien candidat](../../validation/evidence-npm-2026-12-31/ws-glob-ancien-candidat.json) (SHA-256 `9dec8ee72926a7b57faddaf50004b4428862c75bc148e3b458e7fd4ea1ff2c68`) | 21/28 : les sept avis, comme attendu |
 | [Comparaison des deux npm](../../validation/evidence-npm-2026-12-31/npm-matchers-report.json) (SHA-256 `db67cff8d7d8ed808890726afaf673a46c0535788f036e9f6d76a4bbd15a9c20`) | 46/46 |
-| Sept parcours de changement de bout en bout | 7/7 `PASS` |
-| Droits, identité, projets, intégrations, longues conversations | 5/5 `PASS` |
 
-<!-- SUITE -->
-**Surfaces, porte et redémarrage : 32/32 `PASS`** sur l'ancienne et la nouvelle distribution, au commit `4da50e2588d7b79e416c50e96d732a681d92112f`. Le relevé `minimatch` vient du commit `704d30dc9608a0724ccd2ef83230a8a853a16ac3`, qui ne change que la patience de la garde du banc. Les premiers échecs venaient du banc d'essai : [comparaison et causes](surfaces.md).
+### Échecs du premier passage
 
-Les autres contrôles sont en cours de rejeu : aucun résultat n'est encore déclaré ici.
+Le premier passage (commit `10cc1e96`) a échoué sur onze contrôles : `surfaces`, les quatre accès distants et six autres. `comfort` n'avait pas démarré, faute d'une option. Tous passent maintenant sur la même distribution. Causes de `surfaces` : [page dédiée](surfaces.md).
+
+| Contrôle | Ce que montre le relevé | Certitude |
+| --- | --- | --- |
+| `admission` | OpenClaw tué au bout de 20 s, avant que la question atteigne le modèle : rien à bloquer | **Démontré** : même vérification en échec sur l'ancienne et la nouvelle distribution quand la machine est ralentie |
+| `missions` | Réponse relue trop tôt : le code affiché est celui de la question précédente. Aucun second titre accepté | Établi par le relevé |
+| `attachments` | Réponse arrivée en retard, comptée dans la question suivante | Établi par le relevé |
+| `relay` | Tout est correct, sauf la question pas encore arrivée au modèle | Fortement indiqué, non reproduit |
+| `bascule`, `dialogues` | Une seule lecture faite trop tôt | Fortement indiqué, non reproduit à l'identique |
+| Accès distant (4) | Fichier témoin absent : aucun contact réseau au démarrage, comme SURF-614-01 | Fortement indiqué |
+
+**Essai croisé.** Les six contrôles ont été rejoués sur les deux distributions en même temps, chacune limitée à un cœur par file. **Mêmes réussites et mêmes échecs des deux côtés** : 4 contrôles passent, `admission` et `bascule` échouent sur la même vérification. Pour `admission`, l'instant de la coupure diffère un peu : avec l'ancienne, le tour venait d'être admis et tout est ensuite refusé ; avec la nouvelle, il ne l'était pas encore. Les deux comportements sont corrects.
+
+**À retenir : ces contrôles ont des délais fixes.** Sur une machine très lente, ils peuvent échouer à tort. Leurs attentes n'ont pas été assouplies.
 
 ## Risque restant : deux copies de `ws` cachées dans OpenClaw
 

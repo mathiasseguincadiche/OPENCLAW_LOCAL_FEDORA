@@ -76,8 +76,6 @@
       "status": 200,
       "statuses": [
         503,
-        503,
-        503,
         200
       ],
       "error": ""
@@ -491,8 +489,9 @@
         "ok": true,
         "error": ""
       },
-      "ollama_requests": 1,
+      "ollama_requests": 2,
       "lock_free_at_requests": [
+        true,
         true
       ],
       "inference_under_worker_lock": false,
@@ -1302,7 +1301,7 @@
       "ok": true,
       "aborted": true
     },
-    "upstream_chunks_sent": 3,
+    "upstream_chunks_sent": 12,
     "upstream_connection_closed": true,
     "history_roles": [
       "user"
@@ -1409,8 +1408,8 @@
     "listed_besides_workspaces_within_30s": {
       "projects_list": {
         "names": [],
-        "attempts": 7,
-        "answered": 7,
+        "attempts": 8,
+        "answered": 8,
         "failed": [],
         "last": {
           "ok": true,
@@ -1422,8 +1421,8 @@
       },
       "include_observed": {
         "names": [],
-        "attempts": 7,
-        "answered": 7,
+        "attempts": 8,
+        "answered": 8,
         "failed": [],
         "last": {
           "ok": true,
