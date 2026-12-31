@@ -508,6 +508,12 @@ def _witnessed(runtime: Path, since: int) -> list[dict[str, Any]]:
     return [json.loads(line) for line in lines[since:] if line]
 
 
+def memory_pressure(log: str) -> list[str]:
+    """Levels of memory pressure the Gateway logged: under "critical" it skips its
+    post-ready prewarm, plugin feed included, so its startup cannot be judged."""
+    return sorted(set(re.findall(r"memory pressure: level=([a-z]+)", log)))
+
+
 def network(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
     """CA-573-02: every outbound name or connection of the production Gateway, offline
     (loopback-only namespace), during an idle startup and then during the start guard."""
@@ -524,6 +530,9 @@ def network(gateway: probe.Probe, runtime: Path) -> dict[str, Any]:
                            for e in startup][:20],
         "guard": guard,
         "guard_hosts": sorted({str(e["host"]) for e in during_guard}),
+        # SURF-614-01: explains a failed startup verdict, never excuses it.
+        "memory_pressure": memory_pressure(
+            (runtime / "gateway.log").read_text(errors="replace")),
     }
 
 
@@ -1181,6 +1190,9 @@ def main() -> int:
     failed = [name for name, value in report["verdicts"].items() if value != "PASS"]
     for name, value in report["verdicts"].items():
         print(f"{name}={value}")
+    if failed and report["profiles"].get("network", {}).get("memory_pressure"):
+        print("note : le Gateway s'est déclaré à court de mémoire pendant l'essai réseau ; "
+              "il saute alors une partie de son démarrage. L'échec reste un échec.")
     print("NATIVE_SURFACES=" + ("FAIL " + ",".join(failed) if failed else "PASS"))
     return 1 if failed else 0
 

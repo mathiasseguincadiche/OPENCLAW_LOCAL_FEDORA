@@ -42,7 +42,7 @@ def test_candidate_lock() -> None:
     probe["validate_lock"](lock, original)
 
 
-@pytest.mark.parametrize("defect", ["application", "archive", "old-tar", "escaped-bundle"])
+@pytest.mark.parametrize("defect", ["application", "archive", "old-tar", "escaped-bundle", "glob"])
 def test_candidate_lock_rejects_drift(defect: str) -> None:
     lock, original = fixture()
     packages = lock["packages"]
@@ -52,10 +52,22 @@ def test_candidate_lock_rejects_drift(defect: str) -> None:
         packages["node_modules/npm"]["integrity"] = "sha512-other"
     elif defect == "old-tar":
         packages["node_modules/npm/node_modules/tar"]["version"] = "7.5.22"
+    elif defect == "glob":
+        packages["node_modules/npm/node_modules/glob"] = {"version": "14.0.8", "inBundle": True}
     else:
         packages["node_modules/npm/node_modules/tar"]["inBundle"] = False
     with pytest.raises(ValueError):
         probe["validate_lock"](lock, original)
+
+
+@pytest.mark.parametrize("name", ["cacache", "npm-packlist"])
+def test_only_the_glob_range_of_a_reviewed_bundled_manifest_changes(name: str) -> None:
+    raw = f'{{"name": "{name}", "dependencies": {{"glob": "^14.0.3", "ssri": "^13.0.0"}}}}'.encode()
+    assert probe["glob_manifest"](raw, name) == raw.replace(b"^14.0.3", b"15.0.17")
+    for refused in (raw.replace(b"^14.0.3", b"^14.0.4"), raw.replace(name.encode(), b"other"),
+                    raw.replace(b'"ssri"', b'"devDependencies": {"glob": "^14.0.3"}, "ssri"')):
+        with pytest.raises((ValueError, KeyError)):
+            probe["glob_manifest"](refused, name)
 
 
 def test_installed_bundle_bytes(tmp_path: Path) -> None:
@@ -122,29 +134,36 @@ def test_unapproved_bundle_origin_is_rejected(key: str, extra: dict[str, Any]) -
         probe["validate_lock"](lock, original)
 
 
+# What the npm sources carry since glob 15; npm ignores it for a bundled package.
+OVERRIDES = {"overrides": {name: {"glob": "$glob"} for name in probe["GLOB_EDGES"]}}
+
+
 def test_portable_manifest_changes_only_two_bundled_specs() -> None:
     original = {
         "name": "npm", "version": "12.2.3",
         "dependencies": {**probe["BUNDLE_FILES"], "tar": "8.2.3"},
         "bundleDependencies": ["node-gyp", "pacote", "tar"],
-        "other": {"retained": True},
+        "other": {"retained": True}, **OVERRIDES,
     }
     expected = copy.deepcopy(original)
+    del expected["overrides"]
     expected["dependencies"].update({"node-gyp": "13.0.0", "pacote": "22.0.1"})
     assert probe["portable_manifest"](copy.deepcopy(original)) == expected
 
 
-@pytest.mark.parametrize("defect", ["version", "spec", "bundle"])
+@pytest.mark.parametrize("defect", ["version", "spec", "bundle", "overrides"])
 def test_portable_manifest_rejects_unreviewed_input(defect: str) -> None:
     manifest = {
         "name": "npm", "version": "12.2.3",
         "dependencies": dict(probe["BUNDLE_FILES"]),
-        "bundleDependencies": ["node-gyp", "pacote"],
+        "bundleDependencies": ["node-gyp", "pacote"], **copy.deepcopy(OVERRIDES),
     }
     if defect == "version":
         manifest["version"] = "12.2.4"
     elif defect == "spec":
         manifest["dependencies"]["pacote"] = "file:unreviewed.tgz"
+    elif defect == "overrides":
+        manifest["overrides"]["glob"] = "14.0.8"
     else:
         manifest["bundleDependencies"].remove("pacote")
     with pytest.raises(ValueError):
@@ -166,13 +185,17 @@ def test_portable_archive_preserves_payload_and_is_reproducible(
     manifest = {
         "name": "npm", "version": "12.2.3",
         "dependencies": dict(probe["BUNDLE_FILES"]),
-        "bundleDependencies": ["node-gyp", "pacote"],
+        "bundleDependencies": ["node-gyp", "pacote"], **OVERRIDES,
     }
+    bundled = {f"package/node_modules/{name}/package.json": (name, json.dumps(
+        {"name": name, "dependencies": {"glob": edge}}).encode())
+        for name, edge in probe["GLOB_EDGES"].items()}
     baseline = tmp_path / "baseline.tgz"
     payload = {
         "package/package.json": json.dumps(manifest).encode(),
         "package/bin/npm-cli.js": b"unchanged executable",
         "package/rebuild-inputs/pacote-22.0.1.tgz": b"unchanged derived archive",
+        **{path: raw for path, (_, raw) in bundled.items()},
     }
     with tarfile.open(baseline, "w:gz") as archive:
         for name, content in payload.items():
@@ -194,6 +217,8 @@ def test_portable_archive_preserves_payload_and_is_reproducible(
             actual = stream.read()
             if name == "package/package.json":
                 assert json.loads(actual) == probe["portable_manifest"](copy.deepcopy(manifest))
+            elif name in bundled:
+                assert actual == probe["glob_manifest"](content, bundled[name][0]) != content
             else:
                 assert actual == content
         assert archive.getmember("package/bin/npm-cli.js").mode == 0o755

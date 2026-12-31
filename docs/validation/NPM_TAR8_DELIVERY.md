@@ -1,6 +1,6 @@
 # Livraison du runtime npm/tar — candidat contrôlé
 
-**Statut : candidat OpenClaw 2026.12.21 reconstruit le 30 décembre 2026, approuvé
+**Statut : candidat OpenClaw 2026.12.21 reconstruit le 31 décembre 2026, approuvé
 par la fusion de sa PR pour un seul brouillon ; installation physique à recevoir.** La politique
 [`policy.json`](../../config/npm-tar8-candidate/policy.json) est la source de vérité :
 versions, brouillon, run et empreintes. C11 et C12 ne sont pas exécutés sur le poste.
@@ -250,6 +250,18 @@ Dix avis, dont deux élevés sur `tar` 8.1.1, ont bloqué l'audit strict du verr
 Le run main [52677137561](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/52677137561) a reconstruit le candidat depuis `1e3441cb` et créé le brouillon privé `untagged-75ba358934d24b1abb6a`. Son ZIP est identique à celui attendu avant la reconstruction : `21b11e71f1974f23fd22f2717cfda4770878d8a601fc6c1dc0ffa946ac7b5ad2`. Mathias l'approuve en fusionnant la PR qui y rattache la politique. Le brouillon `untagged-6e555e54750b7cd35ad9` n'est plus accepté.
 
 Cinq décisions restent distinctes : accepter les deux avis `minimatch` (option A, fait), fusionner la correction npm (PR #612, fait), qualifier la livraison reconstruite, l'approuver pour l'installation, la recevoir sur le PC (`NOT_RUN`).
+
+## ws et glob — 31 décembre 2026
+
+Sept nouveaux avis, dont quatre élevés sur `ws` 8.23.0, ont bloqué l'audit strict du verrou `821d45e4…`. `ws` passe à 8.23.4 dans OpenClaw, par le réglage `overrides` déjà en place. `glob` passe à 15.0.17 dans l'archive npm. Nouveau verrou candidat `d4e4a6a6…`, nouvelle archive `sha512-GapIYAns…xXEyQA==`, ZIP attendu `61901029211b23a66363effb343092f33d5d244f1fbba8920db346929f4efc28`. `check_ws_glob_behaviour.mjs` rejoue les sept avis et le fonctionnement des deux paquets dans la CI.
+
+`deployment_approved` repasse à `false` : le brouillon `untagged-75ba358934d24b1abb6a` contient l'ancien verrou et n'est plus accepté. [Revue complète](../audits/2026-12-31/README.md).
+
+### Livraison du 31 décembre et approbation
+
+Le run main [53000780422](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/53000780422) a reconstruit le candidat depuis `ca0aa4c1` et créé le brouillon privé `untagged-ac46f473f6fe4a9e2645`. Son ZIP est identique à celui contre-audité avant la reconstruction. Mathias l'approuve en fusionnant la PR qui y rattache la politique.
+
+Un risque reste hors de l'inventaire npm : deux copies de `ws` embarquées dans OpenClaw, [provisoirement acceptées par Mathias](../audits/2026-12-31/README.md#risque-accepté--deux-copies-de-ws-embarquées-dans-openclaw) et à revoir avant l'installation.
 
 ## Avant installation physique
 

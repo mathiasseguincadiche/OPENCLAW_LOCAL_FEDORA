@@ -12,6 +12,7 @@ const path = require("node:path");
 const { createRequire } = require("node:module");
 const { spawnSync } = require("node:child_process");
 
+const SPECIAL = "sp [é]{a,b} (x)";
 const WATCHED = ["glob", "minimatch", "postcss-selector-parser"];
 
 function write(root, files) {
@@ -53,6 +54,24 @@ function project(root) {
     "extra/two/package.json": { name: "two", version: "1.0.0" },
     "extra/three/package.json": { name: "three", version: "1.0.0" },
   });
+  // Names that a glob pattern could misread, up to the folders that hold the project itself.
+  // Not asked here, because the official npm 12.2.3 itself is wrong: packing a file whose own
+  // path holds brackets or a backslash, and a cache kept under such a path (left uncleaned).
+  write(path.join(root, SPECIAL), {
+    "package.json": { name: "special", version: "1.0.0", private: true, workspaces: ["pack/*", "!pack/z*"],
+      dependencies: { tool: "1.0.0" } },
+    "pack/w[1]/package.json": { name: "w1", version: "1.0.0", files: ["\u00e9t\u00e9/**", "e\u0301te\u0301/*.md", "日本/*.txt",
+      ".*", "!**/*.key", "{x,y}.js"] },
+    "pack/w[1]/\u00e9t\u00e9/nfc.md": "1\n", "pack/w[1]/\u00e9t\u00e9/sub/x.js": "1\n", "pack/w[1]/\u00e9t\u00e9/a.key": "1\n",
+    "pack/w[1]/e\u0301te\u0301/nfd.md": "1\n", "pack/w[1]/e\u0301te\u0301/nfd.js": "1\n", "pack/w[1]/日本/🦀 x.txt": "1\n",
+    "pack/w[1]/x.js": "1\n", "pack/w[1]/z.js": "1\n", "pack/w[1]/.dot": "1\n", "pack/w[1]/.npmrc": "1\n",
+    "pack/w[1]/.git/config": "1\n", "pack/w[1]/node_modules/dep/index.js": "1\n",
+    "pack/zed/package.json": { name: "zed", version: "1.0.0" },
+    "node_modules/tool/package.json": { name: "tool", version: "1.0.0", directories: { bin: "./bin", man: "./man" } },
+    "node_modules/tool/bin/run é.js": "#!/usr/bin/env node\n", "node_modules/tool/bin/.hidden.js": "1\n",
+    "node_modules/tool/bin/b.js": "#!/usr/bin/env node\n", "node_modules/tool/man/tool.1": "1\n",
+    "node_modules/tool/man/readme.txt": "1\n", "node_modules/tool/README.md": "text\n",
+  });
   write(path.join(root, "old"), {
     "package.json": { name: "diffed", version: "1.0.0" },
     "lib/a.js": "old\n", "lib/a.md": "old\n", "b.js": "old\n",
@@ -68,6 +87,9 @@ const WORKSPACES = ["@synthetic/alpha", "@synthetic/beta", "gamma", "one", "two"
 const query = (selector, names) => ({ name: `query ${selector}`, args: ["query", selector], names });
 const filter = (value, lines) => ({
   name: `workspace-filter ${value}`, args: ["pkg", "get", "version", `--workspace=${value}`], lines });
+
+const SPECIAL_FILES = [".dot", "e\u0301te\u0301/nfd.md", "package.json", "x.js",
+  "\u00e9t\u00e9/nfc.md", "\u00e9t\u00e9/sub/x.js", "日本/🦀 x.txt"];
 
 // Expected results. Positive unless `fails` gives the error expected from npm; `nothing`
 // names the few successes whose answer is empty on purpose. An answer is read as sorted
@@ -118,6 +140,22 @@ const SCENARIOS = [
   { name: "cache-verify", args: ["cache", "verify"], contains: ["Content verified: "],
     // Sizes, dates and durations vary; the number of verified entries does not.
     keep: /^Content verified: \d+/m },
+  { name: "special-workspaces", cwd: SPECIAL, args: ["pkg", "get", "version", "--workspaces"], lines: ["w1 1.0.0"] },
+  { name: "special-excluded", cwd: SPECIAL, args: ["pkg", "get", "name", "--workspace=zed"], fails: "No workspaces found" },
+  { name: "special-pack", cwd: `${SPECIAL}/pack/w[1]`, args: ["pack", "--dry-run", "--json"], files: SPECIAL_FILES },
+  { name: "special-archive", cwd: `${SPECIAL}/pack/w[1]`, args: root => ["pack", "--json", `--pack-destination=${root}`],
+    files: SPECIAL_FILES },
+  // The archive itself, not the list npm announces.
+  { name: "special-archive-read", probe: root => spawnSync("tar", ["--quoting-style=literal", "-tzf", path.join(root, "w1-1.0.0.tgz")],
+    { encoding: "utf8", env: { PATH: process.env.PATH, LC_ALL: "C.UTF-8" } }).stdout.trim().split("\n").sort(),
+    value: SPECIAL_FILES.map(file => `package/${file}`).sort() },
+  { name: "rebuild", cwd: SPECIAL, args: ["rebuild"], contains: ["rebuilt dependencies successfully"] },
+  { name: "rebuild-commands", probe: root => fs.readdirSync(path.join(root, SPECIAL, "node_modules/.bin")).sort(),
+    value: ["b.js", "run é.js"] },
+  { name: "special-manifest", probe: manifest, value: { bin: { "b.js": "bin/b.js", "run é.js": "bin/run é.js" },
+    man: ["man/tool.1"], readmeFilename: "README.md" } },
+  { name: "special-cache", probe: specialCache, value: { before: { verified: 2, listed: ["un", "é [2]"] },
+    broken: { verified: 1, removed: 1, listed: ["un"] }, left: ["autre"] } },
   { name: "cache-clean", args: ["cache", "clean", "--force"], nothing: true },
   { name: "cache-emptied", probe: root => fs.existsSync(path.join(root, "cache/_cacache/content-v2")), value: false },
   { name: "release-age-exclude", probe: releaseAge, value: [
@@ -129,6 +167,38 @@ const SCENARIOS = [
     [false, true, false, false, false, false, false], [false, true, true, false, false, false, true],
     [false, false, false, false, false, false, false]] },
 ];
+
+// These two libraries only answer asynchronously: a short process, with nothing else.
+function ask(tree, code, ...args) {
+  const run = spawnSync(process.execPath, ["-e", `(async () => {${code}})().then(v => console.log(JSON.stringify(v)))`, "--", tree, ...args],
+    { encoding: "utf8", timeout: 60000, env: { PATH: process.env.PATH } });
+  if (run.status !== 0) throw new Error(run.stderr);
+  return JSON.parse(run.stdout);
+}
+
+function manifest(root, tree) {
+  return ask(tree, `const [tree, dir] = process.argv.slice(1);
+    const { content } = await require(tree + "/node_modules/@npmcli/package-json").prepare(dir);
+    const { bin, man, readmeFilename } = content;
+    return { bin: Object.fromEntries(Object.entries(bin).sort()), man, readmeFilename };`,
+  path.join(root, SPECIAL, "node_modules/tool"));
+}
+
+function specialCache(root, tree) {
+  return ask(tree, `const [tree, dir] = process.argv.slice(1);
+    const fs = require("fs"), path = require("path"), cacache = require(tree + "/node_modules/cacache");
+    const listed = async () => Object.keys(await cacache.ls(dir)).sort();
+    await cacache.put(dir, "un", "1"); await cacache.put(dir, "é [2]", "2"); await cacache.put(dir, "x", "x");
+    await cacache.rm.entry(dir, "x"); fs.writeFileSync(path.join(dir, "autre"), "");
+    const first = await cacache.verify(dir);
+    const before = { verified: first.verifiedContent, listed: await listed() };
+    fs.writeFileSync((await cacache.get.info(dir, "é [2]")).path, "altéré");
+    const second = await cacache.verify(dir);
+    const broken = { verified: second.verifiedContent, removed: second.badContentCount, listed: await listed() };
+    fs.rmSync(path.join(dir, "_lastverified"), { force: true });
+    await cacache.rm.all(dir);
+    return { before, broken, left: fs.readdirSync(dir).sort() };`, path.join(root, "cache à part"));
+}
 
 function releaseAge(root, tree) {
   const load = createRequire(path.join(tree, "package.json"));

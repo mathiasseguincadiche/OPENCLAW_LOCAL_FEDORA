@@ -51,6 +51,23 @@ def test_native_contracts_execute_in_rebuild_job_before_attestation() -> None:
             assert step["if"] == "github.ref == 'refs/heads/main' && success()"
 
 
+def test_native_surfaces_run_on_the_rebuilt_candidate_and_block_the_job() -> None:
+    """SURF-614: a green CI must cover the surfaces check, before anything is kept."""
+    steps = _workflow("npm-tar8-distribution-rebuild.yml")["jobs"]["distribution-rebuild"]["steps"]
+    surfaces = next(i for i, step in enumerate(steps) if step.get("id") == "native-surfaces")
+    native = next(i for i, step in enumerate(steps) if step.get("id") == "native-contracts")
+    assert native < surfaces
+    assert "continue-on-error" not in steps[surfaces] and "if" not in steps[surfaces]
+    command = steps[surfaces]["run"]
+    assert "set -euo pipefail" in command and "|| true" not in command
+    assert "check_native_surfaces.py" in command and "--playwright" in command
+    assert "sudo unshare --net --" in command and "--pid" not in command
+    assert 'root="$RUNNER_TEMP/native-candidate"' in command
+    kept = [i for i, step in enumerate(steps) if step.get("with", {}).get("path", "").endswith((
+        "/npm-tar8-delivery/", "/npm-tar8-release/"))]
+    assert kept and all(i > surfaces for i in kept)
+
+
 def test_required_native_check_fails_closed_for_wrong_or_missing_attestation() -> None:
     workflow = _workflow("npm-tar8-distribution-rebuild.yml")
     check = workflow["jobs"]["native-openclaw"]

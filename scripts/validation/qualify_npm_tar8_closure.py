@@ -19,16 +19,26 @@ REPO = Path(__file__).resolve().parents[2]
 NPM = "node_modules/npm"
 SPEC = "file:rebuild-inputs/npm-12.2.3.tgz"
 ARCHIVE = (
-    "sha512-XHljJubFGWlGdgaBWz3tKIVnXaprcW3ywKZC5XIQ6QG/1iqUWMmrOW8ewqL"
-    "Qywfxt41i76HD9LVC5zGzudQvwA=="
+    "sha512-IzDb6sFtHiIONVDynmmU23m7hkubscCT1wupUkI5MT7jrr9cpNOjNrU"
+    "6chR9eOQAXyWUmoQ3swdz5pDWcfGYdw=="
 )
 # Exact portable archive of the npm derived without promzard (G-SEC-1, 22 Dec 2026) and
-# with the fixed tar, glob, minimatch and postcss-selector-parser (30 Dec 2026). Changes
+# with the fixed tar, glob, minimatch and postcss-selector-parser (31 Dec 2026). Changes
 # require a new review.
 PORTABLE_ARCHIVE = (
-    "sha512-pEORfjUTX4QsBu6LBlKHreYXVhNSJtagBkc54eKjaaXkBuyvtZ+5bOsuLye"
-    "xUlEcUmvmT9eNhRDMCOzVFwvW2w=="
+    "sha512-GapIYAnsZi1WQSs9OXcuIStJlE23Z//mekycj1Gkm9zJFQp8lFzc4tX"
+    "teJ5u4evTt7+61UCkKRGOsSF2xXEyQA=="
 )
+# The npm sources choose glob 15 through an override (stage_npm_tar8_source.py), which npm does
+# not apply to bundled packages. The derived archive therefore states it where it is used:
+# these four manifests change by this one value, and the override leaves npm's own manifest.
+GLOB = "15.0.17"
+GLOB_EDGES = {
+    "@npmcli/map-workspaces": "^14.0.5",
+    "@npmcli/package-json": "^14.0.3",
+    "cacache": "^14.0.3",
+    "npm-packlist": "^14.0.3",
+}
 
 
 def openclaw_version(root: Path = REPO) -> str:
@@ -78,7 +88,21 @@ def portable_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
         if deps[name] != spec or name not in bundled:
             raise ValueError("unexpected baseline bundle declaration")
         deps[name] = PORTABLE_VERSIONS[name]
+    if manifest.pop("overrides", None) != {name: {"glob": "$glob"} for name in GLOB_EDGES}:
+        raise ValueError("unexpected baseline overrides")
     return manifest
+
+
+def glob_manifest(raw: bytes, name: str) -> bytes:
+    data = json.loads(raw)
+    anchor = f'"glob": "{GLOB_EDGES[name]}"'.encode()
+    if data["name"] != name or raw.count(anchor) != 1:
+        raise ValueError(f"unexpected bundled manifest: {name}")
+    data["dependencies"]["glob"] = GLOB
+    result = raw.replace(anchor, f'"glob": "{GLOB}"'.encode())
+    if json.loads(result) != data:
+        raise ValueError("unintended manifest change")
+    return result
 
 
 def portable_archive(baseline: Path, target: Path) -> str:
@@ -86,6 +110,7 @@ def portable_archive(baseline: Path, target: Path) -> str:
     if digest(baseline) != ARCHIVE:
         raise ValueError("baseline differs from the audited npm archive")
     seen = set()
+    edges = {f"package/node_modules/{name}/package.json": name for name in GLOB_EDGES}
     with (
         tarfile.open(baseline, "r:gz") as source,
         target.open("xb") as raw,
@@ -102,15 +127,18 @@ def portable_archive(baseline: Path, target: Path) -> str:
             stream = source.extractfile(member)
             if stream is None:
                 raise ValueError("missing baseline archive content")
-            if member.name == "package/package.json":
-                content = (json.dumps(portable_manifest(json.load(stream)), indent=2) + "\n").encode()
+            if member.name == "package/package.json" or member.name in edges:
+                content = (
+                    glob_manifest(stream.read(), edges[member.name]) if member.name in edges
+                    else (json.dumps(portable_manifest(json.load(stream)), indent=2) + "\n").encode()
+                )
                 member.size = len(content)
                 member.pax_headers.pop("size", None)
                 output.addfile(member, io.BytesIO(content))
             else:
                 output.addfile(member, stream)
             stream.close()
-    if "package/package.json" not in seen:
+    if not {"package/package.json", *edges} <= seen:
         raise ValueError("missing baseline manifest")
     return digest(target)
 
@@ -232,6 +260,8 @@ def validate_lock(lock: dict[str, Any], original: dict[str, Any], archive: str =
             tar_paths.append(key)
             if entry["version"] != "8.2.3" or entry.get("inBundle") is not True:
                 raise ValueError("unexpected tar resolution")
+        if name == "glob" and (key, entry["version"]) != (NPM + "/node_modules/glob", GLOB):
+            raise ValueError("unexpected glob copy")
         if key.startswith(NPM + "/") and entry.get("inBundle") is not True:
             raise ValueError("npm dependency escaped audited bundle")
         if key != NPM and not key.startswith(NPM + "/"):

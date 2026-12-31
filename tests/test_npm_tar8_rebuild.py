@@ -53,7 +53,7 @@ def test_frozen_lock_refuses_unknown_bytes(tmp_path: Path) -> None:
 
 
 def test_runtime_refuses_any_other_copy_of_the_fixed_packages(tmp_path: Path) -> None:
-    fixed = {"glob": "14.0.8", "minimatch": "11.0.28", "postcss-selector-parser": "7.2.1",
+    fixed = {"glob": "15.0.17", "minimatch": "11.0.28", "postcss-selector-parser": "7.2.1",
              "tar": "8.2.3"}
 
     def put(rel: str, name: str, version: str) -> None:

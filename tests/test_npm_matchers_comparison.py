@@ -118,10 +118,10 @@ def test_every_first_scenario_is_kept_and_states_its_result() -> None:
                  "nothing:!!i.nothing,stated:!!(i.fails||i.nothing||'value' in i||[i.lines,i.names,"
                  "i.files,i.keys,i.contains].some(v=>v?.length))}))))")
     names = [item["name"] for item in items]
-    assert len(FIRST) == 31 and set(names) >= FIRST and len(names) == len(set(names)) == 37
+    assert len(FIRST) == 31 and set(names) >= FIRST and len(names) == len(set(names)) == 46
     assert all(item["stated"] for item in items)
     assert [item["name"] for item in items if item["fails"]] == [
-        "workspace-excluded", "query-invalid", "cache-add"]
+        "workspace-excluded", "query-invalid", "cache-add", "special-excluded"]
     # A success without any text is declared one by one, never by default.
     assert [item["name"] for item in items if item["nothing"]] == [
         "query :attr(keywords, [value=a])", "cache-add-archive", "cache-clean"]

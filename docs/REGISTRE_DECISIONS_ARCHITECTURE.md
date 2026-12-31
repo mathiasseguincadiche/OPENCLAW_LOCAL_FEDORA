@@ -229,7 +229,7 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 | --- | --- |
 | Version d'OpenClaw | **2026.12.21**, demandée par Mathias le 26 décembre 2026 : garder la base et profiter des nouvelles versions. Remplace le choix du matin (2026.12.7). [Rapport](validation/G05_MISE_A_JOUR_2026_12_21.md) |
 | Node | Celui de Fedora 45 (24.22.3 mesuré). OpenClaw 2026.12.21 conseille 24.24.0 (correctifs Node du 9 décembre) et l'affiche à chaque commande : faire `sudo dnf upgrade` avant l'installation et prendre la version proposée. Aucun Node hors de Fedora |
-| Candidat OpenClaw 2026.12.21 | Approuvé par Mathias le 26 décembre 2026, pour le seul brouillon `untagged-6e555e54750b7cd35ad9`. Un autre verrou redemande une approbation : après la [reconstruction npm](audits/2026-12-29/README.md), Mathias approuve le seul brouillon `untagged-75ba358934d24b1abb6a` en fusionnant sa PR. Installation sur le poste : `NOT_RUN` |
+| Candidat OpenClaw 2026.12.21 | Approuvé par Mathias le 26 décembre 2026, pour le seul brouillon `untagged-6e555e54750b7cd35ad9`. Un autre verrou redemande une approbation : après la [reconstruction npm](audits/2026-12-29/README.md), Mathias approuve le seul brouillon `untagged-75ba358934d24b1abb6a` en fusionnant sa PR. Depuis la [reconstruction du 31 décembre](audits/2026-12-31/README.md), ce brouillon n'est plus accepté : Mathias approuve le seul brouillon `untagged-ac46f473f6fe4a9e2645` en fusionnant sa PR. Installation sur le poste : `NOT_RUN` |
 | Module amont `skill-workshop` | Coupé : `enabled: false` dans la configuration, et refus de démarrer s'il revient |
 | Catalogue ClawHub au démarrage | Lecture publique acceptée comme résidu documenté, à revoir à la prochaine mise à jour |
 
@@ -259,6 +259,12 @@ Deux règles s'y ajoutent : une décision documentaire tombe quand sa source cha
 - Elle ne vaut pas approbation de l'archive : fusion, qualification et installation restent trois décisions à part.
 
 [Exposition mesurée et options](audits/2026-12-29/README.md#exposition-mesurée--ca-612-01).
+
+## D-NPM-2 — copies de `ws` embarquées dans OpenClaw (décidée le 31 décembre 2026)
+
+**Maintien provisoire accepté par Mathias** : `playwright-core` 1.66.0 et `chrome-devtools-mcp` 1.12.0 contiennent chacun une copie de `ws` sans les correctifs de quatre avis élevés. Les corriger demanderait de modifier OpenClaw. L'outil `browser` reste refusé aux sept rôles.
+
+L'accord ne couvre que ces deux composants, à ces versions. Il est à revoir avant l'installation physique et à tout changement d'OpenClaw, de ces composants ou des permissions. [Détail, preuves et limites](audits/2026-12-31/README.md#risque-accepté--deux-copies-de-ws-embarquées-dans-openclaw).
 
 ## À décider
 
