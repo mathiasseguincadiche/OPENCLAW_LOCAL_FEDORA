@@ -224,7 +224,7 @@ def test_the_file_beside_is_bound_to_its_dossier(desk: Desk) -> None:  # noqa: F
     beside = path.with_name(f"suite-{path.name}")
     kept = beside.read_bytes()
     write_json(path, dossier, mode=0o600)  # changed by hand under its closure
-    with pytest.raises(cd.SchemaError, match="après sa clôture"):
+    with pytest.raises(cd.SchemaError, match="derniers états"):
         cd.load_dossier(desk.reference, dossier["id"])
     for broken in (b"{", b'{"schema": 9}', b'{"schema": 1}'):
         beside.write_bytes(broken)

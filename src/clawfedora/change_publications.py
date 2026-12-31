@@ -634,7 +634,8 @@ def _receipt(reference: Path, row: dict[str, Any]) -> dict[str, Any] | None:
 def recover(reference: Path) -> list[str]:
     """After an interruption: say what is known, never send again. Runs at each look."""
     if not (reference / cd.CHANGES).is_dir() or not any(
-            _unfinished(row) for dossier in cd.list_dossiers(reference, include_closed=False)
+            _unfinished(row)
+            for dossier in cd.list_dossiers(reference, include_closed=False, apart=[])
             for item in dossier["items"] for row in item.get("destinations", [])):
         return []
     found: list[str] = []
@@ -642,7 +643,7 @@ def recover(reference: Path) -> list[str]:
         if not free:
             return []  # a sending is running now: it will write its own result
         with cd._lock(reference):
-            for dossier in cd.list_dossiers(reference, include_closed=False):
+            for dossier in cd.list_dossiers(reference, include_closed=False, apart=[]):
                 before = len(found)
                 for item in dossier["items"]:
                     for row in item.get("destinations", []):
@@ -977,7 +978,8 @@ def confirm_merges(project: Path, repository: str) -> list[str]:
     if not (project / cd.CHANGES).is_dir():
         return []
     said = []
-    for dossier in cd.list_dossiers(project, repository=repository, include_closed=False):
+    for dossier in cd.list_dossiers(
+                project, repository=repository, include_closed=False, apart=[]):
         for item in dossier["items"]:
             if any(tracked(row) and row["kind"] == GITHUB and row["operation"] == DRAFT
                    and row["state"] in {ATTEMPTED, UNCERTAIN} and row["repository"] == repository
@@ -1095,7 +1097,8 @@ def confirm_remote(project: Path, repository: str, commit: str) -> None:
             "at": now(), "commit": commit, "state": "LOCAL_SNAPSHOT_KNOWN"}}
         cd._write(project / cd.STATE, state)
         copy_of_main = cd._snapshot_for_ref(project, repository, {"commit": commit})
-        for dossier in cd.list_dossiers(project, repository=repository, include_closed=False):
+        for dossier in cd.list_dossiers(
+                project, repository=repository, include_closed=False, apart=[]):
             for item in dossier["items"]:
                 observe(dossier, item, copy_of_main, commit)
                 _settle(dossier, item, "publication")
@@ -1229,21 +1232,18 @@ def outdated(item: dict[str, Any], changes: list[dict[str, Any]]) -> None:
             row["divergence"] = SOURCES_MOVED
 
 
-def unsettle(dossier: dict[str, Any], why: str, *, since: str | None = None) -> bool:
+def unsettle(dossier: dict[str, Any], why: str) -> bool:
     """After a restore or an import: this file may be older than GitHub and Notion. Said once:
-    a second restore adds nothing to a row nobody read since. ``since``: rows that moved or were
-    read after this moment are left as they are."""
+    a second restore adds nothing to a row nobody read since."""
     touched = False
     for item in dossier["items"] if dossier.get("closed") is None else []:
         for row in item.get("destinations", []):
             if not tracked(row) or row["state"] == REFUSED:
                 continue
-            # A date still to come proves nothing: the clock of the backup was ahead.
-            if since and any(since < str(row.get(name) or "") <= now()
-                             for name in ("at", "observed_at")):
-                continue
             if row["state"] in {PREPARED, APPROVED, ATTEMPTED}:
+                moved = row["at"]
                 step(row, UNCERTAIN, why)
+                row["at"] = moved  # nothing happened to it now: only what is known changed
             elif row.get("recheck") == why:
                 continue
             touched = True
