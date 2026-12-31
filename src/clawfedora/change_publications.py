@@ -651,7 +651,10 @@ def recover(reference: Path) -> list[str]:
                 if len(found) > before:
                     cd._history(dossier, "reprise-destinations", by="reprise",
                                 destinations=found[before:])
-                    _save(reference, dossier)
+                    try:
+                        _save(reference, dossier)
+                    except cd.FullError as exc:  # left as it was: the others go on
+                        found[before:] = [str(exc)]
     return found
 
 

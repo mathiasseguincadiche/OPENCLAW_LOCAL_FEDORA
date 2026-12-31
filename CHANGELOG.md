@@ -30,6 +30,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Un dossier de plus de 16 Mo était écrit, puis bloquait la lecture de tous les dossiers du projet. Il est maintenant refusé avant l'écriture : le dossier précédent reste intact. Même règle pour l'export.
 - Un dossier plein peut toujours être clos ou abandonné : ClawFedora l'écrit alors sans indentation, soit un quart de moins. Un dossier existant proche de la limite reste utilisable.
 - Une suggestion par sujet ne fait jamais franchir cette limite : elle est écartée, et c'est dit. Limites inchangées.
+- Dixième candidat, 31 décembre : un dossier plein n'arrête plus la reprise des autres dossiers du projet, et son erreur n'empêche plus de les clore. Après une restauration, chaque dossier est marqué « à relire », même plein. [Détail](docs/validation/G11_6_RESULTATS.md#17-dixième-candidat-un-dossier-plein-nen-bloque-aucun-autre).
 
 ### Repérage des conséquences, huitième candidat — 30 décembre 2026
 

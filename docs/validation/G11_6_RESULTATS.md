@@ -20,7 +20,9 @@
 >
 > **Huitième candidat, 30 décembre 2026.** CA-611-12 est corrigé ([partie 15](#15-huitième-candidat-ca-611-12)). Le moteur de repérage est celui du septième, à l'octet près. Il n'a pas été contre-audité : Mathias a demandé d'y ajouter d'abord le correctif des dossiers trop gros.
 >
-> **Neuvième candidat, 31 décembre 2026.** Un dossier trop gros est refusé avant d'être écrit ([partie 16](#16-neuvième-candidat-dossiers-trop-gros)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Neuvième candidat, 31 décembre 2026.** Un dossier trop gros est refusé avant d'être écrit ([partie 16](#16-neuvième-candidat-dossiers-trop-gros)). Le moteur de repérage ne change toujours pas. Il n'a pas été contre-audité : le dixième l'a remplacé.
+>
+> **Dixième candidat, 31 décembre 2026.** `main` est intégrée, avec la livraison npm approuvée. Un dossier plein n'empêche plus de traiter les autres ([partie 17](#17-dixième-candidat-un-dossier-plein-nen-bloque-aucun-autre)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -607,6 +609,31 @@ Sur le code figé, en local : 6 307 essais réussis, 23 ignorés, aucun échec, 
 - Les suggestions déjà enregistrées comptent dans la taille et ne sont pas purgées.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 17. Dixième candidat : un dossier plein n'en bloque aucun autre
+
+Mathias a demandé de stabiliser le moteur, sans nouvelle fonctionnalité. Ce candidat intègre `main` (`d64f013f`), puis corrige deux défauts trouvés en revérifiant la limite de 16 Mo.
+
+### Les deux défauts
+
+Il faut deux dossiers ouverts dans le même projet, dont un plein, avec un envoi déjà préparé ou tenté.
+
+1. **Reprise après une coupure.** Le dossier plein ne pouvait pas noter ce que l'on savait de son envoi. La reprise s'arrêtait là : les dossiers suivants n'étaient pas repris. Une erreur de projet était enregistrée, et elle **interdisait encore de clore les autres dossiers après l'abandon du dossier plein**.
+2. **Restauration d'une sauvegarde.** Chaque destination doit être marquée « à relire », car la sauvegarde peut être plus ancienne que GitHub ou Notion. Le dossier plein arrêtait ce marquage : lui et les suivants gardaient leur ancien état.
+
+Dans les deux cas, rien n'était envoyé une seconde fois.
+
+### La correction
+
+- À la reprise, le dossier plein est laissé tel quel et les autres sont traités. Il garde son état « tenté », ne peut pas être clos tel quel, et peut être abandonné.
+- Après une restauration, l'avertissement « à relire » s'écrit même dans un dossier plein, sans indentation. Une nouvelle décision y reste refusée.
+- Si la place manque même sans indentation, les autres dossiers sont marqués, et l'erreur de projet reste : aucune clôture n'est possible.
+
+La limite de 16 Mo et les gardes d'approbation ne changent pas.
+
+### Les preuves
+
+3 essais ajoutés : tous échouent sur le neuvième candidat et réussissent sur celui-ci. Aucun essai antérieur n'est modifié.
 
 ## Refaire les mesures
 

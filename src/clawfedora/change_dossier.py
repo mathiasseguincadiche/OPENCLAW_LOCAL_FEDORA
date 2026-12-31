@@ -90,6 +90,10 @@ class ChangeError(ValueError):
     """A change dossier operation was refused without hiding its cause."""
 
 
+class FullError(ChangeError):
+    """A private file that could not be read again: refused, and the previous one is intact."""
+
+
 class SchemaError(ChangeError):
     """A dossier or exchange format is unsupported or invalid."""
 
@@ -177,20 +181,22 @@ def _too_large(value: dict[str, Any]) -> bool:
     return len(serialize_json(silent)) > MAX_FILE_BYTES
 
 
-def _write(path: Path, value: dict[str, Any], *, mode: int = 0o600) -> None:
+def _write(path: Path, value: dict[str, Any], *, mode: int = 0o600,
+           required: bool = False) -> None:
     """Every private file written here is read again with the same limit: refused before it.
 
     The layout alone takes a quarter of a large dossier. Without it, a full one can still be
-    closed or abandoned, and say what was left out: it never blocks its project.
+    closed or abandoned, and say what was left out: it never blocks its project. ``required``
+    is for a warning that makes a dossier safer, never for a new decision or a new sending.
     """
     compact = len(serialize_json(value)) > MAX_FILE_BYTES
     if compact:
         dossier = path.parent.name == CHANGES.name and not path.name.endswith(".schema-0.json")
-        if not dossier or value.get("closed") is None and _too_large(value) \
+        if not dossier or value.get("closed") is None and not required and _too_large(value) \
                 or len(serialize_json(value, compact=True)) > MAX_FILE_BYTES:
-            raise ChangeError(f"{path.name} trop volumineux pour être relu : rien n'a été écrit"
-                              + (" ; réduire l'écart analysé, clore ou abandonner ce dossier"
-                                 if dossier else ""))
+            raise FullError(f"{path.name} trop volumineux pour être relu : rien n'a été écrit"
+                            + (" ; réduire l'écart analysé, clore ou abandonner ce dossier"
+                               if dossier else ""))
     write_json(path, value, mode=mode, compact=compact)
 
 
@@ -3711,12 +3717,18 @@ def _mark_restored(project: Path) -> None:
         remote["notion"] = "NOT_CHECKED_AFTER_RESTORE"
     _write(project / STATE, state)
     if (project / CHANGES).is_dir():
+        full: FullError | None = None
         with _lock(project):
             for dossier in list_dossiers(project, include_closed=False):
                 if change_publications.unsettle(
                         dossier, "sauvegarde restaurée, peut-être plus ancienne que la destination"):
-                    _write(dossier_path(project, dossier["id"]),
-                           validate_dossier(dossier, project_id=project.name))
+                    try:
+                        _write(dossier_path(project, dossier["id"]),
+                               validate_dossier(dossier, project_id=project.name), required=True)
+                    except FullError as exc:
+                        full = exc  # the others are marked all the same
+            if full is not None:
+                raise full
             state["closed_before"] = [dossier["id"] for dossier in list_dossiers(project)
                                       if dossier.get("closed") is not None]
             _write(project / STATE, state)
