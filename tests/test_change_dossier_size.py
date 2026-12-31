@@ -23,7 +23,7 @@ from test_change_dossier_capacity import (
 
 from clawfedora import change_dossier as cd
 from clawfedora import change_publications
-from clawfedora.project_common import serialize_json
+from clawfedora.project_common import serialize_json, write_json
 
 REFUS = "trop volumineux pour être relu : rien n'a été écrit"
 
@@ -35,8 +35,8 @@ def fichiers(suivi: Suivi) -> dict[str, bytes]:
 
 
 def limite(monkeypatch: pytest.MonkeyPatch, octets: int) -> None:
-    """La limite d'un dossier ouvert, réserve de clôture déduite, pour l'essai seulement."""
-    monkeypatch.setattr(cd, "MAX_FILE_BYTES", octets + cd.CLOSING_ROOM)
+    """Pour l'essai seulement."""
+    monkeypatch.setattr(cd, "MAX_FILE_BYTES", octets)
 
 
 def poids(dossier: dict[str, Any]) -> int:
@@ -134,9 +134,12 @@ def test_un_dossier_plein_refuse_mais_se_ferme(
     with pytest.raises(cd.ChangeError, match=REFUS):
         ECRITURES[nom](suivi.projet, copy.deepcopy(dossier))
     assert fichiers(suivi) == avant
-    # La réserve sert à cela : le projet n'est jamais bloqué par un dossier plein.
+    # Le projet n'est jamais bloqué par un dossier plein : l'abandon s'écrit sans indentation.
     cd.abandon_dossier(suivi.projet, dossier["id"], "Écart trop large")
-    assert cd.load_dossier(suivi.projet, dossier["id"])["closed"]["state"] == "ABANDONNE"
+    assert len(suivi.octets()) <= cd.MAX_FILE_BYTES
+    relu = cd.load_dossier(suivi.projet, dossier["id"])
+    assert relu["closed"]["state"] == "ABANDONNE"
+    assert {**relu, "closed": None, "history": relu["history"][:-1]} == dossier
 
 
 def test_un_dossier_plein_et_decide_se_clot(tmp_path: Path,
@@ -148,6 +151,31 @@ def test_un_dossier_plein_et_decide_se_clot(tmp_path: Path,
     limite(monkeypatch, poids(suivi.dossier()))
     cd.close_dossier(suivi.projet, dossier["id"], "Terminé")
     assert suivi.dossier()["closed"]["state"] == "CLOS"
+    assert len(suivi.octets()) <= cd.MAX_FILE_BYTES
+
+
+def test_un_dossier_existant_presque_plein_reste_utilisable(tmp_path: Path) -> None:
+    """Vraie limite : 15,7 Mo, puis à 200 octets du bord. Rien de ce qui marchait n'est refusé."""
+    for nom, cible in (("a", 15_700_000), ("b", cd.MAX_FILE_BYTES - 200)):
+        suivi = depart(tmp_path / nom, 5, 3)
+        suivi.passe(modifies(5))
+        dossier = suivi.dossier()
+        dossier["title"] += "x" * (cible - len(serialize_json(dossier)))
+        write_json(cd.dossier_path(suivi.projet, dossier["id"]), dossier, mode=0o600)
+        assert len(suivi.octets()) == cible
+        if nom == "a":
+            change_publications._save(suivi.projet, suivi.dossier())
+            suivi.passe({"autre.txt": "note\n"})
+            cd.decide(suivi.projet, dossier["id"], ligne(dossier)["id"], "VERIFIE", "Relu")
+            cd.close_dossier(suivi.projet, dossier["id"], "Terminé")
+            assert suivi.dossier()["closed"]["state"] == "CLOS"
+        else:
+            cd.abandon_dossier(suivi.projet, dossier["id"], "Trop large")
+            assert suivi.dossier()["closed"]["state"] == "ABANDONNE"
+        # Un dossier ordinaire suivant s'ouvre normalement, avec son indentation.
+        suivi.passe({"app/solid000.py": "x = 9\n"})
+        (nouveau,) = cd.list_dossiers(suivi.projet, include_closed=False)
+        assert b'\n  "id"' in cd.dossier_path(suivi.projet, nouveau["id"]).read_bytes()
 
 
 def test_export_et_import_trop_gros(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

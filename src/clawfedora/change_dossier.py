@@ -52,8 +52,6 @@ MAX_GROUPED = 20
 # The native helper answers in at most 32 000 bytes: past this, a cut is said, never silent.
 MAX_TEXT_BYTES = 24_000
 MAX_FILE_BYTES = 16_000_000
-# Kept free in an open dossier: a full one can still be closed or abandoned.
-CLOSING_ROOM = 500_000
 LEVELS = {"mineur", "normal", "structurant"}
 ORIGINS = {"livraison", "actualisation", "demande"}
 STATES = {
@@ -173,25 +171,27 @@ def _lock(project: Path, *, create: bool = False) -> Iterator[None]:
         os.close(fd)
 
 
-def _too_large(value: dict[str, Any], *, dossier: bool = True) -> bool:
-    """Whether this file could not be read again. The notices of a cut never decide alone."""
-    size = len(serialize_json(value))
-    if size > MAX_FILE_BYTES:
-        return True
-    if not dossier or value.get("closed") is not None or size <= MAX_FILE_BYTES - CLOSING_ROOM:
-        return False
+def _too_large(value: dict[str, Any]) -> bool:
+    """Whether an open dossier could not be read again. The notices of a cut never decide alone."""
     silent = {**value, "coverage": {**(value.get("coverage") or {}), "limitations": []}}
-    return len(serialize_json(silent)) > MAX_FILE_BYTES - CLOSING_ROOM
+    return len(serialize_json(silent)) > MAX_FILE_BYTES
 
 
 def _write(path: Path, value: dict[str, Any], *, mode: int = 0o600) -> None:
-    """Every private file written here is read again with the same limit: refused before it."""
-    dossier = path.parent.name == CHANGES.name and not path.name.endswith(".schema-0.json")
-    if _too_large(value, dossier=dossier):
-        raise ChangeError(f"{path.name} trop volumineux pour être relu : rien n'a été écrit"
-                          + (" ; réduire l'écart analysé, clore ou abandonner ce dossier"
-                             if dossier else ""))
-    write_json(path, value, mode=mode)
+    """Every private file written here is read again with the same limit: refused before it.
+
+    The layout alone takes a quarter of a large dossier. Without it, a full one can still be
+    closed or abandoned, and say what was left out: it never blocks its project.
+    """
+    compact = len(serialize_json(value)) > MAX_FILE_BYTES
+    if compact:
+        dossier = path.parent.name == CHANGES.name and not path.name.endswith(".schema-0.json")
+        if not dossier or value.get("closed") is None and _too_large(value) \
+                or len(serialize_json(value, compact=True)) > MAX_FILE_BYTES:
+            raise ChangeError(f"{path.name} trop volumineux pour être relu : rien n'a été écrit"
+                              + (" ; réduire l'écart analysé, clore ou abandonner ce dossier"
+                                 if dossier else ""))
+    write_json(path, value, mode=mode, compact=compact)
 
 
 def _reference(value: Any, *, label: str) -> dict[str, Any]:

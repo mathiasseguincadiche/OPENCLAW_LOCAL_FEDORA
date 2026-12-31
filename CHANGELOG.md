@@ -18,7 +18,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 ### Dossier de changement trop gros à relire — 30 décembre 2026
 
 - Un dossier de plus de 16 Mo était écrit, puis bloquait la lecture de tous les dossiers du projet. Il est maintenant refusé avant l'écriture : le dossier précédent reste intact. Même règle pour l'export.
-- 500 Ko restent libres dans un dossier ouvert, pour pouvoir toujours le clore ou l'abandonner.
+- Un dossier plein peut toujours être clos ou abandonné : ClawFedora l'écrit alors sans indentation, soit un quart de moins. Un dossier existant proche de la limite reste utilisable.
 - Une suggestion par sujet ne fait jamais franchir cette limite : elle est écartée, et c'est dit. Limites inchangées.
 
 ### Repérage des conséquences, huitième candidat — 30 décembre 2026
