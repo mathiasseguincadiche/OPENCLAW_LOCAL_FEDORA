@@ -484,4 +484,4 @@ def test_memory_pressure_is_reported_from_the_gateway_log() -> None:
 
 def test_a_reaped_orphan_is_seen_as_gone() -> None:
     """The measure itself, for real: here an init (or a subreaper) reaps orphans."""
-    assert check["probe"].dead_orphan_stays_visible(5.0) is False
+    assert check["probe"].dead_orphan_stays_visible() is False

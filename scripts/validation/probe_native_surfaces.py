@@ -368,9 +368,11 @@ def candidate_identity(cli: str) -> dict[str, Any]:
     }
 
 
-def dead_orphan_stays_visible(delay: float = 2.0) -> bool:
+def dead_orphan_stays_visible(delay: float = 15.0) -> bool:
     """SURF-614-03: true when nothing reaps the orphans here (a PID namespace without an
-    init): a dead turn holder then stays a zombie and looks alive to ``kill(pid, 0)``."""
+    init): a dead turn holder then stays a zombie and looks alive to ``kill(pid, 0)``.
+    Some inits only reap every few seconds: the limit is wide, and a sound bench answers
+    as soon as the orphan is gone."""
     script = ("import os, time\npid = os.fork()\n"
               "if pid == 0:\n    os.close(1); time.sleep(0.2); os._exit(0)\n"
               "print(pid)\n")
