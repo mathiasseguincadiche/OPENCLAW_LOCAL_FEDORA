@@ -1,0 +1,486 @@
+{
+ "escape_cases": {
+  "backslash_then_braces": true,
+  "leading_comment": true,
+  "leading_negation": true,
+  "windows_braces": true
+ },
+ "failures": [],
+ "gateway": {
+  "administrator": {
+   "code": null,
+   "message": "",
+   "ok": true,
+   "pattern_written": true
+  },
+  "candidate": {
+   "distribution": "npm-tar8-candidate",
+   "lock_sha256": "d4e4a6a638439ad002f922a23ae63f7e4f288fed77e2a7b1b682d739dd7e4156",
+   "npm": {
+    "integrity": "sha512-GapIYAnsZi1WQSs9OXcuIStJlE23Z//mekycj1Gkm9zJFQp8lFzc4tXteJ5u4evTt7+61UCkKRGOsSF2xXEyQA==",
+    "version": "12.2.3"
+   },
+   "openclaw": {
+    "integrity": "sha512-+Yx0FFD8/CSCXBvWAU6N4GCFBD1w7L0tQYNkcWv0u7vsW2CzVFXrcsRVI7HdeLxSYA4rhm/M/apg41J0r+bCjQ==",
+    "version": "2026.12.21"
+   },
+   "parallel": {
+    "integrity": "sha512-GtArrqrIvZNLTw/3wk0Si0cKpczRUODGAfduFwFW9kkwnNxiefAf0RtQHT1yls7ZYOwezQ7cY3ZoUwXwhlv1VQ==",
+    "version": "2026.12.21"
+   },
+   "policy_lock_sha256": "d4e4a6a638439ad002f922a23ae63f7e4f288fed77e2a7b1b682d739dd7e4156"
+  },
+  "cleanup": {
+   "fake_ollama_listeners_after_stop": [],
+   "gateway": {
+    "exit_code": 0,
+    "forced_kill": false,
+    "group_empty": true
+   },
+   "gateway_port_listeners_after_stop": [],
+   "runtime_removed": true
+  },
+  "daily": {
+   "refusals": {
+    "config.apply": {
+     "code": "FORBIDDEN",
+     "message": "missing scope: operator.admin",
+     "ok": false
+    },
+    "config.patch": {
+     "code": "FORBIDDEN",
+     "message": "missing scope: operator.admin",
+     "ok": false
+    },
+    "config.set": {
+     "code": "FORBIDDEN",
+     "message": "missing scope: operator.admin",
+     "ok": false
+    }
+   },
+   "slash": {
+    "events": {
+     "chat:final": 1
+    },
+    "ok": true
+   },
+   "slash_handled": true
+  },
+  "escapes_seen": [],
+  "instrumented": [
+   "escape",
+   "index"
+  ],
+  "patterns_after_administrator": [],
+  "patterns_seen": [],
+  "phases": {
+   "administrator": {
+    "applied": [
+     "appliedConfigHash",
+     "configRevisionHash"
+    ],
+    "bytes_changed": true,
+    "file": [
+     "memory",
+     "meta.lastTouchedVersion",
+     "meta.migrations.modelPolicyAllowlist",
+     "meta.migrations.skillLibraryToolSplit"
+    ]
+   },
+   "after_administrator": {
+    "applied": [],
+    "bytes_changed": false,
+    "file": []
+   },
+   "agents": {
+    "architecte-solutions": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "auditeur-qualite": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "chef-operations": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "expert-recherche": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "ingenieur-devops": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "ingenieur-securite": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "redacteur-pedagogique": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    }
+   },
+   "daily": {
+    "/config set": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "config.apply": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "config.patch": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    },
+    "config.set": {
+     "applied": [],
+     "bytes_changed": false,
+     "file": []
+    }
+   }
+  },
+  "roles": [
+   "architecte-solutions",
+   "auditeur-qualite",
+   "chef-operations",
+   "expert-recherche",
+   "ingenieur-devops",
+   "ingenieur-securite",
+   "redacteur-pedagogique"
+  ],
+  "status": "COMPLETE",
+  "turn_after_administrator": {
+   "inference": true,
+   "sent": true,
+   "tool_answer": "[tool error] Tool gateway not found",
+   "tool_call_made": true
+  },
+  "turns": {
+   "architecte-solutions": {
+    "inference": true,
+    "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
+    "tool_call_made": true
+   },
+   "auditeur-qualite": {
+    "inference": true,
+    "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
+    "tool_call_made": true
+   },
+   "chef-operations": {
+    "inference": true,
+    "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
+    "tool_call_made": true
+   },
+   "expert-recherche": {
+    "inference": true,
+    "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
+    "tool_call_made": true
+   },
+   "ingenieur-devops": {
+    "inference": true,
+    "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
+    "tool_call_made": true
+   },
+   "ingenieur-securite": {
+    "inference": true,
+    "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
+    "tool_call_made": true
+   },
+   "redacteur-pedagogique": {
+    "inference": true,
+    "sent": true,
+    "tool_answer": "[tool error] Tool gateway not found",
+    "tool_call_made": true
+   }
+  },
+  "verdicts": {
+   "administrator_changes_only_what_is_expected": "PASS",
+   "agents_refused": "PASS",
+   "cleaned_up": "PASS",
+   "configuration_unchanged_by_agents": "PASS",
+   "configuration_unchanged_by_daily_device": "PASS",
+   "daily_device_refused": "PASS",
+   "no_pattern_at_the_affected_level": "PASS",
+   "not_compiled_even_then": "PASS",
+   "run_complete": "PASS",
+   "seven_roles_answered": "PASS",
+   "witness_active": "PASS"
+  },
+  "witness_control": {
+   "crafted_pattern_seen_at_level_2": true,
+   "escape_seen": true,
+   "returncode": 0
+  }
+ },
+ "growth_by_level": {
+  "0": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "1": [
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "2": [
+   4,
+   16,
+   64,
+   256,
+   1024
+  ]
+ },
+ "inputs": {
+  "candidate_lock_sha256": "d4e4a6a638439ad002f922a23ae63f7e4f288fed77e2a7b1b682d739dd7e4156",
+  "files": {
+   "plugins/clawfedora-toolkit/index.mjs": "8baea252b5a4adff8fe1fc5d9b7138abad28518970697cd433d535aed1e2f011",
+   "plugins/clawfedora-toolkit/openclaw.plugin.json": "d756c50f932d21ec7db567260983a4790cf7123d866ec4b32fa1309435af9215",
+   "plugins/clawfedora-toolkit/package.json": "07f75537124e87043dfd6e4dc47df9262a13986c0cbf6bd242a2e85517d7de84",
+   "scripts/validation/check_minimatch_exposure.py": "60fa5bb63045268a26f20488157aca3ee5132aea7b1c8e2c86280e2e684922c7",
+   "scripts/validation/check_native_admission.py": "f450f64bf07ffde5421e762f50b4e8ae4202dd5b8ce6b6f2aa7135b9940a7840",
+   "scripts/validation/check_native_surfaces.py": "c0c742f9d7f80c943777193217b92b17373ffde70446a44449f97048795f61af",
+   "scripts/validation/native_probe/minimatch_exposure.mjs": "e1380f3f67de82a9c609dd22cfc7c1fdaee53095ac1191d08556cbbdf4b2c59e",
+   "scripts/validation/native_probe/minimatch_witness.cjs": "ff8316ce9bbc50845556513efd105ffdef3da12d16d09a3f5865adf7dee9b041",
+   "scripts/validation/native_probe/ws_client.mjs": "896d4f1131e0e98dc70ad9c24027eed2012c1ec4e3f445f59bb084ae39675409",
+   "scripts/validation/probe_native_surfaces.py": "644be7f1c606195b433a25dae9943a7234056a68d350f9c53e15ca763311f944",
+   "src/clawfedora/inference_gate.py": "21d03c01fc8caee61f3c25c7f38d7ea1f5a0de00f9c830b61f609e38bc5f1008",
+   "src/clawfedora/native_admission.py": "6d96a621951dd43f09892f11a0c76fdb828cf91c202002b8df9335c7f07e7b3f"
+  },
+  "openclaw": "2026.12.21",
+  "production_configuration_sha256": "ac09874892eff41b3ec7666328ca5bbd52a34da6d8f6ce10c095efdec5d18dda"
+ },
+ "melted_copies": [
+  {
+   "escape_leading": true,
+   "file": "openclaw/node_modules/playwright-core/lib/utilsBundle.js",
+   "growth_bounded": true
+  },
+  {
+   "escape_leading": true,
+   "file": "npm/node_modules/glob/dist/esm/index.min.js",
+   "growth_bounded": true
+  },
+  {
+   "escape_leading": true,
+   "file": "npm/node_modules/glob/dist/commonjs/index.min.js",
+   "growth_bounded": true
+  }
+ ],
+ "memory_options": "{dot:false,nonegate:true,nocomment:true,windowsPathsNoEscape:true,optimizationLevel:2,platform:`linux`,nocase:process.platform===`win32`||process.platform===`darwin`,nocaseMagicOnly:true}",
+ "memory_reader_variants": 64,
+ "minimatch": "10.2.6",
+ "openclaw": "2026.12.21",
+ "production_configuration": {
+  "memory_off": true,
+  "pattern_settings": [],
+  "plugins_allowed": [
+   "clawfedora-toolkit",
+   "memory-core",
+   "parallel"
+  ],
+  "roles": [
+   "architecte-solutions",
+   "auditeur-qualite",
+   "chef-operations",
+   "expert-recherche",
+   "ingenieur-devops",
+   "ingenieur-securite",
+   "redacteur-pedagogique"
+  ],
+  "roles_offering_a_forbidden_tool": [],
+  "tools_denied": [
+   "apply_patch",
+   "edit",
+   "exec",
+   "gateway",
+   "process",
+   "write"
+  ]
+ },
+ "scope": {
+  "data": "synthetic",
+  "network": "none",
+  "physical": "NOT_RUN"
+ },
+ "systemd_glob_wrong": [],
+ "systemd_paths": [
+  {
+   "file": "/srv/!a/gateway.env",
+   "same": true,
+   "written": "-/srv/!a/gateway.env"
+  },
+  {
+   "file": "/srv/#a/gateway.env",
+   "same": true,
+   "written": "-/srv/#a/gateway.env"
+  },
+  {
+   "file": "/srv/{a,b}/gateway.env",
+   "same": true,
+   "written": "-/srv/{a,b}/gateway.env"
+  },
+  {
+   "file": "/srv/x\\*{,}/gateway.env",
+   "same": true,
+   "written": "-/srv/x\\\\\\*{,}/gateway.env"
+  },
+  {
+   "file": "/srv/x\\{a,b}/gateway.env",
+   "same": true,
+   "written": "-/srv/x\\\\{a,b}/gateway.env"
+  },
+  {
+   "file": "/srv/*/gateway.env",
+   "same": true,
+   "written": "-/srv/\\*/gateway.env"
+  },
+  {
+   "file": "/srv/?/gateway.env",
+   "same": true,
+   "written": "-/srv/\\?/gateway.env"
+  },
+  {
+   "file": "/srv/[ab]/gateway.env",
+   "same": true,
+   "written": "-/srv/\\[ab\\]/gateway.env"
+  },
+  {
+   "file": "/srv/+(a)/gateway.env",
+   "same": true,
+   "written": "-/srv/+\\(a\\)/gateway.env"
+  },
+  {
+   "file": "/srv/@(a|b)/gateway.env",
+   "same": true,
+   "written": "-/srv/@\\(a|b\\)/gateway.env"
+  },
+  {
+   "file": "/srv/**/gateway.env",
+   "same": true,
+   "written": "-/srv/\\*\\*/gateway.env"
+  },
+  {
+   "file": "/srv/..a/gateway.env",
+   "same": true,
+   "written": "-/srv/..a/gateway.env"
+  },
+  {
+   "file": "/srv/a b/gateway.env",
+   "same": true,
+   "written": "-/srv/a b/gateway.env"
+  },
+  {
+   "file": "/srv/\\/gateway.env",
+   "same": true,
+   "written": "-/srv/\\\\/gateway.env"
+  },
+  {
+   "file": "/srv/\\\\/gateway.env",
+   "same": true,
+   "written": "-/srv/\\\\\\\\/gateway.env"
+  },
+  {
+   "file": "/srv/[!a]/gateway.env",
+   "same": true,
+   "written": "-/srv/\\[!a\\]/gateway.env"
+  },
+  {
+   "file": "/srv/[]/gateway.env",
+   "same": true,
+   "written": "-/srv/\\[\\]/gateway.env"
+  },
+  {
+   "file": "/srv/%h/gateway.env",
+   "same": true,
+   "written": "-/srv/%%h/gateway.env"
+  },
+  {
+   "file": "/srv/%%/gateway.env",
+   "same": true,
+   "written": "-/srv/%%%%/gateway.env"
+  },
+  {
+   "file": "/srv/a!b#c/gateway.env",
+   "same": true,
+   "written": "-/srv/a!b#c/gateway.env"
+  },
+  {
+   "file": "/srv/~/gateway.env",
+   "same": true,
+   "written": "-/srv/~/gateway.env"
+  },
+  {
+   "file": "/srv/$HOME/gateway.env",
+   "same": true,
+   "written": "-/srv/$HOME/gateway.env"
+  },
+  {
+   "file": "/srv/é/gateway.env",
+   "same": true,
+   "written": "-/srv/é/gateway.env"
+  },
+  {
+   "file": "/srv/-a/gateway.env",
+   "same": true,
+   "written": "-/srv/-a/gateway.env"
+  },
+  {
+   "file": "/srv/[[:alpha:]]/gateway.env",
+   "same": true,
+   "written": "-/srv/\\[\\[:alpha:\\]\\]/gateway.env"
+  }
+ ],
+ "unused_imports": 2,
+ "uses": {
+  "extensions/file-transfer/src/shared/policy.ts": [
+   "minimatch {dot:true}",
+   "minimatch {dot:true}"
+  ],
+  "packages/memory-host-sdk/src/host/internal.ts": [
+   "Minimatch memoryGlobOptions",
+   "Minimatch memoryGlobOptions",
+   "Minimatch memoryGlobOptions"
+  ],
+  "src/agents/workspace-bootstrap-policy.ts": [
+   "Minimatch {nocomment:true,nonegate:true,windowsPathsNoEscape:true}"
+  ],
+  "src/daemon/systemd-environment-files.ts": [
+   "Minimatch {nobrace:true,noext:true,noglobstar:true,platform:`linux`,optimizationLevel:0}"
+  ],
+  "src/daemon/systemd-unit.ts": [
+   "escape default"
+  ],
+  "src/infra/update-managed-service-handoff-launcher.ts": [
+   "escape default"
+  ]
+ },
+ "vulnerable_step_entered": {
+  "0": 0,
+  "1": 0,
+  "2": 1
+ }
+}

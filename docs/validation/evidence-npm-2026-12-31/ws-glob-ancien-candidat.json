@@ -1,0 +1,331 @@
+{
+  "schema": 1,
+  "assessment": "REFUSED",
+  "node": "v24.22.3",
+  "versions": {
+    "ws": "8.23.0",
+    "glob": "14.0.8"
+  },
+  "tested": 28,
+  "cases": {
+    "ws": [
+      {
+        "name": "connexion, texte Unicode, binaire et fermeture",
+        "passed": true
+      },
+      {
+        "name": "authentification : absente, fausse, valable",
+        "passed": true
+      },
+      {
+        "name": "réponse en flux, compressée et non compressée",
+        "passed": true
+      },
+      {
+        "name": "interruption demandée, puis connexion réutilisée",
+        "passed": true
+      },
+      {
+        "name": "coupure brutale, puis reprise sans perte ni doublon",
+        "passed": true
+      },
+      {
+        "name": "arrêt puis redémarrage du serveur sur le même port",
+        "passed": true
+      },
+      {
+        "name": "limite de taille, puis limite relevée par le Gateway",
+        "passed": true
+      },
+      {
+        "name": "messages en plusieurs trames et octet par octet",
+        "passed": true
+      }
+    ],
+    "ws_advisories": [
+      {
+        "name": "GHSA-rx28-c24h-x234 mémoire retenue par fragment",
+        "passed": false,
+        "expected": {
+          "bounded": true
+        },
+        "got": {
+          "bounded": false
+        },
+        "measured": {
+          "retained_mib": 61
+        }
+      },
+      {
+        "name": "GHSA-w7p6-25gg-jppr arrêt du processus",
+        "passed": false,
+        "expected": {
+          "crashed": 0
+        },
+        "got": {
+          "crashed": 4
+        },
+        "measured": {
+          "error": "TypeError: Cannot read properties of undefined (reading '0')"
+        }
+      },
+      {
+        "name": "GHSA-25qv-j4h4-x525 boucle bloquée par de petits morceaux",
+        "passed": false,
+        "expected": {
+          "quick": true,
+          "length": 204800
+        },
+        "got": {
+          "quick": false,
+          "length": 204800
+        },
+        "measured": {
+          "ms": 57223
+        }
+      },
+      {
+        "name": "GHSA-8862-65x6-997w décompression poursuivie après la limite",
+        "passed": false,
+        "expected": {
+          "error": "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH",
+          "quick": true
+        },
+        "got": {
+          "error": "WS_ERR_UNSUPPORTED_MESSAGE_LENGTH",
+          "quick": false
+        },
+        "measured": {
+          "cpu_ms": 8189
+        }
+      }
+    ],
+    "glob": [
+      {
+        "name": "étoile sans fichiers cachés",
+        "passed": true,
+        "expected": [
+          "(p) [q].js",
+          "a.js"
+        ],
+        "sync": [
+          "(p) [q].js",
+          "a.js"
+        ],
+        "async": [
+          "(p) [q].js",
+          "a.js"
+        ]
+      },
+      {
+        "name": "fichiers cachés demandés",
+        "passed": true,
+        "expected": [
+          ".env",
+          ".hidden/in.txt"
+        ],
+        "sync": [
+          ".env",
+          ".hidden/in.txt"
+        ],
+        "async": [
+          ".env",
+          ".hidden/in.txt"
+        ]
+      },
+      {
+        "name": "fichiers cachés jamais donnés par défaut",
+        "passed": true,
+        "expected": [],
+        "sync": [],
+        "async": []
+      },
+      {
+        "name": "double étoile et exclusion",
+        "passed": true,
+        "expected": [
+          "lib/index.js"
+        ],
+        "sync": [
+          "lib/index.js"
+        ],
+        "async": [
+          "lib/index.js"
+        ]
+      },
+      {
+        "name": "accolades",
+        "passed": true,
+        "expected": [
+          "a.js",
+          "lib/index.js"
+        ],
+        "sync": [
+          "a.js",
+          "lib/index.js"
+        ],
+        "async": [
+          "a.js",
+          "lib/index.js"
+        ]
+      },
+      {
+        "name": "classe et négation",
+        "passed": true,
+        "expected": [
+          "a.js"
+        ],
+        "sync": [
+          "a.js"
+        ],
+        "async": [
+          "a.js"
+        ]
+      },
+      {
+        "name": "crochets échappés",
+        "passed": true,
+        "expected": [
+          "(p) [q].js"
+        ],
+        "sync": [
+          "(p) [q].js"
+        ],
+        "async": [
+          "(p) [q].js"
+        ]
+      },
+      {
+        "name": "accents composés",
+        "passed": true,
+        "expected": [
+          "été/nfc.txt"
+        ],
+        "sync": [
+          "été/nfc.txt"
+        ],
+        "async": [
+          "été/nfc.txt"
+        ]
+      },
+      {
+        "name": "accents décomposés",
+        "passed": true,
+        "expected": [
+          "été/nfd.txt"
+        ],
+        "sync": [
+          "été/nfd.txt"
+        ],
+        "async": [
+          "été/nfd.txt"
+        ]
+      },
+      {
+        "name": "japonais, émoji et espace",
+        "passed": true,
+        "expected": [
+          "日本/🦀 x.txt"
+        ],
+        "sync": [
+          "日本/🦀 x.txt"
+        ],
+        "async": [
+          "日本/🦀 x.txt"
+        ]
+      },
+      {
+        "name": "barre inverse dans un nom",
+        "passed": true,
+        "expected": [
+          "back\\slash/keep.txt"
+        ],
+        "sync": [
+          "back\\slash/keep.txt"
+        ],
+        "async": [
+          "back\\slash/keep.txt"
+        ]
+      },
+      {
+        "name": "aucun résultat",
+        "passed": true,
+        "expected": [],
+        "sync": [],
+        "async": []
+      },
+      {
+        "name": "exclusion sous une racine sans barre inverse",
+        "passed": true,
+        "expected": [
+          "index.js"
+        ],
+        "sync": [
+          "index.js"
+        ],
+        "async": [
+          "index.js"
+        ]
+      }
+    ],
+    "glob_advisories": [
+      {
+        "name": "GHSA-c2rc-mfgr-7g6v exclusion perdue sous une barre inverse",
+        "passed": false,
+        "expected": [
+          "keep.txt"
+        ],
+        "sync": [
+          "keep.txt",
+          "private",
+          "private/token.txt",
+          "skip.log"
+        ],
+        "async": [
+          "keep.txt",
+          "private",
+          "private/token.txt",
+          "skip.log"
+        ]
+      },
+      {
+        "name": "GHSA-ph72-6qx5-m2gq noms magiques et enfants",
+        "passed": false,
+        "expected": [
+          "a.js",
+          "a[b]",
+          "ab",
+          "xy",
+          "x{y,z}"
+        ],
+        "sync": [
+          "a.js",
+          "a[b]",
+          "a[b]/child.txt",
+          "ab",
+          "x{y,z}",
+          "x{y,z}/child.txt"
+        ],
+        "async": [
+          "a.js",
+          "a[b]",
+          "a[b]/child.txt",
+          "ab",
+          "x{y,z}",
+          "x{y,z}/child.txt"
+        ]
+      },
+      {
+        "name": "GHSA-w4g8-mp59-hhc3 exclusion d'un dossier nommé",
+        "passed": false,
+        "expected": [],
+        "sync": [
+          "secret/canary.txt"
+        ],
+        "async": [
+          "secret/canary.txt"
+        ]
+      }
+    ]
+  }
+}

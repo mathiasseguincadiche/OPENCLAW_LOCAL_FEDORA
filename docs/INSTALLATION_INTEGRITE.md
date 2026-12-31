@@ -27,6 +27,8 @@ Le 26 décembre 2026, OpenClaw et Parallel passent à 2026.12.21, sur demande du
 
 Les 29 et 30 décembre 2026, le npm embarqué est reconstruit avec `tar` 8.2.3, `glob` 14.0.8, `minimatch` 11.0.28 et `postcss-selector-parser` 7.2.1, après treize nouveaux avis. OpenClaw ne change pas. L'approbation du 26 décembre ne couvre pas ce verrou. Une PR à part approuve le seul brouillon `untagged-75ba358934d24b1abb6a`. [Revue](audits/2026-12-29/README.md).
 
+Le 31 décembre 2026, `ws` passe à 8.23.4 dans OpenClaw et `glob` à 15.0.17 dans npm, après sept nouveaux avis. L'approbation du 30 décembre ne couvre pas ce verrou : `deployment_approved` vaut `false`. [Revue](audits/2026-12-31/README.md).
+
 ## Pourquoi l'installateur vérifie les archives
 
 `scripts/linux/15_verified_installer.sh` n'exécute pas de script `curl | bash` téléchargé à la volée. Il vérifie l'archive autorisée et son empreinte officielle avant installation. OpenClaw est installé dans le préfixe utilisateur `~/.openclaw` avec `--ignore-scripts` ; le binaire Ollama est extrait sous `/usr/local`.

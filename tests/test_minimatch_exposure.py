@@ -16,7 +16,7 @@ import check_minimatch_exposure as exposure  # noqa: E402
 
 from clawfedora.openclaw_config import build_openclaw_patch  # noqa: E402
 
-EVIDENCE = ROOT / "docs/validation/evidence-npm-2026-12-30/minimatch-report.json"
+EVIDENCE = ROOT / "docs/validation/evidence-npm-2026-12-31/minimatch-report.json"
 
 
 def test_production_configuration_gives_no_pattern_and_no_way_to_write_one(tmp_path: Path) -> None:
@@ -171,7 +171,7 @@ def test_an_interrupted_run_is_reported_and_refused(
 
 
 def test_review_names_the_exact_evidence() -> None:
-    review = (ROOT / "docs/audits/2026-12-29/README.md").read_text(encoding="utf-8")
+    review = (ROOT / "docs/audits/2026-12-31/README.md").read_text(encoding="utf-8")
     assert hashlib.sha256(EVIDENCE.read_bytes()).hexdigest() in review
 
 

@@ -4,6 +4,14 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 
 ## [Non publié]
 
+### Alertes npm sur `ws` et `glob` — 31 décembre 2026
+
+- `ws` passe à 8.23.4 dans OpenClaw (quatre avis élevés) et `glob` à 15.0.17 dans npm (trois avis) : zéro alerte critique ou élevée, zéro exception. Les deux avis modérés déjà acceptés sur le `minimatch` d'OpenClaw restent. [Revue](docs/audits/2026-12-31/README.md).
+- `deployment_approved` repasse à `false` : ce verrou demande un nouveau brouillon et une nouvelle approbation de Mathias.
+- Nouveau contrôle dans la CI, `check_ws_glob_behaviour.mjs` : connexion, authentification, flux, interruption, reprise, sélections de fichiers, et les sept avis rejoués. L'ancien candidat y échoue exactement sur les sept avis.
+- `compare_npm_matchers.cjs` passe de 37 à 46 cas : noms accentués ou spéciaux, fichiers cachés, contenu réel des archives, reconstruction, cache abîmé.
+- Les 32 vérifications `check_native_surfaces.py` tournent dans la CI sur le candidat reconstruit et bloquent `native-openclaw`. Le contrôle refuse un banc d'essai faussé (liens physiques, processus morts jamais ramassés) et signale une mémoire pleine. [Comparaison des deux distributions](docs/audits/2026-12-31/surfaces.md).
+
 ### Alertes npm : candidat reconstruit — 29 et 30 décembre 2026
 
 - npm embarqué reconstruit avec `tar` 8.2.3, `glob` 14.0.8, `minimatch` 11.0.28 et `postcss-selector-parser` 7.2.1 : plus aucune alerte dans npm, zéro exception. OpenClaw est inchangé, octet pour octet.

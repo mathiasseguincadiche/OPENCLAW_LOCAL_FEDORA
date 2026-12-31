@@ -19,9 +19,9 @@ TAR_INTEGRITY = (
     "rv04rj3Re08IAdsSACxGDbQLWbwTDuToWT0nWVJHBeQ=="
 )
 # The only versions the derived npm may bundle for these packages. No advisory was known
-# for them on 30 Dec 2026; any other copy, nested or not, is refused.
+# for them on 31 Dec 2026; any other copy, nested or not, is refused.
 FIXED = {
-    "glob": "14.0.8",
+    "glob": "15.0.17",
     "minimatch": "11.0.28",
     "postcss-selector-parser": "7.2.1",
     "tar": TAR_VERSION,

@@ -368,6 +368,41 @@ def candidate_identity(cli: str) -> dict[str, Any]:
     }
 
 
+def dead_orphan_stays_visible(delay: float = 15.0) -> bool:
+    """SURF-614-03: true when nothing reaps the orphans here (a PID namespace without an
+    init): a dead turn holder then stays a zombie and looks alive to ``kill(pid, 0)``.
+    Some inits only reap every few seconds: the limit is wide, and a sound bench answers
+    as soon as the orphan is gone."""
+    script = ("import os, time\npid = os.fork()\n"
+              "if pid == 0:\n    os.close(1); time.sleep(0.2); os._exit(0)\n"
+              "print(pid)\n")
+    orphan = int(subprocess.run([sys.executable, "-I", "-c", script], check=True,
+                                capture_output=True, text=True, timeout=30).stdout)
+    deadline = time.monotonic() + delay
+    while time.monotonic() < deadline:
+        try:
+            os.kill(orphan, 0)
+        except ProcessLookupError:
+            return False
+        time.sleep(0.05)
+    return True
+
+
+def bench_problems(parallel: Path, *, orphan_visible: Callable[[], bool]
+                   = dead_orphan_stays_visible) -> list[str]:
+    """What would make the bench itself, not the candidate, fail a check (SURF-614)."""
+    problems = []
+    linked = [name for name in ("package.json", "openclaw.plugin.json")
+              if (parallel / name).is_file() and (parallel / name).stat().st_nlink > 1]
+    if linked:
+        problems.append("installation copiée avec des liens physiques, qu'OpenClaw refuse "
+                        f"de charger ({', '.join(linked)})")
+    if orphan_visible():
+        problems.append("processus orphelins jamais ramassés (espace de processus sans "
+                        "init) : utiliser unshare --net seul")
+    return problems
+
+
 def preflight(cli: str | None) -> tuple[str, dict[str, Any]]:
     if not cli:
         raise SystemExit("OpenClaw CLI absent : stager d'abord le candidat approuvé")
@@ -381,6 +416,8 @@ def preflight(cli: str | None) -> tuple[str, dict[str, Any]]:
     if identity["distribution"] != "npm-tar8-candidate":
         raise SystemExit(f"refus : distribution {identity['distribution']}, "
                          "seul le candidat npm/tar8 approuvé est accepté")
+    if problems := bench_problems(_parallel_plugin(cli)):
+        raise SystemExit("refus : banc d'essai faussé : " + " ; ".join(problems))
     return cli, identity
 
 

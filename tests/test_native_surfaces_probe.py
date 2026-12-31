@@ -7,6 +7,7 @@ real; only the Gateway itself is absent. The committed evidence is checked last.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
@@ -29,9 +30,9 @@ ROOT = Path(__file__).resolve().parents[1]
 PIN = root_contract(ROOT, "runtime_versions.yaml")["openclaw"]["version"]
 SCRIPT = ROOT / "scripts/validation/probe_native_surfaces.py"
 probe = runpy.run_path(str(SCRIPT))
-EVIDENCE = ROOT / "docs/validation/evidence-npm-2026-12-30/probe-report.json"
+EVIDENCE = ROOT / "docs/validation/evidence-npm-2026-12-31/probe-report.json"
 REPORT = ROOT / "docs/validation/G05_T1_NATIVE_SURFACES.md"
-UPDATE = ROOT / "docs/audits/2026-12-29/README.md"
+UPDATE = ROOT / "docs/audits/2026-12-31/README.md"
 OUTCOMES = {"INFERENCE", "STOPPED_AFTER_BEFORE_AGENT_RUN", "RUN_FAILED_BEFORE_MODEL",
             "REFUSED_BEFORE_RUN", "HARNESS_FAILURE", "NO_EVIDENCE"}
 
@@ -321,8 +322,12 @@ def test_preflight_refuses_root_extra_interfaces_and_unapproved_closures(
         shutil.copyfile(lock, root / "package-lock.json")
         cli = root / "node_modules/openclaw/openclaw.mjs"
         cli.write_text("")
+        plugin = root / "node_modules/@openclaw/parallel-plugin"
+        plugin.mkdir(parents=True)
+        (plugin / "package.json").write_text("{}")
         return str(cli)
 
+    monkeypatch.delenv("OPENCLAW_SCHEMA_PARALLEL_PATH", raising=False)
     approved = staged(ROOT / "config/npm-tar8-candidate/package-lock.json")
     legacy = staged(ROOT / "config/npm-runtime/package-lock.json")
     identity = probe["candidate_identity"](approved)
@@ -330,6 +335,9 @@ def test_preflight_refuses_root_extra_interfaces_and_unapproved_closures(
     assert identity["openclaw"]["version"] == PIN
     assert probe["candidate_identity"](legacy)["distribution"] == "legacy-quarantined"
     preflight = probe["preflight"]
+    # Whatever PID 1 is here; the measure itself is tested in test_native_surfaces_check.py.
+    monkeypatch.setitem(preflight.__globals__, "bench_problems", functools.partial(
+        probe["bench_problems"], orphan_visible=lambda: False))
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     with pytest.raises(SystemExit, match="non root"):
         preflight(approved)
@@ -341,6 +349,11 @@ def test_preflight_refuses_root_extra_interfaces_and_unapproved_closures(
     with pytest.raises(SystemExit, match="legacy-quarantined"):
         preflight(legacy)
     assert preflight(approved)[1]["distribution"] == "npm-tar8-candidate"
+    # SURF-614-02: a hardlinked copy of the candidate would fail its checks by itself.
+    plugin = Path(approved).parents[1] / "@openclaw/parallel-plugin"
+    os.link(plugin / "package.json", tmp_path / "copie.json")
+    with pytest.raises(SystemExit, match="banc d'essai faussé"):
+        preflight(approved)
 
 
 def test_process_group_cleanup_kills_children_even_when_sigterm_is_ignored() -> None:

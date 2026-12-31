@@ -97,12 +97,12 @@ def test_init_package_json_removal_rejects_unexpected_manifest(manifest: bytes) 
 
 
 MATCHERS = b'{ "name": "npm", "dependencies": { "glob": "^13.0.6", "minimatch": "^10.2.5" } }\n'
-EDGES = {"glob": ("^13.0.6", "14.0.8"), "minimatch": ("^10.2.5", "11.0.28")}
+EDGES = {"glob": ("^13.0.6", "15.0.17"), "minimatch": ("^10.2.5", "11.0.28")}
 
 
 def test_matcher_migration_changes_only_the_reviewed_ranges() -> None:
     result = probe["migrate_matchers"](MATCHERS, EDGES)
-    assert result == MATCHERS.replace(b"^13.0.6", b"14.0.8").replace(b"^10.2.5", b"11.0.28")
+    assert result == MATCHERS.replace(b"^13.0.6", b"15.0.17").replace(b"^10.2.5", b"11.0.28")
     assert probe["migrate_matchers"](MATCHERS, {}) == MATCHERS
 
 
@@ -114,6 +114,17 @@ def test_matcher_migration_changes_only_the_reviewed_ranges() -> None:
 def test_matcher_migration_rejects_unexpected_or_ambiguous_source(raw: bytes) -> None:
     with pytest.raises(ValueError):
         probe["migrate_matchers"](raw, EDGES)
+
+
+def test_glob_is_chosen_for_the_four_reviewed_packages_only() -> None:
+    raw = b'{\n  "name": "npm",\n  "scripts": {\n    "x": "y"\n  }\n}\n'
+    result = probe["add_overrides"](raw)
+    four = ("@npmcli/map-workspaces", "@npmcli/package-json", "cacache", "npm-packlist")
+    assert json.loads(result) == {**json.loads(raw), "overrides": {
+        name: {"glob": "$glob"} for name in four}}
+    for refused in (result, raw.replace(b"scripts", b"other")):
+        with pytest.raises(ValueError, match="unexpected overrides"):
+            probe["add_overrides"](refused)
 
 
 def test_only_the_reviewed_lock_entries_are_resolved_again(monkeypatch: pytest.MonkeyPatch) -> None:
