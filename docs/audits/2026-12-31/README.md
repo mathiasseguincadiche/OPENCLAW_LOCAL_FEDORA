@@ -1,0 +1,108 @@
+# Alertes npm sur `ws` et `glob` — 31 décembre 2026
+
+[← Revue du 29 décembre](../2026-12-29/README.md) · [Contrat de livraison](../../validation/NPM_TAR8_DELIVERY.md) · [État](../../../STATUS.md)
+
+**Des avis publiés après l'approbation du 30 décembre ont bloqué l'audit strict de `main`, sans changement de verrou.** Le candidat est reconstruit. Contrôle fait par le développeur : il n'est **pas indépendant**.
+
+| | Avant (`821d45e4…`) | Après (`d4e4a6a6…`) |
+| --- | --- | --- |
+| Alertes de la version à installer | 4 élevées, 4 modérées, 1 faible | **0 élevée, 2 modérées, 0 faible** |
+| Alertes dans npm seul | 3 | **0** |
+| Exceptions npm | 0 | 0 |
+| Installation autorisée | Oui | **Non, en attente de Mathias** |
+
+Les deux alertes modérées restantes sont celles de `minimatch` 10.2.6 dans OpenClaw, déjà acceptées par Mathias le 30 décembre ([option A](../2026-12-29/README.md#ce-qui-reste--minimatch-dans-openclaw)). Aucune autre n'est acceptée.
+
+## Les sept avis
+
+| Paquet | Avis | Gravité | Corrigé dans | Résultat |
+| --- | --- | --- | --- | --- |
+| `ws` 8.23.0 | [GHSA-rx28-c24h-x234](https://github.com/advisories/GHSA-rx28-c24h-x234) : mémoire retenue par des morceaux de message | **Élevée** | 8.23.2 | Corrigé |
+| `ws` 8.23.0 | [GHSA-w7p6-25gg-jppr](https://github.com/advisories/GHSA-w7p6-25gg-jppr) : le processus s'arrête | **Élevée** | 8.23.2 | Corrigé |
+| `ws` 8.23.0 | [GHSA-25qv-j4h4-x525](https://github.com/advisories/GHSA-25qv-j4h4-x525) : le programme se fige | **Élevée** | 8.23.4 | Corrigé |
+| `ws` 8.23.0 | [GHSA-8862-65x6-997w](https://github.com/advisories/GHSA-8862-65x6-997w) : décompression poursuivie après la limite | **Élevée** | 8.23.4 | Corrigé |
+| `glob` 14.0.8 | [GHSA-c2rc-mfgr-7g6v](https://github.com/advisories/GHSA-c2rc-mfgr-7g6v) : exclusion perdue sous un dossier au nom contenant `\` | Modérée | 14.0.9 ; 15.0.3 | Corrigé |
+| `glob` 14.0.8 | [GHSA-ph72-6qx5-m2gq](https://github.com/advisories/GHSA-ph72-6qx5-m2gq) : nom de dossier pris pour un motif | Modérée | 15.0.5 | Corrigé |
+| `glob` 14.0.8 | [GHSA-w4g8-mp59-hhc3](https://github.com/advisories/GHSA-w4g8-mp59-hhc3) : dossier exclu lu quand même | Faible | 15.0.14 | Corrigé |
+
+**Trois de ces avis sont sortis le 31 décembre, après la demande de correction** : les deux derniers de `ws` et le dernier de `glob`. Les versions minimales demandées au départ (`ws` 8.23.2, `glob` 15.0.5) n'auraient donc plus suffi. L'audit du registre npm ne les connaissait pas encore ; la base OSV les donne.
+
+## Versions choisies
+
+| Paquet | Avant | Après | Pourquoi celle-ci |
+| --- | --- | --- | --- |
+| `ws` | 8.23.0 | **8.23.4** | Dernière version. Même branche, mêmes conditions d'emploi |
+| `glob` (dans npm) | 14.0.8 | **15.0.17** | Aucun `glob` 14 ne corrige les trois avis. Dernière version qui accepte `minimatch` 11.0.28 : à partir de la 15.0.18, il faut la 11.0.29, refusée le 30 décembre car `npm pack` ajoute des fichiers exclus |
+| `path-scurry` (dans `glob`) | 3.0.3 | **4.1.8** | Demandé par `glob` 15 |
+
+**OpenClaw ne corrige pas `ws` lui-même.** Les versions stables 2026.12.21 à 2026.12.24 et la bêta 2026.12.24-beta.3 demandent toutes `ws` 8.23.0 exactement. Changer d'OpenClaw n'aurait rien réglé. Le remplacement passe par le réglage `overrides`, déjà en place pour `ws` et cinq autres paquets. Aucun fichier d'OpenClaw n'est modifié.
+
+**`glob` 15 est une version majeure.** Elle retire `globStream`. npm n'utilise que `glob()` et `globSync()`. Quatre paquets de npm demandent encore `glob` 14 : `cacache`, `@npmcli/map-workspaces`, `@npmcli/package-json` et `npm-packlist`. Dans l'archive livrée, une seule valeur change dans leur fiche : la version de `glob`. Leur code est inchangé.
+
+## Compatibilité
+
+Un contrôle neuf, `check_ws_glob_behaviour.mjs`, tourne dans la CI sur le candidat installé. Chaque cas a un résultat attendu, écrit à l'avance. Les sept avis y sont rejoués.
+
+| | Ancien candidat | Nouveau candidat |
+| --- | --- | --- |
+| Fonctionnement de `ws` (8 cas) | 8/8 | **8/8** |
+| Avis `ws` rejoués (4) | 0/4 | **4/4** |
+| Fonctionnement de `glob` (13 cas) | 13/13 | **13/13** |
+| Avis `glob` rejoués (3) | 0/3 | **3/3** |
+
+| Avis `ws` | Ancien candidat | Nouveau candidat |
+| --- | --- | --- |
+| Mémoire retenue pour 1 024 octets utiles | 61 Mio | 0 Mio |
+| Processus arrêtés sur 5 essais | 4 | 0 |
+| Programme figé pour 200 Kio reçus octet par octet | plus de 50 s | moins de 0,1 s |
+| Calcul après dépassement de la limite | plus de 8 s | environ 0,1 s |
+
+Les huit cas de `ws` : connexion et texte Unicode, jeton absent, faux et valable, réponse en flux, interruption, coupure puis reprise, redémarrage du serveur, limite de taille, message en morceaux.
+
+**Point sensible vérifié.** OpenClaw remplace la compression de `ws` par la sienne et lit pour cela des champs internes de `ws`. Une version différente aurait pu la désactiver sans message. L'essai charge le vrai module d'OpenClaw : il s'installe, compresse, et sa limite de taille se relève comme prévu.
+
+`compare_npm_matchers.cjs` passe de 37 à **46 cas** : dossiers et fichiers aux noms accentués, japonais, avec espaces, crochets et accolades ; fichiers cachés ; exclusions ; contenu réel de l'archive lu avec `tar` ; reconstruction ; cache avec un contenu abîmé. Le npm officiel et le npm reconstruit donnent chacun le résultat attendu : **46/46**.
+
+**Deux défauts du npm officiel 12.2.3, trouvés en écrivant ces cas.** Ils ne sont pas comptés comme des réussites et existent avec ou sans nos versions : `npm pack` oublie un fichier dont le chemin contient des crochets ou une barre inverse, et le cache n'est pas nettoyé s'il est rangé sous un tel chemin. ClawFedora n'est dans aucun des deux cas.
+
+## Reconstruction et empreintes
+
+Même processus qu'avant, deux fois, dans deux dossiers séparés : tout est identique, jusqu'au ZIP.
+
+| Élément | Empreinte |
+| --- | --- |
+| Archive npm livrée (SHA-512) | `sha512-GapIYAnsZi1WQSs9OXcuIStJlE23Z//mekycj1Gkm9zJFQp8lFzc4tXteJ5u4evTt7+61UCkKRGOsSF2xXEyQA==` |
+| Archive npm avant mise en forme (SHA-512) | `sha512-IzDb6sFtHiIONVDynmmU23m7hkubscCT1wupUkI5MT7jrr9cpNOjNrU6chR9eOQAXyWUmoQ3swdz5pDWcfGYdw==` |
+| Verrou de npm régénéré (SHA-512) | `sha512-cd6dai5xph8RDOKBLd72VxDoGOmUWS2gOeOB6VqnygsJnh2hmsISpxtPW12rbLnEULfj9nQaqLcsWm8amPpn7w==` |
+| Verrou candidat (SHA-256) | `d4e4a6a638439ad002f922a23ae63f7e4f288fed77e2a7b1b682d739dd7e4156` |
+| Manifeste candidat (SHA-256) | `aa1cd6f3ef424b6f4d6d5e6b03cb3a129bdcf8c221139c47fef5dd988984eb11` |
+| ZIP de livraison (SHA-256) | `61901029211b23a66363effb343092f33d5d244f1fbba8920db346929f4efc28` |
+
+- **Origine** : signature du registre valide pour les 3 paquets. Attestation de provenance (Sigstore) valide pour `glob` et `path-scurry`. **`ws` n'en publie pas.**
+- **Rien d'autre ne change** : comparés fichier par fichier, les paquets installés sont identiques, sauf `ws`, npm et l'index écrit par npm.
+- **Audit strict** : 0 alerte pour l'archive npm (143 paquets). 0 critique, 0 élevée, 2 modérées, 0 exception pour la livraison (530 paquets, 555 versions).
+- **Recoupement OSV du 31 décembre** (235 087 avis) : les deux mêmes avis sur `minimatch` 10.2.6, aucun autre.
+
+## Contrôles avec le vrai OpenClaw
+
+En cours au moment de cet enregistrement : aucun résultat n'est encore déclaré ici.
+
+## Risque restant : deux copies de `ws` cachées dans OpenClaw
+
+`playwright-core` 1.66.0 et `chrome-devtools-mcp` 1.12.0, livrés avec OpenClaw, contiennent chacun leur propre copie de `ws`, fondue dans un gros fichier. **Ces copies n'ont pas les corrections**, et l'audit npm ne les voit pas. Elles étaient déjà là avant.
+
+- Elles servent à piloter un navigateur. Dans ClawFedora, l'outil `browser` est refusé aux sept rôles et le greffon correspondant n'est pas dans la liste autorisée.
+- C'est une lecture du code et de la configuration, pas une preuve que ces fichiers ne sont jamais chargés.
+- Les corriger demande de modifier OpenClaw, ce que Mathias a écarté. **La décision d'accepter ce reste lui revient.**
+
+## Réserves
+
+- **Installation refusée** : `deployment_approved` vaut `false`. L'approbation du 30 décembre ne couvre pas ce verrou.
+- Les alertes ne sont corrigées qu'au 31 décembre 2026. `ws` et `glob` publient très souvent ; un nouvel avis peut encore bloquer.
+- Contre-audit indépendant de ChatGPT : `NOT_RUN`. Essais sur le PC Fedora : `NOT_RUN`.
+
+## Suite, dans cet ordre
+
+1. Contre-audit de ChatGPT, puis fusion par Mathias.
+2. Reconstruction sur `main` et nouveau brouillon privé.
+3. PR d'approbation à part, qui rattache la politique à ce brouillon et repasse `deployment_approved` à `true`.

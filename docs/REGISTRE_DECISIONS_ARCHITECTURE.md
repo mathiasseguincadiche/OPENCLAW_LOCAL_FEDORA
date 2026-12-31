@@ -229,7 +229,7 @@ Mesures et raisons : [dossier OpenClaw](validation/G05_DOSSIER_OPENCLAW.md).
 | --- | --- |
 | Version d'OpenClaw | **2026.12.21**, demandée par Mathias le 26 décembre 2026 : garder la base et profiter des nouvelles versions. Remplace le choix du matin (2026.12.7). [Rapport](validation/G05_MISE_A_JOUR_2026_12_21.md) |
 | Node | Celui de Fedora 45 (24.22.3 mesuré). OpenClaw 2026.12.21 conseille 24.24.0 (correctifs Node du 9 décembre) et l'affiche à chaque commande : faire `sudo dnf upgrade` avant l'installation et prendre la version proposée. Aucun Node hors de Fedora |
-| Candidat OpenClaw 2026.12.21 | Approuvé par Mathias le 26 décembre 2026, pour le seul brouillon `untagged-6e555e54750b7cd35ad9`. Un autre verrou redemande une approbation : après la [reconstruction npm](audits/2026-12-29/README.md), Mathias approuve le seul brouillon `untagged-75ba358934d24b1abb6a` en fusionnant sa PR. Installation sur le poste : `NOT_RUN` |
+| Candidat OpenClaw 2026.12.21 | Approuvé par Mathias le 26 décembre 2026, pour le seul brouillon `untagged-6e555e54750b7cd35ad9`. Un autre verrou redemande une approbation : après la [reconstruction npm](audits/2026-12-29/README.md), Mathias approuve le seul brouillon `untagged-75ba358934d24b1abb6a` en fusionnant sa PR. Depuis la [reconstruction du 31 décembre](audits/2026-12-31/README.md), ce brouillon n'est plus accepté et une nouvelle approbation est attendue. Installation sur le poste : `NOT_RUN` |
 | Module amont `skill-workshop` | Coupé : `enabled: false` dans la configuration, et refus de démarrer s'il revient |
 | Catalogue ClawHub au démarrage | Lecture publique acceptée comme résidu documenté, à revoir à la prochaine mise à jour |
 

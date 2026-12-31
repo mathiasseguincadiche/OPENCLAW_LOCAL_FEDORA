@@ -1,6 +1,6 @@
 # Alertes npm : candidat reconstruit — 29 et 30 décembre 2026
 
-[← Revue du 28 décembre](../2026-12-28/README.md) · [Contrat de livraison](../../validation/NPM_TAR8_DELIVERY.md) · [État](../../../STATUS.md)
+[← Revue du 28 décembre](../2026-12-28/README.md) · [Revue du 31 décembre](../2026-12-31/README.md) · [Contrat de livraison](../../validation/NPM_TAR8_DELIVERY.md) · [État](../../../STATUS.md)
 
 **Le 29 décembre 2026, des avis publiés le jour même ont bloqué l'audit strict de `main`, sans changement de verrou.** Le candidat est reconstruit. Contrôle fait par le développeur : il n'est **pas indépendant**.
 
