@@ -85,7 +85,21 @@ Même processus qu'avant, deux fois, dans deux dossiers séparés : tout est ide
 
 ## Contrôles avec le vrai OpenClaw
 
-En cours au moment de cet enregistrement : aucun résultat n'est encore déclaré ici.
+Commit testé : `10cc1e9629d496e2e2122c321a618c2b6bf8bd63`. Modèles et services simulés, sans réseau. Les commits suivants ne changent que la documentation, les relevés et l'endroit où deux tests les lisent.
+
+| Contrôle | Résultat |
+| --- | --- |
+| Configuration, outils des sept rôles, taille des consignes, fins de réponse | 4/4 `PASS` |
+| [Sonde des surfaces](../../validation/evidence-npm-2026-12-31/probe-report.json) (SHA-256 `e3f791c521b706e79c49257524e0d6a4ab1b93029ff7053fa66fddfe49e336af`) | `PASS`. Mêmes conclusions qu'avec l'ancien candidat |
+| [Exposition à `minimatch`](../../validation/evidence-npm-2026-12-31/minimatch-report.json) (SHA-256 `c8de2b0e04908886b1cb73529e10c8fbd042ec3892f02bc6540e42e931ead418`) | `PASS` : l'acceptation du 30 décembre reste fondée |
+| [`ws` et `glob`, nouveau candidat](../../validation/evidence-npm-2026-12-31/ws-glob-nouveau-candidat.json) (SHA-256 `305afd5e102170335129a4eb61575f7c70856b60222ce34e344b3d2a14eb295f`) | 28/28 |
+| [`ws` et `glob`, ancien candidat](../../validation/evidence-npm-2026-12-31/ws-glob-ancien-candidat.json) (SHA-256 `9dec8ee72926a7b57faddaf50004b4428862c75bc148e3b458e7fd4ea1ff2c68`) | 21/28 : les sept avis, comme attendu |
+| [Comparaison des deux npm](../../validation/evidence-npm-2026-12-31/npm-matchers-report.json) (SHA-256 `db67cff8d7d8ed808890726afaf673a46c0535788f036e9f6d76a4bbd15a9c20`) | 46/46 |
+| Sept parcours de changement de bout en bout | 7/7 `PASS` |
+| Droits, identité, projets, intégrations, longues conversations | 5/5 `PASS` |
+
+<!-- SUITE -->
+Les autres contrôles sont en cours de rejeu : aucun résultat n'est encore déclaré ici.
 
 ## Risque restant : deux copies de `ws` cachées dans OpenClaw
 

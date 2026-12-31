@@ -1,0 +1,293 @@
+{
+  "schema": 2,
+  "assessment": "NPM_MATCHERS_EXPECTED_AND_SAME_ANSWERS",
+  "official": {
+    "glob": "13.0.6",
+    "minimatch": "10.2.5",
+    "postcss-selector-parser": "7.1.6"
+  },
+  "derived": {
+    "glob": "15.0.17",
+    "minimatch": "11.0.28",
+    "postcss-selector-parser": "7.2.1"
+  },
+  "tested": 46,
+  "cases": [
+    {
+      "name": "workspaces-install",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "workspaces-lock",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "workspaces-ls",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "workspace-filter packages",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "workspace-filter packages/alpha",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "workspace-filter ./extra",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "workspace-filter gamma",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "workspace-filter tools/deep",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "workspace-excluded",
+      "kind": "negative",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query .workspace",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query :path(packages/*)",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query :path(./tools/**)",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query :not([name^='@synthetic'])",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query :root > .workspace:not(:path(extra/*)), [license=MIT]",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query :semver(^2.0.0)",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query :attr(keywords, [value=a])",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query :attr(contributors, [name=Synthetic])",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query [keywords~=a]",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query #gamma, #one",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query :is([version='1.0.0']):not(:private)",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "query-invalid",
+      "kind": "negative",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "pack alpha",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "pack beta",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "diff-all",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "diff-extension",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "diff-directory",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "diff-exact",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "help-search",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "cache-add",
+      "kind": "negative",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "cache-pack",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "cache-add-archive",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "cache-ls",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "cache-verify",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "special-workspaces",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "special-excluded",
+      "kind": "negative",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "special-pack",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "special-archive",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "special-archive-read",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "rebuild",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "rebuild-commands",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "special-manifest",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "special-cache",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "cache-clean",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "cache-emptied",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "release-age-exclude",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "name": "tuf-delegated-paths",
+      "kind": "positive",
+      "passed": true,
+      "problems": []
+    }
+  ]
+}
