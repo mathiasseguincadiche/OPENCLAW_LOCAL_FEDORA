@@ -144,16 +144,20 @@ def test_a_dossier_already_full_can_be_given_up_and_loses_nothing(
     assert states_of(desk)["errors"] == [] and desk.writes() == sent
 
 
+@pytest.mark.parametrize("error", ["restauration", "autre", "aucune"])
 def test_a_project_already_blocked_by_an_earlier_version_is_freed(
-        desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:  # noqa: F811
-    """What the tenth candidate left on disk: a full dossier, no warning in it, an error."""
+        desk: Desk, error: str) -> None:  # noqa: F811
+    """What the tenth candidate left on disk: a full dossier, no warning in it, an error, which
+    another one may have replaced since."""
     dossier, other = published(desk), neighbour(desk)
     fill(desk, dossier, LIMIT - 10, compact=True)
     state = cd._load_state(desk.reference)
     state["destination_freshness"] = "NOT_CHECKED_AFTER_RESTORE"
     write_json(desk.reference / cd.STATE, state, mode=0o600)
-    cd._record_project_error(desk.reference, f"restauration : {dossier['id']}.json trop "
-                             "volumineux pour être relu : rien n'a été écrit")
+    if error != "aucune":
+        cd._record_project_error(
+            desk.reference, ("restauration : " if error == "restauration" else "")
+            + f"{dossier['id']}.json trop volumineux pour être relu : rien n'a été écrit")
     report = states_of(desk)  # said right even before anything is repaired
     assert report["destination_freshness"] == "NOT_CHECKED_AFTER_RESTORE"
     assert report["destinations_unread"]

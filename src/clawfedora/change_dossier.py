@@ -516,9 +516,16 @@ def _restore_due(project: Path) -> str | None:
         state = _load_state(project)
     except SchemaError:
         return None  # an unreadable state is refused by itself at each use
+    if state.get("restore_marking"):
+        return str(state["restore_marking"])
+    # Earlier versions: ``closed_before`` was written last, and another error could take the place
+    # of the one that said the marking had failed. With no date left, no reading is recent.
     error = state.get("project_error") or {}
-    old = error.get("at") if str(error.get("reason", "")).startswith(RESTORE_FAILED) else None
-    return state.get("restore_marking") or old
+    if str(error.get("reason", "")).startswith(RESTORE_FAILED) or (
+            state.get("destination_freshness") == "NOT_CHECKED_AFTER_RESTORE"
+            and "closed_before" not in state):
+        return str(error.get("at") or now())
+    return None
 
 
 def _migrate(value: dict[str, Any], project: Path) -> dict[str, Any]:

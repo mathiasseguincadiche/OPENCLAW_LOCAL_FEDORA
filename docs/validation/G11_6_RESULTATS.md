@@ -675,20 +675,24 @@ ChatGPT a contre-audité le dixième candidat (`453a072c`) : `NO_GO`. Le repéra
 2. **Pour cinq cas seulement :** avertissement après restauration, reprise après interruption, relecture d'une destination, clôture et abandon. Une décision ou un nouvel envoi restent refusés dans un dossier plein.
 3. **Un avertissement identique n'est écrit qu'une fois**, tant que personne n'a relu la destination.
 4. **Le début du marquage est noté dans l'état du projet.** Tant qu'il n'est pas fini, toute lecture antérieure est affichée « à relire ». Une vraie relecture rétablit la fraîcheur de sa destination seule. La reprise termine le marquage.
-5. **Un projet déjà bloqué par une version précédente** est libéré par `/changement reprendre`. Les autres erreurs de projet ne sont jamais effacées.
+5. **Un projet déjà bloqué par une version précédente** est libéré par `/changement reprendre`, même si une autre erreur a remplacé celle de la restauration. Les autres erreurs de projet ne sont jamais effacées.
 6. Si le disque refuse d'enregistrer jusqu'à l'erreur, la restauration s'arrête et la destination n'est pas créée.
 
 La limite de 16 000 000 octets, les approbations et l'envoi unique ne changent pas.
 
 ### Les preuves
 
-- 25 essais ajoutés dans `tests/test_change_dossier_saturated.py`. Sur le dixième candidat, 22 échouent ; les 3 autres vérifient des garde-fous qui tenaient déjà.
+- 27 essais ajoutés dans `tests/test_change_dossier_saturated.py`. Sur le dixième candidat, 24 échouent ; les 3 autres vérifient des garde-fous qui tenaient déjà.
 - Le parcours de ChatGPT est rejoué : départ à 15 999 800 octets, douze restaurations de suite, taille stable, abandon avec un motif d'un caractère, autre dossier clos.
 - Dossiers sans indentation à 0, 1, 10, 192, 193 et 400 octets de la limite : tous abandonnés, historique antérieur identique.
 - Cinq essais antérieurs changent, aucun n'est supprimé. Quatre attendaient qu'un dossier plein ne note rien : ils exigent maintenant que l'état connu soit écrit. Le cinquième remplaçait une fonction interne et accepte son nouveau paramètre.
 
+- Hors suite, 24 parcours tirés au hasard (restaurations, pannes, relectures, fusion, abandon) sont joués sur un dossier plein et sur un dossier libre : mêmes états, même fraîcheur, aucun envoi en plus. Seule différence, voulue : le dossier plein refuse une nouvelle analyse et le dit.
+
 ### Limites
 
+- Un dossier plein n'accepte plus de nouvelle analyse. Après une restauration, s'il reste une analyse à faire, il faut donc l'abandonner plutôt que le clore.
+- Après la mise à jour, un projet restauré par une ancienne version peut demander une fois de relire des destinations déjà relues. C'est le choix prudent.
 - Une version antérieure de ClawFedora ignore le fichier voisin : elle verrait encore ouvert un dossier saturé abandonné ici.
 - Si le dossier est modifié à la main après une clôture gardée à côté, il est refusé à la lecture.
 - L'export d'un projet reste refusé si l'ensemble dépasse 16 Mo.
