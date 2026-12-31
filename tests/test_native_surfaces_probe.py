@@ -7,6 +7,7 @@ real; only the Gateway itself is absent. The committed evidence is checked last.
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
@@ -334,6 +335,9 @@ def test_preflight_refuses_root_extra_interfaces_and_unapproved_closures(
     assert identity["openclaw"]["version"] == PIN
     assert probe["candidate_identity"](legacy)["distribution"] == "legacy-quarantined"
     preflight = probe["preflight"]
+    # Whatever PID 1 is here; the measure itself is tested in test_native_surfaces_check.py.
+    monkeypatch.setitem(preflight.__globals__, "bench_problems", functools.partial(
+        probe["bench_problems"], orphan_visible=lambda: False))
     monkeypatch.setattr(os, "geteuid", lambda: 0)
     with pytest.raises(SystemExit, match="non root"):
         preflight(approved)

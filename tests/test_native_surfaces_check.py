@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import runpy
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -482,6 +483,23 @@ def test_memory_pressure_is_reported_from_the_gateway_log() -> None:
     assert check["memory_pressure"](line * 2) == ["critical"]
 
 
-def test_a_reaped_orphan_is_seen_as_gone() -> None:
-    """The measure itself, for real: here an init (or a subreaper) reaps orphans."""
-    assert check["probe"].dead_orphan_stays_visible() is False
+@pytest.mark.parametrize("reaps", [True, False])
+def test_the_orphan_measure_tells_a_reaping_init_from_none(reaps: bool) -> None:
+    """The measure for real, whatever PID 1 is here (a CI container has no reaping init):
+    a subreaper adopts the orphan, then reaps everything or only its own child."""
+    script = f"""if True:
+        import ctypes, os, sys
+        assert ctypes.CDLL(None, use_errno=True).prctl(36, 1, 0, 0, 0) == 0  # subreaper
+        sys.path.insert(0, {str(SCRIPTS)!r})
+        import probe_native_surfaces as probe
+        child = os.fork()
+        if child == 0:
+            os._exit(int(probe.dead_orphan_stays_visible({15.0 if reaps else 1.5})))
+        while True:
+            pid, status = os.waitpid({-1 if reaps else "child"}, 0)
+            if pid == child:
+                sys.exit(os.waitstatus_to_exitcode(status))
+        """
+    done = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
+                          timeout=60, env={**os.environ, "PYTHONPATH": str(ROOT / "src")})
+    assert (done.returncode, done.stderr) == (0 if reaps else 1, "")
