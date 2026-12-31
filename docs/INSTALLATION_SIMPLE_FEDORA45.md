@@ -107,13 +107,13 @@ Une VM sans B580 et sans les caractéristiques matérielles requises ne peut pas
 valider ce parcours ; utiliser les contrats Fedora en conteneur pour les essais
 logiciels, sans désactiver les gardes du poste cible.
 
-**Préparer le runtime npm/tar qualifié avant `--apply`.** Depuis le 31 décembre 2026, un nouveau candidat attend l'approbation de Mathias : `deployment_approved` vaut `false` et l'installation est refusée. Le brouillon et l'empreinte ci-dessous sont ceux du candidat précédent ; ils seront remplacés par la PR d'approbation. Vérifier que `deployment_approved`
+**Préparer le runtime npm/tar qualifié avant `--apply`.** Vérifier que `deployment_approved`
 vaut `true` dans `config/npm-tar8-candidate/policy.json` et que les contrôles du commit courant sont verts. Télécharger
 `npm-tar8-candidate.zip` depuis les [Releases du dépôt](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/releases),
 avec le compte propriétaire. Ouvrir le brouillon privé du candidat désigné par
 `release.draft` dans `config/npm-tar8-candidate/policy.json` (ne pas choisir
-simplement la dernière release). La dernière preuve approuvée identifiait le
-brouillon `untagged-75ba358934d24b1abb6a` ; ce n'est pas un lien de navigation. Si le brouillon n'est pas accessible ou si son
+simplement la dernière release). La preuve actuellement approuvée identifie le
+brouillon `untagged-ac46f473f6fe4a9e2645` ; ce n'est pas un lien de navigation. Si le brouillon n'est pas accessible ou si son
 empreinte diffère, arrêter ; ne pas substituer une autre archive.
 Depuis le dépôt cloné, après le contrôle
 obligatoire du montage `/data`, exécuter les commandes suivantes en adaptant
@@ -122,7 +122,7 @@ obligatoire du montage `/data`, exécuter les commandes suivantes en adaptant
 ```bash
 ZIP="$HOME/Téléchargements/npm-tar8-candidate.zip"
 CANDIDATE=/data/IA/Openclaw/runtime/downloads/npm-tar8-candidate
-printf '%s  %s\n' '21b11e71f1974f23fd22f2717cfda4770878d8a601fc6c1dc0ffa946ac7b5ad2' "$ZIP" | sha256sum -c - &&
+printf '%s  %s\n' '61901029211b23a66363effb343092f33d5d244f1fbba8920db346929f4efc28' "$ZIP" | sha256sum -c - &&
   python3 -I scripts/validation/pack_npm_tar8_delivery.py verify "$ZIP" &&
   mountpoint -q /data && test "$(stat -c '%d' /data)" != "$(stat -c '%d' /)" &&
   sudo install -d -m 0700 -o "$(id -un)" -g "$(id -gn)" /data/IA/Openclaw/runtime /data/IA/Openclaw/runtime/downloads &&

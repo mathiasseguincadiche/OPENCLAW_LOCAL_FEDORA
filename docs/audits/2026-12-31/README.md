@@ -9,7 +9,7 @@
 | Alertes de la version à installer | 4 élevées, 4 modérées, 1 faible | **0 élevée, 2 modérées, 0 faible** |
 | Alertes dans npm seul | 3 | **0** |
 | Exceptions npm | 0 | 0 |
-| Installation autorisée | Oui | **Non, en attente de Mathias** |
+| Installation autorisée | Oui | **Par la fusion de la PR d'approbation** |
 
 Les deux alertes modérées restantes sont celles de `minimatch` 10.2.6 dans OpenClaw, déjà acceptées par Mathias le 30 décembre ([option A](../2026-12-29/README.md#ce-qui-reste--minimatch-dans-openclaw)). Aucune autre n'est acceptée.
 
@@ -123,23 +123,52 @@ Le premier passage (commit `10cc1e96`) a échoué sur onze contrôles : `surface
 
 **À retenir : ces contrôles ont des délais fixes.** Sur une machine très lente, ils peuvent échouer à tort. Leurs attentes n'ont pas été assouplies.
 
-## Risque restant : deux copies de `ws` cachées dans OpenClaw
+## Risque accepté : deux copies de `ws` embarquées dans OpenClaw
 
-`playwright-core` 1.66.0 et `chrome-devtools-mcp` 1.12.0, livrés avec OpenClaw, contiennent chacun leur propre copie de `ws`, fondue dans un gros fichier. **Ces copies n'ont pas les corrections**, et l'audit npm ne les voit pas. Elles étaient déjà là avant.
+**Décision de Mathias du 31 décembre 2026 : maintien provisoire accepté**, pour ce périmètre seulement. Ce n'est pas une autorisation d'accepter d'autres vulnérabilités élevées.
 
-- Elles servent à piloter un navigateur. Dans ClawFedora, l'outil `browser` est refusé aux sept rôles et le greffon correspondant n'est pas dans la liste autorisée.
-- **Essai piégé.** Dans une vraie copie de l'installation, les deux fichiers ont été remplacés par un fichier qui plante s'il est chargé (vérifié : il plante bien). Démarrage, cinq façons de poser une question, sonde des surfaces, parcours complet et contrôle de l'interface : tout passe, et le piège n'est jamais déclenché.
-- Cela montre qu'elles ne servent pas dans les usages testés, pas qu'elles ne serviront jamais.
-- Les corriger demande de modifier OpenClaw, ce que Mathias a écarté. **La décision d'accepter ce reste lui revient.**
+| Composant livré avec OpenClaw 2026.12.21 | Fichier qui contient `ws` | SHA-256 du fichier |
+| --- | --- | --- |
+| `playwright-core` 1.66.0 | `lib/utilsBundle.js` | `56db6bdefa39eb38a5480d7745efe326666f798c1c7f2cba71dd9c411616934a` |
+| `chrome-devtools-mcp` 1.12.0 | `build/src/third_party/index.js` | `35630b597be9cc96fa9c35700e4a181ea844523bf4ecd400a3aac3c32928e747` |
+
+**Avis potentiellement applicables : les quatre avis élevés de `ws`** (GHSA-rx28-c24h-x234, GHSA-w7p6-25gg-jppr, GHSA-25qv-j4h4-x525, GHSA-8862-65x6-997w). Le code embarqué a été comparé aux versions officielles 8.23.0, 8.23.2 et 8.23.4 : les correctifs de 8.23.2 et de 8.23.4 n'y sont pas. Les attaques n'ont pas été rejouées contre ces copies. Elles permettent un déni de service.
+
+**Pourquoi l'audit ne les montre pas.** `npm audit` et OSV lisent l'inventaire des paquets installés. Ici, `ws` n'est pas un paquet : son code est recopié dans celui d'un autre. « Zéro alerte élevée » vaut donc pour les 555 versions **inventoriées**, pas pour le code embarqué.
+
+**Protections existantes**
+
+- L'outil `browser` est refusé dans la configuration globale d'OpenClaw et dans les contrats des sept rôles. `exec`, `process` et `gateway` aussi.
+- Seuls trois greffons sont autorisés : `parallel`, `clawfedora-toolkit` et `memory-core`. Celui du navigateur n'y est pas.
+- Le Gateway n'écoute qu'en local. Il se sert du `ws` 8.23.4 corrigé.
+
+**Preuves de non-chargement**
+
+- Relevé des modules dans les processus d'OpenClaw en marche : seul `ws` 8.23.4 est chargé.
+- Essai piégé : dans une vraie copie de l'installation, les deux fichiers ont été remplacés par un fichier qui plante s'il est chargé (vérifié : il plante bien). Démarrage, cinq façons de poser une question, sonde des surfaces, parcours complet et contrôle de l'interface : tout passe, et le piège n'est jamais déclenché.
+
+**Limites de ces preuves.** Modèles simulés et données fictives, sur une machine d'essai. Elles couvrent les usages testés, pas tous les usages possibles. Une commande lancée à la main par le propriétaire (`openclaw browser`, par exemple) n'est pas couverte.
+
+**La décision est à revoir :**
+
+1. avant l'installation physique : chercher une version officielle corrigée ;
+2. à tout changement d'OpenClaw, de `playwright-core` ou de `chrome-devtools-mcp` ;
+3. à tout changement des outils, des greffons ou des permissions, surtout `browser` ;
+4. si un nouvel avis touche `ws`.
+
+Au 31 décembre, aucune version officielle ne corrige ces copies : OpenClaw 2026.12.25 garde les mêmes versions, et ni `playwright-core` 1.66.1 ni `chrome-devtools-mcp` 1.17.0 ne contiennent les correctifs. Aucun fork d'OpenClaw n'est créé.
+
+**Hors de cette décision.** L'option Python `visual` de ClawFedora installe Playwright 1.66.1, qui embarque lui aussi un `ws` sans ces correctifs. Il n'est pas dans la livraison npm et l'installation standard ne le demande pas. À trancher à part, avant d'activer cette option.
 
 ## Réserves
 
-- **Installation refusée** : `deployment_approved` vaut `false`. L'approbation du 30 décembre ne couvre pas ce verrou.
+- L'approbation du 30 décembre ne couvre pas ce verrou. Le brouillon `untagged-ac46f473f6fe4a9e2645`, construit sur `main`, est approuvé par une PR à part, que seul Mathias peut fusionner. Rien n'est installé.
 - Les alertes ne sont corrigées qu'au 31 décembre 2026. `ws` et `glob` publient très souvent ; un nouvel avis peut encore bloquer.
-- Contre-audit indépendant de ChatGPT : `NOT_RUN`. Essais sur le PC Fedora : `NOT_RUN`.
+- Contre-audit de la correction (PR #614) : `GO_MERGE_WITH_RESERVATIONS`. Contre-audit de l'approbation : `NOT_RUN`. Essais sur le PC Fedora : `NOT_RUN`.
 
 ## Suite, dans cet ordre
 
-1. Contre-audit de ChatGPT, puis fusion par Mathias.
-2. Reconstruction sur `main` et nouveau brouillon privé.
-3. PR d'approbation à part, qui rattache la politique à ce brouillon et repasse `deployment_approved` à `true`.
+1. Contre-audit de ChatGPT, puis fusion par Mathias : fait (PR #614).
+2. Reconstruction sur `main` et nouveau brouillon privé : fait (run [53000780422](https://github.com/mathiasseguincadiche/OPENCLAW_LOCAL_FEDORA/actions/runs/53000780422)).
+3. PR d'approbation à part, qui rattache la politique à ce brouillon : contre-audit de ChatGPT, puis fusion par Mathias.
+4. Avant l'installation : audit npm à refaire et réexamen des copies de `ws` embarquées.
