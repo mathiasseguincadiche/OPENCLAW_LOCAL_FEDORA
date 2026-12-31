@@ -260,6 +260,12 @@ Deux règles s'y ajoutent : une décision documentaire tombe quand sa source cha
 
 [Exposition mesurée et options](audits/2026-12-29/README.md#exposition-mesurée--ca-612-01).
 
+## D-NPM-2 — copies de `ws` embarquées dans OpenClaw (décidée le 31 décembre 2026)
+
+**Maintien provisoire accepté par Mathias** : `playwright-core` 1.66.0 et `chrome-devtools-mcp` 1.12.0 contiennent chacun une copie de `ws` sans les correctifs de quatre avis élevés. Les corriger demanderait de modifier OpenClaw. L'outil `browser` reste refusé aux sept rôles.
+
+L'accord ne couvre que ces deux composants, à ces versions. Il est à revoir avant l'installation physique et à tout changement d'OpenClaw, de ces composants ou des permissions. [Détail, preuves et limites](audits/2026-12-31/README.md#risque-accepté--deux-copies-de-ws-embarquées-dans-openclaw).
+
 ## À décider
 
 | Sujet | Constat | Options |
