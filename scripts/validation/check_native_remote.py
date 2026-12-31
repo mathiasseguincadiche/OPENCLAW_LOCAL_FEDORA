@@ -244,7 +244,8 @@ def step(s: Remote, name: str) -> dict[str, Any]:
             "models_saw_token": any(value in json.dumps(projects.BODIES)
                                     for value in fake_remotes.TOKENS.values()),
             "gateway_hosts": sorted({str(json.loads(line).get("host"))
-                                     for line in witness.read_text().splitlines()}),
+                                     for line in (witness.read_text().splitlines()
+                                                  if witness.exists() else [])}),
             "beta_unchanged": before == others()}
 
 

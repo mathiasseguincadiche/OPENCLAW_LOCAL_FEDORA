@@ -10,6 +10,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
+import os
 import runpy
 import sys
 from pathlib import Path
@@ -446,3 +447,41 @@ def test_committed_gated_admission_evidence_keeps_every_t2a_verdict() -> None:
         assert word not in raw
     digest = hashlib.sha256(ADMISSION_EVIDENCE.read_bytes()).hexdigest()
     assert digest in UPDATE.read_text(encoding="utf-8")
+
+
+# ------------------------------------------------------------ SURF-614: a sound bench
+
+def _plugin(root: Path) -> Path:
+    root.mkdir()
+    for name in ("package.json", "openclaw.plugin.json"):
+        (root / name).write_text("{}")
+    return root
+
+
+def test_a_hardlinked_installation_is_refused_before_any_check(tmp_path: Path) -> None:
+    """SURF-614-02: OpenClaw refuses to load a hardlinked plugin; the bench says so."""
+    problems = check["probe"].bench_problems
+    plugin = _plugin(tmp_path / "parallel")
+    assert problems(plugin, orphan_visible=lambda: False) == []
+    os.link(plugin / "package.json", tmp_path / "copie")
+    found = problems(plugin, orphan_visible=lambda: False)
+    assert len(found) == 1 and "liens physiques" in found[0] and "package.json" in found[0]
+
+
+def test_a_namespace_that_keeps_dead_orphans_is_refused(tmp_path: Path) -> None:
+    """SURF-614-03: a dead turn holder must disappear, as on a real system."""
+    plugin = _plugin(tmp_path / "parallel")
+    found = check["probe"].bench_problems(plugin, orphan_visible=lambda: True)
+    assert len(found) == 1 and "--net seul" in found[0]
+
+
+def test_memory_pressure_is_reported_from_the_gateway_log() -> None:
+    """SURF-614-01: named in the report, never used to pass."""
+    line = "[diagnostics/memory] memory pressure: level=critical reason=rss used=1 GiB\n"
+    assert check["memory_pressure"]("[gateway] ready\n") == []
+    assert check["memory_pressure"](line * 2) == ["critical"]
+
+
+def test_a_reaped_orphan_is_seen_as_gone() -> None:
+    """The measure itself, for real: here an init (or a subreaper) reaps orphans."""
+    assert check["probe"].dead_orphan_stays_visible(5.0) is False

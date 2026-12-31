@@ -321,8 +321,12 @@ def test_preflight_refuses_root_extra_interfaces_and_unapproved_closures(
         shutil.copyfile(lock, root / "package-lock.json")
         cli = root / "node_modules/openclaw/openclaw.mjs"
         cli.write_text("")
+        plugin = root / "node_modules/@openclaw/parallel-plugin"
+        plugin.mkdir(parents=True)
+        (plugin / "package.json").write_text("{}")
         return str(cli)
 
+    monkeypatch.delenv("OPENCLAW_SCHEMA_PARALLEL_PATH", raising=False)
     approved = staged(ROOT / "config/npm-tar8-candidate/package-lock.json")
     legacy = staged(ROOT / "config/npm-runtime/package-lock.json")
     identity = probe["candidate_identity"](approved)
@@ -341,6 +345,11 @@ def test_preflight_refuses_root_extra_interfaces_and_unapproved_closures(
     with pytest.raises(SystemExit, match="legacy-quarantined"):
         preflight(legacy)
     assert preflight(approved)[1]["distribution"] == "npm-tar8-candidate"
+    # SURF-614-02: a hardlinked copy of the candidate would fail its checks by itself.
+    plugin = Path(approved).parents[1] / "@openclaw/parallel-plugin"
+    os.link(plugin / "package.json", tmp_path / "copie.json")
+    with pytest.raises(SystemExit, match="banc d'essai faussé"):
+        preflight(approved)
 
 
 def test_process_group_cleanup_kills_children_even_when_sigterm_is_ignored() -> None:
