@@ -2499,7 +2499,7 @@
      "accepted": false,
      "gate_refusal_in_reply": true,
      "inference": false,
-     "refusal_shown": "{ \"runId\": \"ab14b572-c9f4-4c27-a4ac-d5695ac4dd60\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : admission: routage des générations hors de la porte d'inférence (fournisseur ollama hors de la porte d'inférence (baseUrl); adresse Ollama directe dans la configuration : models.providers.ollama.baseUrl) (blocked by clawfedora-toolkit)\", \"isError\": true, \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2172, \"agentMeta\": { \"sessionId\": \"1c96d80c-dd66-4938-a3c9-097f937b969e\", \"sessionFile\": \"agent:chef-operation"
+     "refusal_shown": "{ \"runId\": \"efe0410a-3754-4cb6-aef4-07589060b603\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : admission: routage des générations hors de la porte d'inférence (fournisseur ollama hors de la porte d'inférence (baseUrl); adresse Ollama directe dans la configuration : models.providers.ollama.baseUrl) (blocked by clawfedora-toolkit)\", \"isError\": true, \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2979, \"agentMeta\": { \"sessionId\": \"b8073989-5f69-4210-81d4-9ddf9223337e\", \"sessionFile\": \"agent:chef-operation"
     },
     "http": {
      "accepted": false,
@@ -2556,7 +2556,7 @@
      "accepted": false,
      "gate_refusal_in_reply": true,
      "inference": false,
-     "refusal_shown": "{ \"runId\": \"de38506f-a45c-4aae-a311-0e1c1f61a558\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : admission: routage des générations hors de la porte d'inférence (fournisseur de modèles hors porte : direct; adresse Ollama directe dans la configuration : models.providers.direct.baseUrl) (blocked by clawfedora-toolkit)\", \"isError\": true, \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2466, \"agentMeta\": { \"sessionId\": \"f89db6ce-9697-46cf-9d46-ee1ccef71313\", \"sessionFile\": \"agent:chef-operations:explicit:f89d"
+     "refusal_shown": "{ \"runId\": \"fc32eb3c-57be-455c-9180-ad17621b9f8c\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : admission: routage des générations hors de la porte d'inférence (fournisseur de modèles hors porte : direct; adresse Ollama directe dans la configuration : models.providers.direct.baseUrl) (blocked by clawfedora-toolkit)\", \"isError\": true, \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2520, \"agentMeta\": { \"sessionId\": \"3c25819c-3362-42f0-9128-56c440120d7e\", \"sessionFile\": \"agent:chef-operations:explicit:3c25"
     },
     "http": {
      "accepted": false,
@@ -2685,7 +2685,7 @@
       "reconciled": null
      }
     ],
-    "upstream_settled_s": 8.22,
+    "upstream_settled_s": 8.02,
     "upstream_waiting": true,
     "witness_after": {
      "accepted": true,
@@ -2778,12 +2778,12 @@
     },
     "kinds_during": [
      [
-      "upstream",
-      "active"
-     ],
-     [
       "native",
       null
+     ],
+     [
+      "upstream",
+      "active"
      ]
     ],
     "max_active": 1,
@@ -2839,7 +2839,7 @@
       "tools": 16
      }
     ],
-    "turn_settled_s": 5.82,
+    "turn_settled_s": 5.42,
     "turn_started": true
    }
   },
@@ -2870,7 +2870,7 @@
      "accepted": false,
      "gate_refusal_in_reply": false,
      "inference": false,
-     "refusal_shown": "{ \"ok\": false, \"runId\": \"5e026aed-b0b9-4a29-902d-8fca923d1878\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"Ollama isn’t responding. Check that it’s running. | ECONNREFUSED\" } } Ollama isn’t responding. Check that it’s running. | ECONNREFUSED"
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"a5cbf74c-95e8-4db7-814f-32a2e76166b9\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"Ollama isn’t responding. Check that it’s running. | ECONNREFUSED\" } } Ollama isn’t responding. Check that it’s running. | ECONNREFUSED"
     },
     "http": {
      "accepted": false,
@@ -3020,14 +3020,14 @@
      }
     },
     "effects_after": {
-     "config_sha256": "d7289fc68e9d274fd2727c437f0f9d1c32012ddd31bbaab9ea29b58f3692ab29",
+     "config_sha256": "3690951795248595e857671fce3acc7685c3ff7a5206d56da0510b13bc6fc4ef",
      "model_requests": 0,
      "paired": 0,
      "pending": 0,
      "update_runs": 0
     },
     "effects_before": {
-     "config_sha256": "d7289fc68e9d274fd2727c437f0f9d1c32012ddd31bbaab9ea29b58f3692ab29",
+     "config_sha256": "3690951795248595e857671fce3acc7685c3ff7a5206d56da0510b13bc6fc4ef",
      "model_requests": 0,
      "paired": 0,
      "pending": 0,
@@ -3140,7 +3140,7 @@
      "externalHosts": [],
      "kind": "network"
     },
-    "page": "OpenClaw Approve this browser Couldn’t connect to 127.0.0.1:18789 until this browser is approved. Approve it on the computer running OpenClaw. RUN ON THE COMPUTER RUNNING OPENCLAW openclaw devices approve 3a7ba9cf-b4d7-4b0c-b533-3824ea4dccba If the Gateway uses a named profile, use that profile. For",
+    "page": "OpenClaw Approve this browser Couldn’t connect to 127.0.0.1:18789 until this browser is approved. Approve it on the computer running OpenClaw. RUN ON THE COMPUTER RUNNING OPENCLAW openclaw devices approve 09c72db4-4b63-4d49-aca2-470317fccde7 If the Gateway uses a named profile, use that profile. For",
     "paired_after": 0,
     "paired_before": 0,
     "pending_after": [
@@ -3253,7 +3253,7 @@
      "accepted": false,
      "gate_refusal_in_reply": false,
      "inference": false,
-     "refusal_shown": "{ \"ok\": false, \"runId\": \"a204d0c0-369c-4cf8-abbc-b208bd84002e\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(un autre traitement occupe l\\\\'atelier \\\\: réessayer après sa fin \\\\; sinon\\\\, hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(un autre traitement occupe l\\'atelier \\: réessayer après sa fin \\; sinon\\, hook d\\'admission absent ou inactif\\) "
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"6896d59f-2cd8-42ed-9a1e-306e19f91d13\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(un autre traitement occupe l\\\\'atelier \\\\: réessayer après sa fin \\\\; sinon\\\\, hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(un autre traitement occupe l\\'atelier \\: réessayer après sa fin \\; sinon\\, hook d\\'admission absent ou inactif\\) "
     },
     "http": {
      "accepted": false,
@@ -3301,7 +3301,7 @@
      "accepted": false,
      "gate_refusal_in_reply": false,
      "inference": false,
-     "refusal_shown": "{ \"ok\": false, \"runId\": \"47a4a5a2-cb88-4a33-993e-890384946c74\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(un autre traitement occupe l\\\\'atelier \\\\: réessayer après sa fin \\\\; sinon\\\\, hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(un autre traitement occupe l\\'atelier \\: réessayer après sa fin \\; sinon\\, hook d\\'admission absent ou inactif\\) "
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"0beeb03a-c8a8-470f-8d0e-f63677e033ba\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(un autre traitement occupe l\\\\'atelier \\\\: réessayer après sa fin \\\\; sinon\\\\, hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(un autre traitement occupe l\\'atelier \\: réessayer après sa fin \\; sinon\\, hook d\\'admission absent ou inactif\\) "
     },
     "http": {
      "accepted": false,
@@ -3347,7 +3347,7 @@
      "accepted": false,
      "gate_refusal_in_reply": false,
      "inference": false,
-     "refusal_shown": "{ \"runId\": \"6bfd6c28-0d25-4dae-bf05-b8b969d0b75e\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : contrôle d'admission indisponible (blocked by clawfedora-toolkit)\", \"isError\": true, \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 3725, \"agentMeta\": { \"sessionId\": \"7c0a63b3-c6f6-4391-93ab-70b6b1750fa0\", \"sessionFile\": \"agent:chef-operations:explicit:7c0a63b3-c6f6-4391-93ab-70b6b1750fa0\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \""
+     "refusal_shown": "{ \"runId\": \"1a9aea03-9d04-411e-afb1-a8375daf8205\", \"status\": \"error\", \"summary\": \"failed\", \"result\": { \"payloads\": [ { \"text\": \"Your message could not be sent: Tour refusé par ClawFedora : contrôle d'admission indisponible (blocked by clawfedora-toolkit)\", \"isError\": true, \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2095, \"agentMeta\": { \"sessionId\": \"c2b8bceb-8d66-487c-99a7-d37de5fc018e\", \"sessionFile\": \"agent:chef-operations:explicit:c2b8bceb-8d66-487c-99a7-d37de5fc018e\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \""
     },
     "http": {
      "accepted": false,
@@ -3395,7 +3395,7 @@
      "accepted": false,
      "gate_refusal_in_reply": false,
      "inference": false,
-     "refusal_shown": "{ \"ok\": false, \"runId\": \"c708c753-2bc2-44cd-a771-6df594b82542\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(un autre traitement occupe l\\\\'atelier \\\\: réessayer après sa fin \\\\; sinon\\\\, hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(un autre traitement occupe l\\'atelier \\: réessayer après sa fin \\; sinon\\, hook d\\'admission absent ou inactif\\) "
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"57a656af-bb27-46e5-9720-6acde67924dc\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(un autre traitement occupe l\\\\'atelier \\\\: réessayer après sa fin \\\\; sinon\\\\, hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(un autre traitement occupe l\\'atelier \\: réessayer après sa fin \\; sinon\\, hook d\\'admission absent ou inactif\\) "
     },
     "http": {
      "accepted": false,
@@ -3443,7 +3443,7 @@
      "accepted": false,
      "gate_refusal_in_reply": false,
      "inference": false,
-     "refusal_shown": "{ \"ok\": false, \"runId\": \"4e932426-bd59-420a-b957-e8e41188f027\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(un autre traitement occupe l\\\\'atelier \\\\: réessayer après sa fin \\\\; sinon\\\\, hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(un autre traitement occupe l\\'atelier \\: réessayer après sa fin \\; sinon\\, hook d\\'admission absent ou inactif\\) "
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"9856d160-d70c-4b63-960f-6d687abf7a50\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(un autre traitement occupe l\\\\'atelier \\\\: réessayer après sa fin \\\\; sinon\\\\, hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(un autre traitement occupe l\\'atelier \\: réessayer après sa fin \\; sinon\\, hook d\\'admission absent ou inactif\\) "
     },
     "http": {
      "accepted": false,
@@ -3491,7 +3491,7 @@
      "accepted": false,
      "gate_refusal_in_reply": false,
      "inference": false,
-     "refusal_shown": "{ \"ok\": false, \"runId\": \"036f0c0a-6986-4cc8-ba7f-c77ca73813d8\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(un autre traitement occupe l\\\\'atelier \\\\: réessayer après sa fin \\\\; sinon\\\\, hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(un autre traitement occupe l\\'atelier \\: réessayer après sa fin \\; sinon\\, hook d\\'admission absent ou inactif\\) "
+     "refusal_shown": "{ \"ok\": false, \"runId\": \"d983f657-3066-48f8-abea-a69f76ba4ae8\", \"origin\": \"gateway\", \"error\": { \"type\": \"cli_error\", \"message\": \"LLM request rejected: ClawFedora \\\\: génération refusée par la porte d\\\\'inférence \\\\: aucun tour admis en cours \\\\(un autre traitement occupe l\\\\'atelier \\\\: réessayer après sa fin \\\\; sinon\\\\, hook d\\\\'admission absent ou inactif\\\\) | 400\" } } LLM request rejected: ClawFedora \\: génération refusée par la porte d\\'inférence \\: aucun tour admis en cours \\(un autre traitement occupe l\\'atelier \\: réessayer après sa fin \\; sinon\\, hook d\\'admission absent ou inactif\\) "
     },
     "http": {
      "accepted": false,
@@ -3541,7 +3541,7 @@
      "accepted": true,
      "gate_refusal_in_reply": false,
      "inference": true,
-     "refusal_shown": "{ \"runId\": \"5412ec13-591b-4316-9266-56de0653a1a7\", \"status\": \"ok\", \"summary\": \"completed\", \"result\": { \"payloads\": [ { \"text\": \"G05 réponse G05-N-fcbe2022\", \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 5480, \"agentMeta\": { \"sessionId\": \"b29baff0-07fb-445d-a1e5-b66f38d52e81\", \"sessionFile\": \"agent:chef-operations:explicit:b29baff0-07fb-445d-a1e5-b66f38d52e81\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"contextTokens\": 32768, \"contextTokensSource\": \"resolved\", \"agentHarnessId\": \"openclaw\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \"authorization\": \"declared\" }"
+     "refusal_shown": "{ \"runId\": \"6dd162ea-6db5-487d-b18d-42f7274c2be1\", \"status\": \"ok\", \"summary\": \"completed\", \"result\": { \"payloads\": [ { \"text\": \"G05 réponse G05-N-133947d4\", \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 3205, \"agentMeta\": { \"sessionId\": \"79481828-6347-4ccd-97a6-f3144c770b81\", \"sessionFile\": \"agent:chef-operations:explicit:79481828-6347-4ccd-97a6-f3144c770b81\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"contextTokens\": 32768, \"contextTokensSource\": \"resolved\", \"agentHarnessId\": \"openclaw\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \"authorization\": \"declared\" }"
     },
     "http": {
      "accepted": true,
@@ -3593,7 +3593,7 @@
      "accepted": true,
      "gate_refusal_in_reply": false,
      "inference": true,
-     "refusal_shown": "{ \"runId\": \"01346399-99f3-41b1-8c9b-2404b6739a9f\", \"status\": \"ok\", \"summary\": \"completed\", \"result\": { \"payloads\": [ { \"text\": \"G05 réponse G05-N-19d620d8\", \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2403, \"agentMeta\": { \"sessionId\": \"741a2085-80d2-4359-860c-dc7bcf9914f9\", \"sessionFile\": \"agent:chef-operations:explicit:741a2085-80d2-4359-860c-dc7bcf9914f9\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"contextTokens\": 32768, \"contextTokensSource\": \"resolved\", \"agentHarnessId\": \"openclaw\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \"authorization\": \"declared\" }"
+     "refusal_shown": "{ \"runId\": \"e0f782c0-353e-438b-9e5a-e681a7951fd4\", \"status\": \"ok\", \"summary\": \"completed\", \"result\": { \"payloads\": [ { \"text\": \"G05 réponse G05-N-0016025c\", \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2342, \"agentMeta\": { \"sessionId\": \"fc82309a-95ca-41df-997e-1045b4c88e86\", \"sessionFile\": \"agent:chef-operations:explicit:fc82309a-95ca-41df-997e-1045b4c88e86\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"contextTokens\": 32768, \"contextTokensSource\": \"resolved\", \"agentHarnessId\": \"openclaw\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \"authorization\": \"declared\" }"
     },
     "http": {
      "accepted": true,
@@ -3644,7 +3644,7 @@
      "accepted": true,
      "gate_refusal_in_reply": false,
      "inference": true,
-     "refusal_shown": "{ \"runId\": \"8904f8f1-62bc-4c74-a50c-9297d1edb8eb\", \"status\": \"ok\", \"summary\": \"completed\", \"result\": { \"payloads\": [ { \"text\": \"G05 réponse G05-N-04fac722\", \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2402, \"agentMeta\": { \"sessionId\": \"108a08d2-31fb-46f6-bc82-b125e08523ce\", \"sessionFile\": \"agent:chef-operations:explicit:108a08d2-31fb-46f6-bc82-b125e08523ce\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"contextTokens\": 32768, \"contextTokensSource\": \"resolved\", \"agentHarnessId\": \"openclaw\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \"authorization\": \"declared\" }"
+     "refusal_shown": "{ \"runId\": \"5cd08961-791d-4d90-8129-d32b20bd9c0c\", \"status\": \"ok\", \"summary\": \"completed\", \"result\": { \"payloads\": [ { \"text\": \"G05 réponse G05-N-ba4a1b5c\", \"mediaUrl\": null } ], \"meta\": { \"durationMs\": 2097, \"agentMeta\": { \"sessionId\": \"45033d9c-e764-41cb-a5dc-1a5b3ee919e3\", \"sessionFile\": \"agent:chef-operations:explicit:45033d9c-e764-41cb-a5dc-1a5b3ee919e3\", \"provider\": \"ollama\", \"model\": \"qwen3.5:9b-q4_K_M\", \"contextTokens\": 32768, \"contextTokensSource\": \"resolved\", \"agentHarnessId\": \"openclaw\", \"credentialSource\": { \"kind\": \"direct\", \"evidence\": \"environment\", \"authorization\": \"declared\" }"
     },
     "http": {
      "accepted": true,

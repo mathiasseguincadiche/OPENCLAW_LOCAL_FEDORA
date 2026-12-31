@@ -4,11 +4,20 @@ Audit de développement, **non indépendant**. Modèles simulés, sans réseau, 
 
 ## Conditions
 
-Même machine, en même temps : Node 24.22.3, OpenClaw 2026.12.21, code ClawFedora du commit `4da50e2588d7b79e416c50e96d732a681d92112f`, même version du contrôle, dossiers d'état séparés. Seul `config/` change : celui de `main` (`905226bb`) pour l'ancienne distribution (verrou `821d45e4…`), celui de la PR pour la nouvelle (verrou `d4e4a6a6…`).
+Même machine, en même temps : Node 24.22.3, OpenClaw 2026.12.21, code ClawFedora du commit `704d30dc9608a0724ccd2ef83230a8a853a16ac3`, même version du contrôle, dossiers d'état séparés. Seul `config/` change : celui de `main` (`905226bb`) pour l'ancienne distribution (verrou `821d45e4…`), celui de la PR pour la nouvelle (verrou `d4e4a6a6…`).
 
-Relevés : [ancienne](../../validation/evidence-npm-2026-12-31/surfaces-ancien-candidat.json) (SHA-256 `e50bf4a433e2cbec010433baa3fcea0347b635e70dfaf2b774db616186043261`), [nouvelle](../../validation/evidence-npm-2026-12-31/surfaces-nouveau-candidat.json) (SHA-256 `17e3cc9216777a8e7d6ea461a5cb938224977411022bea371138fa3e05910bdf`).
+Relevés : [ancienne](../../validation/evidence-npm-2026-12-31/surfaces-ancien-candidat.json) (SHA-256 `7354bdc73e0439d957c9e5f790fe59f53abb1f058c4e779d40fc866885548304`), [nouvelle](../../validation/evidence-npm-2026-12-31/surfaces-nouveau-candidat.json) (SHA-256 `d25bf30bbb47f429c0d0e0acb8e64026de946129ee85f0b174ebf11f53b3058f`).
 
-**Résultat : `SURFACES=PASS`, 32/32 pour chacune, sans différence.**
+**Résultat : `SURFACES=PASS`, 32/32 pour chacune, sans différence.** Même résultat au passage précédent (commit `4da50e25`), et dans la CI GitHub sur la distribution qu'elle a reconstruite elle-même.
+
+Versions réellement chargées, relevées dans les processus d'OpenClaw en marche (cinq façons de poser une question, puis démarrage au repos) :
+
+| | Ancienne | Nouvelle |
+| --- | --- | --- |
+| `ws` | 8.23.0 | **8.23.4** |
+| Compression d'OpenClaw branchée sur `ws` | chargée | chargée, même module |
+| Copies de `ws` fondues dans `playwright-core` et `chrome-devtools-mcp` | jamais chargées | jamais chargées |
+| `glob` | non chargé par OpenClaw | non chargé par OpenClaw ; vérifié à part avec npm |
 
 ## Les 32 vérifications
 
@@ -70,11 +79,15 @@ Relevés : [ancienne](../../validation/evidence-npm-2026-12-31/surfaces-ancien-c
 - Le lanceur d'essai isolait aussi les processus (`unshare --pid`) sans init pour ramasser les morts : le processus disparu restait visible. Expérience croisée sur les deux distributions : avec cet isolement, second message ; sans, message attendu.
 - **Dans les quatre cas la demande est refusée (400), n'atteint pas Ollama, et la reprise fonctionne.** La protection n'a jamais cédé. ClawFedora n'utilise nulle part cet isolement.
 
+### Un autre piège du banc : deux contrôles à la fois
+
+`check_native_remote.py`, `check_native_changes.py` et `check_native_missions.py` cherchent leurs tâches de fond sur toute la machine. Lancés en même temps, l'un voit la tâche de l'autre et échoue sur `cleanup_complete`. Ils se lancent donc l'un après l'autre. Ce défaut peut créer un faux échec, jamais une fausse réussite.
+
 ## Corrections
 
 | Fichier | Changement |
 | --- | --- |
-| `scripts/validation/probe_native_surfaces.py` | Refuse de démarrer sur une installation à liens physiques ou sans ramassage des processus morts |
+| `scripts/validation/probe_native_surfaces.py` | Refuse de démarrer sur une installation à liens physiques ou sans ramassage des processus morts (jusqu'à 15 s d'attente : certains inits ne ramassent que toutes les 2 s) |
 | `scripts/validation/check_native_surfaces.py` | Signale une mémoire pleine ; le verdict reste `FAIL` |
 | `scripts/validation/check_native_remote.py` | Fichier témoin absent : `FAIL` clair au lieu d'une erreur Python |
 | `.github/workflows/npm-tar8-distribution-rebuild.yml` | Les 32 vérifications tournent dans la CI sur le candidat reconstruit, et bloquent `native-openclaw` |

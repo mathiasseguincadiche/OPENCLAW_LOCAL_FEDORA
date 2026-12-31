@@ -108,7 +108,8 @@ Les autres contrôles sont en cours de rejeu : aucun résultat n'est encore déc
 `playwright-core` 1.66.0 et `chrome-devtools-mcp` 1.12.0, livrés avec OpenClaw, contiennent chacun leur propre copie de `ws`, fondue dans un gros fichier. **Ces copies n'ont pas les corrections**, et l'audit npm ne les voit pas. Elles étaient déjà là avant.
 
 - Elles servent à piloter un navigateur. Dans ClawFedora, l'outil `browser` est refusé aux sept rôles et le greffon correspondant n'est pas dans la liste autorisée.
-- C'est une lecture du code et de la configuration, pas une preuve que ces fichiers ne sont jamais chargés.
+- **Essai piégé.** Dans une vraie copie de l'installation, les deux fichiers ont été remplacés par un fichier qui plante s'il est chargé (vérifié : il plante bien). Démarrage, cinq façons de poser une question, sonde des surfaces, parcours complet et contrôle de l'interface : tout passe, et le piège n'est jamais déclenché.
+- Cela montre qu'elles ne servent pas dans les usages testés, pas qu'elles ne serviront jamais.
 - Les corriger demande de modifier OpenClaw, ce que Mathias a écarté. **La décision d'accepter ce reste lui revient.**
 
 ## Réserves
