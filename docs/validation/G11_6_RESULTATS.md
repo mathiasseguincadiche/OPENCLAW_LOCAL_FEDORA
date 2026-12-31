@@ -612,6 +612,8 @@ Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'e
 
 ## 17. Dixième candidat : un dossier plein n'en bloque aucun autre
 
+Code figé : `bb501089bdf4aa2ed0f7b39939aab828a82a608c`. [Preuves](preuves/G11_6_MESURES_CANDIDAT_10.json).
+
 Mathias a demandé de stabiliser le moteur, sans nouvelle fonctionnalité. Ce candidat intègre `main` (`d64f013f`), puis corrige deux défauts trouvés en revérifiant la limite de 16 Mo.
 
 ### Les deux défauts
@@ -634,6 +636,24 @@ La limite de 16 Mo et les gardes d'approbation ne changent pas.
 ### Les preuves
 
 3 essais ajoutés : tous échouent sur le neuvième candidat et réussissent sur celui-ci. Aucun essai antérieur n'est modifié.
+
+Les 75 projets au hasard de la partie 16 sont rejoués : 490 dossiers acceptés puis abandonnés, 264 coupes annoncées, 70 refus légitimes, comme avant. Le dossier existant de 15,7 Mo reste utilisable.
+
+### Mesures
+
+Les cinq fichiers du moteur ont les mêmes empreintes. Les 267 cas publics, rejoués, donnent des **résultats identiques, cas par cas**. La durée ne change pas (24,7 s et 24,8 s sur les 40 cas de contrôle de ClawFedora).
+
+Sur le code figé, en local : 6 323 essais réussis, 23 ignorés, aucun échec, en Python 3.12 et 3.13 ; sept parcours OpenClaw sur la livraison npm approuvée (modèles et services simulés), 59 verdicts sur 59 `PASS`, arrêt propre ; 1 710 scripts valides comparés au vrai Bash, aucune fuite.
+
+Un premier lancement des sept parcours a été refusé : l'espace de processus de l'essai n'avait pas d'init. Le lancement a été corrigé hors du dépôt, et la garde n'a pas changé.
+
+### Limites
+
+- À la reprise, un dossier plein ne crée plus d'erreur de projet. Il se reconnaît à son envoi resté « tenté », et toute action dessus répond qu'il est trop volumineux.
+- Un dossier plein même sans indentation, au moment d'une restauration, laisse une erreur de projet que l'abandon de ce dossier n'efface pas. Cas provoqué dans un essai, jamais rencontré : le gain sans indentation dépasse 20 % sur les dossiers mesurés.
+- Les autres limites de la partie 16 restent vraies.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 
 ## Refaire les mesures
 
