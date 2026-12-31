@@ -24,7 +24,9 @@
 >
 > **Dixième candidat, 31 décembre 2026.** `main` est intégrée, avec la livraison npm approuvée. Un dossier plein n'empêche plus de traiter les autres ([partie 17](#17-dixième-candidat-un-dossier-plein-nen-bloque-aucun-autre)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : `NO_GO`, trois défauts (CA-611-13 à CA-611-15). Le troisième jeu réservé n'a pas été ouvert.
 >
-> **Onzième candidat, 31 décembre 2026.** Les trois défauts sont corrigés ([partie 18](#18-onzième-candidat-ca-611-13-à-ca-611-15)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Onzième candidat, 31 décembre 2026.** Les trois défauts sont corrigés ([partie 18](#18-onzième-candidat-ca-611-13-à-ca-611-15)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : `NO_GO`, trois défauts (CA-611-16 à CA-611-18). Le troisième jeu réservé n'a pas été ouvert.
+>
+> **Douzième candidat, 31 décembre 2026.** Les trois défauts sont corrigés ([partie 19](#19-douzième-candidat-ca-611-16-à-ca-611-18)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -699,6 +701,81 @@ La limite de 16 000 000 octets, les approbations et l'envoi unique ne changent p
 - L'export d'un projet reste refusé si l'ensemble dépasse 16 Mo.
 - Un dossier déjà écrit au-delà de 16 Mo reste illisible.
 - Deux dossiers ouverts pour le même dépôt empêchent toujours une nouvelle analyse, comme avant : il faut en clore ou en abandonner un.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 19. Douzième candidat : CA-611-16 à CA-611-18
+
+ChatGPT a contre-audité le onzième candidat (`872d1306`) : `NO_GO`. Les corrections CA-611-13 à CA-611-15 tiennent dans les cas normaux. Trois nouveaux défauts bloquants touchent les états gardés sur disque. Ils ont été reproduits sous Linux sur ce commit exact, avant toute correction.
+
+### Une cause commune
+
+Le code concluait à partir d'un **signe manquant** ou indirect. Quatre hypothèses étaient fausses :
+
+1. une empreinte différente veut dire que la suite est déjà intégrée ;
+2. un fichier voisin absent veut dire qu'il n'y en a jamais eu ;
+3. une date plus récente que la restauration prouve une relecture ;
+4. un texte d'erreur qui ressemble désigne la même erreur.
+
+La règle est maintenant : **un état n'est cru que s'il est prouvé. Sinon, il est dit perdu ou à relire.**
+
+### CA-611-16 : la suite d'un dossier plein pouvait se perdre sans un mot
+
+| Reproduction | Onzième candidat | Douzième candidat |
+| --- | --- | --- |
+| Un saut de ligne ajouté au dossier | « à relire » perdu, lecture dite récente | Rien ne change : le contenu est comparé, pas la mise en page |
+| Fichier voisin supprimé | Retour muet à l'ancien état | Dossier signalé, non lu |
+| Ancien fichier voisin remis après un abandon | Dossier rouvert | Dossier signalé, non lu |
+
+- Un petit registre, `context/changes/suites.json`, dit quelle suite va avec quel dossier. Il n'existe que si un dossier est plein.
+- Chaque écriture est annoncée, faite, puis confirmée. Après une coupure, on retrouve l'état d'avant ou celui d'après, jamais un mélange.
+- Un dossier dont la suite manque ou ne correspond pas n'est **ni lu ni deviné**. Il apparaît dans l'état du projet, pour la personne et pour les agents. Les autres restent utilisables.
+- Deux issues : remettre les fichiers ensemble depuis une sauvegarde, ou `/changement abandonner ID raison`. Les fichiers douteux sont gardés sous un nom `ecart-…`.
+- L'envoi, l'export et l'analyse du même dépôt restent refusés tant que ce dossier est incohérent : il peut contenir un envoi au sort inconnu ou une réserve acceptée.
+
+### CA-611-17 : le temps qui passe créait une fausse fraîcheur
+
+- Après une restauration interrompue, une ancienne lecture datée dans le futur devenait « récente » quand l'horloge la rattrapait.
+- Chaque restauration porte maintenant un numéro. Un dossier prouve son marquage en portant ce numéro. **Aucune date n'est plus comparée.**
+- Seule une vraie relecture rétablit la fraîcheur de sa destination. Finir un marquage interrompu ne l'efface pas.
+
+### CA-611-18 : une erreur sans rapport était effacée
+
+- La reprise effaçait toute erreur contenant « trop volumineux ». Elle n'efface plus que l'erreur exacte d'un dossier précis, quand la reprise entière a réussi et que ce dossier se relit.
+- La décision est prise sous le verrou : une nouvelle erreur arrivée entre-temps est gardée. Ce cas, que ChatGPT n'avait pas joué, est confirmé sur le onzième candidat.
+
+### Défauts voisins trouvés et corrigés
+
+1. Une ligne reprise d'un dossier clos avant la restauration gardait sa lecture comme récente.
+2. Une erreur qui peut partir seule remplaçait une autre erreur, ensuite perdue. L'ancienne est maintenant gardée et affichée.
+3. Un projet restauré sans son fichier d'état n'était pas marqué.
+4. Un état de projet illisible laissait les lectures passer pour récentes.
+5. Une seconde restauration qui échoue tout de suite laissait croire aux lectures de la première.
+6. Une destination relue avant la fin du marquage était refusée ou oubliée.
+
+### Les preuves
+
+- Code figé : `c8497d56653d2af20a107a342638b508abbe4d35`.
+- 74 essais ajoutés dans `tests/test_change_dossier_persistence.py`. **55 échouent sur le onzième candidat**, mais tous ne prouvent pas un défaut. En définissant à vide trois noms internes nouveaux, il en reste 49 : 2 appellent encore une fonction qui n'existait pas, 5 n'attendent qu'un autre message, 2 comptent les écritures. **40 montrent un mauvais comportement.**
+- Coupures avant et après chaque écriture, l'une après l'autre : restauration, relecture, abandon, réintégration, réparation. L'état est relu depuis le disque.
+- Tailles exactes : 15 999 800, 15 999 990, 15 999 999, 16 000 000 et 16 000 001 octets.
+- Hors suite : 80 suites d'opérations tirées au hasard (coupures, horloge fausse, fichiers abîmés) et 24 parcours comparés entre dossier plein et dossier libre, sans écart.
+- Suites complètes : 6 424 essais réussis et 23 ignorés sur Python 3.12, autant sur 3.13 ; 267 cas publics identiques au onzième candidat ; sept parcours OpenClaw, 59 vérifications sur 59 (modèles et services simulés) ; 1 710 scripts Bash sans fuite. [Preuves](preuves/G11_6_MESURES_CANDIDAT_12.json).
+- **Un essai antérieur est adapté**, aucun n'est supprimé : `test_the_file_beside_is_bound_to_its_dossier`. Un dossier modifié à la main sous sa clôture était refusé avec le message « après sa clôture » ; il l'est toujours, avec le message commun « derniers états ». La protection est la même.
+
+### Format et compatibilité
+
+- Nouveaux éléments : `suites.json`, `restore_id` dans l'état du projet, `restored` dans un dossier, `before` dans une erreur de projet. Les anciens dossiers se lisent sans conversion.
+- Une restauration interrompue par une version précédente est reconnue et terminée.
+- Un fichier voisin écrit par le onzième candidat n'a pas de registre : son dossier est signalé comme incohérent. Cette version n'a jamais été publiée ni installée.
+- **Ne pas revenir à une version antérieure quand `suites.json` existe** : elle ignorerait la suite et pourrait montrer ouvert un dossier abandonné ici.
+
+### Limites
+
+- Si le fichier voisin **et** le registre disparaissent ensemble, rien ne signale la perte : le dossier plein ne peut plus recevoir de marque. De même, remettre ensemble trois anciens fichiers cohérents équivaut à restaurer une sauvegarde.
+- Une sauvegarde faite pendant une écriture peut contenir des fichiers désaccordés. Ils sont alors signalés, pas devinés.
+- Un dossier plein se lit plus lentement : environ 0,14 s au lieu de 0,05 s pour l'état d'un projet. Un dossier ordinaire ne change pas.
+- Les limites de la partie 18 sur les dossiers pleins restent valables.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 
