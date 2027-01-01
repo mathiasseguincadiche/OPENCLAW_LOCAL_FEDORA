@@ -32,7 +32,9 @@
 >
 > **Quatorzième candidat, 1er janvier 2027.** Ce défaut est corrigé ([partie 21](#21-quatorzième-candidat-ca-611-21)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : `GO_WITH_RESERVATIONS`. CA-611-21 est confirmé corrigé ; deux défauts mineurs restent (CA-611-22 et CA-611-23). Mathias a décidé de les corriger tout de suite. Le troisième jeu réservé n'a pas été ouvert.
 >
-> **Quinzième candidat, 1er janvier 2027.** Ces deux défauts sont corrigés, et la réserve sur l'abandon est réduite ([partie 22](#22-quinzième-candidat-ca-611-22-et-ca-611-23)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Quinzième candidat, 1er janvier 2027.** Ces deux défauts sont corrigés, et la réserve sur l'abandon est réduite ([partie 22](#22-quinzième-candidat-ca-611-22-et-ca-611-23)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : `GO_WITH_RESERVATIONS`. CA-611-22 et CA-611-23 sont confirmés corrigés ; trois défauts mineurs restent (CA-611-24 à CA-611-26). Mathias a décidé de les corriger avant la qualification. Le troisième jeu réservé n'a pas été ouvert.
+>
+> **Seizième candidat, 1er janvier 2027.** Ces trois défauts sont corrigés ([partie 23](#23-seizième-candidat-ca-611-24-à-ca-611-26)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -914,7 +916,7 @@ Au quatorzième candidat, un dossier dont le dépôt avait été changé à la m
 - **Conséquence.** Le dossier est abandonné sous le mauvais dépôt. Un recalcul demandé ensuite pour le vrai dépôt peut répondre `NOT_NEEDED` et effacer l'obligation.
 - **Que faire.** Quand un dossier est signalé incohérent, ne pas l'abandonner pour contourner l'erreur. Remettre d'abord les fichiers cohérents d'une sauvegarde complète.
 
-**Décision à prendre par Mathias :** accepter ou non cette réserve réduite, et le refus d'abandon qui l'accompagne. Elle n'est pas encore acceptée.
+**Décision à prendre par Mathias :** accepter ou non cette réserve réduite, et le refus d'abandon qui l'accompagne. Elle n'était pas encore acceptée à ce stade ; la suite est en [partie 23](#23-seizième-candidat-ca-611-24-à-ca-611-26).
 
 ### Les preuves
 
@@ -931,6 +933,64 @@ Au quatorzième candidat, un dossier dont le dépôt avait été changé à la m
 ### Limites
 
 Les limites des parties 20 et 21 restent valables, sauf celle sur l'abandon, remplacée par la réserve ci-dessus.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 23. Seizième candidat : CA-611-24 à CA-611-26
+
+ChatGPT a contre-audité le quinzième candidat (`967ddd0f`) : `GO_WITH_RESERVATIONS`. CA-611-22 et CA-611-23 sont confirmés corrigés. Trois défauts P3, non bloquants, ont été trouvés. Ils ont été reproduits sous Linux sur ce commit, avant toute correction.
+
+### CA-611-24 : un numéro de schéma approximatif était accepté
+
+- **Cause.** Pour Python, `true` et `1.0` sont égaux à `1`. Une liste ou un texte donnait une `TypeError`.
+- **Avant.** Un état de projet avec `"schema": true` ou `1.0` était lu comme valide.
+- **Maintenant.** Le type est vérifié avant la valeur. Un numéro absent ou d'un autre type, un numéro plus récent et un numéro plus ancien donnent trois refus différents. Rien n'est converti, et aucun fichier n'est modifié. Un état absent reste normal.
+- **Même règle aux endroits liés :** le fichier d'un dossier, et l'import d'un export. Un état importé avec `true` aurait été refusé à la lecture suivante.
+
+### CA-611-25 : un commit partagé passait pour une preuve d'appartenance
+
+- **Cause.** L'abandon d'un dossier abîmé était refusé dès que la copie locale de son commit manquait pour son dépôt et existait pour un autre. Or un fork a les mêmes commits. Et la copie initiale était reconnue même si son contenu avait changé.
+- **Avant.** Le dossier d'un dépôt dont la dernière analyse était juste ne pouvait pas être abandonné, et le message l'attribuait au fork.
+- **Maintenant.** Trois cas, dans cet ordre :
+  1. La dernière analyse d'un **autre** dépôt nomme le dossier : refus.
+  2. La dernière analyse de **son** dépôt le nomme, avec le même commit ou la même analyse : l'abandon est possible.
+  3. Aucune ne le nomme, et un autre dépôt suivi connaît aussi son commit : refus. Le message dit que rien ne départage les dépôts, sans en désigner un.
+- **Copie modifiée.** La présence d'une copie sert seulement à douter, jamais à prouver. Une copie modifiée n'est donc plus présentée comme intacte. L'analyse refuse toujours une copie de révision qui ne correspond plus à son manifeste.
+- **Plus prudent qu'avant** quand les deux dépôts ont le commit et qu'aucune analyse ne nomme le dossier : l'abandon était accepté, il est refusé. Il faut alors restaurer une sauvegarde.
+
+### CA-611-26 : une erreur de projet mal formée arrêtait la consultation
+
+- **Cause.** `project_error` était utilisé comme un objet sans vérifier son type.
+- **Avant.** Un texte, une liste ou un nombre donnait une `AttributeError`. Une valeur vide (`""`, `[]`, `0`, `{}`) passait pour « aucune erreur ». La reprise remplaçait ensuite l'erreur illisible par une autre.
+- **Maintenant.** La consultation continue et montre ce qui est établi. L'erreur illisible est signalée sans son contenu, interdit toute clôture, et reste dans le fichier à l'identique. Une nouvelle erreur la garde derrière elle. Si une partie est lisible, elle est montrée. La lecture s'arrête à deux niveaux.
+- **Mêmes défauts aux endroits liés, corrigés aussi :**
+  - Les lignes suivies pour chaque dépôt (`last_error`, `pending`, `last_analysis`, `remote`) provoquaient la même erreur, ou étaient ignorées.
+  - Une erreur de livraison effaçait une erreur indépendante valide, qui disparaissait avec elle. Elle est maintenant gardée.
+
+### Réserves de persistance : acceptées par Mathias
+
+Mathias a accepté les réserves de persistance déjà documentées, le 1er janvier 2027. Cette acceptation couvre la perte simultanée de certaines preuves, décrite dans les parties 20 à 22. Elle n'autorise aucun affaiblissement des contrôles d'intégrité, de publication ou de reprise.
+
+Pour l'abandon, il reste ce cas : le nom du dépôt est changé pour un autre dépôt suivi, le registre ne confirme plus le fichier, aucune dernière analyse ne nomme le dossier, **et** son commit n'est plus connu pour aucun autre dépôt suivi (ou l'analyse porte sur une livraison sans commit). Le recalcul dû pour le vrai dépôt peut alors être oublié. Il faut restaurer une sauvegarde complète plutôt qu'abandonner.
+
+### Les preuves
+
+- Code figé : `39a29fc4715853cdb4b4e5954c0f6f4124353dbf`. Un seul fichier du logiciel change : `change_dossier.py`. Aucun registre, format, droit ni dépendance n'est ajouté.
+- 53 essais ajoutés dans `tests/test_change_dossier_state.py`. Sur le quinzième candidat, 43 échouent sur un comportement, 3 seulement sur le message, et 7 témoins réussissent déjà.
+- Les fichiers sont comparés octet par octet après chaque refus et chaque consultation.
+- Suite complète, Python 3.12 et 3.13 : 6 531 essais réussis, 23 ignorés, aucun échec.
+- 267 cas publics : résultats identiques au quinzième candidat, cas par cas.
+- 1 710 scripts valides comparés au vrai Bash : aucune fuite.
+- Sept parcours OpenClaw, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- 80 suites d'opérations tirées au hasard et 24 parcours comparés entre dossier plein et dossier libre : aucun écart. Ces scripts ne sont pas dans le dépôt.
+- Mesures : [`preuves/G11_6_MESURES_CANDIDAT_16.json`](preuves/G11_6_MESURES_CANDIDAT_16.json).
+- Aucun essai antérieur n'est modifié ni supprimé.
+
+### Limites
+
+- Une erreur illisible ne part pas toute seule : il faut remettre une sauvegarde cohérente.
+- L'intégrité de la copie initiale est contrôlée par l'inventaire du projet, pas par l'abandon.
+- Les autres limites des parties 20 à 22 restent valables.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 

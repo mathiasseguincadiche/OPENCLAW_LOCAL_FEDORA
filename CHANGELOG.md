@@ -36,6 +36,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Treizième candidat, 1er janvier 2027 (CA-611-19 et CA-611-20) : un dossier plein dont le fichier principal manque est signalé au lieu de disparaître, et l'export incomplet est refusé. Un dossier illisible empêche d'annoncer que toutes les destinations sont relues. [Détail](docs/validation/G11_6_RESULTATS.md#20-treizième-candidat-ca-611-19-et-ca-611-20).
 - Quatorzième candidat, 1er janvier 2027 (CA-611-21) : le dépôt indiqué par un dossier abîmé n'est cru que si le registre le confirme. Un recalcul dû n'est plus oublié, et l'abandon ne peut plus attribuer ce dossier à un dépôt que l'état du projet contredit. [Détail](docs/validation/G11_6_RESULTATS.md#21-quatorzième-candidat-ca-611-21).
 - Quinzième candidat, 1er janvier 2027 (CA-611-22 et CA-611-23) : une entrée mal formée du registre ne prouve plus rien, et un état de projet mal formé fait refuser l'abandon avec sa raison. La copie locale d'un commit dit aussi à quel dépôt appartient un dossier abîmé. [Détail](docs/validation/G11_6_RESULTATS.md#22-quinzième-candidat-ca-611-22-et-ca-611-23).
+- Seizième candidat, 1er janvier 2027 (CA-611-24 à CA-611-26) : le numéro de schéma doit être exact, un commit partagé avec un fork ne désigne plus le propriétaire d'un dossier, et une erreur illisible est signalée et gardée au lieu d'arrêter la consultation. [Détail](docs/validation/G11_6_RESULTATS.md#23-seizième-candidat-ca-611-24-à-ca-611-26).
 
 ### Repérage des conséquences, huitième candidat — 30 décembre 2026
 
