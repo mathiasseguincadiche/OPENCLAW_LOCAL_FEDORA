@@ -28,7 +28,9 @@
 >
 > **Douzième candidat, 31 décembre 2026.** Les trois défauts sont corrigés ([partie 19](#19-douzième-candidat-ca-611-16-à-ca-611-18)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : ces trois corrections sont confirmées, mais `NO_GO` pour deux autres défauts (CA-611-19 et CA-611-20). Le troisième jeu réservé n'a pas été ouvert.
 >
-> **Treizième candidat, 1er janvier 2027.** Les deux défauts sont corrigés ([partie 20](#20-treizième-candidat-ca-611-19-et-ca-611-20)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Treizième candidat, 1er janvier 2027.** Les deux défauts sont corrigés ([partie 20](#20-treizième-candidat-ca-611-19-et-ca-611-20)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : ces deux corrections sont confirmées, mais `NO_GO` pour un défaut restant (CA-611-21). Le troisième jeu réservé n'a pas été ouvert.
+>
+> **Quatorzième candidat, 1er janvier 2027.** Ce défaut est corrigé ([partie 21](#21-quatorzième-candidat-ca-611-21)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -832,6 +834,57 @@ La reprise recopiait l'incohérence dans l'état du projet. L'erreur y restait a
 - Si le fichier principal d'un dossier plein est perdu **sans sauvegarde**, le projet reste consultable, mais l'export, l'analyse et l'envoi y restent refusés. Ce dossier ne peut pas être abandonné : il n'y a plus rien à clore.
 - Un dossier ordinaire illisible bloque toujours l'état de tout le projet, et le dit, comme avant.
 - Les autres limites des parties 18 et 19 restent valables.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 21. Quatorzième candidat : CA-611-21
+
+ChatGPT a contre-audité le treizième candidat (`f3a33252`). Les corrections CA-611-19 et CA-611-20 sont confirmées. Verdict : `NO_GO`, pour un défaut P2. ChatGPT l'a reproduit sous Windows, avec une adaptation locale de certaines fonctions du système. Il a été reproduit à l'identique sous Linux, sur ce commit, avant toute correction.
+
+### Le défaut
+
+- **Reproduction.** Un dossier plein de `example/ops`, avec un recalcul dû. Dans son fichier principal, seul le nom du dépôt est changé à la main.
+- **Attendu.** Le recalcul est refusé et reste dû.
+- **Obtenu.** L'incohérence était vue, mais attribuée au dépôt modifié. Le dossier sortait de l'inventaire de son vrai dépôt. Le recalcul répondait `NOT_NEEDED`, et l'obligation `context_stale` était effacée du disque.
+- **Cause.** Le dépôt était lu dans le fichier que l'on venait de juger incohérent. Un fichier lisible n'est pas un fichier intègre.
+- La garde des publications refusait toujours l'envoi : aucun envoi non autorisé n'a été démontré.
+
+### La correction
+
+- Le dépôt d'un dossier incohérent n'est retenu que si `suites.json` confirme encore l'empreinte de ce contenu, et si le nom est valide. Sinon il est **inconnu**, et aucun inventaire complet n'est possible.
+- L'empreinte est celle du contenu, comme avant : une autre mise en forme ne change rien.
+- L'état à venir (`next`) ne compte que s'il a été annoncé depuis un état enregistré.
+- Si seule la suite est perdue, le dépôt reste connu : les autres dépôts ne sont pas bloqués.
+- `NOT_NEEDED` reste possible quand l'inventaire est fiable. Un recalcul préparé reste dû jusqu'à sa fin.
+- Un seul fichier du logiciel change : `change_dossier.py`. Aucun registre, format ni droit n'est ajouté.
+
+### Deux effets de la même cause, reproduits et corrigés
+
+- **Plantage.** Un nom de dépôt remplacé par une liste ou un objet arrêtait l'état du projet avec une `TypeError`. L'incohérence est maintenant signalée normalement.
+- **Abandon.** Abandonner le dossier modifié l'attribuait pour de bon à l'autre dépôt. Il manquait alors dans l'historique du vrai dépôt. L'abandon est maintenant refusé, sans rien modifier, dans un seul cas : le registre ne confirme pas le fichier, **et** l'état du projet ne suit pas ce dépôt ou attribue le dossier à un autre. Dans les autres cas, l'abandon reste possible comme avant.
+
+**Décision à confirmer par Mathias :** ce refus restreint un peu l'abandon. Pour en sortir, il faut remettre les fichiers d'une sauvegarde.
+
+### Les preuves
+
+- Code figé : `c06dee3805dd371a4b2491dcdfc2e5d418ea91a7`.
+- 20 essais ajoutés dans `tests/test_change_dossier_repository.py`. 13 échouent sur le treizième candidat, tous sur un comportement. Dans 3 de ces 13, le nom affiché était juste, mais plus rien ne le prouvait.
+- Les 7 autres sont des témoins, déjà réussis avant : recalcul mené jusqu'au bout, `NOT_NEEDED` légitime, suite seule perdue, écriture en cours.
+- Suite complète, Python 3.12 et 3.13 : 6 461 essais réussis, 23 ignorés, aucun échec.
+- 267 cas publics : résultats identiques au treizième candidat, cas par cas.
+- Sept parcours OpenClaw, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- 80 suites d'opérations tirées au hasard, avec pertes de fichiers et dépôts modifiés, et 24 parcours comparés entre dossier plein et dossier libre : aucun écart. Ces scripts ne sont pas dans le dépôt.
+- Mesures : [`preuves/G11_6_MESURES_CANDIDAT_14.json`](preuves/G11_6_MESURES_CANDIDAT_14.json).
+- Incident : une première version refusait l'abandon trop largement. Deux essais existants l'ont montré. La règle a été réduite, et ces essais sont inchangés.
+- Aucun essai antérieur n'est modifié ni supprimé.
+
+### Limites
+
+- Si le registre est perdu ou illisible, le dépôt d'un dossier plein n'est plus prouvé. L'export, l'analyse et l'envoi sont alors refusés pour tous les dépôts du projet, jusqu'à la réparation.
+- Les empreintes prouvent une concordance, pas une origine. Une modification coordonnée du dossier, de la suite et du registre n'est pas détectée.
+- Si le registre ne confirme plus le fichier et que le nom est changé pour un autre dépôt suivi, l'abandon n'est refusé que si la dernière analyse contredit ce nom.
+- Un dossier **ordinaire** n'est pas dans le registre : une modification valide de son fichier n'est pas détectée.
+- Les limites de la partie 20 restent valables. Aucune n'est encore acceptée par écrit par Mathias.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 
