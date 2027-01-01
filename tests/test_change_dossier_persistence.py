@@ -8,6 +8,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import json
+import shutil
 import threading
 from collections.abc import Callable
 from pathlib import Path
@@ -100,6 +101,31 @@ def test_the_journeys_of_the_counter_audit(desk: Desk, damage: str) -> None:  # 
     assert report["destination_freshness"] == "NOT_CHECKED_AFTER_RESTORE"
     assert report["destinations_read"] == {}
     assert report["errors"] or report["destinations_unread"]
+    sent = desk.writes()
+    cd.abandon_dossier(desk.reference, identifier, "Fin")  # and at 16 MB, it can still be ended
+    assert cd.load_dossier(desk.reference, identifier)["closed"]["state"] == "ABANDONNE"
+    assert desk.writes() == sent
+    assert all(row.stat().st_size <= LIMIT for row in path.parent.glob("*.json"))
+
+
+def fill_small(desk: Desk, dossier: dict[str, Any], patched: pytest.MonkeyPatch,  # noqa: F811
+               room: int = 0) -> None:
+    """A full dossier under a lower limit: the same paths as at 16 MB, which are tried too."""
+    size = max(len(serialize_json(dossier, compact=True)) + room, 6000)
+    patched.setattr(cd, "MAX_FILE_BYTES", size)
+    patched.setattr(cd, "_too_large", lambda _value: True)
+    dossier = copy.deepcopy(dossier)
+    dossier["history"].insert(0, {"at": cd.now(), "by": "operator", "action": "noter",
+                                  "item": None, "previous": None, "note": ""})
+    left = size - room - len(serialize_json(dossier, compact=True))
+    dossier["history"][0]["note"] = "x" * max(0, left)
+    write_json(cd.dossier_path(desk.reference, dossier["id"]), dossier, mode=0o600, compact=True)
+
+
+def small_full(desk: Desk, patched: pytest.MonkeyPatch) -> str:  # noqa: F811
+    dossier = published(desk)
+    fill_small(desk, dossier, patched)
+    return str(dossier["id"])
 
 
 def missing(_path: Path, beside: Path, _older: bytes) -> None:
@@ -135,19 +161,22 @@ DAMAGES = [missing, unreadable, foreign, older, edited, forgotten]
 @pytest.mark.parametrize("end", ["ouvert", "abandonne", "clos"])
 @pytest.mark.parametrize("damage", DAMAGES)
 def test_lost_last_states_are_said_and_never_guessed(
-        desk: Desk, damage: Callable[[Path, Path, bytes], None], end: str) -> None:  # noqa: F811
+        desk: Desk, monkeypatch: pytest.MonkeyPatch,  # noqa: F811
+        damage: Callable[[Path, Path, bytes], None], end: str) -> None:
     """Never fresh again, never open again; the others go on; a person can still end it."""
     dossier = published(desk)
     if end == "clos":
         full = neighbour(desk)
         cd.abandon_dossier(desk.reference, dossier["id"], "Place")
-        fill(desk, cd.load_dossier(desk.reference, full), LIMIT, compact=True)
+        fill_small(desk, cd.load_dossier(desk.reference, full), monkeypatch)
         with cd._lock(desk.reference):
             value = cd.load_dossier(desk.reference, full)
             cd._history(value, "noter", note="état de départ")
             cd._write(paths(desk, full)[0], value, required=True)
     else:
-        full = restored_full_from(desk, dossier)
+        full = dossier["id"]
+        fill_small(desk, dossier, monkeypatch)
+        cd.after_restore(desk.runtime)
     path, beside = paths(desk, full)
     before = beside.read_bytes()
     if damage is older and end == "ouvert":
@@ -195,27 +224,6 @@ def test_lost_last_states_are_said_and_never_guessed(
     assert all(row.stat().st_size <= LIMIT for row in path.parent.glob("*.json"))
 
 
-def restored_full_from(desk: Desk, dossier: dict[str, Any]) -> str:  # noqa: F811
-    fill(desk, dossier, 15_999_990, compact=True)
-    cd.after_restore(desk.runtime)
-    return str(dossier["id"])
-
-
-def small_full(desk: Desk, monkeypatch: pytest.MonkeyPatch, room: int = 0) -> str:  # noqa: F811
-    """The same thing with a lower limit: many small files are read faster."""
-    dossier = published(desk)
-    size = len(serialize_json(dossier, compact=True)) + room
-    monkeypatch.setattr(cd, "MAX_FILE_BYTES", max(size, 6000))
-    monkeypatch.setattr(cd, "_too_large", lambda _value: True)
-    fill_to = max(size, 6000) - room
-    dossier["history"].insert(0, {"at": cd.now(), "by": "operator", "action": "noter",
-                                  "item": None, "previous": None, "note": ""})
-    dossier["history"][0]["note"] = "x" * max(
-        0, fill_to - len(serialize_json(dossier, compact=True)))
-    write_json(cd.dossier_path(desk.reference, dossier["id"]), dossier, mode=0o600, compact=True)
-    return str(dossier["id"])
-
-
 def seen_on_disk(desk: Desk, identifier: str) -> tuple[Any, ...]:  # noqa: F811
     value = cd.load_dossier(desk.reference, identifier)
     row = _destination(desk, identifier)
@@ -242,15 +250,20 @@ STEPS: dict[str, Callable[[Desk, str], Any]] = {
 def test_an_interruption_leaves_the_state_before_or_the_state_after(
         opened: Any, monkeypatch: pytest.MonkeyPatch, name: str, after: bool) -> None:  # noqa: F811
     """Stopped before or after each file is written or removed, one after the other."""
+    one = opened(f"arret-{name}")
+    identifier = small_full(one, monkeypatch)
+    if name != "restaurer":
+        cd.after_restore(one.runtime)
+    before, limit = seen_on_disk(one, identifier), cd.MAX_FILE_BYTES
+    if name == "reparer":
+        paths(one, identifier)[1].unlink()
+    start = one.runtime.parent / "depart"
+    shutil.copytree(one.runtime, start, symlinks=True)
     for number in range(20):
+        shutil.rmtree(one.runtime)
+        shutil.copytree(start, one.runtime, symlinks=True)
+        cd.MAX_FILE_BYTES = limit
         with monkeypatch.context() as patched:
-            one = opened(f"arret-{name}-{number}")
-            identifier = small_full(one, patched)
-            if name != "restaurer":
-                cd.after_restore(one.runtime)
-            before = seen_on_disk(one, identifier)
-            if name == "reparer":
-                paths(one, identifier)[1].unlink()
             count = [0]
 
             def stop(original: Callable[..., Any], held: list[int] = count,
@@ -431,26 +444,29 @@ def no_room_on_disk(monkeypatch: pytest.MonkeyPatch, *names: str) -> Any:
         yield
 
 
-def dated(desk: Desk, at: str, *, full: bool) -> str:  # noqa: F811
+def dated(desk: Desk, at: str, full: str, patched: pytest.MonkeyPatch) -> str:  # noqa: F811
     dossier = published(desk)
     for item in dossier["items"]:
         for row in item.get("destinations", []):
             row |= {"at": at, "observed_at": at}
-    if full:
+    if full == "plein-16-Mo":
         fill(desk, dossier, 15_999_990, compact=True)
+    elif full == "plein":
+        fill_small(desk, dossier, patched)
     else:
         write_json(cd.dossier_path(desk.reference, dossier["id"]), dossier, mode=0o600)
     return str(dossier["id"])
 
 
-@pytest.mark.parametrize("full", [False, True], ids=["ordinaire", "plein"])
-@pytest.mark.parametrize("cut", [False, True], ids=["normale", "interrompue"])
-@pytest.mark.parametrize("read_at", ["2020-01-01T00:00:00+00:00", "2026-12-31T12:05:00+00:00",
-                                     "2099-01-01T00:00:00+00:00"])
+@pytest.mark.parametrize("read_at, cut, full", [
+    *[(read_at, cut, full) for full in ("ordinaire", "plein") for cut in (False, True)
+      for read_at in ("2020-01-01T00:00:00+00:00", "2026-12-31T12:05:00+00:00",
+                      "2099-01-01T00:00:00+00:00")],
+    ("2026-12-31T12:05:00+00:00", True, "plein-16-Mo")])
 def test_time_that_passes_proves_nothing(
         desk: Desk, monkeypatch: pytest.MonkeyPatch, clock: list[str],  # noqa: F811
-        read_at: str, cut: bool, full: bool) -> None:
-    identifier = dated(desk, read_at, full=full)
+        read_at: str, cut: bool, full: str) -> None:
+    identifier = dated(desk, read_at, full, monkeypatch)
     if cut:
         with no_room_on_disk(monkeypatch, "chg-", "suite"):
             assert cd.after_restore(desk.runtime) == 0
