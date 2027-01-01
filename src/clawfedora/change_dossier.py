@@ -107,14 +107,18 @@ class SchemaError(ChangeError):
 
 
 class SuiteError(SchemaError):
-    """The last states of one full dossier are missing, or are not the ones that go with it."""
+    """The files of one full dossier are missing, or do not go together. ``main_lost``: even the
+    dossier itself cannot be read, so its repository is unknown and nothing of it can be ended."""
 
-    def __init__(self, identifier: str, repository: Any = None) -> None:
-        super().__init__(
-            f"{identifier} : ses derniers états, gardés à côté, manquent ou ne correspondent pas. "
+    def __init__(self, identifier: str, repository: Any = None, *, main_lost: bool = False) -> None:
+        super().__init__(f"{identifier} : " + (
+            "son fichier principal manque ou est illisible, mais il est encore connu ici. "
+            "Rien n'est supposé : remettre ensemble les fichiers de ce dossier depuis une sauvegarde"
+            if main_lost else
+            "ses derniers états, gardés à côté, manquent ou ne correspondent pas. "
             "Rien n'est supposé : remettre ensemble les fichiers de ce dossier depuis une "
-            f"sauvegarde, ou `/changement abandonner {identifier} raison`")
-        self.identifier, self.repository = identifier, repository
+            f"sauvegarde, ou `/changement abandonner {identifier} raison`"))
+        self.identifier, self.repository, self.main_lost = identifier, repository, main_lost
 
 
 class ClosureError(ChangeError):
@@ -294,21 +298,41 @@ def _files_now(path: Path) -> list[tuple[int, int, int] | None]:
     return found
 
 
+def _read_main(path: Path, known: bool) -> dict[str, Any]:
+    """``known``: what is kept beside it proves that this dossier exists."""
+    try:
+        return _read(path)
+    except (OSError, ValueError) as exc:
+        if known:
+            raise SuiteError(path.stem, main_lost=True) from exc
+        raise
+
+
 def _read_whole(path: Path) -> dict[str, Any]:
     """A dossier and its last states. Missing, older or foreign ones are refused, never guessed."""
     while True:
         files = _files_now(path)
         _raw, entries = _register(path.parent)
-        value = _read(path)
-        if path.stem not in entries and not os.path.lexists(_beside(path)):
-            return value
+        known = path.stem in entries or os.path.lexists(_beside(path))
         try:
+            value = _read_main(path, known)
+            if not known:
+                return value
             note = _read_beside(path, value)
             pair = _pair_in_force(path, entries.get(path.stem), value, note)
             return _joined_with(value, note if pair[1] else None)
         except SuiteError:
             if _files_now(path) == files:
                 raise  # nobody was writing meanwhile: the files really disagree
+
+
+def _identifiers(folder: Path) -> list[str]:
+    """Every dossier that a file proves: its own, its last states, or their register."""
+    kept = {path.stem.removeprefix("suite-") for path in folder.glob("suite-chg-*.json")}
+    return sorted({path.stem for path in folder.glob("chg-*.json")
+                   if not path.name.endswith(".schema-0.json")}
+                  | {name for name in kept | set(_register(folder)[1])
+                     if IDENTIFIER.fullmatch(name)})
 
 
 def _write_register(folder: Path, entries: dict[str, Any]) -> None:
@@ -325,7 +349,7 @@ def _write_dossier(path: Path, value: dict[str, Any], *, mode: int, compact: boo
     raw, entries = _register(path.parent)
     if not beside and path.stem not in entries and not os.path.lexists(_beside(path)):
         return write_json(path, value, mode=mode, compact=compact)
-    old = _read(path)
+    old = _read_main(path, True)
     entry = entries.get(path.stem)
     if repair:
         in_force = entry.get("now") if isinstance(entry, dict) else None
@@ -733,11 +757,9 @@ def list_dossiers(project: Path, *, repository: str | None = None,
     if not folder.is_dir():
         return []
     rows = []
-    for path in sorted(folder.glob("chg-*.json")):
-        if path.name.endswith(".schema-0.json"):
-            continue
+    for identifier in _identifiers(folder):
         try:
-            value = load_dossier(project, path.stem)
+            value = load_dossier(project, identifier)
         except SuiteError as exc:
             if repository is not None and exc.repository not in {None, repository}:
                 continue
@@ -814,6 +836,8 @@ def save_dossier(project: Path, dossier: dict[str, Any], *,
 def _load_for_update(project: Path, identifier: str,
                      expected_sha256: str | None) -> tuple[dict[str, Any], str]:
     path = dossier_path(project, identifier)
+    if not path.is_file():
+        load_dossier(project, identifier)  # refused, and says what is missing
     raw = path.read_bytes()
     if _beside(path).is_file():
         raw += _beside(path).read_bytes()
@@ -1436,6 +1460,8 @@ def _without_suite(project: Path, identifier: str, lost: SuiteError) -> dict[str
     """What a person can still end when its last states are lost: nothing in it is called proven."""
     from clawfedora import change_publications
 
+    if lost.main_lost:
+        raise lost
     dossier = validate_dossier(_read(dossier_path(project, identifier)), project_id=project.name)
     if dossier.get("closed") is not None:
         raise lost
@@ -1652,6 +1678,7 @@ def _status_locked(project: Path) -> dict[str, Any]:
     marker = str(state.get("destination_freshness", "NOT_CHECKED"))
     before = _closed_before(state, dossiers)
     seen = change_publications.readings(dossiers, before)
+    unknown = [row.identifier for row in apart]
     return {
         "project_id": project.name,
         "state": global_state,
@@ -1662,11 +1689,13 @@ def _status_locked(project: Path) -> dict[str, Any]:
         "pending": pending,
         "errors": errors,
         "stale": stale,
-        "destination_freshness": _freshness(marker, seen),
+        "destination_freshness": _freshness(marker, seen, unknown),
         "destinations_read": seen["read"],
         "destinations_unread": seen["unread"],
+        "destinations_unknown": unknown,
         "notion_read": {repository: _notion_read(change_publications.readings(
-            [row for row in dossiers if row["source"]["repository"] == repository], before))
+            [row for row in dossiers if row["source"]["repository"] == repository], before),
+            [row.identifier for row in apart if row.repository in {None, repository}])
             for repository in state.get("repositories", {})},
         "repositories": state.get("repositories", {}),
     }
@@ -1675,20 +1704,22 @@ def _status_locked(project: Path) -> dict[str, Any]:
 SINCE = {"_AFTER_RESTORE": " depuis la restauration", "_AFTER_IMPORT": " depuis l'import"}
 
 
-def _freshness(marker: str, seen: dict[str, Any]) -> str:
+def _freshness(marker: str, seen: dict[str, Any], unknown: list[str]) -> str:
     """Said for the whole project, so only as good as its least known destination. ``READ`` means
-    read again, not conform: each line keeps its own state."""
+    read again, not conform: each line keeps its own state. ``unknown``: dossiers that cannot be
+    read, whose destinations nobody can name."""
     if not seen["read"]:
         return marker
     since = next((suffix for suffix in SINCE if marker.endswith(suffix)), "")
-    return ("PARTLY_READ" if seen["unread"] else "READ") + since
+    return ("PARTLY_READ" if seen["unread"] or unknown else "READ") + since
 
 
-def _notion_read(seen: dict[str, Any]) -> dict[str, Any] | None:
+def _notion_read(seen: dict[str, Any], unknown: list[str]) -> dict[str, Any] | None:
     if "notion" not in seen["read"]:
         return None
     return {"last_read": seen["read"]["notion"],
-            "unread": sum(place.startswith("notion:") for place in seen["unread"])}
+            "unread": sum(place.startswith("notion:") for place in seen["unread"]),
+            **({"unknown": unknown} if unknown else {})}
 
 
 def destinations_text(report: dict[str, Any]) -> str:
@@ -1699,6 +1730,9 @@ def destinations_text(report: dict[str, Any]) -> str:
     missing = "" if not unread else (
         f" ; {len(unread)} pas encore relue(s){since} : " + ", ".join(unread[:3])
         + (", …" if len(unread) > 3 else ""))
+    if unknown := report.get("destinations_unknown"):
+        missing += " ; état inconnu pour les destinations de " + ", ".join(unknown[:3]) + (
+            ", …" if len(unknown) > 3 else "")
     if not read:
         return freshness + missing
     return f"dernière relecture{since}, " + ", ".join(
@@ -1793,7 +1827,8 @@ def render_status(project: Path) -> str:
         seen = report["notion_read"][repository]
         notion = "non contrôlé." if seen is None else (
             f"dernier bloc suivi relu le {seen['last_read'][:16]} UTC"
-            + (f", {seen['unread']} autre(s) pas encore relu(s)." if seen["unread"] else "."))
+            + (f", {seen['unread']} autre(s) pas encore relu(s)" if seen["unread"] else "")
+            + (", d'autres peut-être : un dossier est illisible." if seen.get("unknown") else "."))
         github = row.get("remote", {}).get("github", "NEVER_CHECKED")
         if isinstance(github, dict):
             old = "" if github.get("remote_confirmed") is not False else \
@@ -1893,6 +1928,7 @@ def mentor_status(project: Path) -> dict[str, Any]:
             "destination_freshness": report["destination_freshness"],
             "destinations_read": report["destinations_read"],
             "destinations_unread": report["destinations_unread"][:20],
+            "destinations_unknown": report["destinations_unknown"][:20],
             "dossiers": dossiers, "dossiers_truncated": len(report["dossiers"]) > len(dossiers),
             "repositories": repositories,
             "scope": "COMPUTED_LOCALLY_WITHOUT_MODEL_ONLINE_OR_REMOTE_VERIFICATION",
@@ -4152,8 +4188,13 @@ def catch_up_safely(project: Path, repo_root: Path | None = None) -> dict[str, A
         missions = change_missions.collect_pending(project)
         _clear_full_error(project, seen, [*publications, *(
             str(row.get("reason", "")) for row in [*result["results"], *missions])])
-        return {**result, **({"publications": publications} if publications else {}),
+        lost: list[SuiteError] = []
+        list_dossiers(project, apart=lost)
+        return {**result, **({"incoherent": [str(row) for row in lost]} if lost else {}),
+                **({"publications": publications} if publications else {}),
                 **({"missions": missions} if missions else {})}
+    except SuiteError as exc:  # the files say it at each look: kept, it would outlive a repair
+        return {"status": "ERROR", "reason": str(exc)}
     except (OSError, ValueError, KeyError, TypeError) as exc:
         reason = _error_text(project, exc)
         with contextlib.suppress(OSError, ValueError):
