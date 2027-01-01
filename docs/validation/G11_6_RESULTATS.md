@@ -30,7 +30,9 @@
 >
 > **Treizième candidat, 1er janvier 2027.** Les deux défauts sont corrigés ([partie 20](#20-treizième-candidat-ca-611-19-et-ca-611-20)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : ces deux corrections sont confirmées, mais `NO_GO` pour un défaut restant (CA-611-21). Le troisième jeu réservé n'a pas été ouvert.
 >
-> **Quatorzième candidat, 1er janvier 2027.** Ce défaut est corrigé ([partie 21](#21-quatorzième-candidat-ca-611-21)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Quatorzième candidat, 1er janvier 2027.** Ce défaut est corrigé ([partie 21](#21-quatorzième-candidat-ca-611-21)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : `GO_WITH_RESERVATIONS`. CA-611-21 est confirmé corrigé ; deux défauts mineurs restent (CA-611-22 et CA-611-23). Mathias a décidé de les corriger tout de suite. Le troisième jeu réservé n'a pas été ouvert.
+>
+> **Quinzième candidat, 1er janvier 2027.** Ces deux défauts sont corrigés, et la réserve sur l'abandon est réduite ([partie 22](#22-quinzième-candidat-ca-611-22-et-ca-611-23)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -885,6 +887,50 @@ ChatGPT a contre-audité le treizième candidat (`f3a33252`). Les corrections CA
 - Si le registre ne confirme plus le fichier et que le nom est changé pour un autre dépôt suivi, l'abandon n'est refusé que si la dernière analyse contredit ce nom.
 - Un dossier **ordinaire** n'est pas dans le registre : une modification valide de son fichier n'est pas détectée.
 - Les limites de la partie 20 restent valables. Aucune n'est encore acceptée par écrit par Mathias.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 22. Quinzième candidat : CA-611-22 et CA-611-23
+
+ChatGPT a contre-audité le quatorzième candidat (`a8fc8f7d`) : `GO_WITH_RESERVATIONS`. CA-611-21 est confirmé corrigé. Deux défauts P3, non bloquants, ont été trouvés. Ils ont été reproduits à l'identique sous Linux sur ce commit, avant toute correction.
+
+### CA-611-22 : une preuve mal formée était acceptée
+
+- **Avant.** Une entrée de `suites.json` comme `["not-a-digest", {}]` suffisait pour croire l'état annoncé ensuite, et donc le dépôt du dossier.
+- **Maintenant.** Un couple ne compte que s'il a la forme écrite par ClawFedora : deux éléments, une empreinte SHA-256, puis une empreinte ou rien. L'état à venir ne compte pas si l'état enregistré est mal formé.
+- **Récupération inchangée.** Seule l'identification du dépôt est plus stricte. Un couple de fichiers réellement présent se lit et se confirme comme avant, même si l'état précédent est absent (réparation après perte du registre).
+
+### CA-611-23 : un état de projet mal formé arrêtait l'abandon
+
+- **Avant.** Une dernière analyse remplacée par une liste non vide, un texte ou un nombre donnait une `AttributeError`. Une valeur vide (`[]`, `0`) passait pour « aucune analyse », et l'abandon était accepté. Un numéro de schéma de type invalide donnait une `TypeError`.
+- **Maintenant.** L'abandon est refusé avec sa raison, et aucun fichier n'est modifié. « Aucune analyse » (`null`) reste une valeur normale.
+
+### Réserve sur l'abandon : réduite, pas supprimée
+
+Au quatorzième candidat, un dossier dont le dépôt avait été changé à la main pour un autre dépôt **suivi** pouvait être abandonné sous ce nom, si aucune dernière analyse ne disait le contraire. Le recalcul dû pour le vrai dépôt pouvait alors être oublié.
+
+- **Preuve déjà présente.** ClawFedora garde la copie locale de chaque commit sous son dépôt. Si le commit du dossier n'est pas gardé pour le dépôt indiqué, mais l'est pour un autre dépôt suivi, l'abandon est maintenant refusé. Aucun registre ni format n'est ajouté.
+- **Ce qui reste possible.** Il faut réunir tout ceci : le nom est changé pour un autre dépôt suivi, le registre ne confirme plus le fichier, aucune dernière analyse ne nomme ce dossier, **et** la copie locale ne départage pas les dépôts. C'est le cas si elle est absente ou modifiée, si les deux dépôts ont ce commit, ou si l'analyse porte sur une livraison sans commit.
+- **Conséquence.** Le dossier est abandonné sous le mauvais dépôt. Un recalcul demandé ensuite pour le vrai dépôt peut répondre `NOT_NEEDED` et effacer l'obligation.
+- **Que faire.** Quand un dossier est signalé incohérent, ne pas l'abandonner pour contourner l'erreur. Remettre d'abord les fichiers cohérents d'une sauvegarde complète.
+
+**Décision à prendre par Mathias :** accepter ou non cette réserve réduite, et le refus d'abandon qui l'accompagne. Elle n'est pas encore acceptée.
+
+### Les preuves
+
+- Code figé : `f827845708472e4694f2577d11e9b1b264579acd`. Un seul fichier du logiciel change : `change_dossier.py`.
+- 17 essais ajoutés dans `tests/test_change_dossier_proofs.py`. 12 échouent sur le quatorzième candidat, tous sur un comportement. Les 5 autres sont des témoins déjà réussis : preuves valides, transitions récupérables, abandons légitimes.
+- Les fichiers sont comparés octet par octet après chaque refus.
+- Suite complète, Python 3.12 et 3.13 : 6 478 essais réussis, 23 ignorés, aucun échec.
+- 267 cas publics : résultats identiques au quatorzième candidat, cas par cas.
+- Sept parcours OpenClaw, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- 80 suites d'opérations tirées au hasard, avec pertes de fichiers et dépôts modifiés, et 24 parcours comparés entre dossier plein et dossier libre : aucun écart. Ces scripts ne sont pas dans le dépôt.
+- Mesures : [`preuves/G11_6_MESURES_CANDIDAT_15.json`](preuves/G11_6_MESURES_CANDIDAT_15.json).
+- Aucun essai antérieur n'est modifié ni supprimé.
+
+### Limites
+
+Les limites des parties 20 et 21 restent valables, sauf celle sur l'abandon, remplacée par la réserve ci-dessus.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 
