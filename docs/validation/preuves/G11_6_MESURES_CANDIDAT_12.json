@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "date": "2026-12-31",
+ "date": "2027-01-01",
  "mesure_par": "Claude, développeur du moteur : non indépendant",
  "commit_du_code": "c8497d56653d2af20a107a342638b508abbe4d35",
  "main_integree": "d64f013f95861580a69754b7dbfab08731921a90",
@@ -285,14 +285,14 @@
   "commit": "c8497d56653d2af20a107a342638b508abbe4d35"
  },
  "etats_sur_disque": {
-  "essais_ajoutes": 74,
+  "essais_ajoutes": 75,
   "sur_le_onzieme": {
-   "echecs_tels_quels": 55,
-   "echecs_noms_internes_definis_a_vide": 49,
+   "echecs_tels_quels": 56,
+   "echecs_noms_internes_definis_a_vide": 50,
    "dont_fonction_absente": 2,
    "dont_message_seul": 5,
    "dont_nombre_d_ecritures": 2,
-   "mauvais_comportement": 40
+   "mauvais_comportement": 41
   },
   "tailles_octets": [
    15999800,
@@ -319,6 +319,26 @@
     "onzieme": 51.3,
     "douzieme": 142.4
    }
+  },
+  "essais_ajoutes_rejoues_au_commit_fige": {
+   "python-3.12.3": 75,
+   "python-3.13.18": 75,
+   "duree_s": {
+    "avant": 248.5,
+    "apres": 116.6
+   }
   }
+ },
+ "commit_fige": "6f95553ed8f4f63cbc2237d3745900e04519c3d3",
+ "note_commit": "src/ identique entre commit_du_code et commit_fige ; seul tests/test_change_dossier_persistence.py change",
+ "ci_precedente": {
+  "commit": "6fe2878c97f5bada59474eabd0aea738fc156a85",
+  "resultat": "NON VERTE : trois contrôles arrêtés à 20 minutes",
+  "arretes": [
+   "python-3.12",
+   "python-3.13",
+   "fedora-45-contract"
+  ],
+  "essais_en_echec": 0
  }
 }

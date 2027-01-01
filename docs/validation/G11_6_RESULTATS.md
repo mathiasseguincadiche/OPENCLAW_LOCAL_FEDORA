@@ -755,12 +755,13 @@ La règle est maintenant : **un état n'est cru que s'il est prouvé. Sinon, il 
 
 ### Les preuves
 
-- Code figé : `c8497d56653d2af20a107a342638b508abbe4d35`.
-- 74 essais ajoutés dans `tests/test_change_dossier_persistence.py`. **55 échouent sur le onzième candidat**, mais tous ne prouvent pas un défaut. En définissant à vide trois noms internes nouveaux, il en reste 49 : 2 appellent encore une fonction qui n'existait pas, 5 n'attendent qu'un autre message, 2 comptent les écritures. **40 montrent un mauvais comportement.**
+- Code figé : `6f95553ed8f4f63cbc2237d3745900e04519c3d3`. Sous `src/`, il est identique à `c8497d56653d2af20a107a342638b508abbe4d35`, sur lequel les campagnes locales ont été jouées ; seul le nouveau fichier d'essais est plus rapide.
+- 75 essais ajoutés dans `tests/test_change_dossier_persistence.py`. **56 échouent sur le onzième candidat**, mais tous ne prouvent pas un défaut. En définissant à vide trois noms internes nouveaux, il en reste 50 : 2 appellent encore une fonction qui n'existait pas, 5 n'attendent qu'un autre message, 2 comptent les écritures. **41 montrent un mauvais comportement.**
 - Coupures avant et après chaque écriture, l'une après l'autre : restauration, relecture, abandon, réintégration, réparation. L'état est relu depuis le disque.
 - Tailles exactes : 15 999 800, 15 999 990, 15 999 999, 16 000 000 et 16 000 001 octets.
 - Hors suite : 80 suites d'opérations tirées au hasard (coupures, horloge fausse, fichiers abîmés) et 24 parcours comparés entre dossier plein et dossier libre, sans écart.
-- Suites complètes : 6 424 essais réussis et 23 ignorés sur Python 3.12, autant sur 3.13 ; 267 cas publics identiques au onzième candidat ; sept parcours OpenClaw, 59 vérifications sur 59 (modèles et services simulés) ; 1 710 scripts Bash sans fuite. [Preuves](preuves/G11_6_MESURES_CANDIDAT_12.json).
+- Suites complètes de `c8497d56` : 6 424 essais réussis et 23 ignorés sur Python 3.12, autant sur 3.13 ; 267 cas publics identiques au onzième candidat ; sept parcours OpenClaw, 59 vérifications sur 59 (modèles et services simulés) ; 1 710 scripts Bash sans fuite. [Preuves](preuves/G11_6_MESURES_CANDIDAT_12.json).
+- **Première CI non verte, le 31 décembre (`6fe2878c`).** `python-3.12`, `python-3.13` et `fedora-45-contract` ont dépassé leur durée maximale de 20 minutes et ont été arrêtés. Aucun essai n'avait échoué ; Fedora les avait tous finis. Cause : machines lentes et nouveaux essais trop longs (248 s). Ils passent à 117 s : la plupart utilisent une petite limite, et les cas clés restent joués à 16 Mo. La durée autorisée n'est pas modifiée.
 - **Un essai antérieur est adapté**, aucun n'est supprimé : `test_the_file_beside_is_bound_to_its_dossier`. Un dossier modifié à la main sous sa clôture était refusé avec le message « après sa clôture » ; il l'est toujours, avec le message commun « derniers états ». La protection est la même.
 
 ### Format et compatibilité
