@@ -250,6 +250,16 @@ def _register(folder: Path) -> tuple[bytes, dict[str, Any]]:
     return raw, entries if value.get("schema") == 1 and isinstance(entries, dict) else {}
 
 
+def _is_digest(value: Any) -> bool:
+    return isinstance(value, str) and HEX64.fullmatch(value) is not None
+
+
+def _is_pair(pair: Any) -> bool:
+    """Two fingerprints as the register writes them; a dossier alone has no second one."""
+    return isinstance(pair, list) and len(pair) == 2 and _is_digest(pair[0]) \
+        and (pair[1] is None or _is_digest(pair[1]))
+
+
 def _established_repository(entry: Any, value: dict[str, Any]) -> str | None:
     """The repository of a dossier whose pair of files disagrees, when the register still vouches
     for this very content. Readable is not enough: nothing may be set aside on its word alone.
@@ -257,7 +267,7 @@ def _established_repository(entry: Any, value: dict[str, Any]) -> str | None:
     vouched = []
     for key in ("now", "next"):
         pair = entry.get(key) if isinstance(entry, dict) else None
-        if not isinstance(pair, list) or len(pair) != 2 or not isinstance(pair[0], str):
+        if pair is None or not _is_pair(pair):
             break
         vouched.append(pair[0])
     if _digest(value) not in vouched:
@@ -1475,17 +1485,38 @@ def abandon_dossier(project: Path, identifier: str, note: str, *,
         return dossier
 
 
-def _contradicted(project: Path, identifier: str, repository: str) -> bool:
-    """The state of the project does not follow this repository, or says that the latest analysis
-    of another one wrote this dossier."""
+def _doubt(project: Path, dossier: dict[str, Any]) -> str | None:
+    """Why what the project already keeps does not let this dossier end under the repository it
+    names: no proof is asked for, but one that says otherwise, or cannot be read, is enough."""
+    repository = dossier["source"]["repository"]
     try:
         rows = _load_state(project)["repositories"]
+    except (OSError, ValueError, TypeError):
+        return "l'état de suivi du projet est illisible"
+    for name, row in rows.items():
+        last = row.get("last_analysis") if isinstance(row, dict) else row
+        if not isinstance(row, dict) or last is not None and not (
+                isinstance(last, dict) and "dossier_id" in last
+                and isinstance(last["dossier_id"], str | None)):
+            return f"l'état de suivi du projet est incohérent pour {name}"
+        if name != repository and last is not None and last["dossier_id"] == dossier["id"]:
+            return f"la dernière analyse de {name} a écrit ce dossier"
+    if repository not in rows:
+        return "le projet ne suit pas le dépôt que son fichier principal indique"
+    commit = _reference_commit(dossier["source"]["target"])
+    if commit is not None and not _keeps(project, repository, commit):
+        for name in rows:
+            if name != repository and _keeps(project, name, commit):
+                return f"la copie locale de son commit est celle de {name}"
+    return None
+
+
+def _keeps(project: Path, repository: str, commit: str) -> bool:
+    try:
+        _snapshot_for_ref(project, repository, {"commit": commit})
     except (OSError, ValueError):
-        return True  # nothing can confirm it
-    return repository not in rows or any(
-        name != repository and isinstance(row, dict)
-        and (row.get("last_analysis") or {}).get("dossier_id") == identifier
-        for name, row in rows.items())
+        return False
+    return True
 
 
 def _without_suite(project: Path, identifier: str, lost: SuiteError) -> dict[str, Any]:
@@ -1497,12 +1528,11 @@ def _without_suite(project: Path, identifier: str, lost: SuiteError) -> dict[str
     dossier = validate_dossier(_read(dossier_path(project, identifier)), project_id=project.name)
     if dossier.get("closed") is not None:
         raise lost
-    if lost.repository is None and _contradicted(
-            project, identifier, dossier["source"]["repository"]):
+    if lost.repository is None and (doubt := _doubt(project, dossier)):
         raise ChangeError(
-            f"{identifier} : abandon refusé, l'état du projet contredit ou ne confirme pas le "
-            "dépôt que son fichier principal indique. Rien n'a été modifié : remettre ensemble "
-            "les fichiers de ce dossier depuis une sauvegarde") from lost
+            f"{identifier} : abandon refusé, {doubt}. Le dépôt de ce dossier n'est pas établi. "
+            "Rien n'a été modifié : remettre ensemble les fichiers du projet depuis une "
+            "sauvegarde") from lost
     change_publications.unsettle(dossier, "derniers états du dossier perdus : à vérifier à la main")
     _history(dossier, "derniers-etats-perdus", by="reprise", reason=str(lost))
     return dossier
