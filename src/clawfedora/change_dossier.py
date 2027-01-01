@@ -250,6 +250,27 @@ def _register(folder: Path) -> tuple[bytes, dict[str, Any]]:
     return raw, entries if value.get("schema") == 1 and isinstance(entries, dict) else {}
 
 
+def _established_repository(entry: Any, value: dict[str, Any]) -> str | None:
+    """The repository of a dossier whose pair of files disagrees, when the register still vouches
+    for this very content. Readable is not enough: nothing may be set aside on its word alone.
+    The pair to come only counts when it was announced from a registered one."""
+    vouched = []
+    for key in ("now", "next"):
+        pair = entry.get(key) if isinstance(entry, dict) else None
+        if not isinstance(pair, list) or len(pair) != 2 or not isinstance(pair[0], str):
+            break
+        vouched.append(pair[0])
+    if _digest(value) not in vouched:
+        return None
+    source = value.get("source")
+    declared = source.get("repository") if isinstance(source, dict) else None
+    try:
+        return declared if isinstance(declared, str) \
+            and source_connectors._safe_repo(declared) == declared else None
+    except ValueError:
+        return None
+
+
 def _pair_in_force(path: Path, entry: Any, value: dict[str, Any],
                    note: dict[str, Any] | None) -> list[str | None]:
     """The registered pair these two files are. Contents are compared, not their layout."""
@@ -259,17 +280,14 @@ def _pair_in_force(path: Path, entry: Any, value: dict[str, Any],
         return there
     if next_ == [there[0], None]:  # written whole again: what is left beside is already in it
         return [there[0], None]
-    source = value.get("source")
-    raise SuiteError(path.stem, source.get("repository") if isinstance(source, dict) else None)
+    raise SuiteError(path.stem, _established_repository(entry, value))
 
 
-def _read_beside(path: Path, value: dict[str, Any]) -> dict[str, Any] | None:
+def _read_beside(path: Path, entry: Any, value: dict[str, Any]) -> dict[str, Any] | None:
     try:
         return _read(_beside(path)) if os.path.lexists(_beside(path)) else None
     except (OSError, ValueError) as exc:
-        source = value.get("source")
-        raise SuiteError(path.stem, source.get("repository") if isinstance(source, dict)
-                         else None) from exc
+        raise SuiteError(path.stem, _established_repository(entry, value)) from exc
 
 
 def _joined_with(value: dict[str, Any], note: dict[str, Any] | None) -> dict[str, Any]:
@@ -318,8 +336,9 @@ def _read_whole(path: Path) -> dict[str, Any]:
             value = _read_main(path, known)
             if not known:
                 return value
-            note = _read_beside(path, value)
-            pair = _pair_in_force(path, entries.get(path.stem), value, note)
+            entry = entries.get(path.stem)
+            note = _read_beside(path, entry, value)
+            pair = _pair_in_force(path, entry, value, note)
             return _joined_with(value, note if pair[1] else None)
         except SuiteError:
             if _files_now(path) == files:
@@ -359,7 +378,7 @@ def _write_dossier(path: Path, value: dict[str, Any], *, mode: int, compact: boo
     elif entry is None and not os.path.lexists(_beside(path)):
         in_force = [_digest(old), None]
     else:
-        in_force = _pair_in_force(path, entry, old, _read_beside(path, old))
+        in_force = _pair_in_force(path, entry, old, _read_beside(path, entry, old))
     change = _delta(old, value)
     note = {"schema": 1, "dossier": _digest(old), "change": change}
     if beside and (len(serialize_json(note)) > MAX_FILE_BYTES
@@ -401,7 +420,7 @@ def _confirm_register(project: Path) -> None:
             with contextlib.suppress(OSError, ValueError):  # said by the status of the project
                 path = dossier_path(project, name)
                 value = _read(path)
-                pair = _pair_in_force(path, entry, value, _read_beside(path, value))
+                pair = _pair_in_force(path, entry, value, _read_beside(path, entry, value))
                 settled[name] = {"now": pair}
                 if pair[1] is None:
                     _beside(path).unlink(missing_ok=True)
@@ -1456,6 +1475,19 @@ def abandon_dossier(project: Path, identifier: str, note: str, *,
         return dossier
 
 
+def _contradicted(project: Path, identifier: str, repository: str) -> bool:
+    """The state of the project does not follow this repository, or says that the latest analysis
+    of another one wrote this dossier."""
+    try:
+        rows = _load_state(project)["repositories"]
+    except (OSError, ValueError):
+        return True  # nothing can confirm it
+    return repository not in rows or any(
+        name != repository and isinstance(row, dict)
+        and (row.get("last_analysis") or {}).get("dossier_id") == identifier
+        for name, row in rows.items())
+
+
 def _without_suite(project: Path, identifier: str, lost: SuiteError) -> dict[str, Any]:
     """What a person can still end when its last states are lost: nothing in it is called proven."""
     from clawfedora import change_publications
@@ -1465,6 +1497,12 @@ def _without_suite(project: Path, identifier: str, lost: SuiteError) -> dict[str
     dossier = validate_dossier(_read(dossier_path(project, identifier)), project_id=project.name)
     if dossier.get("closed") is not None:
         raise lost
+    if lost.repository is None and _contradicted(
+            project, identifier, dossier["source"]["repository"]):
+        raise ChangeError(
+            f"{identifier} : abandon refusé, l'état du projet contredit ou ne confirme pas le "
+            "dépôt que son fichier principal indique. Rien n'a été modifié : remettre ensemble "
+            "les fichiers de ce dossier depuis une sauvegarde") from lost
     change_publications.unsettle(dossier, "derniers états du dossier perdus : à vérifier à la main")
     _history(dossier, "derniers-etats-perdus", by="reprise", reason=str(lost))
     return dossier
