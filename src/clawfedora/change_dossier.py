@@ -19,7 +19,7 @@ from collections import Counter
 from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 from clawfedora import (
     document_impact,
@@ -56,6 +56,8 @@ MAX_FILE_BYTES = 16_000_000
 FULL = "trop volumineux pour être relu"
 REGISTER = "suites.json"
 RESTORE_FAILED = "restauration : "
+UNREADABLE = ("enregistrement illisible ou incohérent dans l'état du projet, conservé tel quel : "
+              "remettre les fichiers du projet depuis une sauvegarde")
 CARRIED = "lue avant la restauration ou l'import"
 RESTORED = "sauvegarde restaurée, peut-être plus ancienne que la destination"
 LEVELS = {"mineur", "normal", "structurant"}
@@ -142,6 +144,12 @@ def _read(path: Path, *, maximum: int = MAX_FILE_BYTES) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise SchemaError(f"objet JSON requis: {path.name}")
     return value
+
+
+def _schema(value: dict[str, Any]) -> int | None:
+    """A number as it is written here. For Python, ``true`` and ``1.0`` equal 1: not for a file."""
+    schema = value.get("schema")
+    return schema if type(schema) is int else None
 
 
 def _digest(value: Any) -> str:
@@ -610,7 +618,7 @@ def _validate_item(value: Any, *, position: int) -> dict[str, Any]:
 
 
 def validate_dossier(value: Any, *, project_id: str | None = None) -> dict[str, Any]:
-    if not isinstance(value, dict) or value.get("schema") != SCHEMA:
+    if not isinstance(value, dict) or _schema(value) != SCHEMA:
         raise SchemaError("version de schéma de dossier non comprise")
     _identifier(value.get("id"))
     if project_id is not None and value.get("project_id") != project_id:
@@ -703,9 +711,9 @@ def load_dossier(project: Path, identifier: str) -> dict[str, Any]:
 def _stored(project: Path, identifier: str) -> dict[str, Any]:
     path = dossier_path(project, identifier)
     value = _read_whole(path)
-    if value.get("schema", 0) > SCHEMA:
+    if (_schema(value) or 0) > SCHEMA:
         raise SchemaError("version de schéma plus récente refusée sans modification")
-    if value.get("schema") == 0:
+    if _schema(value) == 0:
         value = _migrate(value, project)
     return validate_dossier(value, project_id=project.name)
 
@@ -723,6 +731,52 @@ def _restore_of(state: dict[str, Any]) -> str | None:
     if state.get("restore_id"):
         return str(state["restore_id"])
     return "version-anterieure" if _restore_unfinished(state) else None
+
+
+def _says(error: Any) -> TypeGuard[dict[str, Any]]:
+    """A project error as it is written here, whatever it keeps behind it."""
+    return isinstance(error, dict) and error.get("scope") in (None, "delivery") \
+        and isinstance(error.get("reason"), str) and bool(error["reason"].strip())
+
+
+def _project_errors(state: dict[str, Any]) -> list[dict[str, Any]]:
+    """The project error and the one kept behind it. What cannot be read is still an error: it is
+    said without its content, and it never passes for a delivery that will be done again."""
+    rows: list[dict[str, Any]] = []
+    error = state.get("project_error")
+    while error is not None:
+        if len(rows) == 2 or not isinstance(error, dict):
+            return [*rows, {"at": None, "scope": None, "reason": UNREADABLE}]
+        reason = error.get("reason")
+        told = isinstance(reason, str) and reason.strip()
+        rows.append({"at": error.get("at") if isinstance(error.get("at"), str) else None,
+                     "scope": error.get("scope") if _says(error) else None,
+                     "reason": reason if _says(error) else
+                     f"{reason} ({UNREADABLE})" if told else UNREADABLE})
+        error = error.get("before")
+    return rows
+
+
+def _unreadable_part(error: Any) -> Any:
+    """What nobody could read in this error, to be kept as it is; ``None`` when all of it is."""
+    if error is None or not _says(error):
+        return error
+    before = error.get("before")
+    return None if _says(before) and before.get("before") is None else before
+
+
+def _delivery_error(state: dict[str, Any]) -> bool:
+    error = state.get("project_error")
+    return _says(error) and error.get("scope") == "delivery"
+
+
+def _sound_row(row: Any) -> TypeGuard[dict[str, Any]]:
+    """What is followed for a repository has the types every reader expects."""
+    if not isinstance(row, dict) or any(not isinstance(row.get(key), dict | None) for key in (
+            "last_analysis", "pending", "last_error", "baseline", "remote")):
+        return False
+    return isinstance((row.get("last_error") or {}).get("target"), dict | None) \
+        and isinstance((row.get("remote") or {}).get("github"), dict | str | None)
 
 
 def _restore_failed(error: Any) -> bool:
@@ -1113,6 +1167,8 @@ def _analysis_blockers(project: Path, dossier: dict[str, Any],
     repository = dossier["source"]["repository"]
     row = state.get("repositories", {}).get(repository, {})
     blockers: list[dict[str, Any]] = []
+    if not _sound_row(row):
+        row = {"last_error": {"reason": UNREADABLE}}
     if isinstance(row.get("pending"), dict):
         blockers.append({
             "item": None, "state": "ANALYSE_EN_ATTENTE",
@@ -1130,14 +1186,14 @@ def _analysis_blockers(project: Path, dossier: dict[str, Any],
             "target": None, "repository": repository,
         })
     blockers.extend(_staleness(project, repository, row, dossier))
-    project_error = state.get("project_error")
     repositories = state.get("repositories", {})
-    if isinstance(project_error, dict) and (
-            project_error.get("scope") != "delivery" or set(repositories) == {repository}):
+    project_error = next((error for error in _project_errors(state) if error["scope"] != "delivery"
+                          or set(repositories) == {repository}), None)
+    if project_error is not None:
         blockers.append({
             "item": None, "state": "ANALYSE_PROJET_EN_ERREUR",
             "target": None, "repository": repository,
-            "reason": project_error.get("reason"),
+            "reason": project_error["reason"],
         })
     return blockers
 
@@ -1494,7 +1550,7 @@ def _doubt(project: Path, dossier: dict[str, Any]) -> str | None:
     except (OSError, ValueError, TypeError):
         return "l'état de suivi du projet est illisible"
     for name, row in rows.items():
-        last = row.get("last_analysis") if isinstance(row, dict) else row
+        last = row.get("last_analysis") if isinstance(row, dict) else None
         if not isinstance(row, dict) or last is not None and not (
                 isinstance(last, dict) and "dossier_id" in last
                 and isinstance(last["dossier_id"], str | None)):
@@ -1503,20 +1559,26 @@ def _doubt(project: Path, dossier: dict[str, Any]) -> str | None:
             return f"la dernière analyse de {name} a écrit ce dossier"
     if repository not in rows:
         return "le projet ne suit pas le dépôt que son fichier principal indique"
+    own = rows[repository].get("last_analysis")
     commit = _reference_commit(dossier["source"]["target"])
-    if commit is not None and not _keeps(project, repository, commit):
-        for name in rows:
-            if name != repository and _keeps(project, name, commit):
-                return f"la copie locale de son commit est celle de {name}"
-    return None
+    if own is not None and own["dossier_id"] == dossier["id"] and (
+            _reference_commit(own.get("target")) == commit
+            or any(row.get("id") == own.get("analysis_id") for row in dossier.get("analyses", []))):
+        return None
+    shared = [name for name in rows
+              if name != repository and commit is not None and _knows(project, name, commit)]
+    return None if not shared else (
+        "aucune dernière analyse ne dit à quel dépôt il appartient, et son commit est aussi connu "
+        "pour " + ", ".join(shared))
 
 
-def _keeps(project: Path, repository: str, commit: str) -> bool:
-    try:
-        _snapshot_for_ref(project, repository, {"commit": commit})
-    except (OSError, ValueError):
-        return False
-    return True
+def _knows(project: Path, repository: str, commit: str) -> bool:
+    """A copy of this commit is kept for this repository. Forks share commits and a copy may have
+    been changed since: this raises a doubt, it never says whose dossier it is."""
+    with contextlib.suppress(OSError, ValueError):
+        if github_refresh._initial(project, repository)[1] == commit:
+            return True
+    return (github_refresh._directory(project, repository) / commit).is_dir()
 
 
 def _without_suite(project: Path, identifier: str, lost: SuiteError) -> dict[str, Any]:
@@ -1548,9 +1610,12 @@ def _load_state(project: Path) -> dict[str, Any]:
     if not path.exists():
         return _empty_state(project)
     value = _read(path)
-    if value.get("schema", 0) > STATE_SCHEMA:
+    schema = _schema(value)
+    if schema is None:
+        raise SchemaError("état de suivi sans numéro de schéma valide, refusé sans modification")
+    if schema > STATE_SCHEMA:
         raise SchemaError("état de suivi plus récent refusé sans modification")
-    if value.get("schema") != STATE_SCHEMA or value.get("project_id") != project.name:
+    if schema != STATE_SCHEMA or value.get("project_id") != project.name:
         raise SchemaError("état de suivi incompatible")
     if not isinstance(value.get("repositories"), dict):
         raise SchemaError("registre des dépôts invalide")
@@ -1563,7 +1628,7 @@ def _repo_state(state: dict[str, Any], repository: str) -> dict[str, Any]:
         "last_analysis": None, "pending": None, "last_error": None,
         "remote": {"github": "NEVER_CHECKED", "notion": "NOT_CHECKED"},
     })
-    if not isinstance(row, dict):
+    if not _sound_row(row):
         raise SchemaError("état de dépôt invalide")
     return row
 
@@ -1703,12 +1768,13 @@ def _status_locked(project: Path) -> dict[str, Any]:
     stale: list[dict[str, Any]] = []
     analysed = False
     complete = read_json(project / "project.json").get("status") == "COMPLETE"
-    project_error = state.get("project_error")
-    if project_error and (complete or project_error.get("scope") != "delivery"):
-        errors.append({"repository": None, **project_error})
-        if project_error.get("before"):
-            errors.append({"repository": None, **project_error["before"]})
-    for repository, row in state.get("repositories", {}).items():
+    errors.extend({"repository": None, **error} for error in _project_errors(state)
+                  if complete or error["scope"] != "delivery")
+    repositories: dict[str, dict[str, Any]] = {
+        name: row if _sound_row(row) else {} for name, row in state["repositories"].items()}
+    errors.extend({"repository": name, "reason": UNREADABLE}
+                  for name, row in state["repositories"].items() if not _sound_row(row))
+    for repository, row in repositories.items():
         pending_row = row.get("pending")
         if pending_row and (complete or pending_row.get("kind") != "delivery"):
             pending.append({"repository": repository, **pending_row})
@@ -1764,8 +1830,8 @@ def _status_locked(project: Path) -> dict[str, Any]:
         "notion_read": {repository: _notion_read(change_publications.readings(
             [row for row in dossiers if row["source"]["repository"] == repository], before),
             [row.identifier for row in apart if row.repository in {None, repository}])
-            for repository in state.get("repositories", {})},
-        "repositories": state.get("repositories", {}),
+            for repository in repositories},
+        "repositories": repositories,
     }
 
 
@@ -3529,18 +3595,23 @@ def _record_project_error(project: Path, reason: str, *, scope: str | None = Non
                 tempfile.gettempdir(), "<temp>"
             )[:1000],
         }
-        # An error that can leave by itself never takes the place of one that cannot.
-        if isinstance(last, dict) and last.get("scope") is None and (
-                _full_dossier(state["project_error"]) or _restore_failed(state["project_error"])):
-            kept = last.get("before") if _full_dossier(last) or _restore_failed(last) else last
-            if kept:
-                state["project_error"]["before"] = kept
+        # An error that can leave by itself never takes the place of one that cannot, and none
+        # takes the place of what could not be read.
+        kept = _unreadable_part(last)
+        if _says(last) and _leaves(state["project_error"]):
+            kept = last.get("before") if _leaves(last) else last
+        if kept is not None:
+            state["project_error"]["before"] = kept
         _write(project / STATE, state)
 
 
+def _leaves(error: dict[str, Any]) -> bool:
+    return error.get("scope") == "delivery" or bool(_full_dossier(error)) or _restore_failed(error)
+
+
 def _clear_delivery_error(state: dict[str, Any]) -> None:
-    if (state.get("project_error") or {}).get("scope") == "delivery":
-        state["project_error"] = None
+    if _delivery_error(state):
+        state["project_error"] = state["project_error"].get("before")
 
 
 def _package_records(package: dict[str, Any]) -> list[dict[str, Any]]:
@@ -3713,7 +3784,7 @@ def prepare_delivery(repo_root: Path | None, project: Path) -> dict[str, Any]:
         }
         row["pending"] = pending
         row["last_error"] = None
-        state["project_error"] = None
+        state["project_error"] = _unreadable_part(state.get("project_error"))
         _write(project / STATE, state)
         return {"status": "PREPARED", "pending": pending}
 
@@ -3784,8 +3855,7 @@ def _cancel_unvalidated(project: Path, repository: str) -> bool:
             return False
         row["pending"] = None
         row["last_error"] = None
-        if (state.get("project_error") or {}).get("scope") == "delivery":
-            state["project_error"] = None
+        _clear_delivery_error(state)
         _write(project / STATE, state)
         return True
 
@@ -3883,9 +3953,8 @@ def catch_up(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
             results.append(process_pending(project, repository)
                            if prepared["status"] in {"PREPARED", "PENDING"} else prepared)
             continue
-        project_error = state.get("project_error") or {}
         if (read_json(project / "project.json").get("status") == "COMPLETE"
-                and project_error.get("scope") == "delivery"):
+                and _delivery_error(state)):
             prepared = prepare_delivery_safely(repo_root, project)
             results.append(process_pending(project, repository)
                            if prepared["status"] in {"PREPARED", "PENDING"} else prepared)
@@ -3926,7 +3995,7 @@ def analyse_project(project: Path, repository: str | None = None, *,
             return process_pending(project, repository)
     manifest = read_json(project / "project.json")
     error = row.get("last_error") or {}
-    delivery_error = (state.get("project_error") or {}).get("scope") == "delivery" or bool(
+    delivery_error = _delivery_error(state) or bool(
         (error.get("target") or {}).get("delivery")
     )
     if manifest.get("status") == "COMPLETE" and delivery_error:
@@ -4033,9 +4102,9 @@ def import_project(project: Path, source: Path) -> dict[str, Any]:
     from clawfedora import change_publications
 
     envelope = _read(source)
-    if envelope.get("schema", 0) > SCHEMA:
+    if (_schema(envelope) or 0) > SCHEMA:
         raise SchemaError("format d'export plus récent refusé sans modification")
-    if envelope.get("schema") != 1 or envelope.get("kind") != "clawfedora-change-export" \
+    if _schema(envelope) != 1 or envelope.get("kind") != "clawfedora-change-export" \
             or envelope.get("privacy") != "PRIVATE":
         raise SchemaError("format d'export incompatible")
     digest = envelope.pop("payload_sha256", None)
@@ -4069,7 +4138,7 @@ def import_project(project: Path, source: Path) -> dict[str, Any]:
         dossiers_by_id[value["id"]] = value
     documentary_map = _validate_import_map(envelope.get("documentary_map"))
     imported_state = copy.deepcopy(envelope.get("state"))
-    if not isinstance(imported_state, dict) or imported_state.get("schema") != STATE_SCHEMA:
+    if not isinstance(imported_state, dict) or _schema(imported_state) != STATE_SCHEMA:
         raise SchemaError("état de suivi importé invalide")
     imported_state["project_id"] = project.name
     imported_state["destination_freshness"] = "NOT_CHECKED_AFTER_IMPORT"
@@ -4233,6 +4302,8 @@ def _clear_full_error(project: Path, seen: Any, failures: list[str]) -> None:
         return
     with _lock(project):
         state = _load_state(project)
+        if not all(_sound_row(row) for row in state["repositories"].values()):
+            return
         said = [*failures, *(str((row.get("last_error") or {}).get("reason", ""))
                              for row in state["repositories"].values())]
         if state.get("project_error") != seen or any(f"{identifier}.json" in row for row in said):
