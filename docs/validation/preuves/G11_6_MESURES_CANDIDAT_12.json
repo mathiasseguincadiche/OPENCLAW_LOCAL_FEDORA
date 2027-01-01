@@ -331,14 +331,25 @@
  },
  "commit_fige": "6f95553ed8f4f63cbc2237d3745900e04519c3d3",
  "note_commit": "src/ identique entre commit_du_code et commit_fige ; seul tests/test_change_dossier_persistence.py change",
- "ci_precedente": {
-  "commit": "6fe2878c97f5bada59474eabd0aea738fc156a85",
-  "resultat": "NON VERTE : trois contrôles arrêtés à 20 minutes",
-  "arretes": [
-   "python-3.12",
-   "python-3.13",
-   "fedora-45-contract"
-  ],
-  "essais_en_echec": 0
- }
+ "ci_precedentes": [
+  {
+   "commit": "6fe2878c97f5bada59474eabd0aea738fc156a85",
+   "resultat": "NON VERTE : trois contrôles arrêtés à 20 minutes",
+   "arretes": [
+    "python-3.12",
+    "python-3.13",
+    "fedora-45-contract"
+   ],
+   "essais_en_echec": 0
+  },
+  {
+   "commit": "e41772bd5f80ca0cc1f77a483f23a559fd29bd50",
+   "resultat": "NON VERTE : python-3.12 arrêté deux fois à 20 minutes",
+   "arretes": [
+    "python-3.12"
+   ],
+   "essais_en_echec": 0,
+   "suite": "durée maximale portée à 35 minutes pour quatre contrôles, décision de Mathias"
+  }
+ ]
 }
