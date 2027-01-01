@@ -26,7 +26,9 @@
 >
 > **Onzième candidat, 31 décembre 2026.** Les trois défauts sont corrigés ([partie 18](#18-onzième-candidat-ca-611-13-à-ca-611-15)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : `NO_GO`, trois défauts (CA-611-16 à CA-611-18). Le troisième jeu réservé n'a pas été ouvert.
 >
-> **Douzième candidat, 31 décembre 2026.** Les trois défauts sont corrigés ([partie 19](#19-douzième-candidat-ca-611-16-à-ca-611-18)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Douzième candidat, 31 décembre 2026.** Les trois défauts sont corrigés ([partie 19](#19-douzième-candidat-ca-611-16-à-ca-611-18)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : ces trois corrections sont confirmées, mais `NO_GO` pour deux autres défauts (CA-611-19 et CA-611-20). Le troisième jeu réservé n'a pas été ouvert.
+>
+> **Treizième candidat, 1er janvier 2027.** Les deux défauts sont corrigés ([partie 20](#20-treizième-candidat-ca-611-19-et-ca-611-20)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -778,6 +780,58 @@ La règle est maintenant : **un état n'est cru que s'il est prouvé. Sinon, il 
 - Une sauvegarde faite pendant une écriture peut contenir des fichiers désaccordés. Ils sont alors signalés, pas devinés.
 - Un dossier plein se lit plus lentement : environ 0,14 s au lieu de 0,05 s pour l'état d'un projet. Un dossier ordinaire ne change pas.
 - Les limites de la partie 18 sur les dossiers pleins restent valables.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 20. Treizième candidat : CA-611-19 et CA-611-20
+
+ChatGPT a contre-audité le douzième candidat (`0e0c8fbc`). Les corrections CA-611-16 à CA-611-18 sont confirmées. Verdict : `NO_GO`, pour deux défauts bloquants. Ils ont été reproduits à l'identique sous Linux sur ce commit, avant toute correction.
+
+### CA-611-19 : un dossier encore connu pouvait disparaître sans un mot
+
+- **Cause.** L'inventaire ne regardait que les fichiers `chg-….json` présents. Si ce fichier disparaissait, la suite et le registre n'étaient même pas consultés.
+- **Avant.** Le dossier sortait de la liste sans erreur, et l'export réussissait sans lui.
+- **Maintenant.** L'inventaire réunit trois preuves déjà présentes : les dossiers, leurs suites et `suites.json`. Aucun registre n'est ajouté.
+- Un dossier connu dont le fichier principal manque ou est illisible est signalé, pour la personne, les agents et la reprise. Rien n'est reconstruit et aucun fichier restant n'est touché.
+- Son dépôt n'est plus connu : il n'est pas deviné. L'export, l'analyse et l'envoi sont donc refusés pour tout le projet. Les autres dossiers se consultent, se décident et s'abandonnent normalement.
+
+### CA-611-20 : le bilan se disait relu alors qu'un dossier était illisible
+
+- **Cause.** La fraîcheur était calculée sur les seuls dossiers lisibles.
+- **Avant.** `READ_AFTER_RESTORE`, avec aucune destination restante, à côté d'une erreur pourtant affichée.
+- **Maintenant.** Un dossier illisible empêche de dire « tout est relu ». L'état existant `PARTLY_READ` suffit, aucun état n'est ajouté.
+- Le bilan distingue les destinations relues, celles à relire, et les dossiers dont les destinations ne peuvent plus être établies (`destinations_unknown`, qui nomme les dossiers, pas des destinations supposées).
+- Les lectures prouvées des autres dossiers sont gardées. Réparer ou abandonner le dossier ne crée aucune lecture.
+
+### Défaut voisin corrigé
+
+La reprise recopiait l'incohérence dans l'état du projet. L'erreur y restait après la réparation, et prenait la place d'une erreur sans rapport. Elle est maintenant lue sur les fichiers à chaque consultation, et disparaît avec sa cause.
+
+### Les preuves
+
+- Code figé : `473e12cc3b866003bf729742f809e9699f0484a9`. Un seul fichier du logiciel change : `change_dossier.py`.
+- 16 essais ajoutés dans `tests/test_change_dossier_inventory.py`. 15 échouent sur le douzième candidat, mais tous ne prouvent pas un défaut : 3 butent seulement sur un champ nouveau, 1 sur un nom interne, 2 sur une phrase nouvelle. **9 montrent un mauvais comportement.** Parmi ces 9, un fichier principal illisible était déjà annoncé, mais il arrêtait tout le projet.
+- Suite complète, Python 3.12 et 3.13 : 6 441 essais réussis, 23 ignorés, aucun échec.
+- 267 cas publics : résultats identiques au douzième candidat, cas par cas.
+- Sept parcours OpenClaw, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- 80 suites d'opérations tirées au hasard, avec pertes de fichiers, et 24 parcours comparés entre dossier plein et dossier libre : aucun écart.
+- Mesures : [`preuves/G11_6_MESURES_CANDIDAT_13.json`](preuves/G11_6_MESURES_CANDIDAT_13.json).
+- Aucun essai antérieur n'est modifié ni supprimé.
+
+### Sauvegarder et restaurer sans rien perdre
+
+1. Sauvegarder l'ensemble avec la sauvegarde de ClawFedora, qui copie tout le dossier `context/`.
+2. Ne jamais remettre un seul fichier. `chg-….json`, `suite-chg-….json` et `suites.json` vont ensemble, et viennent de la même sauvegarde.
+3. Une sauvegarde cohérente est un **ancien état**. La restauration de ClawFedora marque ses lectures « à relire ». Des fichiers recopiés à la main ne sont pas marqués : relire alors les destinations.
+4. Ne pas revenir à une version de ClawFedora qui ne connaît pas `suites.json` tant que ce fichier existe. En cas de besoin, restaurer une sauvegarde complète faite avec cette ancienne version.
+
+### Limites, à accepter par Mathias
+
+- **Perte ensemble du fichier voisin et du registre.** ChatGPT l'a reproduite : un dossier plein abandonné redevient ouvert sans alerte. Plus rien ne prouve la perte. Aucun troisième registre n'est ajouté, par décision. La protection est la sauvegarde complète.
+- De même, un dossier **ordinaire** dont l'unique fichier est supprimé à la main ne laisse aucune preuve dans ces fichiers.
+- Si le fichier principal d'un dossier plein est perdu **sans sauvegarde**, le projet reste consultable, mais l'export, l'analyse et l'envoi y restent refusés. Ce dossier ne peut pas être abandonné : il n'y a plus rien à clore.
+- Un dossier ordinaire illisible bloque toujours l'état de tout le projet, et le dit, comme avant.
+- Les autres limites des parties 18 et 19 restent valables.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 
