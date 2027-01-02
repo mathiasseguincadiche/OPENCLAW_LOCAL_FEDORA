@@ -41,6 +41,7 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Dix-huitième candidat, 2 janvier 2027 (CA-611-31 à CA-611-34) : une empreinte vide ou malformée ne permet plus d'abandonner un dossier, une carte documentaire réparée laisse partir son erreur à la reprise, des règles malformées ne sont plus affichées, et une seconde erreur n'efface plus la première. [Détail](docs/validation/G11_6_RESULTATS.md#25-dix-huitième-candidat-ca-611-31-à-ca-611-34).
 - Dix-neuvième candidat, 2 janvier 2027 (CA-611-35 à CA-611-39) : une marque, une date ou un numéro de schéma mal écrit ne prouve plus rien, une livraison refusée n'est plus oubliée, et une erreur revenue pendant la reprise n'est plus levée avec l'ancienne. [Détail](docs/validation/G11_6_RESULTATS.md#26-dix-neuvième-candidat-ca-611-35-à-ca-611-39).
 - Vingtième candidat, 2 janvier 2027 (CA-611-40) : une livraison remplacée sur le disque avant son analyse n'est plus enregistrée sous l'empreinte de la première. Elle est refusée avec un message, ou analysée sous son propre nom si elle a été validée. [Détail](docs/validation/G11_6_RESULTATS.md#27-vingtième-candidat-ca-611-40).
+- Vingt et unième candidat, 2 janvier 2027 (CA-611-41) : après un refus, la reprise n'analyse plus qu'une livraison déjà approuvée. Toute autre livraison posée sur le disque attend une validation humaine. [Détail](docs/validation/G11_6_RESULTATS.md#28-vingt-et-unième-candidat-ca-611-41).
 
 ### Repérage des conséquences, huitième candidat — 30 décembre 2026
 

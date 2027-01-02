@@ -42,7 +42,9 @@
 >
 > **Dix-neuvième candidat, 2 janvier 2027.** Ces cinq défauts sont corrigés ([partie 26](#26-dix-neuvième-candidat-ca-611-35-à-ca-611-39)). Contre-audit de ChatGPT : ces corrections sont confirmées, mais `NO_GO` pour un défaut bloquant plus ancien (CA-611-40).
 >
-> **Vingtième candidat, 2 janvier 2027.** Ce défaut est corrigé ([partie 27](#27-vingtième-candidat-ca-611-40)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Vingtième candidat, 2 janvier 2027.** Ce défaut est corrigé ([partie 27](#27-vingtième-candidat-ca-611-40)). Contre-audit de ChatGPT : cette correction est confirmée, mais `NO_GO` pour un défaut bloquant plus ancien (CA-611-41).
+>
+> **Vingt et unième candidat, 2 janvier 2027.** Ce défaut est corrigé ([partie 28](#28-vingt-et-unième-candidat-ca-611-41)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -1281,10 +1283,92 @@ Un seul fichier du logiciel change, `change_dossier.py`.
 ### Limites
 
 - Une analyse mal nommée déjà écrite par une version antérieure n'est ni détectée ni corrigée : sa propre empreinte de contenu est cohérente. En cas de doute, refaire l'analyse après une nouvelle livraison validée.
-- Après un refus visible, la reprise prépare la livraison présente sur le disque à ce moment-là, même si ce n'est plus exactement celle qui avait été refusée. Elle porte toujours son propre nom. Règle ancienne, non modifiée.
+- Après un refus visible, la reprise prépare la livraison présente sur le disque à ce moment-là, même si ce n'est plus exactement celle qui avait été refusée. Elle porte toujours son propre nom. Règle ancienne, non modifiée. *Ajout du vingt et unième candidat : ChatGPT a montré que ce n'était pas une simple limite mais un défaut bloquant, CA-611-41. Il est corrigé en partie 28.*
 - Si l'erreur de livraison est cachée derrière une erreur devenue illisible, rien ne dit plus ce qui a été refusé : A reste en attente et il faut valider B de nouveau.
 - Un fichier posé dans `deliverables/` sans être nommé par le manifeste n'appartient pas à la livraison : il n'est ni analysé ni signalé par cette analyse.
 - Les autres limites des parties 20 à 26 restent valables, ainsi que les réserves acceptées par Mathias.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 28. Vingt et unième candidat : CA-611-41
+
+ChatGPT a contre-audité le vingtième candidat (`7844a288`, code `3cf29138`) : CA-611-40 est confirmé corrigé, mais `NO_GO` pour un défaut plus ancien.
+
+**Décision de Mathias :** une empreinte correcte prouve l'identité d'un contenu, pas sa validation humaine.
+
+### CA-611-41 (P2, bloquant) : un refus servait d'autorisation
+
+Reproduit sur `3cf29138` avant toute correction, avec `/changement reprendre` puis `/changement analyser` :
+
+1. la livraison A (`VERSION` 18) est préparée ;
+2. B (19) est refusée, car son manifeste est faux ;
+3. C (20) est posée sur le disque, avec un manifeste juste, sans aucune validation ;
+4. la reprise analyse C, efface le refus et prend C pour référence. Le dossier s'appelle « Livraison validée » et peut être clos.
+
+**Cause.** L'erreur de B disait seulement « une livraison est à refaire ». La reprise préparait alors ce qui se trouvait sur le disque, avec la même fonction que l'approbation finale.
+
+### La correction
+
+Un seul fichier du logiciel change, `change_dossier.py`. L'approbation finale d'une personne ne change pas. Une **reprise**, elle, n'accepte plus que trois livraisons :
+
+- celle qui attend déjà son analyse ;
+- la dernière analysée ;
+- celle dont les fichiers sont exactement ceux scellés par les **deux rapports d'audit** d'un projet livré.
+
+Cette troisième preuve existait déjà. Chaque audit note l'empreinte de tous les livrables. L'approbation finale exige que les deux audits soient réussis et à jour. Ensuite, le logiciel ne peut plus les réécrire sans une révision approuvée, qui les archive.
+
+Dans les autres cas, rien n'est analysé. Le refus reste affiché avec sa raison, la clôture est refusée, et la livraison qui attendait attend toujours.
+
+| Ce qui est sur le disque | Ce que fait la reprise |
+| --- | --- |
+| B réparée, scellée par les deux audits | Elle est analysée, sans nouvelle approbation |
+| B réparée, sans cette preuve | Elle est refusée : une nouvelle validation est nécessaire |
+| C, jamais validée | Elle est refusée |
+| Les fichiers de A remis en place | A est analysée sous son nom, le refus part |
+| C après une révision approuvée et une vraie validation | C est analysée sous son nom |
+
+### Solutions écartées
+
+- Noter l'empreinte de B dans l'erreur : un champ de plus, inutile quand le manifeste est illisible, et un refus n'est pas une approbation.
+- Croire l'état `COMPLETE`, une date ou un ordre supposé : rien de cela ne parle de ces fichiers.
+- Refaire tout l'audit à la reprise : un changement sans rapport dans `work/` bloquerait une livraison approuvée.
+- Toujours redemander une validation : inutile quand la preuve existe déjà.
+
+### Les preuves
+
+- Code figé : `71eabcb840e74e0322cf8d7110948b649198e096`. Aucun fichier de données, champ, registre, droit ni dépendance n'est ajouté.
+- 146 essais ajoutés dans `tests/test_change_dossier_approval.py`. Sur le vingtième candidat, 117 échouent : 114 sur le comportement, 3 parce qu'ils visent un nom interne nouveau. 29 témoins réussissent déjà. Tous passent ici.
+- Deux essais suivent le vrai parcours : audits, approbation finale, puis révision approuvée et nouvelle validation. Seules les réponses des modèles sont simulées.
+- La correction a été retirée partie par partie, de 13 façons : à chaque fois, au moins un essai échoue.
+- **Quatre endroits d'anciens essais sont adaptés** (liste plus bas). Aucune de leurs vérifications ne change.
+- **Concurrence.** Dans 40 suites, trois vrais processus reprennent pendant qu'un quatrième échange les fichiers : aucune livraison non approuvée n'a été analysée. 40 autres suites à cinq processus n'ont rien perdu. Ces scripts ne sont pas dans le dépôt. Les essais qui placent une action à un instant précis sont reproductibles, mais simulés.
+- **Anciens états.** 48 états écrits par le vrai code de huit versions antérieures sont lus et réparés. 16 autres contiennent une livraison refusée : une autre livraison n'y est jamais reprise, la bonne l'est si sa preuve existe.
+- Essais du dossier de changement joués aussi avec un compte ordinaire : 1 257 réussis, aucun échec.
+- Suite complète, Python 3.12 et 3.13 : 7 121 essais réussis, 23 ignorés, aucun échec.
+- 267 cas publics : résultats identiques au vingtième candidat, cas par cas.
+- 1 596 scripts valides comparés au vrai Bash : aucune fuite.
+- Sept parcours OpenClaw, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- 80 suites d'opérations tirées au hasard et 24 parcours comparés entre dossier plein et dossier libre : aucun écart. Ces scripts ne sont pas dans le dépôt.
+- Mesures : [`preuves/G11_6_MESURES_CANDIDAT_21.json`](preuves/G11_6_MESURES_CANDIDAT_21.json).
+
+### Les anciens essais adaptés
+
+Leurs projets synthétiques étaient marqués « livrés » sans les rapports d'audit qu'une vraie livraison laisse. Ils demandaient donc la reprise automatique d'une livraison que rien ne montrait approuvée : c'est le comportement contesté. Ils déposent maintenant ces deux rapports, pour B seulement :
+
+- `second_delivery` dans `test_change_dossier_trust.py` ;
+- `second_delivery_on` dans `test_change_dossier_delivery.py` ;
+- `test_a_refused_delivery_is_still_done_again_after_another_error` ;
+- `test_missing_manifest_is_visible_and_retried_by_reprise`.
+
+Les nouveaux essais jouent les mêmes situations sans la preuve et exigent le refus.
+
+### Limites
+
+- Les rapports d'audit prouvent une concordance, pas une signature : une falsification coordonnée à la main n'est pas détectée. Réserve déjà acceptée.
+- Une livraison non validée, déjà analysée par une version antérieure, compte comme « la dernière analysée ». Rien ne permet de la reconnaître.
+- Remettre les fichiers de A après une approbation de B refusée fait analyser A, sous son propre nom.
+- Tant qu'une livraison refusée n'est pas réglée, elle retarde aussi l'analyse d'un nouveau commit du même dépôt, comme avant.
+- Les autres limites des parties 20 à 27 restent valables, ainsi que les réserves acceptées par Mathias.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 

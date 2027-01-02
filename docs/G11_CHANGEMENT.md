@@ -41,6 +41,13 @@ Un doublon exige la même référence de départ, la même arrivée, le même co
 - remets les fichiers de la livraison préparée, puis lance `/changement reprendre` ;
 - ou rouvre le projet par une révision approuvée, puis valide la nouvelle livraison.
 
+**Si une livraison a été refusée.** Répare la cause, puis lance `/changement reprendre`.
+
+- **Les fichiers sont ceux que tu as approuvés :** l'analyse reprend, sans nouvelle approbation. Le logiciel les compare à ceux que les deux audits ont scellés.
+- **Les fichiers ne sont plus les mêmes, ou la preuve manque :** la reprise est refusée. Le message dit « aucune approbation connue ne porte sur la livraison présente sur le disque ». Un manifeste juste montre quels fichiers sont là, pas que tu les as validés.
+
+Pour débloquer, remets les fichiers approuvés et relance `/changement reprendre`, ou rouvre le projet par une révision approuvée et valide la nouvelle livraison. En attendant, rien n'est perdu : les analyses précédentes restent, et la clôture est refusée.
+
 **Après une erreur du projet.** Répare d'abord sa cause, puis lance `/changement reprendre`. Le logiciel revérifie lui-même cette cause précise : carte documentaire, ligne d'un dépôt, ou dossier nommé dans l'erreur. Si tout est juste, l'erreur part et la clôture redevient possible selon les règles habituelles. Une carte supprimée n'est pas une carte réparée : remets une carte valide. Deux erreurs sans rapport sont gardées séparément et partent chacune de son côté. Une erreur que le logiciel ne sait pas revérifier reste affichée : il faut remettre une sauvegarde cohérente. Aucune commande n'efface une erreur sur demande. Une livraison refusée reste signalée jusqu'à sa propre analyse : ni un commit, ni un recalcul, ni une autre erreur ne la font oublier. Si la même erreur revient pendant la reprise, elle reste affichée : relance `/changement reprendre`.
 
 Si une analyse échoue, la suivante repart de la dernière référence vraiment analysée : aucun changement n’est sauté.

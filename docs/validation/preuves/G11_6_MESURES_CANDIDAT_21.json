@@ -1,0 +1,401 @@
+{
+ "schema": 1,
+ "date": "2027-01-02",
+ "mesure_par": "Claude, développeur du moteur : non indépendant",
+ "commit_du_code": "71eabcb840e74e0322cf8d7110948b649198e096",
+ "main_integree": "d64f013f95861580a69754b7dbfab08731921a90",
+ "vingtieme_candidat_verdict": "NO_GO : CA-611-41 (P2, bloquant)",
+ "jeu_reserve": {
+  "troisieme": "NOT_RUN"
+ },
+ "moteur": {
+  "commit": "71eabcb840e74e0322cf8d7110948b649198e096",
+  "fichier_sha256": "6b1e4e043138150ecccad10d0a93a8011813f81bad1c3fa001c77d1a85d2db02",
+  "fichiers": {
+   "document_impact.py": "6b1e4e043138150ecccad10d0a93a8011813f81bad1c3fa001c77d1a85d2db02",
+   "document_signals.py": "3f982aa551299dcd6d5ba316d7c1b74da46afe9cfe30b639c1095dd9edf84e4d",
+   "document_states.py": "bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b",
+   "github_document_coherence.py": "1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19",
+   "github_document_links.py": "947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2"
+  },
+  "modifie_localement": false,
+  "nom": "clawfedora.document_impact.inspect"
+ },
+ "autres_empreintes": {
+  "change_dossier.py": "e42ac856162e21fab0603c1c7171386e0f420dd7d614b9265cc9220415dfd17f",
+  "change_publications.py": "b23eac835e81ef3a5f43003b1c538a7c49071d2365d6941e09d965a72c16e696",
+  "change_missions.py": "d1275bbc1f16b92ca2b389e8f67aad383f845ef39e464bea6de8c6a025c16e67",
+  "project_common.py": "01589dea1ed6f605dc99204fcd3517fbb627f88100c5d9bac9b687faf6652e31"
+ },
+ "jeu_connu_sha256": "4894801b3ac0e8dd844d5071bda94c4bd948190b7b9715984ac1d3c6b2e7aa52",
+ "duree": "Mesures ci-dessous prises machine chargée : ne pas les comparer.",
+ "vingt_et_unieme_candidat": {
+  "clf-annotes": {
+   "cas": 8,
+   "rappel": "6 / 6 (100.0%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "8 / 30 (26.7%)",
+   "lecture_moyenne": 3.75,
+   "lecture_maximum": 8,
+   "duree_totale_ms": 2613,
+   "duree_maximum_ms": 659
+  },
+  "clf-controle": {
+   "cas": 40,
+   "rappel": "61 / 125 (48.8%)",
+   "oublies_en_seconde_liste": 2,
+   "precision": "61 / 231 (26.4%)",
+   "lecture_moyenne": 5.78,
+   "lecture_maximum": 38,
+   "duree_totale_ms": 22425,
+   "duree_maximum_ms": 1981
+  },
+  "connu": {
+   "campagne_complete": true,
+   "cas_attendus": 54,
+   "cas_en_erreur": [],
+   "cas_executes": 54,
+   "cas_manquants": [],
+   "charge": {
+    "maximum": 14,
+    "moyenne": 2.4259,
+    "moyenne_depassee": false,
+    "par_taille": {
+     "1 à 4": {
+      "cas": 2,
+      "proposes": 2
+     },
+     "17 à 350": {
+      "cas": 25,
+      "proposes": 80
+     },
+     "5 à 16": {
+      "cas": 26,
+      "proposes": 73
+     },
+     "plus de 350": {
+      "cas": 1,
+      "proposes": 4
+     }
+    },
+    "plafonds_depasses": [],
+    "sans_plafond": [
+     "G11-SYN-033",
+     "G11-SYN-034"
+    ]
+   },
+   "couverture": {
+    "disponibles": 2075,
+    "ignores_sans_le_dire": 0,
+    "indisponibles": 2,
+    "lus": 1930,
+    "motifs": {
+     "NOT_AVAILABLE": 2,
+     "UNSUPPORTED_FORMAT": 145
+    },
+    "non_analysables": 67,
+    "non_lus": 147,
+    "par_type": {
+     ".docx": {
+      "documents": 33,
+      "lus": 0
+     },
+     ".drawio": {
+      "documents": 183,
+      "lus": 183
+     },
+     ".md": {
+      "documents": 1526,
+      "lus": 1525
+     },
+     ".png": {
+      "documents": 113,
+      "lus": 0
+     },
+     ".svg": {
+      "documents": 222,
+      "lus": 222
+     }
+    }
+   },
+   "detection": {
+    "attendues": 138,
+    "oubliees": 22,
+    "oubliees_non_analysables": 9,
+    "oubliees_signalees_non_lues": 9,
+    "par_nature": {
+     "DECLAREE": {
+      "attendues": 18,
+      "rappel": 1.0,
+      "retrouvees": 18
+     },
+     "DETERMINISTE": {
+      "attendues": 10,
+      "rappel": 1.0,
+      "retrouvees": 10
+     },
+     "IMPLICITE": {
+      "attendues": 110,
+      "rappel": 0.8,
+      "retrouvees": 88
+     }
+    },
+    "rappel": 0.8406,
+    "retrouvees": 116
+   },
+   "duree_totale_ms": 2639.33,
+   "pertinence": {
+    "illisibles_proposes": 0,
+    "inutiles": 32,
+    "par_classe": {
+     "NON_ANALYSABLE": 0,
+     "NON_CONCERNE": 32,
+     "OBLIGATOIRE": 116,
+     "POSSIBLE": 11
+    },
+    "pertinents": 127,
+    "precision": 0.7987,
+    "proposes": 159
+   },
+   "sans_consequence": {
+    "cas": 14,
+    "sans_suggestion_inutile": 10
+   },
+   "signaux": {
+    "a_consulter": {
+     "NON_ANALYSABLE": 0,
+     "NON_CONCERNE": 27,
+     "OBLIGATOIRE": 10,
+     "POSSIBLE": 1
+    },
+    "contradictions_a_tort": 0,
+    "contradictions_affirmees": 10,
+    "deterministes_prouvees": 10
+   }
+  },
+  "ops-annotes": {
+   "cas": 8,
+   "rappel": "22 / 41 (53.7%)",
+   "oublies_en_seconde_liste": 4,
+   "precision": "33 / 41 (80.5%)",
+   "lecture_moyenne": 5.12,
+   "lecture_maximum": 21,
+   "duree_totale_ms": 1171,
+   "duree_maximum_ms": 425
+  },
+  "ops-controle": {
+   "cas": 14,
+   "rappel": "36 / 121 (29.8%)",
+   "oublies_en_seconde_liste": 15,
+   "precision": "36 / 74 (48.6%)",
+   "lecture_moyenne": 5.29,
+   "lecture_maximum": 15,
+   "duree_totale_ms": 1912,
+   "duree_maximum_ms": 225
+  },
+  "petit-projet": {
+   "cas": 18,
+   "rappel": "11 / 12 (91.7%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "11 / 15 (73.3%)",
+   "lecture_moyenne": 0.83,
+   "lecture_maximum": 2,
+   "duree_totale_ms": 110,
+   "duree_maximum_ms": 12
+  },
+  "var-controle": {
+   "cas": 35,
+   "rappel": "19 / 32 (59.4%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "21 / 29 (72.4%)",
+   "lecture_moyenne": 0.83,
+   "lecture_maximum": 3,
+   "duree_totale_ms": 134,
+   "duree_maximum_ms": 7
+  },
+  "clf-reglage": {
+   "cas": 40,
+   "rappel": "64 / 158 (40.5%)",
+   "oublies_en_seconde_liste": 15,
+   "precision": "64 / 279 (22.9%)",
+   "lecture_moyenne": 6.97,
+   "lecture_maximum": 29,
+   "duree_totale_ms": 24413,
+   "duree_maximum_ms": 2022
+  },
+  "ops-reglage": {
+   "cas": 14,
+   "rappel": "16 / 101 (15.8%)",
+   "oublies_en_seconde_liste": 6,
+   "precision": "16 / 49 (32.7%)",
+   "lecture_moyenne": 3.5,
+   "lecture_maximum": 12,
+   "duree_totale_ms": 1781,
+   "duree_maximum_ms": 229
+  },
+  "var-reglage": {
+   "cas": 36,
+   "rappel": "29 / 34 (85.3%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "30 / 36 (83.3%)",
+   "lecture_moyenne": 1.0,
+   "lecture_maximum": 2,
+   "duree_totale_ms": 154,
+   "duree_maximum_ms": 7
+  }
+ },
+ "comparaison": {
+  "cas": 267,
+  "differences_avec_le_vingtieme": 0
+ },
+ "suite_locale": {
+  "python-3.12.3": {
+   "reussis": 7121,
+   "ignores": 23,
+   "echecs": 0
+  },
+  "python-3.13.18": {
+   "reussis": 7121,
+   "ignores": 23,
+   "echecs": 0
+  }
+ },
+ "parcours_openclaw": {
+  "modeles_et_services": "simulés",
+  "livraison_npm_verrou_sha256": "d4e4a6a638439ad002f922a23ae63f7e4f288fed77e2a7b1b682d739dd7e4156",
+  "verdicts_pass": {
+   "both": 7,
+   "chain": 12,
+   "isolation": 7,
+   "lost": 6,
+   "opsdesk": 14,
+   "partial": 6,
+   "stale": 7
+  },
+  "verdicts_autres": 0
+ },
+ "bash_reel": {
+  "graines": [
+   11211,
+   11212,
+   11213
+  ],
+  "scripts_valides": 1596,
+  "fuites": 0,
+  "commit": "71eabcb840e74e0322cf8d7110948b649198e096"
+ },
+ "compte_ordinaire": {
+  "essais": "tests/test_change_*.py",
+  "reussis": 1257,
+  "echecs": 0
+ },
+ "reproduction": {
+  "parcours": "17 analysée ; A (VERSION 18) préparée ; B (19) refusée, manifeste faux ; C (20) posée sans validation ; reprendre, puis analyser",
+  "sur_3cf29138": {
+   "reference": "celle de C",
+   "copies": [
+    "17",
+    "20"
+   ],
+   "refus": "effacé",
+   "cloture": "acceptée",
+   "A_remise": "n'est plus reprise"
+  },
+  "sur_le_vingt_et_unieme": {
+   "reference": "inchangée (17)",
+   "A": "attend toujours",
+   "copies": [
+    "17"
+   ],
+   "refus": "visible, avec sa raison",
+   "cloture": "refusée",
+   "A_remise": "analysée sous son nom",
+   "C_validee_par_une_personne": "analysée sous son nom"
+  }
+ },
+ "essais_nouveaux": {
+  "fichier": "tests/test_change_dossier_approval.py",
+  "sur_3cf29138": {
+   "essais": 146,
+   "echouent": 117,
+   "temoins_deja_reussis": 29,
+   "echecs_de_comportement": 114,
+   "echecs_dus_a_un_nom_interne": 3
+  },
+  "sur_le_vingt_et_unieme": {
+   "reussis": 146,
+   "echecs": 0
+  },
+  "correction_retiree_partie_par_partie": {
+   "essais_joues": 146,
+   "echecs": {
+    "A en attente": 3,
+    "verdict": 4,
+    "inventaire": 66,
+    "remplacement": 40,
+    "reprendre": 62,
+    "analyser": 10,
+    "toujours refuser": 50,
+    "carte changée": 3,
+    "contrôle entier": 116,
+    "dernière analysée": 6,
+    "projet livré": 1,
+    "deux rapports": 9,
+    "refus gardé comme erreur de livraison": 2
+   }
+  }
+ },
+ "essais_anciens_adaptes": {
+  "assertions_modifiees": 0,
+  "ajout": "approve() : les deux rapports d audit scellés qu une vraie approbation laisse sur le disque",
+  "endroits": [
+   "test_change_dossier_trust.py::second_delivery",
+   "test_change_dossier_delivery.py::second_delivery_on",
+   "test_change_dossier_errors.py::test_a_refused_delivery_is_still_done_again_after_another_error",
+   "test_change_delivery_integration.py::test_missing_manifest_is_visible_and_retried_by_reprise"
+  ]
+ },
+ "etats_des_versions_anterieures": {
+  "versions": [
+   "2aa0468f",
+   "fac0c35b",
+   "5aca70c0",
+   "c8497d56",
+   "8c97d667",
+   "9683ffc9",
+   "03859479",
+   "3cf29138"
+  ],
+  "etats": [
+   "base",
+   "reference",
+   "livraison",
+   "deux dossiers",
+   "restauration",
+   "import"
+  ],
+  "lus_repares_et_utilisables": 48,
+  "refuses": 0,
+  "livraison_refusee_puis_remplacee": {
+   "etats": 16,
+   "autre_livraison_refusee": 16,
+   "approuvee_reprise_une_fois_reparee": 8,
+   "sans_preuve_refusee": 8
+  }
+ },
+ "hors_suite": {
+  "suites_au_hasard": 80,
+  "parcours_plein_contre_libre": 24,
+  "ecarts": 0,
+  "concurrence_reelle": {
+   "processus": 5,
+   "suites": 40,
+   "pertes": 0
+  },
+  "remplacement_pendant_de_vraies_reprises": {
+   "processus": 4,
+   "suites": 40,
+   "livraisons_non_approuvees_analysees": 0
+  }
+ }
+}
