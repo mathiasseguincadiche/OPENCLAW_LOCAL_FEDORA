@@ -56,6 +56,9 @@ MAX_FILE_BYTES = 16_000_000
 FULL = "trop volumineux pour être relu"
 REGISTER = "suites.json"
 RESTORE_FAILED = "restauration : "
+NOT_APPROVED = ("aucune approbation connue ne porte sur la livraison présente sur le disque : "
+                "remettre les fichiers approuvés, ou rouvrir le projet par une révision approuvée "
+                "puis valider la nouvelle livraison")
 ROW_INVALID = "état de dépôt invalide"
 LOCK_TAKEN = "verrou du dossier de changement déjà pris"
 # Independent project errors have two places. Past that, they share one that never leaves alone.
@@ -3996,7 +3999,32 @@ def process_pending(project: Path, repository: str, *, raise_errors: bool = Fals
         return {"status": "ERROR", "repository": repository, "reason": reason[:1200]}
 
 
-def prepare_delivery(repo_root: Path | None, project: Path) -> dict[str, Any]:
+def _known_delivery(project: Path, row: dict[str, Any], package: dict[str, Any]) -> bool:
+    """Whether a person already approved this very delivery. A refusal, a good manifest or the
+    status of the project say nothing of it. It is the one that waits, or the last one analysed;
+    or else its files are those sealed by both audits, which the final approval demanded, and
+    which nothing can write again once the project is complete."""
+    if package["aggregate_sha256"] in {
+            ((row.get(name) or {}).get("target") or {}).get("delivery")
+            for name in ("pending", "last_analysis")}:
+        return True
+    if read_json(project / "project.json").get("status") != "COMPLETE":
+        return False
+    files = {record["path"]: record["sha256"] for record in package["files"]}
+    for kind in ("validation", "review"):
+        path = project / "evidence" / f"{kind}_report.json"
+        report = read_json(path) if path.is_file() else {}
+        sealed = report.get("sealed_inventory")
+        if report.get("verdict") != "PASS" or not isinstance(sealed, dict) or files != {
+                name: digest for name, digest in sealed.items()
+                if name.startswith("deliverables/")}:
+            return False
+    return True
+
+
+def prepare_delivery(repo_root: Path | None, project: Path, *,
+                     resumed: bool = False) -> dict[str, Any]:
+    """Called by the final approval of a person; ``resumed``, by a look where nobody approves."""
     repositories = _repositories(project)
     if len(repositories) != 1:
         raise ChangeError("la livraison exige un unique dépôt GitHub lié sans ambiguïté")
@@ -4014,6 +4042,8 @@ def prepare_delivery(repo_root: Path | None, project: Path) -> dict[str, Any]:
         aggregate = package["aggregate_sha256"]
         state = _load_state(project)
         row = _repo_state(state, repository)
+        if resumed and not _known_delivery(project, row, package):
+            raise ChangeError(NOT_APPROVED)
         _rules, rules_digest = _documentary_inputs(project, None)
         last = row.get("last_analysis")
         latest = _latest_reference(project, repository)
@@ -4049,11 +4079,12 @@ def prepare_delivery(repo_root: Path | None, project: Path) -> dict[str, Any]:
         return {"status": "PREPARED", "pending": pending}
 
 
-def prepare_delivery_safely(repo_root: Path | None, project: Path) -> dict[str, Any]:
+def prepare_delivery_safely(repo_root: Path | None, project: Path, *,
+                            resumed: bool = False) -> dict[str, Any]:
     try:
         if not _repositories(project):
             return {"status": "NOT_APPLICABLE", "reason": "aucun dépôt GitHub lié à ce projet"}
-        return prepare_delivery(repo_root, project)
+        return prepare_delivery(repo_root, project, resumed=resumed)
     except (OSError, ValueError, KeyError, TypeError) as exc:
         reason = _error_text(project, exc)
         with contextlib.suppress(OSError, ValueError):
@@ -4066,11 +4097,11 @@ def prepare_delivery_safely(repo_root: Path | None, project: Path) -> dict[str, 
 
 def _replace_delivery(project: Path, state: dict[str, Any], repository: str,
                       repo_root: Path | None) -> None:
-    """A delivery refused after the one that waits is prepared again, and takes its place. Without
-    such a refusal nothing says that other files were ever validated: the one that waits stays."""
+    """A delivery refused after the one that waits is prepared again, and takes its place, if a
+    person approved that very one. Any other files leave the one that waits where it is."""
     pending = _repo_state(state, repository).get("pending") or {}
     if pending.get("kind") == "delivery" and _delivery_error(state):
-        prepare_delivery_safely(repo_root, project)
+        prepare_delivery_safely(repo_root, project, resumed=True)
 
 
 def process_delivery_safely(repo_root: Path | None, project: Path) -> dict[str, Any]:
@@ -4177,7 +4208,7 @@ def _prepare_known(project: Path, repository: str, last: dict[str, Any],
                    repo_root: Path | None) -> dict[str, Any]:
     if _reference_commit(last["target"]) == _latest_reference(project, repository)["commit"] \
             and _delivery_moved(project, last):
-        return prepare_delivery(repo_root, project)
+        return prepare_delivery(repo_root, project, resumed=True)
     return prepare_reference(project, repository, _current_reference(project, repository, last),
                              base=last["target"], opened_by="demande")
 
@@ -4232,7 +4263,7 @@ def catch_up(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
                     or not _delivery_due(project, state, repository):
                 continue
         if _delivery_due(project, state, repository):
-            prepared = prepare_delivery_safely(repo_root, project)
+            prepared = prepare_delivery_safely(repo_root, project, resumed=True)
             results.append(process_pending(project, repository)
                            if prepared["status"] in {"PREPARED", "PENDING"} else prepared)
             continue
@@ -4277,7 +4308,7 @@ def analyse_project(project: Path, repository: str | None = None, *,
         (error.get("target") or {}).get("delivery")
     )
     if manifest.get("status") == "COMPLETE" and delivery_error:
-        prepared = prepare_delivery(repo_root, project)
+        prepared = prepare_delivery(repo_root, project, resumed=True)
     else:
         last = row.get("last_analysis")
         if not isinstance(last, dict):
@@ -4645,7 +4676,8 @@ def catch_up_safely(project: Path, repo_root: Path | None = None) -> dict[str, A
     except (OSError, ValueError, KeyError, TypeError) as exc:
         reason = _error_text(project, exc)
         with contextlib.suppress(OSError, ValueError):
-            _record_project_error(project, reason)
+            _record_project_error(project, reason,
+                                  scope="delivery" if reason == NOT_APPROVED else None)
         return {"status": "ERROR", "reason": reason}
 
 

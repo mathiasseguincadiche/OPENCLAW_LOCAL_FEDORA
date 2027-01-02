@@ -12,6 +12,7 @@ import pytest
 from clawfedora import change_dossier as cd
 from clawfedora import github_refresh, source_connectors
 from clawfedora.project_common import aggregate_records, read_json, write_json
+from clawfedora.project_engine import audited_inventory
 from clawfedora.project_intake import create_project
 from clawfedora.project_worker import worker_lock
 
@@ -87,6 +88,15 @@ def package(project: Path, files: dict[str, str]) -> str:
         "schema_version": "1.0.0", "files": records, "aggregate_sha256": aggregate,
     })
     return aggregate
+
+
+def approve(project: Path) -> None:
+    """What the final approval of these very files leaves on disk: a real one demands both audits,
+    which seal them, before it marks the project complete."""
+    for kind in ("validation", "review"):
+        write_json(project / f"evidence/{kind}_report.json", {
+            "schema_version": "1.0.0", "verdict": "PASS", "reviewer": "auditeur-qualite",
+            "sealed_inventory": audited_inventory(project)})
 
 
 def mark_complete(project: Path) -> None:

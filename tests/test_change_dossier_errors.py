@@ -30,7 +30,16 @@ from test_change_publications import (
     opened,  # noqa: F401
 )
 from test_change_triggers import REPO as LINKED
-from test_change_triggers import ROOT, SECOND, THIRD, fixture, package, refresh, write_map
+from test_change_triggers import (
+    ROOT,
+    SECOND,
+    THIRD,
+    approve,
+    fixture,
+    package,
+    refresh,
+    write_map,
+)
 
 from clawfedora import change_dossier as cd
 from clawfedora import change_missions
@@ -610,6 +619,7 @@ def test_a_refused_delivery_is_still_done_again_after_another_error(
     """Hidden by the next error, it was never analysed and nothing said so."""
     _runtime, project = delivered
     package(project, {"VERSION": "18"})
+    approve(project)
     manifest = project / "deliverables/package_manifest.json"
     good = manifest.read_bytes()
     write_json(manifest, read_json(manifest) | {"aggregate_sha256": "0" * 64})

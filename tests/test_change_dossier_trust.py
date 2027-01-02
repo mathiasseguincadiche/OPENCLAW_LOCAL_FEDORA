@@ -48,7 +48,7 @@ from test_change_publications import (
     opened,  # noqa: F401
 )
 from test_change_triggers import REPO as LINKED
-from test_change_triggers import ROOT, SECOND, THIRD, package, refresh
+from test_change_triggers import ROOT, SECOND, THIRD, approve, package, refresh
 
 from clawfedora import change_dossier as cd
 from clawfedora import change_missions
@@ -346,9 +346,11 @@ def manifest_of(project: Path) -> Path:
 
 
 def second_delivery(project: Path, version: str = "18") -> tuple[str, Callable[[], int]]:
-    """Another delivery, whose manifest is damaged and refused; its fingerprint, and the repair."""
+    """Another delivery, approved, whose manifest is damaged and refused; its fingerprint, and the
+    repair."""
     first = read_json(project / cd.STATE)["repositories"][LINKED]["last_analysis"]["target"]
     aggregate, path = package(project, {"VERSION": version}), manifest_of(project)
+    approve(project)
     assert aggregate != first["delivery"]
     good = path.read_bytes()
     write_json(path, read_json(path) | {"aggregate_sha256": "0" * 64})

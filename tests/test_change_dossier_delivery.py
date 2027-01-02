@@ -37,7 +37,17 @@ from test_change_dossier_trust import (
     second_delivery,
 )
 from test_change_publications import Desk
-from test_change_triggers import FIRST, ROOT, SECOND, THIRD, fixture, package, refresh, write_map
+from test_change_triggers import (
+    FIRST,
+    ROOT,
+    SECOND,
+    THIRD,
+    approve,
+    fixture,
+    package,
+    refresh,
+    write_map,
+)
 from test_change_triggers import REPO as LINKED
 
 from clawfedora import change_dossier as cd
@@ -693,6 +703,7 @@ def test_a_refusal_hidden_by_hand_validates_nothing_else(
 
 def second_delivery_on(project: Path) -> tuple[str, Callable[[], int]]:
     aggregate = package(project, {PLACE: "19"})
+    approve(project)
     path = manifest_of(project)
     good = path.read_bytes()
     write_json(path, read_json(path) | {"aggregate_sha256": "0" * 64})
