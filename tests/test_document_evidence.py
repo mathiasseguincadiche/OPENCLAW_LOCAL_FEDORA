@@ -160,6 +160,32 @@ def test_lien_neuf_vers_un_dossier_illisible(tmp_path: Path, illisible: Any) -> 
     assert preuve(rapport, "BROKEN_LINK")["impact"] == "NOT_CHECKED"
 
 
+def test_un_dossier_dont_les_noms_se_lisent_mais_rien_d_autre(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Droit de lister sans droit d'entrer : Python 3.12 lève alors une erreur."""
+    tout = {**SEUL, "depot/sous/b.txt": "b\n",
+            **page("[a](../depot/), [b](../depot/un.txt) et [c](../depot/sous/)")}
+    avant, apres = etats(tmp_path, tout, tout)
+    ferme, lien = apres.resolve() / "depot", Path.is_symlink
+
+    def refuse(chemin: Path) -> bool:
+        if ferme in chemin.parents:
+            raise PermissionError(13, "refusé", str(chemin))
+        return lien(chemin)
+    monkeypatch.setattr(Path, "is_symlink", refuse)
+    rapport = inspect(apres, before=avant)
+    rien_de_casse(rapport)
+    assert not any(c["change"] == "REMOVED" for c in rapport["changes"])
+
+
+def test_un_projet_illisible_est_refuse(tmp_path: Path, illisible: Any) -> None:
+    """Rien n'a pu être lu : le dire vaut mieux que d'annoncer un projet vide."""
+    avant, apres = etats(tmp_path, page("T."), page("T."))
+    illisible(apres.resolve())
+    with pytest.raises(ValueError, match="dossier de projet illisible"):
+        inspect(apres, before=avant)
+
+
 @pytest.mark.skipif(os.geteuid() == 0, reason="root lit tous les dossiers")
 @pytest.mark.parametrize("mode", [0o000, 0o400, 0o100])
 def test_un_dossier_vraiment_interdit(tmp_path: Path, mode: int) -> None:
