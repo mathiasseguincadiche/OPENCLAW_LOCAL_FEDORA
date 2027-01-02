@@ -38,7 +38,9 @@
 >
 > **Dix-septième candidat, 2 janvier 2027.** Ces quatre défauts sont corrigés ([partie 24](#24-dix-septième-candidat-ca-611-27-à-ca-611-30)). Contre-audit de ChatGPT : `NO_GO`. Quatre défauts sont démontrés, dont deux bloquants (CA-611-31 à CA-611-34).
 >
-> **Dix-huitième candidat, 2 janvier 2027.** Ces quatre défauts sont corrigés ([partie 25](#25-dix-huitième-candidat-ca-611-31-à-ca-611-34)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Dix-huitième candidat, 2 janvier 2027.** Ces quatre défauts sont corrigés ([partie 25](#25-dix-huitième-candidat-ca-611-31-à-ca-611-34)). Contre-audit de ChatGPT : `NO_GO`. Cinq défauts sont démontrés, dont trois bloquants (CA-611-35 à CA-611-39).
+>
+> **Dix-neuvième candidat, 2 janvier 2027.** Ces cinq défauts sont corrigés ([partie 26](#26-dix-neuvième-candidat-ca-611-35-à-ca-611-39)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -1132,6 +1134,89 @@ Corriger une cause puis la faire vérifier n'est pas effacer une erreur : aucune
 - Une ligne dont une empreinte, un commit, une date ou un mot d'état a été changé à la main est refusée entière. Le motif d'une erreur et le chemin d'un manifeste restent des textes libres, affichés comme tels.
 - Une analyse complète et cohérente, écrite à la main sous un mauvais dépôt, reste crue : les empreintes prouvent une concordance, pas une origine. Réserve acceptée par Mathias.
 - Les réserves acceptées et les autres limites des parties 20 à 24 restent valables, sauf le blocage permanent d'une erreur réparée.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 26. Dix-neuvième candidat : CA-611-35 à CA-611-39
+
+ChatGPT a contre-audité le dix-huitième candidat (`3aa60393`, code `9683ffc9`) : `NO_GO`. Les cinq défauts ont été reproduits sur ce code avant d'être corrigés.
+
+**Deux causes communes.**
+
+- Une valeur mal écrite était prise pour une valeur absente, ou pour une valeur normale qui lui ressemble.
+- Une vérification levait une erreur qu'elle n'avait pas vraiment contrôlée.
+
+### CA-611-35 (P1, bloquant) : une marque de fraîcheur fausse devenait normale
+
+- **Avant.** `false`, `0`, `[]` ou `{}` à la place de la marque valaient « rien à signaler ». Des lectures faites avant un import redevenaient `READ`, et la clôture passait. C'était un recul : le dix-septième candidat les refusait.
+- **Maintenant.** Seuls les trois mots écrits par une version du logiciel sont reconnus. Absent et `null` gardent leur sens d'origine, mais n'effacent pas ce que l'import avait noté. Tout le reste rend la fraîcheur inconnue et interdit la clôture.
+
+### CA-611-36 (P1, bloquant) : une date impossible servait de preuve
+
+- **Avant.** `2027-99-99T99:99:99Z` ou un décalage `+99:99` avaient la bonne forme, et permettaient d'abandonner un dossier de 15 999 990 octets sous un mauvais dépôt. Un mot inconnu en majuscules passait pour un état.
+- **Maintenant.** Une date doit exister dans le calendrier. Chaque champ n'accepte que les mots que le logiciel y a déjà écrits, relevés dans toutes ses versions.
+
+### CA-611-37 (P2, bloquant) : une livraison refusée pouvait être oubliée
+
+- **Avant.** Derrière une erreur illisible, une seconde erreur absorbait celle de la livraison. Après réparation, la livraison n'était pas refaite.
+- **Maintenant.** L'erreur de livraison et celle de restauration gardent toujours leur place. Seules les erreurs indépendantes partagent la leur. Une analyse ne répond que de la livraison qu'elle a lue, si c'est encore celle du disque.
+
+### CA-611-38 (P2) : une nouvelle erreur partait avec l'ancienne
+
+- **Avant.** La même erreur, revenue pendant une reprise, était levée par la vérification faite juste avant.
+- **Maintenant.** Chaque enregistrement d'erreur porte un numéro tiré au hasard. La reprise ne lève que celui qu'elle a vu au début. Ni l'heure ni le texte ne décident.
+
+### CA-611-39 (P2) : un numéro de schéma `true` ou `1.0` était accepté
+
+- **Maintenant.** La carte, le registre, le fichier voisin et l'import ne reconnaissent que le nombre entier `1`. Une version plus récente est refusée sans être modifiée.
+
+### Défauts voisins trouvés et corrigés
+
+Chacun a été reproduit avant correction et vient d'une des deux causes ci-dessus.
+
+- Un commit, un recalcul ou une restauration levait l'erreur d'une livraison refusée, sans l'avoir analysée.
+- Une livraison préparée pendant l'analyse de la précédente était perdue, sans aucune erreur. Ce défaut est plus ancien que le dix-huitième candidat.
+- Un commit ou un recalcul pouvait prendre la place d'une livraison en attente.
+- Un manifeste lu avant le verrou pouvait effacer un refus plus récent.
+- Un numéro de restauration vide ou mal formé était ignoré.
+- Une date impossible dans une destination la faisait passer pour relue.
+- Une date quelconque dans une erreur du projet était affichée.
+
+### Effet visible
+
+`/changement reprendre` traite maintenant, dans le même passage, l'analyse en attente, le recalcul dû puis la livraison refusée. Rien n'est envoyé.
+
+### Les preuves
+
+- Code figé : `0385947989084f2f058ae692823b2472ed212c0d`. Un seul fichier du logiciel change : `change_dossier.py`. Aucun fichier, registre, droit ni dépendance n'est ajouté. L'enregistrement d'erreur existant gagne un champ, `occurrence`, que les versions antérieures ignorent.
+- 203 essais ajoutés dans `tests/test_change_dossier_trust.py`. Sur le code du dix-huitième candidat, 109 échouent : 105 sur le comportement, 4 seulement sur le texte d'un message, aucun sur un nom interne. 94 témoins réussissent déjà. Tous passent ici.
+- Certains essais placent une action à un instant précis : c'est reproductible, mais ce n'est pas de la vraie concurrence. Un essai de la suite emploie un vrai second processus. Hors du dépôt, 40 suites à cinq processus simultanés n'ont rien perdu.
+- **Anciens états.** Les 36 états écrits par le vrai code de six versions antérieures, dont la dix-huitième, sont lus et réparés. Ce script n'est pas dans le dépôt.
+- Essais du dossier de changement joués aussi avec un compte ordinaire : 1 004 réussis, aucun échec.
+- Suite complète, Python 3.12 et 3.13 : 6 868 essais réussis, 23 ignorés, aucun échec.
+- 267 cas publics : résultats identiques au dix-huitième candidat, cas par cas.
+- 1 710 scripts valides comparés au vrai Bash : aucune fuite.
+- Sept parcours OpenClaw, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- 80 suites d'opérations tirées au hasard et 24 parcours comparés entre dossier plein et dossier libre : aucun écart. Ces scripts ne sont pas dans le dépôt.
+- Mesures : [`preuves/G11_6_MESURES_CANDIDAT_19.json`](preuves/G11_6_MESURES_CANDIDAT_19.json).
+
+### Deux essais antérieurs modifiés
+
+Aucun n'est supprimé.
+
+- `test_change_dossier_rows.py` : les témoins `INCONNU` et `CONNU`, qu'aucune version n'a écrits, sont remplacés par de vrais mots du logiciel. Aucune vérification ne change.
+- `test_change_dossier_state.py` : un essai exigeait que l'erreur suivante prenne la place de la livraison, et qu'une erreur répétée reste inchangée. C'était exactement CA-611-37 et CA-611-38. Il vérifie toujours que la partie illisible est conservée à l'identique.
+
+### Limites
+
+- Avec une erreur illisible, une seule place reste pour les causes indépendantes ; les suivantes la partagent. Le projet demande alors une sauvegarde cohérente, comme avant.
+- Une erreur dont le logiciel ne sait pas vérifier la cause reste affichée, même résolue.
+- Si une livraison en attente est remplacée sur le disque par une autre, refusée puis réparée, l'analyse en attente lit les fichiers du disque mais porte l'empreinte de la première. La reprise enregistre ensuite la bonne livraison dans le même passage. L'historique garde donc une ligne mal nommée, sans perte. Comportement ancien, non modifié.
+- Un projet livré qui suit deux dépôts refuse l'analyse de sa livraison et reste bloqué, comme avant.
+- Un import remplace l'état du projet, donc aussi son erreur, comme avant.
+- Une date future reste acceptée : l'horloge de la machine ne décide de rien.
+- Une valeur juste et cohérente, écrite à la main, reste crue. Réserve acceptée par Mathias.
+- Les réserves acceptées et les autres limites des parties 20 à 25 restent valables.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 

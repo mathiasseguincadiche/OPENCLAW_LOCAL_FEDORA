@@ -1,0 +1,349 @@
+{
+ "schema": 1,
+ "date": "2027-01-02",
+ "mesure_par": "Claude, développeur du moteur : non indépendant",
+ "commit_du_code": "0385947989084f2f058ae692823b2472ed212c0d",
+ "main_integree": "d64f013f95861580a69754b7dbfab08731921a90",
+ "dix_huitieme_candidat_verdict": "NO_GO : CA-611-35, 36 (P1) et 37 (P2), bloquants ; CA-611-38 et 39 (P2)",
+ "jeu_reserve": {
+  "troisieme": "NOT_RUN"
+ },
+ "moteur": {
+  "commit": "0385947989084f2f058ae692823b2472ed212c0d",
+  "fichier_sha256": "6b1e4e043138150ecccad10d0a93a8011813f81bad1c3fa001c77d1a85d2db02",
+  "fichiers": {
+   "document_impact.py": "6b1e4e043138150ecccad10d0a93a8011813f81bad1c3fa001c77d1a85d2db02",
+   "document_signals.py": "3f982aa551299dcd6d5ba316d7c1b74da46afe9cfe30b639c1095dd9edf84e4d",
+   "document_states.py": "bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b",
+   "github_document_coherence.py": "1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19",
+   "github_document_links.py": "947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2"
+  },
+  "modifie_localement": false,
+  "nom": "clawfedora.document_impact.inspect"
+ },
+ "autres_empreintes": {
+  "change_dossier.py": "37476f6ca8c27715edaa8399fb669ce297fe7493a548b27c25dff5ce5d5e4fd6",
+  "change_publications.py": "b23eac835e81ef3a5f43003b1c538a7c49071d2365d6941e09d965a72c16e696",
+  "change_missions.py": "d1275bbc1f16b92ca2b389e8f67aad383f845ef39e464bea6de8c6a025c16e67",
+  "project_common.py": "01589dea1ed6f605dc99204fcd3517fbb627f88100c5d9bac9b687faf6652e31"
+ },
+ "jeu_connu_sha256": "4894801b3ac0e8dd844d5071bda94c4bd948190b7b9715984ac1d3c6b2e7aa52",
+ "duree": "Mesures ci-dessous prises machine chargée : ne pas les comparer.",
+ "dix_neuvieme_candidat": {
+  "clf-annotes": {
+   "cas": 8,
+   "rappel": "6 / 6 (100.0%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "8 / 30 (26.7%)",
+   "lecture_moyenne": 3.75,
+   "lecture_maximum": 8,
+   "duree_totale_ms": 2738,
+   "duree_maximum_ms": 685
+  },
+  "clf-controle": {
+   "cas": 40,
+   "rappel": "61 / 125 (48.8%)",
+   "oublies_en_seconde_liste": 2,
+   "precision": "61 / 231 (26.4%)",
+   "lecture_moyenne": 5.78,
+   "lecture_maximum": 38,
+   "duree_totale_ms": 22792,
+   "duree_maximum_ms": 1983
+  },
+  "connu": {
+   "campagne_complete": true,
+   "cas_attendus": 54,
+   "cas_en_erreur": [],
+   "cas_executes": 54,
+   "cas_manquants": [],
+   "charge": {
+    "maximum": 14,
+    "moyenne": 2.4259,
+    "moyenne_depassee": false,
+    "par_taille": {
+     "1 à 4": {
+      "cas": 2,
+      "proposes": 2
+     },
+     "17 à 350": {
+      "cas": 25,
+      "proposes": 80
+     },
+     "5 à 16": {
+      "cas": 26,
+      "proposes": 73
+     },
+     "plus de 350": {
+      "cas": 1,
+      "proposes": 4
+     }
+    },
+    "plafonds_depasses": [],
+    "sans_plafond": [
+     "G11-SYN-033",
+     "G11-SYN-034"
+    ]
+   },
+   "couverture": {
+    "disponibles": 2075,
+    "ignores_sans_le_dire": 0,
+    "indisponibles": 2,
+    "lus": 1930,
+    "motifs": {
+     "NOT_AVAILABLE": 2,
+     "UNSUPPORTED_FORMAT": 145
+    },
+    "non_analysables": 67,
+    "non_lus": 147,
+    "par_type": {
+     ".docx": {
+      "documents": 33,
+      "lus": 0
+     },
+     ".drawio": {
+      "documents": 183,
+      "lus": 183
+     },
+     ".md": {
+      "documents": 1526,
+      "lus": 1525
+     },
+     ".png": {
+      "documents": 113,
+      "lus": 0
+     },
+     ".svg": {
+      "documents": 222,
+      "lus": 222
+     }
+    }
+   },
+   "detection": {
+    "attendues": 138,
+    "oubliees": 22,
+    "oubliees_non_analysables": 9,
+    "oubliees_signalees_non_lues": 9,
+    "par_nature": {
+     "DECLAREE": {
+      "attendues": 18,
+      "rappel": 1.0,
+      "retrouvees": 18
+     },
+     "DETERMINISTE": {
+      "attendues": 10,
+      "rappel": 1.0,
+      "retrouvees": 10
+     },
+     "IMPLICITE": {
+      "attendues": 110,
+      "rappel": 0.8,
+      "retrouvees": 88
+     }
+    },
+    "rappel": 0.8406,
+    "retrouvees": 116
+   },
+   "duree_totale_ms": 2639.613,
+   "pertinence": {
+    "illisibles_proposes": 0,
+    "inutiles": 32,
+    "par_classe": {
+     "NON_ANALYSABLE": 0,
+     "NON_CONCERNE": 32,
+     "OBLIGATOIRE": 116,
+     "POSSIBLE": 11
+    },
+    "pertinents": 127,
+    "precision": 0.7987,
+    "proposes": 159
+   },
+   "sans_consequence": {
+    "cas": 14,
+    "sans_suggestion_inutile": 10
+   },
+   "signaux": {
+    "a_consulter": {
+     "NON_ANALYSABLE": 0,
+     "NON_CONCERNE": 27,
+     "OBLIGATOIRE": 10,
+     "POSSIBLE": 1
+    },
+    "contradictions_a_tort": 0,
+    "contradictions_affirmees": 10,
+    "deterministes_prouvees": 10
+   }
+  },
+  "ops-annotes": {
+   "cas": 8,
+   "rappel": "22 / 41 (53.7%)",
+   "oublies_en_seconde_liste": 4,
+   "precision": "33 / 41 (80.5%)",
+   "lecture_moyenne": 5.12,
+   "lecture_maximum": 21,
+   "duree_totale_ms": 1212,
+   "duree_maximum_ms": 444
+  },
+  "ops-controle": {
+   "cas": 14,
+   "rappel": "36 / 121 (29.8%)",
+   "oublies_en_seconde_liste": 15,
+   "precision": "36 / 74 (48.6%)",
+   "lecture_moyenne": 5.29,
+   "lecture_maximum": 15,
+   "duree_totale_ms": 1952,
+   "duree_maximum_ms": 213
+  },
+  "petit-projet": {
+   "cas": 18,
+   "rappel": "11 / 12 (91.7%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "11 / 15 (73.3%)",
+   "lecture_moyenne": 0.83,
+   "lecture_maximum": 2,
+   "duree_totale_ms": 114,
+   "duree_maximum_ms": 12
+  },
+  "var-controle": {
+   "cas": 35,
+   "rappel": "19 / 32 (59.4%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "21 / 29 (72.4%)",
+   "lecture_moyenne": 0.83,
+   "lecture_maximum": 3,
+   "duree_totale_ms": 137,
+   "duree_maximum_ms": 6
+  },
+  "clf-reglage": {
+   "cas": 40,
+   "rappel": "64 / 158 (40.5%)",
+   "oublies_en_seconde_liste": 15,
+   "precision": "64 / 279 (22.9%)",
+   "lecture_moyenne": 6.97,
+   "lecture_maximum": 29,
+   "duree_totale_ms": 25262,
+   "duree_maximum_ms": 2099
+  },
+  "ops-reglage": {
+   "cas": 14,
+   "rappel": "16 / 101 (15.8%)",
+   "oublies_en_seconde_liste": 6,
+   "precision": "16 / 49 (32.7%)",
+   "lecture_moyenne": 3.5,
+   "lecture_maximum": 12,
+   "duree_totale_ms": 1784,
+   "duree_maximum_ms": 211
+  },
+  "var-reglage": {
+   "cas": 36,
+   "rappel": "29 / 34 (85.3%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "30 / 36 (83.3%)",
+   "lecture_moyenne": 1.0,
+   "lecture_maximum": 2,
+   "duree_totale_ms": 164,
+   "duree_maximum_ms": 8
+  }
+ },
+ "comparaison": {
+  "cas": 267,
+  "differences_avec_le_dix_huitieme": 0
+ },
+ "suite_locale": {
+  "python-3.12.3": {
+   "reussis": 6868,
+   "ignores": 23,
+   "echecs": 0
+  },
+  "python-3.13.18": {
+   "reussis": 6868,
+   "ignores": 23,
+   "echecs": 0
+  }
+ },
+ "parcours_openclaw": {
+  "modeles_et_services": "simulés",
+  "livraison_npm_verrou_sha256": "d4e4a6a638439ad002f922a23ae63f7e4f288fed77e2a7b1b682d739dd7e4156",
+  "verdicts_pass": {
+   "both": 7,
+   "chain": 12,
+   "isolation": 7,
+   "lost": 6,
+   "opsdesk": 14,
+   "partial": 6,
+   "stale": 7
+  },
+  "verdicts_autres": 0
+ },
+ "bash_reel": {
+  "graines": [
+   10101,
+   10102,
+   10103
+  ],
+  "scripts_valides": 1710,
+  "fuites": 0,
+  "commit": "0385947989084f2f058ae692823b2472ed212c0d"
+ },
+ "compte_ordinaire": {
+  "essais": "tests/test_change_*.py",
+  "reussis": 1004,
+  "echecs": 0
+ },
+ "essais_nouveaux": {
+  "fichier": "tests/test_change_dossier_trust.py",
+  "sur_9683ffc9": {
+   "essais": 203,
+   "echouent": 109,
+   "temoins_deja_reussis": 94,
+   "echecs_de_comportement": 105,
+   "echecs_dus_seulement_au_texte_d_un_message": 4,
+   "echecs_dus_a_un_nom_interne": 0
+  },
+  "sur_8c97d667_marques_et_restaurations": {
+   "essais": 73,
+   "echouent": 37,
+   "regression_confirmee": "false, 0, [], {} refusés par le dix-septième après un import ; ils ne l’étaient plus au dix-huitième"
+  },
+  "sur_le_dix_neuvieme": {
+   "reussis": 203,
+   "echecs": 0
+  }
+ },
+ "reproductions_sur_9683ffc9": {
+  "CA-611-35": "marque false, 0, [] ou {} : lectures d’avant l’import rendues READ, clôture acceptée",
+  "CA-611-36": "ABANDONNE avec 2027-99-99T99:99:99Z ou +99:99 dans un dossier de 15 999 990 octets ; mot inconnu transmis",
+  "CA-611-37": "erreur illisible plus seconde erreur : livraison refusée oubliée après réparation",
+  "CA-611-38": "erreur de carte écrite de nouveau pendant la reprise, puis levée",
+  "CA-611-39": "carte de schéma true ou 1.0 crue réparée, erreur levée"
+ },
+ "etats_des_versions_anterieures": {
+  "versions": [
+   "2aa0468f",
+   "fac0c35b",
+   "5aca70c0",
+   "c8497d56",
+   "8c97d667",
+   "9683ffc9"
+  ],
+  "etats": [
+   "base",
+   "reference",
+   "livraison",
+   "deux dossiers",
+   "restauration",
+   "import"
+  ],
+  "lus_repares_et_utilisables": 36,
+  "refuses": 0
+ },
+ "hors_suite": {
+  "suites_au_hasard": 80,
+  "parcours_plein_contre_libre": 24,
+  "ecarts": 0,
+  "concurrence_reelle": {
+   "processus": 5,
+   "suites": 40,
+   "pertes": 0
+  }
+ }
+}
