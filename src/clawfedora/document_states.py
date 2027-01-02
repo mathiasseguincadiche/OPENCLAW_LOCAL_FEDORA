@@ -55,44 +55,47 @@ class FolderState:
         self._identities: dict[str, str | None] = {}
         opened: set[str] = set()
         for folder, names, files in os.walk(self.root, followlinks=False):
-            base = Path(folder)
-            try:
-                for name in sorted(names):
-                    relative = (base / name).relative_to(self.root).as_posix()
-                    if name in PRUNED:
-                        self.pruned.append(relative)
-                    elif (base / name).is_symlink():
-                        self.refused[relative] = "SYMLINK"
-                names[:] = sorted(n for n in names if n not in PRUNED)
-                for name in sorted(files):
-                    path = base / name
-                    relative = path.relative_to(self.root).as_posix()
-                    if any(0xD800 <= ord(char) <= 0xDFFF for char in relative):
-                        self.refused[ascii(relative)[1:-1]] = "UNSUPPORTED_PATH"
-                        continue
-                    if path.is_symlink():
-                        self.refused[relative] = "SYMLINK"
-                        continue
-                    try:
-                        if path.is_file():
-                            self.sizes[relative] = path.stat().st_size
-                        else:
-                            self.refused[relative] = "READ_ERROR"
-                    except OSError:
-                        self.refused[relative] = "READ_ERROR"
-                    if len(self.sizes) > MAX_FILES:
-                        raise ValueError(f"plus de {MAX_FILES} fichiers : limiter le snapshot")
-            except OSError:
-                # Its names can be listed, not what they are.
-                self.refused[base.relative_to(self.root).as_posix()] = "READ_ERROR"
-                names[:] = []
-            opened.add(base.relative_to(self.root).as_posix())
-            found = {(base / n).relative_to(self.root).as_posix() for n in names}
-            self.folders |= {n for n in found if self.refused.get(n) != "SYMLINK"}
+            self._enter(folder, names, files)
+            opened.add(Path(folder).relative_to(self.root).as_posix())
         if not opened or "." in self.refused:
             raise ValueError("dossier de projet illisible")
         # Announced by its parent, never opened.
         self.refused.update(dict.fromkeys(self.folders - opened, "READ_ERROR"))
+
+    def _enter(self, folder: str, names: list[str], files: list[str]) -> None:
+        try:
+            base = Path(folder)
+            for name in sorted(names):
+                relative = (base / name).relative_to(self.root).as_posix()
+                if name in PRUNED:
+                    self.pruned.append(relative)
+                elif (base / name).is_symlink():
+                    self.refused[relative] = "SYMLINK"
+            names[:] = sorted(n for n in names if n not in PRUNED)
+            for name in sorted(files):
+                path = base / name
+                relative = path.relative_to(self.root).as_posix()
+                if any(0xD800 <= ord(char) <= 0xDFFF for char in relative):
+                    self.refused[ascii(relative)[1:-1]] = "UNSUPPORTED_PATH"
+                    continue
+                if path.is_symlink():
+                    self.refused[relative] = "SYMLINK"
+                    continue
+                try:
+                    if path.is_file():
+                        self.sizes[relative] = path.stat().st_size
+                    else:
+                        self.refused[relative] = "READ_ERROR"
+                except OSError:
+                    self.refused[relative] = "READ_ERROR"
+                if len(self.sizes) > MAX_FILES:
+                    raise ValueError(f"plus de {MAX_FILES} fichiers : limiter le snapshot")
+        except OSError:
+            # Its names can be listed, not what they are.
+            self.refused[base.relative_to(self.root).as_posix()] = "READ_ERROR"
+            names[:] = []
+        found = {(base / n).relative_to(self.root).as_posix() for n in names}
+        self.folders |= {n for n in found if self.refused.get(n) != "SYMLINK"}
 
     def load(self, paths: list[str]) -> None:
         """Files are opened one by one: nothing to prepare."""
