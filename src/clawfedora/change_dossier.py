@@ -56,25 +56,39 @@ MAX_FILE_BYTES = 16_000_000
 FULL = "trop volumineux pour être relu"
 REGISTER = "suites.json"
 RESTORE_FAILED = "restauration : "
-# What is written for each followed repository, and the only types it is written with.
+ROW_INVALID = "état de dépôt invalide"
+LOCK_TAKEN = "verrou du dossier de changement déjà pris"
+# Independent project errors have two places. Past that, they share one that never leaves alone.
+MAX_CAUSES = 2
+TOO_MANY = "trop de causes distinctes pour être vérifiées une à une : "
+IDENTIFIER = re.compile(r"chg-[a-z0-9][a-z0-9-]{0,80}")
+HEX64 = re.compile(r"[0-9a-f]{64}")
+COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
+DATE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)", re.ASCII)
+NEVER_READ = re.compile(r"NEVER_CHECKED|NOT_CHECKED(?:_AFTER_RESTORE|_AFTER_IMPORT)?")
+ORIGINS = {"livraison", "actualisation", "demande"}
+WORD = re.compile(r"[A-Z][A-Z0-9_]{0,60}")
+# What is written for each followed repository: a type, a format, or names with their fingerprint.
 REFERENCE_SHAPE = dict.fromkeys(
     ("commit", "delivery", "aggregate_sha256", "repository_commit", "snapshot"), str)
 ROW_SHAPE: dict[str, Any] = {
     "last_analysis": {
-        "analysis_id": str, "dossier_id": str, "base": REFERENCE_SHAPE, "target": REFERENCE_SHAPE,
-        "base_content_sha256": str, "target_content_sha256": str, "rules_sha256": str,
-        "at": str, "complete": bool, "rules": dict,
+        "analysis_id": HEX64, "dossier_id": IDENTIFIER,
+        "base": REFERENCE_SHAPE, "target": REFERENCE_SHAPE,
+        "base_content_sha256": HEX64, "target_content_sha256": HEX64, "rules_sha256": HEX64,
+        "at": DATE, "complete": bool, "rules": (github_document_coherence.KEY, HEX64),
     },
     "pending": {
-        "kind": str, "base": REFERENCE_SHAPE, "target": REFERENCE_SHAPE, "opened_by": str,
-        "created_at": str, "rules_sha256": str, "package_manifest": str, "recalculate": bool,
+        "kind": str, "base": REFERENCE_SHAPE, "target": REFERENCE_SHAPE,
+        "opened_by": re.compile("|".join(sorted(ORIGINS))),
+        "created_at": DATE, "rules_sha256": HEX64, "package_manifest": str, "recalculate": bool,
         "uncommitted": int,
     },
-    "last_error": {"at": str, "reason": str, "target": REFERENCE_SHAPE},
-    "baseline": {"commit": str, "known": str, "past": str},
+    "last_error": {"at": DATE, "reason": str, "target": REFERENCE_SHAPE},
+    "baseline": {"commit": COMMIT, "known": COMMIT, "past": WORD},
     "remote": {
-        "github": {"at": str, "commit": str, "state": str, "remote_confirmed": bool},
-        "notion": str, "local_analysis": str,
+        "github": {"at": DATE, "commit": COMMIT, "state": WORD, "remote_confirmed": bool},
+        "notion": NEVER_READ, "local_analysis": DATE,
     },
     "context_stale": bool,
 }
@@ -86,7 +100,6 @@ UNREADABLE = ("enregistrement illisible ou incohérent dans l'état du projet, c
 CARRIED = "lue avant la restauration ou l'import"
 RESTORED = "sauvegarde restaurée, peut-être plus ancienne que la destination"
 LEVELS = {"mineur", "normal", "structurant"}
-ORIGINS = {"livraison", "actualisation", "demande"}
 STATES = {
     "A_EXAMINER", "A_ACTUALISER", "PROPOSE", "VERIFIE", "SANS_OBJET",
     "DIFFERENCE_VOULUE", "REPORTE", "NON_VERIFIABLE", "ACCEPTE_NON_VERIFIE",
@@ -106,11 +119,20 @@ ANALYSIS_BLOCKERS = {
     "REFERENCE_ILLISIBLE": "la dernière référence connue est illisible",
 }
 UNLOCATED = "DELIVERY_LOCATION_UNKNOWN"
-IDENTIFIER = re.compile(r"chg-[a-z0-9][a-z0-9-]{0,80}")
+CHECKED = {str(MAP), ROW_INVALID, LOCK_TAKEN}  # and a named dossier: see ``_repaired``
+OWN_PLACE = {"delivery", RESTORE_FAILED}  # one of each at most: both leave by themselves
 FULL_ERROR = re.compile(rf"({IDENTIFIER.pattern})\.json {FULL} : rien n'a été écrit"
-                        r"(?: ; réduire l'écart analysé, clore ou abandonner ce dossier)?")
+                        r"(?: ; réduire l'écart analysé, clore ou abandonner ce dossier)?"
+                        rf"|JSON illisible: ({IDENTIFIER.pattern})\.json")
+# What the reading of the private map says, and nothing else does: first its own words, then those
+# of earlier versions.
+MAP_ERROR = re.compile(
+    rf"(?:JSON illisible|JSON privé absent, lié ou trop volumineux|objet JSON requis): "
+    rf"{re.escape(MAP.name)}|{re.escape(MAP.name)} : .+|carte documentaire invalide"
+    r"|carte documentaire plus récente refusée sans modification"
+    r"|correspondance des livrables invalide"
+    r"|un livrable mappé doit être dans deliverables ou diagrams", re.DOTALL)
 ITEM_IDENTIFIER = re.compile(r"i-[0-9]{2,4}")
-HEX64 = re.compile(r"[0-9a-f]{64}")
 TRANSITIONS = {
     "A_EXAMINER": {"A_ACTUALISER", "SANS_OBJET", "DIFFERENCE_VOULUE", "REPORTE",
                    "VERIFIE", "NON_VERIFIABLE"},
@@ -224,7 +246,7 @@ def _lock(project: Path, *, create: bool = False) -> Iterator[None]:
                 break
             except BlockingIOError as exc:
                 if time.monotonic() >= deadline:
-                    raise ChangeError("verrou du dossier de changement déjà pris") from exc
+                    raise ChangeError(LOCK_TAKEN) from exc
                 time.sleep(0.01)
         yield
     finally:
@@ -771,52 +793,85 @@ def _says(error: Any) -> TypeGuard[dict[str, Any]]:
         and isinstance(error.get("reason"), str) and bool(error["reason"].strip())
 
 
-def _project_errors(state: dict[str, Any]) -> list[dict[str, Any]]:
-    """The project error and the one kept behind it. What cannot be read is still an error: it is
-    said without its content, and it never passes for a delivery that will be done again."""
-    rows: list[dict[str, Any]] = []
+def _cause(error: dict[str, Any]) -> str:
+    """What a readable project error is about, when its own words say it exactly."""
+    reason = str(error["reason"])
+    if error.get("scope") == "delivery":
+        return "delivery"
+    for start in (RESTORE_FAILED, TOO_MANY):
+        if reason.startswith(start):
+            return start
+    return str(MAP) if MAP_ERROR.fullmatch(reason) else _full_dossier(error) or reason
+
+
+def _causes(state: dict[str, Any]) -> tuple[list[dict[str, Any]], Any]:
+    """Each project error by itself, as many as are written here, and what is left behind them:
+    something nobody can read."""
+    found: list[dict[str, Any]] = []
     error = state.get("project_error")
-    while error is not None:
-        if len(rows) == 2 or not isinstance(error, dict):
-            return [*rows, {"at": None, "scope": None, "reason": UNREADABLE}]
-        reason = error.get("reason")
-        told = isinstance(reason, str) and reason.strip()
-        rows.append({"at": error.get("at") if isinstance(error.get("at"), str) else None,
-                     "scope": error.get("scope") if _says(error) else None,
-                     "reason": reason if _says(error) else
-                     f"{reason} ({UNREADABLE})" if told else UNREADABLE})
+    while _says(error):
+        names = [_cause(row) for row in found]
+        if _cause(error) in names if _cause(error) in OWN_PLACE else sum(
+                name not in OWN_PLACE for name in names) == MAX_CAUSES:
+            break
+        found.append({key: value for key, value in error.items() if key != "before"})
         error = error.get("before")
+    return found, error
+
+
+def _keep_causes(state: dict[str, Any], causes: list[dict[str, Any]], unread: Any) -> None:
+    error = unread
+    for cause in reversed(causes):
+        error = {**cause, **({} if error is None else {"before": error})}
+    state["project_error"] = error
+
+
+def _project_errors(state: dict[str, Any]) -> list[dict[str, Any]]:
+    """The project errors, one behind the other. What cannot be read is still an error: it is
+    said without its content, and it never passes for a delivery that will be done again."""
+    causes, error = _causes(state)
+    rows = [{key: cause.get(key) if isinstance(cause.get(key), str) else None
+             for key in ("at", "scope", "reason")} for cause in causes]
+    if error is not None:
+        reason = error.get("reason") if isinstance(error, dict) and not _says(error) else None
+        told = isinstance(reason, str) and reason.strip()
+        rows.append({"at": None, "scope": None,
+                     "reason": f"{reason} ({UNREADABLE})" if told else UNREADABLE})
+        if isinstance(error, dict) and not _says(error):
+            rows.extend({"at": None, "scope": row.get("scope"), "reason": row["reason"]}
+                        for row in _causes({"project_error": error.get("before")})[0][:1])
     if _marks_unreadable(state):
         rows.append({"at": None, "scope": None, "reason": UNREADABLE})
     return rows
 
 
-def _unreadable_part(error: Any) -> Any:
-    """What nobody could read in this error, to be kept as it is; ``None`` when all of it is."""
-    if error is None or not _says(error):
-        return error
-    before = error.get("before")
-    return None if _says(before) and before.get("before") is None else before
-
-
 def _delivery_error(state: dict[str, Any]) -> bool:
-    error = state.get("project_error")
-    return _says(error) and error.get("scope") == "delivery"
+    return any(cause.get("scope") == "delivery" for cause in _causes(state)[0])
 
 
 def _written(value: Any, shape: Any) -> Any:
-    """Only what is written here, with the type it is written with; anything else is refused."""
+    """Only what is written here, as it is written; anything else is refused."""
     if value is None:
         return None
+    if isinstance(shape, re.Pattern):
+        if not isinstance(value, str) or not shape.fullmatch(value):
+            raise SchemaError(ROW_INVALID)
+        return value
+    if isinstance(shape, tuple):  # every name and every fingerprint counts, or none does
+        if not isinstance(value, dict) or any(
+                row is None or _written(row, kind) != row
+                for pair in value.items() for row, kind in zip(pair, shape, strict=True)):
+            raise SchemaError(ROW_INVALID)
+        return dict(value)
     if not isinstance(shape, dict):
         if type(value) is not shape:
-            raise SchemaError("état de dépôt invalide")
+            raise SchemaError(ROW_INVALID)
         return value
     if not isinstance(value, dict):
-        raise SchemaError("état de dépôt invalide")
+        raise SchemaError(ROW_INVALID)
     known = {key: _written(value[key], kind) for key, kind in shape.items() if key in value}
     if value and not known:
-        raise SchemaError("état de dépôt invalide")
+        raise SchemaError(ROW_INVALID)
     return known
 
 
@@ -829,7 +884,8 @@ def _read_row(row: Any) -> dict[str, Any] | None:
         # Before a first look, GitHub is a word and not yet a reading.
         remote = row.get("remote")
         word = isinstance(remote, dict) and isinstance(remote.get("github"), str)
-        shape = ROW_SHAPE | {"remote": ROW_SHAPE["remote"] | {"github": str}} if word else ROW_SHAPE
+        shape = ROW_SHAPE if not word else \
+            ROW_SHAPE | {"remote": ROW_SHAPE["remote"] | {"github": NEVER_READ}}
         found: dict[str, Any] = _written(row, shape)
         last, pending, error = (found.get(key) for key in (
             "last_analysis", "pending", "last_error"))
@@ -860,8 +916,9 @@ def _remote(row: dict[str, Any]) -> dict[str, Any]:
 
 def _marks_unreadable(state: dict[str, Any]) -> bool:
     before = state.get("closed_before")
-    return any(not isinstance(state.get(key), str | None)
-               for key in ("destination_freshness", "restore_id")) or before is not None and not (
+    marker = state.get("destination_freshness") or "NOT_CHECKED"
+    return not isinstance(marker, str) or not NEVER_READ.fullmatch(marker) \
+        or not isinstance(state.get("restore_id"), str | None) or before is not None and not (
         isinstance(before, list) and all(isinstance(row, str) for row in before))
 
 
@@ -872,8 +929,8 @@ def _restore_failed(error: Any) -> bool:
 
 def _restore_unfinished(state: dict[str, Any]) -> bool:
     """``closed_before`` is written last. Another error may have taken the place of the one that
-    said the marking had failed."""
-    return _restore_failed(state.get("project_error")) or (
+    said the marking had failed, in an earlier version."""
+    return any(map(_restore_failed, _causes(state)[0])) or (
         state.get("destination_freshness") == "NOT_CHECKED_AFTER_RESTORE"
         and "closed_before" not in state)
 
@@ -1303,7 +1360,10 @@ def _refuse_analysis(blockers: list[dict[str, Any]]) -> None:
         raise ClosureError("clôture refusée : " + ", ".join(
             f"{code} ({row.get('reason') or ANALYSIS_BLOCKERS[code]})"
             for code, row in found.items()
-        ) + ". Relancer `/changement analyser`, puis relire les lignes rouvertes.")
+        ) + ". Relancer `/changement " + (
+            "reprendre` : une erreur du projet n'est levée qu'une fois sa cause vérifiée. Puis "
+            if "ANALYSE_PROJET_EN_ERREUR" in found else "analyser`, puis ")
+            + "relire les lignes rouvertes.")
 
 
 def _audit_binding(project: Path, dossier: dict[str, Any]) -> dict[str, Any]:
@@ -1642,18 +1702,21 @@ def _doubt(project: Path, dossier: dict[str, Any]) -> str | None:
             return f"l'état de suivi du projet est incohérent pour {name}"
         last = row.get("last_analysis")
         if last is not None and ("dossier_id" not in last or any(
-                last.get(key) is None for key in LAST_NEEDS)):
+                last.get(key) in (None, "") for key in LAST_NEEDS)):
             return f"la dernière analyse de {name} est incomplète"
         if name != repository and last is not None and last["dossier_id"] == dossier["id"]:
             return f"la dernière analyse de {name} a écrit ce dossier"
     if repository not in rows:
         return "le projet ne suit pas le dépôt que son fichier principal indique"
     own = rows[repository].get("last_analysis")
-    commit = _reference_commit(dossier["source"]["target"])
-    if own is not None and own["dossier_id"] == dossier["id"] and (
-            _reference_commit(own.get("target")) == commit
-            or any(row.get("id") == own.get("analysis_id") for row in dossier.get("analyses", []))):
-        return None
+    target = dossier["source"]["target"]
+    commit = _reference_commit(target)
+    if own is not None and own["dossier_id"] == dossier["id"]:
+        if _same_commit_reference(own["target"], target) or any(
+                row.get("id") == own["analysis_id"] for row in dossier.get("analyses", [])):
+            return None
+        if len(rows) > 1 and None in (commit, _reference_commit(own["target"])):
+            return f"la dernière analyse de {repository} porte sur une autre livraison"
     shared = [name for name in rows
               if name != repository and commit is not None and _knows(project, name, commit)]
     return None if not shared else (
@@ -1718,7 +1781,7 @@ def _repo_state(state: dict[str, Any], repository: str) -> dict[str, Any]:
         "remote": {"github": "NEVER_CHECKED", "notion": "NOT_CHECKED"},
     })
     if not _sound_row(row):
-        raise SchemaError("état de dépôt invalide")
+        raise SchemaError(ROW_INVALID)
     return row
 
 
@@ -1899,7 +1962,7 @@ def _status_locked(project: Path) -> dict[str, Any]:
         dossiers and global_state == "CLOS" and all(row["fully_verified"] for row in summaries)
     )
     marker = state.get("destination_freshness") or "NOT_CHECKED"
-    marker = marker if isinstance(marker, str) else "UNKNOWN"
+    marker = marker if isinstance(marker, str) and NEVER_READ.fullmatch(marker) else "UNKNOWN"
     before = _closed_before(state, dossiers)
     seen = change_publications.readings(dossiers, before)
     unknown = [row.identifier for row in apart]
@@ -2528,6 +2591,15 @@ def _text(state: State, path: str) -> str | None:
 
 
 def _private_map(project: Path) -> tuple[list[dict[str, Any]], dict[str, str], dict[str, Any]]:
+    """The private map, wholly checked. A refusal always names it: its cause can be found again."""
+    try:
+        return _read_map(project)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        text = _error_text(project, exc)
+        raise SchemaError(text if MAP_ERROR.fullmatch(text) else f"{MAP.name} : {text}") from exc
+
+
+def _read_map(project: Path) -> tuple[list[dict[str, Any]], dict[str, str], dict[str, Any]]:
     path = project / MAP
     if not path.exists():
         return [], {}, {"schema": 1, "checks": []}
@@ -2902,7 +2974,12 @@ def _recover_analysis(project: Path, state: dict[str, Any], repository: str,
         if record is None:
             continue
         row = _repo_state(state, repository)
-        row["last_analysis"] = _last_from_record(record, dossier["id"])
+        last = None
+        with contextlib.suppress(KeyError):  # a part of it is missing
+            last = _last_from_record(record, dossier["id"])
+        if last is None or not _sound_row({"last_analysis": last}):
+            continue  # changed by hand: this analysis is done again, never taken from there
+        row["last_analysis"] = last
         row["pending"] = None
         row["last_error"] = None
         if recalculate:
@@ -3666,10 +3743,10 @@ def _record_error(project: Path, repository: str, reason: str) -> None:
 
 
 def _full_dossier(error: Any) -> str | None:
-    """The dossier an error is about, when it says exactly that this one was full."""
+    """The dossier an error is about, when it says exactly that this one was full, or unreadable."""
     found = FULL_ERROR.fullmatch(str(error.get("reason", ""))) \
         if isinstance(error, dict) and error.get("scope") is None else None
-    return found[1] if found else None
+    return found[1] or found[2] if found else None
 
 
 def _record_project_error(project: Path, reason: str, *, scope: str | None = None,
@@ -3678,30 +3755,44 @@ def _record_project_error(project: Path, reason: str, *, scope: str | None = Non
         state = _load_state(project)
         if restore is not None:
             _announce_restore(state, restore)
-        last = state.get("project_error")
-        state["project_error"] = {
+        causes, unread = _causes(state)
+        new: dict[str, Any] = {
             "at": now(), "scope": scope,
             "reason": reason.replace(str(project), "<projet>").replace(
                 tempfile.gettempdir(), "<temp>"
             )[:1000],
         }
-        # An error that can leave by itself never takes the place of one that cannot, and none
-        # takes the place of what could not be read.
-        kept = _unreadable_part(last)
-        if _says(last) and _leaves(state["project_error"]):
-            kept = last.get("before") if _leaves(last) else last
-        if kept is not None:
-            state["project_error"]["before"] = kept
+        # The same cause is said once, where it is, with its last words. Another one never takes its
+        # place: it comes before, and shares one when none is left.
+        known = next((row for row in causes if _cause(row) == _cause(new)), None)
+        free = [row for row in causes if _cause(row) not in OWN_PLACE]
+        shared = None
+        if known is not None:
+            # Dated again, so that no check made before removes it; but what comes before something
+            # nobody can read is left as it is.
+            again = unread is None or known is causes[0] or known["reason"] != new["reason"]
+            causes = [new if row is known and again else row for row in causes]
+        elif _cause(new) not in OWN_PLACE and unread is not None:
+            shared = next(iter(causes), None)  # what nobody can read is never pushed further
+        elif _cause(new) not in OWN_PLACE and len(free) == MAX_CAUSES:
+            shared = next((row for row in free if _cause(row) == TOO_MANY), free[0])
+        if known is None:
+            causes = [new if shared is None else _sharing(new, shared),
+                      *(row for row in causes if row is not shared)]
+        _keep_causes(state, causes, unread)
         _write(project / STATE, state)
 
 
-def _leaves(error: dict[str, Any]) -> bool:
-    return error.get("scope") == "delivery" or bool(_full_dossier(error)) or _restore_failed(error)
+def _sharing(new: dict[str, Any], old: dict[str, Any]) -> dict[str, Any]:
+    """Two causes in one place. Nothing says any more when each is repaired: it never leaves here."""
+    said = str(old["reason"]).removeprefix(TOO_MANY)
+    text = TOO_MANY + (said if new["reason"] in said else f"{new['reason']} ; {said}")
+    return {**new, "reason": text if len(text) <= 1000 else text[:998] + " …"}
 
 
 def _clear_delivery_error(state: dict[str, Any]) -> None:
-    if _delivery_error(state):
-        state["project_error"] = state["project_error"].get("before")
+    causes, unread = _causes(state)
+    _keep_causes(state, [row for row in causes if row.get("scope") != "delivery"], unread)
 
 
 def _package_records(package: dict[str, Any]) -> list[dict[str, Any]]:
@@ -4328,9 +4419,8 @@ def _mark_restored(project: Path, restore: str | None = None, *, finish: bool = 
                 _write(dossier_path(project, dossier["id"]),
                        validate_dossier(dossier, project_id=project.name), required=True)
         state["closed_before"] = _closed_before(state, list_dossiers(project, apart=apart))
-        error = state.get("project_error") or {}
-        if _restore_failed(error):
-            state["project_error"] = error.get("before")
+        causes, unread = _causes(state)
+        _keep_causes(state, [row for row in causes if not _restore_failed(row)], unread)
         _write(project / STATE, state)
 
 
@@ -4386,23 +4476,52 @@ def _finish_restore(project: Path) -> None:
         raise ChangeError(RESTORE_FAILED + _error_text(project, exc)) from exc
 
 
+def _repaired(project: Path, state: dict[str, Any], error: dict[str, Any],
+              failures: list[str]) -> bool:
+    """Whether the very thing this error is about was just looked at again, and is right. Each
+    cause has its own check; an error whose cause is not known exactly never passes one."""
+    rows = {name: _read_row(row) for name, row in state["repositories"].items()}
+    if any(row is None for row in rows.values()):
+        return False
+    said = [*failures, *(str((row.get("last_error") or {}).get("reason", ""))
+                         for row in rows.values() if row)]
+    cause = _cause(error)
+    if identifier := _full_dossier(error):
+        # It is read whole, and nothing was refused for it during this look: an earlier version let
+        # one full dossier stop all the others.
+        if not dossier_path(project, identifier).is_file() \
+                or any(f"{identifier}.json" in row for row in said):
+            return False
+        load_dossier(project, identifier)
+        return True
+    if cause not in CHECKED or any(MAP.name in row for row in said):
+        return False
+    if cause == str(MAP) and not (project / MAP).is_file():
+        return False  # a map that went away is not a map that was repaired
+    _rules, digest = _documentary_inputs(project, None)
+    linked = _repositories(project)
+    for name in linked:  # and the last analysis of each one was made with this map
+        row = rows.get(name)
+        if not row or row.get("pending") or row.get("last_error") or (
+                row.get("last_analysis") or {"rules_sha256": digest})["rules_sha256"] != digest:
+            return False
+    return bool(linked)
+
+
 def _clear_full_error(project: Path, seen: Any, failures: list[str]) -> None:
-    """An earlier version let one full dossier stop all the others. This error leaves when what
-    was refused has just been written: the whole look succeeded, without a refusal for it."""
-    identifier = _full_dossier(seen)
-    if identifier is None or not dossier_path(project, identifier).is_file():
+    """After a look that went to its end. Only an error seen before it can leave, if it is still
+    exactly the same and if its own cause is checked now, under the lock that removes it."""
+    before, _unread = _causes({"project_error": seen})
+    if not any(_full_dossier(row) or _cause(row) in CHECKED for row in before):
         return
     with _lock(project):
         state = _load_state(project)
-        if not all(_sound_row(row) for row in state["repositories"].values()):
-            return
-        said = [*failures, *(str((row.get("last_error") or {}).get("reason", ""))
-                             for row in state["repositories"].values())]
-        if state.get("project_error") != seen or any(f"{identifier}.json" in row for row in said):
-            return
-        load_dossier(project, identifier)
-        state["project_error"] = seen.get("before")
-        _write(project / STATE, state)
+        causes, unread = _causes(state)
+        left = [row for row in causes
+                if row not in before or not _repaired(project, state, row, failures)]
+        if left != causes:
+            _keep_causes(state, left, unread)
+            _write(project / STATE, state)
 
 
 def catch_up_safely(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
