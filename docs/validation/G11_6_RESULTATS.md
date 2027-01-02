@@ -44,7 +44,11 @@
 >
 > **Vingtième candidat, 2 janvier 2027.** Ce défaut est corrigé ([partie 27](#27-vingtième-candidat-ca-611-40)). Contre-audit de ChatGPT : cette correction est confirmée, mais `NO_GO` pour un défaut bloquant plus ancien (CA-611-41).
 >
-> **Vingt et unième candidat, 2 janvier 2027.** Ce défaut est corrigé ([partie 28](#28-vingt-et-unième-candidat-ca-611-41)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Vingt et unième candidat, 2 janvier 2027.** Ce défaut est corrigé ([partie 28](#28-vingt-et-unième-candidat-ca-611-41)). Le moteur de repérage ne change toujours pas. Mathias l'a fusionné le 2 janvier 2027.
+>
+> **Troisième jeu réservé, joué par ChatGPT sur le vingt et unième candidat : `FAIL`.** Cinq critères bloquants sur six sont tenus. Il reste une contradiction affirmée à tort, déjà présente dans la référence historique ([partie 29](#29-après-la-fusion--troisième-jeu-réservé-et-contradictions-sans-preuve)).
+>
+> **Correction ciblée, 2 janvier 2027.** Le moteur n'affirme plus une contradiction sans preuve suffisante ([partie 29](#29-après-la-fusion--troisième-jeu-réservé-et-contradictions-sans-preuve)). **C'est cette version qui est à contre-auditer, puis à qualifier** avec un nouveau jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -1371,6 +1375,93 @@ Les nouveaux essais jouent les mêmes situations sans la preuve et exigent le re
 - Les autres limites des parties 20 à 27 restent valables, ainsi que les réserves acceptées par Mathias.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 29. Après la fusion : troisième jeu réservé et contradictions sans preuve
+
+### Le troisième jeu réservé : `FAIL`
+
+ChatGPT l'a joué sur trois versions : 37 cas sur 37, sans erreur. Claude n'a reçu que les totaux ci-dessous, aucun cas ni aucune réponse.
+
+| Mesure de ChatGPT | Référence historique | Quatrième candidat | Vingt et unième candidat |
+| --- | --- | --- | --- |
+| Rappel total | 19 / 65 (29,23 %) | 22 / 65 (33,85 %) | 27 / 65 (41,54 %) |
+| Rappel implicite | 10 / 56 (17,86 %) | 13 / 56 (23,21 %) | 18 / 56 (32,14 %) |
+| Précision | 20 / 24 (83,33 %) | 23 / 28 (82,14 %) | 28 / 38 (73,68 %) |
+| Relations déclarées | 4 / 4 | 4 / 4 | 4 / 4 |
+| Contradictions déterministes | 5 / 5 | 5 / 5 | 5 / 5 |
+| Contradictions affirmées à tort | 1 | 1 | **1** |
+
+Sur le vingt et unième candidat : aucun document ignoré en silence, aucune conséquence perdue, 0,7838 page à consulter en moyenne, aucun plafond dépassé.
+
+- **Verdict : `FAIL`, cinq critères bloquants sur six.** Le critère manqué : aucune contradiction affirmée à tort. C'est la même erreur dans les trois versions : un défaut ancien, pas une régression.
+- **Deux objectifs non bloquants sont manqués :** le rappel implicite reste sous 50 %, et la précision baisse de 9,65 points, soit plus que les 5 points prévus.
+- **Réserve de méthode :** la mesure a été faite sous Windows, avec Python 3.13.13 et un adaptateur externe. L'exécution sous Linux natif est `NOT_RUN`.
+
+### G11-6-FINAL-01 (P1) : des contradictions affirmées sans preuve
+
+Claude ne connaît pas le cas en cause. Il a donc cherché les façons de se tromper avec des projets inventés, sur le code de départ. **Rien ne prouve que le cas réservé soit l'un d'eux.** Seul un nouveau jeu réservé peut le dire.
+
+Le moteur affirme une contradiction à quatre endroits. Chacun supposait quelque chose sans le vérifier :
+
+| Motif | Ce qui est demandé | Supposé à tort avant |
+| --- | --- | --- |
+| `BROKEN_REFERENCE` | Un fichier retiré, encore cité | Toute mention demande le fichier ; tout ce qui manque à la copie est supprimé |
+| `BROKEN_ANCHOR` | Un titre retiré, encore visé par un lien | Seuls les titres Markdown et `<a name>` sont des ancres |
+| `BROKEN_LINK` | Un lien neuf vers rien | Tout texte qui a la forme d'un lien en est un ; tout ce qui manque à la copie n'existe pas |
+| `VERSION_DRIFT` | Deux versions différentes selon une règle | Deux écritures différentes sont deux versions |
+
+Exemples affirmés à tort avant la correction :
+
+- « Ce script n'existe plus », ou la commande qui crée le fichier ;
+- « Les scripts sont expliqués ici », quand le dossier `scripts` a disparu ;
+- `[Retour](..)`, un lien juste vers la racine du projet ;
+- un lien montré en exemple dans un bloc de code ;
+- une ancre `<a id="…">` ou un titre HTML ;
+- `v3.3.0` face à `3.3.0`, `3.3` face à `3.3.1` ;
+- un fichier laissé hors de la copie importée.
+
+### La correction
+
+Deux fichiers changent : `document_impact.py` et `github_document_links.py`. Le rapprochement par sujet (`SAME_NOTIONS`), son vocabulaire, les seuils, les plafonds et le budget du résumé ne changent pas.
+
+| Situation | Niveau |
+| --- | --- |
+| Vrai lien vers un fichier ou un dossier disparu, ancre perdue, versions incompatibles | **Contradiction démontrée** |
+| Texte ou commande qui nomme un fichier disparu, sans lien | Citation constatée, à relire maintenant |
+| Fichier hors de la copie, illisible, ou dont le nom est privé | Non vérifié |
+| Versions peut-être identiques | Relecture demandée par la règle |
+
+- **Un lien se juge seul : sa cible existe ou non.** Une phrase, elle, peut demander d'employer le fichier, de le créer ou de l'oublier. C'est au lecteur de trancher.
+- La page reste en tête de la liste « à relire maintenant », juste après les contradictions et les règles, sans prendre la place d'un autre indice. Seule exception : un mot ordinaire égal au nom d'un dossier disparu passe dans la seconde liste.
+- Aucune liste d'exceptions ne vise un exemple précis.
+- **À valider par Mathias :** le contrat d'architecture disait « les citations d'un fichier supprimé deviennent des contradictions démontrées ». C'est maintenant vrai pour les liens seulement.
+
+### Les preuves
+
+- Code figé : `4f8f1045ceb94014c392b642854ea96c8223d737`.
+- 95 essais ajoutés dans `tests/test_document_contradictions.py`. Sur le code de départ, 64 échouent et 31 réussissent déjà. Aucun ancien essai n'est modifié.
+- La correction a été retirée partie par partie, de 37 façons : à chaque fois, au moins un essai échoue.
+- **267 cas publics :** mêmes pages proposées que le vingt et unième candidat, aucune perdue, aucune ajoutée. Le rappel et la précision ne changent donc pas.
+- Deux cas diffèrent. G11-SYN-010 : `docs/sauvegarde.md`, qui cite un script déplacé, passe de « démontrée » à « à relire maintenant ». Sur un vrai commit d'OpsDesk, l'ordre des pages change.
+- Dans le jeu connu, les contradictions affirmées passent donc de 10 à 9, toutes justes. Les 10 pages attendues sont toujours trouvées.
+- Face au quatrième candidat : aucune page perdue, 181 de plus. Face à la référence historique : 42 pages ne sont plus proposées, dont 3 attendues, et 329 le sont en plus, dont 136 attendues. C'est exactement le résultat du vingt et unième candidat.
+- Suite complète : 7 216 essais réussis avec Python 3.12, 7 216 avec Python 3.13, aucun échec.
+- Essais du dossier de changement joués aussi avec un compte ordinaire : 1 257 réussis, aucun échec.
+- 1 637 scripts valides comparés au vrai Bash : aucune fuite.
+- Sept parcours OpenClaw, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- Opérations tirées au hasard, parcours comparés et accès simultanés au dossier de changement : mêmes séries que pour le vingt et unième candidat, aucun échec. Ces scripts ne sont pas dans le dépôt.
+- Durée et mémoire, sur douze vrais commits de ce dépôt : 18,3 s contre 18,2 s avant, 94 Mio dans les deux cas.
+- Mesures : [`preuves/G11_6_MESURES_CONTRADICTIONS.json`](preuves/G11_6_MESURES_CONTRADICTIONS.json).
+
+### Limites
+
+- **La précision ne s'améliore pas sur les jeux publics.** La correction change ce qui est affirmé, pas ce qui est proposé. Les deux objectifs non bloquants restent manqués ; Mathias décidera après la prochaine mesure.
+- Une commande qui lance un fichier supprimé est souvent une vraie erreur. Elle reste en tête de liste, mais n'est plus dite « démontrée ».
+- Un lien par référence, `[texte][r]`, n'est vu que si sa définition écrit le chemin complet du fichier disparu. Limite ancienne.
+- Un lien juste pour un générateur de site mais cassé sur GitHub peut encore être affirmé cassé, sauf dans les formes reconnues.
+- Un fichier devenu absent parce qu'il est produit à la compilation reste un lien cassé pour le dépôt.
+
+Nouveau jeu réservé : `NOT_RUN`. Exécution indépendante sous Linux natif : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 
 ## Refaire les mesures
 

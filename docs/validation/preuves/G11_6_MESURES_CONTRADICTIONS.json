@@ -1,0 +1,338 @@
+{
+ "schema": 1,
+ "date": "2027-01-02",
+ "mesure_par": "Claude, développeur du moteur : non indépendant",
+ "commit_du_code": "4f8f1045ceb94014c392b642854ea96c8223d737",
+ "base_main": "ce9919a04ad71c3ef8a7639d5acee33a6f8570f5",
+ "jeu_reserve": {
+  "troisieme": {
+   "joue_par": "ChatGPT",
+   "sur": "00a263bdb819b24b2ef0dcfb4a2309284fe681d4",
+   "verdict": "FAIL",
+   "criteres_bloquants_tenus": "5 / 6",
+   "environnement": "Windows, Python 3.13.13, adaptateur externe",
+   "linux_natif": "NOT_RUN"
+  },
+  "suivant": "NOT_RUN"
+ },
+ "empreintes": {
+  "document_impact.py": "678cb2da8a9fc076e86855ef7fe9640b996c8d58f02692bd35b05e4f049a75f9",
+  "document_signals.py": "3f982aa551299dcd6d5ba316d7c1b74da46afe9cfe30b639c1095dd9edf84e4d",
+  "document_states.py": "bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b",
+  "github_document_coherence.py": "1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19",
+  "github_document_links.py": "588fae82d7bbe87f7682c7c681ba965a2325684289e99d6d4531d162e319294a",
+  "change_dossier.py": "e42ac856162e21fab0603c1c7171386e0f420dd7d614b9265cc9220415dfd17f",
+  "change_publications.py": "b23eac835e81ef3a5f43003b1c538a7c49071d2365d6941e09d965a72c16e696",
+  "change_missions.py": "d1275bbc1f16b92ca2b389e8f67aad383f845ef39e464bea6de8c6a025c16e67",
+  "project_common.py": "01589dea1ed6f605dc99204fcd3517fbb627f88100c5d9bac9b687faf6652e31"
+ },
+ "fichiers_modifies": [
+  "document_impact.py",
+  "github_document_links.py"
+ ],
+ "jeu_connu_sha256": "4894801b3ac0e8dd844d5071bda94c4bd948190b7b9715984ac1d3c6b2e7aa52",
+ "mesures": {
+  "note": "Durées prises machine chargée : ne pas les comparer.",
+  "clf-annotes": {
+   "cas": 8,
+   "rappel": "6 / 6 (100.0%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "8 / 30 (26.7%)",
+   "lecture_moyenne": 3.75,
+   "lecture_maximum": 8,
+   "duree_totale_ms": 3405,
+   "duree_maximum_ms": 946
+  },
+  "clf-controle": {
+   "cas": 40,
+   "rappel": "61 / 125 (48.8%)",
+   "oublies_en_seconde_liste": 2,
+   "precision": "61 / 231 (26.4%)",
+   "lecture_moyenne": 5.78,
+   "lecture_maximum": 38,
+   "duree_totale_ms": 30154,
+   "duree_maximum_ms": 2839
+  },
+  "clf-reglage": {
+   "cas": 40,
+   "rappel": "64 / 158 (40.5%)",
+   "oublies_en_seconde_liste": 15,
+   "precision": "64 / 279 (22.9%)",
+   "lecture_moyenne": 6.97,
+   "lecture_maximum": 29,
+   "duree_totale_ms": 31513,
+   "duree_maximum_ms": 3049
+  },
+  "connu": {
+   "campagne_complete": true,
+   "cas_attendus": 54,
+   "cas_en_erreur": [],
+   "cas_executes": 54,
+   "cas_manquants": [],
+   "charge": {
+    "maximum": 14,
+    "moyenne": 2.4259,
+    "moyenne_depassee": false,
+    "par_taille": {
+     "1 à 4": {
+      "cas": 2,
+      "proposes": 2
+     },
+     "17 à 350": {
+      "cas": 25,
+      "proposes": 80
+     },
+     "5 à 16": {
+      "cas": 26,
+      "proposes": 73
+     },
+     "plus de 350": {
+      "cas": 1,
+      "proposes": 4
+     }
+    },
+    "plafonds_depasses": [],
+    "sans_plafond": [
+     "G11-SYN-033",
+     "G11-SYN-034"
+    ]
+   },
+   "couverture": {
+    "disponibles": 2075,
+    "ignores_sans_le_dire": 0,
+    "indisponibles": 2,
+    "lus": 1930,
+    "motifs": {
+     "NOT_AVAILABLE": 2,
+     "UNSUPPORTED_FORMAT": 145
+    },
+    "non_analysables": 67,
+    "non_lus": 147,
+    "par_type": {
+     ".docx": {
+      "documents": 33,
+      "lus": 0
+     },
+     ".drawio": {
+      "documents": 183,
+      "lus": 183
+     },
+     ".md": {
+      "documents": 1526,
+      "lus": 1525
+     },
+     ".png": {
+      "documents": 113,
+      "lus": 0
+     },
+     ".svg": {
+      "documents": 222,
+      "lus": 222
+     }
+    }
+   },
+   "detection": {
+    "attendues": 138,
+    "oubliees": 22,
+    "oubliees_non_analysables": 9,
+    "oubliees_signalees_non_lues": 9,
+    "par_nature": {
+     "DECLAREE": {
+      "attendues": 18,
+      "rappel": 1.0,
+      "retrouvees": 18
+     },
+     "DETERMINISTE": {
+      "attendues": 10,
+      "rappel": 1.0,
+      "retrouvees": 10
+     },
+     "IMPLICITE": {
+      "attendues": 110,
+      "rappel": 0.8,
+      "retrouvees": 88
+     }
+    },
+    "rappel": 0.8406,
+    "retrouvees": 116
+   },
+   "duree_totale_ms": 3382.812,
+   "pertinence": {
+    "illisibles_proposes": 0,
+    "inutiles": 32,
+    "par_classe": {
+     "NON_ANALYSABLE": 0,
+     "NON_CONCERNE": 32,
+     "OBLIGATOIRE": 116,
+     "POSSIBLE": 11
+    },
+    "pertinents": 127,
+    "precision": 0.7987,
+    "proposes": 159
+   },
+   "sans_consequence": {
+    "cas": 14,
+    "sans_suggestion_inutile": 10
+   },
+   "signaux": {
+    "a_consulter": {
+     "NON_ANALYSABLE": 0,
+     "NON_CONCERNE": 27,
+     "OBLIGATOIRE": 10,
+     "POSSIBLE": 1
+    },
+    "contradictions_a_tort": 0,
+    "contradictions_affirmees": 9,
+    "deterministes_prouvees": 9
+   }
+  },
+  "ops-annotes": {
+   "cas": 8,
+   "rappel": "22 / 41 (53.7%)",
+   "oublies_en_seconde_liste": 4,
+   "precision": "33 / 41 (80.5%)",
+   "lecture_moyenne": 5.12,
+   "lecture_maximum": 21,
+   "duree_totale_ms": 1425,
+   "duree_maximum_ms": 493
+  },
+  "ops-controle": {
+   "cas": 14,
+   "rappel": "36 / 121 (29.8%)",
+   "oublies_en_seconde_liste": 15,
+   "precision": "36 / 74 (48.6%)",
+   "lecture_moyenne": 5.29,
+   "lecture_maximum": 15,
+   "duree_totale_ms": 2428,
+   "duree_maximum_ms": 293
+  },
+  "ops-reglage": {
+   "cas": 14,
+   "rappel": "16 / 101 (15.8%)",
+   "oublies_en_seconde_liste": 6,
+   "precision": "16 / 49 (32.7%)",
+   "lecture_moyenne": 3.5,
+   "lecture_maximum": 12,
+   "duree_totale_ms": 2396,
+   "duree_maximum_ms": 399
+  },
+  "pet": {
+   "cas": 18,
+   "rappel": "11 / 12 (91.7%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "11 / 15 (73.3%)",
+   "lecture_moyenne": 0.83,
+   "lecture_maximum": 2,
+   "duree_totale_ms": 142,
+   "duree_maximum_ms": 16
+  },
+  "var-controle": {
+   "cas": 35,
+   "rappel": "19 / 32 (59.4%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "21 / 29 (72.4%)",
+   "lecture_moyenne": 0.83,
+   "lecture_maximum": 3,
+   "duree_totale_ms": 196,
+   "duree_maximum_ms": 13
+  },
+  "var-reglage": {
+   "cas": 36,
+   "rappel": "29 / 34 (85.3%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "30 / 36 (83.3%)",
+   "lecture_moyenne": 1.0,
+   "lecture_maximum": 2,
+   "duree_totale_ms": 210,
+   "duree_maximum_ms": 11
+  }
+ },
+ "comparaison_267_cas": {
+  "vingt_et_unieme_candidat": {
+   "identiques": 266,
+   "pages_perdues": 0,
+   "pages_ajoutees": 0,
+   "niveau_de_preuve_change": [
+    "G11-SYN-010"
+   ],
+   "ordre_change": 1
+  },
+  "quatrieme_candidat": {
+   "pages_perdues": 0,
+   "pages_ajoutees": 181
+  },
+  "reference_historique": {
+   "pages_perdues": 42,
+   "dont_attendues": 3,
+   "pages_ajoutees": 329,
+   "dont_attendues_ajoutees": 136,
+   "note": "identique au vingt et unième candidat"
+  }
+ },
+ "essais_nouveaux": {
+  "fichier": "tests/test_document_contradictions.py",
+  "sur_le_code_de_depart": {
+   "essais": 95,
+   "echouent": 64,
+   "temoins_deja_reussis": 31
+  },
+  "sur_le_code_fige": {
+   "reussis": 95,
+   "echecs": 0
+  },
+  "correction_retiree_partie_par_partie": {
+   "facons": 37,
+   "detectees": 37
+  }
+ },
+ "suite_locale": {
+  "python-3.12": {
+   "reussis": 7216,
+   "ignores": 23,
+   "echecs": 0
+  },
+  "python-3.13": {
+   "reussis": 7216,
+   "ignores": 23,
+   "echecs": 0
+  }
+ },
+ "compte_ordinaire": {
+  "essais": "tests/test_change_*.py",
+  "reussis": 1257,
+  "echecs": 0
+ },
+ "bash_reel": {
+  "graines": [
+   11221,
+   11222,
+   11223
+  ],
+  "scripts_valides": 1637,
+  "fuites": 0
+ },
+ "parcours_openclaw": {
+  "modeles_et_services": "simulés",
+  "livraison_npm_verrou_sha256": "d4e4a6a638439ad002f922a23ae63f7e4f288fed77e2a7b1b682d739dd7e4156",
+  "verdicts_pass": 59,
+  "verdicts_autres": 0,
+  "par_parcours": {
+   "both": 7,
+   "chain": 12,
+   "isolation": 7,
+   "lost": 6,
+   "opsdesk": 14,
+   "partial": 6,
+   "stale": 7
+  }
+ },
+ "duree_et_memoire": {
+  "sur": "douze vrais commits du dépôt, meilleur de deux passages",
+  "avant_s": 18.24,
+  "apres_s": 18.26,
+  "memoire_mio": [
+   94,
+   94
+  ]
+ }
+}

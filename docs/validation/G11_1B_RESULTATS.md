@@ -45,6 +45,8 @@ Il lit le Markdown, les textes simples, Mermaid, et le texte **visible** des SVG
 | `NOT_CHECKED` | Lien impossible à vérifier dans une copie incomplète | Aucune |
 | `SUGGESTED` | **Jamais produite ici** : elle est réservée à un agent | — |
 
+> **Depuis le 2 janvier 2027 :** un chemin supprimé, seulement cité sans lien, est « à relire maintenant » et n'est plus dit démontré ([détail](G11_6_RESULTATS.md#29-après-la-fusion--troisième-jeu-réservé-et-contradictions-sans-preuve)). Le tableau ci-dessus décrit le moteur de G11-1B.
+
 Une ancienne valeur encore écrite reste un **indice**. Le même nombre peut parler d'autre chose.
 
 **Deux listes, rien de caché.** `NOW` : à relire maintenant. `LATER` : indices plus faibles. Une contradiction, une règle ou un indice fort va toujours dans `NOW`. Les indices moyens complètent jusqu'à la taille habituelle du projet ; le reste va dans `LATER`, avec sa raison.
