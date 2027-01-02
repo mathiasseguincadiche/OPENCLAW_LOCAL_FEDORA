@@ -64,10 +64,15 @@ TOO_MANY = "trop de causes distinctes pour être vérifiées une à une : "
 IDENTIFIER = re.compile(r"chg-[a-z0-9][a-z0-9-]{0,80}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
 COMMIT = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
-DATE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)", re.ASCII)
-NEVER_READ = re.compile(r"NEVER_CHECKED|NOT_CHECKED(?:_AFTER_RESTORE|_AFTER_IMPORT)?")
+# The form of a date; the calendar says the rest: see ``_is_date``.
+DATE = re.compile(r"\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?"
+                  r"(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)", re.ASCII)
+# The words written in each field, by this version and by every earlier one.
+MARK = re.compile(r"NOT_CHECKED(?:_AFTER_RESTORE|_AFTER_IMPORT)?")
+NEVER_READ = re.compile(rf"NEVER_CHECKED|{MARK.pattern}")
+SNAPSHOT = re.compile(r"INITIAL_SNAPSHOT_ONLY|LOCAL_SNAPSHOT_(?:KNOWN|AFTER_RESTORE|AFTER_IMPORT)")
+PAST = re.compile(r"NEVER_CHECKED_BEFORE_G11_2")
 ORIGINS = {"livraison", "actualisation", "demande"}
-WORD = re.compile(r"[A-Z][A-Z0-9_]{0,60}")
 # What is written for each followed repository: a type, a format, or names with their fingerprint.
 REFERENCE_SHAPE = dict.fromkeys(
     ("commit", "delivery", "aggregate_sha256", "repository_commit", "snapshot"), str)
@@ -85,10 +90,10 @@ ROW_SHAPE: dict[str, Any] = {
         "uncommitted": int,
     },
     "last_error": {"at": DATE, "reason": str, "target": REFERENCE_SHAPE},
-    "baseline": {"commit": COMMIT, "known": COMMIT, "past": WORD},
+    "baseline": {"commit": COMMIT, "known": COMMIT, "past": PAST},
     "remote": {
-        "github": {"at": DATE, "commit": COMMIT, "state": WORD, "remote_confirmed": bool},
-        "notion": NEVER_READ, "local_analysis": DATE,
+        "github": {"at": DATE, "commit": COMMIT, "state": SNAPSHOT, "remote_confirmed": bool},
+        "notion": MARK, "local_analysis": DATE,
     },
     "context_stale": bool,
 }
@@ -302,7 +307,7 @@ def _register(folder: Path) -> tuple[bytes, dict[str, Any]]:
     except (OSError, ValueError):
         return raw, {}
     entries = value.get("dossiers")
-    return raw, entries if value.get("schema") == 1 and isinstance(entries, dict) else {}
+    return raw, entries if _schema(value) == 1 and isinstance(entries, dict) else {}
 
 
 def _is_digest(value: Any) -> bool:
@@ -359,7 +364,7 @@ def _joined_with(value: dict[str, Any], note: dict[str, Any] | None) -> dict[str
     """The dossier with its last states, whose shape is only trusted once it was applied."""
     if note is None:
         return value
-    if note.get("schema") != 1 or note.get("dossier") != _digest(value):
+    if _schema(note) != 1 or note.get("dossier") != _digest(value):
         raise SchemaError("suite de dossier incompatible")
     try:
         result: dict[str, Any] = _patched(value, note["change"])
@@ -655,6 +660,9 @@ def _validate_item(value: Any, *, position: int) -> dict[str, Any]:
             if not change_publications.tracked(destination):
                 raise SchemaError("nature de destination inconnue")
             change_publications.validate_row(destination)
+            for name in change_publications._DATES:  # a reading is recent or not by these
+                if destination.get(name) is not None and not _is_date(destination[name]):
+                    raise SchemaError(f"date de destination invalide : {name}")
     if len({destination["to"] for destination in destinations}) != len(destinations):
         raise SchemaError("destination répétée")
     if value.get("availability") not in (None, "A_EXAMINER", "NON_VERIFIABLE"):
@@ -782,8 +790,10 @@ def _restore_id(project: Path) -> str | None:
 def _restore_of(state: dict[str, Any]) -> str | None:
     """Which restore this copy comes from. Never a date: a dossier proves that it was marked for
     this restore by carrying its number, and a clock can say nothing about it."""
-    if restore := state.get("restore_id"):
-        return restore if isinstance(restore, str) else "inconnue"
+    if (restore := state.get("restore_id")) is not None:
+        return restore if isinstance(restore, str) and restore else "inconnue"
+    if _mark(state) is None:
+        return "inconnue"
     return "version-anterieure" if _restore_unfinished(state) else None
 
 
@@ -830,8 +840,8 @@ def _project_errors(state: dict[str, Any]) -> list[dict[str, Any]]:
     """The project errors, one behind the other. What cannot be read is still an error: it is
     said without its content, and it never passes for a delivery that will be done again."""
     causes, error = _causes(state)
-    rows = [{key: cause.get(key) if isinstance(cause.get(key), str) else None
-             for key in ("at", "scope", "reason")} for cause in causes]
+    rows = [{"at": cause.get("at") if _is_date(cause.get("at")) else None,
+             "scope": cause.get("scope"), "reason": cause["reason"]} for cause in causes]
     if error is not None:
         reason = error.get("reason") if isinstance(error, dict) and not _says(error) else None
         told = isinstance(reason, str) and reason.strip()
@@ -849,12 +859,50 @@ def _delivery_error(state: dict[str, Any]) -> bool:
     return any(cause.get("scope") == "delivery" for cause in _causes(state)[0])
 
 
+def _delivered(project: Path) -> Any:
+    """The fingerprint of the delivery on disk now; ``None`` when its manifest is refused."""
+    try:
+        package = read_json(project / "deliverables/package_manifest.json")
+        _package_records(package)
+        return package["aggregate_sha256"]
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def _delivery_due(project: Path, state: dict[str, Any], repository: str) -> bool:
+    """Whether a refused delivery is still to be done again. Behind something nobody can read its
+    error stays where it is: then, only until the delivery on disk is the one analysed."""
+    if read_json(project / "project.json").get("status") != "COMPLETE":
+        return False
+    if _delivery_error(state):
+        return True
+    _causes_read, error = _causes(state)
+    while isinstance(error, dict):
+        if _says(error) and error.get("scope") == "delivery":
+            last = _repo_state(state, repository).get("last_analysis") or {}
+            return bool(_delivered(project) != (last.get("target") or {}).get("delivery"))
+        error = error.get("before")
+    return False
+
+
+def _is_date(value: Any) -> bool:
+    """A moment that exists, past or to come: the clock of this machine has no say in it."""
+    if not isinstance(value, str) or not DATE.fullmatch(value):
+        return False
+    try:
+        datetime.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
 def _written(value: Any, shape: Any) -> Any:
     """Only what is written here, as it is written; anything else is refused."""
     if value is None:
         return None
     if isinstance(shape, re.Pattern):
-        if not isinstance(value, str) or not shape.fullmatch(value):
+        if not isinstance(value, str) or not shape.fullmatch(value) \
+                or shape is DATE and not _is_date(value):
             raise SchemaError(ROW_INVALID)
         return value
     if isinstance(shape, tuple):  # every name and every fingerprint counts, or none does
@@ -914,12 +962,21 @@ def _remote(row: dict[str, Any]) -> dict[str, Any]:
     return {key: value for key, value in (row.get("remote") or {}).items() if value is not None}
 
 
+def _mark(state: dict[str, Any]) -> str | None:
+    """What was known of the destinations when this copy arrived. ``None``: nobody writes that,
+    which is never the same as a mark that is not there."""
+    marker = state.get("destination_freshness")
+    if marker is None:
+        return "NOT_CHECKED"
+    return marker if isinstance(marker, str) and MARK.fullmatch(marker) else None
+
+
 def _marks_unreadable(state: dict[str, Any]) -> bool:
-    before = state.get("closed_before")
-    marker = state.get("destination_freshness") or "NOT_CHECKED"
-    return not isinstance(marker, str) or not NEVER_READ.fullmatch(marker) \
-        or not isinstance(state.get("restore_id"), str | None) or before is not None and not (
-        isinstance(before, list) and all(isinstance(row, str) for row in before))
+    before, restore = state.get("closed_before"), state.get("restore_id")
+    return _mark(state) is None \
+        or restore is not None and not (isinstance(restore, str) and restore) \
+        or before is not None and not (isinstance(before, list) and all(
+            isinstance(row, str) and IDENTIFIER.fullmatch(row) for row in before))
 
 
 def _restore_failed(error: Any) -> bool:
@@ -937,13 +994,13 @@ def _restore_unfinished(state: dict[str, Any]) -> bool:
 
 def _closed_before(state: dict[str, Any], dossiers: list[dict[str, Any]]) -> list[str] | None:
     """Closed dossiers whose readings belong to the past: before this restore or import."""
+    if _marks_unreadable(state):
+        return None
     if (restore := _restore_of(state)) is not None:
         return [row["id"] for row in dossiers
                 if row.get("closed") is not None and row.get("restored") != restore]
-    if _marks_unreadable(state):
-        return None
-    return [] if (state.get("destination_freshness") or "NOT_CHECKED") == "NOT_CHECKED" \
-        else state.get("closed_before")
+    before: list[str] | None = state.get("closed_before")
+    return [] if before is None and _mark(state) == "NOT_CHECKED" else before
 
 
 def _migrate(value: dict[str, Any], project: Path) -> dict[str, Any]:
@@ -1961,8 +2018,6 @@ def _status_locked(project: Path) -> dict[str, Any]:
     fully_verified = bool(
         dossiers and global_state == "CLOS" and all(row["fully_verified"] for row in summaries)
     )
-    marker = state.get("destination_freshness") or "NOT_CHECKED"
-    marker = marker if isinstance(marker, str) and NEVER_READ.fullmatch(marker) else "UNKNOWN"
     before = _closed_before(state, dossiers)
     seen = change_publications.readings(dossiers, before)
     unknown = [row.identifier for row in apart]
@@ -1976,7 +2031,7 @@ def _status_locked(project: Path) -> dict[str, Any]:
         "pending": pending,
         "errors": errors,
         "stale": stale,
-        "destination_freshness": _freshness(marker, seen, unknown),
+        "destination_freshness": _freshness(_mark(state), seen, unknown),
         "destinations_read": seen["read"],
         "destinations_unread": seen["unread"],
         "destinations_unknown": unknown,
@@ -1991,10 +2046,12 @@ def _status_locked(project: Path) -> dict[str, Any]:
 SINCE = {"_AFTER_RESTORE": " depuis la restauration", "_AFTER_IMPORT": " depuis l'import"}
 
 
-def _freshness(marker: str, seen: dict[str, Any], unknown: list[str]) -> str:
+def _freshness(marker: str | None, seen: dict[str, Any], unknown: list[str]) -> str:
     """Said for the whole project, so only as good as its least known destination. ``READ`` means
     read again, not conform: each line keeps its own state. ``unknown``: dossiers that cannot be
     read, whose destinations nobody can name."""
+    if marker is None:
+        return "UNKNOWN"
     if not seen["read"]:
         return marker
     since = next((suffix for suffix in SINCE if marker.endswith(suffix)), "")
@@ -2604,9 +2661,9 @@ def _read_map(project: Path) -> tuple[list[dict[str, Any]], dict[str, str], dict
     if not path.exists():
         return [], {}, {"schema": 1, "checks": []}
     raw = _read(path)
-    if raw.get("schema", 0) > SCHEMA:
+    if (_schema(raw) or 0) > SCHEMA:
         raise SchemaError("carte documentaire plus récente refusée sans modification")
-    if raw.get("schema") != 1 or not isinstance(raw.get("checks"), list) or len(raw["checks"]) > 40:
+    if _schema(raw) != 1 or not isinstance(raw.get("checks"), list) or len(raw["checks"]) > 40:
         raise SchemaError("carte documentaire invalide")
     rules = github_document_coherence._rules({"schema": 1, "checks": raw["checks"]}) \
         if raw["checks"] else []
@@ -2984,7 +3041,7 @@ def _recover_analysis(project: Path, state: dict[str, Any], repository: str,
         row["last_error"] = None
         if recalculate:
             row["context_stale"] = False
-        _clear_delivery_error(state)
+        _delivery_answered(project, state, last["target"])
         _write(project / STATE, state)
         return {"status": "DUPLICATE_RECOVERED", "dossier_id": dossier["id"],
                 "analysis_id": analysis_id}
@@ -3012,7 +3069,7 @@ def _complete_reference(project: Path, state: dict[str, Any], repository: str,
     row["last_analysis"] = _last_from_record(record, dossier_id)
     row["pending"] = None
     row["last_error"] = None
-    _clear_delivery_error(state)
+    _delivery_answered(project, state, record["target"])
     _write(project / STATE, state)
     return {"status": "REFERENCE_COMPLETED", "dossier_id": dossier_id,
             "analysis_id": record["id"]}
@@ -3395,7 +3452,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
                    recalculate: bool = False,
                    destination_updates: dict[str, list[dict[str, Any]]] | None = None,
                    origin: Callable[[dict[str, Any]], State] | None = None,
-                   ) -> dict[str, Any]:
+                   answers: dict[str, Any] | None = None) -> dict[str, Any]:
     from clawfedora import change_publications
 
     repository = source_connectors._safe_repo(repository)
@@ -3411,6 +3468,9 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
     with _lock(project, create=True):
         state = _load_state(project)
         row = _repo_state(state, repository)
+        if answers is not None and row.get("pending") != answers:
+            # Another look ended it, or prepared a newer one: that one is not lost for this one.
+            return {"status": "NO_PENDING", "repository": repository}
         base_digest, target_digest = _content_digest(before), _content_digest(after)
         snapshot = None
         if "delivery" in target and "snapshot" not in target:
@@ -3433,7 +3493,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
             if row.get("pending") or row.get("last_error") or state.get("project_error"):
                 row["pending"] = None
                 row["last_error"] = None
-                _clear_delivery_error(state)
+                _delivery_answered(project, state, target)
                 _write(project / STATE, state)
                 return {"status": "DUPLICATE_RECOVERED", "dossier_id": last.get("dossier_id"),
                         "analysis_id": analysis_id}
@@ -3519,7 +3579,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
             row["last_error"] = None
             if recalculate:
                 row["context_stale"] = False
-            _clear_delivery_error(state)
+            _delivery_answered(project, state, target)
             _write(project / STATE, state)
             return {"status": "UNCHANGED", "analysis_id": analysis_id,
                     "coverage": coverage}
@@ -3595,7 +3655,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         row["last_error"] = None
         if recalculate:
             row["context_stale"] = False
-        _clear_delivery_error(state)
+        _delivery_answered(project, state, target)
         row["remote"] = {**_remote(row), "local_analysis": now(), "notion": "NOT_CHECKED"}
         _write(project / STATE, state)
         return {
@@ -3698,6 +3758,8 @@ def prepare_reference(project: Path, repository: str, target: dict[str, Any], *,
             base = copy.deepcopy(last["base"])
             same_base = True
         existing = row.get("pending")
+        if isinstance(existing, dict) and existing.get("kind") == "delivery":
+            return {"status": "PENDING", "pending": existing}  # first: this commit is known
         if isinstance(existing, dict) and existing.get("kind") == "reference" \
                 and existing.get("base") == base and existing.get("target") == target \
                 and existing.get("opened_by") == opened_by \
@@ -3756,25 +3818,22 @@ def _record_project_error(project: Path, reason: str, *, scope: str | None = Non
         if restore is not None:
             _announce_restore(state, restore)
         causes, unread = _causes(state)
-        new: dict[str, Any] = {
-            "at": now(), "scope": scope,
+        new: dict[str, Any] = {  # its own number: two may have the same words and the same time
+            "at": now(), "scope": scope, "occurrence": uuid.uuid4().hex,
             "reason": reason.replace(str(project), "<projet>").replace(
                 tempfile.gettempdir(), "<temp>"
             )[:1000],
         }
-        # The same cause is said once, where it is, with its last words. Another one never takes its
-        # place: it comes before, and shares one when none is left.
+        # The same cause is said once, where it is, as it was last met: no check made before removes
+        # it. Another one never takes its place: it comes before, or shares the place of another
+        # independent one when none is left. What nobody can read takes one of these places. A
+        # delivery and a restore keep their own: it is how they are done again.
         known = next((row for row in causes if _cause(row) == _cause(new)), None)
         free = [row for row in causes if _cause(row) not in OWN_PLACE]
         shared = None
         if known is not None:
-            # Dated again, so that no check made before removes it; but what comes before something
-            # nobody can read is left as it is.
-            again = unread is None or known is causes[0] or known["reason"] != new["reason"]
-            causes = [new if row is known and again else row for row in causes]
-        elif _cause(new) not in OWN_PLACE and unread is not None:
-            shared = next(iter(causes), None)  # what nobody can read is never pushed further
-        elif _cause(new) not in OWN_PLACE and len(free) == MAX_CAUSES:
+            causes = [new if row is known else row for row in causes]
+        elif _cause(new) not in OWN_PLACE and len(free) >= MAX_CAUSES - (unread is not None):
             shared = next((row for row in free if _cause(row) == TOO_MANY), free[0])
         if known is None:
             causes = [new if shared is None else _sharing(new, shared),
@@ -3793,6 +3852,14 @@ def _sharing(new: dict[str, Any], old: dict[str, Any]) -> dict[str, Any]:
 def _clear_delivery_error(state: dict[str, Any]) -> None:
     causes, unread = _causes(state)
     _keep_causes(state, [row for row in causes if row.get("scope") != "delivery"], unread)
+
+
+def _delivery_answered(project: Path, state: dict[str, Any], target: dict[str, Any]) -> None:
+    """An analysis answers for the delivery it has read, if that one is still on disk. A commit, a
+    context made again or an older delivery say nothing of the one that was refused."""
+    if _delivery_error(state) and target.get("delivery") is not None \
+            and target["delivery"] == _delivered(project):
+        _clear_delivery_error(state)
 
 
 def _package_records(package: dict[str, Any]) -> list[dict[str, Any]]:
@@ -3894,6 +3961,7 @@ def process_pending(project: Path, repository: str, *, raise_errors: bool = Fals
                     uncommitted=pending.get("uncommitted"), unlocated=unlocated,
                     document_hashes=hashes, recalculate=bool(pending.get("recalculate")),
                     destination_updates=pending.get("destination_updates"), origin=origin,
+                    answers=pending,
                 )
         else:
             after = _snapshot_for_ref(project, repository, target)
@@ -3904,6 +3972,7 @@ def process_pending(project: Path, repository: str, *, raise_errors: bool = Fals
                 uncommitted=pending.get("uncommitted"),
                 recalculate=bool(pending.get("recalculate")),
                 destination_updates=pending.get("destination_updates"), origin=origin,
+                answers=pending,
             )
         return result
     except (OSError, ValueError, KeyError, TypeError) as exc:
@@ -3922,17 +3991,17 @@ def prepare_delivery(repo_root: Path | None, project: Path) -> dict[str, Any]:
     if len(repositories) != 1:
         raise ChangeError("la livraison exige un unique dépôt GitHub lié sans ambiguïté")
     repository = next(iter(repositories))
-    if repo_root is None:
-        package_path = project / "deliverables/package_manifest.json"
-    else:
-        from clawfedora import project_engine
-        package_path = project_engine._artifact(repo_root, project, "package_manifest")
-    if not package_path.is_file():
-        raise ChangeError("manifeste de livraison absent : deliverables/package_manifest.json")
-    package = read_json(package_path)
-    _package_records(package)
-    aggregate = package["aggregate_sha256"]
-    with _lock(project, create=True):
+    with _lock(project, create=True):  # read there: no refusal written meanwhile is removed
+        if repo_root is None:
+            package_path = project / "deliverables/package_manifest.json"
+        else:
+            from clawfedora import project_engine
+            package_path = project_engine._artifact(repo_root, project, "package_manifest")
+        if not package_path.is_file():
+            raise ChangeError("manifeste de livraison absent : deliverables/package_manifest.json")
+        package = read_json(package_path)
+        _package_records(package)
+        aggregate = package["aggregate_sha256"]
         state = _load_state(project)
         row = _repo_state(state, repository)
         _rules, rules_digest = _documentary_inputs(project, None)
@@ -4051,6 +4120,9 @@ def prepare_context_recalculation(project: Path, repository: str) -> dict[str, A
             row["context_stale"] = False
             _write(project / STATE, state)
             return {"status": "NOT_NEEDED", "repository": repository}
+        waiting = row.get("pending")
+        if isinstance(waiting, dict) and waiting.get("kind") == "delivery":
+            return {"status": "PENDING", "repository": repository, "pending": waiting}
         last = row.get("last_analysis")
         target = _current_reference(project, repository, last)
         base = (last or {}).get("base") or open_rows[0]["source"]["base"]
@@ -4123,19 +4195,23 @@ def catch_up(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
         row = _repo_state(state, repository)
         if row.get("pending"):
             results.append(process_pending(project, repository))
-            row = _repo_state(_load_state(project), repository)
+            state = _load_state(project)
+            row = _repo_state(state, repository)
             last = row.get("last_analysis")
             # A commit recorded while this analysis was waiting is looked at now, not next time.
             if row.get("pending") or not isinstance(last, dict) or _reference_commit(
-                    last["target"]) == _known_commit(project, repository, initial):
+                    last["target"]) == _known_commit(project, repository, initial) \
+                    and not _delivery_due(project, state, repository):
                 continue
         if row.get("context_stale"):
             prepared = prepare_context_recalculation(project, repository)
             results.append(process_pending(project, repository)
                            if prepared["status"] in {"PREPARED", "PENDING"} else prepared)
-            continue
-        if (read_json(project / "project.json").get("status") == "COMPLETE"
-                and _delivery_error(state)):
+            state = _load_state(project)
+            if _repo_state(state, repository).get("pending") \
+                    or not _delivery_due(project, state, repository):
+                continue
+        if _delivery_due(project, state, repository):
             prepared = prepare_delivery_safely(repo_root, project)
             results.append(process_pending(project, repository)
                            if prepared["status"] in {"PREPARED", "PENDING"} else prepared)
@@ -4262,7 +4338,7 @@ def export_project(project: Path, destination: Path) -> dict[str, Any]:
 
 
 def _validate_import_map(raw: Any) -> dict[str, Any]:
-    if not isinstance(raw, dict) or raw.get("schema") != 1 or not isinstance(raw.get("checks"), list):
+    if not isinstance(raw, dict) or _schema(raw) != 1 or not isinstance(raw.get("checks"), list):
         raise SchemaError("carte documentaire d'import invalide")
     if len(raw["checks"]) > 40:
         raise SchemaError("trop de règles documentaires importées")

@@ -271,9 +271,13 @@ def test_looking_again_and_new_errors_never_replace_it(desk: Desk, name: str) ->
     state = state_of(desk)
     cd._clear_delivery_error(state)
     assert state["project_error"] == stored
+    put(desk, project_error=state["project_error"])  # the delivery was done again
     for reason in ("disque plein", "carte illisible", "disque plein"):
         cd._record_project_error(desk.reference, reason)
-        assert state_of(desk)["project_error"]["before"] == stored
+        # A readable cause before it is dated again when it is met again; the rest never moves.
+        assert state_of(desk)["project_error"]["before"] == (
+            stored["before"] if name == "avant-texte" else stored)
+        assert name != "avant-texte" or "carte illisible" in cd.render_status(desk.reference)
         assert UNREADABLE in cd.render_status(desk.reference)
         assert reason in cd.render_status(desk.reference)
     assert cd.abandon_dossier(desk.reference, desk.dossier["id"], "Fin")["closed"]

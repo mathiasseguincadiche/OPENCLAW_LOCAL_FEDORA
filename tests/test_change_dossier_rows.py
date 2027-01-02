@@ -139,9 +139,9 @@ def whole_state(desk: Desk) -> dict[str, Any]:  # noqa: F811
                     "opened_by": "demande", "created_at": REAL["at"], "rules_sha256": "0" * 64,
                     "package_manifest": "deliverables/package_manifest.json",
                     "recalculate": True, "uncommitted": 2},
-        "baseline": {"commit": "a" * 40, "known": "a" * 40, "past": "INCONNU"},
-        "remote": {"github": {"at": REAL["at"], "commit": "a" * 40, "state": "CONNU",
-                              "remote_confirmed": True},
+        "baseline": {"commit": "a" * 40, "known": "a" * 40, "past": "NEVER_CHECKED_BEFORE_G11_2"},
+        "remote": {"github": {"at": REAL["at"], "commit": "a" * 40,
+                              "state": "LOCAL_SNAPSHOT_KNOWN", "remote_confirmed": True},
                    "notion": "NOT_CHECKED", "local_analysis": REAL["at"]},
         "context_stale": True}
     assert set(row) == set(cd.ROW_SHAPE)
