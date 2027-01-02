@@ -975,9 +975,11 @@ Pour l'abandon, il reste ce cas : le nom du dépôt est changé pour un autre d�
 
 ### Les preuves
 
-- Code figé : `39a29fc4715853cdb4b4e5954c0f6f4124353dbf`. Un seul fichier du logiciel change : `change_dossier.py`. Aucun registre, format, droit ni dépendance n'est ajouté.
+- Code figé : `089942182d6fe6e2a54d5839aa0817f44366677e`. Un seul fichier du logiciel change : `change_dossier.py`. Aucun registre, format, droit ni dépendance n'est ajouté.
 - 53 essais ajoutés dans `tests/test_change_dossier_state.py`. Sur le quinzième candidat, 43 échouent sur un comportement, 3 seulement sur le message, et 7 témoins réussissent déjà.
 - Les fichiers sont comparés octet par octet après chaque refus et chaque consultation.
+- **Échec en CI, corrigé.** La première version (`ec5099b1`) a échoué sur GitHub : un nouvel essai modifiait la copie initiale, que ClawFedora garde en lecture seule. En local, les essais tournent en administrateur, et cette protection n'y joue pas. L'échec a été reproduit avec un compte ordinaire, puis l'essai lève la lecture seule avant d'écrire. Son exigence et le logiciel ne changent pas.
+- Les mesures locales ci-dessous ont été prises sur `39a29fc4715853cdb4b4e5954c0f6f4124353dbf`. Le code figé n'en diffère que par cette ligne d'essai. Les essais du dossier de changement ont été rejoués dessus avec un compte ordinaire.
 - Suite complète, Python 3.12 et 3.13 : 6 531 essais réussis, 23 ignorés, aucun échec.
 - 267 cas publics : résultats identiques au quinzième candidat, cas par cas.
 - 1 710 scripts valides comparés au vrai Bash : aucune fuite.

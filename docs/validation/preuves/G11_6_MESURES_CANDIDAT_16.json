@@ -301,5 +301,9 @@
    "parcours_plein_contre_libre": 24,
    "ecarts": 0
   }
+ },
+ "code_fige": {
+  "commit": "089942182d6fe6e2a54d5839aa0817f44366677e",
+  "difference_avec_commit_du_code": "une ligne de tests/test_change_dossier_state.py ; logiciel identique"
  }
 }
