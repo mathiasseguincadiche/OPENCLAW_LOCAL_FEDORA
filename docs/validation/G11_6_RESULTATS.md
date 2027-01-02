@@ -40,7 +40,9 @@
 >
 > **Dix-huitième candidat, 2 janvier 2027.** Ces quatre défauts sont corrigés ([partie 25](#25-dix-huitième-candidat-ca-611-31-à-ca-611-34)). Contre-audit de ChatGPT : `NO_GO`. Cinq défauts sont démontrés, dont trois bloquants (CA-611-35 à CA-611-39).
 >
-> **Dix-neuvième candidat, 2 janvier 2027.** Ces cinq défauts sont corrigés ([partie 26](#26-dix-neuvième-candidat-ca-611-35-à-ca-611-39)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Dix-neuvième candidat, 2 janvier 2027.** Ces cinq défauts sont corrigés ([partie 26](#26-dix-neuvième-candidat-ca-611-35-à-ca-611-39)). Contre-audit de ChatGPT : ces corrections sont confirmées, mais `NO_GO` pour un défaut bloquant plus ancien (CA-611-40).
+>
+> **Vingtième candidat, 2 janvier 2027.** Ce défaut est corrigé ([partie 27](#27-vingtième-candidat-ca-611-40)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -1211,12 +1213,78 @@ Aucun n'est supprimé.
 
 - Avec une erreur illisible, une seule place reste pour les causes indépendantes ; les suivantes la partagent. Le projet demande alors une sauvegarde cohérente, comme avant.
 - Une erreur dont le logiciel ne sait pas vérifier la cause reste affichée, même résolue.
-- Si une livraison en attente est remplacée sur le disque par une autre, refusée puis réparée, l'analyse en attente lit les fichiers du disque mais porte l'empreinte de la première. La reprise enregistre ensuite la bonne livraison dans le même passage. L'historique garde donc une ligne mal nommée, sans perte. Comportement ancien, non modifié.
+- Si une livraison en attente est remplacée sur le disque par une autre, refusée puis réparée, l'analyse en attente lit les fichiers du disque mais porte l'empreinte de la première. La reprise enregistre ensuite la bonne livraison dans le même passage. L'historique garde donc une ligne mal nommée, sans perte. Comportement ancien, non modifié. *Ajout du vingtième candidat : ChatGPT a montré que ce n'était pas une simple limite mais un défaut bloquant, CA-611-40. Il est corrigé en partie 27.*
 - Un projet livré qui suit deux dépôts refuse l'analyse de sa livraison et reste bloqué, comme avant.
 - Un import remplace l'état du projet, donc aussi son erreur, comme avant.
 - Une date future reste acceptée : l'horloge de la machine ne décide de rien.
 - Une valeur juste et cohérente, écrite à la main, reste crue. Réserve acceptée par Mathias.
 - Les réserves acceptées et les autres limites des parties 20 à 25 restent valables.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 27. Vingtième candidat : CA-611-40
+
+ChatGPT a contre-audité le dix-neuvième candidat (`d761282a`, code `03859479`) : CA-611-35 à CA-611-39 sont confirmés corrigés, mais `NO_GO` pour un défaut plus ancien.
+
+**Règle tenue maintenant :** une empreinte ne désigne que le contenu qu'elle identifie.
+
+### CA-611-40 (P1, bloquant) : une livraison analysée sous le nom d'une autre
+
+Reproduit sur `03859479` avant toute correction :
+
+- **Première variante.** La livraison A (`VERSION` 18) attend son analyse. B (`VERSION` 19) la remplace sur le disque. La reprise répondait `ANALYSED`, sans erreur : empreinte de A, copie contenant 19.
+- **Seconde variante.** A attend, B est refusée puis réparée. La reprise analysait B sous le nom de A, puis enregistrait B. L'historique gardait une fausse analyse de A.
+
+**Cause.** L'attente garde l'identité de A, mais le traitement relisait le disque sans la comparer. Rien ne reliait ce qui avait été préparé à ce qui était lu.
+
+La même séparation existait à trois autres endroits, chacun reproduit :
+
+- **Le commit.** Un commit connu pendant l'attente servait de base à l'analyse, qui annonçait pourtant le commit d'avant.
+- **Les octets.** Chaque fichier était lu pour être vérifié, puis relu pour être copié. Changé entre les deux, il entrait dans la copie sans contrôle.
+- **Les fichiers sans place connue dans le dépôt.** Si eux seuls changeaient, la nouvelle livraison était prise pour la précédente. Le fichier changé n'était pas signalé, et l'ancienne décision restait valable.
+
+### La correction
+
+Un seul fichier du logiciel change, `change_dossier.py`.
+
+- L'empreinte du manifeste est comparée à celle qui a été préparée, avant toute écriture. Si elle diffère, l'analyse est refusée avec un message clair, et A reste en attente.
+- L'analyse part du commit noté à la préparation.
+- Chaque fichier est lu une seule fois : les octets vérifiés sont ceux qui sont copiés. La copie conservée est ensuite comparée au contenu analysé.
+- Une autre livraison n'est plus jamais confondue avec la précédente.
+- Si B a été refusée **après** la préparation de A, la reprise prépare d'abord ce qui est sur le disque, avec le mécanisme existant. B réparée est analysée sous son propre nom ; A n'est jamais enregistrée.
+
+**Si B a seulement été posée sur le disque**, rien ne dit qu'elle a été validée. L'état `COMPLETE` du projet ne suffit pas : il a été donné pour A. L'analyse est refusée et la clôture aussi. Pour en sortir, remettre les fichiers de A, ou rouvrir le projet par une révision approuvée et valider B.
+
+### Solutions écartées
+
+- Prendre B automatiquement parce que le projet est `COMPLETE` : ce serait une approbation implicite.
+- Enregistrer sous l'empreinte de B ce qui avait été préparé pour A : même problème.
+- Garder une copie de chaque livraison dès sa préparation, ou un registre des approbations : un état de plus à maintenir, pour un cas que la comparaison suffit à refuser.
+- Comparer des dates : l'horloge ne prouve rien.
+
+### Les preuves
+
+- Code figé : `3cf29138db4188e2a5cb951625e6ed514a075423`. Aucun fichier de données, champ, registre, droit ni dépendance n'est ajouté.
+- 107 essais ajoutés dans `tests/test_change_dossier_delivery.py`. Sur le dix-neuvième candidat, 64 échouent, tous sur le comportement ; 43 témoins réussissent déjà. Tous passent ici. **Aucun essai antérieur n'est modifié.**
+- Après chaque parcours, ces essais relisent le disque et recalculent l'empreinte à partir de la copie conservée. Elle doit être celle que porte l'analyse.
+- Chacune des huit parties de la correction a été retirée seule : à chaque fois, au moins un essai échoue.
+- **Concurrence.** La plupart des essais placent une action à un instant précis : c'est reproductible, mais simulé. Un essai de la suite emploie deux vrais processus et le vrai verrou : l'un livre 25 fois pendant que l'autre reprend. Hors du dépôt, 40 suites à cinq vrais processus n'ont rien perdu.
+- **Anciens états.** 42 états écrits par le vrai code de sept versions antérieures sont lus et réparés. Une livraison en attente, écrite par chacune de ces versions puis remplacée, est refusée ; remise en place, elle est analysée sous son nom. Ces scripts ne sont pas dans le dépôt.
+- Essais du dossier de changement joués aussi avec un compte ordinaire : 1 111 réussis, aucun échec.
+- Suite complète, Python 3.12 et 3.13 : 6 975 essais réussis, 23 ignorés, aucun échec.
+- 267 cas publics : résultats identiques au dix-neuvième candidat, cas par cas.
+- 1 593 scripts valides comparés au vrai Bash : aucune fuite.
+- Sept parcours OpenClaw, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- 80 suites d'opérations tirées au hasard et 24 parcours comparés entre dossier plein et dossier libre : aucun écart. Ces scripts ne sont pas dans le dépôt.
+- Mesures : [`preuves/G11_6_MESURES_CANDIDAT_20.json`](preuves/G11_6_MESURES_CANDIDAT_20.json).
+
+### Limites
+
+- Une analyse mal nommée déjà écrite par une version antérieure n'est ni détectée ni corrigée : sa propre empreinte de contenu est cohérente. En cas de doute, refaire l'analyse après une nouvelle livraison validée.
+- Après un refus visible, la reprise prépare la livraison présente sur le disque à ce moment-là, même si ce n'est plus exactement celle qui avait été refusée. Elle porte toujours son propre nom. Règle ancienne, non modifiée.
+- Si l'erreur de livraison est cachée derrière une erreur devenue illisible, rien ne dit plus ce qui a été refusé : A reste en attente et il faut valider B de nouveau.
+- Un fichier posé dans `deliverables/` sans être nommé par le manifeste n'appartient pas à la livraison : il n'est ni analysé ni signalé par cette analyse.
+- Les autres limites des parties 20 à 26 restent valables, ainsi que les réserves acceptées par Mathias.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 
