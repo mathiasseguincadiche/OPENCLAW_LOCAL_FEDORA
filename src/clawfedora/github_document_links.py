@@ -28,6 +28,7 @@ MAX_TOTAL_BYTES = 8_000_000
 MAX_LINKS = 16_000
 MAX_FINDINGS = 2_000
 MARKDOWN = {".md", ".markdown", ".mdown", ".mkd"}
+TITLES = {"h1", "h2", "h3", "h4", "h5", "h6"}
 HEX_ESCAPE = re.compile(r"%(?![0-9a-fA-F]{2})")
 BROKEN = {"missing_path", "missing_anchor", "path_case_mismatch", "outside_repository"}
 
@@ -37,6 +38,16 @@ class Document:
     anchors: set[str] = field(default_factory=set)
     links: list[tuple[int, str]] = field(default_factory=list)
     link_details: list[tuple[int, str, str | None]] = field(default_factory=list)
+    headings: set[str] = field(default_factory=set)
+
+    def record_heading(self, title: str) -> None:
+        base = re.sub(r"[^\w -]", "", title.strip().lower()).replace(" ", "-")
+        anchor, suffix = base, 0
+        while anchor in self.headings:
+            suffix += 1
+            anchor = f"{base}-{suffix}"
+        if base:
+            self.headings.add(anchor)
 
     def record_link(self, line: int, href: str, title: str | None = None) -> None:
         self.links.append((line, href))
@@ -48,11 +59,25 @@ class Markup(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.document = document
         self.line = line
+        self.title: list[str] | None = None
+
+    def handle_data(self, data: str) -> None:
+        if self.title is not None:
+            self.title.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in TITLES and self.title is not None:
+            self.document.record_heading("".join(self.title))
+            self.title = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         fields = dict(attrs)
-        if tag == "a" and fields.get("name"):
-            self.document.anchors.add(fields["name"] or "")
+        if tag in TITLES:
+            self.title = []
+        # Any element with an identifier is a destination, not only the former <a name>.
+        for anchor in (fields.get("id"), fields.get("name") if tag == "a" else None):
+            if anchor:
+                self.document.anchors.add(anchor)
         link = fields.get({"a": "href", "img": "src"}.get(tag, ""))
         if link:
             self.document.record_link(self.line + self.getpos()[0] - 1, link, fields.get("title"))
@@ -65,24 +90,16 @@ def _markup(content: str, document: Document, line: int) -> None:
 
 
 def _heading(children: list[Token]) -> str:
-    text = "".join(t.content for t in children if t.type in {"text", "code_inline", "image"})
-    return re.sub(r"[^\w -]", "", text.strip().lower()).replace(" ", "-")
+    return "".join(t.content for t in children if t.type in {"text", "code_inline", "image"})
 
 
 def _document(text: str) -> Document:
     document = Document()
-    headings: set[str] = set()
     tokens = MarkdownIt("commonmark", {"html": True}).parse(text)
     for index, token in enumerate(tokens):
         line = token.map[0] + 1 if token.map else 1
         if token.type == "heading_open":
-            base = _heading(tokens[index + 1].children or [])
-            if base:
-                anchor, suffix = base, 0
-                while anchor in headings:
-                    suffix += 1
-                    anchor = f"{base}-{suffix}"
-                headings.add(anchor)
+            document.record_heading(_heading(tokens[index + 1].children or []))
         elif token.type == "html_block":
             _markup(token.content, document, line)
         for child in token.children or []:
@@ -93,7 +110,7 @@ def _document(text: str) -> Document:
                 if href:
                     title = child.attrGet("title")
                     document.record_link(line, str(href), str(title) if title is not None else None)
-    document.anchors.update(headings)
+    document.anchors.update(document.headings)
     return document
 
 
@@ -298,7 +315,7 @@ class LinkAudit:
             "broken_count": sum(statuses[state] for state in BROKEN),
             "findings": findings,
             "limits": ["markdown_only", "links_not_followed",
-                       "heading_anchors_and_explicit_a_name_only",
+                       "heading_anchors_and_explicit_html_anchors_only",
                        "code_line_fragments_and_github_render_not_checked"],
         }
         return {**body, "report_sha256": _digest(body)}

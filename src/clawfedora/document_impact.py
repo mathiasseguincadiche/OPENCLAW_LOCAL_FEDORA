@@ -22,6 +22,7 @@ from urllib.parse import unquote, urlsplit
 from clawfedora import document_signals as sig
 from clawfedora import github_document_coherence as coherence
 from clawfedora import github_document_links as doc_links
+from clawfedora import source_connectors as sources
 from clawfedora.document_states import (
     MAX_COMMIT_FILES,
     FolderState,
@@ -67,6 +68,9 @@ NOT_SEARCHED = "recherche par sujet incomplète : trop de texte à comparer"
 SUBJECT = "SAME_NOTIONS"
 SUBJECT_LIMIT = "Subject comparison incomplete"
 FORMER_AMOUNT = 1.5
+GONE = "BROKEN_REFERENCE"
+# An unfinished version says so; another ending (« -alpine ») only names a variant.
+UNFINISHED = re.compile(r"(?:a|alpha|b|beta|rc|dev|pre|preview|snapshot|\d)(?![a-z])", re.I)
 # Order of the review queue. STRONG hints are always shown first; the others fill the
 # usual reading limit and the rest stays listed under « LATER ».
 ORDER = {"CONTRADICTION": 0, "DECLARED": 1, "STRONG": 2, "MEDIUM": 3, "WEAK": 4}
@@ -118,6 +122,27 @@ def _links(doc: str, text: str) -> set[str]:
         if target != ".." and not target.startswith("../"):
             linked.add(target)
     return linked
+
+
+def _listed(path: str) -> bool:
+    """A name that an import may write down. The others are counted, never named."""
+    try:
+        sources._safe_path(path)
+    except ValueError:
+        return False
+    return True
+
+
+def _compatible(one: str, two: str) -> bool:
+    """« v3.2 », « 3.2.0 » and « 3.x » may name one version: no drift is demonstrated."""
+    parts = []
+    for value in (one, two):
+        core, _, ending = value.lower().removeprefix("v").partition("+")[0].partition("-")
+        parts.append((core.split("."), ending))
+    (left, first), (right, second) = parts
+    return (all(a == b or "x" in (a, b) for a, b in zip(left, right, strict=False))
+            and (first == second or not (first and second)
+                 and not UNFINISHED.match(first or second)))
 
 
 def ordinary_limit(documents: int) -> int | None:
@@ -211,8 +236,9 @@ class _Commands:
 class _Analysis:
     def __init__(self, after: State, before: State | None, changed: list[str],
                  rules: list[dict[str, Any]], history: dict[str, Any] | None,
-                 missing: dict[str, str]) -> None:
+                 missing: dict[str, str], unnamed: bool = False) -> None:
         self.after, self.before, self.rules, self.missing = after, before, rules, missing
+        self.unnamed = unnamed
         self.history = history or {"state": "ABSENT", "commits": []}
         self.reader = _Reader(after, missing)
         self.docs = self.reader.documents
@@ -232,6 +258,7 @@ class _Analysis:
         self.limits: list[str] = []
         self.rule_errors: list[dict[str, str]] = []
         self.common = max(8, min(15, len(self.docs) * 3 // 10))
+        self._targets: dict[str, set[str]] = {}
         self._technical: list[bytes] | None = None
         self._folders: set[str] | None = None
         self._everywhere: list[set[str]] | None = None
@@ -248,7 +275,7 @@ class _Analysis:
             return
         # A page changed at the same time may still carry the old value; weaker hints about it
         # would only repeat that it changed.
-        if document in self.changed and impact in ("OBSERVED", "COMPUTED") and (
+        if document in self.changed and code != GONE and impact in ("OBSERVED", "COMPUTED") and (
                 weight != "STRONG" or sig.is_document(change)):
             return
         item = {"impact": impact, "weight": weight, "code": code, "change": change,
@@ -315,8 +342,11 @@ class _Analysis:
             elif kind == "ADDED" and path in signals:
                 self.modified(signals[path])
             elif kind is None:
-                self.notes[path] = ("aucun écart entre les deux états" if path in self.after.sizes
-                                    else "absent des deux états")
+                self.notes[path] = (
+                    "aucun écart entre les deux états" if path in self.after.sizes else
+                    "hors de la copie étudiée : suppression non établie"
+                    if self.before is not None and path in self.before.sizes else
+                    "absent des deux états")
             if kind is not None or self.before is None:
                 self.paired(path)
         self.anchors(pairs)
@@ -571,6 +601,29 @@ class _Analysis:
                          "page générale souvent concernée par ce type de fichier ; "
                          "contenu du changement inconnu")
 
+    def _absent(self, path: str) -> bool:
+        """Nothing at this path, established. Out of this copy or unreadable is not absent."""
+        if self.unnamed or isinstance(self.after, FolderState) and not _listed(path):
+            return False
+        return not any(path == known or path.startswith(known + "/")
+                       or known.startswith(path + "/")
+                       for known in (*self.missing, *self.after.refused, *self.after.pruned))
+
+    def _linked(self, document: str, path: str) -> bool:
+        """A real Markdown link: an example in code or in a comment leads nowhere."""
+        if document not in self._targets:
+            self._targets[document] = {
+                target.rstrip("/") for _, href in doc_links._document(
+                    self.docs[document].text).links
+                for status, target, _ in [doc_links._destination(href, document, None, "")]
+                if status == "internal" and target
+            } if sig.suffix(document) in sig.MARKDOWN else set()
+        return path in self._targets[document]
+
+    def _spelled(self, document: str, folder: str) -> bool:
+        page = self.docs[document]
+        return bool(page.in_code(folder)) or sig.fold(folder) + "/" in page.folded
+
     def removed(self, path: str) -> None:
         move = self.moved_from.get(path)
         if move and move["to"] and move["certainty"] == "CERTAIN":
@@ -587,15 +640,28 @@ class _Analysis:
             if folder != "." and not any(p.startswith(folder + "/") for p in self.after.sizes):
                 names.append(folder)
         for name in names:
-            for document, (lines, linked) in self.cited(name).items():
+            for document, (lines, _) in self.cited(name).items():
                 self.direct[path].add(document)
                 past = [n for n in lines if n <= len(self.docs[document].lines)
                         and PAST.search(self.docs[document].rows[n - 1])]
                 subject = f"`{path}`" if name == path else f"le dossier `{name}`"
+                linked = self._linked(document, name)
                 if linked or set(lines) - set(past):
-                    self.add(document, path, "CONTRADICTION", "CONTRADICTION", "BROKEN_REFERENCE",
-                             f"{'lien vers' if linked else 'cite'} {subject}, qui {what}"
-                             if name == path else f"cite {subject}, qui n'existe plus", lines,
+                    said = (f"{'lien vers' if linked else 'cite'} {subject}, qui {what}"
+                            if name == path else f"cite {subject}, qui n'existe plus")
+                    # A link to nothing is wrong by itself. What a sentence says of a file that
+                    # is gone (use it, create it, remember it) belongs to the reader.
+                    impact, weight = "OBSERVED", "STRONG"
+                    if not self._absent(name):
+                        impact = "NOT_CHECKED"
+                        said = f"cite {subject}, hors de la copie étudiée : absence non établie"
+                    elif linked:
+                        impact = weight = "CONTRADICTION"
+                    elif name != path and "/" not in name and not self._spelled(document, name):
+                        weight = "WEAK"  # « les scripts » is a word before being a folder
+                    if impact == "OBSERVED":
+                        said += " ; simple mention, à relire"
+                    self.add(document, path, impact, weight, GONE, said, lines,
                              old_path=path, new_path=target)
                 else:
                     self.add(document, path, "OBSERVED", "MEDIUM", "PAST_REFERENCE",
@@ -929,8 +995,13 @@ class _Analysis:
                     status, target, anchor = doc_links._destination(href, name, None, "")
                     if status == "internal" and target == path and anchor in lost:
                         self.direct[path].add(name)
-                        self.add(name, path, "CONTRADICTION", "CONTRADICTION", "BROKEN_ANCHOR",
-                                 f"lien vers `{path}#{anchor}`, titre qui n'existe plus", [line])
+                        # « {#nom} » is an anchor for a site generator, not for GitHub.
+                        own = re.search(r"\{[^{}\n]*#" + re.escape(anchor) + r"[\s}]", new)
+                        self.add(name, path, "NOT_CHECKED" if own else "CONTRADICTION",
+                                 "WEAK" if own else "CONTRADICTION", "BROKEN_ANCHOR",
+                                 f"lien vers `{path}#{anchor}`, "
+                                 + ("ancre propre au générateur du site" if own
+                                    else "titre qui n'existe plus"), [line])
 
     def new_links(self) -> None:
         """Links that a changed or moved page breaks itself."""
@@ -948,11 +1019,21 @@ class _Analysis:
                 if (target in self.after.sizes or spelled in known
                         or any(p.startswith(target + "/") for p in self.after.sizes)):
                     continue
-                proven = target in self.before.sizes or not self.missing
+                if not self._linked(path, target):
+                    continue
+                proven = (self._absent(target) and not self._generated(target)
+                          and (target in self.before.sizes or not self.missing))
                 self.add(path, path, "CONTRADICTION" if proven else "NOT_CHECKED",
                          "CONTRADICTION" if proven else "WEAK", "BROKEN_LINK",
                          f"lien vers `{target}`, absent de l'état étudié"
-                         + ("" if proven else " (copie incomplète)"))
+                         + ("" if proven else " (page peut-être produite par le site)"
+                            if self._generated(target) else " (copie incomplète)"))
+
+    def _generated(self, target: str) -> bool:
+        """« guide » or « guide.html » may be made from « guide.md », « {{ x }} » from a model."""
+        stem = target.removesuffix(".html").removesuffix(".htm")
+        return "{" in target or PurePosixPath(stem).suffix == "" and any(
+            stem + kind in self.after.sizes for kind in sig.TEXT_DOCS)
 
     def contract(self) -> None:
         files = [{"path": p, "git_blob": p} for p in self.after.sizes]
@@ -1012,7 +1093,13 @@ class _Analysis:
         for index, item in enumerate(result["declarations"]):
             if item["comparison"] == "match" or not (source in touched or item["path"] in touched):
                 continue
-            if item["comparison"] == "version_drift":
+            if item["comparison"] == "version_drift" and _compatible(item["value"], str(value)):
+                self.add(item["path"], touched[0], "DECLARED", "DECLARED", "VERSION_RULE",
+                         f"règle « {rule['id']} » : {item['value']} écrit ici, {value} dans "
+                         f"`{source}` ; peut-être la même version, à relire",
+                         [item["line"]] if item["line"] else [], rule=rule["id"],
+                         value=item["value"], expected=value)
+            elif item["comparison"] == "version_drift":
                 old = previous.get(index, {})
                 extra = " (écart déjà présent avant)" if (
                     old.get("comparison") == "version_drift") else ""
@@ -1076,7 +1163,8 @@ class _Analysis:
                 row["queue"] = "NOW"
             elif row["weight"] == "STRONG" or row["weight"] == "MEDIUM" and room > 0:
                 row["queue"] = "NOW"
-                room -= 1
+                # A page naming a file that is gone never takes the place of another hint.
+                room -= row["evidence"][0]["code"] != GONE
         return rows
 
     def _digest(self, path: str) -> str | None:
@@ -1093,6 +1181,7 @@ def _rank(row: dict[str, Any]) -> tuple[Any, ...]:
     """
     same = [e for e in row["evidence"] if e["weight"] == row["weight"]]
     return (ORDER[row["weight"]], row["evidence"][0]["code"] == SUBJECT,
+            row["weight"] != "STRONG" or row["evidence"][0]["code"] != GONE,
             -len({e["code"] for e in same if e["code"] != SUBJECT}),
             all(e["impact"] != "OBSERVED" for e in same), row["path"])
 
@@ -1154,7 +1243,10 @@ def analyse(after: State, changed: list[str] | None = None, *, before: State | N
     imported, skipped = _provenance(after)
     absent = {**imported, **(missing or {})}
     rows, contract = load_rules(after, rules)
-    work = _Analysis(after, before, changed, rows, history, absent)
+    # Private names are counted without being named. A longer list, or none, hides any file.
+    unnamed = skipped > len(imported) and (
+        not imported or len(imported) >= sources.MAX_EXCLUDED_NAMED)
+    work = _Analysis(after, before, changed, rows, history, absent, unnamed)
     work.run()
     impacts = work.report()
     states = [work.reader.status[p] for p in sorted(work.reader.status)]
