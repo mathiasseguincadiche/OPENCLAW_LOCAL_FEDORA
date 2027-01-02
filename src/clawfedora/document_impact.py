@@ -138,7 +138,8 @@ def _compatible(one: str, two: str) -> bool:
     parts = []
     for value in (one, two):
         core, _, ending = value.lower().removeprefix("v").partition("+")[0].partition("-")
-        parts.append((core.split("."), ending))
+        # « 2026.01 » and « 2026.1 » are written differently, no more.
+        parts.append(([x.lstrip("0") or "0" for x in core.split(".")], ending))
     (left, first), (right, second) = parts
     return (all(a == b or "x" in (a, b) for a, b in zip(left, right, strict=False))
             and (first == second or not (first and second)
@@ -652,7 +653,12 @@ class _Analysis:
                     # A link to nothing is wrong by itself. What a sentence says of a file that
                     # is gone (use it, create it, remember it) belongs to the reader.
                     impact, weight = "OBSERVED", "STRONG"
-                    if not self._absent(name):
+                    if name in self.after.sizes or any(
+                            p.startswith(name + "/") for p in self.after.sizes):
+                        said = f"cite {subject}, remplacé par un dossier ou un fichier du même nom"
+                    elif self._generated(name):
+                        said += " ; page peut-être produite par le site"
+                    elif not self._absent(name):
                         impact = "NOT_CHECKED"
                         said = f"cite {subject}, hors de la copie étudiée : absence non établie"
                     elif linked:
@@ -660,7 +666,7 @@ class _Analysis:
                     elif name != path and "/" not in name and not self._spelled(document, name):
                         weight = "WEAK"  # « les scripts » is a word before being a folder
                     if impact == "OBSERVED":
-                        said += " ; simple mention, à relire"
+                        said += " ; à relire" if linked else " ; simple mention, à relire"
                     self.add(document, path, impact, weight, GONE, said, lines,
                              old_path=path, new_path=target)
                 else:

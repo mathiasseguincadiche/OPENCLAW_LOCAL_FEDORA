@@ -129,6 +129,18 @@ def test_lien_vers_un_dossier_disparu(tmp_path: Path) -> None:
     assert "dossier `k/v`" in affirme(rapport, "BROKEN_REFERENCE")["reason"]
 
 
+@pytest.mark.parametrize("avant,apres,lien,dit", [
+    ("LICENCES", "LICENCES/MIT.txt", "../LICENCES", "du même nom"),
+    ("conf/a.sh", "conf", "../conf", "du même nom"),
+    ("docs/g.html", "docs/g.md", "g.html", "produite par le site"),
+])
+def test_un_chemin_encore_occupe_ne_casse_pas_le_lien(
+        tmp_path: Path, avant: str, apres: str, lien: str, dit: str) -> None:
+    rapport = compare(tmp_path, {**BASE, avant: "a\n", **page(f"[x]({lien})")},
+                      {avant: None, apres: "b\n"})
+    assert dit in a_relire(rapport)["reason"]
+
+
 # --- Copie incomplète, fichier illisible ----------------------------------------------------
 
 
@@ -247,7 +259,7 @@ def test_lien_neuf_vers_rien(tmp_path: Path, texte: str) -> None:
 @pytest.mark.parametrize("texte", [
     "```md\n[x](rien.md)\n```", "Écrire `[x](rien.md)`.", "<!-- [x](rien.md) -->",
     "[x](z(1).md)", "[x](<a b.md>)", '[x](z.md "titre")', "[x](../../issues)",
-    "[x]({{ url }})"])
+    "[x]({{ url }})", "[retour](..)", "[retour](../)", "[x](..\\outils\\reste.sh)"])
 def test_ce_qui_n_est_pas_un_lien_casse(tmp_path: Path, texte: str) -> None:
     avant = {**DEPART, "docs/z(1).md": "#\n", "docs/a b.md": "#\n"}
     assert "docs/a.md" not in lignes(compare(tmp_path, avant, page(texte)))
@@ -297,7 +309,8 @@ def test_versions_incompatibles(tmp_path: Path, source: str, copie: str) -> None
 
 @pytest.mark.parametrize("source,copie", [
     ("v3.3.0", "3.3.0"), ("3.3.0", "v3.3.0"), ("3.3.0", "3.3"), ("3.3.1", "3.3"),
-    ("3.3.0", "3.x"), ("3.3.0+b1", "3.3.0"), ("17.6", "17.6-alpine")])
+    ("3.3.0", "3.x"), ("3.3.0+b1", "3.3.0"), ("17.6", "17.6-alpine"),
+    ("2026.1", "2026.01")])
 def test_versions_peut_etre_identiques(tmp_path: Path, source: str, copie: str) -> None:
     vue = preuve(versions(tmp_path, source, copie), "VERSION_RULE")
     assert (vue["impact"], vue["queue"], vue["lines"]) == ("DECLARED", "NOW", [7])
