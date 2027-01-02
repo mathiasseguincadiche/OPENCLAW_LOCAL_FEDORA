@@ -192,6 +192,7 @@ def test_a_changed_copy_proves_nothing_and_still_raises_the_doubt(
     if kind == "initial":
         value["source"]["target"] = {"commit": commit}
         write_json(path, value, mode=0o600)
+        (initial / "VERSION").chmod(0o600)  # kept read-only: someone had to force it
         (initial / "VERSION").write_text("modifié\n", encoding="utf-8")
     else:
         commit = value["source"]["target"]["commit"]
