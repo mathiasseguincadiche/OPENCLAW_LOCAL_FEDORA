@@ -34,7 +34,9 @@
 >
 > **Quinzième candidat, 1er janvier 2027.** Ces deux défauts sont corrigés, et la réserve sur l'abandon est réduite ([partie 22](#22-quinzième-candidat-ca-611-22-et-ca-611-23)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : `GO_WITH_RESERVATIONS`. CA-611-22 et CA-611-23 sont confirmés corrigés ; trois défauts mineurs restent (CA-611-24 à CA-611-26). Mathias a décidé de les corriger avant la qualification. Le troisième jeu réservé n'a pas été ouvert.
 >
-> **Seizième candidat, 1er janvier 2027.** Ces trois défauts sont corrigés ([partie 23](#23-seizième-candidat-ca-611-24-à-ca-611-26)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Seizième candidat, 1er janvier 2027.** Ces trois défauts sont corrigés ([partie 23](#23-seizième-candidat-ca-611-24-à-ca-611-26)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : `NO_GO`. CA-611-24 est confirmé corrigé ; quatre défauts sont démontrés, dont deux bloquants (CA-611-27 à CA-611-30). Le troisième jeu réservé n'a pas été ouvert.
+>
+> **Dix-septième candidat, 2 janvier 2027.** Ces quatre défauts sont corrigés ([partie 24](#24-dix-septième-candidat-ca-611-27-à-ca-611-30)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -993,6 +995,63 @@ Pour l'abandon, il reste ce cas : le nom du dépôt est changé pour un autre d�
 - Une erreur illisible ne part pas toute seule : il faut remettre une sauvegarde cohérente.
 - L'intégrité de la copie initiale est contrôlée par l'inventaire du projet, pas par l'abandon.
 - Les autres limites des parties 20 à 22 restent valables.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 24. Dix-septième candidat : CA-611-27 à CA-611-30
+
+ChatGPT a contre-audité le seizième candidat (`5acc9460`) : `NO_GO`. CA-611-24 est confirmé corrigé, CA-611-25 et CA-611-26 le sont en partie. Quatre défauts sont démontrés. Ils ont été reproduits sous Linux sur ce commit, avant toute correction.
+
+**Cause commune.** Chaque fonction lisait l'état d'un dépôt à sa façon. La même ligne pouvait être dite incohérente à l'écran et servir de preuve à l'abandon. Une seule description dit maintenant ce que le logiciel écrit dans cette ligne, avec quel type. La consultation, la clôture, l'abandon, l'analyse et l'import s'en servent tous.
+
+### CA-611-27 (P1, bloquant) : une livraison effaçait une erreur indépendante
+
+- **Avant.** Préparer une livraison valide remettait l'erreur du projet à zéro, même si elle n'avait aucun rapport avec cette livraison. Elle disparaissait aussi quand elle était gardée derrière une erreur de livraison.
+- **Maintenant.** Seule l'erreur de livraison part. Les erreurs indépendantes et les parties illisibles restent.
+- **Essais** sur le vrai parcours : préparation, analyse, deuxième préparation de la même livraison, reprise. Aucun dossier n'est créé en double.
+
+### CA-611-28 (P1, bloquant) : un morceau d'analyse autorisait un abandon
+
+- **Avant.** Une dernière analyse réduite à l'identifiant du dossier et à son commit suffisait à abandonner un dossier sous un mauvais dépôt. Une ligne déjà signalée comme incohérente suffisait aussi.
+- **Maintenant.** L'abandon d'un dossier abîmé est refusé si la ligne d'un dépôt suivi est incohérente, ou si sa dernière analyse est incomplète. Une preuve valide du registre garde la priorité, et les abandons légitimes restent possibles.
+- **Essais** : chaque champ manquant un par un, lignes incohérentes de l'un ou l'autre dépôt, dossier de 15 999 990 octets avec sa suite. Fichiers identiques octet par octet après chaque refus.
+
+### CA-611-29 (P2) : `"remote": null` faisait planter la consultation
+
+- **Maintenant.** Une valeur absente, vide ou `null` veut dire partout la même chose : rien n'est encore connu de l'état distant. La consultation, l'analyse et la restauration la traitent ainsi.
+
+### CA-611-30 (P2) : le contenu d'une erreur mal formée était affiché
+
+- **Avant.** Un objet placé dans `reason` était transmis tel quel à l'écran et aux agents. Un balayage a montré le même défaut dans presque tous les champs de la ligne.
+- **Maintenant.** Un champ d'un type inattendu est signalé par un message général, sans son contenu. Un champ inconnu ajouté à côté de champs valides n'est pas transmis. Tout reste dans le fichier.
+
+### Trouvés en plus et corrigés
+
+- Les marques de restauration de l'état du projet (`destination_freshness`, `closed_before`, `restore_id`) sont contrôlées de la même façon.
+- L'import acceptait une ligne mal formée, refusée ensuite à chaque lecture. Il la refuse maintenant, sans rien écrire.
+- Une liste à la place d'un mot dans un dossier donnait une erreur technique. C'est maintenant un refus lisible.
+
+### Les preuves
+
+- Code figé : `56a3960be758aa4929f0d108cb5d188830f73b0e`. Un seul fichier du logiciel change : `change_dossier.py`. Aucun registre, format, droit ni dépendance n'est ajouté.
+- 39 essais ajoutés dans `tests/test_change_dossier_rows.py`. Sur le seizième candidat, 33 échouent, 6 témoins réussissent déjà. L'un d'eux abîme **chaque champ** écrit dans l'état du projet avec chaque type JSON.
+- Un balayage des actions (reprendre, analyser, clore, abandonner, restaurer, livrer, exporter) a été fait en plus : aucune erreur imprévue, aucun contenu affiché, aucune ligne incohérente réécrite. Il n'est pas dans le dépôt.
+- Tous les essais du dossier de changement ont aussi été joués avec un compte ordinaire, avant l'envoi : 706 réussis, aucun échec.
+- Suite complète, Python 3.12 et 3.13 : 6 570 essais réussis, 23 ignorés, aucun échec.
+- 267 cas publics : résultats identiques au seizième candidat, cas par cas.
+- 1 710 scripts valides comparés au vrai Bash : aucune fuite.
+- Sept parcours OpenClaw, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- 80 suites d'opérations tirées au hasard et 24 parcours comparés entre dossier plein et dossier libre : aucun écart. Ces scripts ne sont pas dans le dépôt.
+- Mesures : [`preuves/G11_6_MESURES_CANDIDAT_17.json`](preuves/G11_6_MESURES_CANDIDAT_17.json).
+- Aucun essai antérieur n'est modifié ni supprimé.
+
+### Limites
+
+- **Une erreur indépendante ne part plus jamais d'elle-même**, même quand sa cause est réparée : par exemple une carte documentaire illisible, puis corrigée. Elle interdit la clôture, mais pas l'abandon. Jusqu'ici, la livraison suivante l'effaçait par accident. Il faut restaurer une sauvegarde. Un essai antérieur (CA-611-18) exige ce comportement : le changer demande une décision de Mathias.
+- Le contrôle porte sur le type des champs et sur la forme des commits. Un texte faux mais bien formé reste affiché comme un texte.
+- Une analyse complète et cohérente, écrite à la main sous un mauvais dépôt, reste crue : les empreintes prouvent une concordance, pas une origine.
+- Un dossier abîmé ne peut plus être abandonné tant que la ligne d'un des dépôts suivis est incohérente. Il faut restaurer une sauvegarde.
+- Les réserves acceptées par Mathias et les autres limites des parties 20 à 23 restent valables.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 
