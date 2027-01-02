@@ -36,7 +36,9 @@
 >
 > **Seizième candidat, 1er janvier 2027.** Ces trois défauts sont corrigés ([partie 23](#23-seizième-candidat-ca-611-24-à-ca-611-26)). Le moteur de repérage ne change toujours pas. Contre-audit de ChatGPT : `NO_GO`. CA-611-24 est confirmé corrigé ; quatre défauts sont démontrés, dont deux bloquants (CA-611-27 à CA-611-30). Le troisième jeu réservé n'a pas été ouvert.
 >
-> **Dix-septième candidat, 2 janvier 2027.** Ces quatre défauts sont corrigés ([partie 24](#24-dix-septième-candidat-ca-611-27-à-ca-611-30)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
+> **Dix-septième candidat, 2 janvier 2027.** Ces quatre défauts sont corrigés ([partie 24](#24-dix-septième-candidat-ca-611-27-à-ca-611-30)). Contre-audit de ChatGPT : `NO_GO`. Quatre défauts sont démontrés, dont deux bloquants (CA-611-31 à CA-611-34).
+>
+> **Dix-huitième candidat, 2 janvier 2027.** Ces quatre défauts sont corrigés ([partie 25](#25-dix-huitième-candidat-ca-611-31-à-ca-611-34)). Le moteur de repérage ne change toujours pas. **C'est lui qui est à contre-auditer, puis à qualifier** avec le troisième jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -1052,6 +1054,84 @@ ChatGPT a contre-audité le seizième candidat (`5acc9460`) : `NO_GO`. CA-611-24
 - Une analyse complète et cohérente, écrite à la main sous un mauvais dépôt, reste crue : les empreintes prouvent une concordance, pas une origine.
 - Un dossier abîmé ne peut plus être abandonné tant que la ligne d'un des dépôts suivis est incohérente. Il faut restaurer une sauvegarde.
 - Les réserves acceptées par Mathias et les autres limites des parties 20 à 23 restent valables.
+
+Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 25. Dix-huitième candidat : CA-611-31 à CA-611-34
+
+ChatGPT a contre-audité le dix-septième candidat (`8c97d667`) : `NO_GO`. Les quatre défauts ont été reproduits sur ce commit, avant toute correction. Mathias a fixé la règle : une erreur indépendante est gardée, mais une erreur vraiment résolue ne doit pas bloquer pour toujours.
+
+### CA-611-31 (P1, bloquant) : une preuve vide autorisait un abandon
+
+- **Avant.** Une dernière analyse dont l'identifiant ou une empreinte était vide, ou valait « invalid », suffisait à abandonner un dossier de 15 999 990 octets sous un mauvais dépôt.
+- **Maintenant.** Identifiants, empreintes, commits et dates ont la forme exacte que le logiciel écrit, sinon la ligne du dépôt est dite illisible et l'abandon est refusé. Deux références sans commit ne sont plus jugées égales pour autant.
+- **Ce qui reste permis.** Une analyse ancienne sans `rules`, ou une analyse incomplète mais lisible, sert toujours. La preuve valide du registre garde la priorité.
+
+### CA-611-32 (P2, bloquant) : une carte réparée bloquait toujours la clôture
+
+- **Avant.** L'erreur `JSON illisible: documentary-map.json` restait après la réparation. La reprise disait « à jour », l'analyse « doublon », et la clôture était refusée pour toujours.
+- **Maintenant.** `/changement reprendre` la lève, sous verrou, si tout ceci est vrai :
+  - l'erreur nomme exactement la carte, et c'est toujours la même que celle vue au début de la reprise ;
+  - la carte existe, se lit, et passe toute la validation ;
+  - la dernière analyse de chaque dépôt suivi, s'il y en a une, a été faite avec cette carte, et rien n'y est en attente ni en erreur ;
+  - aucune étape de la reprise n'a échoué à cause d'elle.
+- Une carte **absente** n'est pas une carte réparée. Un texte qui ressemble à cette erreur, sans la nommer exactement, ne part jamais.
+- Lever l'erreur n'autorise rien d'autre : une ligne à examiner, une analyse due ou un envoi incertain interdisent encore la clôture.
+
+### CA-611-33 (P2) : des règles malformées étaient rendues par la consultation
+
+- **Maintenant.** `rules` ne contient que des noms de règles et leurs empreintes. Vide, absent et `null` restent valables. Sinon la ligne est signalée sans son contenu, qui reste dans le fichier.
+
+### CA-611-34 (P2) : une seconde erreur effaçait la première
+
+- **Maintenant.** Deux causes indépendantes ont chacune leur place, en plus de l'erreur de livraison et de celle de restauration. La même cause répétée ne s'empile pas : ses derniers mots remplacent les précédents. Chaque cause part seule, après sa propre vérification.
+- **Au-delà de deux**, les causes partagent une place qui commence par « trop de causes distinctes pour être vérifiées une à une ». Elle ne part jamais d'elle-même.
+- Le champ existant `before` suffit : aucun registre ni journal ajouté.
+
+### Quelles erreurs partent, et comment
+
+| Erreur du projet | Ce qui la lève |
+| --- | --- |
+| Livraison refusée | La même livraison préparée avec succès |
+| Restauration inachevée | La fin du marquage, à la reprise |
+| Carte documentaire | `/changement reprendre`, carte réparée et analysée |
+| Ligne de dépôt malformée | `/changement reprendre`, toutes les lignes de nouveau lisibles |
+| Dossier plein ou illisible, nommé | `/changement reprendre`, ce dossier relu en entier |
+| Verrou déjà pris | `/changement reprendre`, une reprise complète réussie |
+| Tout autre texte, erreur illisible, trop de causes | Une personne : remettre une sauvegarde cohérente |
+
+Corriger une cause puis la faire vérifier n'est pas effacer une erreur : aucune commande n'efface une erreur sur demande.
+
+### Trouvés en plus et corrigés
+
+- Une livraison refusée n'était plus reprise quand une autre erreur arrivait après elle.
+- Un texte quelconque à la place d'une date, d'un commit ou d'un mot d'état du suivi était affiché tel quel. Il est signalé sans son contenu.
+- Une analyse abîmée dans un dossier pouvait être recopiée dans l'état du projet. Elle est refaite.
+- Après un refus de clôture pour une erreur du projet, le message conseillait `/changement analyser`, qui n'y pouvait rien. Il conseille `/changement reprendre`.
+
+### Les preuves
+
+- Code figé : `9683ffc9a27f7c18fae020839c6feae040890362`. Un seul fichier du logiciel change : `change_dossier.py`. Aucun registre, format, droit ni dépendance n'est ajouté.
+- 95 essais ajoutés dans `tests/test_change_dossier_errors.py`. Sur le dix-septième candidat, 68 échouent, tous sur le comportement et aucun sur un nom interne ; 27 témoins réussissent déjà. Deux constantes nouvelles y ont été remplacées par leur valeur pour cette mesure.
+- **Anciens états.** Six états (base, référence, livraison, deux dossiers, restauration, import) ont été écrits par le vrai code de cinq versions antérieures, dont celle de `2aa0468f` où `rules` n'existait pas. Les 30 sont lus, réparés après une carte abîmée, et leur dossier, quand il y en a un, peut être abandonné. Ce script n'est pas dans le dépôt.
+- Tous les essais du dossier de changement ont aussi été joués avec un compte ordinaire : 801 réussis, aucun échec.
+- Suite complète, Python 3.12 et 3.13 : 6 665 essais réussis, 23 ignorés, aucun échec.
+- 267 cas publics : résultats identiques au dix-septième candidat, cas par cas.
+- 1 710 scripts valides comparés au vrai Bash : aucune fuite.
+- Sept parcours OpenClaw, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- 80 suites d'opérations tirées au hasard et 24 parcours comparés entre dossier plein et dossier libre : aucun écart. Ces scripts ne sont pas dans le dépôt.
+- Mesures : [`preuves/G11_6_MESURES_CANDIDAT_18.json`](preuves/G11_6_MESURES_CANDIDAT_18.json).
+- Aucun essai antérieur n'est modifié ni supprimé.
+
+### Limites
+
+- **Carte supprimée volontairement** : son erreur reste. Remettre une carte valide, même vide (`{"schema": 1, "checks": []}`), puis lancer `/changement reprendre`.
+- Une version antérieure écrivait certaines erreurs de carte sans la nommer. Celles qui ne permettent pas de reconnaître la carte restent, par prudence.
+- Une erreur dont le logiciel ne sait pas vérifier la cause (disque plein, texte inconnu) reste, même résolue. Il faut remettre une sauvegarde cohérente. Elle interdit la clôture, pas l'abandon.
+- Au-delà de deux causes indépendantes, les textes les plus anciens peuvent être coupés à 1 000 caractères ; la coupe est marquée « … ».
+- Une ligne dont une empreinte, un commit, une date ou un mot d'état a été changé à la main est refusée entière. Le motif d'une erreur et le chemin d'un manifeste restent des textes libres, affichés comme tels.
+- Une analyse complète et cohérente, écrite à la main sous un mauvais dépôt, reste crue : les empreintes prouvent une concordance, pas une origine. Réserve acceptée par Mathias.
+- Les réserves acceptées et les autres limites des parties 20 à 24 restent valables, sauf le blocage permanent d'une erreur réparée.
 
 Troisième jeu réservé : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 

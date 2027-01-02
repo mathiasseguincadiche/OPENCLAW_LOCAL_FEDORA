@@ -36,6 +36,8 @@ Une livraison réussie reste réussie si son analyse échoue. L’erreur et la r
 
 Un doublon exige la même référence de départ, la même arrivée, le même contenu et les mêmes entrées documentaires. Les règles normalisées et la correspondance locale des livrables entrent dans cette comparaison : modifier la carte à commit Git identique déclenche donc une nouvelle analyse locale, sans publication distante. Un vrai doublon ne réécrit ni le dossier ni l’état. Une règle modifiée ne rouvre que les décisions dont le contexte dépend d’elle. Une règle ajoutée est aussi appliquée aux changements déjà présents dans le dossier ouvert.
 
+**Après une erreur du projet.** Répare d'abord sa cause, puis lance `/changement reprendre`. Le logiciel revérifie lui-même cette cause précise : carte documentaire, ligne d'un dépôt, ou dossier nommé dans l'erreur. Si tout est juste, l'erreur part et la clôture redevient possible selon les règles habituelles. Une carte supprimée n'est pas une carte réparée : remets une carte valide. Deux erreurs sans rapport sont gardées séparément et partent chacune de son côté. Une erreur que le logiciel ne sait pas revérifier reste affichée : il faut remettre une sauvegarde cohérente. Aucune commande n'efface une erreur sur demande.
+
 Si une analyse échoue, la suivante repart de la dernière référence vraiment analysée : aucun changement n’est sauté.
 
 Les projets antérieurs à G11-2 reçoivent une base locale, sans analyse rétroactive inventée. Un livrable sans emplacement connu produit une ligne `NON_VERIFIABLE` « emplacement à préciser » ; aucun chemin n’est deviné. Les modifications non commitées sont exclues et comptées lorsqu’un clone est déclaré.
@@ -100,7 +102,7 @@ La commande unique est `/changement`. La consultation demande le scope de lectur
 | --- | --- |
 | `/changement` ou `/changement etat` | État calculé, compteurs, prochaine action et fraîcheur connue |
 | `/changement analyser [propriétaire/dépôt]` | Analyse manuelle locale |
-| `/changement reprendre` | Rattrapage puis état |
+| `/changement reprendre` | Rattrapage puis état ; lève une erreur du projet dont la cause est réparée |
 | `/changement liste [page]` | 20 conséquences par page, chacune préfixée par `ID_DOSSIER / ID_CONSÉQUENCE` |
 | `/changement detail ID ITEM` | Changement, motifs, sources, preuves, limites et vérification |
 | `/changement motifs ID ITEM` | Raisons et niveau de certitude |
