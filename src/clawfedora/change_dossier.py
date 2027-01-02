@@ -3429,6 +3429,8 @@ def _store_snapshot(project: Path, analysis_id: str, after: State,
         staged = Path(staging) / "snapshot"
         shutil.copytree(root, staged / "files")
         digest = _content_digest(_folder_state(staged / "files"))
+        if digest != _content_digest(after):
+            raise ChangeError("copie de livraison différente du contenu analysé")
         _write(staged / "manifest.json", {
             "schema": 1, "analysis_id": analysis_id, "digest": digest,
             "created_at": now(), "portable": True,
@@ -3504,7 +3506,10 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         )
         if recovered is not None:
             return recovered
+        # Another delivery is not the last one again: its files without a place are not in this
+        # content, and only its own analysis says what they are.
         if not recalculate and isinstance(last, dict) and all((
+                target.get("delivery") in (None, (last.get("target") or {}).get("delivery")),
                 last.get("target_content_sha256") == target_digest,
                 last.get("rules_sha256") == rules_digest,
                 last.get("base_content_sha256") == base_digest
@@ -3891,8 +3896,10 @@ def _package_records(package: dict[str, Any]) -> list[dict[str, Any]]:
 def _delivery_after(
     project: Path, repository: str, pending: dict[str, Any], root: Path,
 ) -> tuple[FolderState, list[dict[str, Any]], dict[str, str], dict[str, str]]:
-    latest = _latest_reference(project, repository)
-    current = _snapshot_for_ref(project, repository, latest)
+    """The files of the delivery that was prepared, on the commit it was prepared on. Nothing else
+    is ever read in its name: an analysis is the proof of what its reference says."""
+    prepared = pending["target"]
+    current = _snapshot_for_ref(project, repository, {"commit": prepared["repository_commit"]})
     missing = _missing(current.root)
     assert_no_symlinks(current.root, label="base de livraison")
     shutil.copytree(current.root, root, dirs_exist_ok=True)
@@ -3900,6 +3907,9 @@ def _delivery_after(
     package_relative = _relative(pending["package_manifest"], label="manifeste de livraison")
     package = read_json(project / package_relative)
     records = _package_records(package)
+    if package["aggregate_sha256"] != prepared["delivery"]:
+        raise ChangeError("la livraison sur le disque n'est plus celle qui a été préparée : "
+                          "remettre ses fichiers, ou faire valider la nouvelle livraison")
     unlocated: list[dict[str, Any]] = []
     hashes: dict[str, str] = {}
     for record in records:
@@ -3912,8 +3922,8 @@ def _delivery_after(
         source = project / package_path
         if source.is_symlink() or not source.is_file():
             raise ChangeError(f"fichier livré absent ou lié: {package_path}")
-        actual = hashlib.sha256(source.read_bytes()).hexdigest()
-        if actual != expected or source.stat().st_size != record["size"]:
+        raw = source.read_bytes()  # once: what is checked is what is analysed
+        if hashlib.sha256(raw).hexdigest() != expected or len(raw) != record["size"]:
             raise ChangeError(f"fichier livré modifié depuis le paquet: {package_path}")
         destination = mapping.get(package_path)
         if destination is None:
@@ -3925,7 +3935,7 @@ def _delivery_after(
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.exists():
             target.unlink()
-        shutil.copyfile(source, target)
+        target.write_bytes(raw)
     return _folder_state(root), unlocated, hashes, missing
 
 
@@ -4052,6 +4062,15 @@ def prepare_delivery_safely(repo_root: Path | None, project: Path) -> dict[str, 
             if len(repositories) == 1:
                 _record_error(project, next(iter(repositories)), reason)
         return {"status": "ERROR", "reason": reason[:1000]}
+
+
+def _replace_delivery(project: Path, state: dict[str, Any], repository: str,
+                      repo_root: Path | None) -> None:
+    """A delivery refused after the one that waits is prepared again, and takes its place. Without
+    such a refusal nothing says that other files were ever validated: the one that waits stays."""
+    pending = _repo_state(state, repository).get("pending") or {}
+    if pending.get("kind") == "delivery" and _delivery_error(state):
+        prepare_delivery_safely(repo_root, project)
 
 
 def process_delivery_safely(repo_root: Path | None, project: Path) -> dict[str, Any]:
@@ -4194,6 +4213,7 @@ def catch_up(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
         state = _load_state(project)
         row = _repo_state(state, repository)
         if row.get("pending"):
+            _replace_delivery(project, state, repository, repo_root)
             results.append(process_pending(project, repository))
             state = _load_state(project)
             row = _repo_state(state, repository)
@@ -4245,6 +4265,7 @@ def analyse_project(project: Path, repository: str | None = None, *,
     state = _load_state(project)
     row = _repo_state(state, repository)
     if row.get("pending"):
+        _replace_delivery(project, state, repository, repo_root)
         return process_pending(project, repository)
     if row.get("context_stale"):
         prepared = prepare_context_recalculation(project, repository)
