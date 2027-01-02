@@ -740,7 +740,7 @@ def _build(reference: Path, order: dict[str, Any]) -> tuple[dict[str, Any], dict
     sources = _Sources(reference, dossier)
     rules, _digest = cd._documentary_inputs(reference, None)
     by_id = {str(rule["id"]): rule for rule in rules}
-    dossiers = cd.list_dossiers(reference)
+    dossiers = cd.list_dossiers(reference, repository=dossier["source"]["repository"])
     if control:
         # A source nobody can read stays a gap: only a person accepts it, with this very proof.
         blockers = [row for row in cd.closure_status(dossier)["blockers"]
@@ -1179,7 +1179,7 @@ def follow(project: Path, repo_root: Path | None = None) -> dict[str, Any]:
 def collect_pending(reference: Path) -> list[dict[str, Any]]:
     """Missions delivered while the dossier could not be written: found again at the next look."""
     results = []
-    for dossier in cd.list_dossiers(reference, include_closed=False) \
+    for dossier in cd.list_dossiers(reference, include_closed=False, apart=[]) \
             if (reference / cd.CHANGES).is_dir() else []:
         for entry in dossier.get("missions", []):
             if entry["state"] != ACTIVE:
@@ -1496,7 +1496,7 @@ def _order(kind: str, dossier: str, items: list[str], paths: list[str], *, deliv
 def command(reference: Path, action: str, words: list[str]) -> str:
     """``/changement mission|missions|proposition|abandonner-mission|audit``, in the reference."""
     if action == "missions" and not words:
-        found = [row for dossier in cd.list_dossiers(reference)
+        found = [row for dossier in cd.list_dossiers(reference, apart=[])
                  for row in mission_rows(reference, dossier)] \
             if (reference / cd.CHANGES).is_dir() else []
         return "\n".join(found) or "Aucune mission de mise à jour dans ce projet."

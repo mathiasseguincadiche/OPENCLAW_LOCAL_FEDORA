@@ -1,0 +1,26 @@
+# Kubernetes et Terraform, pages en français.
+fichiers:
+  README.md: "# Grappe\n\nHébergement interne de trois applications.\n"
+  docs/capacite.md: "# Capacité\n\nChaque application tourne en deux exemplaires. En cas d'affluence, une personne d'astreinte en ajoute à la main.\n"
+  docs/acces.md: "# Accès\n\nL'administration se fait depuis n'importe quel poste du bureau. Les comptes sont créés par l'équipe plateforme.\n"
+  docs/incidents.md: "# Incidents\n\nQuand une application ne répond plus, redémarrez-la vous-même : rien ne le fait à votre place.\n"
+  docs/stockage.md: "# Stockage\n\nLes disques ne sont pas chiffrés. Leur taille est fixée à la création.\n"
+  docs/mise-en-production.md: "# Mise en production\n\nPoussez sur la branche principale : la nouvelle version part aussitôt. Personne n'a à la valider.\n"
+  docs/couts.md: "# Coûts\n\nLe poste principal est le calcul. Les machines restent allumées la nuit et le week-end.\n"
+  docs/reseaux.md: "# Réseaux\n\nToutes les applications peuvent se parler entre elles.\n"
+  docs/conventions.md: "# Conventions\n\nLes noms sont en minuscules, séparés par des tirets.\n"
+  k8s/portail/deployment.yaml: "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: portail\nspec:\n  replicas: 2\n  template:\n    spec:\n      containers:\n        - name: portail\n          image: registry.example/portail:4.2.0\n"
+  k8s/portail/kustomization.yaml: "resources:\n  - deployment.yaml\n"
+  terraform/disks.tf: "resource \"cloud_volume\" \"data\" {\n  size = 200\n  encrypted = false\n}\n"
+  terraform/nodes.tf: "resource \"cloud_instance\" \"node\" {\n  count = 4\n  flavor = \"c2-15\"\n}\n"
+  terraform/firewall.tf: "resource \"cloud_rule\" \"admin\" {\n  port = 6443\n  source = \"10.20.0.0/16\"\n}\n"
+  .github/workflows/deploy.yml: "on:\n  push:\n    branches: [main]\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ./deploy.sh\n"
+cas:
+  - {id: GRA-1, titre: Montée en charge automatique, ajouter: {k8s/portail/hpa.yaml: "apiVersion: autoscaling/v2\nkind: HorizontalPodAutoscaler\nmetadata:\n  name: portail\nspec:\n  minReplicas: 2\n  maxReplicas: 8\n"}, implicites: [docs/capacite.md], possibles: [docs/couts.md]}
+  - {id: GRA-2, titre: Sonde de vie, remplacer: {k8s/portail/deployment.yaml: [["          image: registry.example/portail:4.2.0\n", "          image: registry.example/portail:4.2.0\n          livenessProbe:\n            httpGet: {path: /sante, port: 8080}\n"]]}, implicites: [docs/incidents.md]}
+  - {id: GRA-3, titre: Disques chiffrés, remplacer: {terraform/disks.tf: [["encrypted = false", "encrypted = true"]]}, implicites: [docs/stockage.md]}
+  - {id: GRA-4, titre: Validation avant déploiement, remplacer: {.github/workflows/deploy.yml: [["    runs-on: ubuntu-latest\n", "    runs-on: ubuntu-latest\n    environment: production\n    needs: approval\n"]]}, implicites: [docs/mise-en-production.md]}
+  - {id: GRA-5, titre: Cloisonnement réseau, ajouter: {k8s/portail/network-policy.yaml: "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: portail\nspec:\n  podSelector: {}\n  policyTypes: [Ingress]\n"}, implicites: [docs/reseaux.md]}
+  - {id: GRA-6, titre: Administration réservée au VPN, remplacer: {terraform/firewall.tf: [["10.20.0.0/16", "10.99.0.0/24"]]}, implicites: [docs/acces.md], possibles: [docs/reseaux.md]}
+  - {id: GRA-7, titre: Arrêt des machines la nuit, ajouter: {terraform/schedule.tf: "resource \"cloud_schedule\" \"night\" {\n  target = cloud_instance.node\n  stop = \"0 20 * * *\"\n  start = \"0 7 * * 1-5\"\n}\n"}, implicites: [docs/couts.md], possibles: [docs/capacite.md]}
+  - {id: GRA-8, titre: Étiquette technique, remplacer: {k8s/portail/deployment.yaml: [["  name: portail\nspec:", "  name: portail\n  labels: {team: web}\nspec:"]]}, implicites: []}

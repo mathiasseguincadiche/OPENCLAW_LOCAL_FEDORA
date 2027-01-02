@@ -1,0 +1,3888 @@
+{
+ "schema": 1,
+ "date": "2026-12-30",
+ "mesure_par": "Claude, développeur du moteur : non indépendant",
+ "commit_du_moteur": "d2a51f00773c3e7ddce848cff4da1b3cd8339b78",
+ "note": "Après CA-611-06. Les mesures du troisième candidat e648d7b7 restent dans G11_6_MESURES_CA611_2.json.",
+ "connu": {
+  "totaux": {
+   "campagne_complete": true,
+   "cas_attendus": 54,
+   "cas_en_erreur": [],
+   "cas_executes": 54,
+   "cas_manquants": [],
+   "charge": {
+    "maximum": 14,
+    "moyenne": 2.3148,
+    "moyenne_depassee": false,
+    "par_taille": {
+     "1 à 4": {
+      "cas": 2,
+      "proposes": 2
+     },
+     "17 à 350": {
+      "cas": 25,
+      "proposes": 74
+     },
+     "5 à 16": {
+      "cas": 26,
+      "proposes": 73
+     },
+     "plus de 350": {
+      "cas": 1,
+      "proposes": 4
+     }
+    },
+    "plafonds_depasses": [],
+    "sans_plafond": [
+     "G11-SYN-033",
+     "G11-SYN-034"
+    ]
+   },
+   "couverture": {
+    "disponibles": 2075,
+    "ignores_sans_le_dire": 0,
+    "indisponibles": 2,
+    "lus": 1930,
+    "motifs": {
+     "NOT_AVAILABLE": 2,
+     "UNSUPPORTED_FORMAT": 145
+    },
+    "non_analysables": 67,
+    "non_lus": 147,
+    "par_type": {
+     ".docx": {
+      "documents": 33,
+      "lus": 0
+     },
+     ".drawio": {
+      "documents": 183,
+      "lus": 183
+     },
+     ".md": {
+      "documents": 1526,
+      "lus": 1525
+     },
+     ".png": {
+      "documents": 113,
+      "lus": 0
+     },
+     ".svg": {
+      "documents": 222,
+      "lus": 222
+     }
+    }
+   },
+   "detection": {
+    "attendues": 138,
+    "oubliees": 23,
+    "oubliees_non_analysables": 9,
+    "oubliees_signalees_non_lues": 9,
+    "par_nature": {
+     "DECLAREE": {
+      "attendues": 18,
+      "rappel": 1.0,
+      "retrouvees": 18
+     },
+     "DETERMINISTE": {
+      "attendues": 10,
+      "rappel": 1.0,
+      "retrouvees": 10
+     },
+     "IMPLICITE": {
+      "attendues": 110,
+      "rappel": 0.7909,
+      "retrouvees": 87
+     }
+    },
+    "rappel": 0.8333,
+    "retrouvees": 115
+   },
+   "duree_totale_ms": 2671.873,
+   "pertinence": {
+    "illisibles_proposes": 0,
+    "inutiles": 27,
+    "par_classe": {
+     "NON_ANALYSABLE": 0,
+     "NON_CONCERNE": 27,
+     "OBLIGATOIRE": 115,
+     "POSSIBLE": 11
+    },
+    "pertinents": 126,
+    "precision": 0.8235,
+    "proposes": 153
+   },
+   "sans_consequence": {
+    "cas": 14,
+    "sans_suggestion_inutile": 13
+   },
+   "signaux": {
+    "a_consulter": {
+     "NON_ANALYSABLE": 0,
+     "NON_CONCERNE": 27,
+     "OBLIGATOIRE": 10,
+     "POSSIBLE": 1
+    },
+    "contradictions_a_tort": 0,
+    "contradictions_affirmees": 10,
+    "deterministes_prouvees": 10
+   }
+  },
+  "moteur": {
+   "commit": "d2a51f00773c3e7ddce848cff4da1b3cd8339b78",
+   "fichier_sha256": "a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3",
+   "fichiers": {
+    "document_impact.py": "a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3",
+    "document_signals.py": "997505daa234b18bbe3de2f3ccf316ba40c3aff7879f52baf2491214ed0b816a",
+    "document_states.py": "bc2239c01306adad0e5f2ade6c876750fab067fab47cfe57a0aa81ce87a7703b",
+    "github_document_coherence.py": "1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19",
+    "github_document_links.py": "947d95f179dcddef7aa2e9404abab39198e7afd1f95ea284b017f945bc9377d2"
+   },
+   "modifie_localement": false,
+   "nom": "clawfedora.document_impact.inspect"
+  }
+ },
+ "OPS-annotes": {
+  "bilan": {
+   "cas": 8,
+   "rappel": "22 / 41 (53.7%)",
+   "oublies_en_seconde_liste": 4,
+   "precision": "33 / 40 (82.5%)",
+   "lecture_moyenne": 5.0,
+   "lecture_maximum": 21,
+   "duree_totale_ms": 1220,
+   "duree_maximum_ms": 451
+  },
+  "cas": [
+   {
+    "id": "G11-OPSV-001",
+    "apres": "52ee295121298dbd3deb6166eb8843cdd66addf7",
+    "NOW": {
+     "README.md": [
+      "BROKEN_REFERENCE"
+     ],
+     "STATUS.md": [
+      "BROKEN_REFERENCE",
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/reference-technique.md": [
+      "BROKEN_REFERENCE",
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/securite.md": [
+      "BROKEN_REFERENCE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/apprentissage/01-application.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/apprentissage/05-ansible.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/apprentissage/06-conteneurs.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/apprentissage/11-sauvegarde-reprise.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/apprentissage/12-diagnostic.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/apprentissage/corriges.md": [
+      "CITES_CHANGED_FILE",
+      "COUNTS_SIBLINGS",
+      "RETIRED_VALUE"
+     ],
+     "docs/architecture.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/contrat-applicatif.md": [
+      "CITES_CHANGED_FILE",
+      "COUNTS_SIBLINGS",
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/architecture.drawio": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/architecture.svg": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/pedagogique-ansible.drawio": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/pedagogique-ansible.svg": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/pedagogique-quadlet.drawio": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/pedagogique-quadlet.svg": [
+      "RETIRED_VALUE"
+     ],
+     "docs/evaluations.md": [
+      "CITES_CHANGED_FILE",
+      "LISTS_SIBLINGS",
+      "SAME_SUBJECT"
+     ],
+     "docs/exploitation-day2.md": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/laboratoire-fedora-kvm-rocky.md": [
+      "LISTS_SIBLINGS",
+      "SAME_SUBJECT"
+     ]
+    },
+    "LATER": {
+     "docs/provenance.md": [
+      "CITES_CHANGED_FILE",
+      "SAME_SUBJECT"
+     ],
+     "docs/references-infraops.md": [
+      "CITES_CHANGED_FILE",
+      "SAME_SUBJECT"
+     ],
+     "ROADMAP.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/diagrams/README.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR",
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/preuves.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/apprentissage/02-architecture.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/apprentissage/07-k3s.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/apprentissage/08-cicd.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/apprentissage/09-supervision.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/apprentissage/evaluations.md": [
+      "COUNTS_SIBLINGS"
+     ]
+    },
+    "duree_ms": 451,
+    "plafond": 11,
+    "retrouves": [
+     "README.md",
+     "STATUS.md",
+     "docs/apprentissage/05-ansible.md",
+     "docs/apprentissage/06-conteneurs.md",
+     "docs/apprentissage/corriges.md",
+     "docs/architecture.md",
+     "docs/contrat-applicatif.md",
+     "docs/diagrams/architecture.drawio",
+     "docs/diagrams/architecture.svg",
+     "docs/diagrams/pedagogique-ansible.drawio",
+     "docs/diagrams/pedagogique-ansible.svg",
+     "docs/diagrams/pedagogique-quadlet.drawio",
+     "docs/diagrams/pedagogique-quadlet.svg",
+     "docs/exploitation-day2.md",
+     "docs/laboratoire-fedora-kvm-rocky.md",
+     "docs/reference-technique.md",
+     "docs/securite.md"
+    ],
+    "possibles": [
+     "docs/apprentissage/01-application.md"
+    ],
+    "oublies": [
+     "ROADMAP.md",
+     "docs/apprentissage/02-architecture.md",
+     "docs/apprentissage/README.md",
+     "docs/demarrage.md",
+     "docs/diagrams/README.md",
+     "docs/diagrams/architecture-globale.drawio",
+     "docs/diagrams/architecture-globale.svg",
+     "docs/diagrams/presentation-mobile.drawio",
+     "docs/diagrams/presentation-mobile.svg",
+     "docs/diagrams/presentation.drawio",
+     "docs/diagrams/presentation.svg",
+     "docs/provenance.md"
+    ],
+    "inutiles": [
+     "docs/apprentissage/11-sauvegarde-reprise.md",
+     "docs/apprentissage/12-diagnostic.md",
+     "docs/evaluations.md"
+    ]
+   },
+   {
+    "id": "G11-OPSV-002",
+    "apres": "a9a5ab481438479ff85020365301d7701d53e9e9",
+    "NOW": {
+     "README.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "ROADMAP.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "STATUS.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "docs/README.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "docs/diagrams/README.md": [
+      "NAMED_BY_SOURCE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 130,
+    "plafond": 11,
+    "retrouves": [
+     "README.md"
+    ],
+    "possibles": [
+     "STATUS.md",
+     "docs/README.md",
+     "docs/diagrams/README.md"
+    ],
+    "oublies": [
+     "docs/apprentissage/08-cicd.md",
+     "docs/reference-technique.md"
+    ],
+    "inutiles": [
+     "ROADMAP.md"
+    ]
+   },
+   {
+    "id": "G11-OPSV-003",
+    "apres": "dcf5a5e39eea56183dd37784e9c4160d1cfb6ed4",
+    "NOW": {
+     "docs/securite.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "SAME_THEME"
+     ],
+     "STATUS.md": [
+      "CITES_CHANGED_FILE",
+      "DESCRIBES_DELIVERY",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/ci-applicative.md": [
+      "CITES_CHANGED_FILE",
+      "DESCRIBES_DELIVERY",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/contrat-applicatif.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/reference-technique.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/architecture.md": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/README.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {
+     "docs/diagrams/architecture.drawio": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/architecture.svg": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/exploitation-day2.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/preuves.md": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/provenance.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/demarrage.md": [
+      "CHANGED_TOGETHER",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/architecture-globale.drawio": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/architecture-globale.svg": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/reprise.md": [
+      "RETIRED_QUANTITY"
+     ]
+    },
+    "duree_ms": 156,
+    "plafond": 8,
+    "retrouves": [
+     "STATUS.md",
+     "docs/reference-technique.md",
+     "docs/securite.md"
+    ],
+    "possibles": [
+     "README.md",
+     "docs/architecture.md",
+     "docs/ci-applicative.md",
+     "docs/contrat-applicatif.md"
+    ],
+    "oublies": [],
+    "inutiles": [
+     "docs/diagrams/README.md"
+    ]
+   },
+   {
+    "id": "G11-OPSV-004",
+    "apres": "4762e2327ef6ffe18689ed577c4a4e4ac21e4151",
+    "NOW": {
+     ".github/pull_request_template.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "CONTRIBUTING.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/diagrams/README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/architecture.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {
+     "README.md": [
+      "CHANGED_TOGETHER",
+      "RETIRED_VALUE"
+     ],
+     "STATUS.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/README.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/adr/README.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/provenance.md": [
+      "RETIRED_VALUE"
+     ]
+    },
+    "duree_ms": 103,
+    "plafond": 11,
+    "retrouves": [],
+    "possibles": [
+     "CONTRIBUTING.md",
+     "docs/diagrams/README.md"
+    ],
+    "oublies": [
+     "docs/diagrams/architecture-globale.svg"
+    ],
+    "inutiles": [
+     ".github/pull_request_template.md",
+     "docs/architecture.md"
+    ]
+   },
+   {
+    "id": "G11-OPSV-005",
+    "apres": "63bc0a69dc9f52e1061d67a9507cb481f0bc7151",
+    "NOW": {},
+    "LATER": {
+     "docs/diagrams/README.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/securite.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ]
+    },
+    "duree_ms": 112,
+    "plafond": 14,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "G11-OPSV-006",
+    "apres": "61d6622fb99a790cdc1e248b6d06df4f66ad8ec3",
+    "NOW": {
+     "docs/securite.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 97,
+    "plafond": 8,
+    "retrouves": [],
+    "possibles": [
+     "docs/securite.md"
+    ],
+    "oublies": [
+     "CONTRIBUTING.md",
+     "STATUS.md",
+     "docs/ci-applicative.md",
+     "docs/exploitation-day2.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "G11-OPSV-007",
+    "apres": "b0c01b0761b0d5808173fab76f446992fad6142e",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 48,
+    "plafond": 11,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "G11-OPSV-008",
+    "apres": "c7f61ac36e8f44c6c54019dd6d8fdc58ce76f83d",
+    "NOW": {
+     "docs/contrat-applicatif.md": [
+      "CITES_CHANGED_FILE",
+      "OLD_VERSION",
+      "RETIRED_VALUE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 123,
+    "plafond": 12,
+    "retrouves": [
+     "docs/contrat-applicatif.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   }
+  ],
+  "bilan_revu": {
+   "cas": 8,
+   "rappel": "22 / 40 (55.0%)",
+   "oublies_en_seconde_liste": 4,
+   "precision": "33 / 40 (82.5%)",
+   "lecture_moyenne": 5.0,
+   "lecture_maximum": 21,
+   "duree_totale_ms": 1220,
+   "duree_maximum_ms": 451
+  }
+ },
+ "moteur": {
+  "clawfedora.document_impact": "a6ec0a599d4572bfff0187af1d658ac0a0581e893abcebf3447eb54f2c2e6aa3",
+  "clawfedora.document_signals": "997505daa234b18bbe3de2f3ccf316ba40c3aff7879f52baf2491214ed0b816a"
+ },
+ "OPS-controle": {
+  "bilan": {
+   "cas": 14,
+   "rappel": "33 / 121 (27.3%)",
+   "oublies_en_seconde_liste": 17,
+   "precision": "33 / 65 (50.8%)",
+   "lecture_moyenne": 4.64,
+   "lecture_maximum": 15,
+   "duree_totale_ms": 1782,
+   "duree_maximum_ms": 190
+  },
+  "cas": [
+   {
+    "id": "394261de1d4c",
+    "apres": "394261de1d4c99701c597899176e0c95e6825a19",
+    "NOW": {
+     "docs/architecture.md": [
+      "BROKEN_REFERENCE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 55,
+    "plafond": 10,
+    "retrouves": [
+     "docs/architecture.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "README.md",
+     "docs/diagrams/architecture-technique.drawio",
+     "docs/diagrams/architecture-technique.svg",
+     "docs/diagrams/presentation.drawio",
+     "docs/diagrams/presentation.svg"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "f71dac540170",
+    "apres": "f71dac5401705a6c3c0f9da69b8c107ffa7935c5",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 119,
+    "plafond": 11,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "README.md",
+     "docs/apprentissage/05-ansible.md",
+     "docs/apprentissage/README.md",
+     "docs/architecture.md",
+     "docs/diagrams/README.md",
+     "docs/diagrams/architecture.drawio",
+     "docs/diagrams/architecture.svg",
+     "docs/diagrams/pedagogique-acces-ssh.drawio",
+     "docs/diagrams/pedagogique-acces-ssh.svg",
+     "docs/diagrams/pedagogique-cicd.drawio",
+     "docs/diagrams/pedagogique-cicd.svg",
+     "docs/diagrams/pedagogique-k3s.drawio",
+     "docs/diagrams/pedagogique-k3s.svg",
+     "docs/diagrams/pedagogique-quadlet.drawio",
+     "docs/diagrams/pedagogique-quadlet.svg",
+     "docs/diagrams/pedagogique-sauvegarde.drawio",
+     "docs/diagrams/pedagogique-sauvegarde.svg",
+     "docs/diagrams/pedagogique-supervision.drawio",
+     "docs/diagrams/pedagogique-supervision.svg",
+     "docs/diagrams/pedagogique-terraform.drawio",
+     "docs/diagrams/pedagogique-terraform.svg",
+     "docs/diagrams/presentation.drawio",
+     "docs/diagrams/presentation.svg"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "5cbb910a2862",
+    "apres": "5cbb910a286279040d10cd7577bc78cabfeaaea2",
+    "NOW": {
+     "README.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR",
+      "RETIRED_QUANTITY"
+     ],
+     "ROADMAP.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "STATUS.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/apprentissage/06-conteneurs.md": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/architecture.md": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/contrat-applicatif.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/README.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/diagrams/architecture.drawio": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/architecture.svg": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/pedagogique-compose.drawio": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/pedagogique-compose.svg": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ]
+    },
+    "LATER": {
+     "docs/evaluations.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/exploitation-day2.md": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/preuves.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/provenance.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/reference-technique.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/references-infraops.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/securite.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/demarrage.md": [
+      "CITES_UNCHANGED_BEHAVIOUR",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/apprentissage/01-application.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/apprentissage/02-architecture.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/apprentissage/05-ansible.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/apprentissage/corriges.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/architecture-globale.drawio": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/architecture-globale.svg": [
+      "RETIRED_QUANTITY"
+     ]
+    },
+    "duree_ms": 158,
+    "plafond": 11,
+    "retrouves": [
+     "README.md",
+     "ROADMAP.md",
+     "STATUS.md",
+     "docs/apprentissage/06-conteneurs.md",
+     "docs/architecture.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "docs/apprentissage/07-k3s.md",
+     "docs/apprentissage/08-cicd.md",
+     "docs/apprentissage/09-supervision.md",
+     "docs/apprentissage/10-maintenance.md",
+     "docs/apprentissage/11-sauvegarde-reprise.md",
+     "docs/apprentissage/README.md",
+     "docs/apprentissage/corriges.md",
+     "docs/demarrage.md",
+     "docs/parcours-apprentissage.md",
+     "docs/preuves.md",
+     "docs/securite.md"
+    ],
+    "inutiles": [
+     "docs/contrat-applicatif.md",
+     "docs/diagrams/README.md",
+     "docs/diagrams/architecture.drawio",
+     "docs/diagrams/architecture.svg",
+     "docs/diagrams/pedagogique-compose.drawio",
+     "docs/diagrams/pedagogique-compose.svg"
+    ]
+   },
+   {
+    "id": "1a3d60decebf",
+    "apres": "1a3d60decebf1c26a70c275be90ab876ee353bcd",
+    "NOW": {},
+    "LATER": {
+     "README.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "ROADMAP.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "STATUS.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/apprentissage/01-application.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/apprentissage/06-conteneurs.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/architecture.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/contrat-applicatif.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/demarrage.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/diagrams/README.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/diagrams/architecture.drawio": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/diagrams/architecture.svg": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/diagrams/pedagogique-compose.drawio": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/diagrams/pedagogique-compose.svg": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/evaluations.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/exploitation-day2.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/preuves.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/provenance.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/reference-technique.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/references-infraops.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/securite.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ]
+    },
+    "duree_ms": 124,
+    "plafond": 11,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "README.md",
+     "docs/apprentissage/05-ansible.md",
+     "docs/apprentissage/06-conteneurs.md",
+     "docs/apprentissage/07-k3s.md",
+     "docs/apprentissage/11-sauvegarde-reprise.md",
+     "docs/contrat-applicatif.md",
+     "docs/demarrage.md",
+     "docs/reference-technique.md",
+     "docs/reprise.md",
+     "docs/securite.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "efa58c19a8ba",
+    "apres": "efa58c19a8ba44604bc1eaad46b12878210745f3",
+    "NOW": {
+     "README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY",
+      "RETIRED_VALUE"
+     ],
+     "docs/contrat-applicatif.md": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/demarrage.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY",
+      "RETIRED_VALUE"
+     ],
+     "docs/reference-technique.md": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY",
+      "RETIRED_VALUE"
+     ],
+     "docs/securite.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/apprentissage/06-conteneurs.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "ROADMAP.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/apprentissage/01-application.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/architecture.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/diagrams/README.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/diagrams/architecture.drawio": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {
+     "docs/diagrams/architecture.svg": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/diagrams/pedagogique-compose.drawio": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/diagrams/pedagogique-compose.svg": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/evaluations.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/exploitation-day2.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/preuves.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/provenance.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/references-infraops.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/apprentissage/07-k3s.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/apprentissage/11-sauvegarde-reprise.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "duree_ms": 190,
+    "plafond": 11,
+    "retrouves": [
+     "README.md",
+     "docs/contrat-applicatif.md",
+     "docs/demarrage.md",
+     "docs/reference-technique.md",
+     "docs/securite.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "ROADMAP.md",
+     "docs/apprentissage/01-application.md",
+     "docs/apprentissage/06-conteneurs.md",
+     "docs/architecture.md",
+     "docs/diagrams/README.md",
+     "docs/diagrams/architecture.drawio"
+    ]
+   },
+   {
+    "id": "38c98a5e3539",
+    "apres": "38c98a5e353979a6634f8e920881fc06ebb20217",
+    "NOW": {
+     "STATUS.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/apprentissage/08-cicd.md": [
+      "DESCRIBES_DELIVERY"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 106,
+    "plafond": 11,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "README.md",
+     "docs/README.md",
+     "docs/diagrams/README.md",
+     "docs/provenance.md"
+    ],
+    "inutiles": [
+     "STATUS.md",
+     "docs/apprentissage/08-cicd.md"
+    ]
+   },
+   {
+    "id": "d2d7db3bdadd",
+    "apres": "d2d7db3bdadd62fce546a7b7821149cea14623af",
+    "NOW": {
+     "docs/securite.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 177,
+    "plafond": 14,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "README.md",
+     "docs/CHARTE_GITHUB.md",
+     "docs/apprentissage/README.md",
+     "docs/architecture.md",
+     "docs/demarrage.md",
+     "docs/exploitation-day2.md",
+     "docs/laboratoire-fedora-kvm-rocky.md",
+     "docs/parcours-apprentissage.md",
+     "docs/reference-technique.md",
+     "docs/reprise.md"
+    ],
+    "inutiles": [
+     "docs/securite.md"
+    ]
+   },
+   {
+    "id": "b72c7f6d7a51",
+    "apres": "b72c7f6d7a518dd675c3da4fa0ef3975730f2dd9",
+    "NOW": {
+     "docs/securite.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 69,
+    "plafond": 7,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/README.md"
+    ],
+    "inutiles": [
+     "docs/securite.md"
+    ]
+   },
+   {
+    "id": "46868a5ac625",
+    "apres": "46868a5ac6253ea63fa4b578a85214b5c6192503",
+    "NOW": {
+     "docs/ci-applicative.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/contrat-applicatif.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "STATUS.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/demarrage.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 131,
+    "plafond": 8,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/README.md"
+    ],
+    "inutiles": [
+     "STATUS.md",
+     "docs/ci-applicative.md",
+     "docs/contrat-applicatif.md",
+     "docs/demarrage.md"
+    ]
+   },
+   {
+    "id": "a76f5bb4b240",
+    "apres": "a76f5bb4b2401a5c763954bf110daf1ac6c632da",
+    "NOW": {
+     "docs/securite.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 94,
+    "plafond": 8,
+    "retrouves": [
+     "docs/securite.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "9c959846b3b1",
+    "apres": "9c959846b3b1ff03252dced265cd2b2960805b5d",
+    "NOW": {
+     "STATUS.md": [
+      "DESCRIBES_DELIVERY",
+      "RETIRED_VALUE"
+     ],
+     "docs/adr/README.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/ci-applicative.md": [
+      "DESCRIBES_DELIVERY",
+      "RETIRED_VALUE"
+     ],
+     ".github/pull_request_template.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "CONTRIBUTING.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/diagrams/README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/securite.md": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/adr/ADR-02-ci-ghcr-digests.md": [
+      "DESCRIBES_DELIVERY"
+     ]
+    },
+    "LATER": {
+     "README.md": [
+      "CHANGED_TOGETHER",
+      "RETIRED_VALUE"
+     ],
+     "docs/adr/ADR-04-reseau-tls.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/architecture-v2-deploiement.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/architecture-v2-flux.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/architecture.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/contrat-applicatif.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/demarrage.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/architecture-globale.drawio": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/architecture-globale.svg": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/architecture.drawio": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/architecture.svg": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/sequence-consultation.drawio": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/sequence-consultation.svg": [
+      "RETIRED_VALUE"
+     ],
+     "docs/exploitation-day2.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/reference-technique.md": [
+      "RETIRED_VALUE"
+     ]
+    },
+    "duree_ms": 146,
+    "plafond": 11,
+    "retrouves": [
+     "docs/diagrams/README.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "README.md",
+     "docs/architecture.md",
+     "docs/contrat-applicatif.md",
+     "docs/diagrams/architecture-globale.drawio",
+     "docs/diagrams/architecture-globale.svg"
+    ],
+    "inutiles": [
+     ".github/pull_request_template.md",
+     "CONTRIBUTING.md",
+     "STATUS.md",
+     "docs/adr/ADR-02-ci-ghcr-digests.md",
+     "docs/adr/README.md",
+     "docs/ci-applicative.md",
+     "docs/securite.md"
+    ]
+   },
+   {
+    "id": "05f235e79c7e",
+    "apres": "05f235e79c7eeb0100d3383b7a3b9a81838ef39b",
+    "NOW": {
+     "STATUS.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/adr/ADR-02-ci-ghcr-digests.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/ci-applicative.md": [
+      "DESCRIBES_DELIVERY"
+     ]
+    },
+    "LATER": {
+     ".github/pull_request_template.md": [
+      "RETIRED_VALUE"
+     ],
+     "CONTRIBUTING.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/contrat-applicatif.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/demarrage.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/README.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/provenance.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/reference-technique.md": [
+      "RETIRED_VALUE"
+     ]
+    },
+    "duree_ms": 148,
+    "plafond": 11,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "README.md",
+     "docs/adr/README.md",
+     "docs/architecture-v2-flux.md",
+     "docs/architecture.md",
+     "docs/contrat-applicatif.md",
+     "docs/diagrams/README.md",
+     "docs/presentation-projet-infraops-v2.md"
+    ],
+    "inutiles": [
+     "STATUS.md",
+     "docs/adr/ADR-02-ci-ghcr-digests.md",
+     "docs/ci-applicative.md"
+    ]
+   },
+   {
+    "id": "3b1b75032197",
+    "apres": "3b1b7503219797154aacc62378ead49cc2217a26",
+    "NOW": {
+     "README.md": [
+      "CHANGED_TOGETHER",
+      "RETIRED_VALUE"
+     ],
+     "ROADMAP.md": [
+      "RETIRED_VALUE"
+     ],
+     "STATUS.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/adr/ADR-01-terraform-libvirt-state.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/adr/ADR-05-k3s-observabilite.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/architecture-v3-deploiement.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/architecture-v3-flux.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/architecture.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/architecture-globale-v3.drawio": [
+      "RETIRED_VALUE"
+     ],
+     "docs/diagrams/architecture-globale-v3.svg": [
+      "RETIRED_VALUE"
+     ],
+     "docs/exploitation-day2.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/images/opsdesk-presentation-v3.svg": [
+      "RETIRED_VALUE"
+     ],
+     "docs/presentation-projet-infraops-v3.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/provenance.md": [
+      "RETIRED_VALUE"
+     ]
+    },
+    "LATER": {
+     ".github/pull_request_template.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "CONTRIBUTING.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "duree_ms": 116,
+    "plafond": 12,
+    "retrouves": [
+     "README.md",
+     "ROADMAP.md",
+     "STATUS.md",
+     "docs/adr/ADR-01-terraform-libvirt-state.md",
+     "docs/adr/ADR-05-k3s-observabilite.md",
+     "docs/architecture-v3-deploiement.md",
+     "docs/architecture-v3-flux.md",
+     "docs/architecture.md",
+     "docs/diagrams/README.md",
+     "docs/diagrams/architecture-globale-v3.drawio",
+     "docs/diagrams/architecture-globale-v3.svg",
+     "docs/exploitation-day2.md",
+     "docs/images/opsdesk-presentation-v3.svg",
+     "docs/presentation-projet-infraops-v3.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "docs/provenance.md"
+    ]
+   },
+   {
+    "id": "73313f60d62e",
+    "apres": "73313f60d62e42e2d3ae5ed912044970451484ce",
+    "NOW": {
+     "STATUS.md": [
+      "CITES_CHANGED_FILE",
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/ci-applicative.md": [
+      "CITES_CHANGED_FILE",
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/securite.md": [
+      "CITES_CHANGED_FILE",
+      "SAME_THEME"
+     ],
+     "SECURITY.md": [
+      "SAME_SUBJECT"
+     ],
+     "docs/adr/ADR-02-ci-ghcr-digests.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/adr/ADR-04-reseau-tls.md": [
+      "SAME_THEME"
+     ],
+     "docs/exploitation-day2.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 149,
+    "plafond": 12,
+    "retrouves": [
+     "STATUS.md",
+     "docs/adr/ADR-02-ci-ghcr-digests.md",
+     "docs/adr/ADR-04-reseau-tls.md",
+     "docs/ci-applicative.md",
+     "docs/exploitation-day2.md",
+     "docs/securite.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "CONTRIBUTING.md",
+     "README.md",
+     "ROADMAP.md",
+     "docs/adr/ADR-05-k3s-observabilite.md",
+     "docs/adr/ADR-06-sauvegardes-secrets.md",
+     "docs/architecture-v3-deploiement.md",
+     "docs/architecture.md",
+     "docs/contrat-applicatif.md",
+     "docs/provenance.md",
+     "docs/reference-technique.md",
+     "docs/reprise.md"
+    ],
+    "inutiles": [
+     "SECURITY.md"
+    ]
+   }
+  ]
+ },
+ "CLF-annotes": {
+  "bilan": {
+   "cas": 8,
+   "rappel": "6 / 6 (100.0%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "8 / 26 (30.8%)",
+   "lecture_moyenne": 3.25,
+   "lecture_maximum": 8,
+   "duree_totale_ms": 2505,
+   "duree_maximum_ms": 761
+  },
+  "cas": [
+   {
+    "id": "G11-CLFV-001",
+    "apres": "a36734a32f2aacb077b8bf3b0e7ccaa34c22eddb",
+    "NOW": {
+     "docs/PLAN_QUALITE_2026.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/09-entretenir.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/11-comment-ca-marche.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/PLAN_MIGRATION_HYBRIDE.md": [
+      "SAME_THEME"
+     ],
+     "docs/fiches/06-fichiers-et-schemas.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 77,
+    "plafond": 15,
+    "retrouves": [
+     "docs/PLAN_QUALITE_2026.md",
+     "docs/fiches/09-entretenir.md"
+    ],
+    "possibles": [
+     "docs/fiches/11-comment-ca-marche.md"
+    ],
+    "oublies": [],
+    "inutiles": [
+     "docs/PLAN_MIGRATION_HYBRIDE.md",
+     "docs/fiches/06-fichiers-et-schemas.md"
+    ]
+   },
+   {
+    "id": "G11-CLFV-002",
+    "apres": "5b7de2cc92dec4688439923169a8af5f838916d9",
+    "NOW": {
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/QUALIFICATION_FINALE_FEDORA.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/RECEPTION_ETAPE3.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/RECETTE_GLOBALE.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 191,
+    "plafond": 38,
+    "retrouves": [
+     "docs/RECETTE_GLOBALE.md"
+    ],
+    "possibles": [
+     "docs/RECEPTION_ETAPE3.md"
+    ],
+    "oublies": [],
+    "inutiles": [
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md",
+     "docs/QUALIFICATION_FINALE_FEDORA.md"
+    ]
+   },
+   {
+    "id": "G11-CLFV-003",
+    "apres": "bc5d1ebea21d4de06e5c99c61c37a2617730a001",
+    "NOW": {
+     "README.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "STATUS.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "docs/README.md": [
+      "NAMED_BY_SOURCE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 361,
+    "plafond": 59,
+    "retrouves": [
+     "README.md",
+     "STATUS.md",
+     "docs/README.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "G11-CLFV-004",
+    "apres": "e4b1a88376d20db720ad5366ebe2597d5e895b94",
+    "NOW": {
+     "docs/INSTALLATION_INTEGRITE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/VISUAL_RECEPTION_NATIVE.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 417,
+    "plafond": 78,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "docs/INSTALLATION_INTEGRITE.md",
+     "docs/validation/VISUAL_RECEPTION_NATIVE.md"
+    ]
+   },
+   {
+    "id": "G11-CLFV-005",
+    "apres": "5b7fa3a0d2f2fd58dd90ffad195455a825c8eb64",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 135,
+    "plafond": 21,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "G11-CLFV-006",
+    "apres": "c13476764715fde51441f56d2c4790afec53759e",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 193,
+    "plafond": 50,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "G11-CLFV-007",
+    "apres": "7360135a812b0395b96728b163a69f196f2dc6f3",
+    "NOW": {
+     "docs/BUREAU_WAYLAND.md": [
+      "SAME_SUBJECT"
+     ],
+     "docs/GITHUB_REMOTE_SETUP.md": [
+      "SAME_SUBJECT"
+     ],
+     "docs/PREUVES_CI_GITHUB_GITLAB.md": [
+      "DESCRIBES_DELIVERY",
+      "SAME_SUBJECT"
+     ],
+     "docs/validation/NOTION_GITHUB_ACCEPTANCE.md": [
+      "SAME_SUBJECT"
+     ]
+    },
+    "LATER": {
+     "STATUS.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/GITHUB_DOCUMENTARY_CI.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/GITHUB_PUBLICATION_WORKFLOW.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/PASSERELLE_CLOUD.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/diagrams/exemple-pipeline.drawio": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/diagrams/exemple-pipeline.svg": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/editorial-demo/advanced/horizon-orbit.svg": [
+      "DESCRIBES_DELIVERY"
+     ]
+    },
+    "duree_ms": 370,
+    "plafond": 50,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "docs/BUREAU_WAYLAND.md",
+     "docs/GITHUB_REMOTE_SETUP.md",
+     "docs/PREUVES_CI_GITHUB_GITLAB.md",
+     "docs/validation/NOTION_GITHUB_ACCEPTANCE.md"
+    ]
+   },
+   {
+    "id": "G11-CLFV-008",
+    "apres": "6c93440e94949b78d89a7bc30480776dbd7c077d",
+    "NOW": {
+     "docs/validation/G05_T5C_COMPACTION.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/ARCHITECTURE_TRANSITION_OPENCLAW.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_MISE_A_JOUR_2026_12_21.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "docs/validation/G05_T2A_NATIVE_ADMISSION.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T2B_NATIVE_SURFACES.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/validation/G05_T3_PROJECTS_READ.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T4A_MISSIONS.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T5B_PIECES_JOINTES.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {
+     "docs/validation/G05_T5A_INTEGRATIONS.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ]
+    },
+    "duree_ms": 761,
+    "plafond": 81,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "docs/ARCHITECTURE_TRANSITION_OPENCLAW.md",
+     "docs/validation/G05_MISE_A_JOUR_2026_12_21.md",
+     "docs/validation/G05_T2A_NATIVE_ADMISSION.md",
+     "docs/validation/G05_T2B_NATIVE_SURFACES.md",
+     "docs/validation/G05_T3_PROJECTS_READ.md",
+     "docs/validation/G05_T4A_MISSIONS.md",
+     "docs/validation/G05_T5B_PIECES_JOINTES.md",
+     "docs/validation/G05_T5C_COMPACTION.md"
+    ]
+   }
+  ],
+  "bilan_revu": {
+   "cas": 8,
+   "rappel": "6 / 6 (100.0%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "8 / 26 (30.8%)",
+   "lecture_moyenne": 3.25,
+   "lecture_maximum": 8,
+   "duree_totale_ms": 2505,
+   "duree_maximum_ms": 761
+  }
+ },
+ "CLF-controle": {
+  "bilan": {
+   "cas": 40,
+   "rappel": "50 / 125 (40.0%)",
+   "oublies_en_seconde_liste": 2,
+   "precision": "50 / 180 (27.8%)",
+   "lecture_moyenne": 4.5,
+   "lecture_maximum": 38,
+   "duree_totale_ms": 16865,
+   "duree_maximum_ms": 1394
+  },
+  "cas": [
+   {
+    "id": "9f920fb146bf",
+    "apres": "9f920fb146bf6b9c25f5fd870cb2092449bc2f28",
+    "NOW": {
+     "README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "STATUS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/LIFECYCLE.md": [
+      "CITES_CHANGED_FILE",
+      "LISTS_SIBLINGS"
+     ],
+     "docs/QUALIFICATION.md": [
+      "CITES_CHANGED_FILE",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/ROADMAP.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/MULTI_AGENT_CORE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "agents/ingenieur-release-forges/AGENTS.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 118,
+    "plafond": 11,
+    "retrouves": [
+     "STATUS.md",
+     "docs/QUALIFICATION.md",
+     "docs/ROADMAP.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "README.md",
+     "agents/ingenieur-release-forges/AGENTS.md",
+     "docs/LIFECYCLE.md",
+     "docs/MULTI_AGENT_CORE.md"
+    ]
+   },
+   {
+    "id": "5569ac2d4762",
+    "apres": "5569ac2d4762c7580b934b9ec47975a9f054bff2",
+    "NOW": {
+     "README.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/INSTALLATION.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {
+     "STATUS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "duree_ms": 349,
+    "plafond": 14,
+    "retrouves": [
+     "README.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "agents/_shared/TOOLS.md",
+     "agents/architecte-solutions/AGENTS.md",
+     "docs/AGENT_TOOLS.md",
+     "docs/SPECIALIST_TOOLING.md"
+    ],
+    "inutiles": [
+     "docs/INSTALLATION.md"
+    ]
+   },
+   {
+    "id": "218e69ef84a0",
+    "apres": "218e69ef84a0bca7d58bf8060dc771c52efc5c2d",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 119,
+    "plafond": 13,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "STATUS.md",
+     "docs/PLAN_INTEGRATION_WEBUI.md",
+     "docs/fiches/03-discuter.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "342143bc564b",
+    "apres": "342143bc564bbbe9561d20937ddeaa67ad4f40e4",
+    "NOW": {
+     "README.md": [
+      "LISTS_SIBLINGS"
+     ],
+     "docs/LABORATOIRE_DEVOPS.md": [
+      "LISTS_SIBLINGS"
+     ],
+     "docs/PLAN_QUALITE_2026.md": [
+      "LISTS_SIBLINGS"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 79,
+    "plafond": 14,
+    "retrouves": [
+     "README.md",
+     "docs/PLAN_QUALITE_2026.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "STATUS.md"
+    ],
+    "inutiles": [
+     "docs/LABORATOIRE_DEVOPS.md"
+    ]
+   },
+   {
+    "id": "729a681d3407",
+    "apres": "729a681d34079782ad0810860bd129c0079180f8",
+    "NOW": {
+     "docs/PLAN_QUALITE_2026.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/SMOKE_TEST_WEBUI.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/fiches/01-installer.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 107,
+    "plafond": 15,
+    "retrouves": [
+     "docs/SMOKE_TEST_WEBUI.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "docs/PLAN_QUALITE_2026.md",
+     "docs/fiches/01-installer.md"
+    ]
+   },
+   {
+    "id": "be2615e686a2",
+    "apres": "be2615e686a25029cf17841e3ddef125386ee557",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 100,
+    "plafond": 16,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/VISION_LOCALE_CANARY.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "5948abb4585f",
+    "apres": "5948abb4585f9c023996996ece4389f3cefc9329",
+    "NOW": {
+     "STATUS.md": [
+      "CHANGED_TOGETHER",
+      "RETIRED_VALUE"
+     ],
+     "docs/PLAN_QUALITE_2026.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/PROGRAMME_AMELIORATION_2026.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/QUALIFICATION_FINALE_FEDORA.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/INSTALLATION_INTEGRITE.md": [
+      "SAME_SUBJECT",
+      "SAME_THEME"
+     ],
+     "docs/fiches/01-installer.md": [
+      "SAME_SUBJECT",
+      "SAME_THEME"
+     ],
+     "docs/fiches/08-reglages.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/09-entretenir.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/11-comment-ca-marche.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/MIGRATION_OPENCLAW_2026_10_2.md": [
+      "SAME_SUBJECT"
+     ],
+     "docs/PLAN_INTEGRATION_WEBUI.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/SMOKE_TEST_WEBUI.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/fiches/10-depanner.md": [
+      "SAME_SUBJECT"
+     ]
+    },
+    "LATER": {
+     "README.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "duree_ms": 200,
+    "plafond": 17,
+    "retrouves": [
+     "docs/PLAN_INTEGRATION_WEBUI.md",
+     "docs/QUALIFICATION_FINALE_FEDORA.md",
+     "docs/fiches/09-entretenir.md",
+     "docs/fiches/11-comment-ca-marche.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "README.md"
+    ],
+    "inutiles": [
+     "STATUS.md",
+     "docs/INSTALLATION_INTEGRITE.md",
+     "docs/MIGRATION_OPENCLAW_2026_10_2.md",
+     "docs/PLAN_QUALITE_2026.md",
+     "docs/PROGRAMME_AMELIORATION_2026.md",
+     "docs/SMOKE_TEST_WEBUI.md",
+     "docs/fiches/01-installer.md",
+     "docs/fiches/08-reglages.md",
+     "docs/fiches/10-depanner.md"
+    ]
+   },
+   {
+    "id": "2f4e4c17ee9b",
+    "apres": "2f4e4c17ee9b5510a5e585037d2fc274856610ea",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 102,
+    "plafond": 19,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "STATUS.md",
+     "docs/INSTALLATION_INTEGRITE.md",
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "564d71a21e77",
+    "apres": "564d71a21e7760a7b6da05586b71a198132e42d1",
+    "NOW": {
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {
+     "STATUS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "duree_ms": 208,
+    "plafond": 20,
+    "retrouves": [
+     "docs/AUDIT_SOURCE_2026_10_27.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "docs/fiches/09-entretenir.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "30ae102a072e",
+    "apres": "30ae102a072eaf523bdbef130ab53dd96c615c2f",
+    "NOW": {
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/SMOKE_TEST_WEBUI.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/fiches/12-cloud.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {
+     "README.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "duree_ms": 266,
+    "plafond": 21,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/PASSERELLE_CLOUD.md"
+    ],
+    "inutiles": [
+     "docs/AUDIT_SOURCE_2026_10_27.md",
+     "docs/SMOKE_TEST_WEBUI.md",
+     "docs/fiches/12-cloud.md"
+    ]
+   },
+   {
+    "id": "d9efca429c8f",
+    "apres": "d9efca429c8f141d14a93efb4a1f03e50a30a923",
+    "NOW": {
+     ".github/pull_request_template.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "CONTRIBUTING.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "README.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "SECURITY.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "STATUS.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "docs/INSTALLATION_INTEGRITE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/README.md": [
+      "NAMED_BY_SOURCE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 166,
+    "plafond": 23,
+    "retrouves": [
+     "README.md",
+     "docs/README.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "agents/architecte-solutions/AGENTS.md",
+     "agents/auditeur-qualite/AGENTS.md",
+     "agents/chef-operations/AGENTS.md",
+     "agents/ingenieur-devops/AGENTS.md",
+     "agents/redacteur-pedagogique/AGENTS.md",
+     "docs/INTEGRATION_GITHUB_NOTION.md",
+     "docs/NOTION_WIKI_DESIGN_SYSTEM.md"
+    ],
+    "inutiles": [
+     ".github/pull_request_template.md",
+     "CONTRIBUTING.md",
+     "SECURITY.md",
+     "STATUS.md",
+     "docs/INSTALLATION_INTEGRITE.md"
+    ]
+   },
+   {
+    "id": "25e7f5a70f1a",
+    "apres": "25e7f5a70f1a16f0961cdb2bbb9ed431201e5fe3",
+    "NOW": {
+     "docs/WORKBENCH_UI_DESIGN.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 257,
+    "plafond": 28,
+    "retrouves": [
+     "docs/WORKBENCH_UI_DESIGN.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "STATUS.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "16d00795c7bd",
+    "apres": "16d00795c7bd46c1bbbfca38c09f3700a22109c3",
+    "NOW": {
+     "docs/QUALIFICATION_FINALE_FEDORA.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 230,
+    "plafond": 31,
+    "retrouves": [
+     "docs/QUALIFICATION_FINALE_FEDORA.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "README.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "e273265a4145",
+    "apres": "e273265a4145775c1ddcd6e440b27f93b99a4a7b",
+    "NOW": {
+     "agents/ingenieur-devops/AGENTS.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/LABORATOIRE_DEVOPS.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/OPTIMISATION_AGENTS_LOCAUX_INTERNET.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {
+     "README.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "STATUS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "duree_ms": 213,
+    "plafond": 33,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/BOUCLE_ORNITH_EDIT_TEST.md"
+    ],
+    "inutiles": [
+     "agents/ingenieur-devops/AGENTS.md",
+     "docs/LABORATOIRE_DEVOPS.md",
+     "docs/OPTIMISATION_AGENTS_LOCAUX_INTERNET.md"
+    ]
+   },
+   {
+    "id": "84affd2e24b2",
+    "apres": "84affd2e24b2e19057a6260f1f420f3d94a4d1df",
+    "NOW": {
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/07-roles-et-outils.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 622,
+    "plafond": 37,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "agents/chef-operations/AGENTS.md",
+     "docs/EDITORIAL_PREMIUM_V2.md"
+    ],
+    "inutiles": [
+     "docs/AUDIT_SOURCE_2026_10_27.md",
+     "docs/fiches/07-roles-et-outils.md"
+    ]
+   },
+   {
+    "id": "2e99db1cdef6",
+    "apres": "2e99db1cdef662d97b68a05ed196fde84a0e7c66",
+    "NOW": {
+     "agents/_shared/CONTRACT.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "agents/_shared/HEARTBEAT.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "agents/_shared/PEDAGOGY.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "agents/_shared/TOOLS.md": [
+      "NAMED_BY_SOURCE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 173,
+    "plafond": 38,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/LOCAL_MODEL_COMPARISON.md"
+    ],
+    "inutiles": [
+     "agents/_shared/CONTRACT.md",
+     "agents/_shared/HEARTBEAT.md",
+     "agents/_shared/PEDAGOGY.md",
+     "agents/_shared/TOOLS.md"
+    ]
+   },
+   {
+    "id": "d9519d760073",
+    "apres": "d9519d7600733ecd92f5eb245606d1087e199aaa",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 273,
+    "plafond": 41,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/NOTION_PREMIUM_AGENT_TOOLS.md",
+     "docs/NOTION_SOURCE_TRUTH.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "cdb036f8b74a",
+    "apres": "cdb036f8b74a26f37312f00b38115fc7a28c7b6e",
+    "NOW": {
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/PROJETS_LONGUE_DUREE.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 524,
+    "plafond": 44,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "agents/chef-operations/AGENTS.md",
+     "docs/NOTION_PREMIUM_AGENT_TOOLS.md",
+     "docs/fiches/04-atelier-projets.md"
+    ],
+    "inutiles": [
+     "docs/AUDIT_SOURCE_2026_10_27.md",
+     "docs/PROJETS_LONGUE_DUREE.md"
+    ]
+   },
+   {
+    "id": "5193ec100866",
+    "apres": "5193ec100866aa095ccc1e173cda2da2cd6213a9",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 258,
+    "plafond": 45,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/NAVIGATEUR_ISOLE.md",
+     "docs/NOTION_PREMIUM_AGENT_TOOLS.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "5bf5cd9f69cf",
+    "apres": "5bf5cd9f69cf20678fb0348d6a597ea5d5e2557f",
+    "NOW": {
+     "README.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "docs/GITHUB_DOCUMENTARY_CORRECTIONS.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/GITHUB_DOCUMENTARY_LINKS.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/NOTION_PREMIUM_AGENT_TOOLS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 373,
+    "plafond": 45,
+    "retrouves": [
+     "docs/GITHUB_DOCUMENTARY_CORRECTIONS.md",
+     "docs/NOTION_PREMIUM_AGENT_TOOLS.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "docs/GITHUB_DOCUMENTARY_CI.md",
+     "docs/GITHUB_DOCUMENTARY_VERIFICATION.md"
+    ],
+    "inutiles": [
+     "README.md",
+     "docs/GITHUB_DOCUMENTARY_LINKS.md"
+    ]
+   },
+   {
+    "id": "0fe6485fc111",
+    "apres": "0fe6485fc111d24f38d7ba099e446e24704b264d",
+    "NOW": {
+     "docs/BUREAU_WAYLAND.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 238,
+    "plafond": 45,
+    "retrouves": [
+     "docs/BUREAU_WAYLAND.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "docs/NOTION_PREMIUM_AGENT_TOOLS.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "bb298994f103",
+    "apres": "bb298994f1039aef8f5ac62b16ceb6c7796940a7",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 339,
+    "plafond": 47,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/DOCUMENTARY_CONSOLIDATION.md",
+     "docs/DOCUMENT_SPEC_V1.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "5b67935e2333",
+    "apres": "5b67935e23331d6ec4211ac7b12cce6979acf845",
+    "NOW": {
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/07-roles-et-outils.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/DOCUMENTARY_CONSOLIDATION.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/DOCUMENT_SPEC_V1.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/PRINT_DOCUMENTS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 450,
+    "plafond": 49,
+    "retrouves": [
+     "docs/DOCUMENTARY_CONSOLIDATION.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "docs/MANAGED_OFFICE_EXPORTS.md"
+    ],
+    "inutiles": [
+     "docs/AUDIT_SOURCE_2026_10_27.md",
+     "docs/DOCUMENT_SPEC_V1.md",
+     "docs/PRINT_DOCUMENTS.md",
+     "docs/fiches/07-roles-et-outils.md"
+    ]
+   },
+   {
+    "id": "cbd507064263",
+    "apres": "cbd5070642630d04886de677b39344ce5d70a36a",
+    "NOW": {
+     "docs/IMAGE_VALIDATEURS_OFFLINE.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/BOUCLE_ORNITH_EDIT_TEST.md": [
+      "SAME_SUBJECT"
+     ],
+     "docs/CLOUD_FIRST_QUALIFICATION.md": [
+      "SAME_SUBJECT"
+     ],
+     "docs/EDITORIAL_CYCLE.md": [
+      "SAME_SUBJECT"
+     ],
+     "docs/METHODES_V26_CLAWFEDORA.md": [
+      "SAME_SUBJECT"
+     ],
+     "docs/PREUVES_JALONS_INFRAOPS.md": [
+      "SAME_SUBJECT"
+     ],
+     "docs/PROFILS_GPU_EXPERIMENTAUX.md": [
+      "SAME_SUBJECT"
+     ],
+     "docs/validation/NPM_TAR8_DELIVERY.md": [
+      "CHANGED_TOGETHER",
+      "DESCRIBES_DELIVERY"
+     ]
+    },
+    "LATER": {
+     "STATUS.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/GITHUB_DOCUMENTARY_CI.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/GITHUB_PUBLICATION_WORKFLOW.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/MANAGED_DOCUMENT_MEDIA.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/NOTION_STUDIO.md": [
+      "RETIRED_VALUE"
+     ],
+     "docs/PASSERELLE_CLOUD.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/PREUVES_CI_GITHUB_GITLAB.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/diagrams/exemple-pipeline.drawio": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/diagrams/exemple-pipeline.svg": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/editorial-demo/advanced/horizon-orbit.svg": [
+      "DESCRIBES_DELIVERY"
+     ]
+    },
+    "duree_ms": 710,
+    "plafond": 51,
+    "retrouves": [
+     "docs/validation/NPM_TAR8_DELIVERY.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "docs/BOUCLE_ORNITH_EDIT_TEST.md",
+     "docs/CLOUD_FIRST_QUALIFICATION.md",
+     "docs/EDITORIAL_CYCLE.md",
+     "docs/IMAGE_VALIDATEURS_OFFLINE.md",
+     "docs/METHODES_V26_CLAWFEDORA.md",
+     "docs/PREUVES_JALONS_INFRAOPS.md",
+     "docs/PROFILS_GPU_EXPERIMENTAUX.md"
+    ]
+   },
+   {
+    "id": "caeda13a08a1",
+    "apres": "caeda13a08a18bd9e8638f4c785ef9162e1d14fd",
+    "NOW": {
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {
+     "README.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "duree_ms": 411,
+    "plafond": 60,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/WEB_ACCESS_PRIVATE_MODE.md"
+    ],
+    "inutiles": [
+     "docs/AUDIT_SOURCE_2026_10_27.md"
+    ]
+   },
+   {
+    "id": "1558fc829931",
+    "apres": "1558fc82993154d25f471ca44031745c69e0842b",
+    "NOW": {
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 307,
+    "plafond": 61,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "STATUS.md",
+     "docs/ENCRYPTED_BACKUPS.md",
+     "docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md",
+     "docs/validation/README.md"
+    ],
+    "inutiles": [
+     "docs/AUDIT_SOURCE_2026_10_27.md"
+    ]
+   },
+   {
+    "id": "c246f0ecdbe9",
+    "apres": "c246f0ecdbe9c4d0fea220b572952fff46e43163",
+    "NOW": {
+     "agents/_skills/schemas-drawio/SKILL.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/EXCELLENCE_GRAPHIQUE.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/GRAPHIC_STUDIO.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 383,
+    "plafond": 66,
+    "retrouves": [
+     "docs/EXCELLENCE_GRAPHIQUE.md",
+     "docs/GRAPHIC_STUDIO.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "agents/_skills/schemas-drawio/SKILL.md"
+    ]
+   },
+   {
+    "id": "df0be0edbccd",
+    "apres": "df0be0edbccd09a120daf78bbe6ae03cf85c2379",
+    "NOW": {
+     "docs/PROMPTS.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "agents/_skills/audit-documentaire/SKILL.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "agents/_skills/fiche-cours/SKILL.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 416,
+    "plafond": 68,
+    "retrouves": [
+     "agents/_skills/audit-documentaire/SKILL.md",
+     "agents/_skills/fiche-cours/SKILL.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "agents/_skills/commandes-procedures/SKILL.md",
+     "agents/_skills/depot-github/SKILL.md",
+     "agents/_skills/schemas-drawio/SKILL.md",
+     "docs/DRAWIO_CATALOGUE_LOCAL.md",
+     "docs/EXCELLENCE_REDACTIONNELLE.md",
+     "docs/PEDAGOGIE_UNIVERSELLE.md"
+    ],
+    "inutiles": [
+     "docs/PROMPTS.md"
+    ]
+   },
+   {
+    "id": "fbdf20756a35",
+    "apres": "fbdf20756a358ee83ad50bca45ca7f3ed01e9b3c",
+    "NOW": {
+     "docs/GRAPHIC_STUDIO.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 289,
+    "plafond": 72,
+    "retrouves": [
+     "docs/GRAPHIC_STUDIO.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "STATUS.md",
+     "docs/OPTIMISATION_AGENTS_LOCAUX_INTERNET.md",
+     "docs/editorial-demo/after-d08/README.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "e2cf0579f17a",
+    "apres": "e2cf0579f17a97d6fd62f520c58a8424e9280b07",
+    "NOW": {
+     "docs/validation/RELECTURE_LINGUISTIQUE_R02.md": [
+      "CHANGED_TOGETHER",
+      "RETIRED_QUANTITY"
+     ]
+    },
+    "LATER": {
+     "STATUS.md": [
+      "DESCRIBES_DELIVERY",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/GITHUB_PUBLICATION_WORKFLOW.md": [
+      "DESCRIBES_DELIVERY",
+      "RETIRED_QUANTITY"
+     ],
+     "docs/validation/NPM_TAR8_DELIVERY.md": [
+      "DESCRIBES_DELIVERY",
+      "RETIRED_QUANTITY"
+     ],
+     "CONTRIBUTING.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/_shared/CONTRACT.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/_skills/compose-exploitation/SKILL.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/_skills/espace-notion/SKILL.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/_skills/fiche-cours/SKILL.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/_skills/revue-secrets/SKILL.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/_skills/schemas-drawio/SKILL.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/architecte-solutions/AGENTS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/auditeur-qualite/AGENTS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/expert-recherche/AGENTS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/ingenieur-devops/AGENTS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/ingenieur-securite/AGENTS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "agents/redacteur-pedagogique/AGENTS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/ACTIONS_FEDORA_LECTURE.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/ATELIER_UNIQUE_CHAT_OLLAMA.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/BOUCLE_ORNITH_EDIT_TEST.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/DRAWIO_CATALOGUE_LOCAL.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/EVALUATION_PEDAGOGIE.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/EXCELLENCE_CHAIN.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/EXCELLENCE_EDITORIALE.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/EXCELLENCE_GRAPHIQUE.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/EXCELLENCE_NATIVE_QUALIFICATION.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/EXCELLENCE_REDACTIONNELLE.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/EXCELLENCE_SCREENING_RESULTS_45769070175.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/EXEMPLE_PARCOURS_DEVOPS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/GITHUB_CHAT_DASHBOARD.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/GITHUB_DOCUMENTARY_CI.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/GITHUB_REMOTE_SETUP.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/GRAPHIC_STUDIO.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/GUIDE.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/IMAGE_VALIDATEURS_OFFLINE.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/INTEGRATION_GITHUB_NOTION.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/LABORATOIRE_DEVOPS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/NOTION_PREMIUM_AGENT_TOOLS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/OPTIMISATION_AGENTS_LOCAUX_INTERNET.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/PRESENTATION_DOCUMENTS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/PREUVES_CI_GITHUB_GITLAB.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/PROMPTS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/QUALIFICATION_FINALE_FEDORA.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/QUALIFICATION_RECHERCHE_LOCALE.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/README.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/RECHERCHE_LOCALE_SOURCES.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/STREAMING_DISCUSSIONS_NATIVES.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/STREAMING_SSE_PREPARATION.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/TELECHARGEMENTS_DISCUSSIONS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/WORKBENCH_UI_DESIGN.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/diagrams/exemple-pipeline.drawio": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/diagrams/exemple-pipeline.svg": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/editorial-demo/advanced/horizon-orbit.svg": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "docs/editorial-demo/diagrammes/README.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/fiches/02-premier-essai.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/fiches/04-atelier-projets.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/fiches/05-apprendre.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/fiches/06-fichiers-et-schemas.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/fiches/07-roles-et-outils.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/fiches/11-comment-ca-marche.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/projets/OPSDESK_FICHE_PROJET.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/validation/EXCELLENCE_E04_MISSIONS.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/validation/GRAPHIC_ACCEPTANCE_G08.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/validation/NOTION_GITHUB_ACCEPTANCE.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "docs/validation/VISUAL_RECEPTION_NATIVE.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "templates/editorial/etalons/readme-relais.md": [
+      "RETIRED_QUANTITY"
+     ],
+     "templates/github/status.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "templates/graphique/pipeline-cicd.md": [
+      "DESCRIBES_DELIVERY"
+     ],
+     "templates/notion/exercice-infraops.md": [
+      "RETIRED_QUANTITY"
+     ]
+    },
+    "duree_ms": 513,
+    "plafond": 72,
+    "retrouves": [
+     "docs/validation/RELECTURE_LINGUISTIQUE_R02.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "6e68dc6ff0f6",
+    "apres": "6e68dc6ff0f6a37b30bdc32fcd03203eb05aae0e",
+    "NOW": {
+     "docs/EVALUATION_AGENTS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {
+     "README.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "duree_ms": 325,
+    "plafond": 73,
+    "retrouves": [
+     "docs/EVALUATION_AGENTS.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "docs/EXCELLENCE_NATIVE_QUALIFICATION.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "282128cc3f02",
+    "apres": "282128cc3f02967e7634729d326ecf672357cab5",
+    "NOW": {
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/fiches/08-reglages.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/fiches/01-installer.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {
+     "README.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "STATUS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "duree_ms": 581,
+    "plafond": 73,
+    "retrouves": [
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "docs/QUALIFICATION_FINALE_FEDORA.md",
+     "docs/RECETTE_GLOBALE.md",
+     "docs/fiches/10-depanner.md",
+     "docs/validation/NPM_TAR8_DELIVERY.md"
+    ],
+    "inutiles": [
+     "docs/AUDIT_SOURCE_2026_10_27.md",
+     "docs/fiches/01-installer.md",
+     "docs/fiches/08-reglages.md"
+    ]
+   },
+   {
+    "id": "194c530a22e1",
+    "apres": "194c530a22e13f69d207103dccbf4770e2483de9",
+    "NOW": {
+     "docs/RECHERCHE_LOCALE_SOURCES.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/validation/EXCELLENCE_E02_CORPUS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {
+     "STATUS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "duree_ms": 490,
+    "plafond": 76,
+    "retrouves": [
+     "docs/RECHERCHE_LOCALE_SOURCES.md",
+     "docs/validation/EXCELLENCE_E02_CORPUS.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "STATUS.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "4dffa50a8c62",
+    "apres": "4dffa50a8c62343074272e86fee78a7126a1cf4d",
+    "NOW": {
+     "docs/INSTALLATION_INTEGRITE.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "COUNTS_SIBLINGS"
+     ],
+     "CONTRIBUTING.md": [
+      "CITES_CHANGED_FILE",
+      "COUNTS_SIBLINGS"
+     ],
+     "STATUS.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/ARCHITECTURE_TRANSITION_OPENCLAW.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/PYTHON_RUNTIME_LOCK.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/STREAMING_SSE_PREPARATION.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/01-installer.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/08-reglages.md": [
+      "CITES_CHANGED_FILE",
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/fiches/10-depanner.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/reference/README.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T1_NATIVE_SURFACES.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/NPM_TAR8_DELIVERY.md": [
+      "CHANGED_TOGETHER",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ]
+    },
+    "LATER": {
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     ".github/social-preview.svg": [
+      "COUNTS_SIBLINGS"
+     ],
+     "README.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "agents/_shared/CONTRACT.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "agents/_skills/audit-documentaire/SKILL.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "agents/_skills/depot-github/SKILL.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "agents/_skills/document-office/SKILL.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "agents/_skills/espace-notion/SKILL.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "agents/_skills/fiche-cours/SKILL.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "agents/_skills/plan-projet/SKILL.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "agents/_skills/schemas-drawio/SKILL.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "agents/architecte-solutions/AGENTS.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/ASSEMBLAGE_DOCUMENTS.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/BOUCLE_ORNITH_EDIT_TEST.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/CAS_USAGE_INFRAOPS_OPSDESK.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/DOCUMENT_SPEC_V1.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/DRAWIO_CATALOGUE_LOCAL.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/EDITORIAL_PREMIUM_V2.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/EVALUATION_PEDAGOGIE.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/EXCELLENCE_GRAPHIQUE.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/EXCELLENCE_NATIVE_QUALIFICATION.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/EXCELLENCE_REDACTIONNELLE.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/EXEMPLE_PARCOURS_DEVOPS.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/GITHUB_REPOSITORY_DESIGN_SYSTEM.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/GRAPHIC_STUDIO.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/LIVE_USB_FEDORA45_PREQUALIFICATION.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/NOTION_CONTROLLED_WRITES.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/NOTION_CURRICULUM.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/NOTION_DASHBOARD.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/NOTION_DOCUMENT_RENDER.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/NOTION_EDITORIAL_CREATION.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/NOTION_MULTI_BLOCK.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/NOTION_PREMIUM_AGENT_TOOLS.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/NOTION_WIKI_DESIGN_SYSTEM.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/OPTIMISATION_AGENTS_LOCAUX_INTERNET.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/PRINT_DOCUMENTS.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/PROJETS_LONGUE_DUREE.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/QUALIFICATION_FINALE_FEDORA.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/README.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/RECETTE_GLOBALE.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/SOCLE_EDITORIAL.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/diagrams/atelier-roles.drawio": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/diagrams/atelier-roles.svg": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/editorial-demo/after-d08/README.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/editorial-demo/after-d08/REVIEW-500.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/editorial-demo/premium/README.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/fiches/04-atelier-projets.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/fiches/05-apprendre.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/fiches/07-roles-et-outils.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/fiches/11-comment-ca-marche.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/validation/ATLAS_DOCUMENTARY_I.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/validation/EXCELLENCE_E02_CORPUS.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/validation/EXCELLENCE_E08_E09_MISSIONS.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/validation/G05_T2A_NATIVE_ADMISSION.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/validation/NOTION_ATLAS_ACCEPTANCE.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "docs/validation/RELECTURE_LINGUISTIQUE_R02.md": [
+      "COUNTS_SIBLINGS"
+     ],
+     "templates/editorial/audit-redactionnel-avance.md": [
+      "COUNTS_SIBLINGS"
+     ]
+    },
+    "duree_ms": 1107,
+    "plafond": 76,
+    "retrouves": [
+     "STATUS.md",
+     "docs/INSTALLATION_INTEGRITE.md",
+     "docs/validation/NPM_TAR8_DELIVERY.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "CONTRIBUTING.md",
+     "docs/ARCHITECTURE_TRANSITION_OPENCLAW.md",
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md",
+     "docs/PYTHON_RUNTIME_LOCK.md",
+     "docs/STREAMING_SSE_PREPARATION.md",
+     "docs/fiches/01-installer.md",
+     "docs/fiches/08-reglages.md",
+     "docs/fiches/10-depanner.md",
+     "docs/reference/README.md",
+     "docs/validation/G05_T1_NATIVE_SURFACES.md"
+    ]
+   },
+   {
+    "id": "b25ddc64f41f",
+    "apres": "b25ddc64f41f36502f9b4b2c60fd6f33d88f70d4",
+    "NOW": {
+     "docs/REGISTRE_DECISIONS_ARCHITECTURE.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/validation/G05_T4A_MISSIONS.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR",
+      "RETIRED_VALUE"
+     ],
+     "docs/ARCHITECTURE_TRANSITION_OPENCLAW.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/QUALIFICATION_FINALE_FEDORA.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/07-roles-et-outils.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T3_PROJECTS_READ.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "CONTRIBUTING.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "STATUS.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/ATELIER_UNIQUE_CHAT_OLLAMA.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/EXCELLENCE_NATIVE_QUALIFICATION.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/GUIDE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/PROFILS_GPU_EXPERIMENTAUX.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/RECETTE_GLOBALE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/STREAMING_SSE_PREPARATION.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/WEB_ACCESS_PRIVATE_MODE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/01-installer.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/02-premier-essai.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/04-atelier-projets.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/08-reglages.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/09-entretenir.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/10-depanner.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/11-comment-ca-marche.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/EXCELLENCE_E00_CARNET.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T1_NATIVE_SURFACES.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T2A_NATIVE_ADMISSION.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/validation/G05_T2B_NATIVE_SURFACES.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/validation/NOTION_GITHUB_ACCEPTANCE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/VISUAL_RECEPTION_NATIVE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/STOCKAGE_DATA.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 1278,
+    "plafond": 78,
+    "retrouves": [
+     "STATUS.md",
+     "docs/ARCHITECTURE_TRANSITION_OPENCLAW.md",
+     "docs/README.md",
+     "docs/REGISTRE_DECISIONS_ARCHITECTURE.md",
+     "docs/fiches/09-entretenir.md",
+     "docs/fiches/10-depanner.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "docs/fiches/03-discuter.md"
+    ],
+    "inutiles": [
+     "CONTRIBUTING.md",
+     "README.md",
+     "docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md",
+     "docs/ATELIER_UNIQUE_CHAT_OLLAMA.md",
+     "docs/AUDIT_SOURCE_2026_10_27.md",
+     "docs/EXCELLENCE_NATIVE_QUALIFICATION.md",
+     "docs/GUIDE.md",
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md",
+     "docs/PROFILS_GPU_EXPERIMENTAUX.md",
+     "docs/QUALIFICATION_FINALE_FEDORA.md",
+     "docs/RECETTE_GLOBALE.md",
+     "docs/STOCKAGE_DATA.md",
+     "docs/STREAMING_SSE_PREPARATION.md",
+     "docs/WEB_ACCESS_PRIVATE_MODE.md",
+     "docs/fiches/01-installer.md",
+     "docs/fiches/02-premier-essai.md",
+     "docs/fiches/04-atelier-projets.md",
+     "docs/fiches/07-roles-et-outils.md",
+     "docs/fiches/08-reglages.md",
+     "docs/fiches/11-comment-ca-marche.md",
+     "docs/validation/EXCELLENCE_E00_CARNET.md",
+     "docs/validation/G05_T1_NATIVE_SURFACES.md",
+     "docs/validation/G05_T2A_NATIVE_ADMISSION.md",
+     "docs/validation/G05_T2B_NATIVE_SURFACES.md",
+     "docs/validation/G05_T3_PROJECTS_READ.md",
+     "docs/validation/G05_T4A_MISSIONS.md",
+     "docs/validation/NOTION_GITHUB_ACCEPTANCE.md",
+     "docs/validation/README.md",
+     "docs/validation/VISUAL_RECEPTION_NATIVE.md"
+    ]
+   },
+   {
+    "id": "e0afebdeac7f",
+    "apres": "e0afebdeac7f5ad2d70706ce9351ddf016571254",
+    "NOW": {
+     "docs/REGISTRE_DECISIONS_ARCHITECTURE.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "RETIRED_VALUE"
+     ],
+     "docs/validation/G05_T5C_COMPACTION.md": [
+      "RETIRED_VALUE"
+     ],
+     "README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "NAMED_BY_SOURCE"
+     ],
+     "docs/ARCHITECTURE_TRANSITION_OPENCLAW.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/QUALIFICATION_FINALE_FEDORA.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/07-roles-et-outils.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T3_PROJECTS_READ.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/validation/G05_T4A_MISSIONS.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T5A_INTEGRATIONS.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "CONTRIBUTING.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "STATUS.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/ATELIER_UNIQUE_CHAT_OLLAMA.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/AUDIT_SOURCE_2026_10_27.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/EXCELLENCE_NATIVE_QUALIFICATION.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/GUIDE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/PROFILS_GPU_EXPERIMENTAUX.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/README.md": [
+      "CHANGED_TOGETHER",
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/RECETTE_GLOBALE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/STREAMING_SSE_PREPARATION.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/WEB_ACCESS_PRIVATE_MODE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/01-installer.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/02-premier-essai.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/03-discuter.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/04-atelier-projets.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/08-reglages.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/09-entretenir.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/10-depanner.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/fiches/11-comment-ca-marche.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/EXCELLENCE_E00_CARNET.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T2A_NATIVE_ADMISSION.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/G05_T2B_NATIVE_SURFACES.md": [
+      "CITES_CHANGED_FILE",
+      "CITES_UNCHANGED_BEHAVIOUR"
+     ],
+     "docs/validation/G05_T4B_DIALOGUES.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/NOTION_GITHUB_ACCEPTANCE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/README.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/validation/VISUAL_RECEPTION_NATIVE.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/GITHUB_PUBLICATION_WORKFLOW.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 1394,
+    "plafond": 79,
+    "retrouves": [
+     "STATUS.md",
+     "docs/ARCHITECTURE_TRANSITION_OPENCLAW.md",
+     "docs/README.md",
+     "docs/REGISTRE_DECISIONS_ARCHITECTURE.md",
+     "docs/fiches/07-roles-et-outils.md",
+     "docs/validation/G05_T5A_INTEGRATIONS.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "docs/INTEGRATION_GITHUB_NOTION.md"
+    ],
+    "inutiles": [
+     "CONTRIBUTING.md",
+     "README.md",
+     "docs/ARCHITECTURE_LOCALE_QWEN_ORNITH.md",
+     "docs/ATELIER_UNIQUE_CHAT_OLLAMA.md",
+     "docs/AUDIT_SOURCE_2026_10_27.md",
+     "docs/EXCELLENCE_NATIVE_QUALIFICATION.md",
+     "docs/GITHUB_PUBLICATION_WORKFLOW.md",
+     "docs/GUIDE.md",
+     "docs/INSTALLATION_SIMPLE_FEDORA45.md",
+     "docs/PROFILS_GPU_EXPERIMENTAUX.md",
+     "docs/QUALIFICATION_FINALE_FEDORA.md",
+     "docs/RECETTE_GLOBALE.md",
+     "docs/STREAMING_SSE_PREPARATION.md",
+     "docs/WEB_ACCESS_PRIVATE_MODE.md",
+     "docs/fiches/01-installer.md",
+     "docs/fiches/02-premier-essai.md",
+     "docs/fiches/03-discuter.md",
+     "docs/fiches/04-atelier-projets.md",
+     "docs/fiches/08-reglages.md",
+     "docs/fiches/09-entretenir.md",
+     "docs/fiches/10-depanner.md",
+     "docs/fiches/11-comment-ca-marche.md",
+     "docs/validation/EXCELLENCE_E00_CARNET.md",
+     "docs/validation/G05_T2A_NATIVE_ADMISSION.md",
+     "docs/validation/G05_T2B_NATIVE_SURFACES.md",
+     "docs/validation/G05_T3_PROJECTS_READ.md",
+     "docs/validation/G05_T4A_MISSIONS.md",
+     "docs/validation/G05_T4B_DIALOGUES.md",
+     "docs/validation/G05_T5C_COMPACTION.md",
+     "docs/validation/NOTION_GITHUB_ACCEPTANCE.md",
+     "docs/validation/README.md",
+     "docs/validation/VISUAL_RECEPTION_NATIVE.md"
+    ]
+   },
+   {
+    "id": "005db301d39f",
+    "apres": "005db301d39fa7206f0dea3271acbc7ad5e4fb1b",
+    "NOW": {
+     "docs/validation/G05_T7_CONSOLIDATION.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 528,
+    "plafond": 80,
+    "retrouves": [
+     "docs/validation/G05_T7_CONSOLIDATION.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "STATUS.md",
+     "docs/fiches/03-discuter.md",
+     "docs/validation/README.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "0f42460f6a12",
+    "apres": "0f42460f6a124aaade84cc63bb4d47c33f0b32a0",
+    "NOW": {
+     "docs/validation/V1_QUALIFICATION.md": [
+      "CITES_CHANGED_FILE"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 435,
+    "plafond": 82,
+    "retrouves": [
+     "docs/validation/V1_QUALIFICATION.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "e501cc4666a9",
+    "apres": "e501cc4666a91b6c865765ddd235d08dbd7af627",
+    "NOW": {
+     "README.md": [
+      "NAMED_BY_SOURCE"
+     ],
+     "docs/validation/G11_2_RESULTATS.md": [
+      "CITES_CHANGED_FILE"
+     ],
+     "docs/NOTION_PREMIUM_AGENT_TOOLS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 1045,
+    "plafond": 84,
+    "retrouves": [
+     "docs/validation/G11_2_RESULTATS.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "STATUS.md",
+     "docs/ARCHITECTURE_G11_GESTION_CHANGEMENTS.md",
+     "docs/G11_CHANGEMENT.md",
+     "docs/validation/G11_MATRICE_QUALIFICATION.md"
+    ],
+    "inutiles": [
+     "README.md",
+     "docs/NOTION_PREMIUM_AGENT_TOOLS.md"
+    ]
+   },
+   {
+    "id": "947b0a0b7046",
+    "apres": "947b0a0b704607eb572c28a5207dc7ae7c6823a9",
+    "NOW": {
+     "docs/G11_CHANGEMENT.md": [
+      "CHANGED_TOGETHER"
+     ],
+     "docs/validation/G11_4A_RESULTATS.md": [
+      "CHANGED_TOGETHER"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 889,
+    "plafond": 85,
+    "retrouves": [
+     "docs/G11_CHANGEMENT.md"
+    ],
+    "possibles": [],
+    "oublies": [
+     "STATUS.md",
+     "docs/ARCHITECTURE_G11_GESTION_CHANGEMENTS.md",
+     "docs/PROGRAMME_CLAWFEDORA_EXCELLENCE.md",
+     "docs/validation/G11_MATRICE_QUALIFICATION.md",
+     "docs/validation/README.md"
+    ],
+    "inutiles": [
+     "docs/validation/G11_4A_RESULTATS.md"
+    ]
+   }
+  ]
+ },
+ "PET": {
+  "bilan": {
+   "cas": 18,
+   "rappel": "9 / 12 (75.0%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "9 / 12 (75.0%)",
+   "lecture_moyenne": 0.67,
+   "lecture_maximum": 2,
+   "duree_totale_ms": 113,
+   "duree_maximum_ms": 9
+  },
+  "cas": [
+   {
+    "id": "PET-01",
+    "NOW": {
+     "docs/sauvegardes.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 8,
+    "retrouves": [
+     "docs/sauvegardes.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-02",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 7,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/architecture.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "PET-03",
+    "NOW": {
+     "docs/configuration.md": [
+      "LISTS_SETTINGS",
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 9,
+    "retrouves": [
+     "docs/configuration.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-04",
+    "NOW": {
+     "README.md": [
+      "RETIRED_COMMAND"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 9,
+    "retrouves": [
+     "README.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-05",
+    "NOW": {
+     "docs/reseau.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 4,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/guide-adherent.md"
+    ],
+    "inutiles": [
+     "docs/reseau.md"
+    ]
+   },
+   {
+    "id": "PET-06",
+    "NOW": {
+     "docs/supervision.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 5,
+    "retrouves": [
+     "docs/supervision.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-07",
+    "NOW": {
+     "docs/droits.md": [
+      "SAME_THEME"
+     ],
+     "docs/securite.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 5,
+    "retrouves": [
+     "docs/securite.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "docs/droits.md"
+    ]
+   },
+   {
+    "id": "PET-08",
+    "NOW": {
+     "docs/sauvegardes.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 7,
+    "retrouves": [
+     "docs/sauvegardes.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-09",
+    "NOW": {
+     "docs/livraison.md": [
+      "DESCRIBES_DELIVERY",
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 7,
+    "retrouves": [
+     "docs/livraison.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-10",
+    "NOW": {
+     "docs/droits.md": [
+      "SAME_THEME"
+     ],
+     "docs/securite.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 8,
+    "retrouves": [
+     "docs/droits.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": [
+     "docs/securite.md"
+    ]
+   },
+   {
+    "id": "PET-11",
+    "NOW": {
+     "docs/reseau.md": [
+      "SAME_THEME"
+     ]
+    },
+    "LATER": {},
+    "duree_ms": 6,
+    "retrouves": [
+     "docs/reseau.md"
+    ],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-12",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 5,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [
+     "docs/exploitation.md"
+    ],
+    "inutiles": []
+   },
+   {
+    "id": "PET-13",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 5,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-14",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 5,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-15",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 5,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-16",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 5,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-17",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 5,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   },
+   {
+    "id": "PET-18",
+    "NOW": {},
+    "LATER": {},
+    "duree_ms": 8,
+    "retrouves": [],
+    "possibles": [],
+    "oublies": [],
+    "inutiles": []
+   }
+  ]
+ }
+}

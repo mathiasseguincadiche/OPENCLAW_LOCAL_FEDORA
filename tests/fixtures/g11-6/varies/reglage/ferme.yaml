@@ -1,0 +1,24 @@
+# Outil en ligne de commande Rust et capteurs, pages mêlées français et anglais.
+fichiers:
+  README.md: "# Verger\n\nRelevé des capteurs d'un verger.\n\n`verger read` affiche la dernière mesure.\n"
+  docs/fr/installation.md: "# Installation\n\nLe programme fonctionne sous Linux et macOS. Copiez le binaire dans votre dossier personnel.\n"
+  docs/fr/mesures.md: "# Mesures\n\nLa température est donnée en degrés Celsius, l'humidité en pourcentage. Une mesure est prise toutes les dix minutes.\n"
+  docs/fr/alertes.md: "# Alertes gel\n\nUne alerte part quand la température passe sous zéro. Elle arrive par courriel.\n"
+  docs/fr/export.md: "# Export\n\nLes mesures sortent dans un fichier CSV, séparées par des virgules.\n"
+  docs/en/overview.md: "# Overview\n\nSensors talk to the gateway over LoRa. The gateway keeps the readings locally and never sends them outside.\n"
+  docs/en/battery.md: "# Battery\n\nA sensor lasts about two years. It sleeps between two readings.\n"
+  docs/en/calibration.md: "# Calibration\n\nPlace the probe in melting ice and adjust the offset by hand.\n"
+  docs/en/glossary.md: "# Glossary\n\n- Gateway: the box in the barn.\n"
+  src/sensor.rs: "pub const INTERVAL_SECS: u64 = 600;\n\npub fn sleep_until_next() {\n    std::thread::sleep(std::time::Duration::from_secs(INTERVAL_SECS));\n}\n"
+  src/alert.rs: "pub const FROST: f32 = 0.0;\n\npub fn check(temperature: f32) -> bool {\n    temperature < FROST\n}\n\npub fn send(text: &str) {\n    mail::send(text);\n}\n"
+  src/export.rs: "pub fn write(rows: &[Row]) -> String {\n    rows.iter().map(|r| format!(\"{},{}\", r.time, r.value)).collect::<Vec<_>>().join(\"\\n\")\n}\n"
+  src/calibrate.rs: "pub fn apply(raw: f32, offset: f32) -> f32 {\n    raw + offset\n}\n"
+  src/upload.rs: "pub fn enabled() -> bool {\n    false\n}\n"
+  Cargo.toml: "[package]\nname = \"verger\"\nversion = \"0.4.0\"\nedition = \"2024\"\n"
+cas:
+  - {id: FER-1, titre: Mesure toutes les cinq minutes, remplacer: {src/sensor.rs: [["= 600", "= 300"]]}, implicites: [docs/fr/mesures.md, docs/en/battery.md]}
+  - {id: FER-2, titre: Alerte par SMS, remplacer: {src/alert.rs: [["mail::send(text)", "sms::send(text)"]]}, implicites: [docs/fr/alertes.md]}
+  - {id: FER-3, titre: Seuil de gel à deux degrés, remplacer: {src/alert.rs: [["FROST: f32 = 0.0", "FROST: f32 = 2.0"]]}, implicites: [docs/fr/alertes.md]}
+  - {id: FER-4, titre: Export en Parquet, remplacer: {src/export.rs: [["pub fn write(rows: &[Row]) -> String {\n    rows.iter().map(|r| format!(\"{},{}\", r.time, r.value)).collect::<Vec<_>>().join(\"\\n\")\n}", "pub fn write(rows: &[Row]) -> Vec<u8> {\n    parquet::encode(rows)\n}"]]}, implicites: [docs/fr/export.md]}
+  - {id: FER-5, titre: Envoi vers le nuage, remplacer: {src/upload.rs: [["    false\n}", "    true\n}\n\npub fn push(readings: &[Row]) {\n    http::post(CLOUD_URL, readings);\n}"]]}, implicites: [docs/en/overview.md]}
+  - {id: FER-6, titre: Étalonnage automatique, remplacer: {src/calibrate.rs: [["pub fn apply(raw: f32, offset: f32) -> f32 {\n    raw + offset\n}", "pub fn apply(raw: f32, reference: f32) -> f32 {\n    raw + auto_offset(raw, reference)\n}"]]}, implicites: [docs/en/calibration.md]}

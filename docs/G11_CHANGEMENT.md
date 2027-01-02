@@ -25,7 +25,7 @@ Un seul dossier reste ouvert par projet et par dépôt. Les références suivant
 
 ## Ce qui déclenche une analyse
 
-- une livraison seulement après le passage effectif du projet à `COMPLETE` ;
+- une livraison seulement après le passage effectif du projet à `COMPLETE`, et seulement avec les fichiers préparés (voir plus bas) ;
 - une actualisation GitHub approuvée, par `/depot actualiser` dans OpenClaw ou `clawfedora-github-refresh` dans un terminal ;
 - `/changement analyser` pour une demande manuelle ;
 - `/projet`, `/reprise` ou `/changement reprendre` pour détecter et rattraper une analyse manquante.
@@ -35,6 +35,20 @@ Une simple édition de fichier ne déclenche rien. Il n’y a ni surveillance pe
 Une livraison réussie reste réussie si son analyse échoue. L’erreur et la référence à reprendre restent visibles. Le repère n’avance qu’après l’écriture complète du dossier et de l’état. Une interruption avant cette écriture est rattrapée sans doublon. Une livraison suivie d’un commit au contenu identique complète la même référence au lieu d’ouvrir un second dossier.
 
 Un doublon exige la même référence de départ, la même arrivée, le même contenu et les mêmes entrées documentaires. Les règles normalisées et la correspondance locale des livrables entrent dans cette comparaison : modifier la carte à commit Git identique déclenche donc une nouvelle analyse locale, sans publication distante. Un vrai doublon ne réécrit ni le dossier ni l’état. Une règle modifiée ne rouvre que les décisions dont le contexte dépend d’elle. Une règle ajoutée est aussi appliquée aux changements déjà présents dans le dossier ouvert.
+
+**Si une livraison est remplacée avant son analyse.** Le message dit : « la livraison sur le disque n'est plus celle qui a été préparée ». Rien n'est enregistré et la clôture est refusée. Deux solutions :
+
+- remets les fichiers de la livraison préparée, puis lance `/changement reprendre` ;
+- ou rouvre le projet par une révision approuvée, puis valide la nouvelle livraison.
+
+**Si une livraison a été refusée.** Répare la cause, puis lance `/changement reprendre`.
+
+- **Les fichiers sont ceux que tu as approuvés :** l'analyse reprend, sans nouvelle approbation. Le logiciel les compare à ceux que les deux audits ont scellés.
+- **Les fichiers ne sont plus les mêmes, ou la preuve manque :** la reprise est refusée. Le message dit « aucune approbation connue ne porte sur la livraison présente sur le disque ». Un manifeste juste montre quels fichiers sont là, pas que tu les as validés.
+
+Pour débloquer, remets les fichiers approuvés et relance `/changement reprendre`, ou rouvre le projet par une révision approuvée et valide la nouvelle livraison. En attendant, rien n'est perdu : les analyses précédentes restent, et la clôture est refusée.
+
+**Après une erreur du projet.** Répare d'abord sa cause, puis lance `/changement reprendre`. Le logiciel revérifie lui-même cette cause précise : carte documentaire, ligne d'un dépôt, ou dossier nommé dans l'erreur. Si tout est juste, l'erreur part et la clôture redevient possible selon les règles habituelles. Une carte supprimée n'est pas une carte réparée : remets une carte valide. Deux erreurs sans rapport sont gardées séparément et partent chacune de son côté. Une erreur que le logiciel ne sait pas revérifier reste affichée : il faut remettre une sauvegarde cohérente. Aucune commande n'efface une erreur sur demande. Une livraison refusée reste signalée jusqu'à sa propre analyse : ni un commit, ni un recalcul, ni une autre erreur ne la font oublier. Si la même erreur revient pendant la reprise, elle reste affichée : relance `/changement reprendre`.
 
 Si une analyse échoue, la suivante repart de la dernière référence vraiment analysée : aucun changement n’est sauté.
 
@@ -100,7 +114,7 @@ La commande unique est `/changement`. La consultation demande le scope de lectur
 | --- | --- |
 | `/changement` ou `/changement etat` | État calculé, compteurs, prochaine action et fraîcheur connue |
 | `/changement analyser [propriétaire/dépôt]` | Analyse manuelle locale |
-| `/changement reprendre` | Rattrapage puis état |
+| `/changement reprendre` | Rattrapage puis état ; lève une erreur du projet dont la cause est réparée |
 | `/changement liste [page]` | 20 conséquences par page, chacune préfixée par `ID_DOSSIER / ID_CONSÉQUENCE` |
 | `/changement detail ID ITEM` | Changement, motifs, sources, preuves, limites et vérification |
 | `/changement motifs ID ITEM` | Raisons et niveau de certitude |

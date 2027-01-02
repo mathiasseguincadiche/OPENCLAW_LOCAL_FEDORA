@@ -25,6 +25,53 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - CA-612-02 : la comparaison des deux npm exige un résultat écrit à l'avance pour chaque cas. Deux npm qui échouent pareil ne passent plus.
 - CA-612-03 : la CI lance aussi un vrai OpenClaw pour l'exposition à `minimatch`. La configuration est mesurée avant et après chaque agent et chaque demande ; une preuve périmée, absente ou interrompue est refusée.
 
+### Dossier de changement trop gros à relire — 30 décembre 2026
+
+- Un dossier de plus de 16 Mo était écrit, puis bloquait la lecture de tous les dossiers du projet. Il est maintenant refusé avant l'écriture : le dossier précédent reste intact. Même règle pour l'export.
+- Un dossier plein peut toujours être clos ou abandonné : ClawFedora l'écrit alors sans indentation, soit un quart de moins. Un dossier existant proche de la limite reste utilisable.
+- Une suggestion par sujet ne fait jamais franchir cette limite : elle est écartée, et c'est dit. Limites inchangées.
+- Dixième candidat, 31 décembre : un dossier plein n'arrête plus la reprise des autres dossiers du projet, et son erreur n'empêche plus de les clore. Après une restauration, chaque dossier est marqué « à relire », même plein. [Détail](docs/validation/G11_6_RESULTATS.md#17-dixième-candidat-un-dossier-plein-nen-bloque-aucun-autre).
+- Onzième candidat, 31 décembre (CA-611-13 à CA-611-15) : un dossier saturé peut toujours être abandonné, ou clos s'il est traité ; ses preuves restent intactes. Une lecture faite avant une restauration n'est plus jamais présentée comme récente. Un envoi interrompu est signalé dans son dossier, même plein. [Détail](docs/validation/G11_6_RESULTATS.md#18-onzième-candidat-ca-611-13-à-ca-611-15).
+- Douzième candidat, 31 décembre (CA-611-16 à CA-611-18) : si les derniers états d'un dossier plein manquent ou ne correspondent pas, il est signalé et jamais deviné ; les autres dossiers restent utilisables. L'heure ne rend plus une ancienne lecture récente. Une erreur de projet ne part que si sa cause exacte est résolue. [Détail](docs/validation/G11_6_RESULTATS.md#19-douzième-candidat-ca-611-16-à-ca-611-18).
+- Treizième candidat, 1er janvier 2027 (CA-611-19 et CA-611-20) : un dossier plein dont le fichier principal manque est signalé au lieu de disparaître, et l'export incomplet est refusé. Un dossier illisible empêche d'annoncer que toutes les destinations sont relues. [Détail](docs/validation/G11_6_RESULTATS.md#20-treizième-candidat-ca-611-19-et-ca-611-20).
+- Quatorzième candidat, 1er janvier 2027 (CA-611-21) : le dépôt indiqué par un dossier abîmé n'est cru que si le registre le confirme. Un recalcul dû n'est plus oublié, et l'abandon ne peut plus attribuer ce dossier à un dépôt que l'état du projet contredit. [Détail](docs/validation/G11_6_RESULTATS.md#21-quatorzième-candidat-ca-611-21).
+- Quinzième candidat, 1er janvier 2027 (CA-611-22 et CA-611-23) : une entrée mal formée du registre ne prouve plus rien, et un état de projet mal formé fait refuser l'abandon avec sa raison. La copie locale d'un commit dit aussi à quel dépôt appartient un dossier abîmé. [Détail](docs/validation/G11_6_RESULTATS.md#22-quinzième-candidat-ca-611-22-et-ca-611-23).
+- Seizième candidat, 1er janvier 2027 (CA-611-24 à CA-611-26) : le numéro de schéma doit être exact, un commit partagé avec un fork ne désigne plus le propriétaire d'un dossier, et une erreur illisible est signalée et gardée au lieu d'arrêter la consultation. [Détail](docs/validation/G11_6_RESULTATS.md#23-seizième-candidat-ca-611-24-à-ca-611-26).
+- Dix-septième candidat, 2 janvier 2027 (CA-611-27 à CA-611-30) : une livraison n'efface plus une erreur indépendante, une analyse incomplète ou une ligne incohérente ne permet plus d'abandonner un dossier, un état distant vide n'arrête plus la consultation, et un contenu mal formé n'est plus affiché. [Détail](docs/validation/G11_6_RESULTATS.md#24-dix-septième-candidat-ca-611-27-à-ca-611-30).
+- Dix-huitième candidat, 2 janvier 2027 (CA-611-31 à CA-611-34) : une empreinte vide ou malformée ne permet plus d'abandonner un dossier, une carte documentaire réparée laisse partir son erreur à la reprise, des règles malformées ne sont plus affichées, et une seconde erreur n'efface plus la première. [Détail](docs/validation/G11_6_RESULTATS.md#25-dix-huitième-candidat-ca-611-31-à-ca-611-34).
+- Dix-neuvième candidat, 2 janvier 2027 (CA-611-35 à CA-611-39) : une marque, une date ou un numéro de schéma mal écrit ne prouve plus rien, une livraison refusée n'est plus oubliée, et une erreur revenue pendant la reprise n'est plus levée avec l'ancienne. [Détail](docs/validation/G11_6_RESULTATS.md#26-dix-neuvième-candidat-ca-611-35-à-ca-611-39).
+- Vingtième candidat, 2 janvier 2027 (CA-611-40) : une livraison remplacée sur le disque avant son analyse n'est plus enregistrée sous l'empreinte de la première. Elle est refusée avec un message, ou analysée sous son propre nom si elle a été validée. [Détail](docs/validation/G11_6_RESULTATS.md#27-vingtième-candidat-ca-611-40).
+- Vingt et unième candidat, 2 janvier 2027 (CA-611-41) : après un refus, la reprise n'analyse plus qu'une livraison déjà approuvée. Toute autre livraison posée sur le disque attend une validation humaine. [Détail](docs/validation/G11_6_RESULTATS.md#28-vingt-et-unième-candidat-ca-611-41).
+
+### Repérage des conséquences, huitième candidat — 30 décembre 2026
+
+- CA-611-12 : une suggestion par sujet ne fait plus refuser un dossier dont une page a déjà 1 000 motifs. Elle n'entre que s'il reste de la place, et une suggestion écartée est annoncée. Limites inchangées. [Détail](docs/validation/G11_6_RESULTATS.md#15-huitième-candidat-ca-611-12).
+
+### Repérage des conséquences, septième candidat — 30 décembre 2026
+
+- CA-611-11 : une suggestion par sujet ne retire plus aucune page établie du résumé envoyé aux agents. La taille du résumé se choisit sans elle ; elle ne prend que la place restante. Budget de 24 000 octets inchangé. [Détail](docs/validation/G11_6_RESULTATS.md#14-septième-candidat-ca-611-11).
+- Un dossier de changement déjà plein n'est plus refusé à cause d'une page au sujet proche : elle n'est pas ajoutée, et c'est dit.
+
+### Repérage des conséquences, sixième candidat — 30 décembre 2026
+
+- CA-611-07 : un rapprochement par sujet ne prend que la place laissée par les autres indices, dans la liste à lire comme dans le résumé pour un agent.
+- CA-611-08 : un fichier illisible ou trop gros n'est plus comparé comme s'il était vide.
+- CA-611-09 : une règle déclarée ou une contradiction suffit ; le dernier recours ne s'y ajoute plus.
+- CA-611-10 : grandes pages répétitives comparées bien plus vite, travail borné, limite atteinte toujours écrite. [Mesures](docs/validation/G11_6_RESULTATS.md#13-sixième-candidat-ca-611-07-à-ca-611-10).
+
+### Repérage des conséquences, cinquième candidat — 30 décembre 2026
+
+- Second jeu réservé joué par ChatGPT sur le quatrième candidat : `FAIL`, aucun gain de rappel implicite. [Résultat](docs/validation/G11_6_RESULTATS.md#11-second-jeu-réservé--fail).
+- Quand aucun autre indice n'existe, le moteur rapproche un changement et un passage qui parlent du même sujet, en français ou en anglais (`SAME_NOTIONS`). Trois pages au plus, toujours comme simple indice, et jamais un mot lu dans le contenu modifié.
+- Dix projets variés, figés avant le réglage, servent à mesurer ce rapprochement. [Mesures et limites](docs/validation/G11_6_RESULTATS.md#12-cinquième-candidat). Troisième jeu réservé : `NOT_RUN`.
+
+### Repérage des conséquences, troisième candidat — 30 décembre 2026
+
+- CA-611-04 : un texte sur plusieurs lignes, un bloc ou un guillemet échappé ne peut plus donner un faux nom de réglage dans un rapport. Dans le doute, le moteur se tait.
+- CA-611-05 : une commande retirée n'est plus cachée par la même commande d'un autre dossier. Quand la page ne dit pas où la taper, le rapport demande de vérifier.
+- Mesures connues identiques cas par cas. [Résultats](docs/validation/G11_6_RESULTATS.md#9-troisième-candidat-ca-611-04-et-ca-611-05).
+- CA-611-06, quatrième candidat : un `#` collé à `$(…)`, à des accents graves ou à une autre partie de mot n'est plus pris pour un commentaire. Un texte privé ne devient plus un nom de réglage. [Détail](docs/validation/G11_6_RESULTATS.md#10-quatrième-candidat-ca-611-06).
+
 ### Qualification logicielle G11-5A — 29 décembre 2026
 
 - Les 74 scénarios G11 sont rejoués sur un seul commit : [résultats](docs/validation/G11_5A_RESULTATS.md) et [relevé](docs/validation/G11_5A_RELEVE.md). Jeu réservé `NOT_RUN` ; réception physique `NOT_RUN`.

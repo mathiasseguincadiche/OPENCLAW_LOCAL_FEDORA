@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from test_change_triggers import REPO, ROOT, fixture, package, write_map
+from test_change_triggers import REPO, ROOT, approve, fixture, package, write_map
 
 from clawfedora import change_dossier as cd
 from clawfedora import project_ui
@@ -108,6 +108,7 @@ def test_missing_manifest_is_visible_and_retried_by_reprise(
     assert cd.list_dossiers(project) == []
 
     package(project, {"VERSION": "17"})
+    approve(project)
     caught = cd.catch_up(project, ROOT)
     assert caught["results"][0]["status"] == "ANALYSED"
     assert len(cd.list_dossiers(project)) == 1

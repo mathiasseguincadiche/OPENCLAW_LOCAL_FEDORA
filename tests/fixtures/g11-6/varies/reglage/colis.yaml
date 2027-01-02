@@ -1,0 +1,26 @@
+# Node service, English pages.
+fichiers:
+  README.md: "# Parcel Desk\n\nTrack parcels for a small shop.\n\n- [Getting started](docs/getting-started.md)\n- [Operations](docs/operations.md)\n- [API](docs/api.md)\n"
+  docs/getting-started.md: "# Getting started\n\nInstall the dependencies, copy the sample environment and run the server. No account is needed: every page is open on the local network.\n"
+  docs/api.md: "# API\n\nClients may send as many calls as they like.\n\nA parcel that does not exist answers with an empty object.\n\nDates use the local time of the server.\n"
+  docs/operations.md: "# Operations\n\nThe server keeps sessions in memory. Restarting it signs everybody out.\n\nUploads are stored on the local disk under the data folder.\n"
+  docs/webhooks.md: "# Webhooks\n\nEach status update is posted once to the partner. If the partner is down, the update is lost.\n"
+  docs/labels.md: "# Labels\n\nShipping labels are produced as PNG pictures, one per parcel.\n"
+  docs/faq.md: "# FAQ\n\n**Why is my parcel missing?** The carrier has not scanned it yet.\n\n**Can I change the logo?** Replace the picture in the public folder.\n"
+  docs/style.md: "# Code style\n\nPrettier formats the code. Keep functions short.\n"
+  src/server.js: "const express = require('express');\nconst session = require('express-session');\nconst app = express();\napp.use(session({ secret: process.env.SESSION_KEY }));\napp.use(require('./routes'));\napp.listen(3000);\n"
+  src/routes.js: "const router = require('express').Router();\nrouter.get('/parcels/:id', async (req, res) => {\n  const parcel = await find(req.params.id);\n  if (!parcel) return res.json({});\n  res.json(parcel);\n});\nmodule.exports = router;\n"
+  src/webhook.js: "async function notify(partner, update) {\n  await fetch(partner.url, { method: 'POST', body: JSON.stringify(update) });\n}\nmodule.exports = { notify };\n"
+  src/labels.js: "const { createCanvas } = require('canvas');\nfunction label(parcel) {\n  const canvas = createCanvas(400, 600);\n  return canvas.toBuffer('image/png');\n}\nmodule.exports = { label };\n"
+  src/uploads.js: "const multer = require('multer');\nmodule.exports = multer({ dest: 'data/uploads' });\n"
+  src/dates.js: "module.exports = (d) => d.toLocaleString();\n"
+  package.json: "{\n  \"name\": \"parcel-desk\",\n  \"scripts\": {\"start\": \"node src/server.js\"},\n  \"dependencies\": {\"express\": \"5.1.0\", \"canvas\": \"3.1.0\"}\n}\n"
+cas:
+  - {id: COL-1, titre: Rate limit, remplacer: {src/server.js: [["app.use(require('./routes'));", "app.use(rateLimit({ windowMs: 60000, max: 100 }));\napp.use(require('./routes'));"]]}, implicites: [docs/api.md]}
+  - {id: COL-2, titre: Retry webhooks, remplacer: {src/webhook.js: [["  await fetch(partner.url, { method: 'POST', body: JSON.stringify(update) });", "  for (let attempt = 0; attempt < 5; attempt++) {\n    const answer = await fetch(partner.url, { method: 'POST', body: JSON.stringify(update) });\n    if (answer.ok) return;\n    await wait(2 ** attempt * 1000);\n  }"]]}, implicites: [docs/webhooks.md]}
+  - {id: COL-3, titre: Sessions in Redis, remplacer: {src/server.js: [["session({ secret: process.env.SESSION_KEY })", "session({ secret: process.env.SESSION_KEY, store: new RedisStore({ url: process.env.REDIS_URL }) })"]]}, implicites: [docs/operations.md], possibles: [docs/getting-started.md]}
+  - {id: COL-4, titre: Labels in PDF, remplacer: {src/labels.js: [["image/png", "application/pdf"]]}, implicites: [docs/labels.md]}
+  - {id: COL-5, titre: Unknown parcel answers 404, remplacer: {src/routes.js: [["return res.json({})", "return res.status(404).json({ error: 'not_found' })"]]}, implicites: [docs/api.md]}
+  - {id: COL-6, titre: Uploads to object storage, remplacer: {src/uploads.js: [["multer({ dest: 'data/uploads' })", "multer({ storage: s3({ bucket: process.env.UPLOAD_BUCKET }) })"]]}, implicites: [docs/operations.md]}
+  - {id: COL-7, titre: Login required, remplacer: {src/server.js: [["app.use(require('./routes'));", "app.use(requireLogin);\napp.use(require('./routes'));"]]}, implicites: [docs/getting-started.md], possibles: [docs/api.md]}
+  - {id: COL-8, titre: UTC dates, remplacer: {src/dates.js: [["d.toLocaleString()", "d.toISOString()"]]}, implicites: [docs/api.md]}

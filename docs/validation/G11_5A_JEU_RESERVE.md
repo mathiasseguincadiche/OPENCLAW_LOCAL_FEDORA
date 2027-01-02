@@ -2,6 +2,8 @@
 
 # G11-5A — Jouer le jeu réservé
 
+> **Ce jeu est joué.** Résultat de ChatGPT : `PASS` ([détail](G11_6_RESULTATS.md#1-point-de-départ)). Le second jeu, joué sur le quatrième candidat de G11-6, a donné `FAIL`. Pour le troisième, voir [ce qui change](G11_6_RESULTATS.md#7-pour-la-qualification-indépendante).
+
 - **État :** `NOT_RUN`. Cette page prépare la campagne ; elle n'en donne aucun résultat
 - **Qui :** ChatGPT ou Mathias. Claude ne reçoit ni le fichier, ni son contenu
 - **Fichier :** `G11-5A-RESERVE-v1.zip`, SHA-256 `75ca836dd4fa292d51b512d8dc4df5e29c2746f256ca16a44c049a4dc922461f`

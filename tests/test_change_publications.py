@@ -590,6 +590,108 @@ def test_the_nine_interruptions_never_send_twice(
     assert len(desk.forge.pulls) == 1
 
 
+@pytest.mark.parametrize(("moment", "pulls", "said"), [
+    ("attempt", 0, "relu"),            # no room for the attempt: nothing leaves
+    ("finish", 1, "Rien n'est à renvoyer"),  # sent, no room for its result
+])
+def test_a_full_dossier_never_sends_twice_and_can_be_given_up(
+        desk: Desk, monkeypatch: pytest.MonkeyPatch, moment: str, pulls: int, said: str) -> None:
+    mission = desk.mission()
+    _said, action, code = desk.show(mission, "depot", desk.draft_args(mission))
+    original = getattr(cp, moment)
+
+    def full(*args: Any, **kwargs: Any) -> Any:
+        silent = {**desk.dossier, "coverage": {**desk.dossier["coverage"], "limitations": []}}
+        patched.setattr(cd, "MAX_FILE_BYTES", len(cd.serialize_json(silent)))
+        return original(*args, **kwargs)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(cp, moment, full)
+        with pytest.raises(ValueError, match=said):
+            desk.approve(mission, action, code)
+        sent = desk.writes()
+        assert len(desk.forge.pulls) == pulls
+        kept = desk.dossier
+        cd.catch_up_safely(desk.reference, ROOT)
+        told = desk.dossier  # full: what is known of the sending is said, nothing is lost
+        assert told["history"][:len(kept["history"])] == kept["history"]
+        assert told["history"][-1]["action"] == "reprise-destinations"
+        assert not cp._unfinished(desk.row())
+        assert desk.row()["state"] == ("TENTEE" if pulls else "ECHEC")
+        with pytest.raises(ValueError):
+            desk.show(mission, "depot", desk.draft_args(mission))
+        assert desk.writes() == sent
+        cd.abandon_dossier(desk.reference, kept["id"], "Trop large")
+        assert cd.load_dossier(desk.reference, kept["id"])["closed"]["state"] == "ABANDONNE"
+    cd.catch_up_safely(desk.reference, ROOT)
+    assert desk.writes() == sent and len(desk.forge.pulls) == pulls
+
+
+def _two_interrupted(desk: Desk, monkeypatch: pytest.MonkeyPatch) -> tuple[str, str]:
+    """The same sending, cut before its result was written, in two dossiers. The first is full."""
+    mission = desk.mission()
+    _said, action, code = desk.show(mission, "depot", desk.draft_args(mission))
+    with monkeypatch.context() as patched:
+        _kill(patched, cp, "finish", after=False)
+        with pytest.raises(Killed):
+            desk.approve(mission, action, code)
+    full = desk.dossier
+    other = {**copy.deepcopy(full), "id": full["id"] + "b"}
+    full["title"] += "x" * 20_000
+    for dossier in (full, other):
+        write_json(cd.dossier_path(desk.reference, dossier["id"]), dossier, mode=0o600)
+    assert [row["id"] for row in cd.list_dossiers(desk.reference)] == [full["id"], other["id"]]
+    silent = {**full, "coverage": {**full["coverage"], "limitations": []}}
+    monkeypatch.setattr(cd, "MAX_FILE_BYTES", len(cd.serialize_json(silent)))
+    return full["id"], other["id"]
+
+
+def _destination(desk: Desk, identifier: str) -> dict[str, Any]:
+    dossier = cd.load_dossier(desk.reference, identifier)
+    return next(row for item in dossier["items"] for row in item.get("destinations", []))
+
+
+def test_a_full_dossier_does_not_stop_the_recovery_of_the_others(
+        desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
+    full, other = _two_interrupted(desk, monkeypatch)
+    sent = desk.writes()
+    said = cd.catch_up_safely(desk.reference, ROOT)
+    assert said["status"] == "CATCH_UP" and len(said["publications"]) == 2
+    for identifier in (full, other):
+        assert _destination(desk, identifier)["receipt_state"] == "DONE"
+    assert cp.recover(desk.reference) == []
+    assert cd._load_state(desk.reference)["project_error"] is None
+    with pytest.raises(ValueError):  # the full one never becomes closable by itself
+        cd.close_dossier(desk.reference, full, "Fini")
+    cd.abandon_dossier(desk.reference, full, "Trop large")
+    cd.catch_up_safely(desk.reference, ROOT)
+    assert cd._analysis_blockers(desk.reference, cd.load_dossier(desk.reference, other),
+                                 cd._load_state(desk.reference)) == []
+    assert desk.writes() == sent
+
+
+@pytest.mark.parametrize("room", [True, False], ids=["sans-indentation", "aucune-place"])
+def test_after_a_restore_every_dossier_is_to_be_read_again_even_a_full_one(
+        desk: Desk, monkeypatch: pytest.MonkeyPatch, room: bool) -> None:
+    full, other = _two_interrupted(desk, monkeypatch)
+    path, sent = cd.dossier_path(desk.reference, full), desk.writes()
+    if not room:
+        write_json(path, cd.load_dossier(desk.reference, full), mode=0o600, compact=True)
+        monkeypatch.setattr(cd, "MAX_FILE_BYTES", path.stat().st_size)
+    before = path.read_bytes()
+    assert cd.after_restore(desk.runtime) == 1
+    for identifier in (full, other):
+        assert _destination(desk, identifier)["state"] == "INCERTAINE"
+    assert cd._load_state(desk.reference)["project_error"] is None
+    assert path.stat().st_size <= cd.MAX_FILE_BYTES
+    assert (path.read_bytes() == before) is not room  # kept beside when there is no room at all
+    with pytest.raises(cd.FullError):  # no room for a new decision, and nothing is sent again
+        cd.set_level(desk.reference, full, "structurant", "Plus large")
+    assert desk.writes() == sent
+    cd.abandon_dossier(desk.reference, full, "Trop large")
+    assert cd.load_dossier(desk.reference, full)["closed"]["state"] == "ABANDONNE"
+
+
 def test_a_verification_interrupted_changes_nothing(
         desk: Desk, monkeypatch: pytest.MonkeyPatch) -> None:
     mission = desk.mission()

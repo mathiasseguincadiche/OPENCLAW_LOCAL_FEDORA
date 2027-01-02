@@ -352,9 +352,10 @@ def line_context(project: Path, identifier: str, name: str) -> tuple[Path, dict[
     return reference, dossier, _line(dossier, name)
 
 
-def _save(reference: Path, dossier: dict[str, Any]) -> None:
+def _save(reference: Path, dossier: dict[str, Any], *, required: bool = False) -> None:
+    """``required``: what was read or interrupted is kept even when the dossier is full."""
     cd._write(cd.dossier_path(reference, dossier["id"]),
-              cd.validate_dossier(dossier, project_id=reference.name))
+              cd.validate_dossier(dossier, project_id=reference.name), required=required)
 
 
 def draft_links(project: Path, repository: str, commit: str,
@@ -633,7 +634,8 @@ def _receipt(reference: Path, row: dict[str, Any]) -> dict[str, Any] | None:
 def recover(reference: Path) -> list[str]:
     """After an interruption: say what is known, never send again. Runs at each look."""
     if not (reference / cd.CHANGES).is_dir() or not any(
-            _unfinished(row) for dossier in cd.list_dossiers(reference, include_closed=False)
+            _unfinished(row)
+            for dossier in cd.list_dossiers(reference, include_closed=False, apart=[])
             for item in dossier["items"] for row in item.get("destinations", [])):
         return []
     found: list[str] = []
@@ -641,7 +643,7 @@ def recover(reference: Path) -> list[str]:
         if not free:
             return []  # a sending is running now: it will write its own result
         with cd._lock(reference):
-            for dossier in cd.list_dossiers(reference, include_closed=False):
+            for dossier in cd.list_dossiers(reference, include_closed=False, apart=[]):
                 before = len(found)
                 for item in dossier["items"]:
                     for row in item.get("destinations", []):
@@ -651,7 +653,10 @@ def recover(reference: Path) -> list[str]:
                 if len(found) > before:
                     cd._history(dossier, "reprise-destinations", by="reprise",
                                 destinations=found[before:])
-                    _save(reference, dossier)
+                    try:
+                        _save(reference, dossier, required=True)
+                    except cd.FullError as exc:  # left as it was: the others go on
+                        found[before:] = [str(exc)]
     return found
 
 
@@ -963,7 +968,7 @@ def check(project: Path, identifier: str, name: str, kind: str) -> str:
             head = facts[rows[0]["to"]]["head"]
             said.append(f"`/depot actualiser {rows[0]['repository']} {head}` met la copie du "
                         "projet au même commit")
-        _save(reference, dossier)
+        _save(reference, dossier, required=True)
     return " ; ".join(said)
 
 
@@ -973,7 +978,8 @@ def confirm_merges(project: Path, repository: str) -> list[str]:
     if not (project / cd.CHANGES).is_dir():
         return []
     said = []
-    for dossier in cd.list_dossiers(project, repository=repository, include_closed=False):
+    for dossier in cd.list_dossiers(
+                project, repository=repository, include_closed=False, apart=[]):
         for item in dossier["items"]:
             if any(tracked(row) and row["kind"] == GITHUB and row["operation"] == DRAFT
                    and row["state"] in {ATTEMPTED, UNCERTAIN} and row["repository"] == repository
@@ -998,7 +1004,7 @@ def _unreadable(reference: Path, identifier: str, name: str, places: list[str],
                 row["recheck"] = "la dernière relecture a échoué"
         cd._history(dossier, "relecture-impossible", item=name, by="relecture",
                     destinations=places, reason=reason[:300])
-        _save(reference, dossier)
+        _save(reference, dossier, required=True)
 
 
 def follow(project: Path, identifier: str, name: str, page: str, block: str) -> str:
@@ -1091,11 +1097,12 @@ def confirm_remote(project: Path, repository: str, commit: str) -> None:
             "at": now(), "commit": commit, "state": "LOCAL_SNAPSHOT_KNOWN"}}
         cd._write(project / cd.STATE, state)
         copy_of_main = cd._snapshot_for_ref(project, repository, {"commit": commit})
-        for dossier in cd.list_dossiers(project, repository=repository, include_closed=False):
+        for dossier in cd.list_dossiers(
+                project, repository=repository, include_closed=False, apart=[]):
             for item in dossier["items"]:
                 observe(dossier, item, copy_of_main, commit)
                 _settle(dossier, item, "publication")
-            _save(project, dossier)
+            _save(project, dossier, required=True)
 
 
 def own_returns(dossier: dict[str, Any], state: State | None, after: State) -> set[str]:
@@ -1226,15 +1233,20 @@ def outdated(item: dict[str, Any], changes: list[dict[str, Any]]) -> None:
 
 
 def unsettle(dossier: dict[str, Any], why: str) -> bool:
-    """After a restore or an import: this file may be older than GitHub and Notion."""
+    """After a restore or an import: this file may be older than GitHub and Notion. Said once:
+    a second restore adds nothing to a row nobody read since."""
     touched = False
     for item in dossier["items"] if dossier.get("closed") is None else []:
         for row in item.get("destinations", []):
             if not tracked(row) or row["state"] == REFUSED:
                 continue
-            touched = True
             if row["state"] in {PREPARED, APPROVED, ATTEMPTED}:
+                moved = row["at"]
                 step(row, UNCERTAIN, why)
+                row["at"] = moved  # nothing happened to it now: only what is known changed
+            elif row.get("recheck") == why:
+                continue
+            touched = True
             row["recheck"] = why
     if touched:
         cd._history(dossier, "destinations-a-relire", by="reprise", why=why)

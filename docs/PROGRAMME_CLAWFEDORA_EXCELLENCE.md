@@ -645,8 +645,12 @@ B580, modèles et agents réels, livrables, corrections, décision finale.
 ## 7. Prochaine action
 
 **G11-5A**, [qualification logicielle](validation/G11_5A_RESULTATS.md), jouée le
-29 décembre 2026 : Mathias fournit le jeu réservé, seul essai manquant, puis lit
-le relevé et décide de la fusion. La revue de couverture vient ensuite.
+29 décembre 2026, est fusionnée ; ChatGPT a joué le jeu réservé (`PASS`).
+Mathias a demandé une dernière amélioration du repérage,
+[G11-6](validation/G11_6_RESULTATS.md). Le second jeu réservé a donné `FAIL` au
+quatrième candidat. Les cinquième, sixième et septième ont échoué au contre-audit
+du code. ChatGPT contre-audite le neuvième, puis le qualifie avec un troisième jeu réservé ;
+Mathias décide. La revue de couverture vient ensuite.
 
 Le programme ne donne aucune autorisation générale d'exécuter des
 actions sur le PC, les VM, les comptes GitHub ou Notion. Les

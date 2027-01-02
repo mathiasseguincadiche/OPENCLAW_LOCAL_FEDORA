@@ -1,0 +1,26 @@
+# API Python de prêt de livres, pages en français.
+fichiers:
+  README.md: "# Bibliothèque\n\nService de prêt pour un réseau de médiathèques.\n\nVoir [l'usage](docs/utilisation.md) et [l'exploitation](docs/exploitation.md).\n"
+  docs/utilisation.md: "# Utilisation\n\n## Emprunter\n\nUn lecteur peut garder cinq ouvrages à la fois. Au-delà, la demande est refusée.\n\n## Réserver\n\nLa réservation tient trois jours, puis l'ouvrage repart en rayon.\n\n## Rechercher\n\nLa recherche porte sur le titre et l'auteur.\n"
+  docs/exploitation.md: "# Exploitation\n\nLe service écrit ses journaux en texte, une ligne par requête. Ils se lisent avec `grep`.\n\nUn redémarrage prend quelques secondes.\n"
+  docs/relances.md: "# Relances\n\nLes lecteurs en retard reçoivent un message chaque lundi matin. Après trois rappels, le compte est suspendu.\n"
+  docs/donnees-personnelles.md: "# Données personnelles\n\nL'historique des prêts est conservé un an après la fermeture du compte. Seul le personnel peut le consulter.\n"
+  docs/integration.md: "# Intégration\n\nLes logiciels partenaires appellent l'API en HTTP. Les réponses sont en JSON.\n\nLa liste des ouvrages est renvoyée en entier, sans pagination.\n"
+  docs/glossaire.md: "# Glossaire\n\n- Ouvrage : livre, disque ou film.\n- Exemplaire : un objet précis d'un ouvrage.\n"
+  docs/contribuer.md: "# Contribuer\n\nOuvrez une demande de fusion. Les tests doivent passer. Le style est vérifié par ruff.\n"
+  app/loans.py: "MAX_BOOKS = 5\n\n\ndef can_borrow(reader):\n    return len(reader.loans) < MAX_BOOKS\n\n\ndef borrow(reader, item):\n    if not can_borrow(reader):\n        raise PermissionError\n    reader.loans.append(item)\n"
+  app/reservations.py: "from datetime import timedelta\n\nHOLD = timedelta(days=3)\n\n\ndef expired(reservation, now):\n    return now - reservation.created > HOLD\n"
+  app/search.py: "FIELDS = [\"title\", \"author\"]\n\n\ndef search(books, text):\n    return [b for b in books if any(text in getattr(b, f) for f in FIELDS)]\n"
+  app/reminders.py: "SCHEDULE = \"0 8 * * 1\"\nLIMIT = 3\n\n\ndef late(loans, now):\n    return [x for x in loans if x.due < now]\n"
+  app/api.py: "from flask import Flask, jsonify\n\napp = Flask(__name__)\n\n\n@app.get(\"/books\")\ndef list_books():\n    return jsonify([b.to_dict() for b in all_books()])\n"
+  app/privacy.py: "def purge(history, now):\n    return [x for x in history if (now - x.closed).days < 365]\n"
+  app/logs.py: "import logging\n\nlogging.basicConfig(format=\"%(asctime)s %(message)s\")\n"
+  tests/test_loans.py: "from app.loans import can_borrow\n\n\ndef test_empty():\n    assert can_borrow\n"
+cas:
+  - {id: BIB-1, titre: Emprunt porté à huit ouvrages, remplacer: {app/loans.py: [["MAX_BOOKS = 5", "MAX_BOOKS = 8"]]}, implicites: [docs/utilisation.md]}
+  - {id: BIB-2, titre: Pagination de la liste, remplacer: {app/api.py: [["def list_books():\n    return jsonify([b.to_dict() for b in all_books()])", "def list_books():\n    page = int(request.args.get(\"page\", 1))\n    return jsonify([b.to_dict() for b in all_books()[(page - 1) * 50:page * 50]])"]]}, implicites: [docs/integration.md]}
+  - {id: BIB-3, titre: Journaux en JSON, remplacer: {app/logs.py: [["logging.basicConfig(format=\"%(asctime)s %(message)s\")", "logging.basicConfig(handlers=[JsonHandler()])"]]}, implicites: [docs/exploitation.md]}
+  - {id: BIB-4, titre: Historique gardé un mois, remplacer: {app/privacy.py: [["< 365", "< 30"]]}, implicites: [docs/donnees-personnelles.md]}
+  - {id: BIB-5, titre: Relance quotidienne, remplacer: {app/reminders.py: [["0 8 * * 1", "0 8 * * *"]]}, implicites: [docs/relances.md]}
+  - {id: BIB-6, titre: Recherche aussi dans le résumé, remplacer: {app/search.py: [["[\"title\", \"author\"]", "[\"title\", \"author\", \"summary\"]"]]}, implicites: [docs/utilisation.md]}
+  - {id: BIB-7, titre: Réécriture interne sans effet, remplacer: {app/loans.py: [["    return len(reader.loans) < MAX_BOOKS", "    count = len(reader.loans)\n    return count < MAX_BOOKS"]]}, implicites: [], possibles: [docs/utilisation.md]}

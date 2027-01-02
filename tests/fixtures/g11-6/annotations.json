@@ -1,0 +1,226 @@
+{
+ "schema": 1,
+ "annotateur": "Claude, développeur du moteur : non indépendant",
+ "cas": {
+  "G11-OPSV-001": {
+   "avant": "aa56529b4aa4f3a0b82f61313b64026014186c35",
+   "apres": "52ee295121298dbd3deb6166eb8843cdd66addf7",
+   "changement": "Podman et Quadlet laissent la place à Docker Compose ; les deux Containerfile deviennent Dockerfile, le générateur de schémas change ses libellés.",
+   "obligatoires": [
+    "README.md",
+    "ROADMAP.md",
+    "STATUS.md",
+    "docs/apprentissage/02-architecture.md",
+    "docs/apprentissage/05-ansible.md",
+    "docs/apprentissage/06-conteneurs.md",
+    "docs/apprentissage/README.md",
+    "docs/apprentissage/corriges.md",
+    "docs/architecture.md",
+    "docs/contrat-applicatif.md",
+    "docs/demarrage.md",
+    "docs/diagrams/README.md",
+    "docs/diagrams/architecture-globale.drawio",
+    "docs/diagrams/architecture-globale.svg",
+    "docs/diagrams/architecture.drawio",
+    "docs/diagrams/architecture.svg",
+    "docs/diagrams/pedagogique-ansible.drawio",
+    "docs/diagrams/pedagogique-ansible.svg",
+    "docs/diagrams/pedagogique-quadlet.drawio",
+    "docs/diagrams/pedagogique-quadlet.svg",
+    "docs/diagrams/presentation-mobile.drawio",
+    "docs/diagrams/presentation-mobile.svg",
+    "docs/diagrams/presentation.drawio",
+    "docs/diagrams/presentation.svg",
+    "docs/exploitation-day2.md",
+    "docs/laboratoire-fedora-kvm-rocky.md",
+    "docs/provenance.md",
+    "docs/reference-technique.md",
+    "docs/securite.md"
+   ],
+   "possibles": [
+    "docs/apprentissage/01-application.md",
+    "docs/apprentissage/07-k3s.md",
+    "docs/apprentissage/08-cicd.md",
+    "docs/parcours-apprentissage.md",
+    "docs/preuves.md"
+   ]
+  },
+  "G11-OPSV-002": {
+   "avant": "78a8289d8bffe880448d632ce0b16474655fbb2f",
+   "apres": "a9a5ab481438479ff85020365301d7701d53e9e9",
+   "changement": "Premier workflow et premier contrôle des documents ajoutés. Le contrôle exige des titres absents du README.",
+   "obligatoires": [
+    "README.md",
+    "docs/apprentissage/08-cicd.md",
+    "docs/reference-technique.md"
+   ],
+   "possibles": [
+    "STATUS.md",
+    "docs/README.md",
+    "docs/diagrams/README.md"
+   ]
+  },
+  "G11-OPSV-003": {
+   "avant": "84e8cdb635552c946805a75f9517ef5fcc0b19fa",
+   "apres": "dcf5a5e39eea56183dd37784e9c4160d1cfb6ed4",
+   "changement": "L'image de la base est maintenant construite par le projet, sans gosu ; le scan en compare quatre.",
+   "obligatoires": [
+    "STATUS.md",
+    "docs/reference-technique.md",
+    "docs/securite.md"
+   ],
+   "possibles": [
+    "README.md",
+    "docs/architecture.md",
+    "docs/ci-applicative.md",
+    "docs/contrat-applicatif.md",
+    "docs/provenance.md"
+   ]
+  },
+  "G11-OPSV-004": {
+   "avant": "9c0d497c7ffedfbb99d376581b32f80af32ddd2e",
+   "apres": "4762e2327ef6ffe18689ed577c4a4e4ac21e4151",
+   "changement": "Le contrôle exige la vue globale en PNG et interdit son SVG.",
+   "obligatoires": [
+    "docs/diagrams/architecture-globale.svg"
+   ],
+   "possibles": [
+    "CONTRIBUTING.md",
+    "docs/diagrams/README.md",
+    "docs/diagrams/architecture-globale.drawio",
+    "docs/provenance.md"
+   ]
+  },
+  "G11-OPSV-005": {
+   "avant": "4217da6271b9fad11017fccf1f1850424b5671e1",
+   "apres": "63bc0a69dc9f52e1061d67a9507cb481f0bc7151",
+   "changement": "Commentaires seulement.",
+   "obligatoires": [],
+   "possibles": []
+  },
+  "G11-OPSV-006": {
+   "avant": "d5f329842a5f7c3571e4d42a66d87b29e066d801",
+   "apres": "61d6622fb99a790cdc1e248b6d06df4f66ad8ec3",
+   "changement": "Nouveau scan Trivy hebdomadaire des trois images.",
+   "obligatoires": [
+    "CONTRIBUTING.md",
+    "STATUS.md",
+    "docs/ci-applicative.md",
+    "docs/exploitation-day2.md"
+   ],
+   "possibles": [
+    "README.md",
+    "ROADMAP.md",
+    "SECURITY.md",
+    "docs/architecture.md",
+    "docs/reference-technique.md",
+    "docs/securite.md"
+   ]
+  },
+  "G11-OPSV-007": {
+   "avant": "1411c58b71904e4cf8f85d166ad536a2811cd4a0",
+   "apres": "b0c01b0761b0d5808173fab76f446992fad6142e",
+   "changement": "Workflow à usage unique retiré, cité nulle part.",
+   "obligatoires": [],
+   "possibles": []
+  },
+  "G11-OPSV-008": {
+   "avant": "34a1d5616a1ee4457fc71f3688bf26d9b447f3a4",
+   "apres": "c7f61ac36e8f44c6c54019dd6d8fdc58ce76f83d",
+   "changement": "Vite 8.3.8 devient 8.4.2.",
+   "obligatoires": [
+    "docs/contrat-applicatif.md"
+   ],
+   "possibles": []
+  },
+  "G11-CLFV-001": {
+   "avant": "a7457e07cec0dab525ac18f8eb5b35c02500550e",
+   "apres": "a36734a32f2aacb077b8bf3b0e7ccaa34c22eddb",
+   "changement": "L'essai d'une copie d'Open WebUI contrôle maintenant la conservation des données.",
+   "obligatoires": [
+    "docs/PLAN_QUALITE_2026.md",
+    "docs/fiches/09-entretenir.md"
+   ],
+   "possibles": [
+    "docs/fiches/11-comment-ca-marche.md"
+   ]
+  },
+  "G11-CLFV-002": {
+   "avant": "034e8432b9ea15d9b3656fa5d788a1f7080aa812",
+   "apres": "5b7de2cc92dec4688439923169a8af5f838916d9",
+   "changement": "Une étape éditoriale s'ajoute à la campagne de réception.",
+   "obligatoires": [
+    "docs/RECETTE_GLOBALE.md"
+   ],
+   "possibles": [
+    "STATUS.md",
+    "docs/EDITORIAL_PREMIUM_V2.md",
+    "docs/README.md",
+    "docs/RECEPTION_ETAPE3.md"
+   ]
+  },
+  "G11-CLFV-003": {
+   "avant": "8a284d31edc53ba6fbd82aa316c2b025a09d61fc",
+   "apres": "bc5d1ebea21d4de06e5c99c61c37a2617730a001",
+   "changement": "Un nouveau test exige que trois pages citent le programme.",
+   "obligatoires": [
+    "README.md",
+    "STATUS.md",
+    "docs/README.md"
+   ],
+   "possibles": [
+    "docs/EXCELLENCE_EDITORIALE.md",
+    "docs/EXCELLENCE_NATIVE_QUALIFICATION.md",
+    "docs/RECETTE_GLOBALE.md"
+   ]
+  },
+  "G11-CLFV-004": {
+   "avant": "e3d005c45db91433320461437a659ccb49e1d7ef",
+   "apres": "e4b1a88376d20db720ad5366ebe2597d5e895b94",
+   "changement": "Même réglage de mesure, déplacé d'un fichier à l'autre.",
+   "obligatoires": [],
+   "possibles": [
+    "docs/validation/G05_T5A_INTEGRATIONS.md"
+   ]
+  },
+  "G11-CLFV-005": {
+   "avant": "f3c53326a2194bd4bda1aa9df0cd03f516313ebd",
+   "apres": "5b7fa3a0d2f2fd58dd90ffad195455a825c8eb64",
+   "changement": "Dependabot ne propose plus certaines versions.",
+   "obligatoires": [],
+   "possibles": [
+    "SECURITY.md",
+    "STATUS.md",
+    "docs/audits/2026-11-02/README.md"
+   ]
+  },
+  "G11-CLFV-006": {
+   "avant": "9ee7d1a4d64b0945ff3eeb5c43c1800ee179ddf8",
+   "apres": "c13476764715fde51441f56d2c4790afec53759e",
+   "changement": "Test corrigé.",
+   "obligatoires": [],
+   "possibles": [
+    "docs/audits/2026-12-03/NPM_EXTERNALIZATION.md"
+   ]
+  },
+  "G11-CLFV-007": {
+   "avant": "a2eb5918b966096e556e4103eabe9eba25daf046",
+   "apres": "7360135a812b0395b96728b163a69f196f2dc6f3",
+   "changement": "Une étape de reconstruction npm passe hors réseau.",
+   "obligatoires": [],
+   "possibles": [
+    "docs/audits/2026-12-03/NPM_EXTERNALIZATION.md"
+   ]
+  },
+  "G11-CLFV-008": {
+   "avant": "b558fdffb92856a407f37459f54eac96234854df",
+   "apres": "6c93440e94949b78d89a7bc30480776dbd7c077d",
+   "changement": "Défaut corrigé : le comportement redevient celui que les pages décrivent.",
+   "obligatoires": [],
+   "possibles": [
+    "STATUS.md",
+    "docs/fiches/07-roles-et-outils.md"
+   ]
+  }
+ }
+}
