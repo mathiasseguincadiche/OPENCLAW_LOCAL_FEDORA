@@ -56,6 +56,31 @@ MAX_FILE_BYTES = 16_000_000
 FULL = "trop volumineux pour être relu"
 REGISTER = "suites.json"
 RESTORE_FAILED = "restauration : "
+# What is written for each followed repository, and the only types it is written with.
+REFERENCE_SHAPE = dict.fromkeys(
+    ("commit", "delivery", "aggregate_sha256", "repository_commit", "snapshot"), str)
+ROW_SHAPE: dict[str, Any] = {
+    "last_analysis": {
+        "analysis_id": str, "dossier_id": str, "base": REFERENCE_SHAPE, "target": REFERENCE_SHAPE,
+        "base_content_sha256": str, "target_content_sha256": str, "rules_sha256": str,
+        "at": str, "complete": bool, "rules": dict,
+    },
+    "pending": {
+        "kind": str, "base": REFERENCE_SHAPE, "target": REFERENCE_SHAPE, "opened_by": str,
+        "created_at": str, "rules_sha256": str, "package_manifest": str, "recalculate": bool,
+        "uncommitted": int,
+    },
+    "last_error": {"at": str, "reason": str, "target": REFERENCE_SHAPE},
+    "baseline": {"commit": str, "known": str, "past": str},
+    "remote": {
+        "github": {"at": str, "commit": str, "state": str, "remote_confirmed": bool},
+        "notion": str, "local_analysis": str,
+    },
+    "context_stale": bool,
+}
+# What a whole last analysis says. ``rules`` came later: an older one has none.
+LAST_NEEDS = ("analysis_id", "base", "target", "base_content_sha256", "target_content_sha256",
+              "rules_sha256", "at", "complete")
 UNREADABLE = ("enregistrement illisible ou incohérent dans l'état du projet, conservé tel quel : "
               "remettre les fichiers du projet depuis une sauvegarde")
 CARRIED = "lue avant la restauration ou l'import"
@@ -618,6 +643,13 @@ def _validate_item(value: Any, *, position: int) -> dict[str, Any]:
 
 
 def validate_dossier(value: Any, *, project_id: str | None = None) -> dict[str, Any]:
+    try:
+        return _validated(value, project_id)
+    except TypeError as exc:  # a list where a word is expected, for instance
+        raise SchemaError("champ du dossier d'un type inattendu") from exc
+
+
+def _validated(value: Any, project_id: str | None) -> dict[str, Any]:
     if not isinstance(value, dict) or _schema(value) != SCHEMA:
         raise SchemaError("version de schéma de dossier non comprise")
     _identifier(value.get("id"))
@@ -728,8 +760,8 @@ def _restore_id(project: Path) -> str | None:
 def _restore_of(state: dict[str, Any]) -> str | None:
     """Which restore this copy comes from. Never a date: a dossier proves that it was marked for
     this restore by carrying its number, and a clock can say nothing about it."""
-    if state.get("restore_id"):
-        return str(state["restore_id"])
+    if restore := state.get("restore_id"):
+        return restore if isinstance(restore, str) else "inconnue"
     return "version-anterieure" if _restore_unfinished(state) else None
 
 
@@ -754,6 +786,8 @@ def _project_errors(state: dict[str, Any]) -> list[dict[str, Any]]:
                      "reason": reason if _says(error) else
                      f"{reason} ({UNREADABLE})" if told else UNREADABLE})
         error = error.get("before")
+    if _marks_unreadable(state):
+        rows.append({"at": None, "scope": None, "reason": UNREADABLE})
     return rows
 
 
@@ -770,13 +804,65 @@ def _delivery_error(state: dict[str, Any]) -> bool:
     return _says(error) and error.get("scope") == "delivery"
 
 
+def _written(value: Any, shape: Any) -> Any:
+    """Only what is written here, with the type it is written with; anything else is refused."""
+    if value is None:
+        return None
+    if not isinstance(shape, dict):
+        if type(value) is not shape:
+            raise SchemaError("état de dépôt invalide")
+        return value
+    if not isinstance(value, dict):
+        raise SchemaError("état de dépôt invalide")
+    known = {key: _written(value[key], kind) for key, kind in shape.items() if key in value}
+    if value and not known:
+        raise SchemaError("état de dépôt invalide")
+    return known
+
+
+def _read_row(row: Any) -> dict[str, Any] | None:
+    """What is followed for a repository, without what nobody writes there; ``None`` when a part of
+    it is malformed. Every reader asks this, so none trusts what another refuses."""
+    try:
+        if not isinstance(row, dict):
+            return None
+        # Before a first look, GitHub is a word and not yet a reading.
+        remote = row.get("remote")
+        word = isinstance(remote, dict) and isinstance(remote.get("github"), str)
+        shape = ROW_SHAPE | {"remote": ROW_SHAPE["remote"] | {"github": str}} if word else ROW_SHAPE
+        found: dict[str, Any] = _written(row, shape)
+        last, pending, error = (found.get(key) for key in (
+            "last_analysis", "pending", "last_error"))
+        for part in (last, pending, error):
+            for key in ("base", "target"):
+                if part is not None and part.get(key) is not None:
+                    _reference(part[key], label=key)
+        if pending is not None and (pending.get("kind") not in {"delivery", "reference"}
+                                    or not pending.get("base") or not pending.get("target")):
+            return None
+        if last is not None and not last.get("target"):
+            return None
+        if error is not None and not str(error.get("reason") or "").strip():
+            return None
+    except SchemaError:
+        return None
+    return found
+
+
 def _sound_row(row: Any) -> TypeGuard[dict[str, Any]]:
-    """What is followed for a repository has the types every reader expects."""
-    if not isinstance(row, dict) or any(not isinstance(row.get(key), dict | None) for key in (
-            "last_analysis", "pending", "last_error", "baseline", "remote")):
-        return False
-    return isinstance((row.get("last_error") or {}).get("target"), dict | None) \
-        and isinstance((row.get("remote") or {}).get("github"), dict | str | None)
+    return _read_row(row) is not None
+
+
+def _remote(row: dict[str, Any]) -> dict[str, Any]:
+    """What is known of the remote copies. Empty, ``null`` and absent all say: nothing yet."""
+    return {key: value for key, value in (row.get("remote") or {}).items() if value is not None}
+
+
+def _marks_unreadable(state: dict[str, Any]) -> bool:
+    before = state.get("closed_before")
+    return any(not isinstance(state.get(key), str | None)
+               for key in ("destination_freshness", "restore_id")) or before is not None and not (
+        isinstance(before, list) and all(isinstance(row, str) for row in before))
 
 
 def _restore_failed(error: Any) -> bool:
@@ -797,7 +883,9 @@ def _closed_before(state: dict[str, Any], dossiers: list[dict[str, Any]]) -> lis
     if (restore := _restore_of(state)) is not None:
         return [row["id"] for row in dossiers
                 if row.get("closed") is not None and row.get("restored") != restore]
-    return [] if state.get("destination_freshness", "NOT_CHECKED") == "NOT_CHECKED" \
+    if _marks_unreadable(state):
+        return None
+    return [] if (state.get("destination_freshness") or "NOT_CHECKED") == "NOT_CHECKED" \
         else state.get("closed_before")
 
 
@@ -1165,9 +1253,9 @@ def _staleness(project: Path, repository: str, row: dict[str, Any],
 def _analysis_blockers(project: Path, dossier: dict[str, Any],
                        state: dict[str, Any]) -> list[dict[str, Any]]:
     repository = dossier["source"]["repository"]
-    row = state.get("repositories", {}).get(repository, {})
+    row = _read_row(state.get("repositories", {}).get(repository, {}))
     blockers: list[dict[str, Any]] = []
-    if not _sound_row(row):
+    if row is None:
         row = {"last_error": {"reason": UNREADABLE}}
     if isinstance(row.get("pending"), dict):
         blockers.append({
@@ -1550,11 +1638,12 @@ def _doubt(project: Path, dossier: dict[str, Any]) -> str | None:
     except (OSError, ValueError, TypeError):
         return "l'état de suivi du projet est illisible"
     for name, row in rows.items():
-        last = row.get("last_analysis") if isinstance(row, dict) else None
-        if not isinstance(row, dict) or last is not None and not (
-                isinstance(last, dict) and "dossier_id" in last
-                and isinstance(last["dossier_id"], str | None)):
+        if not _sound_row(row):
             return f"l'état de suivi du projet est incohérent pour {name}"
+        last = row.get("last_analysis")
+        if last is not None and ("dossier_id" not in last or any(
+                last.get(key) is None for key in LAST_NEEDS)):
+            return f"la dernière analyse de {name} est incomplète"
         if name != repository and last is not None and last["dossier_id"] == dossier["id"]:
             return f"la dernière analyse de {name} a écrit ce dossier"
     if repository not in rows:
@@ -1770,10 +1859,10 @@ def _status_locked(project: Path) -> dict[str, Any]:
     complete = read_json(project / "project.json").get("status") == "COMPLETE"
     errors.extend({"repository": None, **error} for error in _project_errors(state)
                   if complete or error["scope"] != "delivery")
-    repositories: dict[str, dict[str, Any]] = {
-        name: row if _sound_row(row) else {} for name, row in state["repositories"].items()}
+    read = {name: _read_row(row) for name, row in state["repositories"].items()}
     errors.extend({"repository": name, "reason": UNREADABLE}
-                  for name, row in state["repositories"].items() if not _sound_row(row))
+                  for name, row in read.items() if row is None)
+    repositories: dict[str, dict[str, Any]] = {name: row or {} for name, row in read.items()}
     for repository, row in repositories.items():
         pending_row = row.get("pending")
         if pending_row and (complete or pending_row.get("kind") != "delivery"):
@@ -1809,7 +1898,8 @@ def _status_locked(project: Path) -> dict[str, Any]:
     fully_verified = bool(
         dossiers and global_state == "CLOS" and all(row["fully_verified"] for row in summaries)
     )
-    marker = str(state.get("destination_freshness", "NOT_CHECKED"))
+    marker = state.get("destination_freshness") or "NOT_CHECKED"
+    marker = marker if isinstance(marker, str) else "UNKNOWN"
     before = _closed_before(state, dossiers)
     seen = change_publications.readings(dossiers, before)
     unknown = [row.identifier for row in apart]
@@ -1963,7 +2053,7 @@ def render_status(project: Path) -> str:
             f"dernier bloc suivi relu le {seen['last_read'][:16]} UTC"
             + (f", {seen['unread']} autre(s) pas encore relu(s)" if seen["unread"] else "")
             + (", d'autres peut-être : un dossier est illisible." if seen.get("unknown") else "."))
-        github = row.get("remote", {}).get("github", "NEVER_CHECKED")
+        github = _remote(row).get("github", "NEVER_CHECKED")
         if isinstance(github, dict):
             old = "" if github.get("remote_confirmed") is not False else \
                 ", copie d'avant la reprise, pas encore reconfirmée"
@@ -2046,13 +2136,13 @@ def mentor_status(project: Path) -> dict[str, Any]:
             })
         repositories = {}
         for repository, row in report["repositories"].items():
-            github = row.get("remote", {}).get("github", "NEVER_CHECKED")
+            github = _remote(row).get("github", "NEVER_CHECKED")
             repositories[repository] = {
                 "github": github if isinstance(github, str) else {
                     key: github.get(key) for key in ("at", "commit", "state")
                 },
                 "notion": report["notion_read"][repository]
-                or row.get("remote", {}).get("notion", "NOT_CHECKED"),
+                or _remote(row).get("notion", "NOT_CHECKED"),
             }
         return {
             "state": report["state"], "open_count": report["open_count"],
@@ -3429,7 +3519,7 @@ def analyse_states(project: Path, repository: str, base: dict[str, Any], target:
         if recalculate:
             row["context_stale"] = False
         _clear_delivery_error(state)
-        row["remote"] = {**row.get("remote", {}), "local_analysis": now(), "notion": "NOT_CHECKED"}
+        row["remote"] = {**_remote(row), "local_analysis": now(), "notion": "NOT_CHECKED"}
         _write(project / STATE, state)
         return {
             "status": "ANALYSED", "dossier_id": dossier["id"], "analysis_id": analysis_id,
@@ -3548,7 +3638,7 @@ def prepare_reference(project: Path, repository: str, target: dict[str, Any], *,
         row["pending"] = pending
         row["last_error"] = None
         if not same_reference:
-            row["remote"] = {**row.get("remote", {}), "github": {
+            row["remote"] = {**_remote(row), "github": {
                 "at": now(), "commit": target.get("commit"), "state": "LOCAL_SNAPSHOT_KNOWN",
             }}
         _write(project / STATE, state)
@@ -3784,7 +3874,7 @@ def prepare_delivery(repo_root: Path | None, project: Path) -> dict[str, Any]:
         }
         row["pending"] = pending
         row["last_error"] = None
-        state["project_error"] = _unreadable_part(state.get("project_error"))
+        _clear_delivery_error(state)  # the only one this delivery answers
         _write(project / STATE, state)
         return {"status": "PREPARED", "pending": pending}
 
@@ -4168,6 +4258,8 @@ def import_project(project: Path, source: Path) -> dict[str, Any]:
                 raise SchemaError("analyse en attente importée invalide")
             _reference(pending.get("base"), label="base en attente")
             _reference(pending.get("target"), label="cible en attente")
+        if not _sound_row(row):
+            raise SchemaError("état de dépôt importé invalide")
         row["pending"] = None
         if isinstance(pending, dict) and last is None and pending["base"].get("commit"):
             row["baseline"] = {**(row.get("baseline") or {}), "known": pending["base"]["commit"]}
@@ -4248,7 +4340,7 @@ def _forget_remote(state: dict[str, Any]) -> None:
         if not isinstance(row, dict):
             raise SchemaError("état de dépôt restauré invalide")
         row["context_stale"] = True
-        remote = row.setdefault("remote", {})
+        remote = row["remote"] = {} if row.get("remote") is None else row["remote"]
         if not isinstance(remote, dict):
             raise SchemaError("fraîcheur distante restaurée invalide")
         github = remote.get("github")
