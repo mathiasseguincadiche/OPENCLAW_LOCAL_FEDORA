@@ -1,0 +1,392 @@
+{
+ "schema": 1,
+ "date": "2027-01-02",
+ "mesure_par": "Claude, développeur du moteur : non indépendant",
+ "commit_du_code": "54a20c074e26260fd73884bb1cc335d9856a430c",
+ "arbre_du_code": "c724dbc13dd77e3d4778aef4ce1232c3b4efb79d",
+ "base_main": "ce9919a04ad71c3ef8a7639d5acee33a6f8570f5",
+ "contre_audit": {
+  "par": "ChatGPT",
+  "sur": "35e6d3b59c826e363488ec22f65eb965ac32be0f",
+  "verdict": "NO_GO",
+  "constats": {
+   "CA-616-01": "P1, ancien",
+   "CA-616-02": "P1, ancien",
+   "CA-616-03": "P1, régression"
+  },
+  "ses_mesures": {
+   "cas_publics_rejoues": 128,
+   "pages_perdues": 0,
+   "cas_inventes": {
+    "cas": 39,
+    "rappel": "89 / 103",
+    "contradictions_affirmees": "10 puis 9",
+    "a_tort": 0,
+    "precision": "89,72 %"
+   },
+   "windows": {
+    "essais_ajoutes": {
+     "reussis": 94,
+     "bloques_par_windows": 1
+    },
+    "campagne_large": {
+     "reussis": 589,
+     "echecs_dus_a_windows_ou_bash": 29,
+     "ignores": 1
+    }
+   },
+   "linux_natif": "NOT_RUN"
+  }
+ },
+ "jeu_reserve": {
+  "troisieme": "FAIL",
+  "quatrieme": "NOT_RUN",
+  "scenario_73_pour_cette_version": "NOT_RUN"
+ },
+ "empreintes": {
+  "document_impact.py": "b2f79365d98450d408bf28690f201d918f4fedd1a836ddadedd6088f1869a1bf",
+  "document_signals.py": "3f982aa551299dcd6d5ba316d7c1b74da46afe9cfe30b639c1095dd9edf84e4d",
+  "document_states.py": "11c52d399ba08d4ca57204b4f109765e48e7e4fd29c648c64c7eece907c618ca",
+  "github_document_coherence.py": "1d516c4379c0c7fe90006e43b46150cc93abad5c24879f2b882e64c1a78eab19",
+  "github_document_links.py": "2ffce8b7e6f79fba794c27705e68f5d165e63df6ccaf1124565feaa761cfc8dd",
+  "change_dossier.py": "ca76899e2232dd79fc02c8d15d5d5739e6c0491ae36cc33780d1fe1d8401a121",
+  "change_publications.py": "b23eac835e81ef3a5f43003b1c538a7c49071d2365d6941e09d965a72c16e696",
+  "change_missions.py": "d1275bbc1f16b92ca2b389e8f67aad383f845ef39e464bea6de8c6a025c16e67",
+  "project_common.py": "01589dea1ed6f605dc99204fcd3517fbb627f88100c5d9bac9b687faf6652e31",
+  "source_connectors.py": "a389829becedc30cd37931ea032cdd9e70302e079069a393d532940c06085425"
+ },
+ "fichiers_modifies_depuis_35e6d3b5": [
+  "change_dossier.py",
+  "document_impact.py",
+  "document_states.py",
+  "github_document_links.py",
+  "source_connectors.py"
+ ],
+ "jeu_connu_sha256": "4894801b3ac0e8dd844d5071bda94c4bd948190b7b9715984ac1d3c6b2e7aa52",
+ "mesures": {
+  "note": "Durées prises machine chargée : ne pas les comparer.",
+  "clf-annotes": {
+   "cas": 8,
+   "rappel": "6 / 6 (100.0%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "8 / 30 (26.7%)",
+   "lecture_moyenne": 3.75,
+   "lecture_maximum": 8,
+   "duree_totale_ms": 3956,
+   "duree_maximum_ms": 1020
+  },
+  "clf-controle": {
+   "cas": 40,
+   "rappel": "61 / 125 (48.8%)",
+   "oublies_en_seconde_liste": 2,
+   "precision": "61 / 231 (26.4%)",
+   "lecture_moyenne": 5.78,
+   "lecture_maximum": 38,
+   "duree_totale_ms": 34758,
+   "duree_maximum_ms": 3007
+  },
+  "clf-reglage": {
+   "cas": 40,
+   "rappel": "64 / 158 (40.5%)",
+   "oublies_en_seconde_liste": 15,
+   "precision": "64 / 279 (22.9%)",
+   "lecture_moyenne": 6.97,
+   "lecture_maximum": 29,
+   "duree_totale_ms": 36211,
+   "duree_maximum_ms": 3278
+  },
+  "connu": {
+   "campagne_complete": true,
+   "cas_attendus": 54,
+   "cas_en_erreur": [],
+   "cas_executes": 54,
+   "cas_manquants": [],
+   "charge": {
+    "maximum": 14,
+    "moyenne": 2.4259,
+    "moyenne_depassee": false,
+    "par_taille": {
+     "1 à 4": {
+      "cas": 2,
+      "proposes": 2
+     },
+     "17 à 350": {
+      "cas": 25,
+      "proposes": 80
+     },
+     "5 à 16": {
+      "cas": 26,
+      "proposes": 73
+     },
+     "plus de 350": {
+      "cas": 1,
+      "proposes": 4
+     }
+    },
+    "plafonds_depasses": [],
+    "sans_plafond": [
+     "G11-SYN-033",
+     "G11-SYN-034"
+    ]
+   },
+   "couverture": {
+    "disponibles": 2075,
+    "ignores_sans_le_dire": 0,
+    "indisponibles": 2,
+    "lus": 1930,
+    "motifs": {
+     "NOT_AVAILABLE": 2,
+     "UNSUPPORTED_FORMAT": 145
+    },
+    "non_analysables": 67,
+    "non_lus": 147,
+    "par_type": {
+     ".docx": {
+      "documents": 33,
+      "lus": 0
+     },
+     ".drawio": {
+      "documents": 183,
+      "lus": 183
+     },
+     ".md": {
+      "documents": 1526,
+      "lus": 1525
+     },
+     ".png": {
+      "documents": 113,
+      "lus": 0
+     },
+     ".svg": {
+      "documents": 222,
+      "lus": 222
+     }
+    }
+   },
+   "detection": {
+    "attendues": 138,
+    "oubliees": 22,
+    "oubliees_non_analysables": 9,
+    "oubliees_signalees_non_lues": 9,
+    "par_nature": {
+     "DECLAREE": {
+      "attendues": 18,
+      "rappel": 1.0,
+      "retrouvees": 18
+     },
+     "DETERMINISTE": {
+      "attendues": 10,
+      "rappel": 1.0,
+      "retrouvees": 10
+     },
+     "IMPLICITE": {
+      "attendues": 110,
+      "rappel": 0.8,
+      "retrouvees": 88
+     }
+    },
+    "rappel": 0.8406,
+    "retrouvees": 116
+   },
+   "duree_totale_ms": 3898.16,
+   "pertinence": {
+    "illisibles_proposes": 0,
+    "inutiles": 32,
+    "par_classe": {
+     "NON_ANALYSABLE": 0,
+     "NON_CONCERNE": 32,
+     "OBLIGATOIRE": 116,
+     "POSSIBLE": 11
+    },
+    "pertinents": 127,
+    "precision": 0.7987,
+    "proposes": 159
+   },
+   "sans_consequence": {
+    "cas": 14,
+    "sans_suggestion_inutile": 10
+   },
+   "signaux": {
+    "a_consulter": {
+     "NON_ANALYSABLE": 0,
+     "NON_CONCERNE": 27,
+     "OBLIGATOIRE": 10,
+     "POSSIBLE": 1
+    },
+    "contradictions_a_tort": 0,
+    "contradictions_affirmees": 9,
+    "deterministes_prouvees": 9
+   }
+  },
+  "ops-annotes": {
+   "cas": 8,
+   "rappel": "22 / 41 (53.7%)",
+   "oublies_en_seconde_liste": 4,
+   "precision": "33 / 41 (80.5%)",
+   "lecture_moyenne": 5.12,
+   "lecture_maximum": 21,
+   "duree_totale_ms": 1622,
+   "duree_maximum_ms": 579
+  },
+  "ops-controle": {
+   "cas": 14,
+   "rappel": "36 / 121 (29.8%)",
+   "oublies_en_seconde_liste": 15,
+   "precision": "36 / 74 (48.6%)",
+   "lecture_moyenne": 5.29,
+   "lecture_maximum": 15,
+   "duree_totale_ms": 3001,
+   "duree_maximum_ms": 371
+  },
+  "ops-reglage": {
+   "cas": 14,
+   "rappel": "16 / 101 (15.8%)",
+   "oublies_en_seconde_liste": 6,
+   "precision": "16 / 49 (32.7%)",
+   "lecture_moyenne": 3.5,
+   "lecture_maximum": 12,
+   "duree_totale_ms": 2358,
+   "duree_maximum_ms": 274
+  },
+  "pet": {
+   "cas": 18,
+   "rappel": "11 / 12 (91.7%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "11 / 15 (73.3%)",
+   "lecture_moyenne": 0.83,
+   "lecture_maximum": 2,
+   "duree_totale_ms": 191,
+   "duree_maximum_ms": 18
+  },
+  "var-controle": {
+   "cas": 35,
+   "rappel": "19 / 32 (59.4%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "21 / 29 (72.4%)",
+   "lecture_moyenne": 0.83,
+   "lecture_maximum": 3,
+   "duree_totale_ms": 218,
+   "duree_maximum_ms": 12
+  },
+  "var-reglage": {
+   "cas": 36,
+   "rappel": "29 / 34 (85.3%)",
+   "oublies_en_seconde_liste": 0,
+   "precision": "30 / 36 (83.3%)",
+   "lecture_moyenne": 1.0,
+   "lecture_maximum": 2,
+   "duree_totale_ms": 262,
+   "duree_maximum_ms": 13
+  }
+ },
+ "comparaison_267_cas": {
+  "premier_candidat_de_la_correction": {
+   "identiques": 267,
+   "pages_perdues": 0,
+   "pages_ajoutees": 0,
+   "niveau_de_preuve_change": [],
+   "ordre_change": 0
+  },
+  "vingt_et_unieme_candidat": {
+   "identiques": 266,
+   "pages_perdues": 0,
+   "pages_ajoutees": 0,
+   "niveau_de_preuve_change": [
+    "G11-SYN-010"
+   ],
+   "ordre_change": 1
+  },
+  "quatrieme_candidat": {
+   "pages_perdues": 0,
+   "pages_ajoutees": 181
+  },
+  "reference_historique": {
+   "pages_perdues": 42,
+   "dont_attendues": 3,
+   "pages_ajoutees": 329,
+   "dont_attendues_ajoutees": 136,
+   "note": "identique au vingt et unième candidat"
+  }
+ },
+ "essais_nouveaux": {
+  "fichier": "tests/test_document_evidence.py",
+  "compte": "ordinaire",
+  "sur_35e6d3b5": {
+   "essais": 123,
+   "echouent": 63,
+   "dont_seulement_faute_du_nouveau_champ": 3,
+   "temoins_deja_reussis": 60
+  },
+  "sur_le_code_fige": {
+   "reussis": 123,
+   "echecs": 0
+  },
+  "correction_abimee": {
+   "facons": 53,
+   "detectees": 53,
+   "non_detectees_au_premier_passage": 9
+  }
+ },
+ "projets_au_hasard": {
+  "essais": 67502,
+  "contradictions_a_tort": 0,
+  "oubliees_sur_copie_complete": 0
+ },
+ "suite": {
+  "python_3_12": "7 336",
+  "python_3_13": "7 336",
+  "ignores": "26",
+  "echecs": 0,
+  "compte_ordinaire": "1 380"
+ },
+ "bash": {
+  "scripts": "1 637",
+  "fuites": 0
+ },
+ "dossier_de_changement": {
+  "hasard_et_jumeaux": 104,
+  "simultanes": 80,
+  "echecs": 0
+ },
+ "vitesse": {
+  "avant": "35e6d3b5",
+  "secondes_avant_apres": {
+   "3000_dossiers": [
+    0.47,
+    0.65
+   ],
+   "9000_dossiers_presque_vides": [
+    0.56,
+    1.11
+   ],
+   "1000_exclusions": [
+    0.47,
+    0.67
+   ],
+   "1000_exclusions_longues": [
+    0.48,
+    0.71
+   ],
+   "page_de_4000_ancres": [
+    0.4,
+    0.46
+   ]
+  },
+  "douze_commits": {
+   "avant": [
+    15.97,
+    16.56
+   ],
+   "apres": [
+    16.94,
+    18.49
+   ]
+  }
+ },
+ "openclaw": {
+  "parcours": 7,
+  "verdicts_pass": 59,
+  "verdicts": 59,
+  "modeles_et_services": "simulés"
+ }
+}

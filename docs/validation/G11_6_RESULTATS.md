@@ -48,7 +48,9 @@
 >
 > **Troisième jeu réservé, joué par ChatGPT sur le vingt et unième candidat : `FAIL`.** Cinq critères bloquants sur six sont tenus. Il reste une contradiction affirmée à tort, déjà présente dans la référence historique ([partie 29](#29-après-la-fusion--troisième-jeu-réservé-et-contradictions-sans-preuve)).
 >
-> **Correction ciblée, 2 janvier 2027.** Le moteur n'affirme plus une contradiction sans preuve suffisante ([partie 29](#29-après-la-fusion--troisième-jeu-réservé-et-contradictions-sans-preuve)). **C'est cette version qui est à contre-auditer, puis à qualifier** avec un nouveau jeu réservé : `NOT_RUN`.
+> **Correction ciblée, 2 janvier 2027.** Le moteur n'affirme plus une contradiction sans preuve suffisante ([partie 29](#29-après-la-fusion--troisième-jeu-réservé-et-contradictions-sans-preuve)). Contre-audit de ChatGPT : les améliorations sont confirmées, mais `NO_GO` pour trois défauts (CA-616-01 à CA-616-03).
+>
+> **Correction du contre-audit, 2 janvier 2027.** Ces trois défauts sont corrigés ([partie 30](#30-contre-audit-de-la-correction--ca-616-01-à-ca-616-03)). **C'est cette version qui est à contre-auditer, puis à qualifier** avec un nouveau jeu réservé : `NOT_RUN`.
 
 ## 1. Point de départ
 
@@ -1462,6 +1464,102 @@ Deux fichiers changent : `document_impact.py` et `github_document_links.py`. Le 
 - Un fichier devenu absent parce qu'il est produit à la compilation reste un lien cassé pour le dépôt.
 
 Nouveau jeu réservé : `NOT_RUN`. Exécution indépendante sous Linux natif : `NOT_RUN`. Réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
+
+## 30. Contre-audit de la correction : CA-616-01 à CA-616-03
+
+### Le contre-audit de ChatGPT : `NO_GO`
+
+ChatGPT a contre-audité `35e6d3b59c826e363488ec22f65eb965ac32be0f`. Ses résultats, et non ceux de Claude :
+
+- **Confirmé :** la différence entre mention et lien, les références historiques, les identifiants HTML et la relecture des versions incertaines.
+- Aucune page perdue sur 128 cas publics rejoués. Sur les 39 cas inventés : rappel 89 / 103 inchangé, contradictions affirmées de 10 à 9, aucune fausse, précision 89,72 %.
+- Sous Windows, essais ajoutés par la correction : 94 réussis, et un bloqué par le droit de créer des liens symboliques. Campagne plus large : 589 réussis, 29 échecs dus aux limites de Windows et de Bash, un ignoré. **Cela ne remplace pas une qualification sous Linux.**
+- **Trois défauts bloquants**, ci-dessous. Deux sont plus anciens que la correction ; le troisième vient d'elle.
+
+### Les trois défauts
+
+Une même idée les relie : une information incomplète était prise pour une preuve.
+
+| Défaut | Ce qui arrivait | Cause | Maintenant |
+| --- | --- | --- | --- |
+| **CA-616-01** (P1, ancien) | Un dossier vide était dit inexistant | Un dossier n'était connu que par ses fichiers | L'état retient aussi les dossiers, même vides |
+| **CA-616-02** (P1, ancien) | Un fichier exclu, au chemin de plus de 240 caractères, était dit absent | L'import coupe le nom ; le moteur lisait ce nom comme un chemin complet | Un nom coupé est lu comme un début de chemin |
+| **CA-616-03** (P1, régression de la partie 29) | `{#nom}` dans un commentaire ou un exemple cachait une vraie ancre perdue | Le texte entier était cherché, sans regarder où il se trouvait | L'ancre ne compte que là où un générateur de site la lit |
+
+Pourquoi les anciens essais ne voyaient rien : aucun n'avait de dossier vide, aucun ne passait par l'import avec un long chemin, et l'essai sur `{#nom}` ne le plaçait que dans un titre.
+
+### Défauts voisins, reproduits puis corrigés
+
+- Un dossier devenu illisible : ses fichiers étaient dits supprimés.
+- Un projet entièrement illisible était analysé comme un projet vide ; il est maintenant refusé, avec un message.
+- Un sous-module Git, jamais copié, était oublié sans être annoncé par l'import.
+- Un dossier qui ne contient qu'un fichier privé était dit inexistant.
+- Deux longs noms identiques une fois coupés faisaient croire qu'une liste pleine était complète.
+- Une page déplacée, dont le lien vers un dossier ne mène plus à rien, n'était pas signalée.
+- Un fichier privé rendait tout incertain, même quand il ne cachait rien.
+- Dans un dossier de changement, une partie de ce que l'import savait se perdait.
+- L'écriture `{id="nom"}` n'était pas reconnue comme une ancre de générateur.
+
+Examiné sans rien trouver à corriger : `VERSION_DRIFT`. Sa règle ne change pas.
+
+### La correction
+
+| Fichier | Pourquoi il change |
+| --- | --- |
+| `document_states.py` | Retenir les dossiers, dans une copie et dans un commit Git |
+| `document_impact.py` | Employer cette information avant d'affirmer une absence |
+| `github_document_links.py` | Reconnaître une ancre de générateur avec l'analyseur Markdown existant |
+| `source_connectors.py` | Dire ce que l'import n'a pas copié, sans révéler de nom privé |
+| `change_dossier.py` | Une seule fonction : lire ces informations comme le moteur. La persistance ne change pas |
+
+- **Confidentialité :** l'import ajoute un seul nombre, `unnamed_folders`. Il compte les dossiers qui ne contiennent que des fichiers privés, sans les nommer. Les noms restent coupés à 240 caractères.
+- Les anciennes copies restent lisibles.
+- `SAME_NOTIONS`, le vocabulaire, les seuils, les plafonds, le budget du résumé et la règle des versions ne changent pas.
+
+### Les preuves
+
+Mesures de Claude, développeur du moteur : elles ne sont pas indépendantes.
+
+- Code figé : `54a20c074e26260fd73884bb1cc335d9856a430c`.
+- 123 essais ajoutés dans `tests/test_document_evidence.py`. Sur `35e6d3b5`, 63 échouent et 60 réussissent déjà : ce sont les témoins. Sur les 63, trois échouent seulement parce que le nouveau champ ou la nouvelle fonction n'existait pas.
+- Un premier gel, `a1be7abc7aa42588c641f2bd79e61e8d580796e9`, a été abandonné : CodeQL y signalait trois accès au disque réécrits. La correction laisse maintenant ces accès comme dans `main`. Les mesures longues ont été refaites sur le code figé ci-dessus.
+- CA-616-02 est aussi reproduit en passant par le véritable import, avec un GitHub simulé.
+- Les 95 essais de la partie 29 passent, sans modification.
+- La correction a été abîmée de 53 façons : toujours détectée. Neuf ne l'étaient pas au premier passage ; des essais ont été ajoutés.
+- 67 502 projets tirés au hasard, comparés au disque : aucune contradiction affirmée à tort. Sur une copie complète, aucune vraie n'est oubliée. Ce script n'est pas dans le dépôt.
+- **267 cas publics :** résultats identiques au premier candidat de cette correction, un par un. Rien n'est perdu, rien n'est ajouté. Le rappel et la précision ne changent donc pas.
+- Face au vingt et unième candidat, au quatrième et à la référence historique : mêmes écarts que dans la partie 29.
+- Suite complète : 7 336 essais réussis avec Python 3.12, 7 336 avec Python 3.13, 26 ignorés, aucun échec.
+- Avec un compte ordinaire, essais du dossier de changement et nouveaux essais : 1 380 réussis. Les trois essais de dossier interdit, ignorés pour l'administrateur, y sont joués.
+- 1 637 scripts valides comparés au vrai Bash : aucune fuite.
+- Sept parcours OpenClaw avec la livraison approuvée, modèles et services simulés : 59 verdicts sur 59 `PASS`.
+- Dossier de changement : opérations au hasard, parcours comparés et accès simultanés rejoués, aucun échec.
+
+Durée et mémoire, avant puis après, au mieux de trois passages alternés :
+
+| Projet inventé | Avant | Après |
+| --- | --- | --- |
+| 3 000 dossiers | 0,47 s, 6,0 Mo | 0,65 s, 6,8 Mo |
+| 9 000 dossiers, dont 90 % vides | 0,56 s, 4,5 Mo | 1,11 s, 6,0 Mo |
+| 1 000 exclusions | 0,47 s, 6,7 Mo | 0,67 s, 7,1 Mo |
+| 1 000 exclusions aux longs chemins | 0,48 s, 6,3 Mo | 0,71 s, 7,2 Mo |
+| Une page de 4 000 ancres, avec commentaires et code | 0,40 s, 29,5 Mo | 0,46 s, 29,8 Mo |
+
+Retenir la liste des dossiers coûte donc du temps : environ une demi-seconde pour 9 000 dossiers. Sur douze vrais commits de ce dépôt : de 16,0 à 16,6 s avant, de 16,9 à 18,5 s après, pour 94 puis 95 Mio. Ces écarts varient d'un passage à l'autre.
+
+Mesures : [`preuves/G11_6_MESURES_CA_616.json`](preuves/G11_6_MESURES_CA_616.json).
+
+### Limites
+
+- Un fichier vraiment absent, dont le chemin commence par les 240 caractères d'un fichier exclu, reste « non vérifié ».
+- Une ancienne copie qui contient un fichier privé sans nom rend l'absence d'un dossier incertaine, jusqu'au prochain import.
+- Un changement dont le chemin dépasse 240 caractères fait refuser l'analyse, avec un message. Limite ancienne.
+- Git et GitHub ne gardent pas les dossiers vides : un dossier vide n'est connu que dans une copie locale.
+- L'écriture `(nom)=` de MyST n'est pas reconnue comme une ancre.
+- Les limites de la partie 29 restent vraies, dont les deux objectifs non bloquants manqués.
+- Le cas du troisième jeu réservé reste inconnu de Claude : rien ne prouve qu'il soit corrigé.
+
+Troisième jeu réservé : toujours `FAIL`. Quatrième jeu réservé, scénario 73 pour cette version, exécution indépendante sous Linux natif et réception physique : `NOT_RUN`. La V1 n'est pas clôturée.
 
 ## Refaire les mesures
 
