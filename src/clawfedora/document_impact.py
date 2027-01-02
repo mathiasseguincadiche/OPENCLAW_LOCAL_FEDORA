@@ -14,6 +14,7 @@ import math
 import posixpath
 import re
 from collections import Counter, defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -124,15 +125,6 @@ def _links(doc: str, text: str) -> set[str]:
     return linked
 
 
-def _listed(path: str) -> bool:
-    """A name that an import may write down. The others are counted, never named."""
-    try:
-        sources._safe_path(path)
-    except ValueError:
-        return False
-    return True
-
-
 def _compatible(one: str, two: str) -> bool:
     """« v3.2 », « 3.2.0 » and « 3.x » may name one version: no drift is demonstrated."""
     parts = []
@@ -237,18 +229,21 @@ class _Commands:
 class _Analysis:
     def __init__(self, after: State, before: State | None, changed: list[str],
                  rules: list[dict[str, Any]], history: dict[str, Any] | None,
-                 missing: dict[str, str], unnamed: bool = False) -> None:
+                 missing: dict[str, str], unnamed: Iterable[str] = ()) -> None:
         self.after, self.before, self.rules, self.missing = after, before, rules, missing
-        self.unnamed = unnamed
+        self.unnamed = set(unnamed)
         self.history = history or {"state": "ABSENT", "commits": []}
         self.reader = _Reader(after, missing)
         self.docs = self.reader.documents
         self.links = {p: _links(p, d.text) for p, d in self.docs.items()
                       if sig.suffix(p) in sig.MARKDOWN}
         self.changed = changed
+        # A name cut by the import is the start of one path or more.
+        self._cut = tuple(p for p in missing if len(p) >= sources.MAX_EXCLUDED_PATH)
         # A file left out of the copy is not a deleted file.
         self.kinds = {p: k for p, k in differences(before, after).items()
-                      if k != "REMOVED" or p not in missing} if before is not None else {}
+                      if k != "REMOVED" or not self._left_out(p)
+                      } if before is not None else {}
         self.moves = moves(before, after, self.kinds) if before is not None else []
         self.moved_from: dict[str, Move] = {str(m["from"]): m for m in self.moves}
         self.moved_to = {m["to"]: m for m in self.moves if m["to"] and m["certainty"] == "CERTAIN"}
@@ -262,6 +257,8 @@ class _Analysis:
         self._targets: dict[str, set[str]] = {}
         self._technical: list[bytes] | None = None
         self._folders: set[str] | None = None
+        # Folders that still hold a file, whatever its depth.
+        self._filled = {parent.as_posix() for p in after.sizes for parent in PurePosixPath(p).parents}
         self._everywhere: list[set[str]] | None = None
         self._named: dict[tuple[str, str], bool] = {}
         self._projects: dict[int, dict[tuple[str, str], _Commands]] = {}
@@ -602,13 +599,21 @@ class _Analysis:
                          "page générale souvent concernée par ce type de fichier ; "
                          "contenu du changement inconnu")
 
-    def _absent(self, path: str) -> bool:
+    def _left_out(self, path: str) -> bool:
+        return path in self.missing or path.startswith(self._cut)
+
+    def _exists(self, path: str) -> bool:
+        """A file or a folder of the studied state. An empty folder is one."""
+        return path in self.after.sizes or path in self.after.folders or path in self._filled
+
+    def _absent(self, path: str, folder: bool) -> bool:
         """Nothing at this path, established. Out of this copy or unreadable is not absent."""
-        if self.unnamed or isinstance(self.after, FolderState) and not _listed(path):
+        if (sources.ANY_FILE in self.unnamed or folder and sources.ANY_FOLDER in self.unnamed
+                or isinstance(self.after, FolderState) and not sources._listed(path)):
             return False
-        return not any(path == known or path.startswith(known + "/")
-                       or known.startswith(path + "/")
-                       for known in (*self.missing, *self.after.refused, *self.after.pruned))
+        return not self._left_out(path) and not any(
+            path == known or path.startswith(known + "/") or known.startswith(path + "/")
+            for known in (*self.missing, *self.after.refused, *self.after.pruned))
 
     def _linked(self, document: str, path: str) -> bool:
         """A real Markdown link: an example in code or in a comment leads nowhere."""
@@ -638,7 +643,9 @@ class _Analysis:
         # A folder that vanished with its last file is a broken reference as well.
         for parent in PurePosixPath(path).parents:
             folder = parent.as_posix()
-            if folder != "." and not any(p.startswith(folder + "/") for p in self.after.sizes):
+            if folder in self.after.folders and folder not in self._filled:
+                self.emptied(path, folder)
+            elif folder != "." and folder not in self._filled:
                 names.append(folder)
         for name in names:
             for document, (lines, _) in self.cited(name).items():
@@ -653,12 +660,11 @@ class _Analysis:
                     # A link to nothing is wrong by itself. What a sentence says of a file that
                     # is gone (use it, create it, remember it) belongs to the reader.
                     impact, weight = "OBSERVED", "STRONG"
-                    if name in self.after.sizes or any(
-                            p.startswith(name + "/") for p in self.after.sizes):
+                    if self._exists(name):
                         said = f"cite {subject}, remplacé par un dossier ou un fichier du même nom"
                     elif self._generated(name):
                         said += " ; page peut-être produite par le site"
-                    elif not self._absent(name):
+                    elif not self._absent(name, name != path):
                         impact = "NOT_CHECKED"
                         said = f"cite {subject}, hors de la copie étudiée : absence non établie"
                     elif linked:
@@ -673,6 +679,16 @@ class _Analysis:
                     self.add(document, path, "OBSERVED", "MEDIUM", "PAST_REFERENCE",
                              f"cite {subject} au passé ; il {what}", lines,
                              old_path=path, new_path=target)
+
+    def emptied(self, path: str, folder: str) -> None:
+        """The folder is still there: a link to it is right, what the page says of it may not be."""
+        for document, (lines, _) in self.cited(folder).items():
+            self.direct[path].add(document)
+            named = (self._linked(document, folder) or "/" in folder
+                     or self._spelled(document, folder))
+            self.add(document, path, "OBSERVED", "MEDIUM" if named else "WEAK",
+                     "CITES_CHANGED_FILE",
+                     f"cite le dossier `{folder}`, qui ne contient plus de fichier lisible", lines)
 
     def paired(self, path: str) -> None:
         """One level only: a diagram source, its export, and the pages showing them."""
@@ -993,7 +1009,8 @@ class _Analysis:
         for path, (old, new) in pairs.items():
             if sig.suffix(path) not in sig.MARKDOWN:
                 continue
-            lost = doc_links._document(old).anchors - doc_links._document(new).anchors
+            current = doc_links._document(new)
+            lost = doc_links._document(old).anchors - current.anchors
             for name, document in self.docs.items():
                 if not lost or path not in self.links.get(name, ()) and name != path:
                     continue
@@ -1001,8 +1018,8 @@ class _Analysis:
                     status, target, anchor = doc_links._destination(href, name, None, "")
                     if status == "internal" and target == path and anchor in lost:
                         self.direct[path].add(name)
-                        # « {#nom} » is an anchor for a site generator, not for GitHub.
-                        own = re.search(r"\{[^{}\n]*#" + re.escape(anchor) + r"[\s}]", new)
+                        # Declared for a site generator. Shown in code or a comment is not.
+                        own = anchor in current.declared
                         self.add(name, path, "NOT_CHECKED" if own else "CONTRADICTION",
                                  "WEAK" if own else "CONTRADICTION", "BROKEN_ANCHOR",
                                  f"lien vers `{path}#{anchor}`, "
@@ -1018,17 +1035,22 @@ class _Analysis:
                 continue
             origin = str(self.moved_to[path]["from"]) if path in self.moved_to else path
             old = self.text(self.before, origin)
+            # Already leading nowhere before this change.
             known = {posixpath.relpath(t, posixpath.dirname(origin) or ".")
-                     for t in _links(origin, old or "") if t not in self.before.sizes}
+                     for t in _links(origin, old or "")
+                     if t not in self.before.sizes and t not in self.before.folders}
             for target in sorted(self.links[path]):
                 spelled = posixpath.relpath(target, posixpath.dirname(path) or ".")
-                if (target in self.after.sizes or spelled in known
-                        or any(p.startswith(target + "/") for p in self.after.sizes)):
+                if self._exists(target) or spelled in known:
                     continue
                 if not self._linked(path, target):
                     continue
-                proven = (self._absent(target) and not self._generated(target)
-                          and (target in self.before.sizes or not self.missing))
+                before = target in self.before.sizes
+                # Only a text or a document is surely not the name of a folder.
+                folder = not (before or sig.is_document(target)
+                              or sources._is_text(PurePosixPath(target)))
+                proven = (self._absent(target, folder) and not self._generated(target)
+                          and (before or target in self.before.folders or not self.missing))
                 self.add(path, path, "CONTRADICTION" if proven else "NOT_CHECKED",
                          "CONTRADICTION" if proven else "WEAK", "BROKEN_LINK",
                          f"lien vers `{target}`, absent de l'état étudié"
@@ -1214,6 +1236,13 @@ def load_rules(state: State, extra: object = None) -> tuple[list[dict[str, Any]]
     return rules, {**summary, "count": len(rules)}
 
 
+def _closed(before: State, after: State) -> dict[str, str]:
+    """Earlier files under a folder that can no longer be opened: unknown, not deleted."""
+    shut = {path for path, reason in after.refused.items() if reason == "READ_ERROR"}
+    return {path: "dossier illisible" for path in before.sizes if path not in after.sizes and any(
+        parent.as_posix() in shut for parent in PurePosixPath(path).parents)} if shut else {}
+
+
 def _provenance(state: State) -> tuple[dict[str, str], int]:
     """What the GitHub import left out of this copy."""
     raw = state.read(PROVENANCE, MAX_DOC_BYTES)
@@ -1223,11 +1252,8 @@ def _provenance(state: State) -> tuple[dict[str, str], int]:
         return {}, 0
     if not isinstance(data, dict):
         return {}, 0
-    rows = data.get("excluded_files")
-    named = {str(r["path"]): str(r.get("reason", "")) for r in rows
-             if isinstance(r, dict) and "path" in r} if isinstance(rows, list) else {}
     skipped = data.get("skipped")
-    return named, skipped if type(skipped) is int else 0
+    return sources.left_out(data), skipped if type(skipped) is int else 0
 
 
 def analyse(after: State, changed: list[str] | None = None, *, before: State | None = None,
@@ -1247,11 +1273,13 @@ def analyse(after: State, changed: list[str] | None = None, *, before: State | N
         raise ValueError("1 à 25 chemins différents requis")
     changed = [_relative(path) for path in changed]
     imported, skipped = _provenance(after)
-    absent = {**imported, **(missing or {})}
+    absent = {**(_closed(before, after) if before is not None else {}), **imported,
+              **(missing or {})}
     rows, contract = load_rules(after, rules)
-    # Private names are counted without being named. A longer list, or none, hides any file.
-    unnamed = skipped > len(imported) and (
-        not imported or len(imported) >= sources.MAX_EXCLUDED_NAMED)
+    unnamed = absent.keys() & {sources.ANY_FILE, sources.ANY_FOLDER}
+    for mark in unnamed:
+        del absent[mark]
+        imported.pop(mark, None)
     work = _Analysis(after, before, changed, rows, history, absent, unnamed)
     work.run()
     impacts = work.report()
