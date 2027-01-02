@@ -43,6 +43,12 @@ Ce fichier suit le format [Keep a Changelog](https://keepachangelog.com/fr/1.1.0
 - Vingtième candidat, 2 janvier 2027 (CA-611-40) : une livraison remplacée sur le disque avant son analyse n'est plus enregistrée sous l'empreinte de la première. Elle est refusée avec un message, ou analysée sous son propre nom si elle a été validée. [Détail](docs/validation/G11_6_RESULTATS.md#27-vingtième-candidat-ca-611-40).
 - Vingt et unième candidat, 2 janvier 2027 (CA-611-41) : après un refus, la reprise n'analyse plus qu'une livraison déjà approuvée. Toute autre livraison posée sur le disque attend une validation humaine. [Détail](docs/validation/G11_6_RESULTATS.md#28-vingt-et-unième-candidat-ca-611-41).
 
+### Contradictions documentaires mieux prouvées — 2 janvier 2027
+
+- Troisième jeu réservé joué par ChatGPT : `FAIL`, cinq critères bloquants sur six. Mesure faite sous Windows ; l'exécution native Linux reste `NOT_RUN`.
+- Le moteur n'affirme une contradiction que pour un vrai lien cassé, une ancre perdue ou deux versions incompatibles. Une simple mention d'un fichier supprimé, une copie incomplète ou une version écrite autrement restent à relire, sans être affirmées. Les pages proposées ne changent pas sur les 267 cas publics. [Détail](docs/validation/G11_6_RESULTATS.md#29-après-la-fusion--troisième-jeu-réservé-et-contradictions-sans-preuve).
+- Contre-audit de ChatGPT : `NO_GO`, trois défauts (CA-616-01 à CA-616-03), corrigés. Un dossier vide n'est plus dit inexistant, un fichier exclu au nom trop long n'est plus dit absent, et un exemple de code ne cache plus une ancre perdue. Aucun écart sur les 267 cas publics. [Détail](docs/validation/G11_6_RESULTATS.md#30-contre-audit-de-la-correction--ca-616-01-à-ca-616-03).
+
 ### Repérage des conséquences, huitième candidat — 30 décembre 2026
 
 - CA-611-12 : une suggestion par sujet ne fait plus refuser un dossier dont une page a déjà 1 000 motifs. Elle n'entre que s'il reste de la place, et une suggestion écartée est annoncée. Limites inchangées. [Détail](docs/validation/G11_6_RESULTATS.md#15-huitième-candidat-ca-611-12).

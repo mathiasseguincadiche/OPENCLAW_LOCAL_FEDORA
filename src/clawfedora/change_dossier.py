@@ -3730,11 +3730,7 @@ def _missing(root: Path) -> dict[str, str]:
     source = value.get("source")
     if not isinstance(source, dict):
         source = value
-    rows = source.get("excluded_files", [])
-    if not isinstance(rows, list):
-        return {}
-    return {str(row["path"]): str(row.get("reason", "exclu de la copie"))
-            for row in rows if isinstance(row, dict) and "path" in row}
+    return source_connectors.left_out(source)
 
 
 def prepare_reference(project: Path, repository: str, target: dict[str, Any], *,

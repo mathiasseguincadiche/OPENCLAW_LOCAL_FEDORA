@@ -29,6 +29,7 @@ class State(Protocol):
     """Paths, sizes and identities of one project state."""
 
     sizes: dict[str, int]
+    folders: set[str]
     refused: dict[str, str]
     pruned: list[str]
 
@@ -47,10 +48,22 @@ class FolderState:
             raise ValueError("dossier de projet non lié requis")
         self.root = root.resolve(strict=True)
         self.sizes: dict[str, int] = {}
+        # Seen as such, even empty or closed: no file is needed to know that a folder exists.
+        self.folders: set[str] = set()
         self.refused: dict[str, str] = {}
         self.pruned: list[str] = []
         self._identities: dict[str, str | None] = {}
+        opened: set[str] = set()
         for folder, names, files in os.walk(self.root, followlinks=False):
+            self._enter(folder, names, files)
+            opened.add(Path(folder).relative_to(self.root).as_posix())
+        if not opened or "." in self.refused:
+            raise ValueError("dossier de projet illisible")
+        # Announced by its parent, never opened.
+        self.refused.update(dict.fromkeys(self.folders - opened, "READ_ERROR"))
+
+    def _enter(self, folder: str, names: list[str], files: list[str]) -> None:
+        try:
             base = Path(folder)
             for name in sorted(names):
                 relative = (base / name).relative_to(self.root).as_posix()
@@ -77,6 +90,12 @@ class FolderState:
                     self.refused[relative] = "READ_ERROR"
                 if len(self.sizes) > MAX_FILES:
                     raise ValueError(f"plus de {MAX_FILES} fichiers : limiter le snapshot")
+        except OSError:
+            # Its names can be listed, not what they are.
+            self.refused[base.relative_to(self.root).as_posix()] = "READ_ERROR"
+            names[:] = []
+        found = {(base / n).relative_to(self.root).as_posix() for n in names}
+        self.folders |= {n for n in found if self.refused.get(n) != "SYMLINK"}
 
     def load(self, paths: list[str]) -> None:
         """Files are opened one by one: nothing to prepare."""
@@ -110,6 +129,7 @@ class GitState:
         _, entries = inv._local_tree(root, commit)
         self.root, self.commit = root.resolve(strict=True), commit
         self.sizes: dict[str, int] = {}
+        self.folders = {entry["path"] for entry in entries if entry["type"] == "tree"}
         self.refused: dict[str, str] = {}
         self.pruned: list[str] = []
         self._blobs: dict[str, str] = {}

@@ -15,6 +15,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 from typing import Any, cast
 
@@ -48,6 +49,9 @@ MAX_FILE_BYTES = 1_000_000
 MAX_TOTAL_BYTES = 6_000_000
 MAX_PAGES = 20
 MAX_EXCLUDED_NAMED = 1_000
+MAX_EXCLUDED_PATH = 240
+# What a copy can hide without naming it: any file, or only a folder holding private files.
+ANY_FILE, ANY_FOLDER = "*", "*/"
 MAX_SELECTED = 100
 OUT_OF_SCOPE = "hors du périmètre déclaré"
 MAX_DEPTH = 6
@@ -242,6 +246,38 @@ def _asked_by(path: str, paths: list[str]) -> list[str]:
             if path == value or value.endswith("/") and path.startswith(value)]
 
 
+def left_out(source: dict[str, Any]) -> dict[str, str]:
+    """Paths an import did not copy, with their reason, and what it could not name.
+
+    A name is cut at ``MAX_EXCLUDED_PATH``: one of that length can be the start of a longer path.
+    """
+    found = source.get("excluded_files")
+    rows = [r for r in found if isinstance(r, dict) and "path" in r] if isinstance(
+        found, list) else []
+    named = {str(r["path"]): str(r.get("reason", "exclu de la copie")) for r in rows}
+    skipped, folders = source.get("skipped"), source.get("unnamed_folders")
+    more = type(skipped) is int and skipped > len(rows)
+    if len(rows) >= MAX_EXCLUDED_NAMED and (more or type(skipped) is not int) or (
+            more and not rows and type(folders) is not int):
+        named[ANY_FILE] = "fichiers exclus de la copie, non nommés"
+    elif more and folders != 0:
+        named[ANY_FOLDER] = "fichiers privés exclus de la copie, non nommés"
+    return named
+
+
+def _listed(path: str) -> bool:
+    """A name that an import may write down. The others are counted, never named."""
+    try:
+        _safe_path(path)
+    except SourceImportError:
+        return False
+    return True
+
+
+def _folders(paths: Iterable[str]) -> set[str]:
+    return {parent.as_posix() for path in paths for parent in PurePosixPath(path).parents}
+
+
 def _github_snapshot(
     dest: Path, repo: str, commit: str, paths: list[str] | None = None,
 ) -> dict[str, Any]:
@@ -251,12 +287,14 @@ def _github_snapshot(
     tree, data = _github_tree(repo, commit)
     entries = data["tree"]
     selected: list[tuple[PurePosixPath, str, int]] = []
-    excluded: list[dict[str, str]] = []
-    unnamed = outside = 0
+    excluded: dict[str, str] = {}
+    private: list[str] = []
+    visible: list[str] = []
+    left = outside = 0
     total = 0
     found: set[str] = set()
     for entry in entries:
-        if not isinstance(entry, dict) or entry.get("type") != "blob":
+        if not isinstance(entry, dict) or entry.get("type") not in ("blob", "commit"):
             continue
         path = entry.get("path")
         if not isinstance(path, str):
@@ -266,21 +304,22 @@ def _github_snapshot(
             found.update(matched)
             if not matched:
                 outside += 1
-                try:
-                    _safe_path(path)
-                except SourceImportError:
-                    unnamed += 1
-                else:
-                    excluded.append({"path": path[:240], "reason": OUT_OF_SCOPE})
-                continue
         try:
             rel = _safe_path(path)
         except SourceImportError:
             # Counted, not named: the name of a private file is private too.
-            unnamed += 1
+            private.append(path)
             continue
-        if not _is_text(rel):
-            excluded.append({"path": path[:240], "reason": "format non textuel"})
+        visible.append(path)
+        name = path[:MAX_EXCLUDED_PATH]
+        if asked is not None and not matched:
+            left += 1
+            excluded.setdefault(name, OUT_OF_SCOPE)
+            continue
+        if entry["type"] == "commit" or not _is_text(rel):
+            left += 1
+            excluded[name] = ("sous-module Git" if entry["type"] == "commit"
+                              else "format non textuel")
             continue
         if entry.get("mode") not in ("100644", "100755"):
             raise SourceImportError("lien ou type Git non supporté")
@@ -288,7 +327,8 @@ def _github_snapshot(
         if not isinstance(sha, str) or not SHA40.fullmatch(sha) or type(size) is not int:
             raise SourceImportError("métadonnées blob invalides")
         if size > MAX_FILE_BYTES:
-            excluded.append({"path": path[:240], "reason": f"plus de {MAX_FILE_BYTES} octets"})
+            left += 1
+            excluded[name] = f"plus de {MAX_FILE_BYTES} octets"
             continue
         total += size
         selected.append((rel, sha, size))
@@ -299,7 +339,8 @@ def _github_snapshot(
     if not selected:
         raise SourceImportError("aucun fichier texte admissible")
     # What was asked and not copied comes first: a long list never hides it.
-    excluded.sort(key=lambda row: row["reason"] == OUT_OF_SCOPE)
+    rows = sorted(({"path": name, "reason": reason} for name, reason in excluded.items()),
+                  key=lambda row: row["reason"] == OUT_OF_SCOPE)
     for rel, sha, expected_size in selected:
         raw = read_blob(repo, sha)
         if len(raw) != expected_size:
@@ -307,14 +348,16 @@ def _github_snapshot(
         _write_text(dest, rel, raw)
     return {
         "provider": "github", "repository": repo, "commit": commit, "tree": tree,
-        "file_count": len(selected), "skipped": len(excluded) + unnamed, "captured_at": now(),
+        "file_count": len(selected), "skipped": left + len(private), "captured_at": now(),
         # Named, so that an analysis of this copy can say what it does not contain.
-        "excluded_files": excluded[:MAX_EXCLUDED_NAMED],
+        "excluded_files": rows[:MAX_EXCLUDED_NAMED],
+        # Folders that only hold unnamed files: how many, never which ones.
+        "unnamed_folders": sum(map(_listed, _folders(private) - _folders(visible))),
         "read_only": True,
         **({} if asked is None else {"selection": {
             "requested": asked, "imported": [rel.as_posix() for rel, _sha, _size in selected],
             "absent": [value for value in asked if value not in found],
-            "not_imported": [row for row in excluded if row["reason"] != OUT_OF_SCOPE],
+            "not_imported": [row for row in rows if row["reason"] != OUT_OF_SCOPE],
             "out_of_scope": outside,
             "limits": {"files": MAX_FILES, "file_bytes": MAX_FILE_BYTES,
                        "total_bytes": MAX_TOTAL_BYTES},

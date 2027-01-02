@@ -293,7 +293,7 @@ Une relation peut aussi être **stricte** (`"strict": true`) : ses documents ne 
 | Projet ancien ou sans carte | Repérage par liens et historique ; couverture affichée |
 | Projet incomplet | « Non lu » listé, jamais « à jour » |
 | Fichier déplacé | Même contenu : relié sûrement. Contenu voisin : proposé, à confirmer |
-| Fichier supprimé | Ses citations deviennent des contradictions démontrées |
+| Fichier supprimé | Les liens vers lui sont des contradictions démontrées. Une simple mention est à relire maintenant, sans être affirmée ([G11-6-FINAL-01](validation/G11_6_RESULTATS.md#29-après-la-fusion--troisième-jeu-réservé-et-contradictions-sans-preuve), à valider par Mathias) |
 | Composant partagé | Chaque projet a son dossier ; aucun mélange entre projets |
 | Dépendances en boucle | Un seul niveau de suite, chaque document une seule fois : la boucle n'a pas d'effet |
 | Source externe absente | `NON_VERIFIABLE` : bloque la clôture ordinaire. Un accord écrit permet une clôture **avec réserves** (§15) |

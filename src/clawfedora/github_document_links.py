@@ -28,7 +28,17 @@ MAX_TOTAL_BYTES = 8_000_000
 MAX_LINKS = 16_000
 MAX_FINDINGS = 2_000
 MARKDOWN = {".md", ".markdown", ".mdown", ".mkd"}
+TITLES = {"h1", "h2", "h3", "h4", "h5", "h6"}
 HEX_ESCAPE = re.compile(r"%(?![0-9a-fA-F]{2})")
+# « ## Titre {#nom} » declares an anchor for a site generator, not for GitHub. It counts where such
+# a generator reads it: end of a block, line of its own, table cell, or stuck to an element.
+ATTRIBUTES = re.compile(
+    r"(?m)^[ \t]*(?::{3,}[^{}\n]*)?\{(?!/\*)([^{}\n]*)\}[ \t]*$"
+    r"|(?<=[\])*_\x01])\{([^{}\n]*)\}|\{([^{}\n]*)\}(?=[ \t]*(?:\||\n:[ \t]))")
+LAST_ATTRIBUTES = re.compile(r"\{(?!/\*)([^{}\n]*)\}[\s\x01]*$")
+TITLE_ATTRIBUTES = re.compile(r"\{([^{}\n]*)\}[\s\x01]*$")
+LINE_ATTRIBUTES = re.compile(r"(?m)\{([^{}\n]*)\}[ \t]*$")
+NAMED = re.compile(r"""#([^\s{}#]+)|\bid=["']?([^\s{}"']+)""")
 BROKEN = {"missing_path", "missing_anchor", "path_case_mismatch", "outside_repository"}
 
 
@@ -37,6 +47,22 @@ class Document:
     anchors: set[str] = field(default_factory=set)
     links: list[tuple[int, str]] = field(default_factory=list)
     link_details: list[tuple[int, str, str | None]] = field(default_factory=list)
+    headings: set[str] = field(default_factory=set)
+    declared: set[str] = field(default_factory=set)
+
+    def record_attributes(self, pattern: re.Pattern[str], text: str) -> None:
+        for found in pattern.finditer(text):
+            for one, two in NAMED.findall("".join(part or "" for part in found.groups())):
+                self.declared.add(one or two)
+
+    def record_heading(self, title: str) -> None:
+        base = re.sub(r"[^\w -]", "", title.strip().lower()).replace(" ", "-")
+        anchor, suffix = base, 0
+        while anchor in self.headings:
+            suffix += 1
+            anchor = f"{base}-{suffix}"
+        if base:
+            self.headings.add(anchor)
 
     def record_link(self, line: int, href: str, title: str | None = None) -> None:
         self.links.append((line, href))
@@ -48,11 +74,30 @@ class Markup(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.document = document
         self.line = line
+        self.title: list[str] | None = None
+        self.markdown = False
+
+    def handle_data(self, data: str) -> None:
+        if self.markdown:
+            self.document.record_attributes(LINE_ATTRIBUTES, data)
+        if self.title is not None:
+            self.title.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in TITLES and self.title is not None:
+            self.document.record_heading("".join(self.title))
+            self.title = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         fields = dict(attrs)
-        if tag == "a" and fields.get("name"):
-            self.document.anchors.add(fields["name"] or "")
+        # « <div markdown> »: a site generator reads Markdown in there, GitHub does not.
+        self.markdown |= "markdown" in fields
+        if tag in TITLES:
+            self.title = []
+        # Any element with an identifier is a destination, not only the former <a name>.
+        for anchor in (fields.get("id"), fields.get("name") if tag == "a" else None):
+            if anchor:
+                self.document.anchors.add(anchor)
         link = fields.get({"a": "href", "img": "src"}.get(tag, ""))
         if link:
             self.document.record_link(self.line + self.getpos()[0] - 1, link, fields.get("title"))
@@ -65,24 +110,34 @@ def _markup(content: str, document: Document, line: int) -> None:
 
 
 def _heading(children: list[Token]) -> str:
-    text = "".join(t.content for t in children if t.type in {"text", "code_inline", "image"})
-    return re.sub(r"[^\w -]", "", text.strip().lower()).replace(" ", "-")
+    return "".join(t.content for t in children
+                   if t.type in {"text", "text_special", "code_inline", "image"})
+
+
+def _written(children: list[Token]) -> str:
+    """The text as a reader sees it. Code, comments and escaped signs leave only a mark."""
+    return "".join(
+        t.content if t.type == "text" else "\0" if t.type == "text_special" else
+        "\n" if t.type in {"softbreak", "hardbreak"} else t.markup
+        if t.type.startswith(("em_", "strong_")) else "\x01" for t in children)
 
 
 def _document(text: str) -> Document:
     document = Document()
-    headings: set[str] = set()
-    tokens = MarkdownIt("commonmark", {"html": True}).parse(text)
+    # Without this last step, an escaped sign stays apart from the text around it.
+    tokens = MarkdownIt("commonmark", {"html": True}).disable("text_join").parse(text)
     for index, token in enumerate(tokens):
         line = token.map[0] + 1 if token.map else 1
         if token.type == "heading_open":
-            base = _heading(tokens[index + 1].children or [])
-            if base:
-                anchor, suffix = base, 0
-                while anchor in headings:
-                    suffix += 1
-                    anchor = f"{base}-{suffix}"
-                headings.add(anchor)
+            words = tokens[index + 1].children or []
+            document.record_heading(_heading(words))
+            document.record_attributes(TITLE_ATTRIBUTES, _written(words))
+        elif token.type == "fence":
+            document.record_attributes(TITLE_ATTRIBUTES, token.info)
+        elif token.type == "inline" and "{" in token.content:
+            written = _written(token.children or [])
+            document.record_attributes(ATTRIBUTES, written)
+            document.record_attributes(LAST_ATTRIBUTES, written)
         elif token.type == "html_block":
             _markup(token.content, document, line)
         for child in token.children or []:
@@ -93,7 +148,7 @@ def _document(text: str) -> Document:
                 if href:
                     title = child.attrGet("title")
                     document.record_link(line, str(href), str(title) if title is not None else None)
-    document.anchors.update(headings)
+    document.anchors.update(document.headings)
     return document
 
 
@@ -298,7 +353,7 @@ class LinkAudit:
             "broken_count": sum(statuses[state] for state in BROKEN),
             "findings": findings,
             "limits": ["markdown_only", "links_not_followed",
-                       "heading_anchors_and_explicit_a_name_only",
+                       "heading_anchors_and_explicit_html_anchors_only",
                        "code_line_fragments_and_github_render_not_checked"],
         }
         return {**body, "report_sha256": _digest(body)}
